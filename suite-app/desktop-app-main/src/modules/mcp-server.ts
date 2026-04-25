@@ -7,7 +7,6 @@
  * the renderer for permissions, device management, and UI interactions.
  */
 import * as crypto from 'crypto';
-import * as http from 'http';
 
 import {
     CALL_SOURCE_MCP,
@@ -18,12 +17,20 @@ import { getNetworkOptional } from '@suite-common/wallet-config';
 import { convertAmountUnitsToSubunits, substituteBip43Path } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { sanitizeName } from '@trezor/connect-common';
-import { findProcessFromIncomingPort } from '@trezor/node-utils';
+import {
+    HttpServer,
+    type RequestWithParams,
+    type Response,
+    findProcessFromIncomingPort,
+    parseBodyJSONWithLimit,
+} from '@trezor/node-utils';
+import { getSynchronize } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
 import { type ModuleInit } from './module';
 import { addMessage } from '../libs/connect-popup-messages';
 import { getProcessIcon } from '../libs/process-icon';
+import { convertILoggerToLog } from '../utils/IloggerToLog';
 
 export const SERVICE_NAME = 'mcp-server';
 
@@ -1046,38 +1053,6 @@ const handleJsonRpcRequest = async (
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1 MB
 
-/**
- * Read and parse JSON body from an HTTP request.
- */
-const readJsonBody = (req: http.IncomingMessage): Promise<unknown> =>
-    new Promise((resolve, reject) => {
-        const chunks: Buffer[] = [];
-        let size = 0;
-        let rejected = false;
-        req.on('data', (chunk: Buffer) => {
-            if (rejected) return;
-            size += chunk.length;
-            if (size > MAX_BODY_SIZE) {
-                rejected = true;
-                req.resume(); // Drain remaining data without buffering
-                reject(new Error('Payload too large'));
-
-                return;
-            }
-            chunks.push(chunk);
-        });
-        req.on('end', () => {
-            if (rejected) return;
-            try {
-                const body = Buffer.concat(chunks).toString();
-                resolve(body ? JSON.parse(body) : {});
-            } catch (error) {
-                reject(error);
-            }
-        });
-        req.on('error', reject);
-    });
-
 // Sanitized here and not only at the connect-popup choke point, because the name is also logged
 // and kept in the session manifest.
 const readDeclaredClientName = (params?: Record<string, unknown>) => {
@@ -1091,13 +1066,26 @@ const readDeclaredClientName = (params?: Record<string, unknown>) => {
 };
 
 export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
-    let server: http.Server | null = null;
+    let httpServer: HttpServer<Record<never, never>> | null = null;
     let sessionId: string | null = null;
     let sessionProcessInfo: ConnectProcessInfo | undefined;
     let sessionManifest: typeof MCP_MANIFEST = MCP_MANIFEST;
 
-    const startServer = (port: number) => {
-        if (server) {
+    // Starting and stopping the server is asynchronous. Without a queue, disabling MCP while the
+    // server is starting would leave it running, and a renderer reload could start a second one.
+    const synchronize = getSynchronize();
+
+    const resetSession = () => {
+        sessionId = null;
+        sessionProcessInfo = undefined;
+        sessionManifest = MCP_MANIFEST;
+    };
+
+    const getListeningPort = () =>
+        httpServer?.server.listening ? httpServer.getServerAddress().port : null;
+
+    const startServer = async (port: number) => {
+        if (getListeningPort() !== null) {
             logger.info(LOG_PREFIX, 'MCP server is already running');
 
             return;
@@ -1146,101 +1134,16 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             return deferred.promise;
         };
 
-        server = http.createServer(async (req, res) => {
-            // Only allow localhost connections
-            const { remoteAddress } = req.socket;
-            if (remoteAddress !== '127.0.0.1') {
-                logger.error(LOG_PREFIX, `Rejected connection from ${remoteAddress}`);
-                res.writeHead(403);
-                res.end();
-
-                return;
-            }
-
-            // No CORS headers — this server is for local native MCP clients only,
-            // not for browser-based access. Rejecting CORS prevents cross-origin
-            // data exfiltration from malicious webpages.
-            if (req.method === 'OPTIONS') {
-                res.writeHead(405);
-                res.end();
-
-                return;
-            }
-
-            // Validate Bearer token authentication
-            const { token } = store.getMcpSettings();
-            if (!token) {
-                logger.error(LOG_PREFIX, 'Rejected request: no authentication token configured');
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ error: 'Server misconfiguration: no auth token' }));
-
-                return;
-            }
-            // Accept token via Authorization header OR ?token= query parameter.
-            // Query parameter allows MCP clients that don't support custom headers
-            // (e.g. Claude Code HTTP transport) to authenticate via the URL itself.
-            const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-            const queryToken = url.searchParams.get('token');
-            const authHeader = req.headers.authorization;
-            const receivedToken = queryToken ?? authHeader?.replace('Bearer ', '') ?? '';
-
-            const expected = Buffer.from(token);
-            const received = Buffer.from(receivedToken);
-            if (
-                expected.length !== received.length ||
-                !crypto.timingSafeEqual(expected, received)
-            ) {
-                logger.error(LOG_PREFIX, 'Rejected request: invalid or missing token');
-                res.writeHead(401, { 'Content-Type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        error: 'Unauthorized. Provide token via ?token= query parameter or Authorization: Bearer header. Copy the token from Trezor Suite: Settings → Experimental Features → MCP Server.',
-                    }),
-                );
-
-                return;
-            }
-
-            const { pathname } = url;
-
-            // Handle /mcp endpoint
-            if (pathname === '/mcp') {
-                // GET /mcp is for SSE streaming — we don't support it
-                if (req.method === 'GET') {
-                    res.writeHead(405);
-                    res.end();
-
-                    return;
-                }
-
-                // DELETE /mcp is for session termination
-                if (req.method === 'DELETE') {
-                    sessionId = null;
-                    sessionProcessInfo = undefined;
-                    sessionManifest = MCP_MANIFEST;
-                    res.writeHead(200);
-                    res.end();
-
-                    return;
-                }
-            }
-
-            if (req.method !== 'POST' || pathname !== '/mcp') {
-                res.writeHead(404, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ error: 'Not found. Use POST /mcp' }));
+        const handleMcpRequest = async (req: RequestWithParams, res: Response) => {
+            const jsonRpcRequest = req.body;
+            if (!isJsonRpcRequest(jsonRpcRequest)) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Invalid JSON-RPC request' }));
 
                 return;
             }
 
             try {
-                const jsonRpcRequest = await readJsonBody(req);
-                if (!isJsonRpcRequest(jsonRpcRequest)) {
-                    res.writeHead(400, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ error: 'Invalid JSON-RPC request' }));
-
-                    return;
-                }
-
                 logger.debug(LOG_PREFIX, `Request: ${jsonRpcRequest.method}`);
 
                 // Per MCP spec, clients MUST include Mcp-Session-Id once assigned.
@@ -1355,57 +1258,121 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
                 res.end(JSON.stringify(response));
             } catch (error) {
                 logger.error(LOG_PREFIX, `Request error: ${error}`);
-                const isPayloadTooLarge =
-                    error instanceof Error && error.message === 'Payload too large';
-                const statusCode = isPayloadTooLarge ? 413 : 400;
-                const errorPayload = isPayloadTooLarge
-                    ? { code: -32600, message: 'Payload too large' }
-                    : { code: -32700, message: 'Parse error' };
-                res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        jsonrpc: '2.0',
-                        error: errorPayload,
-                    }),
-                );
+                if (!res.headersSent) {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                }
+                res.end(JSON.stringify({ error: 'Internal server error' }));
             }
+        };
+
+        // Listens on 127.0.0.1 only and sends no CORS headers — it is for local native MCP clients,
+        // not for browser-based access. A CORS preflight has no route here, which prevents
+        // cross-origin data exfiltration from malicious webpages.
+        const newHttpServer = new HttpServer<Record<never, never>>({
+            logger: convertILoggerToLog(logger, { serviceName: SERVICE_NAME }),
+            port,
         });
 
-        server.listen(port, '127.0.0.1', () => {
-            logger.info(LOG_PREFIX, `MCP server listening on http://127.0.0.1:${port}/mcp`);
-        });
+        newHttpServer.use([
+            (req, res, next) => {
+                // Validate Bearer token authentication
+                const { token } = store.getMcpSettings();
+                if (!token) {
+                    logger.error(
+                        LOG_PREFIX,
+                        'Rejected request: no authentication token configured',
+                    );
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: 'Server misconfiguration: no auth token' }));
 
-        server.on('error', error => {
-            logger.error(LOG_PREFIX, `Server error: ${error}`);
-            server = null;
-            sessionId = null;
-            sessionProcessInfo = undefined;
-            sessionManifest = MCP_MANIFEST;
-        });
+                    return;
+                }
+                // Accept token via Authorization header OR ?token= query parameter.
+                // Query parameter allows MCP clients that don't support custom headers
+                // (e.g. Claude Code HTTP transport) to authenticate via the URL itself.
+                const url = new URL(req.url, 'http://127.0.0.1');
+                const queryToken = url.searchParams.get('token');
+                const authHeader = req.headers.authorization;
+                const receivedToken = queryToken ?? authHeader?.replace('Bearer ', '') ?? '';
+
+                const expected = Buffer.from(token);
+                const received = Buffer.from(receivedToken);
+                if (
+                    expected.length !== received.length ||
+                    !crypto.timingSafeEqual(expected, received)
+                ) {
+                    logger.error(LOG_PREFIX, 'Rejected request: invalid or missing token');
+                    res.writeHead(401, { 'Content-Type': 'application/json' });
+                    res.end(
+                        JSON.stringify({
+                            error: 'Unauthorized. Provide token via ?token= query parameter or Authorization: Bearer header. Copy the token from Trezor Suite: Settings → Experimental Features → MCP Server.',
+                        }),
+                    );
+
+                    return;
+                }
+
+                next(req, res);
+            },
+        ]);
+
+        newHttpServer.post('/mcp', [parseBodyJSONWithLimit(MAX_BODY_SIZE), handleMcpRequest]);
+
+        // DELETE /mcp is for session termination
+        newHttpServer.delete('/mcp', [
+            (_req, res) => {
+                resetSession();
+                res.writeHead(200);
+                res.end();
+            },
+        ]);
+
+        // GET /mcp is for SSE streaming — we don't support it
+        newHttpServer.get('/mcp', [
+            (_req, res) => {
+                res.writeHead(405);
+                res.end();
+            },
+        ]);
+
+        const startResult = await newHttpServer.start();
+        if (!startResult.success) {
+            logger.error(LOG_PREFIX, `MCP server failed to start: ${startResult.message}`);
+
+            return;
+        }
+
+        httpServer = newHttpServer;
+        logger.info(
+            LOG_PREFIX,
+            `MCP server listening on http://127.0.0.1:${startResult.payload.port}/mcp`,
+        );
     };
 
-    const stopServer = () => {
-        if (server) {
-            server.close();
-            server = null;
-            sessionId = null;
-            sessionProcessInfo = undefined;
-            sessionManifest = MCP_MANIFEST;
+    const stopServer = async () => {
+        if (httpServer) {
+            await httpServer.stop();
+            httpServer = null;
+            resetSession();
             logger.info(LOG_PREFIX, 'MCP server stopped');
         }
     };
 
     // IPC handlers for controlling the MCP server from the renderer
-    ipcMain.handle('mcp/get-settings', () => {
-        const settings = store.getMcpSettings();
+    ipcMain.handle('mcp/get-settings', () =>
+        // Queued, so that a server which is just starting is not reported as stopped.
+        synchronize(() => {
+            const settings = store.getMcpSettings();
+            const listeningPort = getListeningPort();
 
-        return {
-            ...settings,
-            running: server !== null,
-            url: server ? `http://127.0.0.1:${settings.port}/mcp` : null,
-            token: settings.token ?? null,
-        };
-    });
+            return {
+                ...settings,
+                running: listeningPort !== null,
+                url: listeningPort !== null ? `http://127.0.0.1:${listeningPort}/mcp` : null,
+                token: settings.token ?? null,
+            };
+        }),
+    );
 
     ipcMain.handle('mcp/regenerate-token', () => {
         const newToken = generateToken();
@@ -1414,7 +1381,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         return { token: newToken };
     });
 
-    ipcMain.handle('mcp/set-enabled', (_, enabled: boolean) => {
+    ipcMain.handle('mcp/set-enabled', async (_, enabled: boolean) => {
         if (typeof enabled !== 'boolean') return;
 
         const currentSettings = store.getMcpSettings();
@@ -1426,9 +1393,9 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
 
         if (enabled) {
             const { port } = store.getMcpSettings();
-            startServer(port);
+            await synchronize(() => startServer(port));
         } else {
-            stopServer();
+            await synchronize(stopServer);
         }
     });
 
@@ -1438,13 +1405,14 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             if (!settings.token) {
                 store.setMcpSettings({ token: generateToken() });
             }
-            startServer(settings.port);
+            // Not awaited, because a start on an occupied port looks up the process that holds it,
+            // which can take seconds and would delay the start of the app.
+            synchronize(() => startServer(settings.port));
         }
     };
 
-    const onQuit = () => {
-        stopServer();
-    };
+    // Not queued, so that quitting does not wait for a start in progress.
+    const onQuit = () => stopServer();
 
     return { onLoad, onQuit };
 };
