@@ -143,11 +143,11 @@ const bitcoinRequestThunk = createThunk<
                     address: changeAddress,
                 });
             }
-            const feeLevels = await TrezorBlockchain.estimateFee({
+            const feeLevels = await TrezorBlockchain.estimateFeeLevels({
                 coin: asCoinSymbol(account.symbol),
                 identity: getAccountIdentity(account),
                 request: {
-                    blocks: [1],
+                    feeLevels: 'smart',
                 },
             });
             if (!feeLevels.success) {
