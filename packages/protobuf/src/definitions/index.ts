@@ -296,6 +296,26 @@ import {
     TronWithdrawBalance,
     TronWithdrawUnfreeze,
 } from './messages-tron';
+import {
+    WardDeleteEntry,
+    WardEntryAck,
+    WardEntryRequest,
+    WardGetEntry,
+    WardIngestAttestation,
+    WardIngestAttestationAck,
+    WardLeafAck,
+    WardReconcile,
+    WardReconcileAck,
+    WardRecoverCounter,
+    WardRecoverCounterAck,
+    WardRollback,
+    WardRollbackAck,
+    WardSetEntry,
+    WardSync,
+    WardSyncAck,
+    WardVerifyChain,
+    WardVerifyChainAck,
+} from './messages-ward';
 
 export * from './messages-common';
 export * from './messages-bitcoin';
@@ -317,6 +337,7 @@ export * from './messages-stellar';
 export * from './messages-telemetry';
 export * from './messages-thp';
 export * from './messages-tron';
+export * from './messages-ward';
 
 export type MessageType = Static<typeof MessageType>;
 export const MessageType = Type.Object(
@@ -597,6 +618,24 @@ export const MessageType = Type.Object(
         TronDelegateResourceContract,
         TronUnDelegateResourceContract,
         TronSignature,
+        WardGetEntry,
+        WardSetEntry,
+        WardDeleteEntry,
+        WardEntryRequest,
+        WardEntryAck,
+        WardLeafAck,
+        WardVerifyChain,
+        WardVerifyChainAck,
+        WardSync,
+        WardSyncAck,
+        WardIngestAttestation,
+        WardIngestAttestationAck,
+        WardReconcile,
+        WardReconcileAck,
+        WardRollback,
+        WardRollbackAck,
+        WardRecoverCounter,
+        WardRecoverCounterAck,
     },
     { $id: 'MessageType' },
 );
@@ -776,7 +815,17 @@ export type WireInMessage =
     | 'TronWithdrawUnfreeze'
     | 'TronWithdrawBalance'
     | 'TronDelegateResourceContract'
-    | 'TronUnDelegateResourceContract';
+    | 'TronUnDelegateResourceContract'
+    | 'WardGetEntry'
+    | 'WardSetEntry'
+    | 'WardDeleteEntry'
+    | 'WardEntryAck'
+    | 'WardVerifyChain'
+    | 'WardSync'
+    | 'WardIngestAttestation'
+    | 'WardReconcile'
+    | 'WardRollback'
+    | 'WardRecoverCounter';
 
 export type WireOutMessage =
     | 'Success'
@@ -879,7 +928,15 @@ export type WireOutMessage =
     | 'ThpEndResponse'
     | 'TronAddress'
     | 'TronContractRequest'
-    | 'TronSignature';
+    | 'TronSignature'
+    | 'WardEntryRequest'
+    | 'WardLeafAck'
+    | 'WardVerifyChainAck'
+    | 'WardSyncAck'
+    | 'WardIngestAttestationAck'
+    | 'WardReconcileAck'
+    | 'WardRollbackAck'
+    | 'WardRecoverCounterAck';
 
 export type MessageKey = keyof MessageType;
 
