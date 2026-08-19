@@ -91,6 +91,7 @@ const connectPublicCallableMethodGroups = {
     stellar: ['stellarGetAddress', 'stellarSignTransaction'],
     tron: ['tronGetAddress', 'tronSignTransaction', 'tronComposeTransaction'],
     nostr: ['nostrGetPublicKey', 'nostrSignEvent'],
+    ward: ['wardSetEntry'],
 } as const;
 
 export const connectPublicCallableMethods = Object.values(connectPublicCallableMethodGroups).flat();
