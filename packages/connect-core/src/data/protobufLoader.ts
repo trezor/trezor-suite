@@ -18,6 +18,7 @@ import * as stellarProto from '@trezor/protobuf/src/definitions/messages-stellar
 import * as telemetryProto from '@trezor/protobuf/src/definitions/messages-telemetry_pb';
 import * as thpProto from '@trezor/protobuf/src/definitions/messages-thp_pb';
 import * as tronProto from '@trezor/protobuf/src/definitions/messages-tron_pb';
+import * as wardProto from '@trezor/protobuf/src/definitions/messages-ward_pb';
 import * as messagesProto from '@trezor/protobuf/src/definitions/messages_pb';
 import * as optionsProto from '@trezor/protobuf/src/definitions/options_pb';
 
@@ -42,6 +43,7 @@ export const loadProtobufModules = () => {
         telemetryProto,
         thpProto,
         tronProto,
+        wardProto,
         messagesProto,
         optionsProto,
     ];
