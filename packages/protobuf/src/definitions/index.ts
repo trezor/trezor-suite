@@ -82,6 +82,7 @@ import {
     SignIdentity,
     SignedIdentity,
 } from './messages-crypto';
+import { DisplayAddress } from './messages-display_address';
 import {
     EthereumAddress,
     EthereumDefinitionAck,
@@ -300,10 +301,13 @@ import {
     WardDeleteEntry,
     WardEntryAck,
     WardEntryRequest,
+    WardEraseCachedEntry,
+    WardFlushQueue,
     WardGetEntry,
     WardIngestAttestation,
     WardIngestAttestationAck,
     WardLeafAck,
+    WardPinCachedEntry,
     WardReconcile,
     WardReconcileAck,
     WardRecoverCounter,
@@ -325,6 +329,7 @@ export * from './messages-cardano';
 export * from './messages-crypto';
 export * from './messages-management';
 export * from './messages-definitions';
+export * from './messages-display_address';
 export * from './messages-ethereum';
 export * from './messages-ethereum-eip712';
 export * from './messages-evolu';
@@ -469,6 +474,7 @@ export const MessageType = Type.Object(
         SetBrightness,
         GetSerialNumber,
         SerialNumber,
+        DisplayAddress,
         EthereumGetPublicKey,
         EthereumPublicKey,
         EthereumGetAddress,
@@ -636,6 +642,9 @@ export const MessageType = Type.Object(
         WardRollbackAck,
         WardRecoverCounter,
         WardRecoverCounterAck,
+        WardPinCachedEntry,
+        WardEraseCachedEntry,
+        WardFlushQueue,
     },
     { $id: 'MessageType' },
 );
@@ -728,6 +737,7 @@ export type WireInMessage =
     | 'UnlockBootloader'
     | 'SetBrightness'
     | 'GetSerialNumber'
+    | 'DisplayAddress'
     | 'EthereumGetPublicKey'
     | 'EthereumGetAddress'
     | 'EthereumSignTx'
@@ -825,7 +835,10 @@ export type WireInMessage =
     | 'WardIngestAttestation'
     | 'WardReconcile'
     | 'WardRollback'
-    | 'WardRecoverCounter';
+    | 'WardRecoverCounter'
+    | 'WardPinCachedEntry'
+    | 'WardEraseCachedEntry'
+    | 'WardFlushQueue';
 
 export type WireOutMessage =
     | 'Success'
