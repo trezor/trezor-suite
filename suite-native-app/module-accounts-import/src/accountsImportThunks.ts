@@ -33,7 +33,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
-import { convertTaprootXpub } from '@trezor/utils';
+import { toCanonicalDescriptor } from '@trezor/utils';
 import { getXpubOrDescriptorInfo } from '@trezor/utxo-lib';
 
 import { selectPortfolioTrackerAccountByDescriptorAndNetworkSymbol } from './accountsImportSelectors';
@@ -145,12 +145,6 @@ export const getAccountInfoThunk = createThunk<
     async ({ symbol, baseCurrencyCode, xpubAddress }, { dispatch, rejectWithValue, getState }) => {
         const bareXpubAddress = withoutDescriptorChecksum(xpubAddress);
 
-        // Connect requires apostrophe in Taproot descriptors thus a conversion is necessary.
-        const taprootXpubWithApostrophes = convertTaprootXpub({
-            xpub: bareXpubAddress,
-            direction: 'h-to-apostrophe',
-        });
-
         try {
             const [fetchedAccountInfo] = await Promise.all([
                 TrezorBlockchain.getAccountInfo({
@@ -160,7 +154,9 @@ export const getAccountInfoThunk = createThunk<
                               deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
                           })
                         : undefined,
-                    descriptor: taprootXpubWithApostrophes ?? bareXpubAddress,
+                    // Connect returns this descriptor as the account's, so it has to be in the
+                    // canonical form utxo-lib and the "already imported" checks expect.
+                    descriptor: toCanonicalDescriptor(bareXpubAddress),
                     details: 'txs',
                     protocols: getNetworkType(symbol) === 'ethereum' ? ['erc4626'] : undefined,
                 }),
