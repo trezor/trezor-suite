@@ -3,7 +3,12 @@ export * from './contexts';
 export * from './StorageProvider';
 export { createEnsureEncryptionKey } from './createEnsureEncryptionKey';
 export type { EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
-export { createMMKVStorage, clearStorage, injectGetMMKVStorage } from './mmkvStorage';
+export {
+    createMMKVStorage,
+    clearStorage,
+    alertStorageLoadFailure,
+    injectGetMMKVStorage,
+} from './mmkvStorage';
 export type { GetMMKVStorageDep, MMKVStorageDep, MMKVStorage } from './mmkvStorage';
 export * from './atomWithUnecryptedStorage';
 export * from './isDevUtilsEnabledAtom';
