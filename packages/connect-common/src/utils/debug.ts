@@ -1,22 +1,22 @@
 import { LogsManager } from '@trezor/logger';
 
+import { LOGGER_TOPICS } from '../constants';
+
 const green = '#bada55';
 const blue = '#20abd8';
 const orange = '#f4a744';
 
 const colors: Record<string, string> = {
     // blue, npm package related
-    '@trezor/connect': `color: ${blue}; background: #000;`,
-    '@trezor/connect-web': `color: ${blue}; background: #000;`,
-    '@trezor/connect-webextension': `color: ${blue}; background: #000;`,
+    [LOGGER_TOPICS.CONNECT]: `color: ${blue}; background: #000;`,
+    [LOGGER_TOPICS.WEB]: `color: ${blue}; background: #000;`,
+    [LOGGER_TOPICS.WEBEXTENSION]: `color: ${blue}; background: #000;`,
     // orange, api related
-    IFrame: `color: ${orange}; background: #000;`,
-    Core: `color: ${orange}; background: #000;`,
+    [LOGGER_TOPICS.CORE]: `color: ${orange}; background: #000;`,
     // green, device related
-    DeviceList: `color: ${green}; background: #000;`,
-    Device: `color: ${green}; background: #000;`,
-    DeviceCommands: `color: ${green}; background: #000;`,
-    '@trezor/transport': `color: ${green}; background: #000;`,
+    [LOGGER_TOPICS.DEVICE]: `color: ${green}; background: #000;`,
+    [LOGGER_TOPICS.DEVICE_COMMANDS]: `color: ${green}; background: #000;`,
+    [LOGGER_TOPICS.TRANSPORT]: `color: ${green}; background: #000;`,
 };
 
 const logsManager = new LogsManager({ colors });
