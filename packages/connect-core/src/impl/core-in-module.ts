@@ -18,7 +18,7 @@ import type {
     UiResponseEvent,
     UpdateConnectSettings,
 } from '@trezor/connect-common';
-import { ERRORS } from '@trezor/connect-common/src/constants';
+import { ERRORS, LOGGER_TOPICS } from '@trezor/connect-common/src/constants';
 import { parseConnectSettings } from '@trezor/connect-common/src/data/connectSettings';
 import { ConnectEmitter } from '@trezor/connect-common/src/types/emitter';
 import {
@@ -57,7 +57,7 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
 
     private buildDefaultTransports(): Transport[] {
         return this.defaultTransports({
-            logger: this.settings.createLogger?.('@trezor/transport'),
+            logger: this.settings.createLogger?.(LOGGER_TOPICS.TRANSPORT),
             id: this.settings.manifest?.appName || this.settings.manifest?.appUrl || 'unknown app',
         });
     }
@@ -140,7 +140,7 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
         }
 
         // `createLogger` is optional. Without it, connect stays silent.
-        this.log = this.settings.createLogger?.('@trezor/connect') ?? noopLogger;
+        this.log = this.settings.createLogger?.(LOGGER_TOPICS.CONNECT) ?? noopLogger;
 
         if (!this.settings.transports?.length) {
             this.settings.transports = this.buildDefaultTransports();

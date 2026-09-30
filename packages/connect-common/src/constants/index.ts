@@ -5,3 +5,4 @@ export * as FIRMWARE from './firmware';
 export * as PAGING from './paging';
 export { DEFAULT_SORTING_STRATEGY } from './utxo';
 export { WEBEXTENSION_SUITE_WEB_CHANNEL } from './webextensionChannel';
+export { LOGGER_TOPICS, type LoggerTopic } from './loggerTopics';

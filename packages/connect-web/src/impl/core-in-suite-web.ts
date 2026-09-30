@@ -1,4 +1,5 @@
 import * as ERRORS from '@trezor/connect-common/src/constants/errors';
+import { LOGGER_TOPICS, type LoggerTopic } from '@trezor/connect-common/src/constants/loggerTopics';
 import {
     CORE_CALL,
     type CallMethodAnyResponse,
@@ -26,9 +27,14 @@ import {
     openSuiteWebErrorTab,
 } from '../popup/webextension';
 
+type CoreInSuiteWebOptions = {
+    loggerTopic?: LoggerTopic;
+};
+
 /**
  * Base class for CoreInPopup methods for TrezorConnect factory.
  * This implementation is directly used here in connect-web, but it is also extended in connect-webextension.
+ * Pass `loggerTopic` when composing it from another package so its logs carry that package's topic.
  */
 export class CoreInSuiteWeb implements ConnectImpl {
     private _popupManager?: Popup;
@@ -36,8 +42,8 @@ export class CoreInSuiteWeb implements ConnectImpl {
 
     protected logger: Log;
 
-    public constructor() {
-        this.logger = initLog('@trezor/connect-web');
+    public constructor({ loggerTopic = LOGGER_TOPICS.WEB }: CoreInSuiteWebOptions = {}) {
+        this.logger = initLog(loggerTopic);
     }
 
     public dispose() {
