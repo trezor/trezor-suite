@@ -19685,6 +19685,7 @@ __metadata:
   dependencies:
     "@trezor/blockchain-core": "workspace:*"
     "@trezor/connect": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
     "@trezor/protobuf": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/transport": "workspace:*"
