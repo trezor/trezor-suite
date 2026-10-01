@@ -24,6 +24,7 @@
         "@trezor/connect-common": "workspace:*",
         "@trezor/connect-core": "workspace:*",
         "@trezor/protobuf": "workspace:*",
+        "@trezor/schema-utils": "workspace:*",
         "@types/ws": "^8.5.13",
         "tsx": "^4.21.0"
     }
