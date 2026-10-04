@@ -18567,6 +18567,36 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/t1-escape-app@workspace:suite/t1-escape-app":
+  version: 0.0.0-use.local
+  resolution: "@suite/t1-escape-app@workspace:suite/t1-escape-app"
+  dependencies:
+    "@trezor/blockchain-link": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/eslint": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
+    "@trezor/protocol": "workspace:*"
+    "@trezor/theme": "workspace:*"
+    "@trezor/transport-common": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
+    "@trezor/utxo-lib": "workspace:*"
+    "@types/jest": "npm:30.0.0"
+    "@types/node": "npm:22.13.10"
+    "@types/react-dom": "npm:19.3.0"
+    "@vitejs/plugin-react": "npm:^6.1.2"
+    react: "npm:19.3.0"
+    react-dom: "npm:19.3.0"
+    styled-components: "npm:^6.5.3"
+    vite: "npm:^8.3.3"
+    vite-plugin-node-polyfills: "npm:^0.28.0"
+  languageName: unknown
+  linkType: soft
+
 "@suite/test-utils@workspace:suite/test-utils":
   version: 0.0.0-use.local
   resolution: "@suite/test-utils@workspace:suite/test-utils"
@@ -23215,7 +23245,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitejs/plugin-react@npm:^6.3.0":
+"@vitejs/plugin-react@npm:^6.1.2, @vitejs/plugin-react@npm:^6.3.0":
   version: 6.3.0
   resolution: "@vitejs/plugin-react@npm:6.3.0"
   dependencies:
@@ -46613,7 +46643,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"styled-components@npm:^6.6.0":
+"styled-components@npm:^6.5.3, styled-components@npm:^6.6.0":
   version: 6.6.0
   resolution: "styled-components@npm:6.6.0"
   dependencies:
@@ -49395,7 +49425,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^8.3.8":
+"vite@npm:^8.3.3, vite@npm:^8.3.8":
   version: 8.3.8
   resolution: "vite@npm:8.3.8"
   dependencies:
