@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from 'react';
-import { useZxing } from 'react-zxing';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 
+import { type QRCamera, QRCanvas, frameLoop, rearCamera } from 'qr/dom.js';
 import styled from 'styled-components';
 
 import { LearnMoreButton } from '@suite/external-links';
@@ -37,35 +37,84 @@ export const CameraQRReader = ({ onResult }: CameraQRReaderProps) => {
     const [isReaderLoaded, setIsReaderLoaded] = useState(false);
     const [error, setError] = useState<ReactNode | null>(null);
 
-    const handleError = (err: any) => {
+    const handleError = (err: unknown) => {
+        const errorName = typeof err === 'object' && err !== null && 'name' in err ? err.name : '';
+
         if (
-            err.name === 'NotAllowedError' ||
-            err.name === 'PermissionDeniedError' ||
-            err.name === 'NotReadableError' ||
-            err.name === 'TrackStartError'
+            errorName === 'NotAllowedError' ||
+            errorName === 'PermissionDeniedError' ||
+            errorName === 'NotReadableError' ||
+            errorName === 'TrackStartError'
         ) {
             setError(<Translation id="TR_CAMERA_PERMISSION_DENIED" />);
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
             setError(<Translation id="TR_CAMERA_NOT_RECOGNIZED" />);
         } else {
             setError(<Translation id="TR_UNKNOWN_ERROR_SEE_CONSOLE" />);
         }
     };
 
-    const { ref } = useZxing({
-        onDecodeResult: result => {
-            try {
-                onResult(result.getText());
-                setIsReaderLoaded(true);
-            } catch (err) {
-                handleError(err);
-            }
-        },
-        onError: err => {
-            handleError(err);
-        },
-        timeBetweenDecodingAttempts: 500,
-    });
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const onDecodeResult = useEffectEvent(onResult);
+    const onCameraError = useEffectEvent(handleError);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
+
+        let isActive = true;
+        let camera: QRCamera | undefined;
+        let cancelFrameLoop: (() => void) | undefined;
+        // The default centered square crop discards frame edges, so a QR code outside the middle is missed.
+        const qrCanvas = new QRCanvas({}, { cropToSquare: false });
+
+        const stop = () => {
+            isActive = false;
+            cancelFrameLoop?.();
+            camera?.stop();
+            qrCanvas.clear();
+        };
+
+        rearCamera(video)
+            .then(openedCamera => {
+                if (!isActive) {
+                    openedCamera.stop();
+
+                    return;
+                }
+
+                camera = openedCamera;
+                cancelFrameLoop = frameLoop(async () => {
+                    let result: unknown;
+                    try {
+                        result = await openedCamera.readFrame(qrCanvas, true);
+                    } catch (err) {
+                        if (isActive) {
+                            stop();
+                            onCameraError(err);
+                        }
+
+                        return;
+                    }
+
+                    if (isActive && typeof result === 'string') {
+                        stop();
+                        try {
+                            onDecodeResult(result);
+                        } catch (err) {
+                            onCameraError(err);
+                        }
+                    }
+                }, video);
+            })
+            .catch(err => {
+                if (isActive) {
+                    onCameraError(err);
+                }
+            });
+
+        return stop;
+    }, []);
 
     return (
         <>
@@ -91,7 +140,7 @@ export const CameraQRReader = ({ onResult }: CameraQRReaderProps) => {
                 {!error && (
                     <ReaderWrapper $isVisible={isReaderLoaded}>
                         <StyledVideo
-                            ref={ref}
+                            ref={videoRef}
                             onLoadedMetadata={() => setIsReaderLoaded(true)}
                             autoPlay
                             muted
