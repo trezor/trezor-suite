@@ -20,6 +20,7 @@ import {
     WalletLayout,
     isNetworkWithGraphFeature,
     useSelector,
+    useWatchAccountHistory,
 } from '@trezor/suite';
 
 interface LayoutProps {
@@ -78,6 +79,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     const isTransactionListShown = useSelector(state =>
         selectIsAccountTransactionListShown(state, accountKey),
     );
+    useWatchAccountHistory(selectedAccount.account?.key);
 
     if (selectedAccount.status !== 'loaded') {
         return <Layout selectedAccount={selectedAccount} />;
