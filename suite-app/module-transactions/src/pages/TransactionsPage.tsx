@@ -12,6 +12,7 @@ import {
     CardanoNewProviderCard,
     CoinjoinAccountDiscoveryProgress,
     NoTransactions,
+    RateLimitedHistoryBanner,
     SingleAccountTransactionList,
     SolanaLimitedHistoryBanner,
     TradeBox,
@@ -122,6 +123,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
                 <SolanaLimitedHistoryBanner account={account} />
+                <RateLimitedHistoryBanner account={account} />
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
         );
