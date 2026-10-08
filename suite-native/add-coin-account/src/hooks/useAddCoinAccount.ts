@@ -28,7 +28,7 @@ import { useBottomSheetModal } from '@suite-native/atoms';
 import {
     type DiscoveryRootState,
     selectDeviceEnabledDiscoveryNetworkSymbols,
-    selectDiscoveryNetworkSymbols,
+    selectFilteredDiscoveryNetworks,
 } from '@suite-native/discovery';
 import {
     navigateByYieldAccountState,
@@ -108,8 +108,8 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
     const { name: routeName } = useRoute();
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
-    const supportedNetworkSymbols = useSelector((state: DiscoveryRootState) =>
-        selectDiscoveryNetworkSymbols(state, networksSearchQuery),
+    const supportedNetworks = useSelector((state: DiscoveryRootState) =>
+        selectFilteredDiscoveryNetworks(state, networksSearchQuery),
     );
     const deviceAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
         selectDeviceAccounts(state),
@@ -576,7 +576,7 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
     };
 
     return {
-        supportedNetworkSymbols,
+        supportedNetworks,
         onSelectedNetworkItem,
         getAvailableAccountTypesForNetworkSymbol,
         addCoinAccount,

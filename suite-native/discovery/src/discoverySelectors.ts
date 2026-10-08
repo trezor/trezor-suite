@@ -101,12 +101,15 @@ export const selectDiscoverySupportedNetworks = createMemoizedSelector(
         ),
 );
 
-export const selectDiscoveryNetworkSymbols = createMemoizedSelector(
+export const selectFilteredDiscoveryNetworks = createMemoizedSelector(
     [selectDiscoverySupportedNetworks, (_state, searchQuery: string = '') => searchQuery],
     (supportedNetworks, searchQuery) =>
-        returnStableArrayIfEmpty(
-            filterNetworksByName(supportedNetworks, searchQuery).map(n => n.symbol),
-        ),
+        returnStableArrayIfEmpty(filterNetworksByName(supportedNetworks, searchQuery)),
+);
+
+export const selectDiscoveryNetworkSymbols = createMemoizedSelector(
+    [selectFilteredDiscoveryNetworks],
+    networks => returnStableArrayIfEmpty(networks.map(network => network.symbol)),
 );
 
 // this includes only networks supported by current device

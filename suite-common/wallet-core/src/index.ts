@@ -128,6 +128,8 @@ export * from './token/stellarContractTokensSlice';
 export * from './token/stellarTokenThunks';
 export * from './tokens/tokenSelectors';
 export * from './tokens/tokenUtils';
+export { useNetworkRepresentativeAssets } from './tokens/useNetworkRepresentativeAssets';
+export { useRankedTokenDefinitions } from './tokens/useRankedTokenDefinitions';
 export * from './transactions/hooks/useDirectRpcHistoryState';
 export * from './transactions/hooks/useEvmPendingTxStatus';
 export * from './transactions/retriever/accountsTransactionsSelectors';

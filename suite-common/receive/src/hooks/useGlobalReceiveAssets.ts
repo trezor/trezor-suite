@@ -8,10 +8,10 @@ import {
     selectAllAccountsToList,
     selectDeviceSupportedNetworks,
     selectTransactions,
+    useRankedTokenDefinitions,
 } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useRankedTokenDefinitions } from './useRankedTokenDefinitions';
 import { getGlobalReceiveAssetIdsWithHistory } from '../getGlobalReceiveAssetIdsWithHistory';
 import {
     type GlobalReceiveAssetSections,

@@ -8,9 +8,8 @@ import {
 import { type RankedTokenStructure } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
 import { getMainnets } from '@suite-common/wallet-config';
+import { useRankedTokenDefinitions } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-import { useRankedTokenDefinitions } from '../hooks/useRankedTokenDefinitions';
 
 const rankedTokenDefinitionsToTokenMetadataSources = (
     definitions: RankedTokenStructure,
@@ -43,7 +42,7 @@ type ReceiveTokenMetadataProviderProps = {
 
 /**
  * Provides the tokens Receive lists, so a token the user does not hold has a name and symbol.
- * It never downloads them itself: it exposes what the Receive list loaded, converted once per load.
+ * It never downloads them itself: it exposes the cached catalogue, converted once per load.
  */
 export const ReceiveTokenMetadataProvider = ({ children }: ReceiveTokenMetadataProviderProps) => {
     const { data: sources } = useRankedTokenDefinitions({

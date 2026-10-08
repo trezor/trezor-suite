@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { events } from '@suite-common/analytics';
+import { useNetworkRepresentativeAssets } from '@suite-common/wallet-core';
 import { AccountTypeDecisionBottomSheet, useAddCoinAccount } from '@suite-native/add-coin-account';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { VStack } from '@suite-native/atoms';
@@ -39,7 +40,7 @@ export const AddCoinAccountScreen = ({
     });
 
     const {
-        supportedNetworkSymbols,
+        supportedNetworks,
         onSelectedNetworkItem,
         networkSymbolWithTypeToBeAdded,
         clearNetworkWithTypeToBeAdded,
@@ -48,6 +49,7 @@ export const AddCoinAccountScreen = ({
         getAccountTypeToBeAddedName,
         bottomSheetRef,
     } = useAddCoinAccount(searchQuery);
+    const representativeAssets = useNetworkRepresentativeAssets(supportedNetworks);
 
     const { flowType } = route.params;
 
@@ -57,10 +59,11 @@ export const AddCoinAccountScreen = ({
     return (
         <Screen header={header}>
             <VStack spacing="sp12">
-                {supportedNetworkSymbols.map(symbol => (
+                {supportedNetworks.map(({ symbol }) => (
                     <NetworkListItem
                         key={symbol}
                         symbol={symbol}
+                        representativeAssets={representativeAssets.get(symbol)}
                         accessory={<Icon name="caretRight" color="contentSecondary" />}
                         onPress={() =>
                             onSelectedNetworkItem({
