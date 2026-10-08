@@ -4,14 +4,16 @@ import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { getCoinUnavailabilityMessage } from '@suite-common/suite-utils';
 import { type Network } from '@suite-common/wallet-config';
-import { selectBlockchainState } from '@suite-common/wallet-core';
+import { selectBlockchainState, useNetworkRepresentativeAssets } from '@suite-common/wallet-core';
 import { Column, Tooltip } from '@trezor/components';
 import { getFirmwareVersion, isDeviceInBootloaderMode } from '@trezor/device-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { breakpoints } from '@trezor/theme';
 import { versionUtils } from '@trezor/utils';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { useResponsiveContext } from '#src/support/suite/ResponsiveContext';
 
 import { NetworkCard } from './NetworkCard';
 import { getBackendStatus } from './getBackendStatus';
@@ -58,6 +60,12 @@ export const NetworkList = ({
     const { device, isLocked } = useDevice();
     const blockchain = useSelector(selectBlockchainState);
     const { isDiscoveryRunning } = useDiscovery();
+    const { contentWidth } = useResponsiveContext();
+    const areAssetsVisible =
+        showRepresentativeAssets &&
+        contentWidth !== undefined &&
+        contentWidth >= breakpoints.mobile;
+    const representativeAssets = useNetworkRepresentativeAssets(networks, areAssetsVisible);
     const isDeviceLocked =
         !ignoreDeviceLock &&
         !!device &&
@@ -130,7 +138,7 @@ export const NetworkList = ({
                             isCardClickable={isCardClickable}
                             onClick={onClick}
                             onSettings={showSettings ? onSettings : undefined}
-                            showRepresentativeAssets={showRepresentativeAssets}
+                            representativeAssets={representativeAssets.get(symbol)}
                             rightContent={renderRightContent?.({
                                 network,
                                 isEnabled,

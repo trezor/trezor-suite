@@ -5,7 +5,7 @@ import { type PropsWithChildren } from 'react';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
-import { QueryClient, QueryClientProvider, desktopQueryKeys } from '@suite-common/react-query';
+import { QueryClient, QueryClientProvider, commonQueryKeys } from '@suite-common/react-query';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
     act,
@@ -259,7 +259,7 @@ describe('useGlobalReceiveAssets', () => {
             },
         ];
         act(() => {
-            queryClient.setQueryData(desktopQueryKeys.rankedTokenDefinitions(), updatedDefinitions);
+            queryClient.setQueryData(commonQueryKeys.rankedTokenDefinitions(), updatedDefinitions);
         });
 
         await waitFor(() => expect(result.current.assets).not.toBe(assets));
@@ -306,7 +306,7 @@ describe('useGlobalReceiveAssets', () => {
         act(() => result.current.retry());
         await waitFor(() => expect(result.current.catalogStatus).toBe('ready'));
         expect(fetchRankedTokenDefinitions).toHaveBeenCalledTimes(2);
-        expect(queryClient.getQueryData(desktopQueryKeys.rankedTokenDefinitions())).toEqual(
+        expect(queryClient.getQueryData(commonQueryKeys.rankedTokenDefinitions())).toEqual(
             definitions,
         );
         unmount();

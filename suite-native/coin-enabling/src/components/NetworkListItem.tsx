@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { type AccessibilityRole } from 'react-native';
 
+import { type RepresentativeAsset } from '@suite-common/token-definitions';
 import { getNetwork } from '@suite-common/wallet-config';
 import { Box, Card, PressableOpacity } from '@suite-native/atoms';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -15,6 +16,7 @@ type NetworkListItemProps = {
     onPress: () => void;
     accessibilityRole: AccessibilityRole;
     testID: string;
+    representativeAssets?: readonly RepresentativeAsset[];
 };
 
 const wrapperStyle = prepareNativeStyle(utils => ({
@@ -33,6 +35,7 @@ export const NetworkListItem = ({
     onPress,
     accessibilityRole,
     testID,
+    representativeAssets,
 }: NetworkListItemProps) => {
     const { applyStyle } = useNativeStyles();
 
@@ -50,7 +53,11 @@ export const NetworkListItem = ({
                     {isTestnet ? (
                         <TestnetNetworkListItemContent network={network} accessory={accessory} />
                     ) : (
-                        <MainnetNetworkListItemContent network={network} accessory={accessory} />
+                        <MainnetNetworkListItemContent
+                            network={network}
+                            accessory={accessory}
+                            representativeAssets={representativeAssets}
+                        />
                     )}
                 </Box>
             </PressableOpacity>
