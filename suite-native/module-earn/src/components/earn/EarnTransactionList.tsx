@@ -26,6 +26,10 @@ import {
     groupTransactionsByDate,
     isPending,
 } from '@suite-common/wallet-utils';
+import {
+    selectIsBlockchainInitialized,
+    selectIsConnectAndBlockchainInitializationPending,
+} from '@suite-native-app/app-init';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
 import { useIsBottomInsetApplicable } from '@suite-native/navigation';
 import {
@@ -101,6 +105,10 @@ export const EarnTransactionList = ({
 }: EarnTransactionListProps) => {
     const accountKey = account.key;
     const { dispatch } = useServices(injectDispatch);
+    const isBlockchainInitialized = useSelector(selectIsBlockchainInitialized);
+    const isConnectAndBlockchainInitializationPending = useSelector(
+        selectIsConnectAndBlockchainInitializationPending,
+    );
     const { bottom } = useBannerAwareSafeAreaInsets();
     const isBottomInsetApplicable = useIsBottomInsetApplicable();
 
@@ -166,6 +174,10 @@ export const EarnTransactionList = ({
     // left to the button, as auto-fill would keep scanning back for a filter with no matches.
     const olderHistoryFrom =
         isInitialPageLoaded && !hasMoreTransactions ? getOlderHistoryFrom(account) : undefined;
+    const isWaitingForBlockchainInitialization =
+        !isBlockchainInitialized &&
+        isConnectAndBlockchainInitializationPending &&
+        (!isInitialPageLoaded || hasMoreTransactions || olderHistoryFrom !== undefined);
     const loadedTransactionCount = useSelector(
         (state: TransactionsRootState) =>
             selectAccountTransactionsWithNulls(state, accountKey).length,
@@ -180,6 +192,8 @@ export const EarnTransactionList = ({
 
     const fetchPage = useCallback(
         async (requestedPage: number, from?: number) => {
+            if (!isBlockchainInitialized) return;
+
             // Initial loading, the button, and auto-fill share this lock before React rerenders.
             if (isFetchingPageRef.current) return;
             isFetchingPageRef.current = true;
@@ -207,7 +221,7 @@ export const EarnTransactionList = ({
                 isFetchingPageRef.current = false;
             }
         },
-        [dispatch, accountKey, txnsPerPage],
+        [dispatch, accountKey, txnsPerPage, isBlockchainInitialized],
     );
 
     const handleOnLoadMore = useCallback(
@@ -220,6 +234,12 @@ export const EarnTransactionList = ({
             handleOnLoadMore();
         }
     }, [isInitialPageLoaded, handleOnLoadMore]);
+
+    const handleOnRefresh = () => {
+        if (!isBlockchainInitialized) return;
+
+        void refreshAccountsAndLatestTransactions();
+    };
 
     const data = useMemo((): EarnTransactionListItem[] => {
         // groupTransactionsByDate now sorts also pending transactions, if they have blockTime set.
@@ -323,7 +343,7 @@ export const EarnTransactionList = ({
                     ListEmptyComponent={
                         <TransactionListEmptyState
                             isLoading={isHistoryUnscanned}
-                            isDeferred={hasMoreTransactions}
+                            isDeferred={hasMoreTransactions || isWaitingForBlockchainInitialization}
                             // The list is empty here, so a reachable older window is what sets this apart
                             // from an account without any matching transactions.
                             isRecentWindowEmpty={olderHistoryFrom !== undefined}
@@ -333,15 +353,18 @@ export const EarnTransactionList = ({
                     ListFooterComponent={
                         <TransactionsListFooter
                             hasMoreTransactions={
-                                hasMoreTransactions ||
-                                olderHistoryFrom !== undefined ||
-                                hasInitialScanFailed
+                                isBlockchainInitialized &&
+                                (hasMoreTransactions ||
+                                    olderHistoryFrom !== undefined ||
+                                    hasInitialScanFailed)
                             }
                             isOlderHistory={olderHistoryFrom !== undefined}
                             // The skeleton stands in for the loader until the first scan is done.
                             isLoading={
                                 !isHistoryUnscanned &&
-                                (isLoadingTransactions || shouldAutoFillTransactions)
+                                (isLoadingTransactions ||
+                                    shouldAutoFillTransactions ||
+                                    isWaitingForBlockchainInitialization)
                             }
                             onButtonPress={handleOnLoadMorePress}
                         >
@@ -359,7 +382,7 @@ export const EarnTransactionList = ({
                     refreshControl={
                         <RefreshControl
                             refreshing={isRefreshing}
-                            onRefresh={refreshAccountsAndLatestTransactions}
+                            onRefresh={handleOnRefresh}
                             colors={[colors.elementFillBrandBold]}
                         />
                     }
