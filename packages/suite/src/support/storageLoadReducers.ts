@@ -24,11 +24,12 @@ import {
     type TransactionsState,
     type WalletSettingsState,
 } from '@suite-common/wallet-core';
-import { type AccountKey, createAccountKey } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { buildHistoricRatesFromStorage, sortByCoin } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
 
 import { type StorageLoadAction } from '#src/actions/suite/storageLifecycleActions';
+import { groupTransactionRows } from '#src/storage/groupTransactionRows';
 
 import type { BioAuthState } from '../reducers/bioAuth/bioAuthReducer';
 
@@ -60,18 +61,12 @@ export const storageLoadReducers = {
     storageLoadTransactions: (state: TransactionsState, { payload }: StorageLoadAction) => {
         const { txs, phishing } = payload;
 
-        txs.forEach(item => {
-            const k = createAccountKey({
-                accountDescriptor: item.tx.descriptor,
-                networkSymbol: item.tx.symbol,
-                deviceStaticSessionId: item.tx.deviceState,
+        groupTransactionRows(txs).forEach(({ transactions }, accountKey) => {
+            const accountTransactions = (state.transactions[accountKey] ??= []);
+
+            transactions.forEach((tx, slot) => {
+                accountTransactions[slot] = tx;
             });
-
-            if (!state.transactions[k]) {
-                state.transactions[k] = [];
-            }
-
-            state.transactions[k][item.order] = item.tx;
         });
 
         phishing.forEach(({ key, value }) => {
