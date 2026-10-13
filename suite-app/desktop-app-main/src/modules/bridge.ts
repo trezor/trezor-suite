@@ -7,6 +7,7 @@ import { type TrezordNode } from '@trezor/transport-bridge';
 import { scheduleAction } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
+import type { MessageSystemGate } from './message-system';
 import type { Dependencies } from './module';
 import { electronOrigin } from '../config';
 import { bridgePort } from '../libs/bridgePort';
@@ -28,9 +29,11 @@ const HID_BRIDGE_ORIGINS = ['trezor.io', ...(isDevEnv ? ['localhost'] : [])];
 class TrezordNodeProcess {
     private readonly proxy;
     private readonly store;
+    private readonly messageSystem;
 
-    constructor(store: Dependencies['store']) {
+    constructor({ store, messageSystem }: Pick<Dependencies, 'store' | 'messageSystem'>) {
         this.store = store;
+        this.messageSystem = messageSystem;
         this.proxy = new ThreadProxy<TrezordNode>({ name: 'bridge', keepAlive: true });
     }
 
@@ -45,7 +48,19 @@ class TrezordNodeProcess {
         const api = bridgeTest ? 'udp' : usbImplementation;
         await this.proxy.run({ api, port: bridgePort });
         // Call `start` again in case of respawning due to keepAlive
-        this.proxy.watch('started', () => this.proxy.request(mode, []));
+        this.proxy.watch('started', () => this.serve(mode));
+        await this.serve(mode);
+    }
+
+    // The gate can close while the process spawns or respawns, when `stop()` finds nothing to stop
+    // yet, so it is read here, right before the bridge starts to serve.
+    private async serve(mode: 'start' | 'startTest') {
+        if (this.messageSystem.getGate().isKillswitchActive) {
+            this.proxy.dispose();
+
+            return;
+        }
+
         await this.proxy.request(mode, []);
     }
 
@@ -178,24 +193,34 @@ export const initBackground = ({
     store,
     mainThreadEmitter,
     mainWindowProxy,
+    messageSystem,
     logger,
-}: Pick<Dependencies, 'store' | 'mainThreadEmitter' | 'mainWindowProxy' | 'logger'>) => {
+}: Pick<
+    Dependencies,
+    'store' | 'mainThreadEmitter' | 'mainWindowProxy' | 'messageSystem' | 'logger'
+>) => {
     let loaded = false;
 
-    bridge = new TrezordNodeProcess(store);
+    bridge = new TrezordNodeProcess({ store, messageSystem });
     const hidBridge = new HidBridgeProcess();
 
     mainThreadEmitter.on('module/bridge/start-hid', () => {
+        if (messageSystem.getGate().isKillswitchActive) {
+            logger.info(
+                SERVICE_NAME,
+                'Not starting the HID bridge, disabled by the message system',
+            );
+
+            return;
+        }
+
         logger.info(SERVICE_NAME, 'Starting the HID bridge');
         hidBridge.start().catch(err => {
             logger.error(SERVICE_NAME, `HID bridge start failed: ${err.message}`);
         });
     });
 
-    const onLoad = async () => {
-        if (loaded) return;
-        loaded = true;
-
+    const startWatching = () => {
         // if user uninstalled external bridge, start internal one if applicable
         let isStartingLocalBridge = false;
         watchInterval = setInterval(async () => {
@@ -223,6 +248,14 @@ export const initBackground = ({
                     });
             }
         }, 30_000);
+    };
+
+    const startBridge = async () => {
+        if (messageSystem.getGate().isKillswitchActive) {
+            logger.info(SERVICE_NAME, 'Not starting, disabled by the message system');
+
+            return;
+        }
 
         const status = await bridge.status();
 
@@ -238,6 +271,41 @@ export const initBackground = ({
         });
     };
 
+    // A killswitch arriving from a later poll tears the bridge down, and a config that drops it
+    // brings the bridge back without an app restart.
+    const applyGate = async (gate: MessageSystemGate) => {
+        if (gate.isKillswitchActive) {
+            logger.info(SERVICE_NAME, 'Stopping, disabled by the message system');
+            clearInterval(watchInterval);
+            watchInterval = undefined;
+            await Promise.all([bridge.stop(), hidBridge.stop()]);
+            await handleBridgeStatus({ mainThreadEmitter, mainWindowProxy, logger });
+
+            return;
+        }
+
+        logger.info(SERVICE_NAME, 'Starting, enabled by the message system');
+        startWatching();
+        await startBridge();
+    };
+
+    const onLoad = () => {
+        if (loaded) return;
+        loaded = true;
+
+        messageSystem.subscribe(gate => {
+            applyGate(gate).catch(err =>
+                logger.error(SERVICE_NAME, `Failed to apply the gate: ${err.message}`),
+            );
+        });
+
+        if (!messageSystem.getGate().isKillswitchActive) {
+            startWatching();
+        }
+
+        return startBridge();
+    };
+
     const onQuit = async () => {
         clearInterval(watchInterval);
         await Promise.allSettled([bridge?.stop(), hidBridge.stop()]);
@@ -246,7 +314,13 @@ export const initBackground = ({
     return { onLoad, onQuit };
 };
 
-export const init = ({ store, mainWindowProxy, mainThreadEmitter, logger }: Dependencies) => {
+export const init = ({
+    store,
+    mainWindowProxy,
+    mainThreadEmitter,
+    messageSystem,
+    logger,
+}: Dependencies) => {
     ipcMain.handle('bridge/change-settings', (_, payload: Partial<BridgeSettings>) => {
         try {
             // merge: each control (Run-on-startup, usb implementation) sends only its own field,
@@ -271,6 +345,14 @@ export const init = ({ store, mainWindowProxy, mainThreadEmitter, logger }: Depe
     });
 
     const toggleBridge = async (): Promise<InvokeResult> => {
+        // Reachable from Settings whenever the renderer has not evaluated the same killswitch, so
+        // it must not be able to bring the bridge back up behind the gate.
+        if (messageSystem.getGate().isKillswitchActive) {
+            logger.info(SERVICE_NAME, 'Not toggling, disabled by the message system');
+
+            return { success: false, error: 'DISABLED_BY_MESSAGE_SYSTEM' };
+        }
+
         const status = await handleBridgeStatus({ mainThreadEmitter, mainWindowProxy, logger });
         try {
             if (status.service) {
