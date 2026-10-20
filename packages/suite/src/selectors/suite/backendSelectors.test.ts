@@ -1,11 +1,14 @@
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { BLOCKCHAIN, type BlockchainCoin, type BlockchainError } from '@trezor/blockchain-core';
 
 import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
 
 import {
     selectConnectingBackends,
+    selectCustomBackendsStatus,
     selectHasConnectedNetworkBackend,
+    selectIsCustomBackendUnreachable,
     selectUnreachableCustomBackendSymbol,
 } from './backendSelectors';
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
@@ -55,6 +58,24 @@ const withBlockchain = (
     },
 });
 
+const reportBlockchainError = (
+    state: State,
+    shortcut: string,
+    payload: Omit<BlockchainError, 'coin'>,
+): State => ({
+    wallet: walletReducers(state.wallet, {
+        type: BLOCKCHAIN.ERROR,
+        payload: { coin: { shortcut } as BlockchainCoin, ...payload },
+    }),
+});
+
+const reportReplacedBackend = (state: State, shortcut: string, identity?: string) =>
+    reportBlockchainError(state, shortcut, {
+        identity,
+        error: 'Backend disconnected',
+        code: 'Backend_Disconnected',
+    });
+
 describe('selectConnectingBackends', () => {
     it('lists networks with accounts that are neither connected nor failed, with their custom URLs', () => {
         expect(selectConnectingBackends(createState())).toEqual([
@@ -71,6 +92,105 @@ describe('selectConnectingBackends', () => {
         );
 
         expect(selectConnectingBackends(state)).toEqual([]);
+    });
+});
+
+describe('selectIsCustomBackendUnreachable', () => {
+    it('is true for a custom backend that failed to connect', () => {
+        expect(
+            selectIsCustomBackendUnreachable(
+                withBlockchain(createState(), 'btc', { error: 'connect failed' }),
+                btc,
+            ),
+        ).toBe(true);
+    });
+
+    it('is false while the custom backend is still connecting', () => {
+        expect(selectIsCustomBackendUnreachable(createState(), btc)).toBe(false);
+    });
+
+    it('is false for a network on the default backend', () => {
+        expect(selectIsCustomBackendUnreachable(createState(), ltc)).toBe(false);
+    });
+
+    it('is false while a replaced custom backend waits for its successor to connect', () => {
+        const state = reportReplacedBackend(createState(), 'BTC');
+
+        expect(selectIsCustomBackendUnreachable(state, btc)).toBe(false);
+    });
+
+    it('is true once the successor of a replaced custom backend fails to connect', () => {
+        const state = reportBlockchainError(reportReplacedBackend(createState(), 'BTC'), 'BTC', {
+            error: 'connect failed',
+        });
+
+        expect(selectIsCustomBackendUnreachable(state, btc)).toBe(true);
+    });
+
+    it('is false once the custom backend is connected', () => {
+        expect(
+            selectIsCustomBackendUnreachable(
+                withBlockchain(createState(), 'btc', { connected: true }),
+                btc,
+            ),
+        ).toBe(false);
+    });
+
+    it('is false for a network without accounts, whose idle connection was closed', () => {
+        const state = withBlockchain(createState(), 'eth', {
+            backends: { selected: 'blockbook', urls: { blockbook: ['https://eth.example'] } },
+            error: 'Backend disconnected',
+        });
+
+        expect(selectIsCustomBackendUnreachable(state, eth)).toBe(false);
+    });
+
+    it('is false for a network whose only account does not sync through Trezor Connect', () => {
+        const state = withBlockchain(createState(), 'btc', { error: 'connect failed' });
+        const coinjoinOnlyState = {
+            wallet: {
+                ...state.wallet,
+                accounts: [
+                    {
+                        ...mockWalletAccount({ symbol: btc }),
+                        backendType: 'coinjoin' as const,
+                        status: 'ready' as const,
+                    },
+                ],
+            },
+        };
+
+        expect(selectIsCustomBackendUnreachable(coinjoinOnlyState, btc)).toBe(false);
+    });
+});
+
+describe('selectCustomBackendsStatus', () => {
+    it('is connecting while the custom backend has neither connected nor failed', () => {
+        expect(selectCustomBackendsStatus(createState())).toBe('connecting');
+    });
+
+    it('is connected once the custom backend connects', () => {
+        expect(
+            selectCustomBackendsStatus(withBlockchain(createState(), 'btc', { connected: true })),
+        ).toBe('connected');
+    });
+
+    it('is failed when the custom backend failed to connect', () => {
+        expect(
+            selectCustomBackendsStatus(
+                withBlockchain(createState(), 'btc', { error: 'connect failed' }),
+            ),
+        ).toBe('failed');
+    });
+
+    it('ignores default backends', () => {
+        const state = withBlockchain(
+            withBlockchain(createState(), 'btc', { connected: true }),
+            'ltc',
+            { error: 'connect failed' },
+        );
+
+        expect(selectCustomBackendsStatus(state)).toBe('connected');
     });
 });
 
