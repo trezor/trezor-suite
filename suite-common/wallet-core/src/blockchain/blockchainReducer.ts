@@ -81,6 +81,7 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
         writeIdentityConnection(draft, network.symbol, info.identity, {
             connected: true,
             error: undefined,
+            errorCode: undefined,
             reconnectionTime: undefined,
         });
 
@@ -104,6 +105,7 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
 const error = (draft: BlockchainState, payload: BlockchainError) => {
     const {
         error,
+        code: errorCode,
         identity,
         coin: { shortcut: symbol },
     } = payload;
@@ -111,12 +113,17 @@ const error = (draft: BlockchainState, payload: BlockchainError) => {
     if (!network) return;
 
     if (identity) {
-        writeIdentityConnection(draft, network.symbol, identity, { connected: false, error });
+        writeIdentityConnection(draft, network.symbol, identity, {
+            connected: false,
+            error,
+            errorCode,
+        });
     } else {
         draft[network.symbol as LegacyNetworkSymbol] = {
             ...draft[network.symbol as LegacyNetworkSymbol],
             connected: false,
             error,
+            errorCode,
         };
         delete draft[network.symbol as LegacyNetworkSymbol].url;
     }

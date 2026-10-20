@@ -29,6 +29,7 @@ export type BackendSettings = Partial<{
 export interface ConnectionStatus {
     connected: boolean;
     error?: string;
+    errorCode?: string;
     reconnectionTime?: number; // timestamp when it will be resolved
 }
 
