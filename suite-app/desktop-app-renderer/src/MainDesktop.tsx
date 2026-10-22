@@ -13,6 +13,7 @@ import {
     Metadata,
     ToasterProvider,
     TrafficLightDraggableWindowHeader,
+    useBluetoothInit,
     useConnectPopupDesktop,
     useTor,
 } from '@trezor/suite';
@@ -25,6 +26,7 @@ export const MainDesktop = () => {
     useTor();
     useDebugLanguageShortcut();
     useConnectPopupDesktop();
+    useBluetoothInit();
 
     return (
         <Main trafficLightOffset={<TrafficLightDraggableWindowHeader />}>
