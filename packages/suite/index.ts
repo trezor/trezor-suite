@@ -100,6 +100,7 @@ export { default as Protocol } from './src/support/suite/Protocol';
 export { default as Resize } from './src/support/suite/Resize';
 export { TradingRouteGuard } from './src/views/wallet/trading/common/TradingRouteGuard';
 export { useConnectPopupDesktop } from './src/support/suite/useConnectPopupDesktop';
+export { useBluetoothInit } from './src/support/suite/useBluetoothInit';
 export { useTor } from './src/support/suite/useTor';
 export { ErrorScreen } from './src/support/suite/screens/ErrorScreen';
 export { LoadingScreen } from './src/support/suite/screens/LoadingScreen';

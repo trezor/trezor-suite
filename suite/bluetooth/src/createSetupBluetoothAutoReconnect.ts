@@ -95,14 +95,24 @@ export const createSetupBluetoothAutoReconnect =
         // The delay shouldn't be too perceptible, since other things are also loading at app start.
         // If user connects a device via USB, we don't start the BT connection,
         // this avoids clashes where both USB and BT try to connect at the same time.
-        const waitForDevice = new Promise<void>(resolve => {
-            const cleanup = () => {
-                TrezorConnect.off('device-connect', cleanup);
-                resolve();
-            };
-            TrezorConnect.on('device-connect', cleanup);
-            resolveAfter(3000).then(cleanup);
-        });
+        //
+        // The helper starts after `@suite/ready`, so a device plugged in during the boot already
+        // emitted its `device-connect` before this listener exists. Check the current device list
+        // first, otherwise the wait always runs in full after the UI is up.
+        const hasConnectedUsbDevice = deps
+            .getTrezorDevices()
+            .some(device => device.descriptor.apiType === 'usb' && device.connected);
+
+        const waitForDevice = hasConnectedUsbDevice
+            ? Promise.resolve()
+            : new Promise<void>(resolve => {
+                  const cleanup = () => {
+                      TrezorConnect.off('device-connect', cleanup);
+                      resolve();
+                  };
+                  TrezorConnect.on('device-connect', cleanup);
+                  resolveAfter(3000).then(cleanup);
+              });
 
         return waitForDevice.then(() => {
             // Start attempting to connect to known BT devices
