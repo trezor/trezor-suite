@@ -12,6 +12,7 @@ on:
       - "packages/connect/**"
       - "packages/connect-core/**"
       - "jest.config.native.js"
+      - "docker/docker-compose.suite-native-ci.yml"
       - ".github/workflows/test-suite-native-e2e-android.yml"
       - ".github/workflows/template-suite-native-e2e-android.yml"
       - ".github/workflows/template-suite-native-prepare-test-app-android.yml"
@@ -48,7 +49,9 @@ jobs:
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
           permission-actions: read
           permission-pull-requests: write
+      # A green previous run skips the tests, but each refreshed candidate digest needs a full run.
       - name: Check previous runs
+        if: github.head_ref != 'chore/update-native-trezor-user-env'
         id: check-previous-runs
         uses: "./.github/actions/check-previous-test-runs"
         with:
@@ -75,6 +78,8 @@ jobs:
     needs: [prepare_android_test_app, check-previous-runs]
     with:
       publish_results_to_github: ${{ inputs.publish_results_to_github == true }}
+      runner_config: ${{ github.head_ref == 'chore/update-native-trezor-user-env' && 'e2e/trezorDetoxRunner/config/runner-android-release-nightly.config.js' || 'e2e/trezorDetoxRunner/config/runner-android-release.config.js' }}
+      currents_tags: ${{ github.head_ref == 'chore/update-native-trezor-user-env' && 'trezor-user-env-upgrade' || '' }}
     secrets:
       TREZOR_BOT_APP_ID: ${{ secrets.TREZOR_BOT_APP_ID }}
       TREZOR_BOT_PRIVATE_KEY: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -102,3 +107,81 @@ jobs:
       # Not a package.json script: the scripts block is an Expo fingerprint input, and changing it
       # forces a ~50 minute native rebuild.
       publish-command: yarn workspace @suite-native-app/app exec tsx e2e/support/performance/publish.ts
+
+  # Candidates opened by update-trezor-user-env.yml become ready for review once the full suite passes.
+  finalize_trezor_user_env_candidate:
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'chore/update-native-trezor-user-env' }}
+    needs: run_android_e2e_tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Generate GitHub App token
+        if: needs.run_android_e2e_tests.result == 'success'
+        id: trezor-bot-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
+          private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Mark candidate ready for review
+        if: needs.run_android_e2e_tests.result == 'success'
+        env:
+          GH_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          pr_json=$(gh pr view "$PR_NUMBER" --json state,isDraft,headRefOid)
+          pr_state=$(jq -r '.state' <<< "$pr_json")
+          is_draft=$(jq -r '.isDraft' <<< "$pr_json")
+          live_head_sha=$(jq -r '.headRefOid' <<< "$pr_json")
+          if [ "$pr_state" != "OPEN" ]; then
+            echo "PR #$PR_NUMBER is $pr_state; skipping."
+            exit 0
+          fi
+          if [ "$live_head_sha" != "$EXPECTED_HEAD_SHA" ]; then
+            echo "PR #$PR_NUMBER moved to $live_head_sha (this run tested $EXPECTED_HEAD_SHA); skipping stale result."
+            exit 0
+          fi
+          if [ "$is_draft" != "true" ]; then
+            echo "PR #$PR_NUMBER is already ready for review; skipping."
+            exit 0
+          fi
+          gh pr ready "$PR_NUMBER"
+
+      - name: Notify candidate failure to Slack
+        if: needs.run_android_e2e_tests.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
+          CURRENTS_PROJECT_ID: iUe1Y4
+          CURRENTS_CI_BUILD_ID: pr-run-${{ github.run_id }}-${{ github.run_attempt }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_MOBILE_E2E_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          pr_json=$(gh pr view "$PR_NUMBER" --json state,headRefOid)
+          pr_state=$(jq -r '.state' <<< "$pr_json")
+          live_head_sha=$(jq -r '.headRefOid' <<< "$pr_json")
+          if [ "$pr_state" != "OPEN" ] || [ "$live_head_sha" != "$EXPECTED_HEAD_SHA" ]; then
+            echo "PR #$PR_NUMBER is $pr_state at $live_head_sha (this run tested $EXPECTED_HEAD_SHA); skipping stale failure notification."
+            exit 0
+          fi
+          CURRENTS_RUN_ID=$(curl -sf -H "Authorization: Bearer $CURRENTS_API_KEY" \
+            "https://api.currents.dev/v1/runs/find?projectId=$CURRENTS_PROJECT_ID&ciBuildId=$CURRENTS_CI_BUILD_ID" \
+            | jq -r '.data.runId // empty') || true
+          if [ -n "$CURRENTS_RUN_ID" ]; then
+            CURRENTS_RUN_URL="https://app.currents.dev/run/$CURRENTS_RUN_ID"
+          else
+            CURRENTS_RUN_URL="https://app.currents.dev/projects/$CURRENTS_PROJECT_ID/runs"
+          fi
+          jq -n --arg text "trezor-user-env candidate failed Android E2E tests: <$PR_URL|PR> <$GITHUB_RUN_URL|Github run> <$CURRENTS_RUN_URL|Currents run>" '{text: $text}' \
+            | curl -sf -X POST -H 'Content-type: application/json' --data @- "$SLACK_WEBHOOK_URL"

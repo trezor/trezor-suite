@@ -2,7 +2,7 @@ services:
   trezor-user-env-unix:
     network_mode: "host"
     container_name: trezor-user-env.unix
-    image: ghcr.io/trezor/trezor-user-env:a1aa2a2164f9b23b9894a419f9baffcbe494bab9
+    image: ghcr.io/trezor/trezor-user-env@sha256:469a91b18bab244ab358a592ea31fa6393a4e39a28d44ae32701b549a76a2661
     environment:
       - SDL_VIDEODRIVER=dummy
       - XDG_RUNTIME_DIR=/var/tmp

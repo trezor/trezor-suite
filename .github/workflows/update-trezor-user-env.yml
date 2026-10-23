@@ -89,3 +89,192 @@ jobs:
           base: develop
           delete-branch: true
           labels: ci, no-project
+
+  # Suite Native E2E pins the image by digest because the nightly image build overwrites its tags.
+  update-native-trezor-user-env:
+    if: github.repository == 'trezor/trezor-suite'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: update-native-trezor-user-env
+      cancel-in-progress: false
+    steps:
+      - name: Generate GitHub App token
+        id: trezor-bot-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
+          private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          ref: develop
+          token: ${{ steps.trezor-bot-token.outputs.token }}
+
+      - name: Pin latest image digest
+        id: latest
+        run: |
+          set -euo pipefail
+          digest=$(docker buildx imagetools inspect ghcr.io/trezor/trezor-user-env:latest --format '{{.Manifest.Digest}}')
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Failed to fetch latest trezor-user-env image digest from ghcr.io: $digest"
+            exit 1
+          fi
+          file=docker/docker-compose.suite-native-ci.yml
+          if ! grep -qE 'ghcr\.io/trezor/trezor-user-env@sha256:[0-9a-f]{64}' "$file"; then
+            echo "::error::Failed to detect pinned trezor-user-env image digest in $file"
+            exit 1
+          fi
+          sed -i -E "s|ghcr\.io/trezor/trezor-user-env@sha256:[0-9a-f]{64}|ghcr.io/trezor/trezor-user-env@${digest}|" "$file"
+          if git diff --quiet -- "$file"; then
+            echo "develop already pins $digest; no update needed."
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "needs_update=true" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "short_digest=${digest:7:12}" >> "$GITHUB_OUTPUT"
+
+      # Stop refreshing a candidate once it has been marked ready for review, edited, or has extra commits.
+      - name: Check open candidate
+        if: steps.latest.outputs.needs_update == 'true'
+        id: candidate
+        env:
+          GH_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
+          APP_SLUG: ${{ steps.trezor-bot-token.outputs.app-slug }}
+          BRANCH: chore/update-native-trezor-user-env
+          DIGEST: ${{ steps.latest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY%%/*}"
+          name="${GITHUB_REPOSITORY#*/}"
+          response=$(gh api graphql \
+            -f owner="$owner" \
+            -f name="$name" \
+            -f head="$BRANCH" \
+            -f query='
+              query($owner: String!, $name: String!, $head: String!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequests(headRefName: $head, states: [OPEN], first: 10) {
+                    nodes {
+                      number
+                      isDraft
+                      baseRefName
+                      headRefOid
+                      headRepository { nameWithOwner }
+                      commits(last: 1) {
+                        totalCount
+                        nodes {
+                          commit {
+                            author { email }
+                            committer { email }
+                            file(path: "docker/docker-compose.suite-native-ci.yml") {
+                              object {
+                                ... on Blob { text }
+                              }
+                            }
+                          }
+                        }
+                      }
+                      readyEvents: timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT], first: 1) {
+                        nodes { __typename }
+                      }
+                    }
+                  }
+                }
+              }
+            ')
+          prs=$(jq --arg repo "$GITHUB_REPOSITORY" \
+            '[.data.repository.pullRequests.nodes[] | select((.headRepository.nameWithOwner // "") == $repo)]' \
+            <<< "$response")
+          pr_count=$(jq 'length' <<< "$prs")
+          if [ "$pr_count" -eq 0 ]; then
+            expected_sha=$(git ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+            echo "pr_number=" >> "$GITHUB_OUTPUT"
+            echo "expected_sha=$expected_sha" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$pr_count" -gt 1 ]; then
+            echo "Found $pr_count open PRs for $BRANCH; skipping refresh."
+            echo "refresh=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bot_email="208941332+${APP_SLUG}[bot]@users.noreply.github.com"
+          eligible=$(jq -r --arg bot_email "$bot_email" \
+            '.[0] | .isDraft and (.baseRefName == "develop") and (.commits.totalCount == 1) and ((.readyEvents.nodes | length) == 0) and (.commits.nodes[0].commit.author.email == $bot_email) and (.commits.nodes[0].commit.committer.email == $bot_email)' \
+            <<< "$prs")
+          if [ "$eligible" != "true" ]; then
+            echo "Candidate PR #$(jq -r '.[0].number' <<< "$prs") is frozen (ready, previously marked ready, edited, wrong base, or has extra commits); skipping refresh."
+            echo "refresh=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          candidate_compose=$(jq -r '.[0].commits.nodes[0].commit.file.object.text // ""' <<< "$prs")
+          if grep -qF "ghcr.io/trezor/trezor-user-env@${DIGEST}" <<< "$candidate_compose"; then
+            echo "Candidate PR #$(jq -r '.[0].number' <<< "$prs") already pins $DIGEST; skipping refresh."
+            echo "refresh=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "refresh=true" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$(jq -r '.[0].number' <<< "$prs")" >> "$GITHUB_OUTPUT"
+          echo "expected_sha=$(jq -r '.[0].headRefOid' <<< "$prs")" >> "$GITHUB_OUTPUT"
+
+      - name: Push candidate branch and update Pull Request
+        if: steps.latest.outputs.needs_update == 'true' && steps.candidate.outputs.refresh == 'true'
+        env:
+          GH_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
+          APP_SLUG: ${{ steps.trezor-bot-token.outputs.app-slug }}
+          BRANCH: chore/update-native-trezor-user-env
+          DIGEST: ${{ steps.latest.outputs.digest }}
+          SHORT_DIGEST: ${{ steps.latest.outputs.short_digest }}
+          PR_NUMBER: ${{ steps.candidate.outputs.pr_number }}
+          EXPECTED_SHA: ${{ steps.candidate.outputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "208941332+${APP_SLUG}[bot]@users.noreply.github.com"
+          git add docker/docker-compose.suite-native-ci.yml
+          git commit --no-verify -m "ci(suite-native): update trezor-user-env to ${SHORT_DIGEST}"
+
+          # Enforce the head SHA checked above so a human commit pushed since then is never overwritten.
+          git push --force-with-lease="refs/heads/${BRANCH}:${EXPECTED_SHA}" origin "HEAD:refs/heads/${BRANCH}"
+
+          pr_title="Update Suite Native trezor-user-env to ${SHORT_DIGEST}"
+          pr_body=$(cat <<EOF
+          ## Description
+
+          Pins the Suite Native E2E \`ghcr.io/trezor/trezor-user-env\` image to the current \`latest\` digest.
+
+          **Image digest:** [\`${DIGEST}\`](https://github.com/trezor/trezor-user-env/pkgs/container/trezor-user-env)
+
+          The full Android nightly E2E suite runs on this PR (re-run only the latest workflow run). When it passes, the PR is marked ready for review; when it fails, Slack is notified. The bot stops refreshing the PR once it has been marked ready for review, edited, or has more than one commit, so push fixture fixes on top of its commit.
+          EOF
+          )
+
+          if [ -n "$PR_NUMBER" ]; then
+            existing_body=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')
+            bot_sections=$(awk '/<!-- [^>]+:START -->/{found=1} found{print}' <<< "$existing_body")
+            if [ -n "$bot_sections" ]; then
+              pr_body=$(printf '%s\n\n%s\n' "$pr_body" "$bot_sections")
+            fi
+            gh pr edit "$PR_NUMBER" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$pr_title" \
+              --body "$pr_body"
+          else
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base develop \
+              --head "$BRANCH" \
+              --draft \
+              --title "$pr_title" \
+              --body "$pr_body" \
+              --label ci \
+              --label no-project
+          fi
