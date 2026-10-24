@@ -190,6 +190,14 @@ export const extractCredentialsFromAuthorizationFlow = (deps: OauthDesktopApiDep
             getDesktopHandlerInstance(deps, dfd, url.searchParams),
         );
         window.open(url, METADATA_PROVIDER.AUTH_WINDOW_TITLE, METADATA_PROVIDER.AUTH_WINDOW_PROPS);
+
+        void dfd.promise
+            .finally(() => {
+                deps.desktopApi.removeAllListeners('oauth/response');
+            })
+            // the rejection itself is handled by the caller awaiting dfd.promise;
+            // this derived promise only cleans up and must not surface as unhandled
+            .catch(() => {});
     } else {
         const channel = createWebBroadcastChannel(dfd, url.searchParams);
 
