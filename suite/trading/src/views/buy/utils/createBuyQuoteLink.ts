@@ -4,6 +4,8 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type Account } from '@suite-common/wallet-types';
 import { getLocationOrigin, isDesktop } from '@trezor/env-utils';
 
+import { buildHttpReceiverRedirectUrl } from '../../../utils/buildHttpReceiverRedirectUrl';
+
 export const createBuyQuoteLink = async (
     { desktopApi }: DesktopApiDep<'getHttpReceiverAddress'>,
     request: BuyTradeQuoteRequest,
@@ -22,9 +24,9 @@ export const createBuyQuoteLink = async (
     const params = `offers/${account.symbol}/${account.accountType}/${account.index}/${hash}`;
 
     if (isDesktop()) {
-        const url = await desktopApi.getHttpReceiverAddress('/buy-redirect');
+        const address = await desktopApi.getHttpReceiverAddress('/buy-redirect');
 
-        return `${url}?p=${encodeURIComponent(`/coinmarket-redirect/${params}`)}`;
+        return buildHttpReceiverRedirectUrl(address, `/coinmarket-redirect/${params}`);
     }
 
     return `${locationOrigin}${assetPrefix}/coinmarket-redirect#${params}`;
