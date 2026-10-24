@@ -1,5 +1,6 @@
 import { type CoinExtraField, type CryptoId, type ExchangeProviderInfo } from 'invity-api';
 
+import { type HttpReceiverAddress } from '@suite/desktop-app-api';
 import { type ExtendedMessageDescriptor } from '@suite/intl';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -28,6 +29,21 @@ import {
     type TradingGetAmountLabelsProps,
     type TradingGetAmountLabelsReturnProps,
 } from '#src/types/trading/trading';
+
+/**
+ * Build a redirect URL for an HTTP-receiver-backed coinmarket flow on desktop.
+ * On platforms where the receiver is bypassed for a `trezorsuite://` deeplink
+ * (`token === ''`), the token query parameter is omitted.
+ */
+export const buildHttpReceiverRedirectUrl = (
+    address: HttpReceiverAddress | undefined,
+    redirectPath: string,
+): string => {
+    const params = new URLSearchParams({ p: redirectPath });
+    if (address?.token) params.set('token', address.token);
+
+    return `${address?.url}?${params.toString()}`;
+};
 
 export const translationKeys: Record<
     TradingType,
