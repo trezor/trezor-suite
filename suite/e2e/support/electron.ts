@@ -16,6 +16,8 @@ const exposeStoreArgument = '--expose-store';
 
 export type LaunchSuiteParams = {
     keepUserData?: boolean;
+    remoteDebuggingPort?: number;
+    skipVideoRecording?: boolean;
     bridgeDaemon?: 'with-ui' | 'without-ui';
     exposeConnectWs?: boolean;
     offlineMode?: boolean;
@@ -69,6 +71,10 @@ const buildArgs = (params: LaunchSuiteParams) => {
         showConnectLogsArgument,
     ];
 
+    if (params.remoteDebuggingPort) {
+        args.push(`--remote-debugging-port=${params.remoteDebuggingPort}`);
+    }
+
     if (params.bridgeDaemon) {
         args.push(
             params.bridgeDaemon === 'with-ui' ? '--bridge-daemon-show-ui' : '--bridge-daemon',
@@ -110,13 +116,21 @@ export const launchSuiteElectronApp = async (params: LaunchSuiteParams) => {
         await TrezorUserEnvLink.startBridge(BRIDGE_VERSION);
     }
 
+    let recordVideo;
+    if (!params.skipVideoRecording) {
+        recordVideo = {
+            dir: params.artefactFolder,
+            size: params.viewport,
+        };
+    }
+
     const electronApp = await electron.launch({
         cwd: appDir,
         args: buildArgs(params),
         env: buildEnv(),
         colorScheme: params.colorScheme,
         locale: params.locale,
-        recordVideo: { dir: params.artefactFolder, size: params.viewport },
+        recordVideo,
     });
 
     setupLoggingToFile(electronApp, params);
