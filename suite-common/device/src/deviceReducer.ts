@@ -25,7 +25,6 @@ import { type Err } from '@trezor/type-utils';
 
 import { type DeviceStateActionPayload, deviceActions } from './deviceActions';
 import { PORTFOLIO_TRACKER_DEVICE_ID } from './deviceConstants';
-import { isSameWallet } from './deviceUtils';
 
 export type DeviceReducerState = {
     /**
@@ -392,7 +391,10 @@ const setDeviceState = (
 
     // Refreshing the state of the same wallet is fine, overwriting another wallet is not.
     const currentStaticSessionId = targetDevice.state?.staticSessionId;
-    if (currentStaticSessionId && !isSameWallet(currentStaticSessionId, state.staticSessionId)) {
+    if (
+        currentStaticSessionId &&
+        !hasSameWalletDescriptor(currentStaticSessionId, state.staticSessionId)
+    ) {
         console.error('the device is already authorized with a different state');
 
         return;
