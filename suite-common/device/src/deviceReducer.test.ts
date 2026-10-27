@@ -255,6 +255,25 @@ describe('setDeviceState', () => {
         expect(errorSpy).not.toHaveBeenCalled();
     });
 
+    it('refuses the state of the same wallet reported under a new deviceId', () => {
+        // Documents the bug: the device was wiped and recovered with the same seed, and the guard takes
+        // the new deviceId for a different wallet.
+        const standardWallet = mockSuiteDevice({
+            instance: 1,
+            connected: true,
+            state: { ...standardState, sessionId: 'stale' },
+            useEmptyPassphrase: true,
+        });
+
+        const state = setDeviceState([standardWallet], standardWallet, {
+            staticSessionId: 'standard@new-device-id:1',
+            sessionId: 'fresh',
+        });
+
+        expect(state.devices[0]?.state).toEqual({ ...standardState, sessionId: 'stale' });
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
+
     it('does not overwrite a wallet authorized with a different staticSessionId', () => {
         const hiddenWallet = mockSuiteDevice({
             instance: 1,
