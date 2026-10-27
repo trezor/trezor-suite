@@ -15,6 +15,7 @@ import {
     type KnownDevice,
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
+import { hasSameWalletDescriptor, isStaticSessionId } from '@trezor/device-utils';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -76,6 +77,15 @@ const isUnlocked = (features: Features): boolean =>
 const getIsWalletAvailable = (useEmptyPassphrase: boolean | undefined, features: Features) =>
     !!useEmptyPassphrase || !!features.passphrase_protection;
 
+// Connect reports a new `deviceId` for the same wallet after the device was wiped and recovered with
+// the same seed, so only the wallet descriptors are compared. Plain equality comes first so that two
+// states without a `staticSessionId` still match.
+const describesSameWallet = (current: DeviceState, upcoming: DeviceState): boolean =>
+    current.staticSessionId === upcoming.staticSessionId ||
+    (isStaticSessionId(current.staticSessionId) &&
+        isStaticSessionId(upcoming.staticSessionId) &&
+        hasSameWalletDescriptor(current.staticSessionId, upcoming.staticSessionId));
+
 /**
  * Local utility: get state in DeviceState format from AcquiredDevice in backwards compatible way
  * @param upcoming
@@ -87,14 +97,12 @@ const mergeDeviceState = (
 ): DeviceState | undefined => {
     const currentState = device.state;
 
-    // Device state is set explicitly via addAuthorizedDevice/setDeviceState. For the same session we only
+    // Device state is set explicitly via addAuthorizedDevice/setDeviceState. For the same wallet we only
     // sync the volatile sessionId and deriveCardano from connect, so the cardano-derived session is not
-    // recreated (re-prompting the passphrase) on every cardano call.
-    if (
-        !currentState ||
-        !upcoming.state ||
-        currentState.staticSessionId !== upcoming.state.staticSessionId
-    ) {
+    // recreated (re-prompting the passphrase) on every cardano call. The staticSessionId itself is never
+    // adopted here: the wallet stays keyed by the id it was authorized with, even when connect reports
+    // a new deviceId after the device was wiped and recovered with the same seed.
+    if (!currentState || !upcoming.state || !describesSameWallet(currentState, upcoming.state)) {
         return currentState;
     }
 
