@@ -2,7 +2,7 @@ import { UI_EVENTS, createUiEventMessage } from '@trezor/connect-common';
 import type { StaticSessionId } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { toHardenedPathPart } from '@trezor/crypto-utils';
-import { createStaticSessionId, parseStaticSessionId } from '@trezor/device-utils';
+import { createStaticSessionId, hasSameWalletDescriptor } from '@trezor/device-utils';
 
 import type { WorkflowContext } from '../../types/workflow';
 import { createThpSession } from '../thp';
@@ -33,18 +33,14 @@ const preauthorizeState = ({ device, method }: WorkflowContext) => {
     }
 };
 
-// Treat two states as "unexpected" if they describe different (walletDescriptor, deviceId)
-// pairs. Instance is intentionally ignored — the same wallet can be referenced through
-// different host-side instance numbers across reconnects.
+/**
+ * Two states are unexpected when they describe different wallets, i.e. another seed or passphrase.
+ * A new `deviceId` alone is not a wrong passphrase: the device was wiped and the same seed recovered.
+ */
 export const isUnexpectedState = (expected?: StaticSessionId, current?: StaticSessionId) => {
     if (!expected || !current) return false;
-    const parsedExpected = parseStaticSessionId(expected);
-    const parsedCurrent = parseStaticSessionId(current);
 
-    return (
-        parsedExpected.walletDescriptor !== parsedCurrent.walletDescriptor ||
-        parsedExpected.deviceId !== parsedCurrent.deviceId
-    );
+    return !hasSameWalletDescriptor(expected, current);
 };
 
 const validate = async (context: WorkflowContext) => {
@@ -172,7 +168,9 @@ const validateThpDeviceState = async (context: WorkflowContext) => {
         throw ERRORS.TypedError('Device_InvalidState');
     }
 
-    if (!expectedState) {
+    // Like the non-THP `validate`, adopt the current `deviceId` and `instance` of the same wallet, so
+    // that `getState()` does not keep reporting the ones the host sent.
+    if (!expectedState || expectedState !== uniqueState) {
         device.setState({ staticSessionId: uniqueState });
     }
 };
