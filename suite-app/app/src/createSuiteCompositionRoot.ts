@@ -13,6 +13,10 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
+import {
+    createGetTransactionStoreService,
+    createTransactionStoreWorker,
+} from '@suite/transaction-store';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
@@ -229,6 +233,11 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         staking,
         queryClient,
         suiteSync,
+        // Lazy: the worker starts on the first use, today only in debug mode.
+        getTransactionStoreService: createGetTransactionStoreService({
+            getTrezorConnect: deps.getTrezorConnect,
+            createWorker: createTransactionStoreWorker,
+        }),
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,

@@ -36,6 +36,7 @@
         "@suite/router": "workspace:*",
         "@suite/settings": "workspace:*",
         "@suite/suite-sync": "workspace:*",
+        "@suite/transaction-store": "workspace:*",
         "@suite/tor-desktop": "workspace:*",
         "@suite/tor-web": "workspace:*",
         "@trezor/components": "workspace:*",
