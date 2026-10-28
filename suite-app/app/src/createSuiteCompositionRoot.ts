@@ -4,7 +4,6 @@ import { selectFullSelectedAccount } from '@suite/account';
 import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
-import { selectIsDebugModeActive } from '@suite/debug';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
 import { rerunFwAuthenticityChecksThunk } from '@suite/device';
@@ -17,6 +16,7 @@ import { selectIsTorEnabled } from '@suite/tor';
 import {
     createGetTransactionStoreService,
     createTransactionStoreWorker,
+    selectIsTransactionStoreActive,
     startTransactionStoreFeed,
 } from '@suite/transaction-store';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
@@ -164,8 +164,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
     });
 
-    // Lazy: the worker starts on the first use. The feed starts it while debug mode is on, until
-    // a screen consumes the store.
+    // Lazy: the worker starts on the first use. The feed starts it only while its Debug settings
+    // switch is on, until it replaces the Redux history.
     const getTransactionStoreService = createGetTransactionStoreService({
         getTrezorConnect: deps.getTrezorConnect,
         createWorker: createTransactionStoreWorker,
@@ -174,7 +174,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getTransactionStoreService,
         getState: deps.getState,
         subscribe: deps.subscribe,
-        getIsEnabled: toGetter(deps.getState, selectIsDebugModeActive),
+        getIsEnabled: toGetter(deps.getState, selectIsTransactionStoreActive),
     });
 
     const referAFriend = createReferAFriendCompositionRoot({
