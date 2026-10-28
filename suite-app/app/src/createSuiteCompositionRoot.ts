@@ -15,9 +15,9 @@ import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } fro
 import { selectIsTorEnabled } from '@suite/tor';
 import {
     createGetTransactionStoreService,
+    createStartTransactionStoreFeed,
     createTransactionStoreWorker,
     selectIsTransactionStoreActive,
-    startTransactionStoreFeed,
 } from '@suite/transaction-store';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
@@ -164,13 +164,13 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
     });
 
-    // Lazy: the worker starts on the first use. The feed starts it only while its Debug settings
-    // switch is on, until it replaces the Redux history.
+    // Lazy: the worker starts on the first use. The feed, started by the app's init once Connect
+    // is up, starts it only while its Debug settings switch is on.
     const getTransactionStoreService = createGetTransactionStoreService({
         getTrezorConnect: deps.getTrezorConnect,
         createWorker: createTransactionStoreWorker,
     });
-    const disposeTransactionStoreFeed = startTransactionStoreFeed({
+    const startTransactionStoreFeed = createStartTransactionStoreFeed({
         getTransactionStoreService,
         getState: deps.getState,
         subscribe: deps.subscribe,
@@ -250,7 +250,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         queryClient,
         suiteSync,
         getTransactionStoreService,
-        disposeTransactionStoreFeed,
+        startTransactionStoreFeed,
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,

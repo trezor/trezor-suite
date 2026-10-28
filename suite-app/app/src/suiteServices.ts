@@ -6,7 +6,7 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { type ReduxLoggerControlDep } from '@suite/settings';
 import {
     type GetTransactionStoreServiceDep,
-    type TransactionStoreFeedDep,
+    type StartTransactionStoreFeedDep,
 } from '@suite/transaction-store';
 import { type TransportsDep } from '@suite-common/connect-init';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
@@ -30,4 +30,4 @@ export type SuiteServices = CommonServices &
     GetSignVerifyDep &
     RequestPopupCallDep &
     GetTransactionStoreServiceDep &
-    TransactionStoreFeedDep;
+    StartTransactionStoreFeedDep;
