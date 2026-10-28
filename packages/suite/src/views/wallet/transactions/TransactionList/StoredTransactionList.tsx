@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
+import { useDebounce } from 'react-use';
 
 import { DebugOnlyBadge } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import {
     type StoredAccountTransactions,
+    toTransactionSearch,
     useStoredAccountTransactions,
 } from '@suite/transaction-store';
 import { getTxsPerPage } from '@suite-common/suite-utils';
@@ -13,17 +15,27 @@ import { Column, Text } from '@trezor/components';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { Pagination } from '#src/components/wallet/Pagination';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectAccountLabelsForSearch } from '#src/selectors/suite/selectAccountLabelsForSearch';
 
+import { NoSearchResults } from './NoSearchResults';
 import { SkeletonTransactionItem } from './SkeletonTransactionItem';
 import { TransactionGroupedList } from './TransactionGroupedList';
+import { TransactionListActions } from './TransactionListActions/TransactionListActions';
 import { PendingGroupHeader } from './TransactionsGroup/PendingGroupHeader';
 
-const describeSyncStatus = ({ syncStatus, storedCount, isSyncing }: StoredAccountTransactions) => {
+const SEARCH_DEBOUNCE_MS = 200;
+
+const describeSyncStatus = (
+    { syncStatus, storedCount, isSyncing }: StoredAccountTransactions,
+    isSearching: boolean,
+) => {
     const history = syncStatus?.isComplete ? 'whole history' : 'newest part of the history';
     const activity = isSyncing ? 'syncing' : 'up to date';
     const error = syncStatus?.lastError ? ` · last sync failed: ${syncStatus.lastError}` : '';
+    const count = isSearching ? `${storedCount} matching` : `${storedCount} stored`;
 
-    return `Transaction store: ${activity} · ${storedCount} stored (${history})${error}`;
+    return `Transaction store: ${activity} · ${count} (${history})${error}`;
 };
 
 type StoredTransactionListProps = {
@@ -33,13 +45,27 @@ type StoredTransactionListProps = {
 /**
  * The account's history read from the transaction store instead of Redux; shown in debug mode.
  * Paging past what is stored asks the store for the whole history, which its worker fetches.
+ * The search runs in the worker over everything stored, with the syntax of the Redux list.
  */
 export const StoredTransactionList = ({ account }: StoredTransactionListProps) => {
     const perPage = getTxsPerPage(account.networkType);
     const accounts = useMemo(() => [account], [account]);
     const [page, setPage] = useState(1);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const sectionRef = useRef<HTMLDivElement>(null);
-    const storedTransactions = useStoredAccountTransactions({ account, page, perPage });
+    const labels = useSelector(state => selectAccountLabelsForSearch(state, account));
+
+    useDebounce(() => setDebouncedSearchQuery(searchQuery), SEARCH_DEBOUNCE_MS, [searchQuery]);
+
+    const search = useMemo(
+        () =>
+            toTransactionSearch({ query: debouncedSearchQuery, symbol: account.symbol, labels }) ??
+            undefined,
+        [debouncedSearchQuery, account.symbol, labels],
+    );
+    const isSearching = search !== undefined;
+    const storedTransactions = useStoredAccountTransactions({ account, page, perPage, search });
     const { transactions, storedCount, syncStatus, isLoading, requestFullHistory } =
         storedTransactions;
     const isComplete = syncStatus?.isComplete ?? false;
@@ -59,7 +85,7 @@ export const StoredTransactionList = ({ account }: StoredTransactionListProps) =
         setPage(selectedPage);
         sectionRef.current?.scrollIntoView();
 
-        if (!isComplete && selectedPage * perPage >= storedCount) {
+        if (!isSearching && !isComplete && selectedPage * perPage >= storedCount) {
             requestFullHistory();
         }
     };
@@ -72,11 +98,23 @@ export const StoredTransactionList = ({ account }: StoredTransactionListProps) =
                     <Translation id="TR_ALL_TRANSACTIONS" />
                 </DebugOnlyBadge>
             }
+            actions={
+                <TransactionListActions
+                    accounts={accounts}
+                    symbol={account.symbol}
+                    searchQuery={searchQuery}
+                    setSearch={setSearchQuery}
+                    setSelectedPage={setPage}
+                    // Both read the Redux history; the store has no export or filter yet.
+                    isExportable={false}
+                    isTxFilteringEnabled={false}
+                />
+            }
             data-testid="@wallet/accounts/stored-transaction-list"
         >
             <Column gap={32} padding={{ top: 16 }}>
                 <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                    {describeSyncStatus(storedTransactions)}
+                    {describeSyncStatus(storedTransactions, isSearching)}
                 </Text>
                 {isLoading ? (
                     <Column gap={16}>
@@ -86,6 +124,7 @@ export const StoredTransactionList = ({ account }: StoredTransactionListProps) =
                     </Column>
                 ) : (
                     <Column gap={40}>
+                        {isSearching && transactions.length === 0 && <NoSearchResults />}
                         {pendingCount > 0 && <PendingGroupHeader txsCount={pendingCount} />}
                         <TransactionGroupedList
                             transactionGroups={pendingTxsByDate}
@@ -101,13 +140,14 @@ export const StoredTransactionList = ({ account }: StoredTransactionListProps) =
                         />
                     </Column>
                 )}
-                {(storedCount > perPage || !isComplete) && (
+                {(storedCount > perPage || (!isComplete && !isSearching)) && (
                     <Pagination
                         currentPage={page}
                         perPage={perPage}
                         totalItems={storedCount}
-                        // Older history is still to come while the store does not hold all of it.
-                        noUpperBound={!isComplete}
+                        // Older history is still to come while the store does not hold all of it;
+                        // a search covers only what is stored.
+                        noUpperBound={!isComplete && !isSearching}
                         onPageSelected={onPageSelected}
                         explicitNavigation
                     />
