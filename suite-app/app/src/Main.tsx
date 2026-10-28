@@ -15,7 +15,6 @@ import {
 } from '@trezor/suite';
 
 import { RouterHandler } from './RouterHandler';
-import { TransactionStore } from './TransactionStore';
 
 type MainProps = {
     trafficLightOffset?: React.ReactNode;
@@ -40,7 +39,6 @@ export const Main = ({ trafficLightOffset, children }: MainProps) => {
                             <Protocol />
                             <OnlineStatus />
                             <RouterHandler />
-                            <TransactionStore />
                             <ConnectedIntlProvider>
                                 <ConnectedFormatterProvider>{children}</ConnectedFormatterProvider>
                             </ConnectedIntlProvider>

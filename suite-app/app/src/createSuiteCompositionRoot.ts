@@ -4,6 +4,7 @@ import { selectFullSelectedAccount } from '@suite/account';
 import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
+import { selectIsDebugModeActive } from '@suite/debug';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
 import { rerunFwAuthenticityChecksThunk } from '@suite/device';
@@ -16,6 +17,7 @@ import { selectIsTorEnabled } from '@suite/tor';
 import {
     createGetTransactionStoreService,
     createTransactionStoreWorker,
+    startTransactionStoreFeed,
 } from '@suite/transaction-store';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
@@ -97,6 +99,7 @@ const connectInitSettings: ConnectInitSettings = {
 export type StoreAPIDep = Pick<SuiteReduxStore, 'getState' | 'dispatch'>;
 
 export type SuiteAppDeps = StoreAPIDep &
+    Pick<SuiteReduxStore, 'subscribe'> &
     DbDep &
     DesktopApiDep &
     HistoryDep &
@@ -159,6 +162,19 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getAllLabelsForAccount: getCurrentAccountLabels,
         updateAddressLabel: suiteSync.labeling.updateAddressLabel,
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
+    });
+
+    // Lazy: the worker starts on the first use. The feed starts it while debug mode is on, until
+    // a screen consumes the store.
+    const getTransactionStoreService = createGetTransactionStoreService({
+        getTrezorConnect: deps.getTrezorConnect,
+        createWorker: createTransactionStoreWorker,
+    });
+    const disposeTransactionStoreFeed = startTransactionStoreFeed({
+        getTransactionStoreService,
+        getState: deps.getState,
+        subscribe: deps.subscribe,
+        getIsEnabled: toGetter(deps.getState, selectIsDebugModeActive),
     });
 
     const referAFriend = createReferAFriendCompositionRoot({
@@ -233,11 +249,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         staking,
         queryClient,
         suiteSync,
-        // Lazy: the worker starts on the first use, today only in debug mode.
-        getTransactionStoreService: createGetTransactionStoreService({
-            getTrezorConnect: deps.getTrezorConnect,
-            createWorker: createTransactionStoreWorker,
-        }),
+        getTransactionStoreService,
+        disposeTransactionStoreFeed,
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,

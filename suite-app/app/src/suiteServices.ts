@@ -4,7 +4,10 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type MetadataMigrationDep } from '@suite/metadata-migration';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { type ReduxLoggerControlDep } from '@suite/settings';
-import { type GetTransactionStoreServiceDep } from '@suite/transaction-store';
+import {
+    type GetTransactionStoreServiceDep,
+    type TransactionStoreFeedDep,
+} from '@suite/transaction-store';
 import { type TransportsDep } from '@suite-common/connect-init';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type CommonServices } from '@suite-common/extra-dependencies';
@@ -26,4 +29,5 @@ export type SuiteServices = CommonServices &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
     RequestPopupCallDep &
-    GetTransactionStoreServiceDep;
+    GetTransactionStoreServiceDep &
+    TransactionStoreFeedDep;
