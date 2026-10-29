@@ -4,7 +4,7 @@ import { isDevEnv } from '@suite-common/suite-utils';
 
 import type { ILogger } from './logger';
 import { type MainWindowProxy } from './main-window-proxy';
-import { isFileUrlInsideDirectory } from './rendererLocation';
+import { isRendererUrl } from './renderer-protocol';
 import { devRendererOrigin } from '../config';
 import { type ElectronPermission, type ElectronPermissionCheckDetails } from '../typed-electron';
 
@@ -42,7 +42,7 @@ const isSuitePageUrl = (pageUrl: string): boolean => {
         return url.origin === devRendererOrigin;
     }
 
-    return url.protocol === 'file:' && isFileUrlInsideDirectory(url);
+    return isRendererUrl(pageUrl);
 };
 
 const isPermissionUsedBySuite = (
@@ -62,7 +62,7 @@ const isPermissionUsedBySuite = (
     }
 };
 
-// A `file:` URL has the opaque origin "null", and its path would carry the user's home directory.
+// A `file:` or renderer-scheme URL has the opaque origin "null", and a file path would carry the user's home directory.
 const getReportableOrigin = (pageUrl: string | undefined): string => {
     if (!pageUrl) return 'an unknown page';
 
@@ -114,7 +114,7 @@ export const restrictDefaultSessionPermissions = ({
         if (!mainWebContents || ask.webContents?.id !== mainWebContents.id) {
             return 'not the main window';
         }
-        // A sandboxed frame of Suite's own files still reports a `file:` URL.
+        // A sandboxed frame of Suite's own files still reports a renderer URL.
         if (!ask.isMainFrame) {
             return 'not the main frame';
         }

@@ -1,5 +1,6 @@
 /**
- * Adds HTTP response headers (Document-Policy, Content-Security-Policy) to renderer responses.
+ * Adds HTTP response headers (Document-Policy, Content-Security-Policy,
+ * Access-Control-Allow-Origin) to renderer responses.
  *
  * Electron's `session.webRequest.onHeadersReceived` allows only a single listener, so all
  * renderer response headers must be composed here rather than in separate modules.
@@ -10,6 +11,7 @@ import { session } from 'electron';
 import { isDevEnv } from '@suite-common/suite-utils';
 
 import type { ModuleInit } from './module';
+import { allowRendererOrigin } from '../libs/renderer-cors';
 
 export const SERVICE_NAME = 'response-headers';
 
@@ -20,7 +22,8 @@ type CreateCspRulesParams = {
 const createCspRules = ({ nonce }: CreateCspRulesParams) => [
     // Default to only own resources
     "default-src 'self'",
-    "script-src 'self'",
+    // Suite Sync's SQLite is WebAssembly compiled in a worker, and the renderer scheme's worker scripts carry this policy too.
+    "script-src 'self' 'wasm-unsafe-eval'",
     `style-src 'self' 'nonce-${nonce}'`,
     // connect-src is permissive because custom backends need arbitrary domains.
     // The request-filter module provides additional domain-level allowlisting.
@@ -47,7 +50,11 @@ export const init: ModuleInit = ({ cspNonce, logger }) => {
                               createCspRules({ nonce: cspNonce }).join(';'),
                           ],
                       }),
-                ...details.responseHeaders,
+                ...allowRendererOrigin({
+                    frameUrl: details.frame?.url,
+                    requestUrl: details.url,
+                    responseHeaders: details.responseHeaders,
+                }),
             },
         });
     });
