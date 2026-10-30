@@ -14,7 +14,7 @@ import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
 import {
-    createGetTransactionStoreService,
+    createEnsureTransactionStore,
     createStartTransactionStoreFeed,
     createTransactionStoreWorker,
     selectIsTransactionStoreActive,
@@ -166,12 +166,12 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
 
     // Lazy: the worker starts on the first use. The feed, started by the app's init once Connect
     // is up, starts it only while its Debug settings switch is on.
-    const getTransactionStoreService = createGetTransactionStoreService({
+    const ensureTransactionStore = createEnsureTransactionStore({
         getTrezorConnect: deps.getTrezorConnect,
         createWorker: createTransactionStoreWorker,
     });
     const startTransactionStoreFeed = createStartTransactionStoreFeed({
-        getTransactionStoreService,
+        ensureTransactionStore,
         getState: deps.getState,
         subscribe: deps.subscribe,
         getIsEnabled: toGetter(deps.getState, selectIsTransactionStoreActive),
@@ -249,7 +249,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         staking,
         queryClient,
         suiteSync,
-        getTransactionStoreService,
+        ensureTransactionStore,
         startTransactionStoreFeed,
         bip329,
         migrateLegacyLabelsToSuiteSync,

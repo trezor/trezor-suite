@@ -5,7 +5,7 @@ import { type MetadataMigrationDep } from '@suite/metadata-migration';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { type ReduxLoggerControlDep } from '@suite/settings';
 import {
-    type GetTransactionStoreServiceDep,
+    type EnsureTransactionStoreDep,
     type StartTransactionStoreFeedDep,
 } from '@suite/transaction-store';
 import { type TransportsDep } from '@suite-common/connect-init';
@@ -29,5 +29,5 @@ export type SuiteServices = CommonServices &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
     RequestPopupCallDep &
-    GetTransactionStoreServiceDep &
+    EnsureTransactionStoreDep &
     StartTransactionStoreFeedDep;
