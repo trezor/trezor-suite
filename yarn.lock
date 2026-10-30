@@ -11963,6 +11963,7 @@ __metadata:
   dependencies:
     "@suite-common/wallet-core": "workspace:*"
     "@suite/account": "workspace:*"
+    "@suite/transaction-store": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/suite": "workspace:*"
