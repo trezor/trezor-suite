@@ -2,7 +2,7 @@ import type { AttributeDef, EventDef } from '@suite-common/analytics';
 
 import { EventType } from '../constants';
 
-export type DashboardReceiveModalEventSource = 'page-header' | 'empty-wallet' | 'asset-header';
+export type DashboardReceiveModalEventSource = 'empty-wallet' | 'asset-header';
 
 type Attributes = {
     source: AttributeDef<DashboardReceiveModalEventSource>;
@@ -18,9 +18,13 @@ export const dashboardReceiveModalEvent: EventDef<Attributes, EventType.Dashboar
             changelog: [
                 { version: '26.3.0', notes: 'added' },
                 { version: '26.11.0', notes: 'added `asset-header` value' },
+                {
+                    version: '27.1.0',
+                    notes: 'removed `page-header` value, the dashboard header reports `navigate/flow` instead',
+                },
             ],
             description:
-                'Where the receive modal was opened from: `page-header` from the main page header button, `empty-wallet` from empty wallet state, `asset-header` from the asset detail page header button',
+                'Where the receive modal was opened from: `empty-wallet` from empty wallet state, `asset-header` from the asset detail page header button',
         },
     },
 };
