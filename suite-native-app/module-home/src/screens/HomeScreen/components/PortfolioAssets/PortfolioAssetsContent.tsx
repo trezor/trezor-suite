@@ -13,13 +13,8 @@ import {
 } from '@suite-common/assets';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
-import {
-    Box,
-    useBannerAwareSafeAreaInsets,
-    useBottomSheetModal,
-    useScrollDivider,
-} from '@suite-native/atoms';
-import { useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
+import { useBottomInsets } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -82,8 +77,7 @@ export const PortfolioAssetsContent = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { dispatch } = useServices(injectDispatch);
     const { scrollDivider, handleScroll } = useScrollDivider();
-    const { bottom } = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
+    const { bottomInset } = useBottomInsets();
     const { applyStyle } = useNativeStyles();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
@@ -135,10 +129,10 @@ export const PortfolioAssetsContent = () => {
         <Box flex={1}>
             {scrollDivider}
             <FlashList
+                automaticallyAdjustsScrollIndicatorInsets={false}
+                scrollIndicatorInsets={{ bottom: bottomInset }}
                 testID="@home/portfolio-assets"
-                contentContainerStyle={applyStyle(listContentStyle, {
-                    bottomInset: isBottomInsetApplicable ? bottom : 0,
-                })}
+                contentContainerStyle={applyStyle(listContentStyle, { bottomInset })}
                 data={entries}
                 renderItem={renderEntry}
                 keyExtractor={getEntryKey}

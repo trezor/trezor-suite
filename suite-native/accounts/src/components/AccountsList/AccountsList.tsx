@@ -1,13 +1,12 @@
 import { type ReactElement, useCallback } from 'react';
-import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
-import { useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { Box, useScrollDivider } from '@suite-native/atoms';
+import { useBottomInsets } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -37,11 +36,8 @@ const contentStyle = prepareNativeStyle(({ spacings }) => ({
     marginHorizontal: spacings.sp16,
 }));
 
-const footerStyle = prepareNativeStyle<{
-    insets: EdgeInsets;
-    isBottomInsetApplicable: boolean;
-}>((_, { insets, isBottomInsetApplicable }) => ({
-    paddingBottom: isBottomInsetApplicable ? insets.bottom : 0,
+const footerStyle = prepareNativeStyle<{ bottomInset: number }>((_, { bottomInset }) => ({
+    paddingBottom: bottomInset,
 }));
 
 export const AccountsList = ({
@@ -56,8 +52,7 @@ export const AccountsList = ({
 }: AccountsListProps) => {
     const { scrollDivider, handleScroll } = useScrollDivider();
 
-    const insets = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
+    const { bottomInset, hasFloatingTabBar } = useBottomInsets();
     const { applyStyle } = useNativeStyles();
 
     const accountListRows = useSelector((state: NativeAccountsRootState & NetworksRootState) =>
@@ -87,6 +82,11 @@ export const AccountsList = ({
             {scrollDivider}
             <FlashList
                 testID="@accountList"
+                // The list reaches the bottom of the screen under the floating tab bar, where
+                // the keyboard would cover its last rows.
+                automaticallyAdjustKeyboardInsets={hasFloatingTabBar}
+                automaticallyAdjustsScrollIndicatorInsets={false}
+                scrollIndicatorInsets={{ bottom: bottomInset }}
                 contentContainerStyle={applyStyle(contentStyle)}
                 data={accountListRows}
                 keyExtractor={item => item.accountKey}
@@ -94,7 +94,7 @@ export const AccountsList = ({
                 ListHeaderComponent={ListHeaderComponent}
                 ListEmptyComponent={ListEmptyComponent}
                 ListFooterComponent={
-                    <Box style={applyStyle(footerStyle, { insets, isBottomInsetApplicable })}>
+                    <Box style={applyStyle(footerStyle, { bottomInset })}>
                         {ListFooterComponent}
                     </Box>
                 }
