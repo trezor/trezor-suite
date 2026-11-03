@@ -1,8 +1,6 @@
 import { type ReactElement } from 'react';
 
-import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
 import {
     selectListedWalletAssetContractAddress,
     selectWalletAccountKeysByAssetKey,
@@ -10,10 +8,9 @@ import {
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { useOpenAccount } from '#src/components/wallet/assets/useOpenAccount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountListItem } from './AssetDetailAccountListItem';
@@ -40,7 +37,7 @@ export const AssetDetailAccountsModal = ({
     onClose,
     'data-testid': dataTestId = '@asset-detail/accounts',
 }: AssetDetailAccountsModalProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const openAccount = useOpenAccount({ from: 'asset-detail' });
     const assetAccountKeys = useSelector(state =>
         selectWalletAccountKeysByAssetKey(state, assetKey),
     );
@@ -48,27 +45,9 @@ export const AssetDetailAccountsModal = ({
         selectListedWalletAssetContractAddress(state, assetKey),
     );
 
-    const openAccount = (account: Account) => {
+    const handleAccountClick = (account: Account) => {
         onClose();
-        analytics.report({
-            type: events.navigateFlowEvent.name,
-            payload: {
-                action: 'navigate',
-                type: 'account-detail',
-                from: 'asset-detail',
-                networkSymbol: account.symbol,
-            },
-        });
-        dispatch(
-            gotoThunk({
-                routeName: 'wallet-index',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
+        openAccount(account);
     };
 
     return (
@@ -86,7 +65,7 @@ export const AssetDetailAccountsModal = ({
                         key={accountKey}
                         accountKey={accountKey}
                         contractAddress={contractAddress}
-                        onClick={onAccountClick ?? openAccount}
+                        onClick={onAccountClick ?? handleAccountClick}
                         data-testid={dataTestId}
                     />
                 ))}

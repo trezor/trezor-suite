@@ -34,6 +34,10 @@ export const accountsActionsEvent: EventDef<Attributes, EventType.AccountsAction
                     version: '26.12.0',
                     notes: 'with the asset-first Home experiment on, `wallet-tokens` and `wallet-nfts` are no longer reported: the account overview lists tokens and NFTs itself and has no such tabs',
                 },
+                {
+                    version: '27.1.0',
+                    notes: '`wallet-index` is no longer reported for sidebar account rows, they report `navigate/flow` instead',
+                },
             ],
         },
         symbol: {
