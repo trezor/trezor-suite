@@ -1,6 +1,11 @@
 import { View } from 'react-native';
 
-import { PressableOpacity, TITLE_MAX_FONT_MULTIPLIER, Text } from '@suite-native/atoms';
+import {
+    PressableOpacity,
+    TITLE_MAX_FONT_MULTIPLIER,
+    Text,
+    isLiquidGlassAvailable,
+} from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -22,7 +27,8 @@ const tabBarItemStyle = prepareNativeStyle(_ => ({
 const tabBarItemContainerStyle = prepareNativeStyle(utils => ({
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: utils.spacings.sp8,
+    paddingTop: isLiquidGlassAvailable ? utils.spacings.sp6 : utils.spacings.sp8,
+    paddingBottom: isLiquidGlassAvailable ? utils.spacings.sp6 : 0,
 }));
 
 export const TabBarItem = ({
@@ -34,6 +40,8 @@ export const TabBarItem = ({
     testID,
 }: TabBarItemProps) => {
     const { applyStyle } = useNativeStyles();
+
+    const inactiveColor = isLiquidGlassAvailable ? 'contentSecondary' : 'contentDisabled';
 
     return (
         <PressableOpacity
@@ -53,14 +61,14 @@ export const TabBarItem = ({
                 <Icon
                     name={isFocused ? focusedIconName : iconName}
                     size="large"
-                    color={isFocused ? 'contentBrand' : 'contentDisabled'}
+                    color={isFocused ? 'contentBrand' : inactiveColor}
                 />
                 {title && (
                     <Text
                         maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
                         variant="body-xs"
                         textAlign="center"
-                        color={isFocused ? 'contentBrand' : 'contentDisabled'}
+                        color={isFocused ? 'contentBrand' : inactiveColor}
                         testID={`@tabBar/${testID}/title`}
                     >
                         {title}

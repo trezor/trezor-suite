@@ -15,7 +15,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color, type NativeSpacing } from '@trezor/theme';
 
 import { useAndroidNavigationBarStyle } from '../hooks/useAndroidNavigationBarStyle';
-import { useIsBottomInsetApplicable } from '../hooks/useIsBottomInsetApplicable';
+import { useBottomInsets } from '../hooks/useIsBottomInsetApplicable';
 import { type DynamicScreenHeaderProps } from './DynamicHeader/DynamicScreenHeader';
 import { DynamicHeaderProvider } from './DynamicHeader/DynamicScreenHeaderContext';
 import { DynamicScrollableScreenContentHeader } from './DynamicHeader/DynamicScrollableScreenContentHeader';
@@ -89,10 +89,10 @@ const screenContentStyle = prepareNativeStyle<{
 
 const screenFooterStyle = prepareNativeStyle<{
     insets: EdgeInsets;
-    applyBottomInset: boolean;
+    bottomInset: number;
     horizontalPadding: number;
-}>((_, { insets, applyBottomInset, horizontalPadding }) => ({
-    paddingBottom: applyBottomInset ? insets.bottom : 0,
+}>((_, { insets, bottomInset, horizontalPadding }) => ({
+    paddingBottom: bottomInset,
     paddingLeft: insets.left + horizontalPadding,
     paddingRight: insets.right + horizontalPadding,
 }));
@@ -123,12 +123,14 @@ export const Screen = ({
     } = useNativeStyles();
 
     const insets = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
+    const { isBottomInsetApplicable, floatingTabBarHeight } = useBottomInsets();
     const activeKeyboardToolbarHeight = keyboardToolbarComponent ? keyboardToolbarHeight : 0;
 
     const horizontalPadding = noHorizontalPadding ? 0 : spacings.sp16;
     const bottomPadding = noBottomPadding ? 0 : spacings.sp16;
     const applyBottomInset = isBottomInsetApplicable && hasBottomInset;
+    // Screens with their own list handle the overlap inside that list.
+    const tabBarInset = isScrollable && !footer ? floatingTabBarHeight : 0;
     const systemBarsStyle = useAndroidNavigationBarStyle({ backgroundColor });
 
     const isMessageBannerDisplayed = useSelector(selectIsAnyBannerMessageActive);
@@ -151,7 +153,7 @@ export const Screen = ({
         <ScreenContentWrapper
             isScrollable={isScrollable}
             hasHeader={!!header}
-            scrollIndicatorBottomInset={applyBottomInset && !footer ? insets.bottom : 0}
+            scrollIndicatorBottomInset={applyBottomInset && !footer ? insets.bottom : tabBarInset}
             focusedInputBottomOffset={focusedInputBottomOffset}
             refreshControl={refreshControl}
             isDynamicHeader={isScreenHeaderPropDynamic(header)}
@@ -164,7 +166,7 @@ export const Screen = ({
                     insets,
                     applyBottomInset: applyBottomInset && !footer,
                     horizontalPadding,
-                    bottomPadding,
+                    bottomPadding: bottomPadding + tabBarInset,
                 })}
             >
                 {children}
@@ -204,7 +206,7 @@ export const Screen = ({
                         offset={{ opened: -activeKeyboardToolbarHeight }}
                         style={applyStyle(screenFooterStyle, {
                             insets,
-                            applyBottomInset,
+                            bottomInset: applyBottomInset ? insets.bottom : floatingTabBarHeight,
                             horizontalPadding: footerHorizontalPadding
                                 ? spacings[footerHorizontalPadding]
                                 : 0,

@@ -28,3 +28,32 @@ export const ScreenFooterGradient = ({ style }: ScreenFooterGradientProps) => {
         />
     );
 };
+
+const bottomEdgeStyle = prepareNativeStyle(({ spacings }) => ({
+    position: 'absolute',
+    top: -spacings.sp12,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    pointerEvents: 'none',
+}));
+
+// Fill the measured controls and home indicator area without creating a hard edge above them.
+export const ScreenBottomEdgeFade = () => {
+    const { applyStyle, utils } = useNativeStyles();
+    const background = utils.colors.surfaceFillPage;
+
+    return (
+        <LinearGradient
+            colors={[
+                // hexToRgba treats zero as an omitted alpha.
+                hexToRgba(background, 0.01),
+                hexToRgba(background, 0.68),
+                hexToRgba(background, 0.97),
+                background,
+            ]}
+            locations={[0, 0.4, 0.72, 1]}
+            style={applyStyle(bottomEdgeStyle)}
+        />
+    );
+};

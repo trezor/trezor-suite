@@ -3,7 +3,9 @@ import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 
-export const useIsBottomInsetApplicable = () => {
+import { isLiquidGlassAvailable } from '@suite-native/atoms';
+
+export const useBottomInsets = () => {
     const [isKeyboardShown, setIsKeyboardShown] = useState(false);
 
     useEffect(() => {
@@ -21,5 +23,16 @@ export const useIsBottomInsetApplicable = () => {
         };
     }, []);
 
-    return !useContext(BottomTabBarHeightContext) && !isKeyboardShown;
+    const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+
+    const hasFloatingTabs = isLiquidGlassAvailable && tabBarHeight > 0;
+
+    // React Navigation reports zero for side tabs and no height outside the tab navigator.
+    return {
+        isBottomInsetApplicable: !tabBarHeight && !isKeyboardShown,
+        hasFloatingTabs,
+        floatingTabBarHeight: hasFloatingTabs && !isKeyboardShown ? tabBarHeight : 0,
+    };
 };
+
+export const useIsBottomInsetApplicable = () => useBottomInsets().isBottomInsetApplicable;

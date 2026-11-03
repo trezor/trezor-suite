@@ -68,6 +68,8 @@ export * from './ScreenHeaderWrapper';
 export * from './ErrorMessage';
 export * from './Table';
 export * from './Loader';
+export * from './LiquidGlass/GlassBackground';
+export * from './LiquidGlass/isLiquidGlassAvailable';
 export * from './LottieAnimation';
 export * from './Pictogram/Pictogram';
 export * from './TitleHeader/PictogramTitleHeader';

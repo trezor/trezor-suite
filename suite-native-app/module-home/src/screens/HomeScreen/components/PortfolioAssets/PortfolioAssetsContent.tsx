@@ -19,7 +19,7 @@ import {
     useBottomSheetModal,
     useScrollDivider,
 } from '@suite-native/atoms';
-import { useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { useBottomInsets } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -83,7 +83,8 @@ export const PortfolioAssetsContent = () => {
     const { dispatch } = useServices(injectDispatch);
     const { scrollDivider, handleScroll } = useScrollDivider();
     const { bottom } = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
+    const { isBottomInsetApplicable, floatingTabBarHeight } = useBottomInsets();
+    const bottomInset = isBottomInsetApplicable ? bottom : floatingTabBarHeight;
     const { applyStyle } = useNativeStyles();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
@@ -135,9 +136,10 @@ export const PortfolioAssetsContent = () => {
         <Box flex={1}>
             {scrollDivider}
             <FlashList
+                scrollIndicatorInsets={{ bottom: bottomInset }}
                 testID="@home/portfolio-assets"
                 contentContainerStyle={applyStyle(listContentStyle, {
-                    bottomInset: isBottomInsetApplicable ? bottom : 0,
+                    bottomInset,
                 })}
                 data={entries}
                 renderItem={renderEntry}
