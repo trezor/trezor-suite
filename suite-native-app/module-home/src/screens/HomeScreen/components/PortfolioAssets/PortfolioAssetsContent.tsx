@@ -14,7 +14,7 @@ import {
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
-import { useBottomInsets } from '@suite-native/navigation';
+import { useBottomInsets, useScreenFloatingInsets } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -44,9 +44,10 @@ const getEntryKey = (entry: PortfolioAssetListEntry) => {
     }
 };
 
-const listContentStyle = prepareNativeStyle<{ bottomInset: number }>(
-    ({ spacings }, { bottomInset }) => ({
+const listContentStyle = prepareNativeStyle<{ topInset: number; bottomInset: number }>(
+    ({ spacings }, { topInset, bottomInset }) => ({
         paddingHorizontal: spacings.sp16,
+        paddingTop: topInset,
         paddingBottom: bottomInset,
     }),
 );
@@ -78,6 +79,9 @@ export const PortfolioAssetsContent = () => {
     const { dispatch } = useServices(injectDispatch);
     const { scrollDivider, handleScroll } = useScrollDivider();
     const { bottomInset } = useBottomInsets();
+    const { top: topInset } = useScreenFloatingInsets();
+    // A floating header fades the list out instead.
+    const hasScrollDivider = !topInset;
     const { applyStyle } = useNativeStyles();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
@@ -127,12 +131,15 @@ export const PortfolioAssetsContent = () => {
 
     return (
         <Box flex={1}>
-            {scrollDivider}
+            {hasScrollDivider && scrollDivider}
             <FlashList
                 automaticallyAdjustsScrollIndicatorInsets={false}
-                scrollIndicatorInsets={{ bottom: bottomInset }}
+                scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
                 testID="@home/portfolio-assets"
-                contentContainerStyle={applyStyle(listContentStyle, { bottomInset })}
+                contentContainerStyle={applyStyle(listContentStyle, {
+                    topInset,
+                    bottomInset,
+                })}
                 data={entries}
                 renderItem={renderEntry}
                 keyExtractor={getEntryKey}
@@ -144,7 +151,7 @@ export const PortfolioAssetsContent = () => {
                 // Switching the grouping inserts network headers above the rows; anchoring on a row
                 // would scroll away from them.
                 maintainVisibleContentPosition={{ disabled: true }}
-                onScroll={handleScroll}
+                onScroll={hasScrollDivider ? handleScroll : undefined}
                 ListHeaderComponent={
                     <PortfolioAssetsListHeader
                         isNewBannerVisible={!isListEmpty}

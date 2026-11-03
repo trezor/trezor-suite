@@ -19,18 +19,23 @@ type ScreenContentProps = {
     children: ReactNode;
     isScrollable: boolean;
     hasHeader: boolean;
+    // Space covered by a floating header, which the content and the scroll indicator keep free.
+    topInset: number;
     scrollIndicatorBottomInset: number;
     focusedInputBottomOffset?: number;
     isDynamicHeader?: boolean;
     refreshControl?: ScrollViewProps['refreshControl'];
 };
 
-const screenContentWrapperStyle = prepareNativeStyle(() => ({ flexGrow: 1 }));
+const screenContentWrapperStyle = prepareNativeStyle<{ paddingTop: number }>(
+    (_, { paddingTop }) => ({ flexGrow: 1, paddingTop }),
+);
 
 export const ScreenContentWrapper = ({
     children,
     isScrollable,
     hasHeader,
+    topInset,
     scrollIndicatorBottomInset,
     focusedInputBottomOffset,
     refreshControl,
@@ -67,8 +72,15 @@ export const ScreenContentWrapper = ({
                 keyboardShouldPersistTaps="handled"
                 contentInsetAdjustmentBehavior="never"
                 automaticallyAdjustsScrollIndicatorInsets={false}
-                scrollIndicatorInsets={{ left, right, bottom: scrollIndicatorBottomInset }}
-                contentContainerStyle={applyStyle(screenContentWrapperStyle)}
+                scrollIndicatorInsets={{
+                    left,
+                    right,
+                    top: topInset,
+                    bottom: scrollIndicatorBottomInset,
+                }}
+                contentContainerStyle={applyStyle(screenContentWrapperStyle, {
+                    paddingTop: topInset,
+                })}
                 onScroll={scrollHandler}
                 testID="@screen/mainScrollView"
             >

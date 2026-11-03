@@ -71,6 +71,7 @@ export const HomeScreen = () => {
     return (
         <Screen
             header={<DeviceManagerScreenHeader />}
+            isHeaderFloating
             isScrollable={isScrollable}
             noHorizontalPadding={isPortfolioContentVisible}
             noBottomPadding={!isScrollable}
