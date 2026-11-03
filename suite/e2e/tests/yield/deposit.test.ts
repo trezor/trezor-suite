@@ -86,6 +86,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
             toastSection,
         }) => {
             const earnEntryEvents = analytics.trackEvents(events.yieldEarnEntryEvent.name);
+            const navigateFlowEvents = analytics.trackEvents(events.navigateFlowEvent.name);
             const dashboardReadyEvents = analytics.trackEvents(events.earnDashboardReadyEvent.name);
             const navigateEvents = analytics.trackEvents(events.yieldNavigateEvent.name);
             const interactionEvents = analytics.trackEvents(events.yieldInteractionEvent.name);
@@ -95,7 +96,11 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
 
             await test.step('Check yield dashboard', async () => {
                 await yieldSection.earnMenuButton.click();
-                await earnEntryEvents.expectNext({ from: 'settings-coins' });
+                await navigateFlowEvents.expectNext({
+                    action: 'navigate',
+                    type: 'earn',
+                    from: 'sidebar',
+                });
                 await dashboardReadyEvents.expectNext({
                     ...DASHBOARD_CONTEXT,
                     hasYieldPosition: 'false',
