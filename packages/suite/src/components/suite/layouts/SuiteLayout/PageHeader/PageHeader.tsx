@@ -55,7 +55,7 @@ const PageHeaderIndex = () => {
     return (
         <Row gap={12}>
             <HeaderDropdown />
-            <TradeActions source={{ from: 'dashboard/header' }} />
+            <TradeActions source={{ event: 'navigate/flow', from: 'dashboard/header' }} />
             <DashboardSendReceive />
         </Row>
     );

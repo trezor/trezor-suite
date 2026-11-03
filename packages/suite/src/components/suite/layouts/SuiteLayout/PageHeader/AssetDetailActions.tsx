@@ -71,7 +71,12 @@ export const AssetDetailActions = () => {
         <Row gap={12}>
             <AssetDetailMenu assetKey={assetKey} />
             <TradeActions
-                source={{ from: 'asset/header', networkSymbol, contractAddress }}
+                source={{
+                    event: 'trade/navigate',
+                    from: 'asset/header',
+                    networkSymbol,
+                    contractAddress,
+                }}
                 prefill={{ buy: buyPrefill, sell: sellPrefill }}
                 canBuy={!!services?.buy && buyPrefill !== undefined}
                 canSell={!!services?.sell && sellPrefill !== undefined}
