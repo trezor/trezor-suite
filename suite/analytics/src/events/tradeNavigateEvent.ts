@@ -3,9 +3,7 @@ import type { AttributeDef, EventDef } from '@suite-common/analytics';
 import { EventType } from '../constants';
 
 export type TradeNavigateEventFrom =
-    | 'sidebar'
     | 'otc-banner'
-    | 'dashboard/header'
     | 'dashboard/assets'
     | 'dashboard/empty-wallet'
     | 'dashboard/staking-dashboard'
@@ -54,11 +52,15 @@ export const tradeNavigateEvent: EventDef<Attributes, EventType.TradeNavigate> =
                 { version: '26.12.0', notes: 'added `vault-detail` value' },
                 {
                     version: '27.1.0',
-                    notes: '`dashboard/header` is no longer reported, the dashboard header reports `navigate/flow` instead',
+                    notes: 'removed `dashboard/header` value, the dashboard header reports `navigate/flow` instead',
+                },
+                {
+                    version: '27.1.0',
+                    notes: 'removed `sidebar` value, the sidebar reports `navigate/flow` instead',
                 },
             ],
             description:
-                'Location where the user initiated the trading action (e.g., `dashboard/header`, `account/tradebox`, `dashboard/assets`)',
+                'Location where the user initiated the trading action (e.g., `account/header`, `account/tradebox`, `dashboard/assets`)',
         },
         networkSymbol: {
             changelog: [{ version: '25.5.2', notes: 'added' }],
