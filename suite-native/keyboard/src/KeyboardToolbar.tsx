@@ -9,7 +9,7 @@ import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reani
 
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 
-import { AnimatedView } from '@suite-native/atoms';
+import { AnimatedView, hasFloatingLayout } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const TOOLBAR_BOTTOM_OFFSET = 32;
@@ -56,7 +56,9 @@ export const KeyboardToolbar = ({
     isVisible = true,
 }: PropsWithChildren<KeyboardToolbarProps>) => {
     const [height, setHeight] = useState(0);
-    const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+    const reportedTabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+    // A floating tab bar takes no layout space, so the toolbar has nothing to clear.
+    const tabBarHeight = hasFloatingLayout ? 0 : reportedTabBarHeight;
     const isKeyboardVisible = useKeyboardState(state => state.isVisible);
     const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
     const hiddenProgress = useSharedValue(isVisible ? 0 : 1);

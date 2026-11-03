@@ -6,6 +6,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type TabBarItemProps = {
     isFocused: boolean;
+    isFloating?: boolean;
     onPress: () => void;
     iconName: IconName;
     focusedIconName: IconName;
@@ -19,14 +20,24 @@ const tabBarItemStyle = prepareNativeStyle(_ => ({
     justifyContent: 'center',
 }));
 
-const tabBarItemContainerStyle = prepareNativeStyle(utils => ({
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: utils.spacings.sp8,
-}));
+const tabBarItemContainerStyle = prepareNativeStyle<{ isFloating: boolean }>(
+    (utils, { isFloating }) => ({
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingTop: utils.spacings.sp8,
+        extend: {
+            condition: isFloating,
+            style: {
+                paddingTop: utils.spacings.sp6,
+                paddingBottom: utils.spacings.sp6,
+            },
+        },
+    }),
+);
 
 export const TabBarItem = ({
     isFocused,
+    isFloating = false,
     onPress,
     iconName,
     focusedIconName,
@@ -35,9 +46,13 @@ export const TabBarItem = ({
 }: TabBarItemProps) => {
     const { applyStyle } = useNativeStyles();
 
+    // The disabled color is too faint over the glass of the floating tab bar.
+    const inactiveColor = isFloating ? 'contentSecondary' : 'contentDisabled';
+
     return (
         <PressableOpacity
             accessibilityRole="button"
+            accessibilityLabel={title}
             accessibilityState={isFocused ? { selected: true } : {}}
             onPress={() => {
                 /*
@@ -49,18 +64,18 @@ export const TabBarItem = ({
             style={applyStyle(tabBarItemStyle)}
             testID={`@tabBar/${testID}`}
         >
-            <View style={applyStyle(tabBarItemContainerStyle)}>
+            <View style={applyStyle(tabBarItemContainerStyle, { isFloating })}>
                 <Icon
                     name={isFocused ? focusedIconName : iconName}
                     size="large"
-                    color={isFocused ? 'contentBrand' : 'contentDisabled'}
+                    color={isFocused ? 'contentBrand' : inactiveColor}
                 />
                 {title && (
                     <Text
                         maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
                         variant="body-xs"
                         textAlign="center"
-                        color={isFocused ? 'contentBrand' : 'contentDisabled'}
+                        color={isFocused ? 'contentBrand' : inactiveColor}
                         testID={`@tabBar/${testID}/title`}
                     >
                         {title}
