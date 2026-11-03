@@ -21,6 +21,7 @@ export {
 } from './components/SideBar/sideBarContexts';
 export { SIDE_BAR_WIDTH } from './utils/sideBarLayout';
 export * from './components/Screen';
+export { useScreenFloatingInsets } from './components/ScreenFloatingInsets';
 export * from './components/ScreenHeader';
 export * from './components/DynamicHeader/DynamicScreenHeader';
 export * from './components/DynamicHeader/DynamicScreenHeaderContext';

@@ -9,7 +9,13 @@ import { useRoute } from '@react-navigation/native';
 import { type RequireOneOrNone } from 'type-fest';
 
 import { selectIsAnyBannerMessageActive } from '@suite-common/message-system';
-import { AnimatedView, Box, useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
+import {
+    AnimatedView,
+    Box,
+    ScreenTopEdgeFade,
+    hasFloatingLayout,
+    useBannerAwareSafeAreaInsets,
+} from '@suite-native/atoms';
 import { KeyboardToolbar, KeyboardToolbarHost } from '@suite-native/keyboard';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color, type NativeSpacing } from '@trezor/theme';
@@ -21,6 +27,7 @@ import { DynamicHeaderProvider } from './DynamicHeader/DynamicScreenHeaderContex
 import { DynamicScrollableScreenContentHeader } from './DynamicHeader/DynamicScrollableScreenContentHeader';
 import { isScreenHeaderPropDynamic } from './DynamicHeader/dynamicHeaderUtils';
 import { ScreenContentWrapper } from './ScreenContentWrapper';
+import { ScreenFloatingInsetsContext } from './ScreenFloatingInsets';
 import { SideActionHost } from './SideBar/SideActionHost';
 import { SideActionProvider } from './SideBar/SideActionProvider';
 import { SideBarLayoutContext } from './SideBar/sideBarContexts';
@@ -28,6 +35,9 @@ import { SideBarLayoutContext } from './SideBar/sideBarContexts';
 export type ScreenProps = {
     children: ReactNode;
     header?: ReactNode;
+    // Lets the content scroll under the header where the floating layout is enabled. A screen
+    // that is not scrollable has to apply `useScreenFloatingInsets` inside its own list.
+    isHeaderFloating?: boolean;
     footer?: ReactNode;
     footerHorizontalPadding?: NativeSpacing;
     keyboardToolbarComponent?: ReactNode;
@@ -55,6 +65,14 @@ const screenContainerStyle = prepareNativeStyle<{
     flex: 1,
     backgroundColor: utils.colors[backgroundColor],
     paddingTop,
+}));
+
+const floatingHeaderStyle = prepareNativeStyle<{ top: number }>((_, { top }) => ({
+    zIndex: 1,
+    position: 'absolute',
+    top,
+    left: 0,
+    right: 0,
 }));
 
 const animatedContentStyle = prepareNativeStyle(() => ({
@@ -91,6 +109,7 @@ const screenFooterStyle = prepareNativeStyle<{
 export const Screen = ({
     children,
     header,
+    isHeaderFloating = false,
     footer,
     footerHorizontalPadding,
     keyboardToolbarComponent,
@@ -143,16 +162,24 @@ export const Screen = ({
         isScreenHeaderPropDynamic(header) && !dynamicHeaderProps?.isCompactOnly;
 
     const topInset = isMessageBannerDisplayed ? 0 : Math.max(insets.top, spacings.sp8);
+    const shouldFloatHeader =
+        hasFloatingLayout && isHeaderFloating && !!header && !dynamicHeaderProps;
     // A header can render only portals after its actions move into the sidebar.
     // Keep the same header tree when a banner temporarily moves the actions inline.
-    const isHeaderMeasured = !!sideBarLayout && isScrollable && !!header && !dynamicHeaderProps;
-    const isHeaderEmpty = !!sideBarLayout?.hasRoom && isHeaderMeasured && headerHeight === 0;
+    const isHeaderMeasured =
+        shouldFloatHeader || (!!sideBarLayout && isScrollable && !!header && !dynamicHeaderProps);
+    // Only a scrollable screen can move the top inset of an empty header into its content.
+    const isHeaderEmpty =
+        !!sideBarLayout?.hasRoom && isScrollable && isHeaderMeasured && headerHeight === 0;
+    // The header stays in the normal flow until its measured height can replace it as padding.
+    const isHeaderOutOfFlow = shouldFloatHeader && headerHeight !== undefined && headerHeight > 0;
+    const headerInset = isHeaderOutOfFlow ? topInset + headerHeight : 0;
 
     const content = (
         <ScreenContentWrapper
             isScrollable={isScrollable}
-            hasHeader={!!header && !isHeaderEmpty}
-            scrollIndicatorTopInset={isHeaderEmpty ? topInset : 0}
+            hasHeader={!!header && !isHeaderEmpty && !shouldFloatHeader}
+            scrollIndicatorTopInset={isHeaderEmpty ? topInset : headerInset}
             scrollIndicatorBottomInset={applyBottomInset && !footer ? insets.bottom : tabBarInset}
             focusedInputBottomOffset={focusedInputBottomOffset}
             refreshControl={refreshControl}
@@ -169,7 +196,13 @@ export const Screen = ({
                     bottomPadding: bottomPadding + tabBarInset,
                 })}
             >
-                {children}
+                <ScreenFloatingInsetsContext.Provider
+                    value={{
+                        top: isScrollable ? 0 : headerInset,
+                    }}
+                >
+                    {children}
+                </ScreenFloatingInsetsContext.Provider>
             </Box>
         </ScreenContentWrapper>
     );
@@ -181,7 +214,7 @@ export const Screen = ({
                 style={[
                     applyStyle(screenContainerStyle, {
                         backgroundColor,
-                        paddingTop: isHeaderEmpty ? 0 : topInset,
+                        paddingTop: isHeaderEmpty || isHeaderOutOfFlow ? 0 : topInset,
                     }),
                     containerStyle,
                 ]}
@@ -189,7 +222,15 @@ export const Screen = ({
             >
                 <SystemBars style={systemThemeStyle ?? systemBarsStyle} />
                 {isHeaderMeasured ? (
-                    <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
+                    <View
+                        pointerEvents="box-none"
+                        style={
+                            isHeaderOutOfFlow
+                                ? applyStyle(floatingHeaderStyle, { top: topInset })
+                                : undefined
+                        }
+                        onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}
+                    >
                         {header}
                     </View>
                 ) : (
@@ -228,6 +269,13 @@ export const Screen = ({
                 )}
                 {keyboardToolbarHostName !== undefined && !keyboardToolbarComponent && (
                     <KeyboardToolbarHost name={keyboardToolbarHostName} />
+                )}
+                {isHeaderOutOfFlow && (
+                    <ScreenTopEdgeFade
+                        solidHeight={topInset}
+                        fadeHeight={headerHeight}
+                        backgroundColor={backgroundColor}
+                    />
                 )}
             </View>
         </DynamicHeaderProvider>

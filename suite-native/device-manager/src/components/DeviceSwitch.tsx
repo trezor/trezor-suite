@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { Box, HStack } from '@suite-native/atoms';
+import { Box, GlassBackground, HStack, isLiquidGlassAvailable } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -11,9 +11,7 @@ import { SCREEN_HEADER_HEIGHT } from '../constants';
 import { DeviceSwitchContent } from './DeviceSwitchContent';
 import { useDeviceManager } from '../hooks/useDeviceManager';
 
-type SwitchStyleProps = { isDeviceManagerVisible: boolean };
-
-const switchStyle = prepareNativeStyle<SwitchStyleProps>((utils, { isDeviceManagerVisible }) => ({
+const switchStyle = prepareNativeStyle(utils => ({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -21,16 +19,15 @@ const switchStyle = prepareNativeStyle<SwitchStyleProps>((utils, { isDeviceManag
     height: SCREEN_HEADER_HEIGHT,
     paddingVertical: utils.spacings.sp8,
     paddingHorizontal: utils.spacings.sp16,
-    borderColor: utils.colors.surfaceBorderAction,
-    borderWidth: utils.borders.widths.small,
-    borderRadius: utils.borders.radii.r16,
-    backgroundColor: utils.colors.surfaceFillAction,
-    ...utils.boxShadows.small,
-
-    extends: {
-        condition: isDeviceManagerVisible,
+    borderRadius: utils.borders.radii.round,
+    extend: {
+        condition: !isLiquidGlassAvailable,
         style: {
-            borderWidth: utils.borders.widths.large,
+            backgroundColor: utils.colors.surfaceFillAction,
+            borderRadius: utils.borders.radii.r16,
+            borderWidth: utils.borders.widths.small,
+            borderColor: utils.colors.surfaceBorderAction,
+            ...utils.boxShadows.small,
         },
     },
 }));
@@ -57,12 +54,15 @@ export const DeviceSwitch = () => {
 
     return (
         <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isDeviceManagerVisible }}
             onPress={toggleDeviceManager}
             style={applyStyle(switchWrapperStyle)}
             testID="@device-manager/device-switch"
         >
             <HStack justifyContent="space-between" alignItems="center" spacing="sp16">
-                <Box style={applyStyle(switchStyle, { isDeviceManagerVisible })}>
+                <Box style={applyStyle(switchStyle)}>
+                    <GlassBackground />
                     <DeviceSwitchContent />
                     <Icon name="caretUpDown" color="contentPrimary" />
                 </Box>

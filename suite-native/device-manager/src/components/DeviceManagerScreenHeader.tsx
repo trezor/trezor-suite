@@ -8,6 +8,7 @@ import {
 import { selectHasUnseenNonPhishingTransactionNotifications } from '@suite-common/wallet-core';
 import { ActivityCenterButton } from '@suite-native/activity-center';
 import { HStack, ScreenHeaderWrapper } from '@suite-native/atoms';
+import { useTranslate } from '@suite-native/intl';
 
 import { DeviceManager } from './DeviceManager';
 
@@ -18,6 +19,7 @@ type DeviceManagerScreenHeaderProps = {
 export const DeviceManagerScreenHeader = ({
     noBottomPadding,
 }: DeviceManagerScreenHeaderProps = {}) => {
+    const { translate } = useTranslate();
     const isActivityCenterEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.activityCenter, true),
     );
@@ -28,7 +30,10 @@ export const DeviceManagerScreenHeader = ({
             <HStack spacing="sp12">
                 <DeviceManager />
                 {isActivityCenterEnabled && (
-                    <ActivityCenterButton hasUnseenNotifications={hasUnseenNotifications} />
+                    <ActivityCenterButton
+                        accessibilityLabel={translate('moduleActivityCenter.screenHeader')}
+                        hasUnseenNotifications={hasUnseenNotifications}
+                    />
                 )}
             </HStack>
         </ScreenHeaderWrapper>
