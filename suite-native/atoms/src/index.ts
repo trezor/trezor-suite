@@ -65,6 +65,7 @@ export * from './ContextMenu/ContextMenu';
 export type * from './ContextMenu/ContextMenu.types';
 export * from './ScreenFooterGradient';
 export * from './ScreenHeaderWrapper';
+export * from './ScreenTopEdgeFade';
 export * from './ErrorMessage';
 export * from './Table';
 export * from './Loader';

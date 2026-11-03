@@ -19,7 +19,7 @@ import {
     useBottomSheetModal,
     useScrollDivider,
 } from '@suite-native/atoms';
-import { useBottomInsets } from '@suite-native/navigation';
+import { useBottomInsets, useFloatingHeaderHeight } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -49,9 +49,10 @@ const getEntryKey = (entry: PortfolioAssetListEntry) => {
     }
 };
 
-const listContentStyle = prepareNativeStyle<{ bottomInset: number }>(
-    ({ spacings }, { bottomInset }) => ({
+const listContentStyle = prepareNativeStyle<{ topInset: number; bottomInset: number }>(
+    ({ spacings }, { topInset, bottomInset }) => ({
         paddingHorizontal: spacings.sp16,
+        paddingTop: topInset,
         paddingBottom: bottomInset,
     }),
 );
@@ -84,6 +85,7 @@ export const PortfolioAssetsContent = () => {
     const { scrollDivider, handleScroll } = useScrollDivider();
     const { bottom } = useBannerAwareSafeAreaInsets();
     const { isBottomInsetApplicable, floatingTabBarHeight } = useBottomInsets();
+    const topInset = useFloatingHeaderHeight();
     const bottomInset = isBottomInsetApplicable ? bottom : floatingTabBarHeight;
     const { applyStyle } = useNativeStyles();
 
@@ -134,11 +136,13 @@ export const PortfolioAssetsContent = () => {
 
     return (
         <Box flex={1}>
-            {scrollDivider}
+            {!topInset && scrollDivider}
             <FlashList
-                scrollIndicatorInsets={{ bottom: bottomInset }}
+                automaticallyAdjustsScrollIndicatorInsets={false}
+                scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
                 testID="@home/portfolio-assets"
                 contentContainerStyle={applyStyle(listContentStyle, {
+                    topInset,
                     bottomInset,
                 })}
                 data={entries}

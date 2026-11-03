@@ -3,7 +3,13 @@ import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { AnimatedPressable, Box, useButtonPressAnimatedStyles } from '@suite-native/atoms';
+import {
+    AnimatedPressable,
+    Box,
+    GlassBackground,
+    isLiquidGlassAvailable,
+    useButtonPressAnimatedStyles,
+} from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import {
     ActivityCenterStackRoutes,
@@ -15,6 +21,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { NotificationDot } from './NotificationDot';
 
 type ActivityCenterButtonProps = {
+    accessibilityLabel: string;
     hasUnseenNotifications?: boolean;
 };
 
@@ -23,13 +30,19 @@ const BUTTON_SIZE = 56;
 const buttonStyle = prepareNativeStyle(utils => ({
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
-    backgroundColor: utils.colors.surfaceFillAction,
-    borderRadius: utils.borders.radii.r16,
-    borderWidth: utils.borders.widths.small,
-    borderColor: utils.colors.surfaceBorderAction,
     alignItems: 'center',
     justifyContent: 'center',
-    ...utils.boxShadows.small,
+    borderRadius: utils.borders.radii.round,
+    extend: {
+        condition: !isLiquidGlassAvailable,
+        style: {
+            backgroundColor: utils.colors.surfaceFillAction,
+            borderRadius: utils.borders.radii.r16,
+            borderWidth: utils.borders.widths.small,
+            borderColor: utils.colors.surfaceBorderAction,
+            ...utils.boxShadows.small,
+        },
+    },
 }));
 
 const dotWrapperStyle = prepareNativeStyle(() => ({
@@ -39,6 +52,7 @@ const dotWrapperStyle = prepareNativeStyle(() => ({
 }));
 
 export const ActivityCenterButton = ({
+    accessibilityLabel,
     hasUnseenNotifications = false,
 }: ActivityCenterButtonProps) => {
     const [isPressed, setIsPressed] = useState(false);
@@ -48,8 +62,8 @@ export const ActivityCenterButton = ({
     const animatedPressStyles = useButtonPressAnimatedStyles(
         isPressed,
         false,
-        'surfaceFillAction',
-        'surfaceFillActionPressed',
+        isLiquidGlassAvailable ? 'transparent' : 'surfaceFillAction',
+        isLiquidGlassAvailable ? 'elementFillNeutralSoft' : 'surfaceFillActionPressed',
     );
 
     const handlePress = () =>
@@ -59,11 +73,14 @@ export const ActivityCenterButton = ({
 
     return (
         <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
             onPress={handlePress}
             onPressIn={() => setIsPressed(true)}
             onPressOut={() => setIsPressed(false)}
             style={[...animatedPressStyles, applyStyle(buttonStyle)]}
         >
+            <GlassBackground shape="capsule" />
             <Icon name="bell" size="large" color="contentPrimary" />
             {hasUnseenNotifications && (
                 <Box style={applyStyle(dotWrapperStyle)}>
