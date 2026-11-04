@@ -337,7 +337,7 @@ const calculateOutputAmount = (account: Account, stakeType: StakeType, totalSpen
 };
 
 const getComposeErrorLevels = (
-    composeError: string,
+    composeError: string | undefined,
     symbol: NetworkSymbol,
     predefinedLevels: FeeLevel[],
 ): PrecomposedLevels => {
@@ -388,7 +388,10 @@ export const composeTransactionThunk =
             votingDelegation,
             protocolParameters,
         });
-        const { txPlan } = txData || {};
+        // With account data available, an empty plan means there is no action to sign.
+        if (!txData && account.utxo && account.addresses) return;
+
+        const txPlan = txData?.txPlan;
 
         const { feeInfo } = formState;
         if (!feeInfo) return;
@@ -404,11 +407,13 @@ export const composeTransactionThunk =
             });
         }
 
-        if (txPlan?.type === 'error') {
-            return getComposeErrorLevels(txPlan.error, account.symbol, predefinedLevels);
+        if (txPlan?.type !== 'final') {
+            return getComposeErrorLevels(
+                txPlan?.type === 'error' ? txPlan.error : undefined,
+                account.symbol,
+                predefinedLevels,
+            );
         }
-
-        if (txPlan?.type !== 'final') return;
 
         const amountAda = calculateOutputAmount(account, formValues.stakeType, txPlan?.totalSpent);
 

@@ -9,7 +9,6 @@ import { stakingActions } from '@suite-common/earn-staking';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
 
-import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
 import { useStakeCompose } from '#src/hooks/wallet/form/useStakeCompose';
 import {
     ZERO_BALANCES,
@@ -28,7 +27,6 @@ import {
 import { EarnClaimModal } from './EarnClaimModal';
 
 jest.mock('#src/hooks/wallet/form/useStakeCompose', () => ({ useStakeCompose: jest.fn() }));
-jest.mock('#src/hooks/earn/useCardanoStaking', () => ({ useCardanoStaking: jest.fn() }));
 jest.mock('#src/components/wallet/Fees/Fees', () => ({ Fees: () => null }));
 jest.mock(
     '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner',
@@ -52,20 +50,22 @@ describe('EarnClaimModal', () => {
     beforeEach(() => {
         jest.mocked(useStakeCompose).mockReturnValue({
             composeRequest: jest.fn().mockResolvedValue(undefined),
-            composedLevels: undefined,
+            composedLevels: {
+                normal: {
+                    type: 'final',
+                    fee: '5000',
+                    feePerByte: '0',
+                    bytes: 0,
+                    totalSpent: '5000',
+                    max: undefined,
+                    inputs: [],
+                    outputs: [],
+                    outputsPermutation: [],
+                },
+            },
+            hasComposeError: false,
             isLoading: false,
             onFeeLevelChange: jest.fn(),
-        });
-
-        jest.mocked(useCardanoStaking).mockReturnValue({
-            calculateFeeAndDeposit: jest.fn(),
-            withdrawingAvailable: { status: true },
-            delegatingAvailable: { status: true },
-            fee: '174301',
-            deposit: undefined,
-            rewards: '56398',
-            loading: false,
-            isStakingDisabled: false,
         });
     });
 

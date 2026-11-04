@@ -18,7 +18,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { type ClaimContextValues, type ClaimFormState } from '#src/types/earn/claimForm';
 import { CRYPTO_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
-import { useCardanoStaking } from './useCardanoStaking';
 import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
@@ -77,6 +76,7 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
 
     const {
         isLoading: isComposing,
+        hasComposeError,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -154,13 +154,6 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
         }
     }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
 
-    const { calculateFeeAndDeposit, withdrawingAvailable } = useCardanoStaking({ account });
-    const isClaimingDisabled = !withdrawingAvailable.status;
-
-    useEffect(() => {
-        calculateFeeAndDeposit('withdrawal');
-    }, [calculateFeeAndDeposit]);
-
     return {
         ...methods,
         methods,
@@ -170,6 +163,8 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
         register,
         baseCurrencyCode,
         composedLevels,
+        hasComposeError,
+        retryCompose: () => composeRequest(),
         isComposing,
         selectedFee,
         clearForm,
@@ -178,6 +173,5 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
         onClaimChange,
         feeInfo,
         changeFeeLevel,
-        isClaimingDisabled,
     };
 };

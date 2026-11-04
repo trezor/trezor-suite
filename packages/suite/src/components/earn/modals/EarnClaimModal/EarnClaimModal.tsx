@@ -8,6 +8,7 @@ import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
 import {
+    isCardanoWithdrawalBlockedByMissingDrep,
     selectAccountByKey,
     selectAreFeesLoading,
     selectHasRunningDiscovery,
@@ -20,9 +21,9 @@ import { InfoIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { Fees } from '#src/components/wallet/Fees/Fees';
-import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
 import { useClaimForm } from '#src/hooks/earn/useClaimForm';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
@@ -52,13 +53,15 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         changeFeeLevel,
         feeInfo,
         composedLevels,
+        selectedFee,
+        hasComposeError,
+        retryCompose,
         watch,
         isComposing,
         handleSubmit,
         onClaimChange,
         signTx,
         methods,
-        isClaimingDisabled: isCardanoClaimingDisabled,
     } = useClaimForm({ account });
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, account.symbol));
 
@@ -82,41 +85,32 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
 
     const hasClaimableStake =
         account.networkType !== 'solana' || isPositiveBalance(claimableAmount);
-    const isFormInputsValid = !isCardanoNetworkType
-        ? formIsValid && hasValues && hasClaimableStake
-        : !isCardanoClaimingDisabled;
+    const selectedPlan = composedLevels?.[selectedFee];
+    const isFormInputsValid =
+        isCardanoNetworkType || (formIsValid && hasValues && hasClaimableStake);
 
     const isDeviceConnected = device?.connected && device?.available;
 
-    const isDisabled = !isFormInputsValid || isSubmitting || (isDeviceConnected && isLocked());
+    const isDisabled =
+        !isFormInputsValid ||
+        selectedPlan?.type !== 'final' ||
+        isSubmitting ||
+        (isDeviceConnected && isLocked());
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
-    // cardano specific logic
-    const { calculateFeeAndDeposit, withdrawingAvailable, fee, rewards } = useCardanoStaking({
-        account,
-    });
     const isCardanoDrepDelegationRequired =
-        isCardanoNetworkType &&
-        !withdrawingAvailable.status &&
-        withdrawingAvailable.reason === 'DREP_DELEGATION_REQUIRED';
+        isCardanoNetworkType && isCardanoWithdrawalBlockedByMissingDrep(account);
     const isCardanoWithdrawalBalanceInsufficient =
-        isCardanoNetworkType &&
-        !withdrawingAvailable.status &&
-        withdrawingAvailable.reason === 'UTXO_BALANCE_INSUFFICIENT';
+        selectedPlan?.type === 'error' && selectedPlan.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE';
     const isCardanoFeeGreaterThanRewards =
-        isCardanoNetworkType && new BigNumber(fee ?? '0').isGreaterThan(rewards ?? '0');
+        selectedPlan?.type === 'final' &&
+        new BigNumber(selectedPlan.fee).isGreaterThan(totals.rewards);
     const shouldShowCardanoWarning =
         isCardanoNetworkType &&
         (isCardanoWithdrawalBalanceInsufficient || isCardanoFeeGreaterThanRewards);
     const shouldShowCardanoClaimRewardsCard =
         isCardanoNetworkType && isPositiveBalance(rewardsAmount);
 
-    useEffect(() => {
-        if (!isCardanoNetworkType) return;
-        calculateFeeAndDeposit('withdrawal');
-    }, [calculateFeeAndDeposit, isCardanoNetworkType]);
-
-    // other logic
     useEffect(() => {
         onClaimChange(claimAmount);
     }, [onClaimChange, claimAmount]);
@@ -320,6 +314,9 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                         </>
                     )}
 
+                    {hasClaimableStake && hasComposeError && (
+                        <StakePreparationError onRetry={retryCompose} />
+                    )}
                     {!hasClaimableStake ? (
                         <Banner
                             intent="info"

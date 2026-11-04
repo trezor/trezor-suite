@@ -12,6 +12,7 @@ import { getSolanaUnstakeAmountBounds, getStakingHelpCenterLink } from '@suite-c
 import { Banner, Card, Column, InfoItem, Link, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
+import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
@@ -36,6 +37,8 @@ export const UnstakeForm = () => {
         changeFeeLevel,
         feeInfo,
         composedLevels,
+        hasComposeError,
+        retryCompose,
         methods,
         onCryptoAmountChange,
         getValues,
@@ -217,6 +220,14 @@ export const UnstakeForm = () => {
                         />
                     </InfoItem>
                 )}
+                {!isCardanoBalanceEmpty && ((isCardanoNetwork && showError) || hasComposeError) ? (
+                    <Column gap={16}>
+                        {isCardanoNetwork && showError && (
+                            <Banner intent="critical" description={inputError?.message} />
+                        )}
+                        {hasComposeError && <StakePreparationError onRetry={retryCompose} />}
+                    </Column>
+                ) : null}
             </Column>
         </Form>
     );
