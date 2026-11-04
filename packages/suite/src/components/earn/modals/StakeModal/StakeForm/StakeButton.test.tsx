@@ -9,7 +9,6 @@ import { setConnectionModal } from '@suite/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { getNetwork } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -41,10 +40,12 @@ jest.mock('#src/hooks/suite/useMessageSystemStaking', () => ({
 jest.mock('#src/hooks/earn/useStakeForm', () => ({
     useStakeFormContext: () => ({
         account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
-        network: getNetwork(asNetworkSymbol('eth')),
+        network: { symbol: asNetworkSymbol('eth') },
         onSubmit: mockSubmit,
         handleSubmit: (callback: () => void) => callback,
         formState: { errors: {}, isSubmitting: false },
+        selectedFee: 'normal',
+        composedLevels: { normal: { type: 'final' } },
         watch: () => '1',
         currency: 'crypto',
     }),
@@ -71,8 +72,7 @@ describe('StakeButton device connection analytics', () => {
             },
             services: () => ({ analytics: mockDesktopAnalytics(mockReport) }),
         });
-        const mockDispatch = createMockDispatch({ getState: services.store.getState });
-        const dispatch = mock(mockDispatch.dispatch);
+        const dispatch = mock(createMockDispatch({ getState: services.store.getState }).dispatch);
         const { getByRole } = render(
             <Provider store={services.store}>
                 <ServicesProvider

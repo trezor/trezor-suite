@@ -32,7 +32,6 @@ packages/suite/src/components/suite/troubleshooting/TroubleshootingTips.tsx	bail
 packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
 packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
 packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
-packages/suite/src/hooks/earn/useCardanoStaking.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useClaimForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useStakeForm.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
 packages/suite/src/hooks/earn/useWithdrawalForm.ts	opt-out	'use no memo'

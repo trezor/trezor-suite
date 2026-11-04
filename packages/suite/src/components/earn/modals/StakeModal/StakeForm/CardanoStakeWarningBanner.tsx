@@ -6,16 +6,10 @@ import { WarningIcon } from '@trezor/icons';
 
 type CardanoStakeWarningBannerProps = {
     account: Account;
-    isCardanoStakingDisabled: boolean;
 };
 
-export const CardanoStakeWarningBanner = ({
-    account,
-    isCardanoStakingDisabled,
-}: CardanoStakeWarningBannerProps) => {
+export const CardanoStakeWarningBanner = ({ account }: CardanoStakeWarningBannerProps) => {
     const { symbol } = account;
-
-    if (!isCardanoStakingDisabled) return;
 
     return (
         <Banner

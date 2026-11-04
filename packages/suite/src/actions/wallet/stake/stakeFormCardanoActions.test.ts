@@ -717,6 +717,28 @@ describe('composeTransactionThunk', () => {
         },
     );
 
+    it.each(['utxo', 'addresses'] as const)(
+        'offers a retry when change-delegate cannot prepare a plan without %s',
+        async field => {
+            const account = createStakeReadyAccount();
+            delete account[field];
+
+            const levels = await compose(account, { type: 'abstain' });
+
+            expect(levels?.normal).toMatchObject({
+                type: 'error',
+                error: 'TR_GENERIC_ERROR_TITLE',
+            });
+        },
+    );
+
+    it('leaves the form idle while a custom voting preference is incomplete', async () => {
+        await expect(
+            compose(createStakeReadyAccount(), { type: 'another_drep', drepId: '' }),
+        ).resolves.toBeUndefined();
+        expect(cardanoComposeTransactionMock).not.toHaveBeenCalled();
+    });
+
     it('keeps the selected custom fee level in the error levels, so the form never waits for a missing level', async () => {
         mockComposeError('UTXO_BALANCE_INSUFFICIENT');
 

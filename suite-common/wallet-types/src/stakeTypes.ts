@@ -30,6 +30,8 @@ export interface BaseStakeContextValues {
     network: Network;
     baseCurrencyCode: BaseCurrencyCode;
     composedLevels?: PrecomposedLevels;
+    hasComposeError: boolean;
+    retryCompose: () => Promise<void>;
     isComposing: boolean;
     clearForm: () => void;
     signTx: () => Promise<void>;

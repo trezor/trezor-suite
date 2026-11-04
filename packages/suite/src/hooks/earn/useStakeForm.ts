@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
+import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getMaxStakeAmount,
@@ -33,7 +34,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import type { AmountLimitProps } from '#src/utils/suite/validation';
 
-import { useCardanoStaking } from './useCardanoStaking';
 import { type StakeContextValues } from '../../components/earn/forms/StakeFormContext';
 import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
@@ -129,6 +129,7 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
 
     const {
         isLoading: isComposing,
+        hasComposeError,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -408,11 +409,10 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         }
     };
 
-    const { isStakingDisabled, calculateFeeAndDeposit } = useCardanoStaking({ account });
-
-    useEffect(() => {
-        calculateFeeAndDeposit('delegate');
-    }, [calculateFeeAndDeposit]);
+    const hasPendingStake = useSelector(state =>
+        selectIsStakingOperationPending(state, account.key),
+    );
+    const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
 
     return {
         ...methods,
@@ -429,6 +429,8 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         onFiatAmountChange,
         baseCurrencyCode,
         composedLevels,
+        hasComposeError,
+        retryCompose: () => composeRequest(),
         isComposing,
         stakingLimits,
         setMax,
