@@ -1,9 +1,7 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type BlockchainRootState,
     type FetchAndUpdateAccountThunkDeps,
@@ -14,7 +12,6 @@ import {
     fetchAndUpdateAccountThunk,
     getSolanaStakingUserAgent,
     hasSolanaStakingBalanceChangedError,
-    isEarnSigningCancelled,
     isSolanaStakingBalanceChangedErrorCode,
     isSupportedSolStakingNetworkSymbol,
     prepareSolanaStakeTxData,
@@ -29,7 +26,7 @@ import {
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
-import { type Dispatch as AppDispatch, type WithServices } from '@trezor/redux-utils';
+import { type Dispatch as AppDispatch } from '@trezor/redux-utils';
 
 export type ComposeTransactionThunkState = BlockchainRootState & FetchAndUpdateAccountThunkState;
 
@@ -72,8 +69,6 @@ type SignTransactionThunkState = BlockchainRootState &
     WalletSettingsRootState &
     FetchAndUpdateAccountThunkState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep> & FetchAndUpdateAccountThunkDeps;
-
 type SignTransactionThunkParams = {
     account: Account;
     formValues: StakeFormState;
@@ -82,11 +77,7 @@ type SignTransactionThunkParams = {
 
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
-    async (
-        dispatch: AppDispatch,
-        getState: () => SignTransactionThunkState,
-        extra: SignTransactionThunkDeps,
-    ) => {
+    async (dispatch: AppDispatch, getState: () => SignTransactionThunkState) => {
         const device = selectSelectedDevice(getState());
         if (!device || transactionInfo?.type !== 'final') {
             return;
@@ -101,14 +92,7 @@ export const signTransactionThunk =
 
         const blockchainUrl = selectBlockchainUrlBySymbol(getState(), account.symbol);
         if (!blockchainUrl) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: `Blockchain backend URL not found for ${account.symbol}.`,
-                }),
-            );
-
-            return;
+            return { message: `Blockchain backend URL not found for ${account.symbol}.` };
         }
 
         const addressDisplayType = selectAddressDisplayType(getState());
@@ -128,14 +112,7 @@ export const signTransactionThunk =
         });
 
         if (!txData) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: 'Unknown stake action',
-                }),
-            );
-
-            return;
+            return { message: 'Unknown stake action' };
         }
 
         if (!txData.success) {
@@ -145,14 +122,7 @@ export const signTransactionThunk =
                 );
             }
 
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: txData.errorMessage,
-                }),
-            );
-
-            return;
+            return { message: txData.errorMessage };
         }
 
         const signedTx = await TrezorConnect.solanaSignTransaction({
@@ -167,34 +137,7 @@ export const signTransactionThunk =
             chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
         });
 
-        if (!signedTx.success) {
-            if (isEarnSigningCancelled(signedTx.error)) {
-                extra.services.analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'stake',
-                        networkSymbol: account.symbol,
-                        stage: 'signing',
-                    },
-                });
-            }
-
-            // catch manual error from TransactionReviewModal
-            if (signedTx.error.message === 'tx-cancelled') {
-                return;
-            }
-
-            if (signedTx.error.message !== 'tx-timeout') {
-                dispatch(
-                    notificationsActions.addToast({
-                        type: 'sign-tx-error',
-                        error: signedTx.error.message,
-                    }),
-                );
-            }
-
-            return signedTx;
-        }
+        if (!signedTx.success) return signedTx.error;
 
         return applySolanaStakingSignature({
             txShim: txData.txShim,

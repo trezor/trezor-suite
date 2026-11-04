@@ -72,7 +72,7 @@ export const StakeChangeDelegateModalLoaded = ({
         methods,
         handleSubmit,
         signTx,
-        formState: { errors },
+        formState: { errors, isSubmitting },
     } = changeDelegateContextValues;
 
     const currentDrepId = getCardanoAccountDrepId(account);
@@ -122,7 +122,7 @@ export const StakeChangeDelegateModalLoaded = ({
                 },
             });
 
-            signTx();
+            return signTx();
         })();
     };
 
@@ -173,7 +173,10 @@ export const StakeChangeDelegateModalLoaded = ({
     const composeErrorMessage = (errors[CRYPTO_INPUT] ?? errors.outputs?.[0]?.amount)?.message;
 
     const isDisabled =
-        isSelectionInvalid || isVotingDisabled || composedLevels?.[selectedFee]?.type !== 'final';
+        isSubmitting ||
+        isSelectionInvalid ||
+        isVotingDisabled ||
+        composedLevels?.[selectedFee]?.type !== 'final';
 
     const tooltipContent = useMemo(() => {
         if (isVotingDisabled) {
