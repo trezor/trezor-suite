@@ -224,7 +224,7 @@ describe('signTransactionThunk', () => {
 
     it('forgets the review account when signing is cancelled on the device', async () => {
         mockCardanoSignTransactionThunk.mockReturnValue(() =>
-            Promise.resolve({ success: false, error: { message: 'Failure_ActionCancelled' } }),
+            Promise.resolve({ message: 'Failure_ActionCancelled' }),
         );
 
         const { getState } = await signStakeTransaction();
@@ -236,7 +236,7 @@ describe('signTransactionThunk', () => {
 
     it('keeps the review account for a retry when signing times out', async () => {
         mockCardanoSignTransactionThunk.mockReturnValue(() =>
-            Promise.resolve({ success: false, error: { message: 'tx-timeout' } }),
+            Promise.resolve({ message: 'tx-timeout' }),
         );
 
         const { getState } = await signStakeTransaction();
@@ -247,12 +247,35 @@ describe('signTransactionThunk', () => {
 
     it('reopens unstake for the same account after signing is cancelled', async () => {
         mockCardanoSignTransactionThunk.mockReturnValue(() =>
-            Promise.resolve({ success: false, error: { message: 'Failure_ActionCancelled' } }),
+            Promise.resolve({ message: 'Failure_ActionCancelled' }),
         );
 
         const { actions } = await signStakeTransaction({ ...formValues, stakeType: 'unstake' });
 
         expect(actions).toContainEqual(openModal({ type: 'unstake', accountKey: account.key }));
+    });
+
+    it('reopens change-delegate with an error when signing preparation throws', async () => {
+        mockCardanoSignTransactionThunk.mockReturnValue(() =>
+            Promise.reject(new Error('Rejected account payload')),
+        );
+
+        const { actions, getState } = await signStakeTransaction({
+            ...formValues,
+            stakeType: 'change-delegate',
+        });
+
+        expect(pushTransactionMock).not.toHaveBeenCalled();
+        expect(selectStake(getState()).precomposedTx).toBeUndefined();
+        expect(actions).toContainEqual(openModal({ type: 'change-delegate' }));
+        expect(actions).toContainEqual(
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'sign-tx-error',
+                    error: 'TR_STAKE_TX_PREPARATION_FAILED',
+                }),
+            }),
+        );
     });
 
     it('reopens unstake for the same account after a broadcast failure', async () => {

@@ -1,10 +1,6 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import {
-    type DesktopAnalyticsDep,
-    type StakingCardanoPoolDelegationPayload,
-    events,
-} from '@suite/analytics';
+import { type StakingCardanoPoolDelegationPayload } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     type StakingRootState,
@@ -14,7 +10,6 @@ import {
 import { type AdaPools } from '@suite-common/earn-staking-api';
 import { type StakingProductTarget } from '@suite-common/earn-staking-common';
 import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { EVERSTAKE_POOL_NAMES, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
@@ -32,7 +27,6 @@ import {
     hasCardanoLiveVoteDelegation,
     isCardanoStakedWithEverstake,
     isCardanoWithdrawalBlockedByMissingDrep,
-    isEarnSigningCancelled,
     selectBestCardanoPool,
     selectCardanoProtocolParameters,
     selectStakeVotingDelegation,
@@ -482,7 +476,7 @@ type SignTransactionThunkState = DeviceRootState &
     BlockchainRootState &
     StakingRootState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep & QueryClientDep>;
+type SignTransactionThunkDeps = WithServices<QueryClientDep>;
 
 type SignTransactionThunkParams = {
     account: Account;
@@ -493,7 +487,7 @@ type SignTransactionThunkParams = {
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
     async (
-        dispatch: Dispatch<UnknownAction>,
+        _: Dispatch<UnknownAction>,
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
@@ -523,14 +517,7 @@ export const signTransactionThunk =
         });
 
         if (!txData) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: 'Unknown stake action',
-                }),
-            );
-
-            return;
+            return { message: 'Unknown stake action' };
         }
 
         const { txPlan, certificates, withdrawals, selectedPool } = txData;
@@ -538,14 +525,7 @@ export const signTransactionThunk =
         if (!txPlan || txPlan.type === 'nonfinal') return;
 
         if (txPlan.type === 'error') {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: txPlan.error,
-                }),
-            );
-
-            return;
+            return { message: txPlan.error };
         }
 
         const signedTx = await TrezorConnect.cardanoSignTransaction({
@@ -565,34 +545,7 @@ export const signTransactionThunk =
             ...(withdrawals.length > 0 ? { withdrawals } : {}),
         });
 
-        if (!signedTx.success) {
-            if (isEarnSigningCancelled(signedTx.error)) {
-                extra.services.analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'stake',
-                        networkSymbol: account.symbol,
-                        stage: 'signing',
-                    },
-                });
-            }
-
-            // catch manual error from TransactionReviewModal
-            if (signedTx.error.message === 'tx-cancelled') {
-                return;
-            }
-
-            if (signedTx.error.message !== 'tx-timeout') {
-                dispatch(
-                    notificationsActions.addToast({
-                        type: 'sign-tx-error',
-                        error: signedTx.error.message,
-                    }),
-                );
-            }
-
-            return signedTx;
-        }
+        if (!signedTx.success) return signedTx.error;
 
         return {
             serializedTx: signedTx.payload.serializedTx,

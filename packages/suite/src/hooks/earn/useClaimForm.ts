@@ -149,7 +149,10 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
                 // composed account payload, and `signTx` is submitted fire-and-forget. Handling the
                 // rejection here keeps it from being reported verbatim by Sentry's global
                 // unhandled-rejection handler. Only the error name, never its message, is safe to log.
-                console.warn('Stake signing failed', error instanceof Error ? error.name : error);
+                console.warn(
+                    'Stake signing failed',
+                    error instanceof Error ? error.name : 'UnknownError',
+                );
             }
         }
     }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);

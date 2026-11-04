@@ -31,6 +31,10 @@ type RenderConfig = {
 
 // Connect uses the default Device_InvalidState message only for a passphrase that does not match the wallet.
 const getErrorValue = (error: string) => {
+    if (error === 'TR_STAKE_TX_PREPARATION_FAILED') {
+        return <Translation id="TR_STAKE_TX_PREPARATION_FAILED" />;
+    }
+
     if (error === ERRORS.ERROR_CODES.Device_InvalidState) {
         return <Translation id="TOAST_PASSPHRASE_MISMATCH_ERROR" />;
     }

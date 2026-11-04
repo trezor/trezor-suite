@@ -1,9 +1,7 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type EthereumGetCurrentNonceThunkState,
@@ -15,7 +13,6 @@ import {
     calculateStakeFormTransaction,
     composeStakingTransaction,
     getStakeTxGasLimit,
-    isEarnSigningCancelled,
     prepareClaimEthTx,
     prepareStakeEthTx,
     prepareUnstakeEthTx,
@@ -40,7 +37,6 @@ import {
 } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { type WithServices } from '@trezor/redux-utils';
 
 const calculateStakingTransaction = (
     availableBalance: string,
@@ -136,8 +132,6 @@ type SignTransactionThunkState = DeviceRootState &
     EthereumGetCurrentNonceThunkState &
     WalletSettingsRootState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep>;
-
 type SignTransactionThunkParams = {
     account: Account;
     formValues: StakeFormState;
@@ -147,9 +141,8 @@ type SignTransactionThunkParams = {
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
     async (
-        dispatch: ThunkDispatch<SignTransactionThunkState, SignTransactionThunkDeps, UnknownAction>,
+        dispatch: ThunkDispatch<SignTransactionThunkState, Record<never, never>, UnknownAction>,
         getState: () => SignTransactionThunkState,
-        extra: SignTransactionThunkDeps,
     ) => {
         const device = selectSelectedDevice(getState());
         if (!device || transactionInfo?.type !== 'final') return;
@@ -224,25 +217,11 @@ export const signTransactionThunk =
         }
 
         if (!txData) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: 'Unknown stake action',
-                }),
-            );
-
-            return;
+            return { message: 'Unknown stake action' };
         }
 
         if (!txData.success) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: txData.errorMessage,
-                }),
-            );
-
-            return;
+            return { message: txData.errorMessage };
         }
 
         const signedTx = await TrezorConnect.ethereumSignTransaction({
@@ -257,30 +236,7 @@ export const signTransactionThunk =
             chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
         });
 
-        if (!signedTx.success) {
-            if (isEarnSigningCancelled(signedTx.error)) {
-                extra.services.analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'stake',
-                        networkSymbol: account.symbol,
-                        stage: 'signing',
-                    },
-                });
-            }
-
-            // catch manual error from TransactionReviewModal
-            if (signedTx.error.message === 'tx-cancelled') return;
-
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: signedTx.error.message,
-                }),
-            );
-
-            return;
-        }
+        if (!signedTx.success) return signedTx.error;
 
         return signedTx.payload.serializedTx;
     };
