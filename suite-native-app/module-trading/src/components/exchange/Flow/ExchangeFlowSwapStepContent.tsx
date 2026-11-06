@@ -15,6 +15,7 @@ import { ExchangeFlowSwapStepBanners } from './ExchangeFlowSwapStepBanners';
 import { useExchangeSwapAssets } from '../../../hooks/exchange/useExchangeSwapAssets';
 import { ProviderInfoRow } from '../../general/TradeInfo/ProviderInfoRow';
 import { TradeFeeInfoRow } from '../../general/TradeInfo/TradeFeeInfoRow';
+import { BridgeSpeedPicker } from '../ExchangePreview/BridgeSpeed/BridgeSpeedPicker';
 import { ExchangePreviewSimulationInfo } from '../ExchangePreview/ExchangePreviewSimulationInfo';
 import { ExchangeSlippagePicker } from '../ExchangePreview/ExchangeSlippagePicker';
 
@@ -23,6 +24,7 @@ export type ExchangeFlowSwapStepContentProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
+    onBridgeSpeedConfirmed: () => Promise<void>;
 };
 
 export const ExchangeFlowSwapStepContent = ({
@@ -30,6 +32,7 @@ export const ExchangeFlowSwapStepContent = ({
     txnErrorString,
     onSignTransactionNavigation,
     onSlippageConfirmed,
+    onBridgeSpeedConfirmed,
 }: ExchangeFlowSwapStepContentProps) => {
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
     const { payAsset, getAsset } = useExchangeSwapAssets(quote);
@@ -69,6 +72,10 @@ export const ExchangeFlowSwapStepContent = ({
                     />
                 </>
             )}
+            <BridgeSpeedPicker
+                providerId={quote?.exchange}
+                onBridgeSpeedConfirmed={onBridgeSpeedConfirmed}
+            />
             <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
             <ExchangeFlowSwapStepBanners
                 exchange={quote?.exchange}
