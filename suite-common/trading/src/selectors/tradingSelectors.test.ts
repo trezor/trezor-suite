@@ -52,6 +52,7 @@ import {
     selectTradingExchangeActiveTrade,
     selectTradingExchangeAllowance,
     selectTradingExchangeAmountLimits,
+    selectTradingExchangeBridgeSpeed,
     selectTradingExchangeCexQuotes,
     selectTradingExchangeDexQuoteApprovalPrefetchLoadingByQuoteId,
     selectTradingExchangeDexQuotes,
@@ -117,6 +118,7 @@ import { exchangeInitialState } from '../reducers/exchangeReducer';
 import { sellInitialState } from '../reducers/sellReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import type { TradingTransactionExchange, TradingTransactionSell, TradingType } from '../types';
+import { BRIDGE_SPEED, DEFAULT_BRIDGE_SPEED } from '../types/bridgeSpeed';
 
 const supportedCoins: readonly NetworkSymbol[] = [
     asNetworkSymbol('btc'),
@@ -768,6 +770,35 @@ describe('tradingSelectors', () => {
             ['a transactionId matching no trade', 'unknown'],
         ])('should return undefined for %s', (_, transactionId) => {
             expect(selectTradingExchangeActiveTrade(buildState(transactionId))).toBeUndefined();
+        });
+    });
+
+    describe('selectTradingExchangeBridgeSpeed', () => {
+        const buildState = (selectedQuote: ExchangeTrade | undefined): TradingRootState => ({
+            wallet: {
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, selectedQuote },
+                },
+            },
+        });
+
+        it('should return the bridge speed of the selected quote', () => {
+            const fastQuote = {
+                ...tradeApiFixtures.exchangeTrade,
+                bridgeSpeed: BRIDGE_SPEED.FAST,
+            } as ExchangeTrade;
+
+            expect(selectTradingExchangeBridgeSpeed(buildState(fastQuote))).toBe(BRIDGE_SPEED.FAST);
+        });
+
+        it.each<[string, ExchangeTrade | undefined]>([
+            ['no quote is selected', undefined],
+            ['the selected quote has no bridge speed', tradeApiFixtures.exchangeTrade],
+        ])('should return the default bridge speed when %s', (_, selectedQuote) => {
+            expect(selectTradingExchangeBridgeSpeed(buildState(selectedQuote))).toBe(
+                DEFAULT_BRIDGE_SPEED,
+            );
         });
     });
 
