@@ -15,6 +15,10 @@ export class BluetoothProcess extends BaseProcess {
     private readonly debug;
     private readonly token;
 
+    // The helper listens within milliseconds of the spawn; this bound only exists so that a helper
+    // that spawns but never answers can fail, be reported and be retried instead of hanging the start.
+    private static readonly READINESS_TIMEOUT_MS = 10_000;
+
     constructor({ port = 21327, logger }: BluetoothProcessParams) {
         const debug = isDevEnv || getSwitchValue('log-level') === 'debug';
         const token = randomBytes(32).toString('hex');
@@ -24,6 +28,7 @@ export class BluetoothProcess extends BaseProcess {
             processName: 'trezor-bluetooth',
             options: {
                 autoRestart: 0,
+                readinessTimeout: BluetoothProcess.READINESS_TIMEOUT_MS,
                 env: {
                     TREZOR_BLUETOOTH_PORT: port.toString(),
                     TREZOR_BLUETOOTH_AUTH_TOKEN: token,
