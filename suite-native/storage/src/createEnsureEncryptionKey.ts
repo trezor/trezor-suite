@@ -62,7 +62,8 @@ const resolveEncryptionKey = (): Promise<StorageEncryptionKey | null> =>
             }
 
             // If we are here, it means that we have no encryption key in storage.
-            // We need to generate a new one. This should happen only once on first app start.
+            // We need to generate a new one. This should happen only on first app start or after a
+            // storage reset.
             const newSecureKey = Buffer.from(getRandomBytes(16)).toString(
                 'hex',
             ) as StorageEncryptionKey;
