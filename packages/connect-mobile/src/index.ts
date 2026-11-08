@@ -180,10 +180,16 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
                 success: false,
                 error: 'Error parsing deeplink params.',
             });
+
+            return;
         }
 
-        const { success, payload } = parsedParams;
-        this.messages.resolve(id, { id, payload, success });
+        // A successful call answers with `payload`, a failed one with `error`.
+        const { success, payload, error } = parsedParams;
+        this.messages.resolve(
+            id,
+            success ? { id, success, payload } : { id, success: false, error },
+        );
     }
 
     private resolveMessagePromises(payload: Record<string, any>) {
