@@ -25,6 +25,7 @@ import {
     type ConnectPopupCallInnerThunkState,
     type ConnectPopupLoadSelectAccountPageThunkState,
     connectPopupCallInnerThunk,
+    connectPopupFinishCallThunk,
     connectPopupLoadSelectAccountPageThunk,
     connectPopupSelectManualAccountThunk,
 } from './connectPopupThunks';
@@ -295,6 +296,29 @@ describe('connectPopupSelectManualAccountThunk — account-only picker', () => {
         store.dispatch(connectPopupActions.approvePermissions());
 
         expect(selectConnectPopupCall(store.getState())?.state).toBe('ongoing');
+    });
+});
+
+describe('connectPopupFinishCallThunk', () => {
+    it('drops the deeplink callback of a failed call when its popup is closed', () => {
+        const store = initStore();
+        store.dispatch(
+            connectPopupActions.setError(serializeError(TypedError('Failure_ActionCancelled'))),
+        );
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app://callback' }));
+        expect(selectConnectPopupCall(store.getState())?.state).toBe('call-error');
+
+        store.dispatch(connectPopupFinishCallThunk());
+
+        // Documents the bug: the reducer takes `deeplinkCallback` only from `finished` or
+        // `address-confirmation`, so the failed call never gets the callback url and the
+        // third-party app that opened the deeplink is left without a response.
+        expect(selectConnectPopupCall(store.getState())).toMatchObject({
+            state: 'finished',
+        });
+        expect(selectConnectPopupCall(store.getState())).not.toMatchObject({
+            state: 'deeplink-callback',
+        });
     });
 });
 

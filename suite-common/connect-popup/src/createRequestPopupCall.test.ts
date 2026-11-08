@@ -459,4 +459,32 @@ describe('createRequestPopupCall', () => {
         await expect(response).resolves.toEqual({ success: false, error });
         expect(getActiveCall()?.state).toBe('finished');
     });
+
+    it('lets the deeplink callback of a device-reconnect error through', async () => {
+        const { deviceCalls } = mockConnect();
+        const { store, requestPopupCall, getActiveCall } = initPopupCalls({
+            shouldReplacePendingCalls: false,
+        });
+        const error = serializeError(TypedError('Device_NotFound'));
+
+        // A device-reconnect error leaves the popup open for a retry, so the call is still
+        // unanswered and the deeplink thunk has not dispatched its callback yet.
+        const response = requestPopupCall(signMessage(dapp));
+        await flush();
+        deviceCalls[0]!.answer({ success: false, error });
+        await flush();
+        expect(getActiveCall()?.state).toBe('call-error');
+
+        store.dispatch(connectPopupFinishCallThunk());
+
+        await expect(response).resolves.toEqual({ success: false, error });
+
+        // The deeplink thunk dispatches its own callback once that response settles, which must
+        // land on the call the thunk has meanwhile moved to `finished`.
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app://callback' }));
+        expect(getActiveCall()).toMatchObject({
+            state: 'deeplink-callback',
+            callbackUrl: 'app://callback',
+        });
+    });
 });
