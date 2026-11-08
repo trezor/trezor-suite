@@ -23,6 +23,7 @@ import {
     type ConnectPopupCallInnerThunkState,
     type ConnectPopupLoadSelectAccountPageThunkState,
     connectPopupCallInnerThunk,
+    connectPopupFinishCallThunk,
     connectPopupLoadSelectAccountPageThunk,
     connectPopupSelectManualAccountThunk,
 } from './connectPopupThunks';
@@ -289,6 +290,24 @@ describe('connectPopupSelectManualAccountThunk — account-only picker', () => {
         store.dispatch(connectPopupActions.approvePermissions());
 
         expect(selectConnectPopupCall(store.getState())?.state).toBe('ongoing');
+    });
+});
+
+describe('connectPopupFinishCallThunk', () => {
+    it('opens the deeplink callback of a failed call when its popup is closed', () => {
+        const store = initStore();
+        store.dispatch(
+            connectPopupActions.setError(serializeError(TypedError('Failure_ActionCancelled'))),
+        );
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app://callback' }));
+        expect(selectConnectPopupCall(store.getState())?.state).toBe('call-error');
+
+        store.dispatch(connectPopupFinishCallThunk());
+
+        expect(selectConnectPopupCall(store.getState())).toMatchObject({
+            state: 'deeplink-callback',
+            callbackUrl: 'app://callback',
+        });
     });
 });
 
