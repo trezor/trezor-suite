@@ -517,6 +517,13 @@ export abstract class AbstractApiTransport extends AbstractTransport {
     }
 
     stop() {
+        // The api and the sessionsClient outlive stop(), so a later listen() would add its listeners to
+        // the old ones.
+        this.api.off('transport-interface-change', this.onTransportInterfaceChange);
+        // A `once` listener stays until it fires, remove the one left by the previous stop().
+        this.api.off('transport-interface-change', this.onApiChangeAfterStop);
+        this.sessionsClient.off('descriptors', this.onSessionsDescriptors);
+        this.sessionsClient.off('releaseRequest', this.onSessionsReleaseRequest);
         if (!this.stopped) {
             this.api.once('transport-interface-change', this.onApiChangeAfterStop);
         }
