@@ -312,6 +312,18 @@ describe('sessions', () => {
         expect(onAcquireIntent).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
     });
 
+    test('setBackground() does not repeat request ids, earlier requests may be in flight', async () => {
+        const handleMessage = jest.spyOn(background, 'handleMessage');
+        const client = new SessionsClient(background);
+        await client.handshake();
+
+        client.setBackground(background);
+        await client.handshake();
+
+        const [before, after] = handleMessage.mock.calls.map(([message]) => message.id);
+        expect(after).not.toBe(before);
+    });
+
     test('a timed out lock leaves the queue, so it does not delay later operations', async () => {
         jest.useFakeTimers();
         const client = new SessionsClient(background);

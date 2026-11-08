@@ -36,7 +36,8 @@ export class SessionsClient extends TypedEmitter<{
     public setBackground(background: SessionsBackgroundInterface) {
         this.background.dispose();
 
-        this.id = 0;
+        // Request ids go on from the last one. The same background can be set again while its earlier
+        // requests are in flight, and a repeated id would pair their responses with new requests.
         this.background = background;
         background.on('descriptors', descriptors => this.emit('descriptors', descriptors));
         background.on('releaseRequest', descriptor => this.emit('releaseRequest', descriptor));

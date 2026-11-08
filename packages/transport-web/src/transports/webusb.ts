@@ -32,6 +32,8 @@ export class WebUsbTransport extends AbstractApiTransport {
 
     private readonly sessionsBackgroundUrl;
 
+    private isWorkerConnected = false;
+
     constructor({ logger, sessionsBackgroundUrl, ...rest }: WebUsbTransportParams) {
         super({
             api: new UsbApi({
@@ -48,6 +50,9 @@ export class WebUsbTransport extends AbstractApiTransport {
     }
 
     private async trySetSessionsBackground() {
+        // The worker never drops the port of a connection, so keep using the one that works.
+        if (this.isWorkerConnected) return;
+
         try {
             const response = await fetch(this.sessionsBackgroundUrl, { method: 'HEAD' });
             if (!response.ok) {
@@ -69,7 +74,12 @@ export class WebUsbTransport extends AbstractApiTransport {
 
     public async init({ signal }: AbstractTransportMethodParams<'init'> = {}) {
         await this.trySetSessionsBackground();
+        const result = await super.init({ signal });
 
-        return super.init({ signal });
+        // A worker that did not answer the handshake may be dead, the next init() connects again.
+        this.isWorkerConnected =
+            result.success && this.sessionsBackground instanceof BrowserSessionsBackground;
+
+        return result;
     }
 }
