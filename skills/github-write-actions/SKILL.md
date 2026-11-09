@@ -1,6 +1,6 @@
 ---
 name: github-write-actions
-description: Mandatory rules for pull request and issue write actions (creating, comments, reviews, descriptions, approval, merging). Use before creating a PR or issue or writing anything to one.
+description: 'Use before creating, commenting on, reviewing, editing, approving or merging any pull request or issue. Covers mandatory write permissions and agent attribution prefixes.'
 ---
 
 # GitHub write actions
