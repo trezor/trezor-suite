@@ -1,6 +1,6 @@
 ---
 name: pull-requests
-description: How to create and review pull requests on trezor-suite. The PR description template, Notes for QA, and comment-only reviews with the GitHub CLI. Use when creating, editing or reviewing a PR.
+description: 'Use when creating, editing or reviewing a Trezor Suite pull request. Covers the PR template, QA notes, comment-only reviews and GitHub CLI usage.'
 ---
 
 # Pull requests
