@@ -1,6 +1,6 @@
 ---
 name: security-headers
-description: Generated code must comply with the Suite web security headers (CSP, Permissions-Policy). Use when code uses eval, WebAssembly, iframes, popups or `navigator` APIs, when changing or deploying the headers (including the connect popup `bootstrap.html` set), or when investigating CSP violations in Sentry.
+description: 'Use when code uses eval, WebAssembly, iframes, popups or navigator APIs, when changing or deploying Trezor Suite web security headers (including connect-popup/bootstrap.html), or when investigating CSP violations in Sentry. Covers production-header preview, deployment and release tracking.'
 ---
 
 # Web Security headers
