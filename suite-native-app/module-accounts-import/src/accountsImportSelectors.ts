@@ -6,6 +6,8 @@ import {
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
+import { isSameImportedDescriptor } from './descriptorChecksum';
+
 const createMemoizedSelector = createWeakMapSelector.withTypes<AccountsRootState>();
 
 /**
@@ -18,5 +20,6 @@ export const selectPortfolioTrackerAccountByDescriptorAndNetworkSymbol = createM
             selectAccountsByNetworkAndDeviceState(state, PORTFOLIO_TRACKER_DEVICE_STATE, symbol),
         (_state: AccountsRootState, descriptor: string) => descriptor,
     ],
-    (accounts, descriptor) => accounts.find(account => account.descriptor === descriptor),
+    (accounts, descriptor) =>
+        accounts.find(account => isSameImportedDescriptor(account.descriptor, descriptor)),
 );

@@ -38,6 +38,7 @@ import { getXpubOrDescriptorInfo } from '@trezor/utxo-lib';
 
 import { selectPortfolioTrackerAccountByDescriptorAndNetworkSymbol } from './accountsImportSelectors';
 import { paymentTypeToAccountType } from './constants';
+import { withoutDescriptorChecksum } from './descriptorChecksum';
 
 const ACCOUNTS_IMPORT_MODULE_PREFIX = '@suite-native/accountsImport';
 
@@ -133,7 +134,7 @@ export const importAccountThunk = createThunk<
     },
 );
 
-type GetAccountInfoThunkState = UpdateFiatRatesThunkState;
+export type GetAccountInfoThunkState = UpdateFiatRatesThunkState;
 
 export const getAccountInfoThunk = createThunk<
     AccountInfo,
@@ -142,9 +143,11 @@ export const getAccountInfoThunk = createThunk<
 >(
     `${ACCOUNTS_IMPORT_MODULE_PREFIX}/getAccountInfo`,
     async ({ symbol, baseCurrencyCode, xpubAddress }, { dispatch, rejectWithValue, getState }) => {
+        const bareXpubAddress = withoutDescriptorChecksum(xpubAddress);
+
         // Connect requires apostrophe in Taproot descriptors thus a conversion is necessary.
         const taprootXpubWithApostrophes = convertTaprootXpub({
-            xpub: xpubAddress,
+            xpub: bareXpubAddress,
             direction: 'h-to-apostrophe',
         });
 
@@ -157,7 +160,7 @@ export const getAccountInfoThunk = createThunk<
                               deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
                           })
                         : undefined,
-                    descriptor: taprootXpubWithApostrophes ?? xpubAddress,
+                    descriptor: taprootXpubWithApostrophes ?? bareXpubAddress,
                     details: 'txs',
                     protocols: getNetworkType(symbol) === 'ethereum' ? ['erc4626'] : undefined,
                 }),

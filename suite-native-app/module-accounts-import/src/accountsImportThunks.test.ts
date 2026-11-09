@@ -11,6 +11,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
+    type GetAccountInfoThunkState,
     type ImportAccountThunkDeps,
     type ImportAccountThunkState,
     getAccountInfoThunk,
@@ -20,7 +21,10 @@ import {
 jest.mock('@trezor/blockchain-core', () => ({
     ...jest.requireActual('@trezor/blockchain-core'),
     TrezorBlockchain: {
-        getAccountInfo: jest.fn().mockResolvedValue({ success: true, payload: {} }),
+        // The backend echoes the descriptor it was asked for.
+        getAccountInfo: jest.fn(({ descriptor }: { descriptor: string }) =>
+            Promise.resolve({ success: true, payload: { descriptor } }),
+        ),
     },
 }));
 
@@ -149,27 +153,76 @@ describe('importAccountThunk', () => {
 });
 
 describe('getAccountInfoThunk', () => {
-    it('keeps the firmware checksum the xpub sheet copies, so the descriptor fails it', async () => {
+    const requestAccountInfo = async (xpubAddress: string) => {
+        const state: GetAccountInfoThunkState = {
+            wallet: { blockchain: blockchainInitialState },
+            tokenDefinitions: {},
+        };
+        const getState = () => state;
+        const { dispatch } = createMockDispatch({ getState });
+
+        await getAccountInfoThunk({
+            symbol: asNetworkSymbol('btc'),
+            baseCurrencyCode: 'usd',
+            xpubAddress,
+        })(dispatch, getState, {});
+    };
+
+    it('asks for the canonical descriptor without the firmware checksum the xpub sheet copies', async () => {
+        await requestAccountInfo('tr([71d98c03/86h/0h/0h]xpub6CXYp/<0;1>/*)#qmnlgwmu');
+
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                descriptor: "tr([71d98c03/86'/0'/0']xpub6CXYp/<0;1>/*)",
+            }),
+        );
+    });
+
+    it('leaves a value without a checksum unchanged', async () => {
+        await requestAccountInfo('zpub6rFR7y4Q2AijBE');
+
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenLastCalledWith(
+            expect.objectContaining({ descriptor: 'zpub6rFR7y4Q2AijBE' }),
+        );
+    });
+});
+
+describe('importing an already imported account', () => {
+    const descriptor = "tr([71d98c03/86'/0'/0']xpub6CXYp/<0;1>/*)";
+    const firmwareDescriptor = 'tr([71d98c03/86h/0h/0h]xpub6CXYp/<0;1>/*)';
+
+    it.each([
+        { stored: descriptor, scanned: `${firmwareDescriptor}#qmnlgwmu` },
+        { stored: `${descriptor}#qmnlgwmu`, scanned: firmwareDescriptor },
+    ])('recognises $stored when $scanned is imported', async ({ stored, scanned }) => {
         const symbol = asNetworkSymbol('btc');
-        const getState = () => buildState(symbol);
+        const existingAccount = mockWalletAccount({
+            symbol,
+            descriptor: asAccountDescriptor(stored),
+            deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
+            imported: true,
+        });
+        const state = buildState(symbol, [existingAccount]);
+        const getState = () => state;
         const extra = createMockDeps<ImportAccountThunkDeps>({
             services: { getTokenDefinitionsEnabledNetworks: asGetter(() => []) },
         });
-        const { dispatch } = createMockDispatch({ getState, extra });
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
 
-        await getAccountInfoThunk({
+        const fetchedAccountInfo = await getAccountInfoThunk({
             symbol,
             baseCurrencyCode: 'usd',
-            xpubAddress: 'tr([71d98c03/86h/0h/0h]xpub6CXYp/<0;1>/*)#qmnlgwmu',
+            xpubAddress: scanned,
+        })(dispatch, getState, extra).unwrap();
+        await importAccountThunk({
+            accountInfo: { ...accountInfo, descriptor: fetchedAccountInfo.descriptor },
+            accountLabel: 'Imported',
+            symbol,
         })(dispatch, getState, extra);
 
-        expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledWith(
-            expect.objectContaining({
-                // Documents the bug: the body is rewritten to the canonical apostrophe form while
-                // the `#<checksum>` computed over the `h` form is kept, so the descriptor handed to
-                // `getAccountInfo` fails its own checksum.
-                descriptor: "tr([71d98c03/86'/0'/0']xpub6CXYp/<0;1>/*)#qmnlgwmu",
-            }),
+        expect(actions.find(accountsActions.updateAccount.match)?.payload.account.key).toBe(
+            existingAccount.key,
         );
+        expect(actions.find(accountsActions.createAccount.match)).toBeUndefined();
     });
 });
