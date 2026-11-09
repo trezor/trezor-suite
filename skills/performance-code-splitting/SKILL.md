@@ -1,6 +1,6 @@
 ---
 name: performance-code-splitting
-description: Code splitting for Trezor Suite web and desktop — what belongs behind `import()` or `React.lazy`, where the boundary goes, how a failed chunk load and its retry behave, and the production-build measurement that proves a split. Use when adding a dependency or a feature that not every user opens, when writing `import()` or `React.lazy`, or when checking how a change affects bundle size.
+description: 'Use when adding an optional dependency or feature, writing import() or React.lazy, or checking Trezor Suite web/desktop bundle size. Covers split boundaries, chunk load failures and build measurements.'
 ---
 
 # Code Splitting

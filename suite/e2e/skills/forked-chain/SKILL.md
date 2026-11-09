@@ -1,6 +1,6 @@
 ---
 name: forked-chain
-description: Running Suite E2E tests against a local Anvil fork of an EVM network (the `anvil` fixture), funding accounts, controlling mining and time, and driving a fork by hand. Use when a test needs real contract execution or when exploring or debugging EVM flows against a fork.
+description: 'Use when a Suite E2E test needs real EVM contract execution or when debugging EVM flows against a local Anvil fork. Covers the anvil fixture, funding accounts, mining and time control.'
 ---
 
 # Forked Chain (Anvil) in Suite E2E Tests

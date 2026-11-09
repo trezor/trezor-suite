@@ -1,6 +1,6 @@
 ---
 name: common-tasks
-description: Dependency management and package creation commands for the Trezor Suite monorepo. Use when managing dependencies or creating packages.
+description: 'Use for Trezor Suite dependency changes, package scaffolding or submodule updates. Covers Yarn commands and related Nix pins.'
 ---
 
 # Common Tasks
