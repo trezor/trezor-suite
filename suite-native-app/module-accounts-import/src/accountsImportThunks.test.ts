@@ -3,6 +3,7 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import { accountsActions, blockchainInitialState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type AccountInfo } from '@trezor/connect';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -12,8 +13,21 @@ import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import {
     type ImportAccountThunkDeps,
     type ImportAccountThunkState,
+    getAccountInfoThunk,
     importAccountThunk,
 } from './accountsImportThunks';
+
+jest.mock('@trezor/blockchain-core', () => ({
+    ...jest.requireActual('@trezor/blockchain-core'),
+    TrezorBlockchain: {
+        getAccountInfo: jest.fn().mockResolvedValue({ success: true, payload: {} }),
+    },
+}));
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    updateFiatRatesThunk: jest.fn(() => ({ type: 'mock/updateFiatRates' })),
+}));
 
 const accountInfo: AccountInfo = {
     descriptor: '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3',
@@ -131,5 +145,31 @@ describe('importAccountThunk', () => {
         const createAction = actions.find(accountsActions.createAccount.match);
 
         expect(createAction?.payload.account.index).toBe(3);
+    });
+});
+
+describe('getAccountInfoThunk', () => {
+    it('keeps the firmware checksum the xpub sheet copies, so the descriptor fails it', async () => {
+        const symbol = asNetworkSymbol('btc');
+        const getState = () => buildState(symbol);
+        const extra = createMockDeps<ImportAccountThunkDeps>({
+            services: { getTokenDefinitionsEnabledNetworks: asGetter(() => []) },
+        });
+        const { dispatch } = createMockDispatch({ getState, extra });
+
+        await getAccountInfoThunk({
+            symbol,
+            baseCurrencyCode: 'usd',
+            xpubAddress: 'tr([71d98c03/86h/0h/0h]xpub6CXYp/<0;1>/*)#qmnlgwmu',
+        })(dispatch, getState, extra);
+
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledWith(
+            expect.objectContaining({
+                // Documents the bug: the body is rewritten to the canonical apostrophe form while
+                // the `#<checksum>` computed over the `h` form is kept, so the descriptor handed to
+                // `getAccountInfo` fails its own checksum.
+                descriptor: "tr([71d98c03/86'/0'/0']xpub6CXYp/<0;1>/*)#qmnlgwmu",
+            }),
+        );
     });
 });
