@@ -56,7 +56,7 @@ import { FeatureFeedbackModalScreen } from '@suite-native-app/module-home';
 import { OnboardingStackNavigator } from '@suite-native-app/module-onboarding';
 import { PassphraseStackNavigator } from '@suite-native-app/module-passphrase';
 import { ReceiveStackNavigator } from '@suite-native-app/module-receive';
-import { ReferAFriendStackNavigator } from '@suite-native-app/module-refer-a-friend/src/navigation/ReferAFriendStackNavigator';
+import { ReferAFriendStackNavigator } from '@suite-native-app/module-refer-a-friend';
 import { SendStackNavigator } from '@suite-native-app/module-send';
 import { SettingsStackNavigator } from '@suite-native-app/module-settings';
 import { SignVerifyScreen, SignVerifyStackNavigator } from '@suite-native-app/module-sign-verify';
