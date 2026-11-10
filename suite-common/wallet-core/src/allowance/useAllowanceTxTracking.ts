@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import { getAllowanceTransactionStatus } from './getAllowanceTransactionStatus';
-import { type AccountsRootState } from '../accounts/accountsReducer';
 import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import {
     selectAccountTransactionByNonce,
@@ -15,17 +14,15 @@ export type UseAllowanceTxTrackingParams = {
     accountKey: AccountKey | null;
 };
 
-type TrackingRootState = TransactionsRootState & AccountsRootState;
-
 export const useAllowanceTxTracking = ({ accountKey }: UseAllowanceTxTrackingParams) => {
     const [approvalTxid, setTrackedTxid] = useState<string | null>(null);
     const [trackedNonce, setTrackedNonce] = useState<number | undefined>(undefined);
 
-    const transaction = useSelector((state: TrackingRootState) =>
+    const transaction = useSelector((state: TransactionsRootState) =>
         approvalTxid ? selectTransactionByAccountKeyAndTxid(state, accountKey, approvalTxid) : null,
     );
 
-    const replacement = useSelector((state: TrackingRootState) =>
+    const replacement = useSelector((state: TransactionsRootState) =>
         approvalTxid && !transaction
             ? selectAccountTransactionByNonce(state, accountKey, trackedNonce)
             : null,

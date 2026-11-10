@@ -108,9 +108,7 @@ const getAllStepsInPath = (getState: () => GetAllStepsInPathState) => {
     return allSteps.filter(step => isStepUsed(step, isStepUsedProps));
 };
 
-type GoToPreviousStepThunkState = DeviceRootState &
-    GoToOnboardingStepThunkState &
-    SuiteSettingsRootState;
+type GoToPreviousStepThunkState = GetAllStepsInPathState & GoToOnboardingStepThunkState;
 
 const goToPreviousStepThunk =
     (stepId?: AnyStepId) =>
@@ -316,9 +314,7 @@ const beginOnboardingTutorialThunk =
         dispatch(goToNextStepThunk());
     };
 
-type ResolveNextAfterSkippedThunkState = DeviceRootState &
-    OnboardingRootState &
-    SuiteSettingsRootState;
+type ResolveNextAfterSkippedThunkState = GetAllStepsInPathState;
 
 const resolveNextAfterSkippedThunk =
     (skippedToStepId: AnyStepId) =>

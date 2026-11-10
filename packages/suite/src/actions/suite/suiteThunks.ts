@@ -2,11 +2,7 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type ReloadAppDep } from '@suite-common/suite-types';
-import {
-    type BlockchainRootState,
-    type WalletSettingsRootState,
-    blockchainActions,
-} from '@suite-common/wallet-core';
+import { type BlockchainRootState, blockchainActions } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { selectResettableCustomBackendSymbols } from '#src/selectors/suite/backendSelectors';
@@ -43,9 +39,7 @@ export const resetSuiteAppThunk = createThunk<
     extra.services.reloadApp();
 });
 
-type ResetCustomServersThunkState = BlockchainRootState &
-    NetworksRootState &
-    WalletSettingsRootState;
+type ResetCustomServersThunkState = BlockchainRootState & NetworksRootState;
 
 type ResetCustomServersThunkDeps = WithServices<DbDep>;
 

@@ -173,6 +173,7 @@ export type FetchAndUpdateAccountThunkState = AccountsRootState &
     StellarContractTokensRootState &
     TokenDefinitionsRootState &
     TransactionsRootState &
+    // eslint-disable-next-line local-rules/no-unused-intersection-members -- TODO: native send and earn read wallet settings through it; declare it there
     WalletSettingsRootState;
 
 export type FetchAndUpdateAccountThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
