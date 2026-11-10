@@ -50,7 +50,9 @@ const StakingSignRow = ({ flow }: Pick<EarnStakingRowsProps, 'flow'>) => (
     />
 );
 
-const RewardsEveryHeading = ({ days }: { days: number | null }) =>
+type RewardsEveryHeadingProps = { days: number | null };
+
+const RewardsEveryHeading = ({ days }: RewardsEveryHeadingProps) =>
     days === null ? (
         <Translation id="TR_EARN_REWARDS_EVERY_WITHOUT_DAYS" />
     ) : (

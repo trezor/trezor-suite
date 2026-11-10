@@ -11,6 +11,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type ButtonProps } from '@trezor/components';
 import { ServicesProvider } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
@@ -31,6 +32,9 @@ const mockReport = jest.mocked(mockAnalytics.report);
 const mockSignTx = jest.fn();
 const mockVotingPreferenceCard = jest.fn();
 const mockAccount = mockWalletAccount({ symbol: asNetworkSymbol('ada') });
+
+type ModalProps = PropsWithChildren<{ bottomContent: ReactNode }>;
+
 jest.mock('@suite/intl', () => ({ Translation: () => null }));
 jest.mock('react-hook-form', () => ({
     FormProvider: ({ children }: PropsWithChildren) => children,
@@ -44,14 +48,14 @@ jest.mock('@trezor/components', () => {
         Tooltip: Container,
         Banner: () => null,
         Modal: Object.assign(
-            ({ bottomContent, children }: PropsWithChildren<{ bottomContent: ReactNode }>) => (
+            ({ bottomContent, children }: ModalProps) => (
                 <>
                     {children}
                     {bottomContent}
                 </>
             ),
             {
-                Button: ({ onClick, isDisabled }: { onClick: () => void; isDisabled: boolean }) => (
+                Button: ({ onClick, isDisabled }: ButtonProps) => (
                     <button onClick={onClick} disabled={isDisabled}>
                         Submit
                     </button>

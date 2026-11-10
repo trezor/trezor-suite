@@ -42,9 +42,11 @@ const mockFetchAllTransactions = jest.fn<{ type: string }, [unknown]>(() => ({
     type: 'test/fetchAllTransactions',
 }));
 
+type TransactionListProps = { customActions?: ReactElement };
+
 // The list itself is the transaction list's business; the section only switches to it.
 jest.mock('#src/views/wallet/transactions/TransactionList/TransactionList', () => ({
-    TransactionList: ({ customActions }: { customActions?: ReactElement }) => (
+    TransactionList: ({ customActions }: TransactionListProps) => (
         <div data-testid="@wallet/accounts/transaction-list">{customActions}</div>
     ),
 }));

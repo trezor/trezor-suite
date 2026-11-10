@@ -1,6 +1,6 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type ReactNode } from 'react';
+import { type PropsWithChildren } from 'react';
 
 import { screen } from '@testing-library/react';
 
@@ -23,7 +23,7 @@ import {
 } from '../../../../../../../mocks/mockInitialAppState';
 
 jest.mock('@suite/labeling', () => ({
-    Labeling: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+    Labeling: ({ children }: PropsWithChildren) => <span>{children}</span>,
 }));
 
 const ETH = asNetworkSymbol('eth');

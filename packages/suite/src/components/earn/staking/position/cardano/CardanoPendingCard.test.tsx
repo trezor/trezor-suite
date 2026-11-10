@@ -67,11 +67,13 @@ const delegatedPosition = (
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
+type ActivationParams = { startedAt?: number; availableAt?: number };
+
 // Delegated an hour ago and activating for the longest activation unless a test dates it otherwise.
 const activation = ({
     startedAt = Date.now() - HOUR_MS,
     availableAt = startedAt + 10 * DAY_MS,
-}: { startedAt?: number; availableAt?: number } = {}): StakingPosition['activations'] => [
+}: ActivationParams = {}): StakingPosition['activations'] => [
     { amount: amount(HUNDRED_ADA), startedAt, availableAt },
 ];
 

@@ -1,6 +1,6 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type ReactNode } from 'react';
+import { type PropsWithChildren } from 'react';
 
 import { screen } from '@testing-library/react';
 
@@ -16,7 +16,7 @@ const HIDDEN = '@test/hidden';
 
 // The placeholder itself hides through styles; the test only asks which figures it wraps.
 jest.mock('@suite/discreet-mode', () => ({
-    HiddenPlaceholder: ({ children }: { children: ReactNode }) => (
+    HiddenPlaceholder: ({ children }: PropsWithChildren) => (
         <span data-testid="@test/hidden">{children}</span>
     ),
 }));

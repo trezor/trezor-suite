@@ -10,6 +10,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type ButtonProps } from '@trezor/components';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
@@ -23,11 +24,12 @@ import {
 
 const mockReport = mock<DesktopAnalyticsDep['analytics']['report']>();
 const mockSubmit = jest.fn();
+
 jest.mock('@suite/intl', () => ({ Translation: () => null }));
 jest.mock('@trezor/components', () => ({
     Tooltip: ({ children }: PropsWithChildren) => children,
     Modal: {
-        Button: ({ onClick, isDisabled }: { onClick: () => void; isDisabled: boolean }) => (
+        Button: ({ onClick, isDisabled }: ButtonProps) => (
             <button onClick={onClick} disabled={isDisabled}>
                 Submit
             </button>

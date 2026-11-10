@@ -28,9 +28,11 @@ import {
     trxProduct,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
+type ContextMessageProps = { context: string };
+
 // The message itself is the message system's concern; the page only names the context.
 jest.mock('@suite/message-system', () => ({
-    ContextMessage: ({ context }: { context: string }) => (
+    ContextMessage: ({ context }: ContextMessageProps) => (
         <div data-testid="@test/context-message">{context}</div>
     ),
 }));

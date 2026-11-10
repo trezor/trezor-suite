@@ -42,9 +42,11 @@ let mockRoute: { account?: Account; descriptor: StakingProductDescriptor | null 
 jest.mock('./useStakingRouteProductDescriptor', () => ({
     useStakingRouteProductDescriptor: () => mockRoute,
 }));
+type EarnAccountPageHeaderProps = { actions?: ReactNode };
+
 // The shared layout draws the account; the test asks only which action the header puts in it.
 jest.mock('#src/components/earn/common/EarnAccountPageHeader', () => ({
-    EarnAccountPageHeader: ({ actions }: { actions?: ReactNode }) => actions ?? null,
+    EarnAccountPageHeader: ({ actions }: EarnAccountPageHeaderProps) => actions ?? null,
 }));
 
 const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH' });

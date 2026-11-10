@@ -18,6 +18,8 @@ type SendNewBlockNotificationParams = { height: number; hash: string };
 
 type AccountInfoRequest = { descriptor: string; details?: string };
 
+type AccountInfoRequestMessage = { params: AccountInfoRequest };
+
 export class BlockbookMock {
     private _mockServer: BackendWebsocketServerMock | undefined;
     private accountState: any = null;
@@ -89,7 +91,7 @@ export class BlockbookMock {
         });
         this.mockServer.on(
             'blockbook_getAccountInfo',
-            ({ params: { descriptor, details } }: { params: AccountInfoRequest }) => {
+            ({ params: { descriptor, details } }: AccountInfoRequestMessage) => {
                 this.accountInfoRequests.push({ descriptor, details });
             },
         );
