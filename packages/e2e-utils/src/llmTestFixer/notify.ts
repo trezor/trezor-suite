@@ -11,11 +11,14 @@ import { type AnalysisReport, AnalysisReportSchema, type SlackFixSummary } from 
 
 const DIVIDER = '──────────────────────────────────────';
 
+const PR_URL_PATTERN = /^https:\/\/github\.com\/trezor\/trezor-suite\/pull\/\d+$/;
+
 const RESULT_ICON: Record<SlackFixSummary['result'], string> = {
     pass: '✅',
     partial: '⚠️',
     fail: '❌',
     not_duplicated: '🔵',
+    covered_by_open_pr: '🔁',
 };
 
 function formatCost(usd: number): string {
@@ -116,7 +119,7 @@ function buildMessage(
                 continue;
             }
 
-            const { result, passed, failed, iterations, prUrl } = summary;
+            const { result, passed, failed, iterations, prUrl, coveringPrUrl } = summary;
             const total = passed.length + failed.length;
             const icon = RESULT_ICON[result];
             const iterStr = `${iterations} iter${iterations === 1 ? '' : 's'}`;
@@ -128,6 +131,12 @@ function buildMessage(
 
             if (result === 'not_duplicated') {
                 lines.push(`    ${task.id} · preflight passed — not flaky · ${costPart}`);
+            } else if (result === 'covered_by_open_pr') {
+                const coveredBy =
+                    coveringPrUrl && PR_URL_PATTERN.test(coveringPrUrl)
+                        ? `<${coveringPrUrl}|open PR>`
+                        : 'an open PR';
+                lines.push(`    ${task.id} · already fixed in ${coveredBy} · ${costPart}`);
             } else {
                 const prPart = prUrl ? `<${prUrl}|PR link>` : 'no PR';
                 lines.push(`    ${task.id} · ${prPart} · ${iterStr} · ${countStr} · ${costPart}`);
