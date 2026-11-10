@@ -1,12 +1,11 @@
 import { ESLint } from 'eslint';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 
 import { typescriptConfig } from './typescriptConfig.mjs';
+import { repoRoot as repositoryRoot, withRepoBasePath } from './workspaceRoots.mjs';
 
-const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const nativeFilename = `${repositoryRoot}suite-native/example/src/Component.tsx`;
 const ruleId = '@typescript-eslint/no-restricted-imports';
 
@@ -14,7 +13,10 @@ const createEslint = (cwd = repositoryRoot) =>
     new ESLint({
         cwd,
         overrideConfigFile: true,
-        overrideConfig: [...typescriptConfig, tseslint.configs.disableTypeChecked],
+        overrideConfig: withRepoBasePath([
+            ...typescriptConfig,
+            tseslint.configs.disableTypeChecked,
+        ]),
     });
 
 const eslint = createEslint();
@@ -135,6 +137,37 @@ test('applies when a native package loads the shared config from its own directo
         instance: createEslint(`${repositoryRoot}suite-native-app/app`),
     });
     assert.equal(errors.length, 1);
+});
+
+test('keeps app scopes private when a package loads the shared config from its own directory', async () => {
+    const errors = await lintRestrictedImports({
+        code: "import { foo } from '@suite-app/web-app';",
+        filename: `${repositoryRoot}packages/example/src/index.ts`,
+        instance: createEslint(`${repositoryRoot}packages/example`),
+    });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].message, /private to the suite apps/);
+});
+
+test('allows app scopes when the Suite app package loads the shared config from its own directory', async () => {
+    assert.deepEqual(
+        await lintRestrictedImports({
+            code: "import { foo } from '@suite-common/wallet-core';",
+            filename: `${repositoryRoot}packages/suite/src/index.ts`,
+            instance: createEslint(`${repositoryRoot}packages/suite`),
+        }),
+        [],
+    );
+});
+
+test('restricts a network package that loads the shared config from its own directory', async () => {
+    const errors = await lintRestrictedImports({
+        code: "import { foo } from '@suite-app/web-app';",
+        filename: `${repositoryRoot}networks/bitcoin/network-bitcoin/src/index.ts`,
+        instance: createEslint(`${repositoryRoot}networks/bitcoin/network-bitcoin`),
+    });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].message, /but not app code/);
 });
 
 test('does not restrict components outside Suite Native', async () => {
