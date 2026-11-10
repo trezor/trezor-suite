@@ -205,11 +205,10 @@ describe('useWithdrawalForm', () => {
             }),
             services: () => ({ staking: mockStakingServices() }),
         });
-        const { result, rerender } = renderHookWithProviders(
-            services,
-            ({ account }: { account: Account }) => useWithdrawalForm({ account }),
-            { queryClient: mockStakingQueryClient(), initialProps: { account: ethAccount } },
-        );
+        const { result, rerender } = renderHookWithProviders(services, useWithdrawalForm, {
+            queryClient: mockStakingQueryClient(),
+            initialProps: { account: ethAccount },
+        });
 
         await act(() => result.current.setRatioAmount(4));
         expect(result.current.getValues('cryptoInput')).toBe('0.5');

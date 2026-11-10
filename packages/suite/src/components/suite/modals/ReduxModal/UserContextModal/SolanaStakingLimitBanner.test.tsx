@@ -1,12 +1,14 @@
-import { type ReactNode, isValidElement } from 'react';
+import { isValidElement } from 'react';
 import { Provider } from 'react-redux';
 
 import { render, screen, waitFor } from '@testing-library/react';
 
+import { type ExtendedMessageDescriptor } from '@suite/intl';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type BlockchainRootState, blockchainInitialState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
+import { type BannerProps } from '@trezor/components';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { MAX_CLAIM_ACCOUNTS } from '@trezor/network-solana/constants';
@@ -25,7 +27,7 @@ jest.mock('@trezor/network-solana/runtime', () => ({
         }),
 }));
 jest.mock('@suite/intl', () => ({
-    Translation: ({ id, values }: { id: string; values: Record<string, unknown> }) =>
+    Translation: ({ id, values }: ExtendedMessageDescriptor) =>
         `${id} ${JSON.stringify(values, (_key, value) =>
             isValidElement<{ networkSymbol: string }>(value)
                 ? value.props.networkSymbol.toUpperCase()
@@ -33,9 +35,7 @@ jest.mock('@suite/intl', () => ({
         )}`,
 }));
 jest.mock('@trezor/components', () => ({
-    Banner: ({ description }: { description: ReactNode }) => (
-        <div data-testid="banner">{description}</div>
-    ),
+    Banner: ({ description }: BannerProps) => <div data-testid="banner">{description}</div>,
 }));
 
 // Each account is claimed whole, so the amounts do not matter for the limit.

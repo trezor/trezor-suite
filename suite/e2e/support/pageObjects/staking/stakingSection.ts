@@ -25,6 +25,10 @@ type ExpectStakingAmountsParams = {
     options?: { fastForward?: string; timeout?: number };
 };
 
+type ExpectStakedElsewhereParams = {
+    amount: string;
+};
+
 /**
  * The phases of a stake on the pending card: its transaction confirming, the stake waiting in the
  * pool's entry queue or the warm-up, and earning, once the pending card is gone.
@@ -285,7 +289,7 @@ export class StakingSection {
     }
 
     @step()
-    async expectStakedElsewhere({ amount }: { amount: string }) {
+    async expectStakedElsewhere({ amount }: ExpectStakedElsewhereParams) {
         await expect(this.stakedElsewhereBanner).toContainTranslation(
             'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE',
         );

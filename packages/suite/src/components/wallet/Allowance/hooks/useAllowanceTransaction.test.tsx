@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type PropsWithChildren } from 'react';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
@@ -101,7 +101,7 @@ type State = { wallet: { fees: Record<string, never> } };
 
 const WALLET_STATE: State['wallet'] = { fees: {} };
 
-const QueryClientWrapper = ({ children }: { children: ReactNode }) => (
+const QueryClientWrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
 

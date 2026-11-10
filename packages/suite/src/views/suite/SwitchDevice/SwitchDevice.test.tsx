@@ -6,6 +6,7 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { toggleConnectionModal } from '@suite/device';
 import { bluetoothActions, type selectAdapterStatus } from '@suite-common/bluetooth';
+import { type ButtonProps } from '@trezor/components';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
 import { type Dispatch, type DispatchDep } from '@trezor/redux-utils';
 
@@ -19,7 +20,7 @@ let mockAdapterStatus: AdapterStatus = 'enabled';
 jest.mock('@suite/intl', () => ({ Translation: () => null }));
 jest.mock('@trezor/components', () => ({
     Column: ({ children }: PropsWithChildren) => children,
-    Button: ({ onClick }: { onClick: () => void }) => <button onClick={onClick}>Connect</button>,
+    Button: ({ onClick }: ButtonProps) => <button onClick={onClick}>Connect</button>,
 }));
 jest.mock('./DeviceItem/DeviceItem', () => ({ DeviceItem: () => null }));
 jest.mock('./SwitchDeviceModal', () => ({ SwitchDeviceModal: () => null }));

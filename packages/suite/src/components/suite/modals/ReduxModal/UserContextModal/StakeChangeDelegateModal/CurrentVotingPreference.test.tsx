@@ -2,12 +2,13 @@ import { type PropsWithChildren } from 'react';
 
 import { render, screen } from '@testing-library/react';
 
+import { type ExtendedMessageDescriptor } from '@suite/intl';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 
 import { CurrentVotingPreference } from './CurrentVotingPreference';
 
-jest.mock('@suite/intl', () => ({ Translation: ({ id }: { id: string }) => id }));
+jest.mock('@suite/intl', () => ({ Translation: ({ id }: ExtendedMessageDescriptor) => id }));
 jest.mock('@trezor/components', () => {
     const Container = ({ children }: PropsWithChildren) => children;
 

@@ -15,6 +15,8 @@ const suiteSyncOwner: SuiteSyncOwner = {
 
 const appOwner = { id: 'owner-id' };
 
+type UseOwnerOptions = { transports: ReturnType<CreateOwnerWebSocketTransport>[] };
+
 /**
  * Relay subscriptions, as a log of what the storage asked Evolu to do.
  *
@@ -25,17 +27,12 @@ const createEvoluDouble = () => {
     const calls: string[] = [];
     let subscriptionCount = 0;
 
-    const useOwner = jest.fn(
-        (
-            _owner: unknown,
-            { transports }: { transports: ReturnType<CreateOwnerWebSocketTransport>[] },
-        ) => {
-            const id = ++subscriptionCount;
-            calls.push(`subscribe#${id} ${transports.map(transport => transport.url).join()}`);
+    const useOwner = jest.fn((_owner: unknown, { transports }: UseOwnerOptions) => {
+        const id = ++subscriptionCount;
+        calls.push(`subscribe#${id} ${transports.map(transport => transport.url).join()}`);
 
-            return () => calls.push(`unsubscribe#${id}`);
-        },
-    );
+        return () => calls.push(`unsubscribe#${id}`);
+    });
 
     const requestSync = jest.fn((ownerId: string) => calls.push(`requestSync ${ownerId}`));
 

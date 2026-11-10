@@ -31,6 +31,15 @@ type PinStepCardProps = Pick<
     'heading' | 'description' | 'innerActions' | 'outerActions'
 >;
 
+type GetPinStepCardPropsParams = {
+    status: PinSetupStatus;
+    isPINMatrixVisible: boolean;
+    showSetupActions: boolean;
+    onConfirmPin: () => void;
+    onCreatePin: () => void;
+    onSkipPin: () => void;
+};
+
 const getPinStepCardProps = ({
     status,
     isPINMatrixVisible,
@@ -38,14 +47,7 @@ const getPinStepCardProps = ({
     onConfirmPin,
     onCreatePin,
     onSkipPin,
-}: {
-    status: PinSetupStatus;
-    isPINMatrixVisible: boolean;
-    showSetupActions: boolean;
-    onConfirmPin: () => void;
-    onCreatePin: () => void;
-    onSkipPin: () => void;
-}): PinStepCardProps => {
+}: GetPinStepCardPropsParams): PinStepCardProps => {
     if (isPINMatrixVisible) {
         return {
             heading: <Translation id={PIN_MATRIX_HEADING_ID[status]} />,

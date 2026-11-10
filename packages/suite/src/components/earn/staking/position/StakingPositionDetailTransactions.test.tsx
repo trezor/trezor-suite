@@ -39,7 +39,9 @@ const walletTransaction = (index: number, isPending: boolean) =>
         blockHeight: isPending ? -1 : 100 + index,
     });
 
-const renderTransactions = ({ confirmed, pending }: { confirmed: number; pending: number }) => {
+type RenderTransactionsParams = { confirmed: number; pending: number };
+
+const renderTransactions = ({ confirmed, pending }: RenderTransactionsParams) => {
     const walletTransactions = [
         ...Array.from({ length: pending }, (_, index) => walletTransaction(index, true)),
         ...Array.from({ length: confirmed }, (_, index) =>

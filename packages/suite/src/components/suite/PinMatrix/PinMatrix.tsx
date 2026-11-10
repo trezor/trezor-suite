@@ -27,7 +27,7 @@ type PinMatrixProps = {
     isDisabled?: boolean;
 };
 
-const ExplanationBanner = ({ explanation }: { explanation?: TranslationKey }) => {
+const ExplanationBanner = ({ explanation }: Pick<PinMatrixProps, 'explanation'>) => {
     const learnMoreUrl = useExternalLink(HELP_CENTER_PIN_URL);
 
     if (!explanation) return null;

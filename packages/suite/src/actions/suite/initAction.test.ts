@@ -436,16 +436,18 @@ describe('Suite init thunk with a custom backend', () => {
         urls: { electrum: ['unreachable.example:50001:t'] },
     };
 
-    const getStateWithBtcAccount = ({
-        backends,
-        isConnected = false,
-        error,
-    }: {
+    type GetStateWithBtcAccountParams = {
         backends: Backends;
         isConnected?: boolean;
         // what the BLOCKCHAIN.ERROR event of a failed connection leaves in the state
         error?: string;
-    }): InitThunkState => {
+    };
+
+    const getStateWithBtcAccount = ({
+        backends,
+        isConnected = false,
+        error,
+    }: GetStateWithBtcAccountParams): InitThunkState => {
         const state = getInitialState();
 
         return {

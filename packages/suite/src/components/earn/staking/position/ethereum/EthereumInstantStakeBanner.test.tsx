@@ -29,16 +29,15 @@ import {
 } from '../../../dashboard/staking/earnStakingTableTestState';
 import { StakingPositionDetailProvider } from '../useStakingPositionDetail';
 
+type InstantStakeBannerProps = {
+    daysToAddToPool: number | null;
+    daysToUnstake: number | null;
+};
+
 // The hook tells which fill is news; the page only hands the banner the fill and the days.
 jest.mock('./useAnnouncedInstantFill', () => ({ useAnnouncedInstantFill: jest.fn() }));
 jest.mock('./InstantStakeBanner', () => ({
-    InstantStakeBanner: ({
-        daysToAddToPool,
-        daysToUnstake,
-    }: {
-        daysToAddToPool: number | null;
-        daysToUnstake: number | null;
-    }) => (
+    InstantStakeBanner: ({ daysToAddToPool, daysToUnstake }: InstantStakeBannerProps) => (
         <div data-testid="@test/instant-stake-banner">{`${daysToAddToPool}/${daysToUnstake}`}</div>
     ),
 }));
