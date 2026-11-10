@@ -1,3 +1,4 @@
+// eslint-disable-next-line local-rules/no-package-deep-imports -- e2e tests load only this module, not the whole package, in the Playwright runtime
 import { EventType } from '@suite/analytics/src/constants';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
