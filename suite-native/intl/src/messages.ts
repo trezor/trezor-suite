@@ -2915,6 +2915,11 @@ export const messages = {
         feeEstimationFailed:
             "The network fee couldn't be estimated, so the transaction can't be prepared. Try again later.",
         stakingOperatedByProviders: 'Staking is operated by independent providers',
+        transactionNotConfirmedAlert: {
+            title: "We can't find your transaction",
+            description:
+                'It may still go through. Wait for your account to update before submitting another transaction.',
+        },
         portfolioTracker: {
             alert: {
                 title: 'Staking is disabled in the portfolio tracker',
