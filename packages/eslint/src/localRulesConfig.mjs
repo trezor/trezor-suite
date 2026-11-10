@@ -97,9 +97,8 @@ export const localRulesConfig = [
                         /^@suite-common\/icons\/scripts$/,
                         // Suite test setup imports global polyfills through this side-effect-only entry point.
                         /^@suite-common\/test-utils\/globalOverrides$/,
-                        // `@suite/intl` ships the translation catalogs as files next to its sources;
-                        // e2e tests import a catalog by path to assert translated text.
-                        /^@suite\/intl\/translations\/[\w-]+\.json$/,
+                        // e2e tests import the Suite and Suite Native translation catalogs by path.
+                        /^@suite(?:-native)?\/intl\/translations\/[\w-]+\.json$/,
                     ],
                 },
             ],

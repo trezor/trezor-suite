@@ -23,6 +23,7 @@ import { reactConfig } from './reactConfig.mjs';
 import { reactQueryConfig } from './reactQueryConfig.mjs';
 import { reportUnusedDisableDirectives } from './ruleSets.mjs';
 import { restrictedImportsPatterns, typescriptConfig } from './typescriptConfig.mjs';
+import { withRepoBasePath } from './workspaceRoots.mjs';
 /**
  * @typedef {import('eslint').Linter.Config} Config
  */
@@ -39,7 +40,7 @@ export {
 };
 
 /** @type {Config[]} */
-export const eslint = [
+export const eslint = withRepoBasePath([
     {
         ignores: [
             '**/.nx/*',
@@ -97,12 +98,12 @@ export const eslint = [
 
     // ESLint config itself
     {
-        files: ['eslint.config.mjs'],
+        files: ['**/eslint.config.mjs'],
         rules: {
             'import/no-default-export': 'off',
         },
     },
-];
+]);
 
 const playwrightEslintRules = {
     ...playwright.configs['flat/recommended'].rules,
