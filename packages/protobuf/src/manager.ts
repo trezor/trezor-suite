@@ -1,7 +1,5 @@
 import {
-    type AnyDesc,
     type DescEnum,
-    type DescExtension,
     type DescField,
     type DescFile,
     type DescMessage,
@@ -16,11 +14,6 @@ import { file_google_protobuf_descriptor } from '@bufbuild/protobuf/wkt';
 
 import type { MessageResponse } from './definitions';
 import type { ProtobufDict } from './definitions/dict';
-
-type ProtobufModule = Record<string, AnyDesc> | ProtobufDict;
-
-const isProtobufDict = (mod: ProtobufModule): mod is ProtobufDict =>
-    typeof mod.fileContent === 'string';
 
 const patchLongValue = (value: unknown) => {
     if (typeof value === 'number') {
@@ -170,7 +163,6 @@ export const ProtobufManager = () => {
     // would answer `constructor` or `toString` with an inherited property.
     const dicts: Record<string, ProtobufDict | undefined> = Object.create(null);
     const messages: Record<string, DescMessage | undefined> = Object.create(null);
-    const extensions: Record<string, DescExtension | undefined> = Object.create(null);
     const enums: Record<string, DescEnum | undefined> = Object.create(null);
     const files: Record<string, DescFile | undefined> = Object.create(null);
     const wireMessageIds: Record<string, number | undefined> = Object.create(null);
@@ -207,65 +199,19 @@ export const ProtobufManager = () => {
         return file;
     };
 
-    const loadPbModule = (definitions: Record<string, AnyDesc>) => {
-        Object.keys(definitions).forEach(key => {
-            // @ts-expect-error noUncheckedIndexedAccess: def is guaranteed to exist (iterating own keys)
-            const def: AnyDesc = definitions[key];
-            if (def.kind === 'file') {
-                files[key] = def;
-            } else if (def.kind) {
-                if (def.kind === 'message') {
-                    messages[key] = def;
-                } else if (def.kind === 'extension') {
-                    extensions[key] = def;
-                } else if (def.kind === 'enum') {
-                    enums[def.name] = def;
-                }
-            }
-        });
-    };
-
-    const load = (modules: ProtobufModule | ProtobufModule[]) => {
-        const batch = Array.isArray(modules) ? modules : [modules];
-        const loadedModules = new Set<ProtobufModule>();
-
-        const loadModule = (mod: ProtobufModule) => {
-            if (loadedModules.has(mod)) {
+    const load = (modules: ProtobufDict | ProtobufDict[]) => {
+        (Array.isArray(modules) ? modules : [modules]).forEach(dict => {
+            if (dicts[dict.fileName]) {
                 return;
             }
-            loadedModules.add(mod);
 
-            if (isProtobufDict(mod)) {
-                // Registered only; the descriptor graph is built on first use (see buildFile).
-                if (dicts[mod.fileName]) {
-                    return;
-                }
-                dicts[mod.fileName] = mod;
+            dicts[dict.fileName] = dict;
 
-                Object.entries(mod.messageType).forEach(([messageName, messageId]) => {
-                    wireMessageIds[messageName] = messageId;
-                    wireMessageNames[messageId] ??= messageName;
-                });
-            } else {
-                loadPbModule(mod);
-            }
-        };
-
-        batch.forEach(loadModule);
-    };
-
-    // (wire_type) is a custom option this is why it is to be found in '$unknown' options
-    // as { no: option_id, data: Uint8Array }
-    const getWireTypeOverride = (schema: AnyDesc) => {
-        const unknownOptions = schema.proto.options?.['$unknown'] ?? [];
-        if (unknownOptions.length === 0) {
-            return;
-        }
-
-        const wireTypeExtension = extensions['wire_type'];
-        const wireTypeOption = unknownOptions.find(o => o.no === wireTypeExtension?.number);
-
-        return wireTypeOption ? wireTypeOption.data[0] : undefined;
+            Object.entries(dict.messageType).forEach(([messageName, messageId]) => {
+                wireMessageIds[messageName] = messageId;
+                wireMessageNames[messageId] ??= messageName;
+            });
+        });
     };
 
     // A definition may be registered by a later load() call than the one that is asked for
@@ -297,77 +243,34 @@ export const ProtobufManager = () => {
     };
 
     const findSchema = (nameOrId: number | string) => {
-        const messageTypeEnum = findEnum('MessageType');
-        const thpMessageTypeEnum = findEnum('ThpMessageType');
-
         if (typeof nameOrId === 'string') {
-            const schemaKey = `${nameOrId}Schema`;
-            const schema = getMessage(schemaKey) || getMessage(nameOrId);
-
+            const schema = getMessage(nameOrId);
             if (!schema) {
                 throw new Error(`Schema ${nameOrId} not found`);
             }
 
-            // Try to find message type enum value
-            // -1 is expected for ThpMessageType and other non-standard messages
-            let messageType = -1;
-            if (thpMessageTypeEnum) {
-                const thpEnum = thpMessageTypeEnum.values.find(
-                    k => k.name === 'ThpMessageType_' + schema.name,
-                );
-                if (thpEnum) {
-                    messageType = thpEnum.number;
-                }
-            }
-
-            if (messageType === -1 && messageTypeEnum) {
-                const mtEnum = messageTypeEnum.values.find(
-                    k => k.name === 'MessageType_' + schema.name,
-                );
-                if (mtEnum) {
-                    messageType = mtEnum.number;
-                }
-            }
-
-            if (messageType === -1) {
-                messageType = wireMessageIds[nameOrId] ?? -1;
-            }
+            const messageType = wireMessageIds[nameOrId] ?? -1;
 
             return {
                 schema,
-                messageType: getWireTypeOverride(schema) || messageType,
+                messageType,
                 messageName: nameOrId,
             };
         }
 
-        // Lookup by numeric ID
-        let matchedMessageType = messageTypeEnum?.value[nameOrId];
-        if (!matchedMessageType && thpMessageTypeEnum) {
-            matchedMessageType = thpMessageTypeEnum.value[nameOrId];
-        }
-
-        const messageName = matchedMessageType
-            ? matchedMessageType.name.replace('ThpMessageType_', '').replace('MessageType_', '')
-            : wireMessageNames[nameOrId];
-
+        const messageName = wireMessageNames[nameOrId];
         if (!messageName) {
-            throw new Error(
-                `MessageType with ID ${nameOrId} not found. Check MessageType and ThpMessageType enums.`,
-            );
+            throw new Error(`MessageType with ID ${nameOrId} not found.`);
         }
 
-        const schemaKey = messageName + 'Schema';
-        const schema = getMessage(schemaKey) || getMessage(messageName);
-
+        const schema = getMessage(messageName);
         if (!schema) {
-            throw new Error(
-                `Schema "${messageName}" (from ID ${nameOrId}) not found. Available: ${Object.keys(messages).length}`,
-            );
+            throw new Error(`Schema "${messageName}" (from ID ${nameOrId}) not found.`);
         }
 
         return {
             schema,
-            messageType: getWireTypeOverride(schema) || nameOrId,
+            messageType: nameOrId,
             messageName,
         };
     };
