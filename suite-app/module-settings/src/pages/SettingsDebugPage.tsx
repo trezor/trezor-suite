@@ -47,6 +47,7 @@ import {
     DebugTrezorConnectLogs,
     DebugTriggerHighlight,
     DebugTriggerToast,
+    DebugWebauthn,
     DebugWipeData,
     SettingsLayout,
     TriggerActivityNotification,
@@ -183,6 +184,7 @@ export const SettingsDebugPage = () => {
             <DebugQuotaManagerSettings />
             <DebugReferAFriendApi />
             <DebugPlatformEncryption />
+            <DebugWebauthn />
         </SettingsLayout>
     );
 };
