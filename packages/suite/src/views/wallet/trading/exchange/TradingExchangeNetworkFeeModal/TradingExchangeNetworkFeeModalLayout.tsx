@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { AssetSymbol } from '@suite/assets';
@@ -19,6 +20,7 @@ type TradingExchangeNetworkFeeModalLayoutProps = {
     isConfirmDisabled: boolean;
     onConfirm: () => void;
     onClose: () => void;
+    feeLevels?: ReactNode;
 };
 
 export const TradingExchangeNetworkFeeModalLayout = ({
@@ -27,8 +29,9 @@ export const TradingExchangeNetworkFeeModalLayout = ({
     isConfirmDisabled,
     onConfirm,
     onClose,
+    feeLevels,
 }: TradingExchangeNetworkFeeModalLayoutProps) => {
-    const { isTrc20Transfer, txMaxFee } = useFeeLevels(fees);
+    const { txMaxFee } = useFeeLevels(fees);
     const form = useFormContext<FormState>();
     const { hasCustomFeeErrors, validateCustomFee } = useCustomFeeValidation(form, {
         feeInfo: fees.feeInfo,
@@ -72,14 +75,14 @@ export const TradingExchangeNetworkFeeModalLayout = ({
         >
             <FeesContext.Provider value={fees}>
                 <Column gap={16} overflow="unset">
-                    <FeeLevels
-                        showCurrentFee
-                        feeCardAppearance={{ minWidth: '100%', cardType: 'raised' }}
-                    />
-
-                    {!isTrc20Transfer && (
-                        <TradingExchangeNetworkFeeModalTotal txMaxFee={txMaxFee} />
+                    {feeLevels ?? (
+                        <FeeLevels
+                            showCurrentFee
+                            feeCardAppearance={{ minWidth: '100%', cardType: 'raised' }}
+                        />
                     )}
+
+                    <TradingExchangeNetworkFeeModalTotal txMaxFee={txMaxFee} />
 
                     {composedLevel?.type === 'error' && (
                         <Banner
