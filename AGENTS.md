@@ -21,6 +21,7 @@ Read before a matching task:
   [Troubleshooting](skills/common-issues/SKILL.md).
 - Packages/dependencies: [Packages](skills/packages/SKILL.md), [Common tasks](skills/common-tasks/SKILL.md),
   [Publishing metadata](skills/publish-config/SKILL.md), [Project structure](skills/project-structure/SKILL.md).
+- Connect releases: [Connect release changelog](skills/connect-release-changelog/SKILL.md).
 - Persistence/browser APIs: [IDB migrations](skills/idb-migrations/SKILL.md),
   [Security headers](skills/security-headers/SKILL.md). Security headers also apply to code using
   eval, WebAssembly, iframes, popups or `navigator` APIs, and to editing, deploying or monitoring
