@@ -62,6 +62,9 @@ export const createLoadReferralKey =
                     purgeStoredKey();
 
                     return null;
+                // The key is only locked for now, so the stored key stays for the next unlock.
+                case 'EncryptionLocked':
+                    return null;
                 case 'EncryptionUnavailable':
                     purgeStoredKey();
 

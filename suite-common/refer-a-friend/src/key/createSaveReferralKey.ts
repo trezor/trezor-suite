@@ -43,6 +43,11 @@ export const createSaveReferralKey =
                     );
 
                     return;
+                // The key is only locked for now, so whatever is stored stays valid.
+                case 'EncryptionLocked':
+                    deps.referralKeySessionCache.set(walletDescriptor, referralKey);
+
+                    return;
                 default:
                     return exhaustive(errorType);
             }
