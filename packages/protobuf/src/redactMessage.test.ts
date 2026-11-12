@@ -1,14 +1,9 @@
-import {
-    type AnyDesc,
-    type DescEnum,
-    type DescField,
-    type DescFile,
-    type DescMessage,
-    ScalarType,
-} from '@bufbuild/protobuf';
+import { type DescField, type DescMessage, ScalarType } from '@bufbuild/protobuf';
 import { readdirSync } from 'fs';
 import { join } from 'path';
 
+import type { ProtobufDict } from './definitions/dict';
+import { ProtobufManager } from './manager';
 import { redactMessage } from './redactMessage';
 import { REDACTED_PLACEHOLDER } from './redactionPolicy';
 
@@ -576,43 +571,29 @@ describe('redactMessage', () => {
 
 const definitionsDirectory = join(__dirname, 'definitions');
 
-const definitionModules: Record<string, AnyDesc>[] = readdirSync(definitionsDirectory)
-    .filter(fileName => fileName.endsWith('_pb.js'))
-    .map(fileName => require(join(definitionsDirectory, fileName)));
+// The guard reads the definitions the manager loads, one `*_dict` module per proto file.
+const dictModules: ProtobufDict[] = readdirSync(definitionsDirectory)
+    .filter(fileName => fileName.endsWith('_dict.ts') || fileName.endsWith('_dict.js'))
+    .map(fileName => require(join(definitionsDirectory, fileName.replace(/\.js$/, ''))).default);
 
-const isDescFile = (desc: AnyDesc): desc is DescFile => desc.kind === 'file';
-const isDescEnum = (desc: AnyDesc): desc is DescEnum => desc.kind === 'enum';
+const protobufManager = ProtobufManager();
+protobufManager.load(dictModules);
 
-const collectMessages = (message: DescMessage): DescMessage[] => [
-    message,
-    ...message.nestedMessages.flatMap(collectMessages),
-];
-
-const allDescriptors = definitionModules.flatMap(definitionModule =>
-    Object.values(definitionModule),
+// Every message the definitions declare, top level and nested, in the order of the dicts.
+const allMessages = dictModules.flatMap(dict =>
+    Object.entries(dict.messages)
+        .filter(([, [kind]]) => kind === 'messageDesc')
+        .map(([name]) => protobufManager.findSchema(name).schema),
 );
-const topLevelMessages = allDescriptors.filter(isDescFile).flatMap(file => file.messages);
-const allMessages = topLevelMessages.flatMap(collectMessages);
 
-// The `wire_type` option of `options.proto`. Messages that carry it share the wire id of another
-// message, like the `TxAckInput` of `TxAck`, so the `MessageType` enum has no entry of their own.
-const WIRE_TYPE_OPTION_NUMBER = 52002;
-
-const hasWireTypeOption = (message: DescMessage) =>
-    message.proto.options?.['$unknown']?.some(option => option.no === WIRE_TYPE_OPTION_NUMBER) ??
-    false;
-
-const wireMessageNames = new Set(
-    allDescriptors
-        .filter(isDescEnum)
-        .filter(descEnum => ['MessageType', 'ThpMessageType'].includes(descEnum.name))
-        .flatMap(descEnum => descEnum.values)
-        .map(value => value.name.replace(/^(Thp)?MessageType_/, '')),
-);
+// The `MessageType` ids owned by each file; messages that carry the `wire_type` option of
+// `options.proto` share the id of another message, like the `TxAckInput` of `TxAck`, and are
+// mapped to that id in the dict too.
+const wireMessageNames = new Set(dictModules.flatMap(dict => Object.keys(dict.messageType)));
 
 // Messages that are sent over the wire, i.e. the ones that can be logged as a top-level message.
-const wireMessages = topLevelMessages.filter(
-    message => wireMessageNames.has(message.name) || hasWireTypeOption(message),
+const wireMessages = allMessages.filter(
+    message => message.parent === undefined && wireMessageNames.has(message.name),
 );
 
 const getMessageKey = (schema: DescMessage): string =>
