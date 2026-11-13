@@ -228,9 +228,6 @@ export class DashboardPage {
         await this.devicePrompt.confirmPassphraseOnDevice(passphrase);
 
         await this.passphraseInput.fill(passphrase);
-        // Give Connect time to emit REQUEST_PASSPHRASE before we submit
-        // submitting in the ~100ms gap before it drops the response and the device prompt never shows.
-        await this.page.waitForTimeout(2_000);
         await this.passphraseSubmitButton.click();
 
         await this.devicePrompt.confirmPassphraseOnDevice(passphrase);

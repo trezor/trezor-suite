@@ -40,11 +40,9 @@ export const EnterPassphrase = ({
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device.path));
     const isUsingNonAsciiCharacters = getNonAsciiChars(value) !== null;
 
-    // Scoped add-wallet flow: REQUEST_PASSPHRASE is kept out of the global modal, so the device's
-    // readiness for the passphrase comes from discovery.status.
-    const isDeviceLoading = !(
-        discovery?.status === 'enter-passphrase' || discovery?.status === 'confirm-empty-passphrase'
-    );
+    // Scoped add-wallet flow: REQUEST_PASSPHRASE is kept out of the global modal, so the device is
+    // ready for the passphrase once the discovery stores the request.
+    const isDeviceLoading = !discovery?.passphraseRequestId;
 
     return (
         <SwitchDeviceModal onCancel={onCancel}>

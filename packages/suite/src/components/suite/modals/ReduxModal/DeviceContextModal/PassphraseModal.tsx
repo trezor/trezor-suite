@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { selectIsDeviceInteractionModalActive, selectModalRequestId } from '@suite/modal';
+import { selectIsDeviceInteractionModalActive } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { selectHasDevicePassphraseEntryCapability } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -26,7 +26,8 @@ type PassphraseModalProps = { device: TrezorDevice };
 
 export const PassphraseModal = ({ device }: PassphraseModalProps) => {
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device?.path));
-    const requestId = useSelector(selectModalRequestId);
+    // REQUEST_PASSPHRASE of the scoped flow never reaches the modal state; answer the stored one.
+    const requestId = discovery?.passphraseRequestId;
     const { dispatch } = useServices(injectDispatch);
     const isDeviceInteractionModalActive = useSelector(selectIsDeviceInteractionModalActive);
     const onPassphraseConfirm = useCallback(
