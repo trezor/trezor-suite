@@ -6,6 +6,7 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { DISCOVERY_MODULE_PREFIX, discoveryActions } from './discoveryActions';
 import { isDiscoveryInProgress, selectDiscoveryByDevicePath } from './discoverySelectors';
+import { updateDiscoveryThunk } from './discoveryStateThunks';
 import {
     type RunDiscoveryThunkDeps,
     type RunDiscoveryThunkState,
@@ -49,6 +50,16 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
             if (action.callId !== callId) return;
 
             if (action.type === UI_REQUESTS.REQUEST_PASSPHRASE) {
+                const discovery = selectDiscoveryByDevicePath(getState(), device.path);
+                if (isDiscoveryInProgress(discovery)) {
+                    dispatch(
+                        updateDiscoveryThunk({
+                            status: { ...discovery, passphraseRequestId: action.requestId },
+                            path: device.path,
+                        }),
+                    );
+                }
+
                 // Closing the global UI window allows the PassphraseModal to be visible.
                 const buttonRequests = selectDeviceButtonRequests(getState());
                 if (buttonRequests.length > 0) {
