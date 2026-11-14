@@ -7,6 +7,7 @@ type TronFeeValueProps = {
     areFeesLoading: boolean;
     resourceParts: string[];
     symbol: NetworkSymbol;
+    baseValueOnly?: boolean;
 };
 
 export const TronFeeValue = ({
@@ -14,22 +15,25 @@ export const TronFeeValue = ({
     areFeesLoading,
     resourceParts,
     symbol,
+    baseValueOnly,
 }: TronFeeValueProps) => {
     const hasResourceCoverage = resourceParts.length > 0;
     if (trxBurned !== null) {
         return (
             <HStack alignItems="center" spacing="sp4">
-                <ExactCryptoAmountFormatter
-                    variant="body-sm"
-                    color="contentPrimary"
-                    value={trxBurned}
-                    symbol={symbol}
-                    isBalance
-                    isLoading={areFeesLoading}
-                    // Show the TRX burn amount so the user can assess the transaction cost.
-                    discreetMode="disabled"
-                    testID="@transactionManagement/tron-fee-crypto-amount"
-                />
+                {!baseValueOnly && (
+                    <ExactCryptoAmountFormatter
+                        variant="body-sm"
+                        color="contentPrimary"
+                        value={trxBurned}
+                        symbol={symbol}
+                        isBalance
+                        isLoading={areFeesLoading}
+                        // Show the TRX burn amount so the user can assess the transaction cost.
+                        discreetMode="disabled"
+                        testID="@transactionManagement/tron-fee-crypto-amount"
+                    />
+                )}
                 {!areFeesLoading && (
                     <Text variant="body-sm" color="contentPrimary">
                         ≈
@@ -44,6 +48,7 @@ export const TronFeeValue = ({
                     isLoading={areFeesLoading}
                     // Show the fiat equivalent of the TRX burn cost.
                     discreetMode="disabled"
+                    testID="@transactionManagement/tron-fee-base-amount"
                 />
             </HStack>
         );

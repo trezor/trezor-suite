@@ -16,6 +16,7 @@ export type TronFeeSummaryRowProps = {
     resourceParts: string[];
     hasComposeError: boolean;
     isAccountActivation: boolean;
+    baseValueOnly?: boolean;
 };
 
 export const TronFeeSummaryRow = ({
@@ -27,6 +28,7 @@ export const TronFeeSummaryRow = ({
     resourceParts,
     hasComposeError,
     isAccountActivation,
+    baseValueOnly,
 }: TronFeeSummaryRowProps) => {
     const hasResourceCoverage = resourceParts.length > 0;
 
@@ -53,6 +55,7 @@ export const TronFeeSummaryRow = ({
                             areFeesLoading={areFeesLoading}
                             resourceParts={resourceParts}
                             symbol={symbol}
+                            baseValueOnly={baseValueOnly}
                         />
                         {trxBurned !== null &&
                             hasResourceCoverage &&
