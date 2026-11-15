@@ -1,5 +1,4 @@
-export { selectIsRegionRestrictedByCountry } from './regionsSelectors';
-export { getPlaceholderCountryFromLocale } from './placeholderPresence';
+export { selectIsRegionRestricted } from './regionsSelectors';
 export {
     type InitPresenceDetectionThunkDeps,
     type InitPresenceDetectionThunkState,

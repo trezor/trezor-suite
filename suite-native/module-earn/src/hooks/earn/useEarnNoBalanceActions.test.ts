@@ -1,4 +1,5 @@
 import { deviceInitialState } from '@suite-common/device';
+import { mockGeolocationStateInCountry } from '@suite-common/geolocation/mocks';
 import { Feature } from '@suite-common/message-system';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -48,6 +49,7 @@ const renderNoBalanceActions = ({
                 },
                 { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
             ),
+            geolocation: mockGeolocationStateInCountry('US'),
             wallet: { trading: { residence: { wasOnboardingVisited: false } } },
         },
     });

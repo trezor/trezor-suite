@@ -18,7 +18,7 @@ import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { type ConnectPopupState } from '@suite-common/connect-popup';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { type FirmwareUpdateState } from '@suite-common/firmware';
-import { type GeolocationState } from '@suite-common/geolocation';
+import { geolocationInitialState } from '@suite-common/geolocation';
 import { type LogsSliceState } from '@suite-common/logger';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type MetadataState } from '@suite-common/metadata-types';
@@ -132,9 +132,7 @@ export const mockInitialAppState = {
     desktop: null as DesktopState,
     tokenDefinitions: {} as Partial<TokenDefinitionsState>,
     tradingFlow: tradingFlowReducer(undefined, { type: '@@INIT' }),
-    geolocation: {
-        countryCode: null,
-    } as GeolocationState,
+    geolocation: geolocationInitialState,
     logs: {
         logEntries: [],
     } as LogsSliceState,
