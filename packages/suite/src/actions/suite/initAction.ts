@@ -42,6 +42,10 @@ import {
     selectActiveKillswitchMessage,
 } from '@suite-common/message-system';
 import {
+    type InitPresenceDetectionThunkState,
+    initPresenceDetectionThunk,
+} from '@suite-common/regions';
+import {
     type InitTokenDefinitionsThunkDeps,
     type InitTokenDefinitionsThunkState,
     periodicCheckTokenDefinitionsThunk,
@@ -86,6 +90,7 @@ export type InitThunkState = ConnectInitThunkState &
     MessageSystemRootState &
     MetadataRootState &
     PeriodicFetchFiatRatesThunkState &
+    InitPresenceDetectionThunkState &
     SuiteLifecycleRootState &
     SuiteSettingsRootState &
     UpdateMissingTxFiatRatesThunkState &
@@ -148,6 +153,7 @@ export const initThunk =
         // 3. fetch message system config
         await prepareCachedEnvData();
         await dispatch(initMessageSystemThunk());
+        void dispatch(initPresenceDetectionThunk());
 
         // 4. turn on auto updates if needed
         if (isDesktop() && enableAutoupdateOnNextRun) {

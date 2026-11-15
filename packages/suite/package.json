@@ -79,6 +79,7 @@
         "@suite-common/react-query": "workspace:*",
         "@suite-common/receive": "workspace:*",
         "@suite-common/refer-a-friend": "workspace:*",
+        "@suite-common/regions": "workspace:*",
         "@suite-common/sentry": "workspace:*",
         "@suite-common/suite-config": "workspace:*",
         "@suite-common/suite-constants": "workspace:*",
