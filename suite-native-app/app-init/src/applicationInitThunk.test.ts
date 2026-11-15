@@ -22,6 +22,12 @@ jest.mock('@suite-common/message-system', () => {
     };
 });
 
+jest.mock('@suite-common/regions', () => {
+    const { createThunk } = jest.requireActual('@trezor/redux-utils');
+
+    return { initPresenceDetectionThunk: createThunk('@test/initPresenceDetection', () => {}) };
+});
+
 jest.mock('@suite-common/wallet-core', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
