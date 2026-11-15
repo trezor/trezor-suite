@@ -4,3 +4,8 @@ export {
     type InitPresenceDetectionThunkState,
     initPresenceDetectionThunk,
 } from './presenceDetectionThunks';
+export {
+    buildDesktopDeviceSignals,
+    buildNativeDeviceSignals,
+    buildWebDeviceSignals,
+} from './deviceSignals';
