@@ -12,6 +12,10 @@ import {
     prepareCachedEnvData,
 } from '@suite-common/message-system';
 import {
+    type InitPresenceDetectionThunkState,
+    initPresenceDetectionThunk,
+} from '@suite-common/regions';
+import {
     type ConfigureBlockchainThunkDeps,
     type ConfigureBlockchainThunkState,
     type CreateImportedDeviceThunkState,
@@ -45,6 +49,7 @@ export type ApplicationInitThunkState = SettingsSliceRootState &
     InitAnalyticsThunkState &
     CreateImportedDeviceThunkState &
     ConfigureBlockchainThunkState &
+    InitPresenceDetectionThunkState &
     PostOnboardingInitThunkState;
 
 export type ApplicationInitThunkDeps = InitAnalyticsThunkDeps &
@@ -68,6 +73,7 @@ export const applicationInitThunk = createThunk<
 
     dispatch(initAnalyticsThunk());
     dispatch(initMessageSystemThunk());
+    dispatch(initPresenceDetectionThunk());
 
     // Select the latest remembered device or Portfolio Tracker device.
     await dispatch(initDevicesThunk());
