@@ -14,11 +14,8 @@
     },
     "dependencies": {
         "@suite-common/geolocation": "workspace:*",
-        "@suite-common/locale": "workspace:*",
-        "@suite-common/message-system": "workspace:*",
         "@suite-common/regions": "workspace:*",
         "@suite/desktop-app-api": "workspace:*",
-        "@suite/settings": "workspace:*",
         "@suite/tor": "workspace:*",
         "@trezor/env-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",

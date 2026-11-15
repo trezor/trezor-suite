@@ -16,9 +16,7 @@
     },
     "dependencies": {
         "@suite-common/geolocation": "workspace:*",
-        "@suite-common/message-system": "workspace:*",
         "@suite-common/regions": "workspace:*",
-        "@suite-native/intl": "workspace:*",
         "expo-localization": "~58.0.5"
     }
 }

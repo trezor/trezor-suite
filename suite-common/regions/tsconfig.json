@@ -4,6 +4,7 @@
     "references": [
         { "path": "../geolocation" },
         { "path": "../message-system" },
+        { "path": "../suite-types" },
         { "path": "../suite-utils" },
         { "path": "../../packages/redux-utils" },
         {

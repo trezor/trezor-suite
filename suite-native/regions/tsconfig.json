@@ -5,10 +5,6 @@
         {
             "path": "../../suite-common/geolocation"
         },
-        {
-            "path": "../../suite-common/message-system"
-        },
-        { "path": "../../suite-common/regions" },
-        { "path": "../intl" }
+        { "path": "../../suite-common/regions" }
     ]
 }
