@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { TradingCountrySelect } from '@suite/trading';
+import { isCountryCode } from '@suite-common/geolocation';
 import {
     type OtcProviderType,
     type TradingCountryCode,
     getDefaultCountry,
-    isCountryCode,
     useFetchOtc,
 } from '@suite-common/trading';
 import { Button, Card, Column } from '@trezor/components';
