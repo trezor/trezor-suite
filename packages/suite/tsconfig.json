@@ -97,6 +97,7 @@
         {
             "path": "../../suite-common/refer-a-friend"
         },
+        { "path": "../../suite-common/regions" },
         { "path": "../../suite-common/sentry" },
         {
             "path": "../../suite-common/suite-config"
