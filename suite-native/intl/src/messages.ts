@@ -2527,6 +2527,7 @@ export const messages = {
                 available: 'Available',
                 unstaked: 'Unstaked',
                 staked: 'Staked',
+                unstaking: 'Unstaking',
                 staking: 'Staking',
                 banner: {
                     title: 'Earn available',

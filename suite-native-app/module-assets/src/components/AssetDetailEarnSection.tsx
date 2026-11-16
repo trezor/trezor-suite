@@ -7,8 +7,10 @@ import {
     selectWalletAssetAvailableAmount,
     selectWalletAssetKey,
     selectWalletAssetStakingAmount,
+    selectWalletAssetUnstakingAmount,
 } from '@suite-common/assets';
 import { isStakeInsideAccountBalance } from '@suite-common/earn-staking';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Divider, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
@@ -31,6 +33,9 @@ export const AssetDetailEarnSection = () => {
     );
     const stakingAmount = useSelector((state: AssetTableState) =>
         selectWalletAssetStakingAmount(state, assetKey),
+    );
+    const unstakingAmount = useSelector((state: AssetTableState) =>
+        selectWalletAssetUnstakingAmount(state, assetKey),
     );
     const isEarnAvailable = useSelector((state: AssetTableState) =>
         selectShouldShowWalletAssetEarnSection(state, assetKey),
@@ -65,6 +70,9 @@ export const AssetDetailEarnSection = () => {
                     type="staked"
                     amountLabel={<AssetDetailEarnStakingRate />}
                 />
+                {isPositiveBalance(unstakingAmount) && (
+                    <AssetDetailEarnBalanceRow amount={unstakingAmount} type="unstaking" />
+                )}
             </VStack>
         </>
     );

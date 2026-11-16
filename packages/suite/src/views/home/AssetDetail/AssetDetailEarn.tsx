@@ -7,6 +7,8 @@ import {
     selectWalletAssetAvailableAmount,
     selectWalletAssetStakingAmount,
     selectWalletAssetStakingRatio,
+    selectWalletAssetUnstakingAmount,
+    selectWalletAssetUnstakingRatio,
 } from '@suite-common/assets';
 import { selectIsStakingSupportedSymbol, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -33,6 +35,9 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     const availableAmount = useSelector(state => selectWalletAssetAvailableAmount(state, assetKey));
     const stakingAmount = useSelector(state => selectWalletAssetStakingAmount(state, assetKey));
     const stakingRatio = useSelector(state => selectWalletAssetStakingRatio(state, assetKey)) ?? 0;
+    const unstakingAmount = useSelector(state => selectWalletAssetUnstakingAmount(state, assetKey));
+    const unstakingRatio =
+        useSelector(state => selectWalletAssetUnstakingRatio(state, assetKey)) ?? 0;
 
     const isStakingSupported = useSelector(
         state =>
@@ -60,6 +65,8 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
             stakingAmount={stakingAmount}
             stakingRatio={stakingRatio}
             stakingRate={stakingRate}
+            unstakingAmount={unstakingAmount}
+            unstakingRatio={unstakingRatio}
             onViewAll={() => {
                 analytics.report({
                     type: events.navigateFlowEvent.name,
