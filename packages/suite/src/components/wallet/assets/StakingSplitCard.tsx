@@ -1,6 +1,7 @@
 import { Translation } from '@suite/intl';
 import { type StakingRateResult, isStakeInsideAccountBalance } from '@suite-common/earn-staking';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Box, Card, Column, Row, SegmentedBar, Text, TextButton } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
 import { type Color } from '@trezor/theme';
@@ -13,6 +14,7 @@ import { StakingSplitLegendSquare } from './StakingSplitLegendSquare';
 const AVAILABLE_COLOR = 'elementFillAccentVioletBold' satisfies Color;
 const UNSTAKED_COLOR = 'elementFillNeutralSoft' satisfies Color;
 const STAKING_COLOR = 'elementFillBrandBold' satisfies Color;
+const UNSTAKING_COLOR = 'elementFillInfoBold' satisfies Color;
 
 type StakingSplitCardProps = {
     networkSymbol: NetworkSymbol;
@@ -21,6 +23,9 @@ type StakingSplitCardProps = {
     /** The share of the coin that is staked, from 0 to 1. */
     stakingRatio: number;
     stakingRate: StakingRateResult;
+    unstakingAmount: string;
+    /** The share of the coin that is unstaking or waiting to be withdrawn, from 0 to 1. */
+    unstakingRatio: number;
     onViewAll: () => void;
     'data-testid': string;
 };
@@ -32,6 +37,8 @@ export const StakingSplitCard = ({
     stakingAmount,
     stakingRatio,
     stakingRate,
+    unstakingAmount,
+    unstakingRatio,
     onViewAll,
     'data-testid': dataTestId,
 }: StakingSplitCardProps) => {
@@ -64,8 +71,12 @@ export const StakingSplitCard = ({
                         <SegmentedBar
                             data-testid={`${dataTestId}/allocation-bar`}
                             segments={[
-                                { value: 1 - stakingRatio, color: unstakedColor },
+                                {
+                                    value: 1 - stakingRatio - unstakingRatio,
+                                    color: unstakedColor,
+                                },
                                 { value: stakingRatio, color: STAKING_COLOR },
+                                { value: unstakingRatio, color: UNSTAKING_COLOR },
                             ]}
                         />
                         <Row
@@ -129,6 +140,30 @@ export const StakingSplitCard = ({
                                 </Text>
                             </Row>
                         </Row>
+                        {isPositiveBalance(unstakingAmount) && (
+                            <Row
+                                justifyContent="space-between"
+                                alignItems="center"
+                                data-testid={`${dataTestId}/unstaking`}
+                            >
+                                <Row gap={12} alignItems="center">
+                                    <StakingSplitLegendSquare color={UNSTAKING_COLOR} />
+                                    <Text
+                                        typographyStyle="body-sm"
+                                        intent="neutral"
+                                        priority="secondary"
+                                    >
+                                        <Translation id="TR_STAKE_UNSTAKING" />
+                                    </Text>
+                                </Row>
+                                <Text typographyStyle="body-md-strong">
+                                    <BaseCurrencyValue
+                                        amount={unstakingAmount}
+                                        symbol={networkSymbol}
+                                    />
+                                </Text>
+                            </Row>
+                        )}
                     </Column>
                 </Box>
             </Card>

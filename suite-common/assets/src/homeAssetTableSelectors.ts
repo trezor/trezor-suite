@@ -6,8 +6,11 @@ import {
     selectHasBitcoinOnlyFirmware,
     selectIsPortfolioTrackerDevice,
 } from '@suite-common/device';
-import { formatStakingAmount, selectStakingAccountAmount } from '@suite-common/earn-staking';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    formatStakingAmount,
+    selectDeviceStakingPositionEntries,
+} from '@suite-common/earn-staking';
+import { getStakingEarningAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
 import {
     type NetworksRootState,
     selectNetworkNamesMap,
@@ -715,33 +718,51 @@ export const selectListedWalletAssetSignVerifyAccounts = createMemoizedSelector(
     getSignVerifyAccounts,
 );
 
-const selectHomeAssetTableState = (state: AssetTableState) => state;
-
-export const selectWalletAssetStakingAmount = createMemoizedSelector(
+const selectWalletAssetStakingBalances = createMemoizedSelector(
     [
-        selectHomeAssetTableState,
-        selectVisibleDeviceAccounts,
+        selectDeviceStakingPositionEntries,
         selectWalletAssetNetworkSymbol,
         selectWalletAssetContractAddress,
     ],
-    (state, accounts, networkSymbol, contractAddress): string => {
+    (positions, networkSymbol, contractAddress) => {
         if (networkSymbol === undefined || contractAddress !== undefined) {
-            return '0';
+            return { staked: '0', unstaking: '0' };
         }
 
-        const stakingAmount = accounts.reduce(
-            (total, account) =>
-                account.symbol === networkSymbol
-                    ? total.plus(selectStakingAccountAmount(state, account.key))
-                    : total,
-            ZERO,
-        );
+        let staked = ZERO;
+        let unstaking = ZERO;
 
-        return formatStakingAmount({
-            amount: stakingAmountSchema.parse(stakingAmount.toFixed(0)),
-            networkSymbol,
+        positions.forEach(({ descriptor, position: { balances } }) => {
+            if (descriptor.networkSymbol !== networkSymbol) return;
+
+            staked = staked.plus(getStakingEarningAmount(balances));
+            unstaking = unstaking.plus(balances.unstaking).plus(balances.withdrawable);
         });
+
+        const format = (value: BigNumber) =>
+            formatStakingAmount({
+                amount: stakingAmountSchema.parse(value.toFixed(0)),
+                networkSymbol,
+            });
+
+        return { staked: format(staked), unstaking: format(unstaking) };
     },
+);
+
+export const selectWalletAssetStakingAmount = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectWalletAssetStakingBalances(state, assetKey).staked;
+
+export const selectWalletAssetUnstakingAmount = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectWalletAssetStakingBalances(state, assetKey).unstaking;
+
+export const selectWalletAssetAvailableAmount = createMemoizedSelector(
+    [selectWalletAssetAmount, selectWalletAssetStakingBalances],
+    (totalAmount, { staked, unstaking }) =>
+        getAvailableAmount(totalAmount, new BigNumber(staked).plus(unstaking).toFixed()),
 );
 
 export const selectWalletAssetStakingRatio = createMemoizedSelector(
@@ -749,9 +770,9 @@ export const selectWalletAssetStakingRatio = createMemoizedSelector(
     getStakingRatio,
 );
 
-export const selectWalletAssetAvailableAmount = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetStakingAmount],
-    getAvailableAmount,
+export const selectWalletAssetUnstakingRatio = createMemoizedSelector(
+    [selectWalletAssetAmount, selectWalletAssetUnstakingAmount],
+    getStakingRatio,
 );
 
 export const selectWalletAssetTokenSymbol = (
