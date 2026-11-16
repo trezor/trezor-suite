@@ -8,3 +8,4 @@ export type {
     ReadDevicePresenceSignalsDep,
 } from './presence/readDevicePresenceSignals';
 export { estimatePresence } from './presence/estimatePresence';
+export { getTimeZoneCountry } from './presence/getTimeZoneCountry';

@@ -1,4 +1,9 @@
-export { selectIsRegionRestricted } from './regionsSelectors';
+export {
+    type PresenceCandidate,
+    type PresenceDiagnostics,
+    selectIsRegionRestricted,
+    selectPresenceDiagnostics,
+} from './regionsSelectors';
 export {
     type InitPresenceDetectionThunkDeps,
     type InitPresenceDetectionThunkState,
@@ -10,3 +15,7 @@ export {
     buildWebDeviceSignals,
     getIntlTimeZone,
 } from './deviceSignals';
+export {
+    type PresenceDiagnosticsRow,
+    getPresenceDiagnosticsRows,
+} from './presenceDiagnosticsUtils';
