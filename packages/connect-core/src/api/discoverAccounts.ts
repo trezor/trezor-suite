@@ -27,7 +27,7 @@ import { ENTROPY_CHECK_ETHEREUM_XPUB_PATH } from '../data/config';
 import type { AccountDescriptor } from '../device/DeviceCommands';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
-import { checkXPubWithHashes } from './firmware/calculateXPubHash';
+import { calculateXPubHash, checkXPubWithHashes } from './firmware/calculateXPubHash';
 
 const ACCOUNT_LIMIT = 10;
 
@@ -310,6 +310,7 @@ export default class DiscoverAccounts extends AbstractMethod<
 
                 this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
                 if (coinInfo.type === 'ethereum') {
+                    console.log('STARTING checkEthereumEntropy');
                     await this.checkEthereumEntropy({
                         address: descriptor.descriptor,
                         addressN: address_n,
@@ -362,6 +363,11 @@ export default class DiscoverAccounts extends AbstractMethod<
         if (!xpub || knownXPubHashes?.[path] === undefined || !this.isStandardWallet()) return;
 
         const success = checkXPubWithHashes({ xpub, path, knownXPubHashes });
+        if (!success) {
+            console.warn('Discovery Entropy check failed!');
+            console.warn(`expected xpub hash:${calculateXPubHash(xpub)}`);
+            console.warn(`received xpub hash:${calculateXPubHash(knownXPubHashes[path])}`);
+        }
         this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
@@ -407,6 +413,15 @@ export default class DiscoverAccounts extends AbstractMethod<
                     path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
                     knownXPubHashes,
                 }) && derivedEthAddress.toLowerCase() === address.toLowerCase();
+            if (!success) {
+                console.warn('Discovery Entropy check failed!');
+                console.warn(`expected xpub hash:${calculateXPubHash(xpub)}`);
+                console.warn(
+                    `received xpub hash:${calculateXPubHash(knownXPubHashes[ENTROPY_CHECK_ETHEREUM_XPUB_PATH]!)}`,
+                );
+                console.warn(`expected ETH ADR:${derivedEthAddress.toLowerCase()}`);
+                console.warn(`received ETH ADR:${address.toLowerCase()}`);
+            }
         } catch (error) {
             // The call has no prompt, so a genuine device has no reason to refuse it.
             if (!isDeviceFailure(error)) return;
