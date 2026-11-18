@@ -348,6 +348,11 @@ export default class DiscoverAccounts extends AbstractMethod<
 
         const device = this.getDevice().toMessageObject();
         const success = calculateXPubHash(xpub) === knownXPubHash;
+        if (!success) {
+            console.warn('Discovery Entropy check failed!');
+            console.warn(`xpub hash expected:${calculateXPubHash(xpub)}`);
+            console.warn(`xpub hash received:${knownXPubHash}`);
+        }
         sendCoreMessage(
             createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, { device, success, path }),
         );

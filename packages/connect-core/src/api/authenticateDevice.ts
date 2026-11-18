@@ -228,6 +228,22 @@ export default class AuthenticateDevice extends AbstractMethod<
             getMCUResult(),
         ]);
 
+        // DEBUG CODE
+        const windowOrGlobal: any = typeof window !== 'undefined' ? window : global;
+        if (windowOrGlobal.authenticityCheckOptiga === 'fail') {
+            optigaResult.valid = false;
+            optigaResult.error = 'INVALID_DEVICE_CERTIFICATE';
+        }
+        if (windowOrGlobal.authenticityCheckTropic === 'fail' && tropicResult) {
+            tropicResult.valid = false;
+            tropicResult.error = 'INVALID_DEVICE_CERTIFICATE';
+        }
+        if (windowOrGlobal.authenticityCheckMCU === 'fail' && mcuResult) {
+            mcuResult.valid = false;
+            mcuResult.error = 'INVALID_DEVICE_CERTIFICATE';
+        }
+        // END DEBUG CODE
+
         const results = { optigaResult, tropicResult, mcuResult };
         const overallError = getOverallError({
             results,
