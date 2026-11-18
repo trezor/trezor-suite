@@ -30,7 +30,7 @@ import {
 } from '../utils/ethereumAddressUtils';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
-import { checkXPubWithHashes } from './firmware/calculateXPubHash';
+import { calculateXPubHash, checkXPubWithHashes } from './firmware/calculateXPubHash';
 
 const ACCOUNT_LIMIT = 10;
 
@@ -298,6 +298,7 @@ export default class DiscoverAccounts extends AbstractMethod<
 
                 this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
                 if (coinInfo.type === 'ethereum') {
+                    console.log('STARTING checkEthereumEntropy');
                     await this.checkEthereumEntropy({
                         address: descriptor.descriptor,
                         addressN: address_n,
@@ -350,6 +351,11 @@ export default class DiscoverAccounts extends AbstractMethod<
         if (!xpub || knownXPubHashes?.[path] === undefined || !this.isStandardWallet()) return;
 
         const success = checkXPubWithHashes({ xpub, path, knownXPubHashes });
+        if (!success) {
+            console.warn('Discovery Entropy check failed!');
+            console.warn(`expected xpub hash:${calculateXPubHash(xpub)}`);
+            console.warn(`received xpub hash:${calculateXPubHash(knownXPubHashes[path])}`);
+        }
         this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
@@ -396,6 +402,15 @@ export default class DiscoverAccounts extends AbstractMethod<
                 }) &&
                 deriveEthereumAddressFromXpub(xpub, relativePath).toLowerCase() ===
                     address.toLowerCase();
+            if (!success) {
+                console.warn('Discovery Entropy check failed!');
+                console.warn(`expected xpub hash:${calculateXPubHash(xpub)}`);
+                console.warn(
+                    `received xpub hash:${calculateXPubHash(knownXPubHashes[ENTROPY_CHECK_ETHEREUM_XPUB_PATH]!)}`,
+                );
+                console.warn(`expected ETH ADR:${derivedEthAddress.toLowerCase()}`);
+                console.warn(`received ETH ADR:${address.toLowerCase()}`);
+            }
         } catch (error) {
             // Error handling like in resetDevice: any error means failure except transport errors (they occur without device interaction).
             if (error instanceof ERRORS.TransportError) return;
