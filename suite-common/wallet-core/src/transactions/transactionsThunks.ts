@@ -1,3 +1,5 @@
+import { getAddress, isHex, parseTransaction } from 'viem';
+
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import {
     type Account,
@@ -18,6 +20,7 @@ import {
     findTransactions,
     fromGwei,
     getAccountAddresses,
+    getAccountTokenTransfer,
     getEvmTransactionTextSignature,
     getPendingAccount,
     getRbfParams,
@@ -250,34 +253,49 @@ export const addFakePendingTxThunk = createThunk<
         });
     },
 );
+
+// All amounts are decimal strings in wei, or in the token's base units for a token `amount`.
 type BuildFakePendingEvmTxParams = {
-    precomposedTransaction: PrecomposedTransactionFinal;
-    precomposedForm: FormState;
     txid: string;
     account: Account;
     nonce: string;
     blockHeight: number;
+    // Number of blocks after `blockHeight` until the record expires.
     deadline: number;
+    // The recipient: of the native value, or of the token when `token` is set.
+    toAddress: string;
+    amount: string;
+    fee: string;
+    gasLimit: string;
+    // Set for a legacy transaction only.
+    gasPrice?: string;
+    // Set for an EIP-1559 transaction only.
+    maxFeePerGas?: string;
+    maxPriorityFeePerGas?: string;
+    data?: string;
     token?: TokenInfo;
+    // The address the transaction was sent to when the token recipient comes from the calldata.
+    contractAddress?: string;
 };
 
 const buildFakePendingEvmTx = ({
-    precomposedTransaction,
-    precomposedForm,
     txid,
     account,
     nonce,
     blockHeight,
     deadline,
+    toAddress,
+    amount,
+    fee,
+    gasLimit,
+    gasPrice,
+    maxFeePerGas,
+    maxPriorityFeePerGas,
+    data,
     token,
+    contractAddress,
 }: BuildFakePendingEvmTxParams): AccountTransaction & Partial<WalletAccountTransaction> => {
-    const { outputs: precomposedOutputs } = precomposedTransaction;
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const output: (typeof precomposedOutputs)[number] = precomposedOutputs[0];
     const fromAddress = account.descriptor;
-    const toAddress = output.address!;
-    const amount = output.amount.toString();
-    const isLegacyTx = !isEip1559(precomposedTransaction);
 
     const blockTime = Math.floor(Date.now() / 1000);
     const common = {
@@ -289,21 +307,17 @@ const buildFakePendingEvmTx = ({
         blockTime,
         blockHash: undefined,
         deadline: blockHeight + deadline,
-        fee: precomposedTransaction.fee,
+        fee,
         rbf: false,
         internalTransfers: [],
         ethereumSpecific: {
             status: -1,
             nonce: parseInt(nonce),
-            gasLimit: parseInt(precomposedTransaction.feeLimit ?? '0'),
-            gasPrice: isLegacyTx ? fromGwei(precomposedTransaction.feePerByte).toWei() : undefined,
-            maxFeePerGas: isLegacyTx
-                ? undefined
-                : fromGwei(precomposedTransaction.maxFeePerGas ?? '0').toWei(),
-            maxPriorityFeePerGas: isLegacyTx
-                ? undefined
-                : fromGwei(precomposedTransaction.maxPriorityFeePerGas ?? '0').toWei(),
-            data: ensureHexPrefix(precomposedForm?.transactionData),
+            gasLimit: parseInt(gasLimit),
+            gasPrice,
+            maxFeePerGas,
+            maxPriorityFeePerGas,
+            data: ensureHexPrefix(data),
         },
         details: {
             vin: [
@@ -338,7 +352,7 @@ const buildFakePendingEvmTx = ({
             multiTokenValues: token.multiTokenValues,
         };
 
-        const voutAddress = precomposedForm?.transactionData ? toAddress : token.contract;
+        const voutAddress = contractAddress ?? (data ? toAddress : token.contract);
 
         return {
             ...common,
@@ -398,7 +412,9 @@ type AddFakePendingEvmTxThunkParams = {
     ethereumNonce?: string;
 };
 
-type AddFakePendingEvmTxThunkState = BlockchainRootState & FeesRootState & TransactionsRootState;
+export type AddFakePendingEvmTxThunkState = BlockchainRootState &
+    FeesRootState &
+    TransactionsRootState;
 
 export const addFakePendingEvmTxThunk = createThunk<
     void,
@@ -447,15 +463,98 @@ export const addFakePendingEvmTxThunk = createThunk<
             sig === 'transfer' ||
             isEvmYieldTxByTextSignature(sig);
 
+        const { outputs: precomposedOutputs } = precomposedTransaction;
+        // @ts-expect-error: indexing with noUncheckedIndexedAccess
+        const output: (typeof precomposedOutputs)[number] = precomposedOutputs[0];
+        const isLegacyTx = !isEip1559(precomposedTransaction);
+
         const fakeTx = buildFakePendingEvmTx({
-            precomposedTransaction,
-            precomposedForm,
             token: transfersToken ? precomposedTransaction.token : undefined,
             txid,
             account,
             nonce,
             blockHeight,
             deadline,
+            toAddress: output.address!,
+            amount: output.amount.toString(),
+            fee: precomposedTransaction.fee,
+            gasLimit: precomposedTransaction.feeLimit ?? '0',
+            gasPrice: isLegacyTx ? fromGwei(precomposedTransaction.feePerByte).toWei() : undefined,
+            maxFeePerGas: isLegacyTx
+                ? undefined
+                : fromGwei(precomposedTransaction.maxFeePerGas ?? '0').toWei(),
+            maxPriorityFeePerGas: isLegacyTx
+                ? undefined
+                : fromGwei(precomposedTransaction.maxPriorityFeePerGas ?? '0').toWei(),
+            data: precomposedForm.transactionData,
+        });
+
+        dispatch(transactionsActions.addTransaction({ transactions: [fakeTx], account }));
+    },
+);
+
+type AddFakePendingEvmSignedTxThunkParams = {
+    // As returned by TrezorConnect.ethereumSignTransaction. The request can differ from what was
+    // signed, for example by the fee the user picked in the WalletConnect review.
+    serializedTx: string;
+    txid: string;
+    account: Account;
+};
+
+export type AddFakePendingEvmSignedTxThunkState = BlockchainRootState & FeesRootState;
+
+// For pushes that have no precomposed transaction, such as a dApp request over WalletConnect.
+export const addFakePendingEvmSignedTxThunk = createThunk<
+    void,
+    AddFakePendingEvmSignedTxThunkParams,
+    { state: AddFakePendingEvmSignedTxThunkState }
+>(
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingEvmSignedTransaction`,
+    ({ serializedTx, txid, account }, { dispatch, getState }) => {
+        if (account.networkType !== 'ethereum' || !isHex(serializedTx)) return;
+
+        const {
+            to: rawTo,
+            value = 0n,
+            nonce = 0,
+            gas = 0n,
+            data,
+            gasPrice,
+            maxFeePerGas,
+            maxPriorityFeePerGas,
+        } = parseTransaction(serializedTx);
+        // A contract deployment has no recipient to show.
+        if (!rawTo) return;
+
+        const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
+        // Without a block time there is no deadline to expire the record by.
+        if (!rawFeeInfo?.blockTime) return;
+
+        const blockHeight = selectBlockchainHeightBySymbol(getState(), account.symbol);
+        const to = getAddress(rawTo);
+        const tokenTransfer =
+            value === 0n
+                ? getAccountTokenTransfer({ contract: to, data, accountTokens: account.tokens })
+                : undefined;
+        // The upper bound; the backend reports the fee actually paid once the tx is mined.
+        const fee = gas * (maxFeePerGas ?? gasPrice ?? 0n);
+
+        const fakeTx = buildFakePendingEvmTx({
+            txid,
+            account,
+            nonce: nonce.toString(),
+            blockHeight,
+            deadline: FAKE_TX_TTL_SECONDS / rawFeeInfo.blockTime,
+            toAddress: tokenTransfer ? getAddress(tokenTransfer.to) : to,
+            amount: tokenTransfer?.amount ?? value.toString(),
+            token: tokenTransfer?.token,
+            contractAddress: tokenTransfer ? to : undefined,
+            fee: fee.toString(),
+            gasLimit: gas.toString(),
+            gasPrice: gasPrice?.toString(),
+            maxFeePerGas: maxFeePerGas?.toString(),
+            maxPriorityFeePerGas: maxPriorityFeePerGas?.toString(),
+            data,
         });
 
         dispatch(transactionsActions.addTransaction({ transactions: [fakeTx], account }));

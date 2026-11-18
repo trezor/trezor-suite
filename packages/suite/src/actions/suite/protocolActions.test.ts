@@ -1,7 +1,9 @@
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { networksActions, networksReducer } from '@suite-common/networks';
-import { mockNetworkMetadata } from '@suite-common/networks/mocks';
+import { mockGetAccountSyncInterval, mockNetworkMetadata } from '@suite-common/networks/mocks';
 import { type LockDevice } from '@suite-common/suite-types';
+import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
+import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
@@ -27,6 +29,9 @@ const createHandleProtocolRequestDeps = () => {
         services: {
             analytics: mockDesktopAnalytics(),
             lockDevice: mock<LockDevice>(),
+            getIsWindowVisible: mockGetIsWindowVisible(),
+            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),

@@ -93,11 +93,41 @@ export const getEvmTransactionPurpose = ({
     return getEvmTransactionTextSignature(data ?? undefined);
 };
 
-type GetPrecomposedTxWithAccountTokenParams = {
-    precomposedTx: PrecomposedTransactionFinal;
+type GetAccountTokenTransferParams = {
     contract?: string | null;
     data?: string;
     accountTokens?: TokenInfo[];
+};
+
+export type AccountTokenTransfer = {
+    token: TokenInfo;
+    to: string;
+    /** In the token's base units. */
+    amount: string;
+};
+
+/** An ERC-20 `transfer` call of a token the account holds, decoded from the calldata. */
+export const getAccountTokenTransfer = ({
+    contract,
+    data,
+    accountTokens,
+}: GetAccountTokenTransferParams): AccountTokenTransfer | undefined => {
+    const transfer = Calldata.evm.erc20.transfer.decode(data);
+    const token = contract
+        ? accountTokens?.find(
+              accountToken => accountToken.contract.toLowerCase() === contract.toLowerCase(),
+          )
+        : undefined;
+
+    if (!transfer || !token) {
+        return undefined;
+    }
+
+    return { token, to: transfer.to, amount: transfer.amount.toString() };
+};
+
+type GetPrecomposedTxWithAccountTokenParams = GetAccountTokenTransferParams & {
+    precomposedTx: PrecomposedTransactionFinal;
 };
 
 /**
@@ -107,29 +137,20 @@ type GetPrecomposedTxWithAccountTokenParams = {
  */
 export const getPrecomposedTxWithAccountToken = ({
     precomposedTx,
-    contract,
-    data,
-    accountTokens,
+    ...transferParams
 }: GetPrecomposedTxWithAccountTokenParams): PrecomposedTransactionFinal => {
     const [output] = precomposedTx.outputs;
-    const transfer = Calldata.evm.erc20.transfer.decode(data);
-    const token = contract
-        ? accountTokens?.find(
-              accountToken => accountToken.contract.toLowerCase() === contract.toLowerCase(),
-          )
-        : undefined;
+    const transfer = getAccountTokenTransfer(transferParams);
 
-    if (precomposedTx.token || !transfer || !token || output?.amount !== '0') {
+    if (precomposedTx.token || !transfer || output?.amount !== '0') {
         return precomposedTx;
     }
 
-    const amount = transfer.amount.toString();
-
     return {
         ...precomposedTx,
-        outputs: [{ address: transfer.to, amount, script_type: 'PAYTOADDRESS' }],
-        totalSpent: amount,
-        token,
+        outputs: [{ address: transfer.to, amount: transfer.amount, script_type: 'PAYTOADDRESS' }],
+        totalSpent: transfer.amount,
+        token: transfer.token,
         isTokenKnown: false,
     };
 };

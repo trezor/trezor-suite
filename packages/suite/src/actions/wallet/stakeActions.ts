@@ -16,6 +16,7 @@ import {
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type AddFakePendingEvmSignedTxThunkState,
     type BlockchainRootState,
     type EthereumGetCurrentNonceThunkState,
     type ReplaceTransactionThunkState,
@@ -24,6 +25,7 @@ import {
     type SyncAccountsWithBlockchainThunkState,
     type WalletSettingsRootState,
     addFakePendingCardanoTxThunk,
+    addFakePendingEvmSignedTxThunk,
     addFakePendingSolanaStakeTxThunk,
     isSupportedAdaStakingNetworkSymbol,
     isSupportedEthStakingNetworkSymbol,
@@ -131,7 +133,8 @@ export const cancelSignTxThunk =
         }
     };
 
-type PushTransactionThunkState = DeviceRootState &
+type PushTransactionThunkState = AddFakePendingEvmSignedTxThunkState &
+    DeviceRootState &
     MevProtectionRootState &
     ReplaceTransactionThunkState &
     StakeRootState &
@@ -250,9 +253,19 @@ const pushTransactionThunk =
                 );
             }
 
-            // notification from the backend may be delayed.
-            // modify affected account balance.
-            // TODO: make it work with ETH accounts
+            // A bump already moved the replaced record to the new txid in replaceTransactionThunk.
+            if (
+                isSupportedEthStakingNetworkSymbol(account.symbol) &&
+                !isRbfBumpFeeTransaction(precomposedTx)
+            ) {
+                dispatch(
+                    addFakePendingEvmSignedTxThunk({
+                        serializedTx: serializedTx.tx,
+                        txid,
+                        account,
+                    }),
+                );
+            }
 
             // there is no point in fetching account data right after tx submit
             //  as the account will update only after the tx is confirmed
@@ -280,7 +293,8 @@ const pushTransactionThunk =
         return sentTx;
     };
 
-export type SignTransactionThunkState = DeviceRootState &
+export type SignTransactionThunkState = AddFakePendingEvmSignedTxThunkState &
+    DeviceRootState &
     EthereumGetCurrentNonceThunkState &
     MevProtectionRootState &
     ReplaceTransactionThunkState &

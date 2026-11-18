@@ -10,6 +10,7 @@ import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import {
+    getAccountTokenTransfer,
     getEffectiveGasPrice,
     getEvmTransactionPurpose,
     getEvmTransactionTextSignature,
@@ -577,6 +578,16 @@ describe('eth utils', () => {
             expect(
                 getPrecomposedTxWithAccountToken({ precomposedTx, contract, data, accountTokens }),
             ).toBe(precomposedTx);
+        });
+
+        it('exposes the decoded transfer with a contract address of any case', () => {
+            expect(
+                getAccountTokenTransfer({
+                    contract: TOKEN_CONTRACT.toUpperCase().replace('0X', '0x'),
+                    data: TRANSFER_DATA,
+                    accountTokens: [accountToken],
+                }),
+            ).toEqual({ token: accountToken, to: RECIPIENT, amount: TRANSFER_AMOUNT });
         });
 
         it('keeps the transaction when it also sends native value', () => {

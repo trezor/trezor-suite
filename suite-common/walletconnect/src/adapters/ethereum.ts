@@ -9,11 +9,16 @@ import {
 } from '@suite-common/mev';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import {
+    type AddFakePendingEvmSignedTxThunkState,
+    type SyncAccountsWithBlockchainThunkDeps,
+    type SyncAccountsWithBlockchainThunkState,
     type TransactionsRootState,
     type WalletSettingsRootState,
+    addFakePendingEvmSignedTxThunk,
     ethereumGetCurrentNonceThunk,
     selectAccounts,
     selectIsMevProtectionEnabled,
+    syncAccountsWithBlockchainThunk,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
@@ -60,9 +65,12 @@ export type EthereumRequestThunkState = trezorConnectPopupActions.ConnectPopupCa
     WalletConnectStateRootState &
     MevProtectionRootState &
     WalletSettingsRootState &
-    TransactionsRootState;
+    TransactionsRootState &
+    AddFakePendingEvmSignedTxThunkState &
+    SyncAccountsWithBlockchainThunkState;
 
-export type EthereumRequestThunkDeps = trezorConnectPopupActions.ConnectPopupCallThunkDeps;
+export type EthereumRequestThunkDeps = trezorConnectPopupActions.ConnectPopupCallThunkDeps &
+    SyncAccountsWithBlockchainThunkDeps;
 
 const ethereumRequestThunk = createThunk<
     string | undefined,
@@ -267,7 +275,17 @@ const ethereumRequestThunk = createThunk<
                 throw new Error('eth_sendTransaction push error');
             }
 
-            return pushResponse.payload.txid;
+            const { txid } = pushResponse.payload;
+            dispatch(
+                addFakePendingEvmSignedTxThunk({
+                    serializedTx: typedSignPayload.serializedTx,
+                    txid,
+                    account,
+                }),
+            );
+            dispatch(syncAccountsWithBlockchainThunk(account.symbol));
+
+            return txid;
         }
         case 'wallet_switchEthereumChain': {
             // Dummy method, since Suite has no concept of switching chains

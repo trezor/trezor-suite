@@ -42,7 +42,7 @@ import {
     prepareMessageSystemReducer,
 } from '@suite-common/message-system';
 import { validJws } from '@suite-common/message-system/src/__fixtures__/messageSystemActions';
-import { mockNetworksState } from '@suite-common/networks/mocks';
+import { mockGetAccountSyncInterval, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -67,6 +67,7 @@ import {
     stakeDataActions,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
+import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import {
     type WalletConnectInitThunkDeps,
     walletConnectInitThunk,
@@ -141,6 +142,7 @@ const getInitialState = (): InitThunkState => ({
     device: deviceReducer(undefined, EMPTY_ACTION),
     metadata: metadataReducer(undefined, EMPTY_ACTION),
     firmware: firmwareInitialState,
+    notifications: [],
 });
 
 type Fixture = {
@@ -321,9 +323,11 @@ const initStore = (state: InitThunkState) => {
             getDebugSettings: mockGetDebugSettings(),
             getIsWindowVisible: asGetter(() => true),
             getThpSettings: mockGetThpSettings(),
+            getTradedAccountKeys: mockGetTradedAccountKeys(),
             getTokenDefinitionsEnabledNetworks: asGetter(
                 () => state.wallet.settings.enabledNetworks,
             ),
+            networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             suiteRouterHistory,
             lockDevice: (isLocked: boolean): void => {
                 store.dispatch(lockDevice(isLocked));

@@ -1,15 +1,27 @@
+import {
+    type Address,
+    type TransactionSerializable,
+    encodeFunctionData,
+    erc20Abi,
+    serializeTransaction,
+} from 'viem';
+
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
+    type FormState,
     type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionFinal,
     type SolanaTxMeta,
     type StakeType,
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import {
+    mockAccountToken,
     mockWalletAccount,
     networkSpecificDefaultCardano,
+    networkSpecificDefaultEthereum,
     networkSpecificDefaultSolana,
 } from '@suite-common/wallet-types/mocks';
 import { isPending } from '@suite-common/wallet-utils';
@@ -21,11 +33,15 @@ import {
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { transactionsActions } from './transactionsActions';
+import { transactionsInitialState } from './transactionsReducer';
 import {
     type AddFakePendingCardanoTxThunkState,
+    type AddFakePendingEvmTxThunkState,
     type AddFakePendingSolanaTxThunkState,
     type AddFakePendingStellarTxThunkState,
     addFakePendingCardanoTxThunk,
+    addFakePendingEvmSignedTxThunk,
+    addFakePendingEvmTxThunk,
     addFakePendingSolanaSendTxThunk,
     addFakePendingSolanaStakeTxThunk,
     addFakePendingStellarTxThunk,
@@ -587,6 +603,296 @@ describe('Solana fake pending transactions', () => {
                 txid: 'ada-claim-txid',
                 account,
             })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toBeUndefined();
+        });
+    });
+});
+
+describe('EVM fake pending transactions', () => {
+    const EVM_RECIPIENT = '0x00000000219ab540356cBB839Cbe05303d7705Fa';
+    const EVM_TXID = `0x${'cd'.repeat(32)}`;
+    const EVM_BLOCK_TIME = 12;
+    const EVM_DEADLINE = BLOCK_HEIGHT + (15 * 60) / EVM_BLOCK_TIME;
+
+    const ethAccount = mockWalletAccount(
+        { symbol: asNetworkSymbol('eth') },
+        networkSpecificDefaultEthereum,
+    );
+
+    const state: AddFakePendingEvmTxThunkState = {
+        wallet: {
+            blockchain: {
+                ...blockchainInitialState,
+                eth: { ...blockchainInitialState.eth, blockHeight: BLOCK_HEIGHT },
+            },
+            fees: {
+                eth: {
+                    status: 'loaded',
+                    data: {
+                        blockHeight: BLOCK_HEIGHT,
+                        blockTime: EVM_BLOCK_TIME,
+                        minFee: 1,
+                        maxFee: 100,
+                        minPriorityFee: 1,
+                        levels: [],
+                    },
+                },
+            },
+            transactions: transactionsInitialState,
+            accounts: [ethAccount],
+        },
+    };
+    const getState = () => state;
+
+    const getAddedTransaction = (actions: unknown[]) =>
+        actions.find(transactionsActions.addTransaction.match)?.payload.transactions[0];
+
+    describe('addFakePendingEvmTxThunk', () => {
+        it('stores a send form transaction with the nonce it was signed with', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmTxThunk({
+                precomposedTransaction: {
+                    type: 'final',
+                    outputs: [{ type: 'payment', address: EVM_RECIPIENT, amount: '1000' }],
+                    fee: '42000',
+                    feePerByte: '2',
+                    feeLimit: '21000',
+                    totalSpent: '43000',
+                } as unknown as PrecomposedTransactionFinal,
+                precomposedForm: { transactionData: '' } as FormState,
+                txid: EVM_TXID,
+                account: ethAccount,
+                ethereumNonce: '7',
+            })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toEqual(
+                expect.objectContaining({
+                    txid: EVM_TXID,
+                    type: 'sent',
+                    amount: '1000',
+                    fee: '42000',
+                    deadline: EVM_DEADLINE,
+                    targets: [
+                        { n: 0, addresses: [EVM_RECIPIENT], isAddress: true, amount: '1000' },
+                    ],
+                    ethereumSpecific: expect.objectContaining({
+                        status: -1,
+                        nonce: 7,
+                        gasLimit: 21000,
+                        gasPrice: '2000000000',
+                        maxFeePerGas: undefined,
+                    }),
+                }),
+            );
+        });
+    });
+
+    describe('addFakePendingEvmSignedTxThunk', () => {
+        const TOKEN_CONTRACT = '0x128cC466B61f542da60c70e3aA11c10e19B84EDB';
+        const TOKEN_AMOUNT = 1_500_000n;
+        const accountToken = mockAccountToken({
+            contract: TOKEN_CONTRACT.toLowerCase(),
+            symbol: 'TKN',
+            decimals: 6,
+        });
+        const tokenTransferData = encodeFunctionData({
+            abi: erc20Abi,
+            functionName: 'transfer',
+            args: [EVM_RECIPIENT, TOKEN_AMOUNT],
+        });
+
+        // Placeholder values: the thunk reads the transaction fields, not who signed them.
+        const signature = { r: `0x${'11'.repeat(32)}`, s: `0x${'22'.repeat(32)}`, v: 27n } as const;
+        const serialize = (transaction: TransactionSerializable) =>
+            serializeTransaction(transaction, signature);
+
+        it('stores the EIP-1559 transaction that was signed, with the maximum fee', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: EVM_RECIPIENT.toLowerCase() as Address,
+                    value: 1000n,
+                    data: '0x095ea7b3',
+                    gas: 50000n,
+                    maxFeePerGas: 2_000_000_000n,
+                    maxPriorityFeePerGas: 1_000_000_000n,
+                    nonce: 7,
+                }),
+                txid: EVM_TXID,
+                account: ethAccount,
+            })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toEqual(
+                expect.objectContaining({
+                    txid: EVM_TXID,
+                    type: 'sent',
+                    amount: '1000',
+                    // Fee is 50000 gas at 2 gwei.
+                    fee: '100000000000000',
+                    deadline: EVM_DEADLINE,
+                    tokens: [],
+                    targets: [
+                        { n: 0, addresses: [EVM_RECIPIENT], isAddress: true, amount: '1000' },
+                    ],
+                    ethereumSpecific: expect.objectContaining({
+                        status: -1,
+                        nonce: 7,
+                        gasLimit: 50000,
+                        gasPrice: undefined,
+                        maxFeePerGas: '2000000000',
+                        maxPriorityFeePerGas: '1000000000',
+                        data: '0x095ea7b3',
+                    }),
+                }),
+            );
+        });
+
+        it('stores a legacy transaction with its gas price', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: EVM_RECIPIENT,
+                    gas: 21000n,
+                    gasPrice: 1_000_000_000n,
+                    nonce: 0,
+                }),
+                txid: EVM_TXID,
+                account: ethAccount,
+            })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toEqual(
+                expect.objectContaining({
+                    amount: '0',
+                    fee: '21000000000000',
+                    ethereumSpecific: expect.objectContaining({
+                        nonce: 0,
+                        gasLimit: 21000,
+                        gasPrice: '1000000000',
+                        maxFeePerGas: undefined,
+                    }),
+                }),
+            );
+        });
+
+        it('stores a transfer of an account token as a token movement to its recipient', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: TOKEN_CONTRACT,
+                    data: tokenTransferData,
+                    gas: 65000n,
+                    gasPrice: 1n,
+                    nonce: 3,
+                }),
+                txid: EVM_TXID,
+                account: { ...ethAccount, tokens: [accountToken] },
+            })(dispatch, getState, {});
+
+            const addedTransaction = getAddedTransaction(actions);
+            expect(addedTransaction).toEqual(
+                expect.objectContaining({
+                    amount: '0',
+                    targets: [],
+                    tokens: [
+                        expect.objectContaining({
+                            type: 'sent',
+                            amount: TOKEN_AMOUNT.toString(),
+                            to: EVM_RECIPIENT,
+                            contract: accountToken.contract,
+                        }),
+                    ],
+                    ethereumSpecific: expect.objectContaining({ data: tokenTransferData }),
+                }),
+            );
+            expect(addedTransaction?.details?.vout[0]?.addresses).toEqual([TOKEN_CONTRACT]);
+        });
+
+        it('stores a transfer of a token the account does not hold as a call of its contract', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: TOKEN_CONTRACT,
+                    data: tokenTransferData,
+                    gas: 65000n,
+                    gasPrice: 1n,
+                    nonce: 3,
+                }),
+                txid: EVM_TXID,
+                account: ethAccount,
+            })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toEqual(
+                expect.objectContaining({
+                    amount: '0',
+                    tokens: [],
+                    targets: [expect.objectContaining({ addresses: [TOKEN_CONTRACT] })],
+                }),
+            );
+        });
+
+        it('does nothing when the network fee info is not loaded', async () => {
+            const getStateWithoutFees = () => ({ ...state, wallet: { ...state.wallet, fees: {} } });
+            const { actions, dispatch } = createMockDispatch({ getState: getStateWithoutFees });
+
+            const result = await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: EVM_RECIPIENT,
+                    gas: 21000n,
+                    gasPrice: 1n,
+                }),
+                txid: EVM_TXID,
+                account: ethAccount,
+            })(dispatch, getStateWithoutFees, {});
+
+            expect(addFakePendingEvmSignedTxThunk.fulfilled.match(result)).toBe(true);
+            expect(getAddedTransaction(actions)).toBeUndefined();
+        });
+
+        it('does nothing for a contract deployment, which has no recipient', async () => {
+            const { actions, dispatch } = createMockDispatch({ getState });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({ chainId: 1, data: '0x6080', gas: 21000n, gasPrice: 1n }),
+                txid: EVM_TXID,
+                account: ethAccount,
+            })(dispatch, getState, {});
+
+            expect(getAddedTransaction(actions)).toBeUndefined();
+        });
+
+        it('does nothing for an account on another network', async () => {
+            const loadedFees = state.wallet.fees.eth;
+            // Fees load for every enabled network, so only the network check keeps the record out.
+            const getStateWithSolanaFees = () => ({
+                ...state,
+                wallet: { ...state.wallet, fees: { ...state.wallet.fees, sol: loadedFees } },
+            });
+            const { actions, dispatch } = createMockDispatch({ getState: getStateWithSolanaFees });
+
+            await addFakePendingEvmSignedTxThunk({
+                serializedTx: serialize({
+                    chainId: 1,
+                    to: EVM_RECIPIENT,
+                    gas: 21000n,
+                    gasPrice: 1n,
+                }),
+                txid: EVM_TXID,
+                account: mockWalletAccount(
+                    { symbol: asNetworkSymbol('sol'), descriptor: asAccountDescriptor('sol') },
+                    networkSpecificDefaultSolana,
+                ),
+            })(dispatch, getStateWithSolanaFees, {});
 
             expect(getAddedTransaction(actions)).toBeUndefined();
         });
