@@ -47545,6 +47545,7 @@ __metadata:
     "@babel/preset-typescript": "npm:^7.29.7"
     "@babel/runtime": "npm:7.29.7"
     "@react-native/jest-preset": "npm:0.88.1"
+    "@suite-common/analytics": "workspace:*"
     "@swc/core": "npm:^1.16.20"
     "@swc/jest": "npm:^0.2.39"
     "@trezor/eslint": "workspace:*"
