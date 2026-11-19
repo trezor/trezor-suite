@@ -6,6 +6,7 @@ import {
     type AccountKey,
     type FormOptions,
     type FormState,
+    type GeneralPrecomposedLevels,
     type GeneralPrecomposedTransaction,
     isFinalPrecomposedTransaction,
 } from '@suite-common/wallet-types';
@@ -60,6 +61,37 @@ export const getSendFeeStatus = ({
         isFeeReady: new BigNumber(feeLevel.max ?? amount).lte(maxAmountForReserve),
         maxAmountForReserve,
     };
+};
+
+export type AmountComposeError =
+    | { id: 'AMOUNT_IS_LESS_THAN_RESERVE'; reserve?: string }
+    | { id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE'; symbol: string };
+
+export const getAmountComposeError = (
+    feeLevels: GeneralPrecomposedLevels,
+): AmountComposeError | undefined => {
+    // Object.values of a union of records falls back to any[].
+    const levels: GeneralPrecomposedTransaction[] = Object.values(feeLevels);
+
+    for (const level of levels) {
+        if (level.type !== 'error') continue;
+
+        if (level.error === 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE') {
+            return {
+                id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE',
+                symbol: level.errorMessage?.values?.symbol ?? '',
+            };
+        }
+
+        if (level.error === 'AMOUNT_IS_LESS_THAN_RESERVE') {
+            return {
+                id: 'AMOUNT_IS_LESS_THAN_RESERVE',
+                reserve: level.errorMessage?.values?.reserve,
+            };
+        }
+    }
+
+    return undefined;
 };
 
 type GetSendMaxAmountParams = {

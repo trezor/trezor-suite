@@ -29,6 +29,18 @@ export type SendFormFormContext = {
     rippleReserve?: string;
     /** What the recipient network can do with names, owned by its network module. */
     namedAddress?: NamedAddressSupport;
+    /**
+     * Read at validation time, so a `trigger()` right after the write sees it without a re-render.
+     */
+    recipientComposeErrorRef?: { current?: RecipientComposeError };
+};
+
+/** A recipient condition the last compose rejected the output for. */
+export type RecipientComposeError = {
+    address: string;
+    message: string;
+    /** Set when the error depends on the amount: amounts at or above it pass. */
+    minAmount?: string;
 };
 
 const isAmountDust = (amount: string, context?: SendFormFormContext) => {
@@ -286,6 +298,26 @@ const outputSchema = yup.object({
                 const { decimals = 8 } = context!;
 
                 return isDecimalsValid(value, decimals);
+            },
+        )
+        // A manual setError would be wiped by the next revalidation, which re-mounts the fee
+        // section and re-fetches fees in a loop. Checking the error against the current output
+        // lets a corrected amount or recipient pass before the next compose lands.
+        .test(
+            'recipient-compose-error',
+            '',
+            (
+                value,
+                { parent, options: { context }, createError }: yup.TestContext<SendFormFormContext>,
+            ) => {
+                const composeError = context?.recipientComposeErrorRef?.current;
+
+                if (!composeError || parent.address !== composeError.address) return true;
+                if (composeError.minAmount && new BigNumber(value).gte(composeError.minAmount)) {
+                    return true;
+                }
+
+                return createError({ message: composeError.message });
             },
         ),
     fiat: yup.string(),
