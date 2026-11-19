@@ -16,16 +16,19 @@ export enum EventType {
     // eslint-disable-next-line local-rules/analytics-event-name
     DeviceConnectionDevicePaired = 'device-connection/device-paired',
     DeviceLaunchTutorial = 'device/launch-tutorial',
+    // eslint-disable-next-line local-rules/analytics-event-name
     SettingsAppLogExported = 'settings/app-log/exported',
+    // eslint-disable-next-line local-rules/analytics-event-name
     SettingsDeviceChangeLabel = 'settings/device/change-label',
+    // eslint-disable-next-line local-rules/analytics-event-name
     SettingsDeviceWipe = 'settings/device/wipe',
+    // eslint-disable-next-line local-rules/analytics-event-name
     SettingsGeneralLabeling = 'settings/general/labeling',
     SettingsNetworkSearchUsed = 'settings/network-search-used',
     SettingsNetworksExplorer = 'settings/network-explorer',
     SettingsTestnetNetworksToggle = 'settings/testnet-networks-toggle',
     // eslint-disable-next-line local-rules/analytics-event-name
     SuiteSyncLabelCreated = 'suite-sync/label',
-
     TransactionBroadcastStatus = 'transaction/broadcast-status',
     TransactionCancel = 'transaction/cancel',
     // eslint-disable-next-line local-rules/analytics-event-name
@@ -40,6 +43,7 @@ export enum EventType {
     AccountsBalance = 'accounts/balance',
     AccountsDiscoveryResult = 'accounts/discovery-result',
     OnboardingStepViewed = 'onboarding/step-viewed',
+    // eslint-disable-next-line local-rules/analytics-event-name
     OnboardingRecoveryWarningCreateNewWallet = 'onboarding/recovery-warning/create-new-wallet',
     OnboardingSurveyBanner = 'onboarding/survey-banner',
     PromoNoDeviceEshopCta = 'promo/no-device-eshop-cta',

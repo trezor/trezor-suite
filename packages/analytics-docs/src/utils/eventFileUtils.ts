@@ -1,4 +1,8 @@
-import type { EventStatus } from '@suite-common/analytics';
+import {
+    type EventStatus,
+    type ValidateEventNameError,
+    validateAnalyticsEventName,
+} from '@suite-common/analytics';
 
 const DEPRECATED_EVENT_JSDOC =
     '/** @deprecated The app no longer reports this event. Kept to document historical data. */';
@@ -38,6 +42,18 @@ const PLATFORM_TO_PACKAGE_DIR: Record<string, string> = {
     desktop: 'suite/analytics',
     mobile: 'suite-native/analytics',
     shared: 'suite-common/analytics',
+};
+
+/**
+ * Validates the event name; an unchanged name of an edited event is accepted, so legacy events remain editable.
+ */
+export const getEventNameValidationError = (
+    eventName: string,
+    originalEventName?: string,
+): ValidateEventNameError | null => {
+    if (!eventName || eventName === originalEventName) return null;
+
+    return validateAnalyticsEventName(eventName);
 };
 
 /**
