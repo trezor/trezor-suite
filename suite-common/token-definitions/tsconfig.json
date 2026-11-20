@@ -28,6 +28,9 @@
         { "path": "../../packages/utils" },
         { "path": "../http-client" },
         { "path": "../../packages/eslint" },
+        {
+            "path": "../../networks/stellar/network-stellar"
+        },
         { "path": "../../packages/zod" }
     ]
 }

@@ -2,7 +2,7 @@
 import { RankedTokenStructure } from '../../src/tokenDefinitionsTypes';
 import { UNKNOWN_MARKET_CAP } from '../constants';
 import { type CoinData } from '../schemas';
-import { fetchAllCoins, getContractAddress } from './fetchCoins';
+import { createContractAddressResolver, fetchAllCoins } from './fetchCoins';
 import { fetchMarketCaps } from './fetchMarketCaps';
 
 /** One coin resolved to a contract address, before its market cap is known. */
@@ -28,9 +28,10 @@ export const collectPlatformTokens = async (
     assetPlatformId: string,
 ): Promise<Map<string, TokenCandidates>> => {
     const tokens = new Map<string, TokenCandidates>();
+    const getContractAddress = await createContractAddressResolver(allCoins, assetPlatformId);
 
     for (const { id, platforms, symbol, name } of allCoins) {
-        const contractAddress = await getContractAddress(assetPlatformId, platforms);
+        const contractAddress = getContractAddress(platforms);
         if (!contractAddress.success) continue;
 
         const candidate = { coinId: id, symbol, name };

@@ -35,6 +35,7 @@
     "devDependencies": {
         "@suite-common/http-client": "workspace:*",
         "@trezor/eslint": "workspace:*",
+        "@trezor/network-stellar": "workspace:*",
         "@trezor/zod": "workspace:*",
         "ajv": "^8.20.0",
         "jws": "^4.0.1",

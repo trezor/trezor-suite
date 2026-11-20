@@ -47,17 +47,6 @@ export type NftData = z.infer<typeof nftDataSchema>;
 
 export const nftListSchema = z.array(nftDataSchema);
 
-// A native contract token wraps no asset, so `asset` is read rather than required: an absent one
-// keys the token by its contract address, while a rejected response would fail the build.
-// It has to be spelled optional, because zod rejects a missing key even for `unknown`.
-export const stellarExpertContractSchema = z.object({
-    asset: z.unknown().optional(),
-});
-
-export const stellarExpertRatingSchema = z.object({
-    rating: z.object({ average: z.number().nullish() }).nullish(),
-});
-
 // Horizon leaves the field out, or returns it empty, for an issuer that publishes no domain.
 export const stellarAccountSchema = z.object({
     home_domain: z.string().nullish(),

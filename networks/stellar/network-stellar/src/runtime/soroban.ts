@@ -14,7 +14,8 @@ import {
 
 import { BigNumber, arrayChunk, resolveAfter } from '@trezor/utils';
 
-import { tryScValToNative } from './rpc/decode';
+import { STELLAR_RPC_MAX_LEDGER_KEYS } from '../constants';
+import { groupContractDataByContract, tryScValToNative } from './rpc/decode';
 import { readSorobanInclusionFee } from './rpc/fees';
 import { getStellarRpcServer } from './rpc/server';
 import {
@@ -36,8 +37,6 @@ const SEP41_READ_TIMEOUT_MS = 10_000;
 
 // The batch's slice of that budget; the fallback gets whatever is left.
 const SEP41_BATCH_TIMEOUT_MS = 4_000;
-
-const MAX_LEDGER_KEYS_PER_REQUEST = 200;
 
 // Where `soroban-token-sdk` keeps `TokenMetadata`, in instance storage.
 const SEP41_METADATA_STORAGE_KEY = 'METADATA';
@@ -259,7 +258,8 @@ const readLedgerBalance = (value: unknown): string | undefined => {
     return typeof amount === 'bigint' || typeof amount === 'number' ? amount.toString() : undefined;
 };
 
-const readLedgerMetadata = (instance: xdr.ScContractInstance): Sep41Metadata | undefined => {
+/** The `TokenMetadata` a contract keeps in its instance storage, as `soroban-token-sdk` lays it out. */
+export const readLedgerMetadata = (instance: xdr.ScContractInstance): Sep41Metadata | undefined => {
     const stored = instance.storage?.find(
         entry => tryScValToNative(entry.key) === SEP41_METADATA_STORAGE_KEY,
     );
@@ -282,22 +282,19 @@ const readLedgerMetadata = (instance: xdr.ScContractInstance): Sep41Metadata | u
 type LedgerReadResult = { balance?: string; metadata?: Sep41Metadata };
 
 const parseLedgerEntries = (entries: rpc.Api.LedgerEntryResult[]) => {
-    // Entries come back unordered with misses omitted, so they are keyed by contract, not slot.
     const byContract = new Map<string, LedgerReadResult>();
 
-    entries.forEach(({ val }) => {
-        if (val.type !== 'contractData') return;
+    groupContractDataByContract(entries).forEach((contractData, contract) => {
+        const result: LedgerReadResult = {};
 
-        const data = val.value;
-        const contract = Address.fromScAddress(data.contract).toString();
-        const result = byContract.get(contract) ?? {};
-
-        if (data.key.type === 'scvLedgerKeyContractInstance') {
-            if (data.val.type !== 'scvContractInstance') return;
-            result.metadata = readLedgerMetadata(data.val.value);
-        } else {
-            result.balance = readLedgerBalance(tryScValToNative(data.val));
-        }
+        contractData.forEach(data => {
+            if (data.key.type === 'scvLedgerKeyContractInstance') {
+                if (data.val.type !== 'scvContractInstance') return;
+                result.metadata = readLedgerMetadata(data.val.value);
+            } else {
+                result.balance = readLedgerBalance(tryScValToNative(data.val));
+            }
+        });
 
         byContract.set(contract, result);
     });
@@ -321,7 +318,7 @@ const readContractLedgerEntries = async (
 
     if (keys.length === 0) return new Map();
 
-    const chunks = arrayChunk(keys, MAX_LEDGER_KEYS_PER_REQUEST);
+    const chunks = arrayChunk(keys, STELLAR_RPC_MAX_LEDGER_KEYS);
 
     try {
         // `allSettled`: a failed chunk says nothing about the ones that answered.
