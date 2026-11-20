@@ -174,8 +174,6 @@ describe('composeTronTransactionFeeLevelsThunk – custom fee limit level', () =
                 minPriorityFee: 0,
                 levels: [
                     {
-                        label: 'normal',
-                        blocks: 1,
                         feePerUnit: '100',
                         feePerTx: ESTIMATED_FEE,
                         feeLimit: '64285',
