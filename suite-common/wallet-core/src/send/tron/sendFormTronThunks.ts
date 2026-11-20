@@ -13,6 +13,7 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 import * as tronUtils from '@trezor/network-tron/utils';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -126,6 +127,7 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
             contract,
             blockHash: DUMMY_BLOCK_HASH,
             blockHeight: DUMMY_BLOCK_HEIGHT,
+            fee_limit: calldata.data !== null ? TRON_MAX_FEE_LIMIT_SUN : undefined,
             data: noteHex || undefined,
         });
 
@@ -190,6 +192,7 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
                 token,
                 isNewAccount,
                 userCallDataHex,
+                account.misc?.tronResources,
             );
 
         const tx = calculateWithFeeLevel(feeLevel);
