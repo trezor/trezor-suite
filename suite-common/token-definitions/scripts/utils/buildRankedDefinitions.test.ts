@@ -1,5 +1,12 @@
+import { ok } from '@trezor/type-utils';
+
 import { type CoinData } from '../schemas';
 import { type TokenCandidates } from './buildRankedDefinitions';
+import { resolveSorobanContracts } from './sorobanContracts';
+
+jest.mock('./sorobanContracts', () => ({ resolveSorobanContracts: jest.fn() }));
+
+const resolveSorobanContractsMock = jest.mocked(resolveSorobanContracts);
 
 const fetchMock = jest.fn();
 global.fetch = fetchMock as unknown as typeof fetch;
@@ -185,6 +192,35 @@ describe(collectPlatformTokens.name, () => {
         const tokens = await collectPlatformTokens([usdCoin, otherCoin], 'ethereum');
 
         expect(tokens.get('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')).toHaveLength(2);
+    });
+
+    // The ranked file is keyed like the definitions, so a contract wrapping a classic asset is
+    // ranked as that asset rather than as a second token.
+    it('should collect a Stellar contract under the classic asset it wraps', async () => {
+        const usdc = 'USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+        const usdcContract = 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75';
+        resolveSorobanContractsMock.mockResolvedValue(new Map([[usdcContract, ok(usdc)]]));
+        const classicCoin: CoinData = { ...usdCoin, platforms: { stellar: usdc } };
+        const contractCoin: CoinData = {
+            ...usdCoin,
+            id: 'usdc-soroban',
+            platforms: { stellar: usdcContract },
+        };
+
+        const tokens = await collectPlatformTokens([classicCoin, contractCoin], 'stellar');
+
+        expect(resolveSorobanContractsMock).toHaveBeenCalledWith([usdcContract]);
+        expect(tokens).toEqual(
+            new Map([
+                [
+                    usdc,
+                    [
+                        { coinId: 'usd-coin', symbol: 'usdc', name: 'USD Coin' },
+                        { coinId: 'usdc-soroban', symbol: 'usdc', name: 'USD Coin' },
+                    ],
+                ],
+            ]),
+        );
     });
 });
 

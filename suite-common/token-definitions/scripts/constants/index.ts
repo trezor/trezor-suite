@@ -13,7 +13,9 @@ export const FILES_PATH = join(PACKAGE_ROOT, 'files');
 export const COINGECKO_API_URL = 'https://pro-api.coingecko.com/api/v3';
 
 export const STELLAR_HORIZON_URL = 'https://horizon.stellar.org';
-export const STELLAR_EXPERT_URL = 'https://api.stellar.expert/explorer/public';
+// Trezor's own Soroban RPC node: it reads contract state straight from the ledger, without the
+// quota or payment a third-party indexer such as StellarExpert asks for.
+export const STELLAR_RPC_URL = 'https://xlm.trezor.io';
 
 export const NFTS_PER_PAGE = 250;
 

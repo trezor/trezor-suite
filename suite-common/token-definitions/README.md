@@ -107,20 +107,27 @@ Stellar has three kinds of asset and they are not keyed the same way:
 | Stellar Asset Contract (SAC) | the wrapped classic `CODE-ISSUER` | Horizon already reports the wrapped asset as a trustline; keying the contract separately would double-count the same balance. |
 | Native SEP-41 (C-class)      | its own `C…` contract address     | It has no issuer, so it has no classic form. This is also the key CoinGecko indexes it under.                                 |
 
-`getContractAddress` and `fetchSorobanContractAsset` in `scripts/utils/fetchCoins.ts` implement that
-split: a contract that resolves to an underlying classic asset is collapsed onto it, while one that
-resolves to no asset is a native SEP-41 token and is kept under its own address. A genuine lookup
-failure is skipped rather than being treated as either.
+The Stellar rules live in `@trezor/network-stellar`: `parseStellarAssetIdentifier` reads the
+identifiers CoinGecko lists, `readContractAssets` reads what each contract is from the ledger, and
+`isCurrencyListedInStellarToml` checks an issuer's SEP-1 file. This package keeps the fetching,
+retries and failure policy around them (`scripts/utils/stellar.ts`,
+`scripts/utils/sorobanContracts.ts`): a contract that resolves to an underlying classic asset is
+collapsed onto it, while one that resolves to no asset is a native SEP-41 token and is kept under
+its own address. A genuine lookup failure fails the run rather than being treated as either.
 
 ### Sources
 
 The list is CoinGecko-driven; the Stellar-specific enrichment comes from elsewhere:
 
-- `COIN_LIST_URL` — CoinGecko's coin list, the set of candidates.
-- `STELLAR_EXPERT_URL` + `/contract/{address}` — resolves a contract to its underlying classic
-  asset, which is what distinguishes a SAC from a native SEP-41 token.
-- `STELLAR_EXPERT_URL` + `/asset/{address}/rating` — the rating used to drop spam.
+- `COINGECKO_API_URL` — CoinGecko's coin list, the set of candidates.
+- `STELLAR_RPC_URL` — Trezor's Soroban RPC node. One batched `getLedgerEntries` reads the instance
+  of every listed contract: a Stellar Asset Contract names the classic asset it wraps, any other
+  executable is a native SEP-41 token. A contract with no ledger entry is left out with a warning,
+  since an archived contract looks the same as one that was never deployed.
 - `STELLAR_HORIZON_URL` + `stellar.toml` — SEP-1 home-domain verification for classic assets.
 
-All four live in `scripts/constants/index.ts`. Output is a signed `.jws` plus an unsigned `.json`
+The definitions no longer carry a StellarExpert `rating`: its rating endpoint is paid, and its free
+tier is for non-commercial use only. Readers keep the optional field, so older files still parse.
+
+All three live in `scripts/constants/index.ts`. Output is a signed `.jws` plus an unsigned `.json`
 per platform, written to `files/` by `scripts/index.ts` (`signData`, `validateStructure`).
