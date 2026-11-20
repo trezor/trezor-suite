@@ -5,7 +5,7 @@ import {
     TRON_BANDWIDTH_SUN_PRICE,
     TRON_CREATE_ACCOUNT_FEE_SUN,
 } from '@trezor/network-tron/constants';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, type BigNumberValue } from '@trezor/utils';
 
 import { asAmountSubunit } from './AmountTypes';
 import { subunitsToUnits } from './amountUtils';
@@ -43,6 +43,7 @@ export const computeBandwidthFeeLevel = ({
 };
 
 export type TronFeeBreakdown = {
+    burnedFeeSun: BigNumber;
     trxBurned: BigNumber;
     coveredEnergy: BigNumber;
     coveredBandwidth: BigNumber;
@@ -54,6 +55,34 @@ export const isTronAccountActivation = (tx: GeneralPrecomposedTransaction | unde
 
 const toTrx = (sun: BigNumber, symbol: NetworkSymbol) =>
     new BigNumber(subunitsToUnits({ value: asAmountSubunit(sun), symbol }));
+
+type CalculateTronContractCallBurnParams = {
+    energyCostSun: BigNumberValue;
+    energyPrice: BigNumberValue;
+    bytes: number;
+    memoFeeSun: BigNumberValue;
+    tronResources: TronAccountExtraData | undefined;
+};
+
+export const calculateTronContractCallBurnSun = ({
+    energyCostSun,
+    energyPrice,
+    bytes,
+    memoFeeSun,
+    tronResources,
+}: CalculateTronContractCallBurnParams) => {
+    const availableBandwidth = Math.max(
+        tronResources?.availableStakedBandwidth ?? 0,
+        tronResources?.availableFreeBandwidth ?? 0,
+    );
+    const bandwidthBurnSun = availableBandwidth >= bytes ? 0 : bytes * TRON_BANDWIDTH_SUN_PRICE;
+    const coveredEnergySun = new BigNumber(tronResources?.availableEnergy ?? 0).multipliedBy(
+        energyPrice,
+    );
+    const energyBurnSun = BigNumber.max(new BigNumber(energyCostSun).minus(coveredEnergySun), 0);
+
+    return energyBurnSun.plus(bandwidthBurnSun).plus(memoFeeSun);
+};
 
 export const calculateTronFeeBreakdown = (
     tx: GeneralPrecomposedTransaction | undefined,
@@ -79,31 +108,32 @@ export const calculateTronFeeBreakdown = (
     const isContractCall = 'feeLimit' in tx && tx.feeLimit !== undefined;
 
     if (!isContractCall) {
+        const burnedFeeSun = new BigNumber(tx.fee);
+
         return {
-            trxBurned: toTrx(new BigNumber(tx.fee), symbol),
+            burnedFeeSun,
+            trxBurned: toTrx(burnedFeeSun, symbol),
             coveredEnergy,
             coveredBandwidth,
             isAccountActivation,
         };
     }
 
-    const memoFeeSun = new BigNumber(('memoFee' in tx && tx.memoFee) || 0);
     const energyPrice = tx.feePerByte ?? '0';
-    const bandwidthBurnSun = new BigNumber(
-        isBandwidthCovered ? 0 : bandwidthBytes * TRON_BANDWIDTH_SUN_PRICE,
-    );
+    const burnedFeeSun = calculateTronContractCallBurnSun({
+        energyCostSun:
+            feeLimitSunOverride ?? new BigNumber(energyConsumed).multipliedBy(energyPrice),
+        energyPrice,
+        bytes: bandwidthBytes,
+        memoFeeSun: ('memoFee' in tx && tx.memoFee) || 0,
+        tronResources,
+    });
 
-    const feeLimitSun = feeLimitSunOverride != null ? new BigNumber(feeLimitSunOverride) : null;
-
-    const energyBurnSun =
-        feeLimitSun != null
-            ? BigNumber.max(
-                  feeLimitSun.minus(new BigNumber(availableEnergy).multipliedBy(energyPrice)),
-                  0,
-              )
-            : new BigNumber(energyConsumed - coveredEnergy.toNumber()).multipliedBy(energyPrice);
-
-    const trxBurned = toTrx(energyBurnSun.plus(bandwidthBurnSun).plus(memoFeeSun), symbol);
-
-    return { trxBurned, coveredEnergy, coveredBandwidth, isAccountActivation };
+    return {
+        burnedFeeSun,
+        trxBurned: toTrx(burnedFeeSun, symbol),
+        coveredEnergy,
+        coveredBandwidth,
+        isAccountActivation,
+    };
 };

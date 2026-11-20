@@ -3,6 +3,7 @@ import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
 
 import {
+    calculateTronContractCallBurnSun,
     calculateTronFeeBreakdown,
     computeBandwidthFeeLevel,
     isTronAccountActivation,
@@ -118,6 +119,44 @@ describe(isTronAccountActivation.name, () => {
                 error: 'AMOUNT_IS_NOT_ENOUGH',
             } as GeneralPrecomposedTransaction),
         ).toBe(false);
+    });
+});
+
+describe(calculateTronContractCallBurnSun.name, () => {
+    const burn = (
+        overrides: Partial<Parameters<typeof calculateTronContractCallBurnSun>[0]> = {},
+    ) =>
+        calculateTronContractCallBurnSun({
+            energyCostSun: '100000',
+            energyPrice: '100',
+            bytes: 300,
+            memoFeeSun: 0,
+            tronResources: makeTronResources(),
+            ...overrides,
+        }).toString();
+
+    it('burns the whole energy cost when the account has no energy', () => {
+        expect(burn()).toBe('100000');
+    });
+
+    it('subtracts the available energy from the energy cost', () => {
+        expect(burn({ tronResources: makeTronResources({ availableEnergy: 400 }) })).toBe('60000');
+    });
+
+    it('never burns a negative amount when energy exceeds the cost', () => {
+        expect(burn({ tronResources: makeTronResources({ availableEnergy: 5000 }) })).toBe('0');
+    });
+
+    it('adds the bandwidth price when bandwidth does not cover the bytes', () => {
+        expect(burn({ bytes: 301 })).toBe('401000');
+    });
+
+    it('adds the memo fee', () => {
+        expect(burn({ memoFeeSun: '1000000' })).toBe('1100000');
+    });
+
+    it('burns energy and bandwidth without account resources', () => {
+        expect(burn({ tronResources: undefined })).toBe('400000');
     });
 });
 
