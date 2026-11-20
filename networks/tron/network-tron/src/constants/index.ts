@@ -9,6 +9,8 @@ export const TRON_BANDWIDTH_FORMULA_OVERHEAD = 3 + 64 + 67;
 // A memo attaches a flat fee on top of the bandwidth price.
 export const TRON_MEMO_FEE_SUN = 1_000_000;
 
+export const TRON_MAX_FEE_LIMIT_SUN = 15_000_000_000;
+
 // The `getCreateAccountFee` chain parameter: a transfer that activates the recipient account
 // is charged this flat fee instead of the per-byte bandwidth price, and only staked bandwidth
 // (never the free daily allotment) can cover it.
