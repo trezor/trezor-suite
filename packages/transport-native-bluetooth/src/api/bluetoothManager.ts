@@ -135,7 +135,9 @@ class BluetoothManager {
     public startDeviceScan = ({ knownDeviceIds, errorHandler }: StartDeviceScanParams) => {
         const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
             if (error) {
-                errorLog('Scan error', error);
+                if (error.errorCode !== BleErrorCode.BluetoothPoweredOff) {
+                    errorLog('Scan error', error);
+                }
                 this.stopStaleNearbyDevicesRemoval();
                 errorHandler?.(error);
             }
