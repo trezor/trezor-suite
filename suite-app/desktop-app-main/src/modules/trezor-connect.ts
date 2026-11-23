@@ -10,7 +10,6 @@ import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-
 import { NodeUsbTransport, UdpTransport } from '@trezor/transport';
 import { BridgeTransport } from '@trezor/transport-common';
 
-import { bluetoothModuleState } from './bluetooth';
 import { getStoredFirmwares } from './firmware';
 import type { ModuleInit, ModuleInitBackground } from './module';
 import { looselyTypedIpcMain } from '../ipcMain';
@@ -58,39 +57,40 @@ export const transportFactory = (
 
 // override TrezorConnect.init and TrezorConnect.updateConnectSettings params:
 // 1) translate legacy string transports to DI references (see above)
-// 2) add BluetoothTransport if the bluetooth module is enabled
-export const getTransportsParam = (
-    rawTransports?: ConnectSettings['transports'],
+// 2) add BluetoothTransport once the bluetooth helper announced that it is up
+type RawTransports = (ConnectSettingsTransport | ConnectSettingsTransport['name'])[];
+
+const getTransportsParam = (
+    rawTransports?: RawTransports,
     createLogger?: CreateLogger,
     usbImplementation?: UsbImplementation,
-): ConnectSettings['transports'] => {
-    const transports = rawTransports
-        ?.map(transport => transportFactory(transport, createLogger, usbImplementation))
-        .filter((transport): transport is ConnectSettingsTransport => transport !== undefined);
-    const bluetooth = bluetoothModuleState.getTransport();
+): ConnectSettingsTransport[] => {
+    const transports = rawTransports?.flatMap(
+        transport => transportFactory(transport, createLogger, usbImplementation) ?? [],
+    );
 
     // An explicit non-empty selection (e.g. from the debug transport picker) is honored as-is.
     if (transports && transports.length > 0) {
-        return bluetooth ? [...transports, bluetooth] : transports;
+        return transports;
     }
 
-    if (bluetooth) {
-        // No explicit transports: restore the Bridge default explicitly so we don't end up with a
-        // Bluetooth-only list (direct USB is not added to the Bluetooth fallback - unchanged).
-        return [bluetooth, new BridgeTransport(createTransportParams(createLogger))];
-    }
-
-    // No explicit transports and no Bluetooth: supply connect's [Bridge, NodeUsbTransport] default
-    // ourselves instead of letting connect-core fall back to its hardwired NodeUsbTransport(nusb), so
-    // the direct-USB transport honors the persisted usbImplementation even without a picker selection
-    // (the legacy escape hatch works by default).
+    // No explicit transports: supply connect's [Bridge, NodeUsbTransport] default ourselves instead of
+    // letting connect-core fall back to its hardwired NodeUsbTransport(nusb), so the direct-USB
+    // transport honors the persisted usbImplementation even without a picker selection (the legacy
+    // escape hatch works by default). This is also what a desktop user without Bluetooth gets, so a
+    // Bluetooth user ends up with the same [Bridge, NodeUsbTransport] plus the appended Bluetooth one.
     return [
         new BridgeTransport(createTransportParams(createLogger)),
         new NodeUsbTransport({ ...createTransportParams(createLogger), usbImplementation }),
     ];
 };
 
-export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, logger }) => {
+export const initBackground: ModuleInitBackground = ({
+    store,
+    mainThreadEmitter,
+    powerSaveBlocker,
+    logger,
+}) => {
     let createLogger: ConnectSettings['createLogger'];
 
     // Mirror the bridge's clamp (see modules/bridge.ts): an unknown/undefined persisted value falls
@@ -99,6 +99,42 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
         store.getBridgeSettings().usbImplementation === 'nusb' ? 'nusb' : 'legacy';
 
     logger.info(SERVICE_NAME, `Starting service`);
+
+    // What the renderer asked for in the last `init`/`updateConnectSettings` (undefined = nothing
+    // explicit), so the Bluetooth hand-off can rebuild the same list without reading it back.
+    let lastTransports: RawTransports | undefined;
+    let createBluetoothTransport: (() => ConnectSettingsTransport) | undefined;
+    const getTransportsWithBluetooth = (transports?: RawTransports) => {
+        const defaultTransports = getTransportsParam(
+            transports,
+            createLogger,
+            getUsbImplementation(),
+        );
+
+        return createBluetoothTransport
+            ? defaultTransports.concat([createBluetoothTransport()])
+            : defaultTransports;
+    };
+
+    mainThreadEmitter.on(
+        'module/trezor-connect/set-bluetooth-transport',
+        async ({ createTransport }) => {
+            createBluetoothTransport = createTransport;
+
+            // Rebuild the list from what the renderer asked for instead of reading it back through
+            // getSettings(): that deep-clones the live transports and its await lets a renderer
+            // updateConnectSettings be overwritten by the snapshot taken before it.
+            const result = await TrezorConnect.updateConnectSettings({
+                transports: getTransportsWithBluetooth(lastTransports),
+            });
+            if (!result.success) {
+                logger.error(
+                    SERVICE_NAME,
+                    `Failed to add BluetoothTransport: ${result.error.message}`,
+                );
+            }
+        },
+    );
 
     const ipcProxyOptions: IpcProxyHandlerOptions<typeof TrezorConnect> = {
         onCreateInstance: () => ({
@@ -136,11 +172,8 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                     settings.debug = settings.debug || getSwitchValue('log-level') === 'debug';
                     createLogger = (prefix: string) => initLog(prefix, !!settings.debug);
                     settings.createLogger = createLogger;
-                    settings.transports = getTransportsParam(
-                        settings.transports,
-                        createLogger,
-                        getUsbImplementation(),
-                    );
+                    lastTransports = settings.transports;
+                    settings.transports = getTransportsWithBluetooth(settings.transports);
 
                     return TrezorConnect.init(settings);
                 }
@@ -159,11 +192,8 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                 // fallback here would make `newTransports` defined in Core and trigger a needless
                 // SET_TRANSPORTS → resetTransports → deviceList.init on every such update.
                 if (method === 'updateConnectSettings' && params[0].transports !== undefined) {
-                    params[0].transports = getTransportsParam(
-                        params[0].transports,
-                        createLogger,
-                        getUsbImplementation(),
-                    );
+                    lastTransports = params[0].transports;
+                    params[0].transports = getTransportsWithBluetooth(params[0].transports);
                 }
 
                 return (TrezorConnect[method] as any)(...params);
