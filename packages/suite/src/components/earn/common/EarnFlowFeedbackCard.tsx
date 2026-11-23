@@ -41,10 +41,8 @@ export const EarnFlowFeedbackCard = ({
         });
     };
 
-    const handleSubmit = (rating: Rating, description: string) => {
-        onSubmit?.(rating);
-
-        dispatch(
+    const handleSubmit = async (rating: Rating, description: string) => {
+        await dispatch(
             sendFeedbackThunk({
                 type: 'SUGGESTION',
                 payload: {
@@ -55,7 +53,9 @@ export const EarnFlowFeedbackCard = ({
                     ...buildUserFeedbackData(),
                 },
             }),
-        );
+        ).unwrap();
+
+        onSubmit?.(rating);
 
         analytics.report({
             type: feedbackSentEvent.name,

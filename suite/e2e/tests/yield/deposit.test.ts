@@ -1,7 +1,9 @@
 import { feedbackRatingSelectedEvent, feedbackSentEvent } from '@suite/analytics';
+import { messages } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { PROD_STAKING_SYMBOLS, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { createDeferred } from '@trezor/utils';
 
 import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
 import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
@@ -40,6 +42,7 @@ const DEPOSIT_TXID = '0x11111111111111111111111111111111111111111111111111111111
 
 test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
     test.use({
+        ignoreToastErrors: [messages.TR_GUIDE_FEEDBACK_ERROR.defaultMessage],
         deviceSetup: {
             mnemonic: 'access juice claim special truth ugly swarm rabbit hair man error bar',
         },
@@ -444,14 +447,56 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 });
             });
 
-            await test.step('Deposit flow can be rated', async () => {
+            await test.step('Feedback can be retried after a rejected submission', async () => {
+                const feedbackEndpoint = '**://data.trezor.io/suite/feedback/**';
+                const feedbackFailure = createDeferred();
+                await page.route(
+                    feedbackEndpoint,
+                    async route => {
+                        await feedbackFailure.promise;
+                        await route.fulfill({
+                            status: 503,
+                            headers: { 'access-control-allow-origin': '*' },
+                        });
+                    },
+                    { times: 1 },
+                );
+
                 await yieldFlowSection.feedbackRating(FEEDBACK_RATING).click();
                 await ratingSelectedEvents.expectNext({
                     ...FEEDBACK_CONTEXT,
                     rating: FEEDBACK_RATING,
                 });
-                await yieldFlowSection.feedbackFormTextarea.fill('E2E test feedback');
+                const description = 'E2E test feedback';
+                await yieldFlowSection.feedbackFormTextarea.fill(description);
+                const firstSubmission = page.waitForRequest(feedbackEndpoint);
+                try {
+                    await yieldFlowSection.feedbackFormSubmitButton.click();
+                    await firstSubmission;
+                    await expect(yieldFlowSection.feedbackFormSubmitButton).toBeDisabled();
+                    await expect(yieldFlowSection.feedbackSuccessHeading).toBeHidden();
+                    await page.modalCloseButton.click();
+                    await expect(yieldFlowSection.feedbackFormTextarea).toBeHidden();
+                } finally {
+                    feedbackFailure.resolve();
+                }
+                await expect(toastSection.feedbackError).toBeVisible();
+                expect(analytics.findAnalyticsEventsByType(feedbackSentEvent.name)).toHaveLength(0);
+                expect(
+                    analytics.findAnalyticsEventsByType(events.yieldInteractionEvent.name),
+                ).not.toContainEqual(expect.objectContaining({ element: 'feedback-submit' }));
+
+                await yieldFlowSection.feedbackRating(FEEDBACK_RATING).click();
+                await expect(yieldFlowSection.feedbackFormTextarea).toHaveValue(description);
+                const retry = page.waitForRequest(feedbackEndpoint);
                 await yieldFlowSection.feedbackFormSubmitButton.click();
+                const { searchParams } = new URL((await retry).url());
+                expect(Object.fromEntries(searchParams)).toMatchObject({
+                    category: 'feature',
+                    feature: 'yield',
+                    rating: FEEDBACK_RATING,
+                    description,
+                });
                 await expect(yieldFlowSection.feedbackSuccessHeading).toHaveTranslation(
                     'TR_FEEDBACK_CARD_SUCCESS_TITLE',
                 );
@@ -462,6 +507,9 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     vaultId: usdcPrime.id,
                 });
                 await feedbackSentEvents.expectNext(FEEDBACK_CONTEXT);
+                expect(
+                    analytics.findAnalyticsEventsByType(feedbackRatingSelectedEvent.name),
+                ).toHaveLength(1);
             });
 
             await test.step('Returning to the dashboard shows the deposited position', async () => {

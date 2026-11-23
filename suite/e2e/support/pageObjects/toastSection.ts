@@ -19,6 +19,7 @@ export class ToastSection {
     readonly yieldDepositMessage: Locator;
     readonly yieldWithdrawMessage: Locator;
     readonly feedbackSent: Locator;
+    readonly feedbackError: Locator;
     readonly wrappedMessage: Locator;
     readonly wrappedSendAmount: Locator;
     readonly wrappedReceiveAmount: Locator;
@@ -37,6 +38,7 @@ export class ToastSection {
         this.yieldDepositMessage = this.page.getByTestId('@toast/tx-yield-deposit/message');
         this.yieldWithdrawMessage = this.page.getByTestId('@toast/tx-yield-withdraw/message');
         this.feedbackSent = this.page.getByTestId('@toast/user-feedback-send-success');
+        this.feedbackError = this.page.getByTestId('@toast/user-feedback-send-error');
         this.wrappedMessage = this.page.getByTestId('@toast/tx-wrap/message');
         this.wrappedSendAmount = this.page.getByTestId('@toast/tx-wrap/send-amount');
         this.wrappedReceiveAmount = this.page.getByTestId('@toast/tx-wrap/receive-amount');

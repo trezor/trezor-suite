@@ -8,11 +8,13 @@ import {
     Box,
     Button,
     HStack,
+    Hint,
     Input,
     type InputType,
     Text,
     VStack,
 } from '@suite-native/atoms';
+import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { EmojiRatingButton } from './EmojiRatingButton';
@@ -29,12 +31,15 @@ type FeedbackFormSheetProps = {
     successDescription: ReactNode;
     closeLabel: ReactNode;
     isSuccessDisplayed: boolean;
+    isSubmitting: boolean;
+    hasSubmissionError: boolean;
     rating?: Rating;
     feedbackText: string;
     onRatingSelect: (rating: Rating) => void;
     onFeedbackTextChange: (feedbackText: string) => void;
     onSubmit: () => void;
     onClose: () => void;
+    onClosingChange: (isClosing: boolean) => void;
     onDismiss: () => void;
 };
 
@@ -56,12 +61,15 @@ export const FeedbackFormSheet = ({
     successDescription,
     closeLabel,
     isSuccessDisplayed,
+    isSubmitting,
+    hasSubmissionError,
     rating,
     feedbackText,
     onRatingSelect,
     onFeedbackTextChange,
     onSubmit,
     onClose,
+    onClosingChange,
     onDismiss,
 }: FeedbackFormSheetProps) => {
     const { applyStyle, utils } = useNativeStyles();
@@ -75,13 +83,20 @@ export const FeedbackFormSheet = ({
         }
     };
 
+    const handleCloseStart = () => onClosingChange(true);
+
     return (
         <BottomSheetModal
             ref={ref}
             title={title}
             isCloseDisplayed
+            onClose={handleCloseStart}
+            onBackdropPress={handleCloseStart}
             onDismiss={onDismiss}
-            bottomSheetCustomProps={{ onChange: handleSheetChange }}
+            bottomSheetCustomProps={{
+                onChange: handleSheetChange,
+                onAnimate: (_fromIndex, toIndex) => onClosingChange(toIndex === -1),
+            }}
         >
             {isSuccessDisplayed ? (
                 <VStack spacing="sp16">
@@ -106,6 +121,7 @@ export const FeedbackFormSheet = ({
                                 rating={id}
                                 emoji={emoji}
                                 isSelected={rating === id}
+                                isDisabled={isSubmitting}
                                 onPress={onRatingSelect}
                                 testID={`@feedback-form/sheet/rating/${id}`}
                             />
@@ -123,6 +139,7 @@ export const FeedbackFormSheet = ({
                             placeholderTextColor={utils.colors.contentSecondary}
                             asBottomSheetInput
                             multiline
+                            editable={!isSubmitting}
                             numberOfLines={3}
                             value={feedbackText}
                             onChangeText={onFeedbackTextChange}
@@ -135,8 +152,16 @@ export const FeedbackFormSheet = ({
                             </Text>
                         </Box>
                     </VStack>
+                    {hasSubmissionError && (
+                        <Box accessibilityRole="alert" accessibilityLiveRegion="polite">
+                            <Hint variant="error">
+                                <Translation id="feedbackForm.submitError" />
+                            </Hint>
+                        </Box>
+                    )}
                     <Button
                         isDisabled={!isFormValid}
+                        isLoading={isSubmitting}
                         onPress={onSubmit}
                         testID="@feedback-form/submit-button"
                     >
