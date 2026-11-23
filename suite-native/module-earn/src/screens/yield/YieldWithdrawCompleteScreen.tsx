@@ -126,8 +126,8 @@ export const YieldWithdrawCompleteScreen = () => {
 
     const content = (
         <EarnCompleteScreenContent
-            type="withdraw"
-            vaultId={vault.id}
+            type={flowType}
+            feedbackContext={{ feature: 'yield', vaultId: vault.id }}
             buttonTranslationId="earn.yieldCompleteScreen.backToOverview"
             onButtonPress={handleExit}
             rows={rows}

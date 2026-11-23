@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { gotoThunk } from '@suite/router';
+import { type StakingProductId } from '@suite-common/earn-staking-common';
 import { type TronFlow } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -12,6 +13,7 @@ import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedba
 interface TronStakeCompleteProps {
     account: Account;
     flow: TronFlow;
+    productId: StakingProductId | null;
     heading: ReactNode;
     description: ReactNode;
     children: ReactNode;
@@ -20,6 +22,7 @@ interface TronStakeCompleteProps {
 export const TronStakeComplete = ({
     account,
     flow,
+    productId,
     heading,
     description,
     children,
@@ -49,9 +52,8 @@ export const TronStakeComplete = ({
             feedback={
                 <EarnFlowFeedbackCard
                     featureTitleId="TR_EARN_STAKING"
-                    analyticsCategory="staking"
-                    context={`tron-${flow}`}
-                    feature="staking"
+                    context={flow}
+                    feedbackContext={{ feature: 'staking', productId: productId ?? undefined }}
                 />
             }
         >

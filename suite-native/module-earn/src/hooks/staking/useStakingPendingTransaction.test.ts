@@ -49,6 +49,7 @@ const accountKey = account.key;
 const pendingTransaction: StakingPendingTxParams = {
     amountInBaseUnits: '1000000000000000000',
     fee: '21000',
+    productId: 'eth:eth:everstake:pooled',
     submittedAt: 1_700_000_000_000,
     txid: '0xabc',
 };
@@ -189,6 +190,7 @@ describe('useStakingPendingTransaction', () => {
                             stakeType: 'unstake',
                             accountKey,
                             amountInBaseUnits: pendingTransaction.amountInBaseUnits,
+                            productId: pendingTransaction.productId,
                         },
                     },
                 ],

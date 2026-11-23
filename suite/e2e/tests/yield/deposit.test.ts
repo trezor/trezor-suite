@@ -494,6 +494,8 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 expect(Object.fromEntries(searchParams)).toMatchObject({
                     category: 'feature',
                     feature: 'yield',
+                    context: 'deposit',
+                    vaultId: usdcPrime.id,
                     rating: FEEDBACK_RATING,
                     description,
                 });

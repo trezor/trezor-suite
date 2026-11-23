@@ -32,7 +32,7 @@ type RouteProps = RouteProp<RootStackParamList, RootStackRoutes.StakingTransacti
 
 export const StakingTransactionCompleteScreen = () => {
     const route = useRoute<RouteProps>();
-    const { accountKey, stakeType, amountInBaseUnits } = route.params;
+    const { accountKey, stakeType, amountInBaseUnits, productId } = route.params;
     const navigation = useNavigation();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -70,7 +70,7 @@ export const StakingTransactionCompleteScreen = () => {
     return (
         <EarnCompleteScreenContent
             type={stakeType}
-            feedbackFeature="staking"
+            feedbackContext={{ feature: 'staking', productId }}
             buttonTranslationId="earn.transactionCompleteScreen.doneButton"
             onButtonPress={navigation.goBack}
             rows={rows}
