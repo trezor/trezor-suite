@@ -112,10 +112,10 @@ export const EarnCompleteScreenContent = ({
         });
     };
 
-    const onFeedbackSubmit = (rating: Rating, description: string) => {
+    const onFeedbackSubmit = async (rating: Rating, description: string) => {
         const userData = buildUserFeedbackData(device);
 
-        dispatch(
+        await dispatch(
             sendFeedbackThunk({
                 type: 'SUGGESTION',
                 payload: {
@@ -128,7 +128,7 @@ export const EarnCompleteScreenContent = ({
                     ...userData,
                 },
             }),
-        );
+        ).unwrap();
 
         analytics.report({
             type: events.feedbackSentEvent.name,

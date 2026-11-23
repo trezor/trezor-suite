@@ -29,6 +29,7 @@ export type BottomSheetModalProps = {
     bottomSheetCustomProps?: Partial<BottomSheetModalBaseProps>;
     // triggered when the close button is pressed
     onClose?: () => void;
+    onBackdropPress?: () => void;
     // triggered Always when the modal is dismissed
     onDismiss?: () => void;
 } & BoxProps &
@@ -66,6 +67,7 @@ export const BottomSheetModal = forwardRef<BottomSheetModalMethods, BottomSheetM
             onDismiss,
             bottomSheetCustomProps = {},
             onClose,
+            onBackdropPress,
             ...rest
         },
         ref,
@@ -88,11 +90,12 @@ export const BottomSheetModal = forwardRef<BottomSheetModalMethods, BottomSheetM
                     appearsOnIndex={0}
                     disappearsOnIndex={-1}
                     opacity={1}
+                    onPress={onBackdropPress}
                     style={[applyStyle(backdropStyle), style]}
                     {...props}
                 />
             ),
-            [applyStyle],
+            [applyStyle, onBackdropPress],
         );
 
         const onCloseModal = useCallback(() => {
