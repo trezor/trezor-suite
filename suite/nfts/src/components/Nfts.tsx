@@ -8,6 +8,7 @@ import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/component
 
 import { NftList } from './NftList';
 import {
+    type NftItem,
     type NftState,
     selectHiddenNftCollectionCount,
     selectShownNftCollectionCount,
@@ -24,9 +25,10 @@ type NftsToggle = {
 type NftsProps = {
     accountKey?: AccountKey;
     onToggle?: (toggle: NftsToggle) => void;
+    onSendItem?: (item: NftItem) => void;
 };
 
-export const Nfts = ({ accountKey, onToggle }: NftsProps) => {
+export const Nfts = ({ accountKey, onToggle, onSendItem }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
         isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey) : 0,
@@ -105,7 +107,12 @@ export const Nfts = ({ accountKey, onToggle }: NftsProps) => {
                             </Text>
                         </Row>
 
-                        <NftList key={tab} isHidden={tab === 'hidden'} accountKey={accountKey} />
+                        <NftList
+                            key={tab}
+                            isHidden={tab === 'hidden'}
+                            accountKey={accountKey}
+                            onSendItem={onSendItem}
+                        />
                     </Column>
                 </Collapsible.Content>
             </Collapsible>

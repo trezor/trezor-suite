@@ -43,6 +43,19 @@ const account = {
 
 const formState = { outputs: [{ address: '', amount: '1' }] } as any;
 
+const NFT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+const nftToken = {
+    type: 'TRC721',
+    standard: 'TRC721',
+    contract: NFT_CONTRACT,
+    decimals: 18,
+    balance: '1',
+    ids: ['7'],
+};
+const nftFormState = {
+    outputs: [{ address: COLD_RECIPIENT, amount: '1', token: NFT_CONTRACT, nftTokenId: '7' }],
+} as any;
+
 const composeContext = (feeEstimationRecipient?: string, assumeNewAccount?: boolean) =>
     ({ account, network, feeEstimationRecipient, assumeNewAccount }) as any;
 
@@ -256,6 +269,36 @@ describe('composeTronTransactionFeeLevelsThunk – custom fee limit level', () =
     });
 });
 
+describe('composeTronTransactionFeeLevelsThunk – NFTs', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('rejects an NFT output, as Tron sends encode only TRC-20 transfers', async () => {
+        const tronComposeTransaction = jest
+            .spyOn(TrezorConnect, 'tronComposeTransaction')
+            .mockResolvedValue({ success: true, payload: { bandwidth: 300 } } as any);
+        jest.spyOn(TrezorBlockchain, 'getAccountInfo').mockResolvedValue({
+            success: true,
+            payload: { descriptor: COLD_RECIPIENT, empty: false },
+        } as any);
+        const { store } = createTestCompositionRoot<void, unknown>({}).services;
+
+        await expect(
+            store
+                .dispatch(
+                    composeTronTransactionFeeLevelsThunk({
+                        formState: nftFormState,
+                        composeContext: {
+                            account: { ...account, tokens: [nftToken] },
+                            network,
+                        } as any,
+                    }),
+                )
+                .unwrap(),
+        ).rejects.toMatchObject({ error: 'fee-levels-compose-failed' });
+        expect(tronComposeTransaction).not.toHaveBeenCalled();
+    });
+});
+
 describe('signTronSendFormTransactionThunk', () => {
     let signMock: jest.SpyInstance;
 
@@ -297,6 +340,28 @@ describe('signTronSendFormTransactionThunk', () => {
             )
             .unwrap();
     };
+
+    it('rejects an NFT transaction before asking the device to sign', async () => {
+        const { store } = createTestCompositionRoot<void, WalletSettingsRootState>({
+            preloadedState: {
+                wallet: { settings: { addressDisplayType: AddressDisplayOptions.ORIGINAL } },
+            },
+        }).services;
+
+        await expect(
+            store
+                .dispatch(
+                    signTronSendFormTransactionThunk({
+                        formState: nftFormState,
+                        precomposedTransaction: { fee: '0', token: nftToken } as any,
+                        selectedAccount: account,
+                        device: {} as any,
+                    }),
+                )
+                .unwrap(),
+        ).rejects.toMatchObject({ error: 'sign-transaction-failed' });
+        expect(signMock).not.toHaveBeenCalled();
+    });
 
     it.each([
         [AddressDisplayOptions.CHUNKED, true],

@@ -11,6 +11,7 @@ import {
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
+    NFT_MULTITOKEN_STANDARDS,
     calculateTronFeeBreakdown,
     enhanceTransaction,
     ensureHexPrefix,
@@ -25,6 +26,7 @@ import {
     getUtxoOutpoint,
     isEip1559,
     isEvmYieldTxByTextSignature,
+    isNftToken,
     isRbfBumpFeeTransaction,
     isTrezorConnectBackendType,
     replaceEthereumSpecific,
@@ -247,6 +249,22 @@ export const addFakePendingTxThunk = createThunk<
         });
     },
 );
+
+// Shaped like the backend's transfers: an ERC-721 id in `amount`, ERC-1155 ids in `multiTokenValues`.
+const getSentTokenAmount = (
+    token: TokenInfo,
+    amount: string,
+    nftTokenId: string | undefined,
+): Pick<TokenTransfer, 'amount' | 'multiTokenValues'> => {
+    if (nftTokenId === undefined || !isNftToken(token)) {
+        return { amount };
+    }
+
+    return NFT_MULTITOKEN_STANDARDS.has(token.standard)
+        ? { amount: '', multiTokenValues: [{ id: nftTokenId, value: amount }] }
+        : { amount: nftTokenId };
+};
+
 type BuildFakePendingEvmTxParams = {
     precomposedTransaction: PrecomposedTransactionFinal;
     precomposedForm: FormState;
@@ -325,14 +343,13 @@ const buildFakePendingEvmTx = ({
         const tokenTransfer: TokenTransfer = {
             type: 'sent',
             standard: token.standard,
-            amount,
+            ...getSentTokenAmount(token, amount, precomposedForm.outputs[0]?.nftTokenId),
             from: fromAddress,
             to: toAddress,
             contract: token.contract,
             name: token.name,
             symbol: token.symbol,
             decimals: token.decimals,
-            multiTokenValues: token.multiTokenValues,
         };
 
         const voutAddress = precomposedForm?.transactionData ? toAddress : token.contract;
@@ -395,7 +412,9 @@ type AddFakePendingEvmTxThunkParams = {
     ethereumNonce?: string;
 };
 
-type AddFakePendingEvmTxThunkState = BlockchainRootState & FeesRootState & TransactionsRootState;
+export type AddFakePendingEvmTxThunkState = BlockchainRootState &
+    FeesRootState &
+    TransactionsRootState;
 
 export const addFakePendingEvmTxThunk = createThunk<
     void,

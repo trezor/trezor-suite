@@ -20,7 +20,7 @@ import {
     networkSpecificDefaultSolana,
     networkSpecificDefaultStellar,
 } from '@suite-common/wallet-types/mocks';
-import { isPending } from '@suite-common/wallet-utils';
+import { getNftTokenId, isPending } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type AccountInfo } from '@trezor/connect';
 import {
@@ -34,10 +34,12 @@ import { prepareTransactionsReducer, transactionsInitialState } from './transact
 import { selectAreAllAccountTransactionsLoaded } from './transactionsSelectors';
 import {
     type AddFakePendingCardanoTxThunkState,
+    type AddFakePendingEvmTxThunkState,
     type AddFakePendingSolanaTxThunkState,
     type AddFakePendingStellarTxThunkState,
     type FetchTransactionsPageThunkState,
     addFakePendingCardanoTxThunk,
+    addFakePendingEvmTxThunk,
     addFakePendingSolanaSendTxThunk,
     addFakePendingSolanaStakeTxThunk,
     addFakePendingStellarTxThunk,
@@ -303,6 +305,90 @@ describe('addFakePendingCardanoTxThunk', () => {
         expect(transaction?.deadline).toBe(
             BLOCK_HEIGHT + Math.ceil((15 * 60) / cardanoBlockTimeSeconds),
         );
+    });
+});
+
+describe('addFakePendingEvmTxThunk', () => {
+    const SENDER = '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3';
+    const RECIPIENT = '0xB836472D21991eB9842e15BEaE1AF6c8B63D6a96';
+    const CONTRACT = '0x57f1887a8BF19b14fC0dF6Fd9B2acc9Af147eA85';
+    const ethSymbol = asNetworkSymbol('eth');
+    const ethAccount = mockWalletAccount({
+        symbol: ethSymbol,
+        descriptor: asAccountDescriptor(SENDER),
+    });
+
+    const dispatchEvmFakeTx = async (token: Record<string, unknown>, nftTokenId?: string) => {
+        const { store } = createTestCompositionRoot<void, AddFakePendingEvmTxThunkState>({
+            preloadedState: {
+                wallet: {
+                    blockchain: { eth: { blockHeight: BLOCK_HEIGHT } },
+                    fees: { eth: { data: { blockTime: 12 } } },
+                },
+            },
+        }).services;
+
+        await store.dispatch(
+            addFakePendingEvmTxThunk({
+                precomposedTransaction: {
+                    outputs: [{ address: RECIPIENT, amount: '1' }],
+                    fee: '420000',
+                    feePerByte: '20',
+                    feeLimit: '21000',
+                    token,
+                } as any,
+                precomposedForm: {
+                    outputs: [{ address: RECIPIENT, amount: '1', token: CONTRACT, nftTokenId }],
+                    transactionData: '',
+                } as any,
+                txid: '0xtxid',
+                account: ethAccount,
+                ethereumNonce: '3',
+            }),
+        );
+
+        return store.getActions().find(transactionsActions.addTransaction.match)?.payload
+            .transactions[0]?.tokens[0];
+    };
+
+    it('shows a sent ERC-721 item under its token id, as the backend reports it', async () => {
+        const tokenId = '1042';
+        const transfer = await dispatchEvmFakeTx(
+            { standard: 'ERC721', contract: CONTRACT, decimals: 0, ids: ['7', tokenId] },
+            tokenId,
+        );
+
+        expect(transfer).toMatchObject({ standard: 'ERC721', amount: tokenId });
+        expect(transfer && getNftTokenId(transfer)).toBe(tokenId);
+    });
+
+    it('lists only the sent ERC-1155 item with its quantity, not the whole holding', async () => {
+        const transfer = await dispatchEvmFakeTx(
+            {
+                standard: 'ERC1155',
+                contract: CONTRACT,
+                decimals: 0,
+                multiTokenValues: [
+                    { id: '42', value: '3' },
+                    { id: '43', value: '1' },
+                ],
+            },
+            '42',
+        );
+
+        expect(transfer?.multiTokenValues).toEqual([{ id: '42', value: '1' }]);
+        expect(transfer && getNftTokenId(transfer)).toBe('42');
+    });
+
+    it('keeps the amount of a fungible token transfer', async () => {
+        const transfer = await dispatchEvmFakeTx({
+            standard: 'ERC20',
+            contract: CONTRACT,
+            decimals: 6,
+        });
+
+        expect(transfer).toMatchObject({ standard: 'ERC20', amount: '1' });
+        expect(transfer?.multiTokenValues).toBeUndefined();
     });
 });
 

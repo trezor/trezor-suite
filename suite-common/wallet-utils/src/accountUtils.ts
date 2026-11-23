@@ -1292,6 +1292,10 @@ export const hasNetworkFeatures = (
     return areFeaturesPresent;
 };
 
+// Tron lists NFTs too, but its send flow only encodes TRC-20 `transfer`.
+export const isNftSendSupported = (account: Account) =>
+    account.networkType === 'ethereum' && hasNetworkFeatures(account, 'nfts');
+
 // https://developer.bitcoin.org/reference/transactions.html#outpoint-the-specific-part-of-a-specific-output
 export const getUtxoOutpoint = (utxo: { txid: string; vout: number }) => {
     if (utxo.txid.length !== 64) {

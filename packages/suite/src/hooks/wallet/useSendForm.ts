@@ -323,6 +323,7 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
                 setValue(`outputs.${outputIndex}.token`, protocol.sendForm.token, {
                     shouldDirty: true,
                 });
+                setValue(`outputs.${outputIndex}.nftTokenId`, undefined, { shouldDirty: true });
             }
 
             if (protocol.sendForm.amount) {

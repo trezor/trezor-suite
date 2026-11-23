@@ -45,6 +45,7 @@ import {
     haveTokenBalancesChanged,
     isAccountOutdated,
     isDirectRpcHistoryUnscanned,
+    isNftSendSupported,
     isTestnet,
     sortByBIP44AddressIndex,
     sortByCoin,
@@ -510,6 +511,17 @@ describe('account utils', () => {
         expect(hasNetworkFeatures(ethAcc, 'amount-unit')).toEqual(false);
         expect(hasNetworkFeatures(ethAcc, ['amount-unit', 'sign-verify'])).toEqual(false);
         expect(hasNetworkFeatures(ethAcc, ['tokens', 'rbf'])).toEqual(true);
+    });
+
+    it('isNftSendSupported', () => {
+        expect(isNftSendSupported(mockWalletAccount({ symbol: ethSymbol }))).toBe(true);
+        expect(isNftSendSupported(mockWalletAccount({ symbol: asNetworkSymbol('bsc') }))).toBe(
+            true,
+        );
+        expect(isNftSendSupported(mockWalletAccount({ symbol: asNetworkSymbol('trx') }))).toBe(
+            false,
+        );
+        expect(isNftSendSupported(mockWalletAccount({ symbol: btcSymbol }))).toBe(false);
     });
 
     it('getUtxoOutpoint', () => {

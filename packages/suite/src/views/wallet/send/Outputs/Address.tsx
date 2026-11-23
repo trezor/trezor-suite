@@ -252,6 +252,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
 
             if (token) {
                 setValue(`outputs.${outputId}.token`, token, { shouldDirty: true });
+                setValue(`outputs.${outputId}.nftTokenId`, undefined, { shouldDirty: true });
 
                 if (tokenAmount) {
                     const accountToken = account.tokens?.find(
