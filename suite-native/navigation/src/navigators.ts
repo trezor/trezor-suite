@@ -145,6 +145,7 @@ export type WrappedNativeTokenPendingTxParams = {
 export type StakingPendingTxParams = {
     amountInBaseUnits: string;
     fee?: string;
+    productId?: string;
     submittedAt: number;
     txid: string;
 };
@@ -588,6 +589,7 @@ export type RootStackParamList = {
     };
     [RootStackRoutes.StakingTransactionComplete]: {
         accountKey: AccountKey;
+        productId?: string;
         stakeType: 'stake' | 'unstake' | 'claim';
         amountInBaseUnits: string;
     };

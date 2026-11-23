@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { closeModal, openDeferredModal, preserveModal } from '@suite/modal';
@@ -7,7 +9,11 @@ import {
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
 import { useTronStakingStats } from '@suite-common/earn-staking-api';
-import { type StakingAmount, ZERO_STAKING_AMOUNT } from '@suite-common/earn-staking-common';
+import {
+    type StakingAmount,
+    type StakingProductId,
+    ZERO_STAKING_AMOUNT,
+} from '@suite-common/earn-staking-common';
 import {
     TRON_REPRESENTATIVE_TERMS_OF_SERVICE_URLS,
     type TronFlow,
@@ -50,6 +56,7 @@ export interface TronStakeActions {
     pendingTxid: string | null;
     freeze: TronStakeFreezeResult | null;
     submitted: TronStakeSubmittedAmount | null;
+    productId: StakingProductId | null;
 }
 
 export const useTronStakeActions = ({
@@ -63,7 +70,13 @@ export const useTronStakeActions = ({
     const { step, isSubmitting, error, pendingTxid, freeze, submitted } = useSelector(state =>
         selectTronStakeSession(state, account.key, flow),
     );
-    const { position, totals } = useStakingAccountPosition(account.key);
+    const {
+        productId: accountProductId,
+        position,
+        totals,
+    } = useStakingAccountPosition(account.key);
+    // The product the complete step reports, as the account had it before the submit.
+    const [productId, setProductId] = useState(accountProductId);
 
     // The amounts the complete step shows, as the pages showed them before the submit.
     const formatAmount = (amount: StakingAmount) =>
@@ -95,6 +108,8 @@ export const useTronStakeActions = ({
 
             return;
         }
+
+        setProductId(accountProductId);
 
         const requestPushApproval = () =>
             dispatch(
@@ -256,5 +271,6 @@ export const useTronStakeActions = ({
         pendingTxid,
         freeze,
         submitted,
+        productId,
     };
 };

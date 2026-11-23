@@ -1,9 +1,8 @@
 import { type ReactNode } from 'react';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
-import { events } from '@suite-common/analytics';
-import { type Rating } from '@suite-common/feedback';
+import { type YieldFeedbackContext } from '@suite-common/feedback';
+import { type YieldFlowType } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -12,11 +11,10 @@ import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedba
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 type YieldFlowCompleteProps = {
-    type: 'deposit' | 'withdraw' | 'claim';
+    type: YieldFlowType;
     heading: ReactNode;
     description: ReactNode;
-    showFeedback?: boolean;
-    vaultId?: string;
+    feedbackContext: YieldFeedbackContext;
     children: ReactNode;
 };
 
@@ -24,24 +22,12 @@ export const YieldFlowComplete = ({
     type,
     heading,
     description,
-    showFeedback,
-    vaultId,
+    feedbackContext,
     children,
 }: YieldFlowCompleteProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { dispatch } = useServices(injectDispatch);
 
     const handleBackToOverview = () => dispatch(gotoThunk({ routeName: 'suite-earn' }));
-
-    const handleFeedbackSubmit = (rating: Rating) => {
-        analytics.report({
-            type: events.yieldInteractionEvent.name,
-            payload: {
-                element: 'feedback-submit',
-                value: rating,
-                vaultId,
-            },
-        });
-    };
 
     return (
         <EarnFlowComplete
@@ -51,16 +37,11 @@ export const YieldFlowComplete = ({
             headingTestId="@yield/flow-complete/heading"
             backButtonTestId="@yield/flow-complete/back-to-overview-button"
             feedback={
-                showFeedback && (
-                    <EarnFlowFeedbackCard
-                        featureTitleId="TR_EARN_DEFI_YIELD"
-                        analyticsCategory="yield"
-                        context={type}
-                        provider={vaultId}
-                        feature="yield"
-                        onSubmit={handleFeedbackSubmit}
-                    />
-                )
+                <EarnFlowFeedbackCard
+                    featureTitleId="TR_EARN_DEFI_YIELD"
+                    context={type}
+                    feedbackContext={feedbackContext}
+                />
             }
         >
             <EarnFlowStatusCard statusTestId="@yield/flow-complete/status">

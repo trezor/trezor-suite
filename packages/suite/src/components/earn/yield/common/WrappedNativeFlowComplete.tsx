@@ -7,6 +7,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 
 import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
+import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 import { useNavigateToAccountRoute } from './useNavigateToAccountRoute';
@@ -14,6 +15,7 @@ import { useNavigateToAccountRoute } from './useNavigateToAccountRoute';
 type WrappedNativeFlowCompleteProps = {
     account: Account;
     flow: WrappedNativeFlowType;
+    tokenSymbol: string;
     heading: ReactNode;
     description: ReactNode;
     children: ReactNode;
@@ -22,6 +24,7 @@ type WrappedNativeFlowCompleteProps = {
 export const WrappedNativeFlowComplete = ({
     account,
     flow,
+    tokenSymbol,
     heading,
     description,
     children,
@@ -43,7 +46,22 @@ export const WrappedNativeFlowComplete = ({
     };
 
     return (
-        <EarnFlowComplete heading={heading} description={description} onBack={handleBackToOverview}>
+        <EarnFlowComplete
+            heading={heading}
+            description={description}
+            onBack={handleBackToOverview}
+            feedback={
+                <EarnFlowFeedbackCard
+                    featureTitleId="TR_EARN_DEFI_YIELD"
+                    context={flow}
+                    feedbackContext={{
+                        feature: 'yield',
+                        networkSymbol: account.symbol,
+                        tokenSymbols: [tokenSymbol],
+                    }}
+                />
+            }
+        >
             <EarnFlowStatusCard>{children}</EarnFlowStatusCard>
         </EarnFlowComplete>
     );

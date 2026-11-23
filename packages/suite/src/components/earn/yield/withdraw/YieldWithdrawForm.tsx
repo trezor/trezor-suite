@@ -368,6 +368,7 @@ export const YieldWithdrawForm = () => {
                             isListItem: false,
                             content: () => (
                                 <YieldFlowCompleteWithdraw
+                                    flowType={flowType}
                                     input={completedInput}
                                     output={completedOutput}
                                     vaultId={vault.id}

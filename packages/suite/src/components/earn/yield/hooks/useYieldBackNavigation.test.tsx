@@ -57,7 +57,12 @@ jest.mock('@trezor/components', () => {
 });
 
 const CompletionScreen = ({ children }: PropsWithChildren) => (
-    <YieldFlowComplete type="deposit" heading="Done" description="">
+    <YieldFlowComplete
+        type="deposit"
+        heading="Done"
+        description=""
+        feedbackContext={{ feature: 'yield' }}
+    >
         {children}
     </YieldFlowComplete>
 );
