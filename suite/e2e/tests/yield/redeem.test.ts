@@ -1,3 +1,4 @@
+import { events } from '@suite-common/analytics';
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -17,6 +18,19 @@ const REDEEM_MAX_FEE = '0.00010840280031 ETH';
 // USDC in ETH_MOCKED_ACCOUNT.tokens; six decimals make the dashboard render it money-like.
 const USDC_DECIMALS = 6;
 
+const VAULT_CONTEXT = { networkSymbol: 'eth', vaultId: usdcPrime.id };
+const REDEEM_CONTEXT = { ...VAULT_CONTEXT, action: 'continue', operation: 'redeem' };
+const APY_BREAKDOWN = usdcPrime.apyBreakdown.analyticsAttribute;
+const AVAILABLE_STAKING_NETWORKS = ['eth', 'sol', 'ada', 'trx'];
+const DASHBOARD_CONTEXT = {
+    hasYieldPosition: 'true',
+    hasStakingPosition: 'true',
+    hasClaimBanner: 'false',
+    availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
+    availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
+    hasShowMore: 'false',
+};
+
 const REDEEM_TXID = '0x4444444444444444444444444444444444444444444444444444444444444444';
 
 test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
@@ -26,26 +40,31 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock, yieldMock }) => {
-        await onboardingPage.completeOnboarding();
-        await blockbookMock.start('eth');
-        blockbookMock.setBroadcastTxid(REDEEM_TXID);
-        blockbookMock.updateAccountState(usdcPosition);
-        await yieldMock.start();
-        await settingsPage.changeNetworks({
-            enableNetworks: [
-                {
-                    symbol: asNetworkSymbol('eth'),
-                    backend: { type: 'blockbook', url: blockbookMock.url },
-                },
-            ],
-        });
-    });
+    test.beforeEach(
+        async ({ analytics, onboardingPage, settingsPage, blockbookMock, yieldMock }) => {
+            await analytics.interceptAnalytics();
+            await onboardingPage.completeOnboarding();
+            await blockbookMock.start('eth');
+            blockbookMock.setBroadcastTxid(REDEEM_TXID);
+            blockbookMock.updateAccountState(usdcPosition);
+            await yieldMock.start();
+            await settingsPage.changeNetworks({
+                enableNetworks: [
+                    {
+                        symbol: asNetworkSymbol('eth'),
+                        backend: { type: 'blockbook', url: blockbookMock.url },
+                    },
+                ],
+            });
+        },
+    );
 
     test(
         'User can redeem part of the vault position after changing Max',
         { annotation: createTestAnnotation({ stream: TestStream.Earn }) },
         async ({
+            analytics,
+            page,
             yieldSection,
             yieldFlowSection,
             txSimulationModal,
@@ -53,14 +72,33 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
             blockbookMock,
             yieldMock,
         }) => {
+            const earnEntryEvents = analytics.trackEvents(events.yieldEarnEntryEvent.name);
+            const dashboardReadyEvents = analytics.trackEvents(events.earnDashboardReadyEvent.name);
+            const navigateEvents = analytics.trackEvents(events.yieldNavigateEvent.name);
+            const interactionEvents = analytics.trackEvents(events.yieldInteractionEvent.name);
+            const withdrawEvents = analytics.trackEvents(events.yieldWithdrawEvent.name);
+
             await test.step('Open the withdraw form', async () => {
                 await yieldSection.earnMenuButton.click();
+                await earnEntryEvents.expectNext({ from: 'settings-coins' });
+                await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
                 await yieldSection.withdrawButton(usdcPrime.id).click();
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'earn-dashboard',
+                    to: 'withdraw-form',
+                });
             });
 
             await test.step('Max switches the amount input into trSHUSDCp shares', async () => {
                 await expect(yieldFlowSection.amountUnit).toHaveText('USDC');
                 await yieldFlowSection.maxButton.click();
+                await interactionEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    element: 'withdraw-max',
+                    value: 'asset',
+                });
 
                 await expect(yieldFlowSection.amountUnit).toHaveText('trSHUSDCp');
                 await expect(yieldFlowSection.amountInput).toHaveValue(REDEEM_MAX_SHARES_AMOUNT);
@@ -78,6 +116,13 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 });
                 await yieldFlowSection.amountInput.fill(REDEEM_SHARES_AMOUNT);
                 await yieldFlowSection.withdrawButton.click();
+                await withdrawEvents.expectNext({
+                    ...REDEEM_CONTEXT,
+                    type: 'withdraw',
+                    deviceStatus: 'connected',
+                    wrappedNative: 'false',
+                    apyBreakdown: APY_BREAKDOWN,
+                });
 
                 await expect(txSimulationModal.sentAsset(0)).toHaveText(
                     `Sending ${REDEEM_SHARES_AMOUNT} trSHUSDCp`,
@@ -86,12 +131,26 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                     `Receiving ${REDEEM_PAYOUT_AMOUNT} USDC`,
                 );
                 await txSimulationModal.confirmButton.click();
+                await withdrawEvents.expectNext({
+                    ...REDEEM_CONTEXT,
+                    type: 'tx-simulation-modal',
+                });
 
                 await yieldFlowSection.confirmUsdcRedemption(REDEEM_SHARES_AMOUNT, REDEEM_MAX_FEE);
 
                 await devicePrompt.sendButton.click();
 
                 await expect(yieldFlowSection.withdrawnToast).toBeVisible();
+
+                await yieldFlowSection.pendingTransactionId.click();
+                await interactionEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    element: 'pending-tx-open',
+                    value: 'redeem',
+                });
+                await expect(yieldFlowSection.transactionDetailTxid).toHaveText(REDEEM_TXID);
+                await page.modalCloseButton.click();
+
                 confirmUsdcExit(blockbookMock, {
                     txid: REDEEM_TXID,
                     method: 'redeem',
@@ -109,10 +168,26 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${REDEEM_PAYOUT_AMOUNT} USDC`,
                 );
+                await withdrawEvents.expectNext({
+                    ...REDEEM_CONTEXT,
+                    type: 'success',
+                    wrappedNative: 'false',
+                    apyBreakdown: APY_BREAKDOWN,
+                    durationMs: expect.stringMatching(/^\d+$/),
+                });
             });
 
             await test.step('Dashboard shows the reduced position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
+                // Redeem runs inside the withdraw flow, so it exits as the withdraw form.
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'withdraw-form',
+                    to: 'earn-dashboard',
+                });
+                await earnEntryEvents.expectNext({ from: 'earn-yield-withdraw' });
+                await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
                 await expect(yieldSection.depositedAmount(usdcPrime.id)).toHaveTranslation(
                     'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
