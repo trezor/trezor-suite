@@ -663,7 +663,8 @@ export type TradingStackParamList = {
     };
     [TradingStackRoutes.TradingExchangeApproval]: {
         shouldIncreaseLimit?: boolean;
-        isRevoked?: boolean;
+        // The approval follows a finished revoke step of a revoke-and-approve flow.
+        isAfterRevoke?: boolean;
     };
     [TradingStackRoutes.TradingExchangeRevoke]: {
         shouldIncreaseLimit?: boolean;

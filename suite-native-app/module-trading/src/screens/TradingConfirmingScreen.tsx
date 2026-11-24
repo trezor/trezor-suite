@@ -152,7 +152,7 @@ export const TradingConfirmingScreen = ({
                 routes: [
                     {
                         name: TradingStackRoutes.TradingExchangeApproval,
-                        params: { isRevoked: flowType === 'revoke-and-approve' },
+                        params: { isAfterRevoke: flowType === 'revoke-and-approve' },
                     },
                 ],
             });

@@ -250,7 +250,7 @@ describe('TradingConfirmingScreen', () => {
             routes: [
                 {
                     name: TradingStackRoutes.TradingExchangeApproval,
-                    params: { isRevoked: true },
+                    params: { isAfterRevoke: true },
                 },
             ],
         });
