@@ -1,11 +1,9 @@
 import type { ReactElement } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import * as Haptics from 'expo-haptics';
-
+import { ContextMenu } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 
-import { ContextMenu } from './ContextMenu';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 export type ClipboardCopyMenuProps = {
@@ -18,8 +16,6 @@ export const ClipboardCopyMenu = ({ value, onCopy, children, style }: ClipboardC
     const { translate } = useTranslate();
 
     const handleCopy = () => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
         if (onCopy) {
             void onCopy();
 

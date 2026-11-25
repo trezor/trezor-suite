@@ -1,3 +1,4 @@
+// This is the iOS implementation selected by Metro through the `.ios` filename suffix.
 import { Button, Host, RNHostView, ContextMenu as SwiftUIContextMenu } from '@expo/ui/swift-ui';
 
 import type { ContextMenuProps } from './ContextMenu.types';
