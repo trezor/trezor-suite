@@ -1,5 +1,4 @@
-// This is the iOS test selected through the `.ios` filename suffix.
-import { Linking, Share } from 'react-native';
+import { Linking } from 'react-native';
 import { type ViewShotRef } from 'react-native-view-shot';
 
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -7,12 +6,12 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act, renderHookWithBasicProvider, waitFor } from '@suite-native/test-utils';
 
-import { useReceiveQRCodeActions } from './useReceiveQRCodeActions.ios';
+import { useReceiveQRCodeActions } from './useReceiveQRCodeActions';
 
-const mockShare = jest.spyOn(Share, 'share');
 const mockOpenSettings = jest.spyOn(Linking, 'openSettings');
 const mockCaptureRef = jest.fn();
 const mockSetImageAsync = jest.fn();
+const mockShareAsync = jest.fn();
 const mockRequestPermissionsAsync = jest.fn();
 const mockSaveToLibraryAsync = jest.fn();
 const mockAnalyticsReport = jest.fn();
@@ -28,6 +27,10 @@ jest.mock('react-native-view-shot', () => ({
 
 jest.mock('expo-clipboard', () => ({
     setImageAsync: (...args: unknown[]) => mockSetImageAsync(...args),
+}));
+
+jest.mock('expo-sharing', () => ({
+    shareAsync: (...args: unknown[]) => mockShareAsync(...args),
 }));
 
 jest.mock('expo-media-library/legacy', () => ({
@@ -51,10 +54,10 @@ describe('useReceiveQRCodeActions', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockShare.mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
         mockOpenSettings.mockResolvedValue();
         mockCaptureRef.mockResolvedValue('/cache/trezor-receive-address-qr.png');
         mockSetImageAsync.mockResolvedValue(undefined);
+        mockShareAsync.mockResolvedValue(undefined);
         mockRequestPermissionsAsync.mockResolvedValue({ granted: true });
         mockSaveToLibraryAsync.mockResolvedValue(undefined);
     });
@@ -70,9 +73,10 @@ describe('useReceiveQRCodeActions', () => {
             format: 'png',
             result: 'tmpfile',
         });
-        expect(mockShare).toHaveBeenCalledWith({
-            url: 'file:///cache/trezor-receive-address-qr.png',
-            title: getTranslation('moduleReceive.addressActions.shareQRCodeImage'),
+        expect(mockShareAsync).toHaveBeenCalledWith('file:///cache/trezor-receive-address-qr.png', {
+            dialogTitle: getTranslation('moduleReceive.addressActions.shareQRCodeImage'),
+            mimeType: 'image/png',
+            UTI: 'public.png',
         });
         expect(mockAnalyticsReport).toHaveBeenCalledWith({
             type: events.receiveQRCodeActionEvent.name,
@@ -172,6 +176,6 @@ describe('useReceiveQRCodeActions', () => {
                 primaryButtonTitle: 'Close',
             });
         });
-        expect(mockShare).not.toHaveBeenCalled();
+        expect(mockShareAsync).not.toHaveBeenCalled();
     });
 });
