@@ -4,6 +4,7 @@ import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { type Analytics } from '@trezor/analytics-uploader';
 import { type GetTrezorConnectDep } from '@trezor/connect-common';
+import { toGetter } from '@trezor/dependency-injection';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { type FetchDep } from '@trezor/type-utils';
 
@@ -50,16 +51,19 @@ export const createReferAFriendCompositionRoot = (
     return {
         referralApiFetch: createReferralApiFetch({
             fetch: deps.fetch,
-            getReferAFriendApiUrl: () =>
-                selectReferAFriendApiUrl(deps.getState(), deps.getIsTorEnabled()),
+            getReferAFriendApiUrl: toGetter(deps.getState, state =>
+                selectReferAFriendApiUrl(state, deps.getIsTorEnabled()),
+            ),
         }),
         retrieveReferralKeyFromDevice: createRetrieveReferralKeyFromDevice({
             getTrezorConnect: deps.getTrezorConnect,
         }),
         loadReferralKey: createLoadReferralKey({
             dispatch: deps.dispatch,
-            getEncryptedReferralKey: walletDescriptor =>
-                selectEncryptedReferralKeyByWalletDescriptor(deps.getState(), walletDescriptor),
+            getEncryptedReferralKey: toGetter(
+                deps.getState,
+                selectEncryptedReferralKeyByWalletDescriptor,
+            ),
             platformEncryption: deps.platformEncryption,
             referralKeySessionCache,
         }),
