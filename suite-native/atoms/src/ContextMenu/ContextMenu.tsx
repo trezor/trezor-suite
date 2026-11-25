@@ -1,7 +1,9 @@
+// This is the Android implementation selected by Metro as the unsuffixed fallback.
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { DropdownMenu, DropdownMenuItem, Host, RNHostView, Text } from '@expo/ui/jetpack-compose';
+import * as Haptics from 'expo-haptics';
 
 import type { ContextMenuProps } from './ContextMenu.types';
 
@@ -9,6 +11,7 @@ export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
 
     const handleLongPress = () => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setIsMenuExpanded(true);
     };
 
