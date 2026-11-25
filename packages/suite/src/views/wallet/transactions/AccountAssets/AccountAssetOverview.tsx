@@ -13,7 +13,7 @@ type AccountAssetOverviewProps = {
 export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) => (
     <Column gap={16} alignItems="stretch" data-testid="@wallet/account-assets">
         <AccountAssetBalance accountKey={accountKey} />
-        <AccountAssetTable accountKey={accountKey} />
+        <AccountAssetTable key={accountKey} accountKey={accountKey} />
         <Nfts key={accountKey} accountKey={accountKey} />
     </Column>
 );
