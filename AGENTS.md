@@ -44,6 +44,8 @@ Nested mandatory skills still apply within their stated scope.
   popups or `navigator` APIs, and to editing, deploying or monitoring the headers (CSP violations in Sentry).
 - Analytics/Sentry reporting: [Analytics and Sentry privacy](skills/analytics-and-sentry-privacy/SKILL.md).
 - Commits: [Git conventions](skills/git-and-commit-guidelines/SKILL.md).
+- Protobuf definitions, the redaction policy and logging device messages:
+  [Protobuf redaction](skills/protobuf-redaction/SKILL.md).
 - GitHub PRs and issues: agents MUST NEVER approve or merge a pull request or merge request on any
   platform, including by pushing a merged result to its target branch; a human does that. Any other
   write action (creating a PR or issue, review, comment, description) needs an explicit user task
