@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import type { CryptoId, FiatCurrencyCode } from 'invity-api';
 
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
-import { type TokenAddress } from '@suite-common/tokens';
 import {
     type TradingAssetOption,
     type TradingRootState,
@@ -13,21 +12,16 @@ import {
     useFormatCryptoValue,
     useTradingAssets,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
 import { BigNumber } from '@trezor/utils';
 
-export type TradingHistoryDetailCryptoAsset = {
-    type: 'crypto';
-    accountLabel?: string;
-    amount: string;
-    contractAddress?: TokenAddress;
-    cryptoId: CryptoId;
-    networkSymbol: NetworkSymbol;
-};
+import {
+    type TradingHistoryDetailCryptoAsset,
+    getTradingHistoryDetailCryptoAsset,
+} from '../utils/tradingHistoryDetailAssetUtils';
 
 export type TradingHistoryDetailAsset =
     | TradingHistoryDetailCryptoAsset
@@ -97,17 +91,12 @@ const getTradingHistoryDetailAsset = ({
         };
     }
 
-    const cryptoId = currency as CryptoId;
-    const cryptoAsset = createAssetOptionFromCryptoId(cryptoId);
-
-    return {
-        type: 'crypto',
-        accountLabel: accountLabel ?? cryptoAsset.networkName,
+    return getTradingHistoryDetailCryptoAsset({
+        accountLabel,
         amount,
-        contractAddress: cryptoAsset.isNativeToken ? undefined : cryptoAsset.contractAddress,
-        cryptoId,
-        networkSymbol: cryptoAsset.networkSymbol,
-    };
+        createAssetOptionFromCryptoId,
+        cryptoId: currency as CryptoId,
+    });
 };
 
 export const useTradingHistoryDetailInfo = (orderId: string) => {
