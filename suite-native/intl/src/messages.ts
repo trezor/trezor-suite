@@ -4301,15 +4301,12 @@ export const messages = {
             },
         },
         tradingExchangePreviewScreen: {
-            fromAccount: 'From',
-            toAccount: 'To',
             details: 'Transaction details',
             providerNamePlaceholder: 'Provider',
             providerReceiveAddressLabel: "{providerName}'s receive address",
             providerContractAddressLabel: "{providerName}'s contract address",
             confirmationAlertTitle: 'Failed to confirm offer.',
             eip712Info: {
-                title: "You're swapping with {providerName}",
                 bullet1: 'Simply sign the order—no need to send transactions manually',
                 bullet2: 'No gas fees—the smart contract covers everything automatically',
                 bullet3:
