@@ -1,12 +1,23 @@
 // This is the Android implementation selected by Metro as the unsuffixed fallback.
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { type ImageSourcePropType, Pressable, StyleSheet } from 'react-native';
 
-import { DropdownMenu, DropdownMenuItem, Host, Text } from '@expo/ui/jetpack-compose';
+import ContentCopyIcon from '@expo/material-symbols/content_copy.xml';
+import DownloadIcon from '@expo/material-symbols/download.xml';
+import QRCodeIcon from '@expo/material-symbols/qr_code.xml';
+import ShareIcon from '@expo/material-symbols/share.xml';
+import { DropdownMenu, DropdownMenuItem, Host, Icon, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxSize } from '@expo/ui/jetpack-compose/modifiers';
 import * as Haptics from 'expo-haptics';
 
-import type { ContextMenuProps } from './ContextMenu.types';
+import type { ContextMenuIcon, ContextMenuProps } from './ContextMenu.types';
+
+const iconSourceByIcon: Record<ContextMenuIcon, ImageSourcePropType> = {
+    share: ShareIcon,
+    download: DownloadIcon,
+    qrCode: QRCodeIcon,
+    copy: ContentCopyIcon,
+};
 
 export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
@@ -32,7 +43,7 @@ export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
                     modifiers={[fillMaxSize()]}
                 >
                     <DropdownMenu.Items>
-                        {actions.map(({ label, onPress }) => (
+                        {actions.map(({ label, icon, onPress }) => (
                             <DropdownMenuItem
                                 key={label}
                                 onClick={() => {
@@ -40,6 +51,9 @@ export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
                                     void onPress();
                                 }}
                             >
+                                <DropdownMenuItem.LeadingIcon>
+                                    <Icon source={iconSourceByIcon[icon]} />
+                                </DropdownMenuItem.LeadingIcon>
                                 <DropdownMenuItem.Text>
                                     <Text>{label}</Text>
                                 </DropdownMenuItem.Text>
