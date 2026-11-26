@@ -1,0 +1,128 @@
+import { AssetSymbol } from '@suite/assets';
+import { Translation, type TranslationKey } from '@suite/intl';
+import {
+    type RewardDtoV2,
+    type TokenDtoV2,
+    sortRewardsByUnderlyingToken,
+} from '@suite-common/earn-stablecoin-api';
+import { useFormatters } from '@suite-common/formatters';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { getApyPercent } from '@suite-common/wallet-utils';
+import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { TokenIcon } from '@trezor/product-components';
+
+import { EarnRateBreakdown } from '../../common/EarnRateBreakdown';
+import { EarnRateBreakdownRow } from '../../common/EarnRateBreakdownRow';
+
+type EarnYieldRateBreakdownProps = {
+    rewards: RewardDtoV2[];
+    networkSymbol: NetworkSymbol;
+    underlyingToken: TokenDtoV2 | undefined;
+};
+
+// Translatable explainer rendered as the secondary text of a reward row. Unknown sources return
+// null so we never render the raw, untranslated description coming from the API.
+const getYieldSourceDescriptionId = (
+    yieldSource: RewardDtoV2['yieldSource'],
+): TranslationKey | null => {
+    switch (yieldSource) {
+        case 'lending':
+            return 'TR_EARN_YIELD_APY_SOURCE_LENDING_INTEREST';
+        case 'protocol_incentive':
+        case 'campaign_incentive':
+            return 'TR_EARN_YIELD_APY_SOURCE_PROTOCOL_INCENTIVE';
+        default:
+            return null;
+    }
+};
+
+// The compounded native yield is quoted as APY; incentive rewards are simple, non-compounded APR.
+const getRateTranslationId = (yieldSource: RewardDtoV2['yieldSource']): TranslationKey | null => {
+    switch (yieldSource) {
+        case 'lending':
+            return 'TR_EARN_YIELD_RATE_APY';
+        case 'protocol_incentive':
+        case 'campaign_incentive':
+            return 'TR_EARN_YIELD_RATE_APR';
+        default:
+            return null;
+    }
+};
+
+const isAprReward = (reward: RewardDtoV2): boolean => {
+    const ratePercent = getApyPercent(reward.rate);
+
+    return (
+        getRateTranslationId(reward.yieldSource) === 'TR_EARN_YIELD_RATE_APR' &&
+        ratePercent !== null &&
+        ratePercent > 0
+    );
+};
+
+export const EarnYieldRateBreakdown = ({
+    rewards,
+    networkSymbol,
+    underlyingToken,
+}: EarnYieldRateBreakdownProps) => {
+    const { PercentageFormatter } = useFormatters();
+    const sortedRewards = sortRewardsByUnderlyingToken(rewards, underlyingToken);
+    // Only mention APR in the footer when a row actually shows an APR rate.
+    const footerId = sortedRewards.some(isAprReward)
+        ? 'TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER'
+        : 'TR_EARN_YIELD_APY_TOOLTIP_FOOTER';
+
+    return (
+        <EarnRateBreakdown footerId={footerId}>
+            {sortedRewards.map((reward, index) => {
+                const ratePercent = getApyPercent(reward.rate);
+                const hasRatePercent = ratePercent !== null && ratePercent > 0;
+                const descriptionId = getYieldSourceDescriptionId(reward.yieldSource);
+                const rateTranslationId = getRateTranslationId(reward.yieldSource);
+                // A wrapped-native reward (e.g. WETH in an ETH vault) is presented as its native
+                // asset, matching how the vault itself is labelled across the earn UI.
+                const displaySymbol = isWrappedNativeToken(networkSymbol, reward.token.address) ? (
+                    <AssetSymbol networkSymbol={networkSymbol} />
+                ) : (
+                    reward.token.symbol
+                );
+
+                let rateNode;
+                if (!hasRatePercent) {
+                    rateNode = <Translation id="TR_EARN_APY_N_A" />;
+                } else if (rateTranslationId) {
+                    rateNode = (
+                        <Translation
+                            id={rateTranslationId}
+                            values={{ rate: PercentageFormatter.format(ratePercent) }}
+                        />
+                    );
+                } else {
+                    rateNode = (
+                        <>+{PercentageFormatter.format(ratePercent, { withSymbol: true })}</>
+                    );
+                }
+
+                return (
+                    <EarnRateBreakdownRow
+                        key={index}
+                        icon={
+                            <TokenIcon
+                                placeholder={reward.token.symbol || reward.token.name || 'token'}
+                                networkSymbol={networkSymbol}
+                                contractAddress={reward.token.address}
+                                showNetworkIcon
+                                wrappedTokenIcon="network"
+                                size={20}
+                                isBordered={false}
+                            />
+                        }
+                        symbol={displaySymbol}
+                        descriptionId={descriptionId}
+                        value={rateNode}
+                        hasRate={hasRatePercent}
+                    />
+                );
+            })}
+        </EarnRateBreakdown>
+    );
+};
