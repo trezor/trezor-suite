@@ -32,15 +32,15 @@ jest.mock('../StakingDashboard/StakingDashboard', () => ({
     StakingDashboard: ({ dashboard }: { dashboard: ReactNode }) => dashboard,
 }));
 jest.mock('./CardanoNewProviderCard', () => ({ CardanoNewProviderCard: () => null }));
-jest.mock('../StakingDashboard/components/ApyCard', () => ({
-    ApyCard: ({ apy, isNotEarning }: { apy: number | null; isNotEarning: boolean }) => {
+jest.mock('../StakingDashboard/components/RateCard', () => ({
+    RateCard: ({ rate, isNotEarning }: { rate: number | null; isNotEarning: boolean }) => {
         const getLabel = () => {
             if (isNotEarning) return 'not earning';
 
-            return apy === null ? 'none' : apy;
+            return rate === null ? 'none' : rate;
         };
 
-        return <div data-testid="@staking/apy-card">{getLabel()}</div>;
+        return <div data-testid="@staking/rate-card">{getLabel()}</div>;
     },
 }));
 jest.mock('../StakingDashboard/components/DebugOnlyCardanoStakingCard', () => ({
@@ -155,7 +155,7 @@ describe('AdaStakingDashboard', () => {
         it('shows the rate of a delegation to an Everstake pool', () => {
             renderAdaStakingDashboard(delegatedTo(EVERSTAKE_POOL_ID));
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent(
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent(
                 String(EVERSTAKE_RATE),
             );
         });
@@ -163,7 +163,7 @@ describe('AdaStakingDashboard', () => {
         it('shows the rate of its own pool for an empty delegation, not the promoted one', () => {
             renderAdaStakingDashboard(emptyDelegationTo(EVERSTAKE_POOL_ID), twoPoolsProductInfo);
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent(
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent(
                 String(DELEGATED_POOL_RATE),
             );
         });
@@ -171,7 +171,7 @@ describe('AdaStakingDashboard', () => {
         it('shows no rate for a registered key without a pool', () => {
             renderAdaStakingDashboard();
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent('none');
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent('none');
         });
 
         it('shows the offered rate while a transaction of a key without a pool is pending', () => {
@@ -182,7 +182,7 @@ describe('AdaStakingDashboard', () => {
                 }),
             );
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent(
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent(
                 String(EVERSTAKE_RATE),
             );
         });
@@ -190,7 +190,7 @@ describe('AdaStakingDashboard', () => {
         it('shows no rate for a delegation to a pool Suite does not offer', () => {
             renderAdaStakingDashboard(delegatedTo(OUTSIDE_POOL_ID, adaExternalProduct));
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent('none');
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent('none');
         });
 
         it('shows a zero rate for a delegation to a retired provider', () => {
@@ -201,7 +201,7 @@ describe('AdaStakingDashboard', () => {
                 ],
             });
 
-            expect(screen.getByTestId('@staking/apy-card')).toHaveTextContent('not earning');
+            expect(screen.getByTestId('@staking/rate-card')).toHaveTextContent('not earning');
         });
     });
 });

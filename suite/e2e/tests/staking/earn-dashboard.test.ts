@@ -102,7 +102,11 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
             });
 
             await test.step('The networks without an account can be activated', async () => {
-                await expect(earnStakingDashboardSection.activateRow(solSymbol)).toBeVisible();
+                const solana = earnStakingDashboardSection.activateRow(solSymbol);
+                await earnStakingDashboardSection.rateOf(solana).hover();
+                await expect(
+                    earnStakingDashboardSection.rateBreakdownDescription,
+                ).toHaveTranslation('TR_EARN_STAKING_APY_DESCRIPTION');
                 await expect(earnStakingDashboardSection.activateRow(adaSymbol)).toBeVisible();
             });
 

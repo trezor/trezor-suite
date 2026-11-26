@@ -22,11 +22,11 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { CardanoNewProviderCard } from './CardanoNewProviderCard';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
-import { ApyCard } from '../StakingDashboard/components/ApyCard';
 import { DebugOnlyCardanoStakingCard } from '../StakingDashboard/components/DebugOnlyCardanoStakingCard';
 import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/PayoutCardFrequencyRewards';
+import { RateCard } from '../StakingDashboard/components/RateCard';
 import { StakingCard } from '../StakingDashboard/components/StakingCard';
 import { Transactions } from '../StakingDashboard/components/Transactions';
 
@@ -54,7 +54,7 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
     }, [accountKey, dispatch]);
 
     const { productId } = useStakingAccountPosition(accountKey);
-    const { rate } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
 
     const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, accountKey));
 
@@ -88,7 +88,12 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
                                 <CardanoNewProviderCard account={account} />
 
                                 <Flex gap={12}>
-                                    <ApyCard apy={shownRate} isNotEarning={hasOutdatedProvider} />
+                                    <RateCard
+                                        rateKind={rateKind}
+                                        networkSymbol={account.symbol}
+                                        rate={shownRate}
+                                        isNotEarning={hasOutdatedProvider}
+                                    />
 
                                     <PayoutCardFrequencyRewards productId={productId} />
                                 </Flex>

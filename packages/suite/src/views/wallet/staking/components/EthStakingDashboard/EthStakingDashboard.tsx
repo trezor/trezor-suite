@@ -25,11 +25,11 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { InstantStakeBanner } from './InstantStakeBanner';
 import { selectAccountInstantStakeTransactions } from './ethStakingDashboardSelectors';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
-import { ApyCard } from '../StakingDashboard/components/ApyCard';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
 import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardNextRewards } from '../StakingDashboard/components/PayoutCardNextRewards';
+import { RateCard } from '../StakingDashboard/components/RateCard';
 import { StakingCard } from '../StakingDashboard/components/StakingCard';
 import { Transactions } from '../StakingDashboard/components/Transactions';
 
@@ -45,7 +45,7 @@ export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProp
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
     const { productId, position, totals } = useStakingAccountPosition(accountKey);
-    const { rate } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
     const { entryPeriodDays, exitPeriodDays } = useStakingPeriods(productId);
 
     // A deposit is dated from the queue at its stake time and an unlock by the position; without
@@ -95,7 +95,11 @@ export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProp
                                     <ClaimCard account={account} />
 
                                     <Flex direction={canClaim ? 'column' : 'row'} gap={12}>
-                                        <ApyCard apy={rate} />
+                                        <RateCard
+                                            rateKind={rateKind}
+                                            networkSymbol={account.symbol}
+                                            rate={rate}
+                                        />
 
                                         <PayoutCardNextRewards account={account} />
                                     </Flex>

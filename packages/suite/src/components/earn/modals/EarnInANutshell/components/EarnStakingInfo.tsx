@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { useNetworkStakingPeriods, useNetworkStakingRate } from '@suite-common/earn-staking';
@@ -10,7 +12,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { StepList } from '@trezor/components';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 
 import { EarnInfoRow, getEarnInfoRowDaysContent } from './EarnInfoRow';
 
@@ -22,7 +24,7 @@ interface EarnStakingInfoProps {
 interface EarnStakingRowsProps {
     flow: EarnFlow;
     networkSymbol: NetworkSymbol;
-    apy: number | null;
+    rate: ReactNode;
     entryPeriodDays: number | null;
     rewardPeriodDays: number | null;
 }
@@ -42,16 +44,6 @@ const StakingSignRow = ({ flow }: Pick<EarnStakingRowsProps, 'flow'>) => (
     />
 );
 
-const ApproximateApy = ({ apy }: Pick<EarnStakingRowsProps, 'apy'>) => {
-    const formatApyValue = useFormatApy();
-
-    return apy === null ? (
-        <Translation id="TR_EARN_APY_N_A" />
-    ) : (
-        <Translation id="TR_EARN_APY_APPROX" values={{ apyPercent: formatApyValue(apy) }} />
-    );
-};
-
 const RewardsEveryHeading = ({ days }: { days: number | null }) =>
     days === null ? (
         <Translation id="TR_EARN_REWARDS_EVERY_WITHOUT_DAYS" />
@@ -62,7 +54,7 @@ const RewardsEveryHeading = ({ days }: { days: number | null }) =>
 const EthereumStakingRows = ({
     flow,
     networkSymbol,
-    apy,
+    rate,
     entryPeriodDays,
 }: EarnStakingRowsProps) => (
     <>
@@ -80,7 +72,7 @@ const EthereumStakingRows = ({
         <EarnInfoRow
             heading={<Translation id="TR_EARN_REWARDS_WEEKLY" />}
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
@@ -88,7 +80,7 @@ const EthereumStakingRows = ({
 const SolanaStakingRows = ({
     flow,
     networkSymbol,
-    apy,
+    rate,
     entryPeriodDays,
     rewardPeriodDays,
 }: EarnStakingRowsProps) => (
@@ -107,12 +99,12 @@ const SolanaStakingRows = ({
         <EarnInfoRow
             heading={<RewardsEveryHeading days={rewardPeriodDays} />}
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
 
-const CardanoStakingRows = ({ flow, apy, rewardPeriodDays }: EarnStakingRowsProps) => (
+const CardanoStakingRows = ({ flow, rate, rewardPeriodDays }: EarnStakingRowsProps) => (
     <>
         <StakingSignRow flow={flow} />
         <EarnInfoRow
@@ -147,18 +139,18 @@ const CardanoStakingRows = ({ flow, apy, rewardPeriodDays }: EarnStakingRowsProp
                 )
             }
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
 
 export const EarnStakingInfo = ({ account, flow }: EarnStakingInfoProps) => {
-    const { rate: apy } = useNetworkStakingRate({ networkSymbol: account.symbol });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol });
     const { entryPeriodDays, rewardPeriodDays } = useNetworkStakingPeriods(account.symbol);
     const rowsProps: EarnStakingRowsProps = {
         flow,
         networkSymbol: account.symbol,
-        apy,
+        rate: <StakingRateTooltip networkSymbol={account.symbol} rate={rate} rateKind={rateKind} />,
         entryPeriodDays,
         rewardPeriodDays,
     };

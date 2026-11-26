@@ -6,6 +6,7 @@ import { NetworkSymbol } from '@suite-common/wallet-config';
 // row per network without an account, and the header total above them.
 export class EarnStakingDashboardSection {
     readonly totalBalance: Locator;
+    readonly rateBreakdownDescription: Locator;
     readonly accountRow = (symbol: NetworkSymbol, index = 0) =>
         this.page.getByTestId(`@earn/dashboard/staking-account/${symbol}-${index}`);
     readonly activateRow = (symbol: NetworkSymbol) =>
@@ -22,5 +23,6 @@ export class EarnStakingDashboardSection {
 
     constructor(private readonly page: Page) {
         this.totalBalance = this.page.getByTestId('@earn/dashboard/total-balance');
+        this.rateBreakdownDescription = this.page.getByTestId('@earn/rate-breakdown/description');
     }
 }
