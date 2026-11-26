@@ -17,6 +17,7 @@ import { exchangeQuotes, getBtcAccount, getWalletState } from '@suite-native/tra
 import { type TradingRootState } from '../reducers';
 import {
     selectExchangeBuyTradeableAssets,
+    selectExchangeFlowApprovalStatus,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
 } from './exchangeSelectors';
@@ -176,6 +177,18 @@ describe('exchangeSelectors', () => {
 
         describe.skip('debug-only networks', () => {
             // There are currently no debug only networks. Skipping
+        });
+    });
+
+    describe('selectExchangeFlowApprovalStatus', () => {
+        it('should return undefined by default', () => {
+            expect(selectExchangeFlowApprovalStatus(state)).toBeUndefined();
+        });
+
+        it('should return trading.exchangeFlowApprovalStatus', () => {
+            state.wallet.trading.exchangeFlowApprovalStatus = 'needs_revoke';
+
+            expect(selectExchangeFlowApprovalStatus(state)).toBe('needs_revoke');
         });
     });
 
