@@ -57,7 +57,7 @@ import { type OpenSystemSettings, createOpenSystemSettings } from './createOpenS
 import { createSetupBluetoothAutoReconnect } from './createSetupBluetoothAutoReconnect';
 import { createSetupBluetoothListeners } from './createSetupBluetoothListeners';
 import { type WithBluetoothRootState } from './desktopBluetoothReducer';
-import { selectConnectingDevices } from './desktopBluetoothSelectors';
+import { selectBluetoothInitStatus, selectConnectingDevices } from './desktopBluetoothSelectors';
 
 type CompositionRootState = WithBluetoothRootState & DesktopDeviceRootState & FirmwareRootState;
 
@@ -68,6 +68,7 @@ type CompositionRootDeps = DesktopApiDep<'openSystemSettings'> & {
 };
 
 export type Bluetooth = {
+    // Resolves even when the start fails; `initStatus` carries the outcome and callers retry.
     init: () => Promise<void>;
     restartBackgroundScan: () => void;
     openSystemSettings: OpenSystemSettings;
@@ -89,17 +90,20 @@ export type BluetoothDep = {
 
 export const createBluetoothCompositionRoot = (deps: CompositionRootDeps): Bluetooth => {
     const getAdapterStatus = toGetter(deps.getState, selectAdapterStatus);
+    const getInitStatus = toGetter(deps.getState, selectBluetoothInitStatus);
     const getKnownDevices = toGetter(deps.getState, selectKnownDevices<DesktopBluetoothDevice>);
     const openSystemSettings = createOpenSystemSettings(deps);
 
     const backgroundScan = createBackgroundScan({
         getAdapterStatus,
+        getInitStatus,
         getKnownDevices,
     });
 
     const startScan = createBluetoothStartScan({
         dispatch: deps.dispatch,
         bluetoothIpc,
+        getInitStatus,
     });
 
     const stopScan = createBluetoothStopScan({
@@ -169,6 +173,7 @@ export const createBluetoothCompositionRoot = (deps: CompositionRootDeps): Bluet
 
     const bluetoothInit = createBluetoothInit({
         dispatch: deps.dispatch,
+        getInitStatus,
         getKnownDevices,
         setupBluetoothListeners,
         setupBluetoothAutoReconnect,

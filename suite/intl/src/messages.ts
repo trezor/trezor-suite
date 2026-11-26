@@ -13892,6 +13892,15 @@ export const messages = defineMessages({
         id: 'TR_BLUETOOTH_PAIRING_FAILED',
         defaultMessage: 'Bluetooth pairing failed',
     },
+    TR_BLUETOOTH_MODULE_START_FAILED: {
+        id: 'TR_BLUETOOTH_MODULE_START_FAILED',
+        defaultMessage: "Bluetooth couldn't start",
+    },
+    TR_BLUETOOTH_MODULE_START_FAILED_DESCRIPTION: {
+        id: 'TR_BLUETOOTH_MODULE_START_FAILED_DESCRIPTION',
+        defaultMessage:
+            'The Bluetooth module did not start on this computer. Try again, or connect your Trezor with a cable.',
+    },
     TR_BLUETOOTH_CHECK_TIPS_TRY_AGAIN: {
         id: 'TR_BLUETOOTH_CHECK_TIPS_TRY_AGAIN',
         defaultMessage: 'Check tips & try again',

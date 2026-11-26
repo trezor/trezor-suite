@@ -2,9 +2,10 @@ import { bluetoothActions } from '@suite-common/bluetooth';
 import { createMockDeps } from '@trezor/dependency-injection';
 
 import { type BluetoothStartScanDeps, createBluetoothStartScan } from './createBluetoothStartScan';
+import { type BluetoothInitStatus } from './desktopBluetoothReducer';
 
 describe('createBluetoothStartScan', () => {
-    const setup = (success: boolean) => {
+    const setup = (success: boolean, initStatus: BluetoothInitStatus = 'ready') => {
         const deps = createMockDeps<BluetoothStartScanDeps>({
             dispatch: action => action,
             bluetoothIpc: {
@@ -15,6 +16,7 @@ describe('createBluetoothStartScan', () => {
                             : { success: false, error: { message: 'x', code: 'x' } },
                     ),
             },
+            getInitStatus: () => initStatus,
         });
 
         return { run: createBluetoothStartScan(deps), deps };
@@ -28,4 +30,18 @@ describe('createBluetoothStartScan', () => {
             bluetoothActions.scanStatusAction({ status: 'running' }),
         );
     });
+
+    it.each(['initializing', 'failed'] as const)(
+        'does not start a scan while the helper is %s',
+        async initStatus => {
+            const { run, deps } = setup(true, initStatus);
+
+            await expect(run()).resolves.toEqual({
+                success: false,
+                error: { message: 'Bluetooth helper is not initialized', code: 'unknown' },
+            });
+            expect(deps.bluetoothIpc.startScan).not.toHaveBeenCalled();
+            expect(deps.dispatch).not.toHaveBeenCalled();
+        },
+    );
 });
