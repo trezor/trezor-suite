@@ -11481,6 +11481,22 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_APR_TOOLTIP',
         defaultMessage: 'Annual percentage rate (APR)',
     },
+    TR_EARN_STAKING_APY_DESCRIPTION: {
+        id: 'TR_EARN_STAKING_APY_DESCRIPTION',
+        defaultMessage: 'Estimates yearly staking rewards with compounding.',
+    },
+    TR_EARN_STAKING_APR_DESCRIPTION: {
+        id: 'TR_EARN_STAKING_APR_DESCRIPTION',
+        defaultMessage: 'Estimates yearly staking rewards without compounding.',
+    },
+    TR_EARN_STAKING_APY_TOOLTIP_FOOTER: {
+        id: 'TR_EARN_STAKING_APY_TOOLTIP_FOOTER',
+        defaultMessage: 'APY may change over time.',
+    },
+    TR_EARN_STAKING_APR_TOOLTIP_FOOTER: {
+        id: 'TR_EARN_STAKING_APR_TOOLTIP_FOOTER',
+        defaultMessage: 'APR may change over time.',
+    },
     TR_EARN_YIELD_AMOUNT_TO_WITHDRAW: {
         id: 'TR_EARN_YIELD_AMOUNT_TO_WITHDRAW',
         defaultMessage: 'Withdrawal amount',

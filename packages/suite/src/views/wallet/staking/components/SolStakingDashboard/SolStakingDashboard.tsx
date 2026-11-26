@@ -27,12 +27,12 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { RewardsList } from './Rewards/RewardsList';
 import { StakingRewardsWarning } from './StakingRewardsWarning';
-import { ApyCard } from '../StakingDashboard/components/ApyCard';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
 import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { ExternalStakingProviderCard } from '../StakingDashboard/components/ExternalStakingProviderCard';
 import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/PayoutCardFrequencyRewards';
+import { RateCard } from '../StakingDashboard/components/RateCard';
 import { StakingCard } from '../StakingDashboard/components/StakingCard';
 
 interface SolStakingDashboardProps {
@@ -47,7 +47,7 @@ export const SolStakingDashboard = ({ selectedAccount }: SolStakingDashboardProp
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
     const { productId, position, totals } = useStakingAccountPosition(accountKey);
-    const { rate } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
     const { entryPeriodDays, exitPeriodDays } = useStakingPeriods(productId);
 
     const daysUntilActivation = useStakingDaysUntil(position?.activations[0]?.availableAt ?? null);
@@ -119,7 +119,11 @@ export const SolStakingDashboard = ({ selectedAccount }: SolStakingDashboardProp
                                         <ClaimCard account={account} />
 
                                         <Flex direction={canClaim ? 'column' : 'row'} gap={12}>
-                                            <ApyCard apy={rate} />
+                                            <RateCard
+                                                rateKind={rateKind}
+                                                networkSymbol={account.symbol}
+                                                rate={rate}
+                                            />
 
                                             <PayoutCardFrequencyRewards productId={productId} />
                                         </Flex>

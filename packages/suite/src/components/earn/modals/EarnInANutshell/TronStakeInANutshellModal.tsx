@@ -11,7 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { CheckSquareOffsetIcon, LightningIcon, LockSimpleOpenIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 
 import { EarnInANutshellHighlights } from './components/EarnInANutshellHighlights';
 import { EarnInANutshellModalLayout } from './components/EarnInANutshellModalLayout';
@@ -36,10 +36,8 @@ export const TronStakeInANutshellModal = ({
     const { analytics } = useServices(injectDesktopAnalytics);
 
     const networkSymbol = supportedTronNetworkSymbols[0];
-    const { rate } = useNetworkStakingRate({ networkSymbol });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol });
     const { exitPeriodDays } = useNetworkStakingPeriods(networkSymbol);
-
-    const formatApyValue = useFormatApy();
 
     const handleCancel = () => {
         onCancel();
@@ -122,15 +120,13 @@ export const TronStakeInANutshellModal = ({
                         heading={<Translation id="TR_EARN_TRON_EARN_REWARDS" />}
                         subheading={<Translation id="TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY" />}
                         content={{
-                            text:
-                                rate === null ? (
-                                    <Translation id="TR_EARN_APY_N_A" />
-                                ) : (
-                                    <Translation
-                                        id="TR_EARN_APR_APPROX"
-                                        values={{ aprPercent: formatApyValue(rate) }}
-                                    />
-                                ),
+                            text: (
+                                <StakingRateTooltip
+                                    networkSymbol={networkSymbol}
+                                    rate={rate}
+                                    rateKind={rateKind}
+                                />
+                            ),
                         }}
                     />
                 </StepList>
