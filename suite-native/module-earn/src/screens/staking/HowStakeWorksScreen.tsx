@@ -18,9 +18,16 @@ import {
     selectDeviceAccountsByNetworkSymbol,
     selectIsEarnOnboardingConfirmed,
 } from '@suite-common/wallet-core';
+import { isApyAvailable } from '@suite-common/wallet-utils';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
-import { BannerInline, Button, TimelineDetailsCard, VStack } from '@suite-native/atoms';
+import {
+    BannerInline,
+    Button,
+    TimelineDetailsCard,
+    VStack,
+    useBottomSheetModal,
+} from '@suite-native/atoms';
 import { useStakingOperationMessage } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import {
@@ -37,6 +44,7 @@ import { HowEarnWorksBenefitsSection } from '../../components/earn/HowEarnWorks/
 import { HowEarnWorksHeaderSection } from '../../components/earn/HowEarnWorks/HowEarnWorksHeaderSection';
 import { HowEarnWorksTimelineCard } from '../../components/earn/HowEarnWorks/HowEarnWorksTimelineCard';
 import { useHowStakeWorksPreset } from '../../components/earn/HowEarnWorks/stakePresets';
+import { StakingRateBreakdownBottomSheet } from '../../components/staking/StakingRateBreakdownBottomSheet';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 
 export const HowStakeWorksScreen = () => {
@@ -126,13 +134,17 @@ export const HowStakeWorksScreen = () => {
     };
 
     const { entryPeriodDays, exitPeriodDays } = useNetworkStakingPeriods(symbol);
-    const { rate } = useNetworkStakingRate({ networkSymbol: symbol });
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: symbol });
+
+    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal({ isNestedSheet: true });
+    const hasRateDetails = rate !== null && rateKind !== null && isApyAvailable(rate);
 
     const { benefitItems, timelineSections } = useHowStakeWorksPreset({
         symbol,
         entryPeriodInDays: entryPeriodDays,
         unstakingPeriodInDays: exitPeriodDays,
         apy: rate,
+        onRatePress: hasRateDetails ? openModal : undefined,
     });
 
     if (shouldSkipToEarnForm) {
@@ -205,6 +217,15 @@ export const HowStakeWorksScreen = () => {
                     />
                 </Button>
             </VStack>
+            {hasRateDetails && (
+                <StakingRateBreakdownBottomSheet
+                    ref={bottomSheetRef}
+                    onClose={closeModal}
+                    networkSymbol={symbol}
+                    rate={rate}
+                    rateKind={rateKind}
+                />
+            )}
         </Screen>
     );
 };

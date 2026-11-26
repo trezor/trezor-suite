@@ -3919,6 +3919,16 @@ export const messages = {
         apyValueWithLabel: '{value} APY',
         aprValueWithLabel: '{value} APR',
         aprAbbr: 'APR',
+        rateBreakdown: {
+            apyTitle: 'Annual percentage yield (APY)',
+            aprTitle: 'Annual percentage rate (APR)',
+            apyFooter: 'APY may change over time.',
+            aprFooter: 'APR may change over time.',
+        },
+        stakingRate: {
+            apyDescription: 'Estimates yearly staking rewards with compounding.',
+            aprDescription: 'Estimates yearly staking rewards without compounding.',
+        },
         tron: {
             votes: 'Votes',
             allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
