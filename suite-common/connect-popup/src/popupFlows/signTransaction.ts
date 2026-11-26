@@ -35,13 +35,22 @@ const fetchRefTransactions = async (
 };
 
 export class SignTransaction extends AbstractSignTransactionFlow<'signTransaction'> {
-    protected async preCall(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    private composedTx?: PrecomposedTransactionFinal;
+
+    // A transaction composed before the call is reviewed as it was composed.
+    process(composedTx?: PrecomposedTransactionFinal) {
+        this.composedTx = composedTx;
+
+        return super.process();
+    }
+
+    protected async preCall() {
         const [transactions] = await Promise.all([
             fetchRefTransactions(this.payload, this.signal).catch(error => {
                 if (error?.code === 'Method_Cancel') throw error;
                 console.error('Error in Connect Popup %s hook:', this.method, error);
             }),
-            super.preCall(txSigningPrecomposed),
+            super.preCall(),
         ]);
         const { account, coin, branchId } = this.payload;
         // Of Suite's networks, only Zcash takes a branch ID; firmware rejects it for the others.
@@ -59,9 +68,8 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
         };
     }
 
-    // A transaction composed by sendTransaction is reviewed as it was composed.
-    protected async prepareSigning(composedTx?: PrecomposedTransactionFinal) {
-        const txSigningPrecomposed = composedTx ?? (await this.describeTransaction());
+    protected async prepareSigning() {
+        const txSigningPrecomposed = this.composedTx ?? (await this.describeTransaction());
         if (!txSigningPrecomposed) return;
 
         const network = getNetwork(this.payload.coin as NetworkSymbol);
