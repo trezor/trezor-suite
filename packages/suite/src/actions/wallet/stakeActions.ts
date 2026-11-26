@@ -7,12 +7,17 @@ import {
     events,
 } from '@suite/analytics';
 import {
+    MODAL_CONTEXT_DEVICE,
+    MODAL_CONTEXT_NONE,
+    MODAL_CONTEXT_USER,
     type ModalRootState,
     closeModal,
     openDeferredModal,
     openModal,
     preserveModal,
     selectIsTransactionReviewActive,
+    selectModal,
+    selectUserContextModalPayload,
 } from '@suite/modal';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
@@ -43,7 +48,6 @@ import {
     selectIsMevProtectionEnabled,
     selectStake,
     selectStakeAccount,
-    selectStakePrecomposedForm,
     stakeActions,
     syncAccountsWithBlockchainThunk,
     transactionsActions,
@@ -63,7 +67,7 @@ import {
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import TrezorConnect from '@trezor/connect';
+import TrezorConnect, { type DeviceUniquePath } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type WithServices } from '@trezor/redux-utils';
@@ -121,13 +125,28 @@ const openStakingModal = (stakeType: StakeType, account: Account) => {
 };
 
 // this could be called at any time during signTransaction or pushTransaction process (from TransactionReviewModal)
+const getCardanoDialogOwner = (
+    modal: ModalRootState['modal'],
+    stakingForm: ReturnType<typeof selectUserContextModalPayload>,
+    devicePath: DeviceUniquePath,
+) => {
+    switch (modal.context) {
+        case MODAL_CONTEXT_USER:
+            return modal.payload === stakingForm ? stakingForm : undefined;
+        case MODAL_CONTEXT_DEVICE:
+            return modal.device.path === devicePath ? modal.requestId || modal : undefined;
+        case MODAL_CONTEXT_NONE:
+            return modal;
+        default:
+            return undefined;
+    }
+};
+
 type CancelSignTxThunkState = StakeRootState;
 
 export const cancelSignTxThunk =
-    (isSuccessTx?: boolean, account?: Account) =>
-    (dispatch: Dispatch<UnknownAction>, getState: () => CancelSignTxThunkState) => {
+    () => (dispatch: Dispatch<UnknownAction>, getState: () => CancelSignTxThunkState) => {
         const { serializedTx } = selectStake(getState());
-        const precomposedForm = selectStakePrecomposedForm(getState());
         dispatch(stakeActions.requestSignTransaction());
         dispatch(stakeActions.requestPushTransaction());
         // if transaction is not signed yet interrupt signing in TrezorConnect
@@ -136,13 +155,7 @@ export const cancelSignTxThunk =
 
             return;
         }
-        // otherwise just close modal and open stake modal
         dispatch(closeModal());
-
-        const { stakeType } = precomposedForm ?? {};
-        if (account && stakeType && !isSuccessTx) {
-            dispatch(openStakingModal(stakeType, account));
-        }
     };
 
 type PushTransactionThunkState = DeviceRootState &
@@ -179,9 +192,6 @@ const pushTransactionThunk =
         });
 
         const flow = stakeType === 'change-delegate' ? 'vote' : stakeType;
-
-        // close modal regardless result
-        dispatch(closeModal());
 
         if (sentTx.success) {
             const { txid } = sentTx.payload;
@@ -247,10 +257,6 @@ const pushTransactionThunk =
                         cardanoSpecific,
                     }),
                 );
-
-                // The confirmed selection is spent by this transaction; keeping it would let it
-                // reach the next plan composed for this account.
-                dispatch(stakeActions.clearAccountVotingDelegation());
             }
 
             if (account.networkType === 'solana') {
@@ -288,9 +294,6 @@ const pushTransactionThunk =
             );
         }
 
-        dispatch(cancelSignTxThunk(sentTx.success, account));
-
-        // resolve sign process
         return sentTx;
     };
 
@@ -327,6 +330,10 @@ export const signTransactionThunk =
         const enhancedTxInfo: PrecomposedTransactionFinal = {
             ...transactionInfo,
         };
+
+        const originalForm = selectUserContextModalPayload(getState());
+        const stakingForm = originalForm?.type === formValues.stakeType ? originalForm : undefined;
+        const { votingDelegation } = selectStake(getState());
 
         // store formValues and transactionInfo in send reducer to be used by TransactionReviewModal
         dispatch(
@@ -406,6 +413,49 @@ export const signTransactionThunk =
             }),
         );
 
+        const signed = selectStake(getState()).serializedTx;
+        const pushReviewedTransaction = async (reviewDecision?: Promise<boolean>) => {
+            const readDialogOwner = () =>
+                getCardanoDialogOwner(selectModal(getState()), stakingForm, device.path);
+            const originalOwner = reviewDecision ? undefined : readDialogOwner();
+            let restoreForm = false;
+            try {
+                if (selectStake(getState()).serializedTx !== signed) return;
+
+                const result = await dispatch(
+                    pushTransactionThunk(formValues.stakeType, cardanoPoolDelegation),
+                );
+                restoreForm = result?.success === false;
+
+                if (
+                    result?.success &&
+                    votingDelegation?.accountKey === account.key &&
+                    selectStake(getState()).votingDelegation === votingDelegation
+                ) {
+                    dispatch(stakeActions.clearAccountVotingDelegation());
+                }
+
+                return result;
+            } finally {
+                const ownsTransaction = selectStake(getState()).serializedTx === signed;
+                if (ownsTransaction) {
+                    dispatch(stakeActions.requestSignTransaction());
+                    dispatch(stakeActions.requestPushTransaction());
+                }
+
+                const ownsModal = reviewDecision
+                    ? selectIsTransactionReviewActive(getState(), reviewDecision)
+                    : ownsTransaction &&
+                      originalOwner !== undefined &&
+                      readDialogOwner() === originalOwner;
+                if (ownsModal) {
+                    dispatch(closeModal());
+                    if (restoreForm && ownsTransaction)
+                        dispatch(openStakingModal(formValues.stakeType, account));
+                }
+            }
+        };
+
         if (account.networkType === 'cardano') {
             extra.services.analytics.report({
                 type: events.transactionCreatedEvent.name,
@@ -418,7 +468,7 @@ export const signTransactionThunk =
                 }),
             });
 
-            return dispatch(pushTransactionThunk(formValues.stakeType, cardanoPoolDelegation));
+            return pushReviewedTransaction();
         }
 
         // Open a deferred modal and get the decision
@@ -432,16 +482,7 @@ export const signTransactionThunk =
                 },
             ),
         );
-        if (await reviewDecision) {
-            try {
-                return await dispatch(pushTransactionThunk(formValues.stakeType));
-            } finally {
-                // A rejected transport or a wallet forgotten before push can leave this review open.
-                if (selectIsTransactionReviewActive(getState(), reviewDecision)) {
-                    dispatch(closeModal());
-                }
-            }
-        }
+        if (await reviewDecision) return pushReviewedTransaction(reviewDecision);
 
         extra.services.analytics.report({
             type: events.transactionCancelEvent.name,
