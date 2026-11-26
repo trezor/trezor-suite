@@ -8,7 +8,6 @@ import {
     type Account,
     type FormState,
     type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import type { CallMethodKeys } from '@trezor/connect';
 import {
@@ -37,13 +36,11 @@ export abstract class AbstractSignTransactionFlow<
     private temporaryAccounts: Account[] = [];
 
     /** Prepares the review modal and may return an adjusted payload. */
-    protected abstract prepareSigning(
-        txSigningPrecomposed?: PrecomposedTransactionFinal,
-    ): MaybePromise<PopupFlowPayload<M> | void>;
+    protected abstract prepareSigning(): MaybePromise<PopupFlowPayload<M> | void>;
 
-    protected async preCall(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    protected async preCall() {
         try {
-            return (await this.prepareSigning(txSigningPrecomposed)) ?? this.payload;
+            return (await this.prepareSigning()) ?? this.payload;
         } catch (error) {
             // If an error occurs it's not a problem, we just fall back to generic UI
             console.error('Error in Connect Popup %s hook:', this.method, error);
