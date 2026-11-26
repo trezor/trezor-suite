@@ -1,4 +1,5 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/data/CoinInfo.js
+import { type DerivationPath, validatePath } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import {
     type BitcoinNetworkInfo,
@@ -11,7 +12,7 @@ import {
 import coinsEth from '@trezor/connect-data/files/coins-eth.json';
 import coins from '@trezor/connect-data/files/coins.json';
 import { fromHardenedPathPart, toHardenedPathPart } from '@trezor/crypto-utils';
-import { cloneObject } from '@trezor/utils';
+import { cloneObject, throwError } from '@trezor/utils';
 
 const bitcoinNetworks: BitcoinNetworkInfo[] = [];
 const ethereumNetworks: EthereumNetworkInfo[] = [];
@@ -132,15 +133,12 @@ export const fixCoinInfoNetwork = (ci: BitcoinNetworkInfo, path: number[]) => {
 const getCoinInfo = (coin: CoinSymbol) =>
     getBitcoinNetwork(coin) || getEthereumNetwork(coin) || getMiscNetwork(coin);
 
-export const getCoinInfoOrThrow = (coin: string): Readonly<CoinInfo> => {
-    // `coin` is unvalidated caller input; a non-shortcut resolves to undefined below
-    const coinInfo = getCoinInfo(asCoinSymbol(coin));
-    if (!coinInfo) {
-        throw ERRORS.TypedError('Method_UnknownCoin');
-    }
+export const getCoinInfoOrThrow = (coin: string): Readonly<CoinInfo> =>
+    getCoinInfo(asCoinSymbol(coin)) ?? throwError(ERRORS.TypedError('Method_UnknownCoin'));
 
-    return coinInfo;
-};
+export const getPathCoinInfoOrThrow = (path: DerivationPath, networkType: 'bitcoin' | 'ethereum') =>
+    (networkType === 'bitcoin' ? getBitcoinNetwork : getEthereumNetwork)(validatePath(path)) ??
+    throwError(ERRORS.TypedError('Method_UnknownCoin'));
 
 export const getCoinName = (path: number[]) => {
     // @ts-expect-error: indexing with noUncheckedIndexedAccess
