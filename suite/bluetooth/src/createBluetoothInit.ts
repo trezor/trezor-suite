@@ -1,28 +1,28 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 
 import { bluetoothActions } from '@suite-common/bluetooth';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { bluetoothIpc } from '@trezor/transport-bluetooth';
 
 import { type DesktopBluetoothDevice } from './DesktopBluetoothDevice';
+import { type BluetoothInitStatus, setBluetoothInitStatus } from './desktopBluetoothReducer';
 
 type BluetoothInitDeps = {
+    getInitStatus: () => BluetoothInitStatus;
     getKnownDevices: () => DesktopBluetoothDevice[];
     dispatch: Dispatch;
     setupBluetoothListeners: () => void;
     setupBluetoothAutoReconnect: () => Promise<void>;
 };
 
+// Resolves even when the start fails (the `initStatus` carries the outcome and consumers retry), so
+// callers never need a rejection handler.
 type BluetoothInit = () => Promise<void>;
 
 export const createBluetoothInit = (deps: BluetoothInitDeps): BluetoothInit => {
-    let inited = false;
+    let initPromise: Promise<void> | undefined;
 
-    return async () => {
-        if (inited) {
-            return Promise.resolve();
-        }
-        inited = true;
+    const run = async (): Promise<boolean> => {
+        deps.dispatch(setBluetoothInitStatus('initializing'));
 
         const knownDevices = deps
             .getKnownDevices()
@@ -32,14 +32,7 @@ export const createBluetoothInit = (deps: BluetoothInitDeps): BluetoothInit => {
         });
 
         if (!result.success) {
-            deps.dispatch(
-                notificationsActions.addToast({
-                    type: 'error',
-                    error: 'Unable to initialize Bluetooth Module.',
-                }),
-            );
-
-            return;
+            return false;
         }
 
         // NOTE: getInfo when adapter is disabled adapter may return different result in adapter_info field
@@ -57,5 +50,36 @@ export const createBluetoothInit = (deps: BluetoothInitDeps): BluetoothInit => {
 
         // NOTE: do not await setupAutoReconnect to avoid blocking the initialization process
         void deps.setupBluetoothAutoReconnect();
+
+        return true;
+    };
+
+    return () => {
+        // Only a successful start is latched, in the same status the consumers gate on.
+        if (deps.getInitStatus() === 'ready') {
+            return Promise.resolve();
+        }
+
+        // A failed start must leave the helper startable: a later call retries it instead of leaving
+        // bluetooth dead for the rest of the session.
+        initPromise ??= (async () => {
+            let inited = false;
+
+            try {
+                try {
+                    inited = await run();
+                } catch (err) {
+                    console.error('Bluetooth module initialization failed', err);
+                }
+
+                // No toast: the `failed` state is what the connect modal renders, with the reason and a
+                // retry, so a second untranslated surface would only duplicate it.
+                deps.dispatch(setBluetoothInitStatus(inited ? 'ready' : 'failed'));
+            } finally {
+                initPromise = undefined;
+            }
+        })();
+
+        return initPromise;
     };
 };
