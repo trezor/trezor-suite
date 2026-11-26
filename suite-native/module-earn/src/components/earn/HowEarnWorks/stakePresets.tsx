@@ -6,12 +6,14 @@ import { Translation } from '@suite-native/intl';
 import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
 
 import { type HowEarnWorksScreenPreset } from './types';
+import { ApyDottedUnderline } from '../ApyDottedUnderline';
 
 interface UseHowStakeWorksPresetProps {
     symbol: NetworkSymbol;
     entryPeriodInDays: number | null;
     unstakingPeriodInDays: number | null;
     apy: number | null;
+    onRatePress?: () => void;
 }
 
 export const useHowStakeWorksPreset = ({
@@ -19,6 +21,7 @@ export const useHowStakeWorksPreset = ({
     entryPeriodInDays,
     unstakingPeriodInDays,
     apy,
+    onRatePress,
 }: UseHowStakeWorksPresetProps): HowEarnWorksScreenPreset => {
     const apyFormatted = useFormattedEarnRate(apy);
 
@@ -137,6 +140,13 @@ export const useHowStakeWorksPreset = ({
                                 values={{ apy: apyFormatted }}
                             />
                         ),
+                        renderDescription: onRatePress
+                            ? description => (
+                                  <ApyDottedUnderline onPress={onRatePress}>
+                                      {description}
+                                  </ApyDottedUnderline>
+                              )
+                            : undefined,
                     },
                 ],
             },

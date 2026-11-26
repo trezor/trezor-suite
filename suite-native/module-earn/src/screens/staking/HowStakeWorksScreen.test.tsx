@@ -63,6 +63,9 @@ jest.mock('@suite-native/earn', () => ({
 jest.mock('../../components/earn/HowEarnWorks/stakePresets', () => ({
     useHowStakeWorksPreset: () => ({ benefitItems: [], timelineSections: [] }),
 }));
+jest.mock('../../components/staking/StakingRateBreakdownBottomSheet', () => ({
+    StakingRateBreakdownBottomSheet: () => null,
+}));
 
 describe('staking education exit analytics', () => {
     beforeEach(() => {
