@@ -9,13 +9,7 @@ import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
     CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
 } from '@suite-common/wallet-constants';
-import { getTxStakeType } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type StakeType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
-import { isPending } from '@suite-common/wallet-utils';
+import { type Account, type StakeType } from '@suite-common/wallet-types';
 import { Column, Paragraph } from '@trezor/components';
 
 import { type ProgressLabelData } from '../components/ProgressLabels/types';
@@ -209,15 +203,11 @@ const shouldHideProgressBar = ({
 }: ShouldHideProgressBarParams) => {
     switch (networkType) {
         case 'cardano': {
-            // Cardano does not support progress bar for claim
-            if (pendingOperation === 'claim' || lastTxStakeType === 'claim') return true;
+            if (pendingOperation !== null) {
+                return pendingOperation === 'claim' || pendingOperation === 'vote';
+            }
 
-            // progress bar should be hidden for change-delegate
-            if (pendingOperation === 'vote') return true;
-
-            // Hide progress not staking with us,
-            // but show it when pending tx as it can be update provider
-            return !isStakedWithProvider && pendingOperation === null;
+            return lastTxStakeType === 'claim' || !isStakedWithProvider;
         }
 
         case 'ethereum': {
@@ -236,7 +226,7 @@ type UseProgressLabelsData = {
     isStakePending: boolean;
     account: Account;
     position: StakingPosition | null;
-    stakeTxs: WalletAccountTransaction[];
+    lastTxStakeType?: StakeType;
     isStakedWithProvider: boolean;
 };
 
@@ -246,15 +236,11 @@ export const useProgressLabelsData = ({
     isStakePending,
     account,
     position,
-    stakeTxs,
+    lastTxStakeType,
     isStakedWithProvider,
 }: UseProgressLabelsData): ProgressLabelData[] => {
     const pendingOperation = position?.pendingTransactions[0]?.operation ?? null;
     const isUnstake = pendingOperation === 'unstake';
-
-    // The last confirmed operation is not on the position, so it stays on the transactions.
-    const lastStakeTx = stakeTxs.find(tx => !isPending(tx));
-    const lastTxStakeType = lastStakeTx ? getTxStakeType(lastStakeTx) : undefined;
 
     const stakeAccountsStatus = getSolanaStakeAccountsStatus(position?.details ?? null);
 
