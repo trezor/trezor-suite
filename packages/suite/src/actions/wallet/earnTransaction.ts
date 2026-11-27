@@ -40,9 +40,10 @@ import {
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
 import { getAccountIdentity } from '@suite-common/wallet-utils';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { ERRORS, type EthereumSignTransaction, asCoinSymbol } from '@trezor/connect-common';
+import { err } from '@trezor/type-utils';
 
 export const PUSH_TRANSACTION_FAILED_CAUSE = 'PushTransactionFailed';
 
@@ -127,6 +128,8 @@ const broadcastEarnTransaction = async (
             identity: getAccountIdentity(account),
             disableAlternativeRPC: !isMevProtectionEnabled || !isMevProtectionFeatureEnabled,
         });
+    } catch (error) {
+        return err(normalizeBlockchainError(error));
     } finally {
         if (selectIsTransactionReviewActive(getState(), reviewDecision)) {
             dispatch(closeModal());
@@ -273,8 +276,9 @@ export const sendEarnTransaction = async (
             );
 
             if (!pushResponse.success) {
-                const { code, message } = pushResponse.error;
-                throw new Error(`${code}: ${message}`, { cause: PUSH_TRANSACTION_FAILED_CAUSE });
+                throw new Error(pushResponse.error.message, {
+                    cause: PUSH_TRANSACTION_FAILED_CAUSE,
+                });
             }
 
             const { txid } = pushResponse.payload;

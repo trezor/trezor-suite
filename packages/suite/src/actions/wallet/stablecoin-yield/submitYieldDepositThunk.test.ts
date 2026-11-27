@@ -256,6 +256,23 @@ describe('submitYieldDepositThunk', () => {
         ).toEqual([{ account, flow: 'yield-deposit', status: 'error' }]);
     });
 
+    it('shows the backend detail in a broadcast error toast when the push fails', async () => {
+        mockSendEarnTransaction.mockRejectedValue(
+            new Error('push failed', { cause: PUSH_TRANSACTION_FAILED_CAUSE }),
+        );
+        const store = await dispatchDeposit(jest.fn());
+
+        expect(
+            store
+                .getActions()
+                .filter(notificationsActions.addToast.match)
+                .map(action => action.payload),
+        ).toEqual([expect.objectContaining({ type: 'broadcast-tx-error', error: 'push failed' })]);
+        expect(
+            store.getActions().find(action => action.type === yieldActions.setError.type)?.payload,
+        ).toMatchObject({ error: 'TR_EARN_YIELD_ERROR_PUSH_FAILED' });
+    });
+
     it('still reports submit-failed when the signing throws', async () => {
         const report = jest.fn();
         mockSendEarnTransaction.mockRejectedValue(new Error('boom'));

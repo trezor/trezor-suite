@@ -1,4 +1,5 @@
 import { getYieldDeviceErrorMessage } from './signingHelpers';
+import { PUSH_TRANSACTION_FAILED_CAUSE } from '../earnTransaction';
 
 describe('getYieldDeviceErrorMessage', () => {
     it.each([
@@ -15,6 +16,14 @@ describe('getYieldDeviceErrorMessage', () => {
         });
 
         expect(getYieldDeviceErrorMessage(error)).toBe('Device disconnected');
+    });
+
+    it('leaves a broadcast failure to the broadcast error', () => {
+        const error = new Error('device disconnected during action', {
+            cause: PUSH_TRANSACTION_FAILED_CAUSE,
+        });
+
+        expect(getYieldDeviceErrorMessage(error)).toBeUndefined();
     });
 
     it('leaves other errors to the form', () => {

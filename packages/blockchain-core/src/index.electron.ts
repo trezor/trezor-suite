@@ -1,9 +1,9 @@
-import { ERRORS } from '@trezor/connect-common/src/constants';
 import { createIpcProxy } from '@trezor/ipc-proxy';
 import { err } from '@trezor/type-utils';
 import { promiseRaceWithSignal } from '@trezor/utils';
 
 import type { MethodOptions, TrezorBlockchainApi } from './TrezorBlockchain';
+import { normalizeBlockchainError } from './normalizeBlockchainError';
 
 export type {
     GetTrezorBlockchain,
@@ -13,6 +13,7 @@ export type {
 } from './TrezorBlockchain';
 export type { BlockchainLinkSettings } from './data/coinInfo';
 export * from './events';
+export { normalizeBlockchainError } from './normalizeBlockchainError';
 export type { BlockchainEstimatedFee, BlockchainEstimatedFeeLevel } from './api/estimateFee';
 
 let ipcProxy: Promise<TrezorBlockchainApi> | undefined;
@@ -42,7 +43,7 @@ export const TrezorBlockchain = new Proxy({} as TrezorBlockchainApi, {
             // A signal can't be sent to the main process, so the renderer ends the call itself.
             return isMethodOptions(options)
                 ? promiseRaceWithSignal(call(params), options.signal).catch(error =>
-                      err(ERRORS.serializeError(error)),
+                      err(normalizeBlockchainError(error)),
                   )
                 : call(...args);
         };
