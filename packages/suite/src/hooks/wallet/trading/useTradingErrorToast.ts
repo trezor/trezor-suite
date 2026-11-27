@@ -11,11 +11,13 @@ export const useTradingErrorToast = () => {
     const { translationString } = useTranslation();
 
     const showTradingErrorToast = (tradingError: TradingError) => {
-        if (isSilentTradingError(tradingError)) {
+        const { code } = tradingError;
+
+        if (isSilentTradingError(tradingError) || code === 'push-transaction-failed') {
             return;
         }
 
-        const { id, values } = getTradingErrorTranslation(tradingError);
+        const { id, values } = getTradingErrorTranslation({ ...tradingError, code });
 
         dispatch(
             notificationsActions.addToast({

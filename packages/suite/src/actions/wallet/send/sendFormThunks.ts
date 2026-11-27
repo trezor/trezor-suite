@@ -434,7 +434,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
         if (isRejected(pushResponse)) {
             // Connect responses close the review in the push thunk. A missing signed transaction
-            // or a rejected transport promise can exit earlier, while this review is still open.
+            // can exit earlier, while this review is still open.
             if (selectIsTransactionReviewActive(getState(), reviewDecision)) {
                 dispatch(closeModal());
             }

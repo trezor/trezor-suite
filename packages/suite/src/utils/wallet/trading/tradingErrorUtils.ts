@@ -10,10 +10,11 @@ type TradingErrorTranslation = {
     values?: Record<string, string>;
 };
 
-const TRADING_ERROR_TRANSLATION_KEYS: Record<TradingErrorCode, TranslationKey> = {
+export type TranslatedTradingErrorCode = Exclude<TradingErrorCode, 'push-transaction-failed'>;
+
+const TRADING_ERROR_TRANSLATION_KEYS: Record<TranslatedTradingErrorCode, TranslationKey> = {
     'cannot-send-transaction': 'TR_TRADING_CANNOT_SEND_TRANSACTION',
     'sign-transaction-failed': 'TR_TRADING_SIGN_TRANSACTION_FAILED',
-    'push-transaction-failed': 'TR_TRADING_PUSH_TRANSACTION_FAILED',
     'cannot-create-transaction': 'TR_TRADING_CANNOT_CREATE_TRANSACTION',
     'compose-failed': 'TR_TRADING_COMPOSE_FAILED',
     'missing-composed-data': 'TR_TRADING_MISSING_COMPOSED_DATA',
@@ -47,7 +48,9 @@ const getTranslationValues = (
     return undefined;
 };
 
-export const getTradingErrorTranslation = (tradingError: TradingError): TradingErrorTranslation => {
+export const getTradingErrorTranslation = (
+    tradingError: TradingError & { code: TranslatedTradingErrorCode },
+): TradingErrorTranslation => {
     const { code, cause } = tradingError;
 
     // The composer already explains why the transaction cannot be created, e.g. insufficient funds.
