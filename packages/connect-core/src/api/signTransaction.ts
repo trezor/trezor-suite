@@ -113,7 +113,7 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
         const prevTxids = getPreviousTxids(inputs, payload.coin, { version: payload.version });
         const origTxids = getOriginalTxids(inputs, outputs);
 
-        let refTxs: RefTransaction[] | undefined;
+        let refTxs: RefTransaction[] = [];
 
         if (payload.refTxs?.length) {
             if (payload.account?.transactions) {
@@ -132,18 +132,13 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
                 coinInfo,
                 addresses: payload.account?.addresses,
             });
-        } else if (!payload.__info) {
-            // Because of this, ref tx validation is relaxed for __info calls from popup
-            refTxs = [];
         }
 
-        if (refTxs) {
-            const missing = prevTxids
-                .concat(origTxids)
-                .find(hash => !refTxs.some(tx => tx.hash === hash));
-            if (missing) {
-                throw TypedError('Method_InvalidParameter', `refTx: ${missing} not provided`);
-            }
+        const missing = prevTxids
+            .concat(origTxids)
+            .find(hash => !refTxs.some(tx => tx.hash === hash));
+        if (missing) {
+            throw TypedError('Method_InvalidParameter', `refTx: ${missing} not provided`);
         }
 
         const outputsWithAmount = outputs.filter(
