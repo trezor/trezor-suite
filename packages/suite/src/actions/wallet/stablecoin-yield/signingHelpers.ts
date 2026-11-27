@@ -21,7 +21,7 @@ export const getYieldErrorTranslationKey = (error: unknown) => {
 
 // Device problems are reported by a toast, like in Send and trading; other errors stay in the form.
 export const getYieldDeviceErrorMessage = (error: unknown) =>
-    error instanceof Error
+    error instanceof Error && !isEarnBroadcastError(error)
         ? getDeviceErrorMessage({ code: error.cause, message: error.message })
         : undefined;
 
@@ -40,6 +40,12 @@ export const showYieldSubmitErrorThunk =
             dispatch(notificationsActions.addToast({ type: 'sign-tx-error', error: deviceError }));
 
             return;
+        }
+
+        if (error instanceof Error && isEarnBroadcastError(error)) {
+            dispatch(
+                notificationsActions.addToast({ type: 'broadcast-tx-error', error: error.message }),
+            );
         }
 
         dispatch(

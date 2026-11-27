@@ -16,7 +16,11 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { asGetter } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
 
-import { type SendEarnTransactionDeps, type SendEarnTransactionState } from './earnTransaction';
+import {
+    PUSH_TRANSACTION_FAILED_CAUSE,
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+} from './earnTransaction';
 import { submitUnwrapNativeTokenThunk } from './unwrapNativeTokenThunks';
 
 const mockComposeYieldUnwrapTransactionThunk = jest.fn();
@@ -468,5 +472,25 @@ describe('submitUnwrapNativeTokenThunk', () => {
                 }),
             }),
         );
+    });
+
+    it('shows the backend detail in a broadcast error toast when the push fails', async () => {
+        mockOpenDeferredModal.mockImplementation(
+            () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
+        );
+        mockSendEarnTransaction.mockRejectedValue(
+            new Error('push failed', { cause: PUSH_TRANSACTION_FAILED_CAUSE }),
+        );
+
+        const store = await dispatchUnwrap(jest.fn());
+
+        expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'broadcast-tx-error',
+                    error: 'push failed',
+                }),
+            }),
+        ]);
     });
 });

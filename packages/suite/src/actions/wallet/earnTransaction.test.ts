@@ -21,6 +21,7 @@ import { createDeferred } from '@trezor/utils';
 import { cancelSigningModalOnDisconnectThunk } from '#src/actions/suite/cancelSigningModalOnDisconnectThunk';
 
 import {
+    PUSH_TRANSACTION_FAILED_CAUSE,
     type SendEarnTransactionDeps,
     type SendEarnTransactionState,
     openEarnTransactionSimulationThunk,
@@ -271,13 +272,16 @@ describe('sendEarnTransaction', () => {
         });
     });
 
-    it('closes the approved review if broadcasting rejects', async () => {
+    it('preserves the broadcast rejection text and closes the approved review', async () => {
         jest.spyOn(console, 'error').mockImplementation();
         const store = createSigningStore(true);
-        const error = new Error('Transport unavailable');
-        jest.spyOn(TrezorBlockchain, 'pushTransaction').mockRejectedValueOnce(error);
+        const message = 'Transport unavailable';
+        jest.spyOn(TrezorBlockchain, 'pushTransaction').mockRejectedValueOnce(message);
 
-        await expect(sendTransaction({ store })).rejects.toBe(error);
+        await expect(sendTransaction({ store })).rejects.toMatchObject({
+            cause: PUSH_TRANSACTION_FAILED_CAUSE,
+            message,
+        });
 
         expect(selectUserContextModalPayload(store.getState())).toBeUndefined();
     });
@@ -314,7 +318,10 @@ describe('sendEarnTransaction', () => {
         }
 
         firstBroadcast.reject(error);
-        await expect(firstSend).rejects.toBe(error);
+        await expect(firstSend).rejects.toMatchObject({
+            cause: PUSH_TRANSACTION_FAILED_CAUSE,
+            message: error.message,
+        });
 
         expect(selectUserContextModalPayload(store.getState())).toBe(modal);
         expect(selectYieldTxReview(store.getState())).toBe(review);

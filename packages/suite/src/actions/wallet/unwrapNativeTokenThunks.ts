@@ -204,7 +204,8 @@ export const submitUnwrapNativeTokenThunk = createThunk<
 
             return { txid: sendResult.txid, fee: sendResult.fee };
         } catch (error) {
-            if (isEarnBroadcastError(error)) {
+            const isBroadcastError = isEarnBroadcastError(error);
+            if (isBroadcastError) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
@@ -217,7 +218,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
             reportError(getYieldSubmitErrorAnalyticsMessage(error));
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: isBroadcastError ? 'broadcast-tx-error' : 'sign-tx-error',
                     error:
                         getYieldDeviceErrorMessage(error) ??
                         (error instanceof Error ? error.message : String(error)),

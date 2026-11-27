@@ -1,4 +1,4 @@
-import { ERRORS } from '@trezor/connect-common/src/constants';
+import { type ERRORS } from '@trezor/connect-common/src/constants';
 import { type Result, err, ok } from '@trezor/type-utils';
 import { TypedEmitter, promiseRaceWithSignal } from '@trezor/utils';
 
@@ -22,6 +22,7 @@ import { unsubscribeFiatRates } from './api/unsubscribeFiatRates';
 import type { PostMessage, Proxy } from './backend/Blockchain';
 import { dispose as disposeBackends, setDebug, updateProxy } from './backend/BlockchainLink';
 import { BLOCKCHAIN_EVENT, type BlockchainEvent, type BlockchainEventMessage } from './events';
+import { normalizeBlockchainError } from './normalizeBlockchainError';
 
 export type TrezorBlockchainSettings = { debug?: boolean; proxy?: Proxy };
 
@@ -94,7 +95,7 @@ const method =
         try {
             return ok(await promiseRaceWithSignal(run(params, postMessage), signal));
         } catch (error) {
-            return err(ERRORS.serializeError(error));
+            return err(normalizeBlockchainError(error));
         }
     };
 

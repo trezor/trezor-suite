@@ -11,9 +11,13 @@ const getConnectMock = () => require('@trezor/connect');
 const call = (method: string) =>
     jest.fn((params: object) => getConnectMock().mockResponse(method, params));
 
-// The events are plain constants, so the tests use the actual ones.
-export const { BLOCKCHAIN, BLOCKCHAIN_EVENT, createBlockchainMessage, isBlockchainEventOfType } =
-    jest.requireActual<typeof BlockchainCore>('@trezor/blockchain-core');
+export const {
+    BLOCKCHAIN,
+    BLOCKCHAIN_EVENT,
+    createBlockchainMessage,
+    isBlockchainEventOfType,
+    normalizeBlockchainError,
+} = jest.requireActual<typeof BlockchainCore>('@trezor/blockchain-core');
 
 export const TrezorBlockchain = {
     updateSettings: jest.fn(() => Promise.resolve()),
