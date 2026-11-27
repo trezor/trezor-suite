@@ -5,30 +5,31 @@ import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { type Analytics } from '@trezor/analytics-uploader';
 import { type GetTrezorConnectDep } from '@trezor/connect-common';
 import { toGetter } from '@trezor/dependency-injection';
-import { type WalletDescriptor } from '@trezor/device-utils';
 import { type FetchDep } from '@trezor/type-utils';
 
-import { type ReferralApiFetch, createReferralApiFetch } from './api/createReferralApiFetch';
-import { type LoadReferralKey, createLoadReferralKey } from './key/createLoadReferralKey';
-import { createReferralKeySessionCache } from './key/createReferralKeySessionCache';
+import { type ReferralApiFetchDep, createReferralApiFetch } from './api/createReferralApiFetch';
+import { type LoadReferralKeyDep, createLoadReferralKey } from './key/createLoadReferralKey';
 import {
-    type RetrieveReferralKeyFromDevice,
+    type ReferralKeySessionCache,
+    createReferralKeySessionCache,
+} from './key/createReferralKeySessionCache';
+import {
+    type RetrieveReferralKeyFromDeviceDep,
     createRetrieveReferralKeyFromDevice,
 } from './key/createRetrieveReferralKeyFromDevice';
-import { type SaveReferralKey, createSaveReferralKey } from './key/createSaveReferralKey';
+import { type SaveReferralKeyDep, createSaveReferralKey } from './key/createSaveReferralKey';
 import {
     selectEncryptedReferralKeyByWalletDescriptor,
     selectReferAFriendApiUrl,
 } from './referAFriendSelectors';
 import { type ReferAFriendRootState } from './referAFriendSlice';
 
-export type ReferAFriend = {
-    referralApiFetch: ReferralApiFetch;
-    retrieveReferralKeyFromDevice: RetrieveReferralKeyFromDevice;
-    loadReferralKey: LoadReferralKey;
-    saveReferralKey: SaveReferralKey;
-    removeReferralKeyFromSession: (walletDescriptor: WalletDescriptor) => void;
-};
+export type ReferAFriend = ReferralApiFetchDep &
+    RetrieveReferralKeyFromDeviceDep &
+    LoadReferralKeyDep &
+    SaveReferralKeyDep & {
+        removeReferralKeyFromSession: ReferralKeySessionCache['remove'];
+    };
 
 export type ReferAFriendDep = {
     referAFriend: ReferAFriend;
