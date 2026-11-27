@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type Account, type EvmTransactionPurpose } from '@suite-common/wallet-types';
+import {
+    type Account,
+    type EvmTransactionPurpose,
+    type WalletAccountTransaction,
+} from '@suite-common/wallet-types';
 import {
     type EvmPendingTxStatus,
     findTrackedEvmTransaction,
     getEvmPendingTxStatus,
     getPollIntervalMs,
+    getWalletEvmTransactionPurpose,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -24,6 +29,7 @@ interface TrackedNonce {
 }
 
 export interface EvmPendingTxTracking {
+    speedUpTx?: WalletAccountTransaction;
     status: EvmPendingTxStatus | null;
     nonce: number | undefined;
 }
@@ -46,26 +52,21 @@ export const useEvmPendingTxStatus = (
     const [trackedNonce, setTrackedNonce] = useState<TrackedNonce | null>(null);
 
     const knownNonce =
-        (trackedNonce?.txid === txid ? trackedNonce.nonce : undefined) ?? persistedNonce;
+        persistedNonce ?? (trackedNonce?.txid === txid ? trackedNonce.nonce : undefined);
 
     const trackedTransaction = txid
         ? findTrackedEvmTransaction({ transactions, txid, nonce: knownNonce })
         : undefined;
 
-    const originalNonce =
-        trackedTransaction && !trackedTransaction.isReplacement
-            ? trackedTransaction.transaction.ethereumSpecific?.nonce
-            : undefined;
+    const nonce = trackedTransaction?.transaction.ethereumSpecific?.nonce ?? knownNonce;
 
     useEffect(() => {
-        if (!txid || originalNonce === undefined) return;
+        if (!txid || nonce === undefined || persistedNonce !== undefined) return;
 
         setTrackedNonce(current =>
-            current?.txid === txid && current.nonce === originalNonce
-                ? current
-                : { txid, nonce: originalNonce },
+            current?.txid === txid && current.nonce === nonce ? current : { txid, nonce },
         );
-    }, [originalNonce, txid]);
+    }, [nonce, persistedNonce, txid]);
 
     const pollIntervalMs = getPollIntervalMs(feeInfo?.blockTime);
 
@@ -85,5 +86,11 @@ export const useEvmPendingTxStatus = (
         return () => clearInterval(interval);
     }, [status, account?.key, dispatch, pollIntervalMs]);
 
-    return { status, nonce: originalNonce ?? knownNonce };
+    const speedUpTx =
+        trackedTransaction?.isReplacement &&
+        getWalletEvmTransactionPurpose(trackedTransaction.transaction) === expectedPurpose
+            ? trackedTransaction.transaction
+            : undefined;
+
+    return { status, nonce, speedUpTx };
 };

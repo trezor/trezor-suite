@@ -169,6 +169,15 @@ export const getNativeWrapTxKind = (
     return undefined;
 };
 
+export const getWalletEvmTransactionPurpose = (
+    transaction: WalletAccountTransaction,
+): EvmTransactionPurpose =>
+    getEvmTransactionPurpose({
+        networkSymbol: transaction.symbol,
+        to: transaction.details.vout[0]?.addresses?.[0],
+        data: transaction.ethereumSpecific?.data,
+    });
+
 export const isEvmApprovalTx = (data?: string): boolean =>
     Calldata.evm.erc20.approve.decode(data) !== null;
 

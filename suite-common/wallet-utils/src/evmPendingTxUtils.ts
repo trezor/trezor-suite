@@ -2,8 +2,9 @@ import {
     type EvmTransactionPurpose,
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
+import { BigNumber } from '@trezor/utils';
 
-import { getEvmTransactionPurpose, getWrappedNativeTxTarget } from './ethUtils';
+import { getWalletEvmTransactionPurpose } from './ethUtils';
 import { isPending, isSignedByAccount } from './transactionUtils';
 
 export type EvmPendingTxStatus = 'pending' | 'confirmed' | 'failed';
@@ -26,38 +27,36 @@ export const findTrackedEvmTransaction = ({
 }: FindTrackedEvmTransactionParams): TrackedEvmTransaction | undefined => {
     const originalTransaction = transactions.find(transaction => transaction.txid === txid);
 
-    if (originalTransaction) {
-        return { transaction: originalTransaction, isReplacement: false };
+    const trackedNonce = originalTransaction?.ethereumSpecific?.nonce ?? nonce;
+    if (trackedNonce === undefined || (originalTransaction && !isPending(originalTransaction))) {
+        return originalTransaction && { transaction: originalTransaction, isReplacement: false };
     }
 
-    if (nonce === undefined) {
-        return undefined;
+    let pending: WalletAccountTransaction | undefined;
+    let pendingGasPrice = new BigNumber(-1);
+    for (const transaction of transactions) {
+        const { ethereumSpecific } = transaction;
+        if (ethereumSpecific?.nonce !== trackedNonce || !isSignedByAccount(transaction)) {
+            continue;
+        }
+
+        if (!isPending(transaction)) {
+            return { transaction, isReplacement: transaction.txid !== txid };
+        }
+
+        const gasPrice = new BigNumber(
+            ethereumSpecific.maxFeePerGas ?? ethereumSpecific.gasPrice ?? 0,
+        );
+        if (gasPrice.gt(pendingGasPrice)) {
+            pending = transaction;
+            pendingGasPrice = gasPrice;
+        }
     }
 
-    // A replacement must have been signed by this account: only then is `ethereumSpecific.nonce`
-    // this account's nonce counter. A foreign transaction that merely names the account carries the
-    // *signer's* nonce, which can coincide with ours and would resolve the flow as a false failure.
-    // Deliberately not `type !== 'recv'`: an incoming transaction that reverted on-chain is
-    // relabelled 'failed' (see isTxFailed in blockchain-link-utils), so the display type alone
-    // leaves that hole open.
-    const replacementTransaction = transactions.find(
-        transaction =>
-            transaction.ethereumSpecific?.nonce === nonce && isSignedByAccount(transaction),
-    );
+    const transaction = pending ?? originalTransaction;
 
-    return replacementTransaction
-        ? { transaction: replacementTransaction, isReplacement: true }
-        : undefined;
+    return transaction && { transaction, isReplacement: transaction.txid !== txid };
 };
-
-export const getConfirmedEvmTransactionPurpose = (
-    transaction: WalletAccountTransaction,
-): EvmTransactionPurpose =>
-    getEvmTransactionPurpose({
-        networkSymbol: transaction.symbol,
-        to: getWrappedNativeTxTarget(transaction),
-        data: transaction.ethereumSpecific?.data,
-    });
 
 type GetEvmPendingTxStatusParams = {
     txid: string | null;
@@ -81,7 +80,7 @@ export const getEvmPendingTxStatus = ({
     // merely reuses the nonce.
     const didOperationChange =
         trackedTransaction.isReplacement &&
-        getConfirmedEvmTransactionPurpose(trackedTransaction.transaction) !== expectedPurpose;
+        getWalletEvmTransactionPurpose(trackedTransaction.transaction) !== expectedPurpose;
 
     if (trackedTransaction.transaction.type === 'failed' || didOperationChange) {
         return 'failed';

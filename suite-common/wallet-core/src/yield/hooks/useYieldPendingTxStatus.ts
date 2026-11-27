@@ -24,7 +24,7 @@ export const useYieldPendingTxStatus = ({
 }: UseYieldPendingTxStatusParams): EvmPendingTxStatus | null => {
     const { dispatch } = useServices(injectDispatch);
 
-    const { status, nonce } = useEvmPendingTxStatus(
+    const { status, nonce, speedUpTx } = useEvmPendingTxStatus(
         account,
         pendingTransaction?.txid ?? null,
         pendingTransaction?.type ?? '',
@@ -35,10 +35,19 @@ export const useYieldPendingTxStatus = ({
     const storedNonce = pendingTransaction?.nonce;
 
     useEffect(() => {
-        if (!flowKey || !txid || nonce === undefined || nonce === storedNonce) return;
+        if (status !== 'pending' || !flowKey || !txid || nonce === undefined) return;
+        if (nonce === storedNonce && !speedUpTx) return;
 
-        dispatch(yieldActions.setPendingTxNonce({ flowType, flowKey, txid, nonce }));
-    }, [dispatch, flowKey, flowType, nonce, storedNonce, txid]);
+        dispatch(
+            yieldActions.updatePendingTx({
+                flowType,
+                flowKey,
+                txid,
+                nonce,
+                speedUpTx: speedUpTx && { txid: speedUpTx.txid, fee: speedUpTx.fee },
+            }),
+        );
+    }, [dispatch, flowKey, flowType, nonce, speedUpTx, status, storedNonce, txid]);
 
     return status;
 };

@@ -403,7 +403,7 @@ export const useYieldFlow = ({
 
             dispatch(yieldActions.startSubmittingWrappedNative({ flowType, flowKey }));
             try {
-                let broadcastTx: { txid: string; fee: string } | undefined;
+                let broadcastTx: { txid: string; fee: string; nonce: number } | undefined;
 
                 if (step === 'wrap') {
                     broadcastTx = await dispatch(
@@ -432,9 +432,8 @@ export const useYieldFlow = ({
                             flowKey,
                             tx: {
                                 type: step,
-                                txid: broadcastTx.txid,
+                                ...broadcastTx,
                                 amount,
-                                fee: broadcastTx.fee,
                                 submittedAt: Date.now(),
                             },
                         }),

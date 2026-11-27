@@ -146,7 +146,7 @@ type SendEarnTransactionDispatch = ThunkDispatch<
 >;
 
 type SendEarnTransactionResult =
-    | { status: 'sent'; txid: string; fee: string }
+    | { status: 'sent'; txid: string; fee: string; nonce: number }
     | { status: 'cancelled'; stage: 'signing' | 'review' };
 
 type EarnTransactionReview = {
@@ -288,7 +288,12 @@ export const sendEarnTransaction = async (
                 }),
             );
 
-            return { status: 'sent', txid, fee: precomposedTransaction.fee };
+            return {
+                status: 'sent',
+                txid,
+                fee: precomposedTransaction.fee,
+                nonce: Number(ethereumNonce),
+            };
         } finally {
             // A broadcast can outlive its modal while the next transaction starts its review.
             if (selectYieldTxReview(getState()).precomposedForm === precomposedForm) {
