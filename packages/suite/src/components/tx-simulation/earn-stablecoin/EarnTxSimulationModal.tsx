@@ -6,20 +6,16 @@ import { selectAccountByKey } from '@suite-common/wallet-core';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { EarnYieldTxSimulationModalInner } from './EarnYieldTxSimulationModalInner';
+import { EarnTxSimulationModalInner } from './EarnTxSimulationModalInner';
 
-type EarnYieldTxSimulationModalProps = Pick<
-    UserContextModalType<'earn-yield-tx-simulation'>,
+type EarnTxSimulationModalProps = Pick<
+    UserContextModalType<'earn-tx-simulation'>,
     'data' | 'decision'
 > & {
     closeModal: () => void;
 };
 
-export function EarnYieldTxSimulationModal({
-    data,
-    decision,
-    closeModal,
-}: EarnYieldTxSimulationModalProps) {
+export function EarnTxSimulationModal({ data, decision, closeModal }: EarnTxSimulationModalProps) {
     const parsedData = useMemo(
         () => composeStablecoinYieldTxSimulationAction(data, globalThis.location.origin),
         [data],
@@ -31,7 +27,7 @@ export function EarnYieldTxSimulationModal({
     if (!parsedData || !account) return null;
 
     return (
-        <EarnYieldTxSimulationModalInner
+        <EarnTxSimulationModalInner
             account={account}
             action={parsedData.action}
             decision={decision}

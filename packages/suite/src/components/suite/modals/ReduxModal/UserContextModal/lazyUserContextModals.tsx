@@ -110,12 +110,12 @@ export const { LazyComponent: ConnectPopupTxSimulationModal } = lazyComponentByN
         ),
     'ConnectPopupTxSimulationModal',
 );
-export const { LazyComponent: EarnYieldTxSimulationModal } = lazyComponentByName(
+export const { LazyComponent: EarnTxSimulationModal } = lazyComponentByName(
     () =>
         import(
-            /* webpackChunkName: "modals-earn" */ '#src/components/tx-simulation/earn-stablecoin/EarnYieldTxSimulationModal'
+            /* webpackChunkName: "modals-earn" */ '#src/components/tx-simulation/earn-stablecoin/EarnTxSimulationModal'
         ),
-    'EarnYieldTxSimulationModal',
+    'EarnTxSimulationModal',
 );
 export const { LazyComponent: ConfirmXpubModal } = lazyComponentByName(
     () => import(/* webpackChunkName: "modals-device" */ '../ConfirmXpubModal'),

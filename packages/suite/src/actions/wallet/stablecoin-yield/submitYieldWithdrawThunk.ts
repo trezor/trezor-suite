@@ -16,14 +16,13 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
-    getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    openYieldSimulationThunk,
-    sendYieldTransaction,
-    showYieldSubmitErrorThunk,
-} from './signingHelpers';
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from '../earnTransaction';
+import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
 
 type SubmitYieldWithdrawPayload = {
     flowKey: string;
@@ -33,9 +32,9 @@ type SubmitYieldWithdrawPayload = {
 };
 
 type SubmitYieldWithdrawThunkState = ComposeYieldWithdrawTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitYieldWithdrawThunkDeps = SendYieldTransactionDeps & {
+type SubmitYieldWithdrawThunkDeps = SendEarnTransactionDeps & {
     services: DesktopAnalyticsDep;
 };
 
@@ -93,7 +92,7 @@ export const submitYieldWithdrawThunk = createThunk<
             const { unsignedTransaction } = composeResult;
 
             const userAcceptedTxSimulation = await dispatch(
-                openYieldSimulationThunk(
+                openEarnTransactionSimulationThunk(
                     {
                         flow: flowType,
                         unsignedTx: unsignedTransaction,
@@ -122,23 +121,19 @@ export const submitYieldWithdrawThunk = createThunk<
                 return;
             }
 
-            const { selectedFee, selectedFeeLevel } = userAcceptedTxSimulation;
             const reviewToken = flowType === 'redeem' ? flowData.receiptToken : flowData.token;
 
-            const result = await sendYieldTransaction({
+            const result = await sendEarnTransaction({
                 account,
                 amount,
                 token: reviewToken,
                 unsignedTransaction,
-                flowKey,
-                flowType,
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee,
-                selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             // A deliberate user cancel — not reported as a failure.
             if (result.status === 'cancelled') {
@@ -188,7 +183,7 @@ export const submitYieldWithdrawThunk = createThunk<
                 }),
             );
         } catch (error) {
-            if (isYieldPushError(error)) {
+            if (isEarnBroadcastError(error)) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account: flowData.account,

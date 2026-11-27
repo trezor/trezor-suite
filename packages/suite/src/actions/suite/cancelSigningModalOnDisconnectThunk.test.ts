@@ -59,7 +59,7 @@ describe('cancelSigningModalOnDisconnectThunk', () => {
             open: (store: TestStore): Promise<unknown> =>
                 store.dispatch(
                     openDeferredModal(
-                        { type: 'earn-yield-tx-simulation', data: undefined },
+                        { type: 'earn-tx-simulation', data: undefined },
                         { devicePath: device.path, cancelWith: { value: false } },
                     ),
                 ),
