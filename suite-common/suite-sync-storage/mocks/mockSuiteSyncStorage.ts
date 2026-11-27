@@ -22,6 +22,8 @@ export const mockSuiteSyncStorage = (
         accounts: createMockSuiteSyncTable(),
         addresses: createMockSuiteSyncTable(),
         outputs: createMockSuiteSyncTable(),
+        contacts: createMockSuiteSyncTable(),
+        contactAddresses: createMockSuiteSyncTable(),
     },
     disconnectRelay: overrides.disconnectRelay ?? (async () => {}),
     updateRelayUrl: overrides.updateRelayUrl ?? (async (_url: string) => {}),

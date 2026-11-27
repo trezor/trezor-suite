@@ -146,6 +146,8 @@ const createState = (accounts: Account[]): NativeAccountsRootState => ({
                 ]),
                 addresses: {},
                 outputs: {},
+                contacts: {},
+                contactAddresses: {},
             },
             [OTHER_WALLET_DESCRIPTOR]: {
                 wallet: {
@@ -157,6 +159,8 @@ const createState = (accounts: Account[]): NativeAccountsRootState => ({
                 ]),
                 addresses: {},
                 outputs: {},
+                contacts: {},
+                contactAddresses: {},
             },
         },
     },

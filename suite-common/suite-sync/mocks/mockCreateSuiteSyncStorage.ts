@@ -2,6 +2,8 @@ import { createMockDeps, mockNotExpected } from '@suite-common/dependency-inject
 import {
     AccountTable,
     AddressTable,
+    ContactAddressTable,
+    ContactTable,
     InferSuiteSyncTableEntity,
     OutputTable,
     SuiteSyncStorage,
@@ -20,6 +22,8 @@ type CreateSuiteSyncStorageMockParams = {
     accounts?: Partial<AccountTable>;
     addresses?: Partial<AddressTable>;
     outputs?: Partial<OutputTable>;
+    contacts?: Partial<ContactTable>;
+    contactAddresses?: Partial<ContactAddressTable>;
     disconnectRelay?: SuiteSyncStorage['disconnectRelay'];
     updateRelayUrl?: SuiteSyncStorage['updateRelayUrl'];
     dispose?: SuiteSyncStorage['dispose'];
@@ -32,6 +36,10 @@ export const createSuiteSyncStorageMock = (params: CreateSuiteSyncStorageMockPar
             accounts: createSuiteSyncTableMock<AccountTable>(params.accounts),
             addresses: createSuiteSyncTableMock<AddressTable>(params.addresses),
             outputs: createSuiteSyncTableMock<OutputTable>(params.outputs),
+            contacts: createSuiteSyncTableMock<ContactTable>(params.contacts),
+            contactAddresses: createSuiteSyncTableMock<ContactAddressTable>(
+                params.contactAddresses,
+            ),
         },
         disconnectRelay: params.disconnectRelay ?? mockNotExpected('disconnectRelay'),
         dispose: params.dispose ?? mockNotExpected('dispose'),
