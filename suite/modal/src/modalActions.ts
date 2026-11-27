@@ -78,7 +78,6 @@ type DeferredModals = Extract<
             | 'review-transaction'
             | 'import-transaction'
             | 'earn-tx-simulation'
-            | 'earn-yield-tx-simulation'
             | 'tron-stake-consent'
             | 'tron-vote-consent';
     }
@@ -96,8 +95,7 @@ type DisconnectOptions<T extends DeferredModals['type']> = {
     onDisconnect?: () => void;
 };
 
-type SigningModalType =
-    'review-transaction' | 'earn-tx-simulation' | 'earn-yield-tx-simulation' | 'tron-vote-consent';
+type SigningModalType = 'review-transaction' | 'earn-tx-simulation' | 'tron-vote-consent';
 type DeferredModalThunk<T extends DeferredModals['type']> = (
     dispatch: Dispatch,
 ) => Promise<DeferredResponse<DeferredModal<T>['decision']>>;

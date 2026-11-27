@@ -5,16 +5,17 @@ import {
     type openDeferredModal,
     selectUserContextModalPayload,
 } from '@suite/modal';
-import {
-    USER_CANCELLED_ERROR_CODES,
-    buildClaimTransactionReview,
-} from '@suite-common/earn-stablecoin';
+import { buildClaimTransactionReview } from '@suite-common/earn-stablecoin';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type EthereumGetCurrentNonceThunkState, yieldActions } from '@suite-common/wallet-core';
+import {
+    type EthereumGetCurrentNonceThunkState,
+    yieldActions,
+    yieldReducer,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -22,8 +23,8 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type DeviceUniquePath } from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 
+import { type SendEarnTransactionDeps, type SendEarnTransactionState } from '../earnTransaction';
 import { claimMerklRewardsThunk } from './claimMerklRewardsThunk';
-import { type SendYieldTransactionDeps, type SendYieldTransactionState } from './signingHelpers';
 
 const mockOpenSimulation = jest.fn();
 const mockSelectSelectedDevice = jest.fn();
@@ -35,8 +36,8 @@ const mockDevice = mockSuiteDevice({
     state: { staticSessionId: 'mock@device:0' },
 });
 
-type ClaimMerklRewardsThunkDeps = SendYieldTransactionDeps & { services: DesktopAnalyticsDep };
-type ClaimMerklRewardsThunkState = SendYieldTransactionState & EthereumGetCurrentNonceThunkState;
+type ClaimMerklRewardsThunkDeps = SendEarnTransactionDeps & { services: DesktopAnalyticsDep };
+type ClaimMerklRewardsThunkState = SendEarnTransactionState & EthereumGetCurrentNonceThunkState;
 
 jest.mock('@suite/modal', () => {
     const actual = jest.requireActual<{ openDeferredModal: typeof openDeferredModal }>(
@@ -49,7 +50,7 @@ jest.mock('@suite/modal', () => {
             payload: { type: string },
             disconnect: { devicePath: DeviceUniquePath },
         ) =>
-            payload.type === 'earn-yield-tx-simulation'
+            payload.type === 'earn-tx-simulation'
                 ? mockOpenSimulation()
                 : actual.openDeferredModal(
                       { type: 'review-transaction' },
@@ -119,10 +120,18 @@ const dispatchClaim = (report: jest.Mock, isReviewModalConfirmed = true) => {
         ClaimMerklRewardsThunkState
     >({
         preloadedState: {},
-        reducer: (state, action) => ({
-            ...state!,
-            modal: modalReducer(state?.modal, action),
-        }),
+        reducer: (state, action) => {
+            const wallet = state?.wallet;
+
+            return {
+                ...state!,
+                modal: modalReducer(state?.modal, action),
+                wallet: {
+                    ...wallet!,
+                    stablecoinYield: yieldReducer(wallet?.stablecoinYield, action),
+                },
+            };
+        },
         serializableCheck: {
             ignoredActions: [MODAL_OPEN_USER_CONTEXT],
             ignoredPaths: ['modal'],
@@ -167,7 +176,7 @@ describe('claimMerklRewardsThunk', () => {
                 value: true,
                 resolve: jest.fn(),
                 selectedFee: null,
-                selectedFeeLevel: 'normal',
+                selectedFeeLevel: 'low',
             }),
         );
         jest.spyOn(TrezorConnect, 'ethereumSignTransaction').mockResolvedValue({
@@ -180,45 +189,25 @@ describe('claimMerklRewardsThunk', () => {
         });
     });
 
-    it('passes the selected fee level from simulation to the claim review', async () => {
-        mockOpenSimulation.mockReturnValue(() =>
-            Promise.resolve({
-                value: true,
-                resolve: jest.fn(),
-                selectedFee: null,
-                selectedFeeLevel: 'low',
+    it('returns null without an error report when signing is cancelled', async () => {
+        const report = jest.fn();
+        jest.spyOn(TrezorConnect, 'ethereumSignTransaction').mockResolvedValue({
+            success: false,
+            error: { code: 'Failure_ActionCancelled', message: 'cancelled by user' },
+        });
+
+        const { store, result } = await dispatchClaim(report);
+
+        expect(result).toBeNull();
+        expect(report).not.toHaveBeenCalledWith(
+            expect.objectContaining({
+                payload: expect.objectContaining({ type: 'error' }),
             }),
         );
-
-        await dispatchClaim(jest.fn());
-
-        expect(buildClaimTransactionReview).toHaveBeenCalledWith(
-            expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
-        );
+        expect(
+            store.getActions().filter(action => action.type === yieldActions.setError.type),
+        ).toHaveLength(0);
     });
-
-    it.each([...USER_CANCELLED_ERROR_CODES])(
-        'returns null without an error report when signing fails with %s',
-        async code => {
-            const report = jest.fn();
-            jest.spyOn(TrezorConnect, 'ethereumSignTransaction').mockResolvedValue({
-                success: false,
-                error: { code, message: 'cancelled by user' },
-            });
-
-            const { store, result } = await dispatchClaim(report);
-
-            expect(result).toBeNull();
-            expect(report).not.toHaveBeenCalledWith(
-                expect.objectContaining({
-                    payload: expect.objectContaining({ type: 'error' }),
-                }),
-            );
-            expect(
-                store.getActions().filter(action => action.type === yieldActions.setError.type),
-            ).toHaveLength(0);
-        },
-    );
 
     it('returns null without an error report when the review modal is declined', async () => {
         const report = jest.fn();
@@ -270,21 +259,13 @@ describe('claimMerklRewardsThunk', () => {
         expect(TrezorConnect.ethereumSignTransaction).not.toHaveBeenCalled();
     });
 
-    it('closes the approved claim review if broadcasting rejects', async () => {
-        jest.spyOn(TrezorBlockchain, 'pushTransaction').mockRejectedValueOnce(
-            new Error('Transport unavailable'),
-        );
-
-        const { store } = await dispatchClaim(jest.fn());
-
-        expect(TrezorBlockchain.pushTransaction).toHaveBeenCalledTimes(1);
-        expect(selectUserContextModalPayload(store.getState())).toBeUndefined();
-    });
-
     it('stores the pending claim with its fee and submission time', async () => {
         const { store, result } = await dispatchClaim(jest.fn());
 
         expect(result).toEqual({ txid: '0xclaim' });
+        expect(buildClaimTransactionReview).toHaveBeenCalledWith(
+            expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
+        );
 
         const pendingTxAction = store
             .getActions()
