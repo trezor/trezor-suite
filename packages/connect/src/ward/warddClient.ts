@@ -41,6 +41,11 @@ export type WarddClientOptions = {
     token: string;
     /** a WebSocket constructor, where the global one is missing or must not be used */
     WebSocket?: typeof globalThis.WebSocket;
+    /**
+     * Ends a `connect` that has not finished. A wardd that accepts the socket and never answers the
+     * hello would otherwise keep the caller waiting, and the socket open, for good.
+     */
+    signal?: AbortSignal;
 };
 
 type Pending = {
@@ -91,29 +96,49 @@ export class WarddClient {
 
     /** Open a socket and say hello; resolves once wardd has accepted the token. */
     static async connect(options: WarddClientOptions): Promise<WarddClient> {
+        const { signal } = options;
+        signal?.throwIfAborted();
+        const url = options.url ?? WARDD_DEFAULT_URL;
         const Ctor = options.WebSocket ?? globalThis.WebSocket;
         if (!Ctor) throw new Error('no WebSocket implementation available to reach wardd');
-        const socket = new Ctor(options.url ?? WARDD_DEFAULT_URL);
-        await new Promise<void>((resolve, reject) => {
-            socket.onopen = () => resolve();
-            socket.onerror = () =>
-                reject(
-                    new WarddError(
-                        'unreachable',
-                        `wardd is not reachable at ${options.url ?? WARDD_DEFAULT_URL}`,
-                    ),
-                );
-        });
-        const client = new WarddClient(socket);
-        try {
-            await client.call('hello', { version: WARDD_RELAY_VERSION, token: options.token });
-        } catch (error) {
-            // a refused hello must not leave a socket open behind it
-            client.close();
-            throw error;
-        }
+        const socket = new Ctor(url);
 
-        return client;
+        let client: WarddClient | undefined;
+        let rejectOpen: ((reason: unknown) => void) | undefined;
+        const abort = () => {
+            if (client) {
+                // The pending hello rejects with `closed`, and the catch below reports the abort.
+                client.close();
+            } else {
+                socket.close();
+                rejectOpen?.(signal?.reason);
+            }
+        };
+        signal?.addEventListener('abort', abort, { once: true });
+
+        try {
+            await new Promise<void>((resolve, reject) => {
+                const unreachable = () =>
+                    reject(new WarddError('unreachable', `wardd is not reachable at ${url}`));
+                rejectOpen = reject;
+                socket.onopen = () => resolve();
+                socket.onerror = unreachable;
+                // Not every implementation reports a refused connection as an error first.
+                socket.onclose = unreachable;
+            });
+            client = new WarddClient(socket);
+            try {
+                await client.call('hello', { version: WARDD_RELAY_VERSION, token: options.token });
+            } catch (error) {
+                // a refused hello must not leave a socket open behind it
+                client.close();
+                throw signal?.aborted ? signal.reason : error;
+            }
+
+            return client;
+        } finally {
+            signal?.removeEventListener('abort', abort);
+        }
     }
 
     /** One call -- a conversation if wardd needs the device, answered through `onDeviceCall`. */
