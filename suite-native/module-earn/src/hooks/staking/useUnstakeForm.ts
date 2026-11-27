@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import {
     formatStakingAmount,
     isStakingOperationAvailable,
+    useApproximateInstantUnstakeAmount,
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -22,7 +23,6 @@ import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { BigNumber } from '@trezor/utils';
 
-import { useApproximateInstantUnstakeAmount } from './useApproximateInstantUnstakeAmount';
 import { NETWORK_FEE_WARNING_MULTIPLIER } from '../../constants';
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
@@ -91,10 +91,11 @@ export const useUnstakeForm = (accountKey: AccountKey) => {
         formDraftPrefix: 'unstake',
     });
 
-    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount(
-        accountKey,
-        amountValue,
-    );
+    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
+        account,
+        amount: amountValue,
+        source: WALLET_SDK_SOURCE_MOBILE,
+    });
 
     if (!account) return null;
 

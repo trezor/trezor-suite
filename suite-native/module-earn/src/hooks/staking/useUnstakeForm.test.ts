@@ -16,9 +16,6 @@ import { useUnstakeForm } from './useUnstakeForm';
 import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
 jest.mock('../earn/useComposeEarnFees', () => ({ useComposeEarnFees: jest.fn(() => ({})) }));
-jest.mock('./useApproximateInstantUnstakeAmount', () => ({
-    useApproximateInstantUnstakeAmount: () => null,
-}));
 
 const solProduct = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('sol'),

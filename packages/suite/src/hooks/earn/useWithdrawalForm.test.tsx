@@ -1,13 +1,16 @@
 import '@suite-common/test-utils/globalOverrides';
 
 import { type Reducer } from '@reduxjs/toolkit';
-import { act } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 
 import { type StakingDep, stakingActions, stakingReducer } from '@suite-common/earn-staking';
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { simulateUnstake } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { fromEther } from '@suite-common/wallet-utils';
+import { createDeferred } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 import {
@@ -225,6 +228,89 @@ describe('useWithdrawalForm', () => {
 
         expect(result.current.getValues('cryptoInput')).toBe('3');
         expect(result.current.getValues('outputs.0.amount')).toBe('3');
+    });
+
+    describe('instant Ethereum unstake estimate', () => {
+        type UnstakeEstimate = Awaited<ReturnType<typeof simulateUnstake>>;
+
+        const mockSimulateUnstake = jest.mocked(simulateUnstake);
+        const position = stakedEthPosition('2000000000000000000');
+
+        afterEach(() => {
+            mockSimulateUnstake.mockReset().mockResolvedValue(null);
+        });
+
+        it('clears the old estimate while the new simulation runs, even if it fails', async () => {
+            const pendingEstimate = createDeferred<UnstakeEstimate>();
+            const estimatesByAmount = new Map([
+                ['2', Promise.resolve(fromEther('0.75').toEther())],
+                ['0.5', pendingEstimate.promise],
+                ['1', Promise.resolve(fromEther('0.25').toEther())],
+            ]);
+            mockSimulateUnstake.mockImplementation(
+                ({ amount: requestedAmount }) =>
+                    estimatesByAmount.get(requestedAmount) ?? Promise.resolve(null),
+            );
+            const { result } = renderForm(ethAccount, position);
+
+            await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.75'));
+
+            await act(() => result.current.setRatioAmount(4));
+
+            expect(result.current.approximatedInstantEthAmount).toBeNull();
+
+            await waitFor(() =>
+                expect(mockSimulateUnstake).toHaveBeenCalledWith(
+                    expect.objectContaining({ amount: '0.5' }),
+                ),
+            );
+            await act(() => pendingEstimate.reject(new Error('execution reverted')));
+            expect(result.current.approximatedInstantEthAmount).toBeNull();
+
+            await act(() => result.current.setRatioAmount(2));
+
+            await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.25'));
+        });
+
+        it('refreshes the estimate when a form error is cleared without changing the amount', async () => {
+            mockSimulateUnstake.mockResolvedValue(fromEther('0.75').toEther());
+            const { result } = renderForm(ethAccount, position);
+
+            await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.75'));
+
+            await act(() => result.current.methods.setError('cryptoInput', { type: 'compose' }));
+            expect(result.current.approximatedInstantEthAmount).toBeNull();
+
+            mockSimulateUnstake.mockResolvedValue(fromEther('0.5').toEther());
+            await act(() => result.current.methods.clearErrors('cryptoInput'));
+
+            expect(result.current.approximatedInstantEthAmount).toBeNull();
+            await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.5'));
+        });
+
+        it('keeps the estimate for the latest amount when an older simulation finishes late', async () => {
+            const previousEstimate = fromEther('0.75').toEther();
+            const pendingEstimate = createDeferred<UnstakeEstimate>();
+            mockSimulateUnstake.mockImplementation(({ amount: requestedAmount }) =>
+                requestedAmount === '2'
+                    ? pendingEstimate.promise
+                    : Promise.resolve(fromEther('0.25').toEther()),
+            );
+            const { result } = renderForm(ethAccount, position);
+
+            await waitFor(() =>
+                expect(mockSimulateUnstake).toHaveBeenCalledWith(
+                    expect.objectContaining({ amount: '2' }),
+                ),
+            );
+            await act(() => result.current.setRatioAmount(2));
+
+            await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.25'));
+
+            await act(() => pendingEstimate.resolve(previousEstimate));
+
+            expect(result.current.approximatedInstantEthAmount).toBe('0.25');
+        });
     });
 
     it('sets a ratio of the staked balance', async () => {
