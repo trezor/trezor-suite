@@ -30,19 +30,19 @@ import { TxSimulationHeader } from '../common/components/TxSimulationHeader';
 import { TxSimulationSuccessResult } from '../common/components/TxSimulationSuccessResult';
 import { useEvmTxSimulationFeesForm } from '../common/hooks/useEvmTxSimulationFeesForm';
 
-interface EarnYieldTxSimulationModalInnerProps {
+interface EarnTxSimulationModalInnerProps {
     action: TxSimulationAction;
     account: Account;
-    decision: UserContextModalType<'earn-yield-tx-simulation'>['decision'];
+    decision: UserContextModalType<'earn-tx-simulation'>['decision'];
     closeModal: () => void;
 }
 
-export function EarnYieldTxSimulationModalInner({
+export function EarnTxSimulationModalInner({
     action,
     account,
     decision,
     closeModal,
-}: EarnYieldTxSimulationModalInnerProps) {
+}: EarnTxSimulationModalInnerProps) {
     const [acceptedDisclaimerKey, setAcceptedDisclaimerKey] = useState<string | null>(null);
     const [hasRenderFailure, setHasRenderFailure] = useState(false);
     const [renderFailureAccepted, setRenderFailureAccepted] = useState(false);

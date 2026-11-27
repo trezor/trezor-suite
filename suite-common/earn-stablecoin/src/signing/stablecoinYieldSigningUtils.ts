@@ -56,15 +56,12 @@ type BuildStablecoinYieldReviewStateResult = {
     precomposedTransaction: PrecomposedTransactionFinal;
 };
 
-type BuildStablecoinYieldTransactionReviewParams = Omit<
-    BuildStablecoinYieldReviewStateParams,
-    'tx'
-> & {
+export type BuildEarnTransactionReviewParams = Omit<BuildStablecoinYieldReviewStateParams, 'tx'> & {
     selectedFee?: EvmSelectedFee | null;
     unsignedTransaction: string;
 };
 
-type BuildStablecoinYieldTransactionReviewResult = BuildStablecoinYieldReviewStateResult & {
+type BuildEarnTransactionReviewResult = BuildStablecoinYieldReviewStateResult & {
     transactionForSigning: EthereumSignTransaction['transaction'];
 };
 
@@ -218,11 +215,11 @@ export const buildStablecoinYieldReviewState = ({
     return { formState, precomposedTransaction };
 };
 
-export const buildStablecoinYieldTransactionReview = ({
+export const buildEarnTransactionReview = ({
     unsignedTransaction,
     selectedFee,
     ...reviewStateParams
-}: BuildStablecoinYieldTransactionReviewParams): BuildStablecoinYieldTransactionReviewResult => {
+}: BuildEarnTransactionReviewParams): BuildEarnTransactionReviewResult => {
     const parsedTransaction = parseUnsignedEvmTransactionForSigning(unsignedTransaction);
 
     if (!parsedTransaction) {
@@ -239,3 +236,5 @@ export const buildStablecoinYieldTransactionReview = ({
         transactionForSigning: getStablecoinYieldTransactionForSigning(tx),
     };
 };
+
+export { buildEarnTransactionReview as buildStablecoinYieldTransactionReview };
