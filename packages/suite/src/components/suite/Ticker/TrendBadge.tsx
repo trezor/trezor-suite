@@ -1,20 +1,10 @@
-import styled from 'styled-components';
-
 import { selectLanguage } from '@suite/settings';
 import { localizePercentage } from '@suite-common/wallet-utils';
-import { Icon, type IconComponent } from '@trezor/components';
+import { Icon, type IconComponent, Row, Text } from '@trezor/components';
 import { TrendDownIcon, TrendUpIcon } from '@trezor/icons';
-import { type Color, typography } from '@trezor/theme';
+import { type Color, type TypographyStyle } from '@trezor/theme';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-const PercentageWrapper = styled.div<{ $color: Color }>`
-    ${typography['body-sm-strong']}
-    gap: 4px;
-    display: flex;
-    align-items: center;
-    color: ${({ theme, $color }) => theme[$color]};
-`;
 
 type Trend = 'up' | 'down' | 'stable';
 
@@ -40,10 +30,15 @@ const getTrend = (percentageChange: number): Trend => {
 
 type TrendBadgeProps = {
     valueInFraction: number;
+    typographyStyle?: TypographyStyle;
     'data-testid'?: string;
 };
 
-export const TrendBadge = ({ valueInFraction, 'data-testid': dataTestId }: TrendBadgeProps) => {
+export const TrendBadge = ({
+    valueInFraction,
+    typographyStyle = 'body-sm',
+    'data-testid': dataTestId,
+}: TrendBadgeProps) => {
     const locale = useSelector(selectLanguage);
     const trend = getTrend(valueInFraction);
     const { icon, color } = trendStyles[trend];
@@ -54,9 +49,11 @@ export const TrendBadge = ({ valueInFraction, 'data-testid': dataTestId }: Trend
         : localizePercentage({ valueInFraction, locale });
 
     return (
-        <PercentageWrapper $color={color} data-testid={dataTestId}>
-            {icon !== undefined && <Icon as={icon} color={color} size={16} />}
-            {formattedChange}
-        </PercentageWrapper>
+        <Text typographyStyle={typographyStyle} color={color} data-testid={dataTestId}>
+            <Row gap={4}>
+                {icon !== undefined && <Icon as={icon} color={color} size={16} />}
+                {formattedChange}
+            </Row>
+        </Text>
     );
 };

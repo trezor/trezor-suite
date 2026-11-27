@@ -69,7 +69,7 @@ export const NftRow = ({
         <Box
             onClick={hasListedItems ? () => onToggle(assetKey) : undefined}
             cursor={hasListedItems ? 'pointer' : 'default'}
-            backgroundColorOnInteraction={hasListedItems ? 'elementFillGhostHovered' : undefined}
+            backgroundColorOnHover={hasListedItems ? 'elementFillGhostHovered' : undefined}
             data-testid={`@dashboard/home-asset-nft/${assetKey}`}
         >
             <Row
