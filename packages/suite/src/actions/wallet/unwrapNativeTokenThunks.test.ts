@@ -16,22 +16,19 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { asGetter } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
 
-import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
-} from './stablecoin-yield/signingHelpers';
+import { type SendEarnTransactionDeps, type SendEarnTransactionState } from './earnTransaction';
 import { submitUnwrapNativeTokenThunk } from './unwrapNativeTokenThunks';
 
 const mockComposeYieldUnwrapTransactionThunk = jest.fn();
 const mockOpenDeferredModal = jest.fn();
-const mockSendYieldTransaction = jest.fn();
+const mockSendEarnTransaction = jest.fn();
 
 const mockSentResult = (txid: string) => ({ status: 'sent' as const, txid, fee: '31500000000' });
 const mockCancelledResult = { status: 'cancelled' as const, stage: 'signing' as const };
 
-type UnwrapNativeTokenThunkDeps = SendYieldTransactionDeps & WithServices<AnalyticsDep>;
+type UnwrapNativeTokenThunkDeps = SendEarnTransactionDeps & WithServices<AnalyticsDep>;
 type UnwrapNativeTokenThunkState = ComposeYieldUnwrapTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
@@ -43,9 +40,13 @@ jest.mock('@suite/modal', () => ({
     openDeferredModal: (payload: unknown) => mockOpenDeferredModal(payload),
 }));
 
+jest.mock('./earnTransaction', () => ({
+    ...jest.requireActual('./earnTransaction'),
+    sendEarnTransaction: (payload: unknown) => mockSendEarnTransaction(payload),
+}));
+
 jest.mock('./stablecoin-yield/signingHelpers', () => ({
     ...jest.requireActual('./stablecoin-yield/signingHelpers'),
-    sendYieldTransaction: (payload: unknown) => mockSendYieldTransaction(payload),
     getYieldSubmitErrorAnalyticsMessage: jest.fn(() => 'submit-failed'),
 }));
 
@@ -121,14 +122,17 @@ describe('submitUnwrapNativeTokenThunk', () => {
 
         await dispatchUnwrap(jest.fn());
 
-        expect(mockSendYieldTransaction).toHaveBeenCalledWith(
-            expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
+        expect(mockSendEarnTransaction).toHaveBeenCalledWith(
+            expect.objectContaining({
+                txType: 'yield',
+                simulation: expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
+            }),
         );
     });
 
     it.each(['signing', 'review'] as const)('reports a cancellation at %s', async stage => {
         const report = jest.fn();
-        mockSendYieldTransaction.mockResolvedValue({ status: 'cancelled', stage });
+        mockSendEarnTransaction.mockResolvedValue({ status: 'cancelled', stage });
         mockOpenDeferredModal.mockImplementation(
             () => () =>
                 Promise.resolve({
@@ -166,7 +170,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                 }),
         }));
         mockOpenDeferredModal.mockImplementation(() => () => Promise.resolve({ value: false }));
-        mockSendYieldTransaction.mockResolvedValue(mockCancelledResult);
+        mockSendEarnTransaction.mockResolvedValue(mockCancelledResult);
     });
 
     it('uses the shared unwrap composition from wallet-core', async () => {
@@ -179,37 +183,8 @@ describe('submitUnwrapNativeTokenThunk', () => {
         });
         expect(mockOpenDeferredModal).toHaveBeenCalledWith(
             expect.objectContaining({
-                type: 'earn-yield-tx-simulation',
+                type: 'earn-tx-simulation',
                 data: expect.objectContaining({ flow: 'unwrap' }),
-            }),
-        );
-    });
-
-    it('uses the parent yield flow identity when provided', async () => {
-        const store = buildStore();
-        mockOpenDeferredModal.mockImplementation(
-            () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
-        );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
-
-        await store
-            .dispatch(
-                submitUnwrapNativeTokenThunk({
-                    account,
-                    token,
-                    unwrapAmount: '1',
-                    yieldFlow: {
-                        flowKey: 'yield-flow',
-                        flowType: 'redeem',
-                    },
-                }),
-            )
-            .unwrap();
-
-        expect(mockSendYieldTransaction).toHaveBeenCalledWith(
-            expect.objectContaining({
-                flowKey: 'yield-flow',
-                flowType: 'redeem',
             }),
         );
     });
@@ -219,7 +194,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
         mockOpenDeferredModal.mockImplementation(
             () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
 
         await store
             .dispatch(submitUnwrapNativeTokenThunk({ account, token, unwrapAmount: '1.5' }))
@@ -249,12 +224,12 @@ describe('submitUnwrapNativeTokenThunk', () => {
         });
     });
 
-    it('does not report standalone unwrap analytics for the in-flow withdraw step', async () => {
+    it('omits standalone unwrap analytics during redeem', async () => {
         const report = jest.fn();
         mockOpenDeferredModal.mockImplementation(
             () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
 
         await buildStore(report)
             .dispatch(
@@ -330,7 +305,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                         selectedFeeLevel: 'normal',
                     }),
             );
-            mockSendYieldTransaction.mockResolvedValue(mockCancelledResult);
+            mockSendEarnTransaction.mockResolvedValue(mockCancelledResult);
 
             await dispatchInFlowUnwrap(report);
 
@@ -354,7 +329,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                         selectedFeeLevel: 'normal',
                     }),
             );
-            mockSendYieldTransaction.mockRejectedValue(new Error('boom'));
+            mockSendEarnTransaction.mockRejectedValue(new Error('boom'));
 
             await dispatchInFlowUnwrap(report);
 
@@ -372,7 +347,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                         selectedFeeLevel: 'normal',
                     }),
             );
-            mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
+            mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
 
             await dispatchInFlowUnwrap(report);
 
@@ -405,7 +380,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
 
         await dispatchUnwrap(report);
 
-        expect(mockSendYieldTransaction).not.toHaveBeenCalled();
+        expect(mockSendEarnTransaction).not.toHaveBeenCalled();
         expect(report).not.toHaveBeenCalled();
     });
 
@@ -473,7 +448,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                     selectedFeeLevel: 'normal',
                 }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xabc'));
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xabc'));
 
         const store = await dispatchUnwrap(report);
         expect(

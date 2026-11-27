@@ -13,13 +13,15 @@ import { type Account } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from './earnTransaction';
+import {
     getYieldDeviceErrorMessage,
     getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    openYieldSimulationThunk,
-    sendYieldTransaction,
 } from './stablecoin-yield/signingHelpers';
 
 const UNWRAP_NATIVE_TOKEN_PREFIX = '@wallet/unwrap-native-token';
@@ -36,9 +38,9 @@ type UnwrapNativeTokenPayload = {
 };
 
 type SubmitUnwrapNativeTokenThunkState = ComposeYieldUnwrapTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitUnwrapNativeTokenThunkDeps = SendYieldTransactionDeps & {
+type SubmitUnwrapNativeTokenThunkDeps = SendEarnTransactionDeps & {
     services: AnalyticsDep;
 };
 
@@ -101,7 +103,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
             }
 
             const userAcceptedTxSimulation = await dispatch(
-                openYieldSimulationThunk(
+                openEarnTransactionSimulationThunk(
                     {
                         flow: 'unwrap',
                         unsignedTx: result.unsignedTransaction,
@@ -130,20 +132,17 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                 return undefined;
             }
 
-            const sendResult = await sendYieldTransaction({
+            const sendResult = await sendEarnTransaction({
                 account,
                 amount: unwrapAmount,
                 token,
                 unsignedTransaction: result.unsignedTransaction,
-                flowKey: yieldFlow?.flowKey ?? 'standalone-unwrap-native',
-                flowType: yieldFlow?.flowType ?? 'withdraw',
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee: userAcceptedTxSimulation.selectedFee,
-                selectedFeeLevel: userAcceptedTxSimulation.selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             if (sendResult.status === 'cancelled') {
                 extra.services.analytics.report({
@@ -205,7 +204,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
 
             return { txid: sendResult.txid, fee: sendResult.fee };
         } catch (error) {
-            if (isYieldPushError(error)) {
+            if (isEarnBroadcastError(error)) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,

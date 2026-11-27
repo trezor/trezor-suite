@@ -14,14 +14,16 @@ import { type TokenInfo } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from './earnTransaction';
+import {
     getYieldDeviceErrorMessage,
     getYieldErrorTranslationKey,
     getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    openYieldSimulationThunk,
-    sendYieldTransaction,
 } from './stablecoin-yield/signingHelpers';
 import { addToken } from './tokenActions';
 
@@ -39,9 +41,9 @@ type WrapNativeTokenPayload = {
 };
 
 type SubmitWrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitWrapNativeTokenThunkDeps = SendYieldTransactionDeps & {
+type SubmitWrapNativeTokenThunkDeps = SendEarnTransactionDeps & {
     services: AnalyticsDep;
 };
 
@@ -109,7 +111,7 @@ export const submitWrapNativeTokenThunk = createThunk<
             }
 
             const userAcceptedTxSimulation = await dispatch(
-                openYieldSimulationThunk(
+                openEarnTransactionSimulationThunk(
                     {
                         flow: 'wrap',
                         unsignedTx: result.unsignedTransaction,
@@ -140,25 +142,21 @@ export const submitWrapNativeTokenThunk = createThunk<
 
             const network = getNetwork(account.symbol);
 
-            const sendResult = await sendYieldTransaction({
+            const sendResult = await sendEarnTransaction({
                 account,
                 amount: wrapAmount,
                 token: {
-                    networkSymbol: account.symbol,
                     symbol: getNetworkDisplaySymbol(account.symbol),
                     decimals: network.decimals,
                     contractAddress: null,
                 },
                 unsignedTransaction: result.unsignedTransaction,
-                flowKey: yieldFlow?.flowKey ?? 'standalone-wrap-native',
-                flowType: yieldFlow?.flowType ?? 'deposit',
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee: userAcceptedTxSimulation.selectedFee,
-                selectedFeeLevel: userAcceptedTxSimulation.selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             if (sendResult.status === 'cancelled') {
                 extra.services.analytics.report({
@@ -241,7 +239,7 @@ export const submitWrapNativeTokenThunk = createThunk<
 
             return { txid: sendResult.txid, fee: sendResult.fee };
         } catch (error) {
-            if (isYieldPushError(error)) {
+            if (isEarnBroadcastError(error)) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
