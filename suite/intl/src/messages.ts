@@ -13175,4 +13175,47 @@ export const messages = defineMessages({
         defaultMessage:
             'Your Trezor keeps the name queued until wardd publishes it. Start wardd, then use Write again to Trezor.',
     },
+    TR_CONTACTS_SHARE_NOT_REMEMBERED: {
+        id: 'TR_CONTACTS_SHARE_NOT_REMEMBERED',
+        defaultMessage:
+            'Remember this wallet to share addresses. Suite keeps the shared addresses only for a remembered wallet, so it never shares one twice.',
+    },
+    TR_CONTACTS_ERROR_INVALID_SHARE: {
+        id: 'TR_CONTACTS_ERROR_INVALID_SHARE',
+        defaultMessage: 'This is not an address shared from Contacts in Trezor Suite.',
+    },
+    TR_CONTACTS_ERROR_INVALID_ATTESTATION: {
+        id: 'TR_CONTACTS_ERROR_INVALID_ATTESTATION',
+        defaultMessage: "The address is not signed by the contact's Trezor.",
+    },
+    TR_CONTACTS_ERROR_NPUB_MISMATCH: {
+        id: 'TR_CONTACTS_ERROR_NPUB_MISMATCH',
+        defaultMessage: 'The contact ID in the text does not match its signature.',
+    },
+    TR_CONTACTS_ERROR_UNSUPPORTED_NETWORK: {
+        id: 'TR_CONTACTS_ERROR_UNSUPPORTED_NETWORK',
+        defaultMessage: 'Contacts can pay only Bitcoin, Testnet and Regtest addresses.',
+    },
+    TR_CONTACTS_ERROR_OTHER_CONTACT: {
+        id: 'TR_CONTACTS_ERROR_OTHER_CONTACT',
+        defaultMessage: 'This address was shared by someone else, not by this contact.',
+    },
+    TR_CONTACTS_ERROR_ADDRESS_PAID: {
+        id: 'TR_CONTACTS_ERROR_ADDRESS_PAID',
+        defaultMessage: 'This contact address was already paid. Ask the contact for a new address.',
+    },
+    TR_CONTACTS_ERROR_UNSUPPORTED_ACCOUNT: {
+        id: 'TR_CONTACTS_ERROR_UNSUPPORTED_ACCOUNT',
+        defaultMessage: 'Contact addresses work only with Bitcoin accounts.',
+    },
+    TR_CONTACTS_ERROR_NO_FRESH_ADDRESS: {
+        id: 'TR_CONTACTS_ERROR_NO_FRESH_ADDRESS',
+        defaultMessage:
+            'This account has no unused address left to share. Receive a payment first.',
+    },
+    TR_CONTACTS_ERROR_NOT_ATTESTED: {
+        id: 'TR_CONTACTS_ERROR_NOT_ATTESTED',
+        defaultMessage:
+            'Your Trezor showed the address but did not sign it. Pick another account or update the firmware.',
+    },
 } as const);
