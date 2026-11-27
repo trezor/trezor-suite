@@ -16,6 +16,10 @@ export type LazyComponentByName<TModule, TName extends keyof TModule> = {
     preload: () => void;
 };
 
+/** React renders a synchronously settled thenable at once; a Promise makes it suspend first. */
+const settled = <T>(value: T) =>
+    ({ then: (resolve: (value: T) => void) => resolve(value) }) as Promise<T>;
+
 /**
  * `React.lazy` for a named export. The `import()` stays literal at the call site so its
  * `webpackChunkName` survives; only the export pick moves here. The pick is a runtime key, so the
@@ -27,12 +31,27 @@ export const lazyComponentByName = <
 >(
     importModule: () => Promise<TModule>,
     name: TName,
-): LazyComponentByName<TModule, TName> => ({
-    LazyComponent: lazy(async () => ({
-        default: (await importModule())[name] as Extract<TModule[TName], ComponentType<any>>,
-    })),
-    load: importModule,
-    preload: () => {
-        importModule().catch(() => undefined);
-    },
-});
+): LazyComponentByName<TModule, TName> => {
+    type LoadedComponent = { default: Extract<TModule[TName], ComponentType<any>> };
+
+    let loaded: LoadedComponent | undefined;
+
+    const pick = (module: TModule): LoadedComponent => ({
+        default: module[name] as LoadedComponent['default'],
+    });
+
+    const load = () =>
+        importModule().then(module => {
+            loaded = pick(module);
+
+            return module;
+        });
+
+    return {
+        LazyComponent: lazy(() => (loaded ? settled(loaded) : load().then(pick))),
+        load,
+        preload: () => {
+            load().catch(() => undefined);
+        },
+    };
+};
