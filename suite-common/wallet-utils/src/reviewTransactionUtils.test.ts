@@ -8,10 +8,11 @@ import {
     type FormStateTradingSell,
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionCardanoFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import type { TokenInfo } from '@trezor/connect';
+import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import type { CardanoOutput, TokenInfo } from '@trezor/connect';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
@@ -77,6 +78,11 @@ const TRON_REPRESENTATIVE_A = 'TN3W4H6rK2ce4vX9YnFQHwKENnHjoxb3m9';
 const TRON_REPRESENTATIVE_B = 'TKWJhMU8NAviZ9TN5hroaFQPZ83FNctzz4';
 // WBNB on BSC — a wrapped native the firmware does NOT clear-sign
 const WBNB_BSC = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
+const CARDANO_RECIPIENT =
+    'addr1qxydgvqy0ds8c4tl66gqhye2m39pmqazzkp86e7k7pe9ac6cfqvg5vpkpwrmcxlz2e8mqpnpuwqnnl3a9jvglv9dxs2qmk4c3q';
+const CARDANO_POLICY_ID = 'a0028f350aaabe0545fdcb56b039bfb08e4bb4d8c4d7c3c7d481c235';
+const CARDANO_ONE_ASSET_NAME_HEX = '4f4e45';
+const CARDANO_TWO_ASSET_NAME_HEX = '54574f';
 
 const buildTrading = (overrides: Partial<FormStateTrading> = {}): FormStateTrading => ({
     activeSection: 'exchange',
@@ -195,6 +201,39 @@ const usdcToken: TokenInfo = {
     standard: 'ERC20',
     symbol: 'USDC',
 };
+
+const cardanoZeroDecimalsToken = mockAccountToken({
+    standard: 'BLOCKFROST',
+    contract: `${CARDANO_POLICY_ID}${CARDANO_ONE_ASSET_NAME_HEX}`,
+    symbol: 'ONE',
+    decimals: 0,
+});
+
+const cardanoSixDecimalsToken = mockAccountToken({
+    standard: 'BLOCKFROST',
+    contract: `${CARDANO_POLICY_ID}${CARDANO_TWO_ASSET_NAME_HEX}`,
+    symbol: 'TWO',
+    decimals: 6,
+});
+
+const buildCardanoAssetOutput = (assetNameBytes: string, amount: string): CardanoOutput => ({
+    address: CARDANO_RECIPIENT,
+    amount: '1500000',
+    tokenBundle: [{ policyId: CARDANO_POLICY_ID, tokenAmounts: [{ assetNameBytes, amount }] }],
+});
+
+const buildCardanoPrecomposedTransaction = (
+    outputs: CardanoOutput[],
+): PrecomposedTransactionCardanoFinal => ({
+    type: 'final',
+    totalSpent: '3170000',
+    fee: '170000',
+    feePerByte: '44',
+    bytes: 400,
+    inputs: [],
+    outputs,
+    unsignedTx: { body: '', hash: '' },
+});
 
 describe('isClearSignedEvmTradingSwapTransaction', () => {
     const account = buildEthereumAccount();
@@ -835,6 +874,51 @@ describe('constructTransactionReviewOutputs', () => {
         expect(outputs).toEqual([
             { type: 'tron-vote', value: TRON_REPRESENTATIVE_A, value2: '16' },
             { type: 'tron-vote', value: TRON_REPRESENTATIVE_B, value2: '30' },
+        ]);
+    });
+
+    it('keeps two Cardano assets sent to one recipient apart by their own contracts', () => {
+        const outputs = constructTransactionReviewOutputs({
+            account: mockWalletAccount({
+                symbol: asNetworkSymbol('ada'),
+                tokens: [cardanoZeroDecimalsToken, cardanoSixDecimalsToken],
+            }),
+            device,
+            decreaseOutputId: undefined,
+            precomposedForm: buildFormState(),
+            precomposedTx: buildCardanoPrecomposedTransaction([
+                buildCardanoAssetOutput(CARDANO_ONE_ASSET_NAME_HEX, '1'),
+                buildCardanoAssetOutput(CARDANO_TWO_ASSET_NAME_HEX, '1234567'),
+            ]),
+        });
+
+        expect(outputs).toEqual([
+            { type: 'regular_legacy', value: CARDANO_RECIPIENT },
+            {
+                type: 'amount',
+                label: CARDANO_RECIPIENT,
+                value: '1',
+                token: {
+                    standard: 'BLOCKFROST',
+                    contract: cardanoZeroDecimalsToken.contract,
+                    balance: '1',
+                    symbol: 'ONE',
+                    decimals: 0,
+                },
+            },
+            { type: 'regular_legacy', value: CARDANO_RECIPIENT },
+            {
+                type: 'amount',
+                label: CARDANO_RECIPIENT,
+                value: '1234567',
+                token: {
+                    standard: 'BLOCKFROST',
+                    contract: cardanoSixDecimalsToken.contract,
+                    balance: '1234567',
+                    symbol: 'TWO',
+                    decimals: 6,
+                },
+            },
         ]);
     });
 });
