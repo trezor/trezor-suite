@@ -20,7 +20,6 @@ export { FlowStep, type FlowStepProps, type FlowStepState } from './components/F
 export { FlowStepList } from './components/FlowStep/FlowStepList';
 export { InputWithOptions } from './components/InputWithOptions/InputWithOptions';
 export * from './components/JsonlReader/JsonlReader';
-export { LastUpdateTooltip } from './components/LastUpdateTooltip/LastUpdateTooltip';
 export { NetworkIcon, type NetworkIconProps } from './components/NetworkIcon/NetworkIcon';
 export * from './components/NetworkIconSet/NetworkIconSet';
 export { ExchangeInfoNotification } from './components/Notifications/ExchangeInfoNotification';

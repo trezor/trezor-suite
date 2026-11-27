@@ -1,8 +1,12 @@
+import { AssetItem } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
+import { useFormatters } from '@suite-common/formatters';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { type AccountKey } from '@suite-common/wallet-types';
+import { type AccountKey, type AssetBalance } from '@suite-common/wallet-types';
 import { isApyAvailable } from '@suite-common/wallet-utils';
-import { Badge } from '@trezor/components';
+import { Badge, IconCircle } from '@trezor/components';
+import { PiggyBankFilledIcon } from '@trezor/icons';
 
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
 import { StakingRateText } from '#src/components/wallet/assets/StakingRateText';
@@ -12,7 +16,7 @@ type AccountStakingRowProps = {
     accountKey: AccountKey;
     networkSymbol: NetworkSymbol;
     /** Left out for a stake inside the balance, which the coin's row already shows. */
-    amount: string | undefined;
+    balance: AssetBalance | null;
 };
 
 /**
@@ -22,23 +26,33 @@ type AccountStakingRowProps = {
 export const AccountStakingRow = ({
     accountKey,
     networkSymbol,
-    amount,
+    balance,
 }: AccountStakingRowProps) => {
+    const { NetworkNameFormatter } = useFormatters();
     const openAccountStaking = useOpenAccountStaking({ from: 'account-overview' });
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
 
     return (
         <AssetTableRowView
-            variant="staking"
+            isStaking
             networkSymbol={networkSymbol}
-            amount={amount}
-            badge={
-                isApyAvailable(rate) && rateKind !== null ? (
-                    <Badge intent="brand" size="small">
-                        <StakingRateText rate={rate} rateKind={rateKind} />
-                    </Badge>
-                ) : null
+            identity={
+                <AssetItem.IdentityLayout
+                    icon={<IconCircle icon={PiggyBankFilledIcon} size={40} intent="neutral" />}
+                    name={<Translation id="TR_EARN_STAKING" />}
+                    networkName={<NetworkNameFormatter value={networkSymbol} />}
+                    data-testid="@dashboard/home-asset/name"
+                    badge={
+                        isApyAvailable(rate) &&
+                        rateKind !== null && (
+                            <Badge intent="brand" size="small">
+                                <StakingRateText rate={rate} rateKind={rateKind} />
+                            </Badge>
+                        )
+                    }
+                />
             }
+            balance={balance}
             onOpen={() => openAccountStaking(networkSymbol)}
             data-testid={`@wallet/account-asset/${networkSymbol}/staking`}
         />

@@ -165,7 +165,6 @@ export const TokenRow = ({
                             <PriceTicker
                                 symbol={network.symbol}
                                 contractAddress={token.contract as TokenAddress}
-                                noEmptyStateTooltip
                             />
                         </Table.Cell>
                         {type !== 'defi' && (
