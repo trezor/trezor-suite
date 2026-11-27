@@ -49,6 +49,7 @@ type UnwrapNativeTokenProps = {
 type BroadcastUnwrap = {
     txid: string;
     amount: string;
+    nonce: number;
 };
 
 export const UnwrapNativeToken = ({
@@ -81,10 +82,11 @@ export const UnwrapNativeToken = ({
         decimals: tokenDecimals,
     });
 
-    const { status: pendingTxStatus } = useEvmPendingTxStatus(
+    const { status: pendingTxStatus, speedUpTx } = useEvmPendingTxStatus(
         account,
         broadcast?.txid ?? null,
         'unwrap',
+        broadcast?.nonce,
     );
     const isFlowComplete = !!broadcast && pendingTxStatus === 'confirmed';
 
@@ -149,7 +151,7 @@ export const UnwrapNativeToken = ({
             ).unwrap(),
         onSuccess: (result, unwrapAmount) => {
             if (result) {
-                setBroadcast({ txid: result.txid, amount: unwrapAmount });
+                setBroadcast({ txid: result.txid, amount: unwrapAmount, nonce: result.nonce });
             }
         },
     });
@@ -258,7 +260,11 @@ export const UnwrapNativeToken = ({
                         }
                         pendingTransaction={
                             broadcast
-                                ? { type: 'unwrap', txid: broadcast.txid, amount: broadcast.amount }
+                                ? {
+                                      type: 'unwrap',
+                                      txid: speedUpTx?.txid ?? broadcast.txid,
+                                      amount: broadcast.amount,
+                                  }
                                 : undefined
                         }
                         fiatToggle={fiatToggle}

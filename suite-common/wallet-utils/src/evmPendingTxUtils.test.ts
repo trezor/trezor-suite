@@ -17,6 +17,7 @@ type CreateTransactionParams = {
     nonce: number;
     data?: string;
     targetAddress?: string;
+    rawRecipient?: string;
     blockHeight?: number;
     type?: WalletAccountTransaction['type'];
     signer?: string;
@@ -29,6 +30,7 @@ const createTransaction = ({
     nonce,
     data = '0xd0e30db0',
     targetAddress = wrappedNativeAddress,
+    rawRecipient = targetAddress,
     blockHeight = 1,
     type = 'sent',
     signer = accountDescriptor,
@@ -41,7 +43,7 @@ const createTransaction = ({
         descriptor: accountDescriptor,
         details: {
             vin: [{ n: 0, isAddress: true, addresses: [signer] }],
-            vout: [],
+            vout: [{ n: 0, isAddress: true, addresses: [rawRecipient] }],
         },
         targets: [{ addresses: [targetAddress] }],
         internalTransfers: [],
@@ -63,6 +65,53 @@ describe('EVM pending transaction tracking', () => {
                 nonce: 7,
             }),
         ).toEqual({ transaction: replacement, isReplacement: true });
+    });
+
+    it.each(['maxFeePerGas', 'gasPrice'] as const)(
+        'follows the speed-up with the highest %s even when its total fee is lower',
+        gasPriceField => {
+            const createPending = (txid: string, gasPrice: string, fee: string) => {
+                const transaction = createTransaction({ txid, nonce: 7, blockHeight: 0 });
+
+                return {
+                    ...transaction,
+                    fee,
+                    ethereumSpecific: {
+                        ...transaction.ethereumSpecific,
+                        [gasPriceField]: gasPrice,
+                    },
+                } as WalletAccountTransaction;
+            };
+            const original = createPending('original', '20', '1400');
+            const first = createPending('first-bump', '22', '1540');
+            const second = createPending('second-bump', '25', '1125');
+
+            expect(
+                findTrackedEvmTransaction({
+                    transactions: [original, second, first],
+                    txid: first.txid,
+                }),
+            ).toEqual({ transaction: second, isReplacement: true });
+        },
+    );
+
+    it('prefers a mined cancellation over stale pending speed-ups at the same nonce', () => {
+        const speedUp = createTransaction({ txid: 'speed-up', nonce: 7, blockHeight: 0 });
+        const original = createTransaction({ txid: 'original', nonce: 7, blockHeight: 0 });
+        const cancel = createTransaction({ txid: 'cancel', nonce: 7, data: '0x' });
+        const trackedTransaction = findTrackedEvmTransaction({
+            transactions: [speedUp, original, cancel],
+            txid: original.txid,
+        });
+
+        expect(trackedTransaction?.transaction.txid).toBe(cancel.txid);
+        expect(
+            getEvmPendingTxStatus({
+                txid: original.txid,
+                trackedTransaction,
+                expectedPurpose: 'wrap',
+            }),
+        ).toBe('failed');
     });
 
     it('finds an own replacement that reverted on-chain', () => {
@@ -182,6 +231,44 @@ describe('EVM pending transaction tracking', () => {
             }),
         ).toBe('confirmed');
     });
+
+    it.each([
+        ['wrap', '0xd0e30db0'],
+        ['unwrap', '0x2e1a7d4d0000000000000000000000000000000000000000000000000de0b6b3a7640000'],
+    ] as const)(
+        'uses the actual recipient to classify %s replacements',
+        (expectedPurpose, data) => {
+            const transaction = createTransaction({
+                txid: 'replacement',
+                nonce: 7,
+                data,
+                rawRecipient: wrappedNativeAddress,
+                targetAddress: accountDescriptor,
+            });
+            const differentCall = createTransaction({
+                txid: 'different-call',
+                nonce: 7,
+                data,
+                rawRecipient: vaultAddress,
+                targetAddress: wrappedNativeAddress,
+            });
+
+            expect(
+                getEvmPendingTxStatus({
+                    txid: 'original',
+                    trackedTransaction: { transaction, isReplacement: true },
+                    expectedPurpose,
+                }),
+            ).toBe('confirmed');
+            expect(
+                getEvmPendingTxStatus({
+                    txid: 'original',
+                    trackedTransaction: { transaction: differentCall, isReplacement: true },
+                    expectedPurpose,
+                }),
+            ).toBe('failed');
+        },
+    );
 
     it('fails when the transaction is replaced by a different operation', () => {
         const cancellation = createTransaction({

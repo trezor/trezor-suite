@@ -23,7 +23,12 @@ const mockComposeYieldUnwrapTransactionThunk = jest.fn();
 const mockOpenDeferredModal = jest.fn();
 const mockSendEarnTransaction = jest.fn();
 
-const mockSentResult = (txid: string) => ({ status: 'sent' as const, txid, fee: '31500000000' });
+const mockSentResult = (txid: string) => ({
+    status: 'sent' as const,
+    txid,
+    fee: '31500000000',
+    nonce: 7,
+});
 const mockCancelledResult = { status: 'cancelled' as const, stage: 'signing' as const };
 
 type UnwrapNativeTokenThunkDeps = SendEarnTransactionDeps & WithServices<AnalyticsDep>;
@@ -187,6 +192,20 @@ describe('submitUnwrapNativeTokenThunk', () => {
                 data: expect.objectContaining({ flow: 'unwrap' }),
             }),
         );
+    });
+
+    it('returns the txid, fee and signed nonce of the broadcast transaction', async () => {
+        const store = buildStore(jest.fn());
+        mockOpenDeferredModal.mockImplementation(
+            () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
+        );
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xunwrap'));
+
+        await expect(
+            store
+                .dispatch(submitUnwrapNativeTokenThunk({ account, token, unwrapAmount: '1.5' }))
+                .unwrap(),
+        ).resolves.toEqual({ txid: '0xunwrap', fee: '31500000000', nonce: 7 });
     });
 
     it('shows an unwrap toast displaying both the wrapped and native assets', async () => {

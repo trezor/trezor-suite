@@ -706,21 +706,25 @@ const yieldSlice = createSlice({
                     action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
             });
         },
-        /**
-         * Records the nonce of the pending transaction once the account lists it, so the session
-         * can follow an RBF replacement even after the original transaction is dropped from the
-         * account and the page tracking it has been left and reopened.
-         */
-        setPendingTxNonce(
+        updatePendingTx(
             state: YieldState,
-            action: PayloadAction<YieldSessionActionPayload & { txid: string; nonce: number }>,
+            action: PayloadAction<
+                YieldSessionActionPayload & {
+                    txid: string;
+                    nonce: number;
+                    speedUpTx?: Pick<YieldPendingTransactionState, 'txid' | 'fee'>;
+                }
+            >,
         ) {
             withSession(state, action.payload, session => {
-                if (session.action.pendingTransaction?.txid !== action.payload.txid) {
-                    return;
-                }
+                const pending = session.action.pendingTransaction;
+                if (pending?.txid !== action.payload.txid) return;
 
-                session.action.pendingTransaction.nonce = action.payload.nonce;
+                pending.nonce = action.payload.nonce;
+                if (action.payload.speedUpTx) {
+                    pending.txid = action.payload.speedUpTx.txid;
+                    pending.fee = action.payload.speedUpTx.fee;
+                }
             });
         },
         completeAction(

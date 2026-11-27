@@ -50,6 +50,7 @@ type WrapNativeTokenProps = {
 type BroadcastWrap = {
     txid: string;
     amount: string;
+    nonce: number;
 };
 
 export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNativeTokenProps) => {
@@ -70,10 +71,11 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
         },
     });
 
-    const { status: pendingTxStatus } = useEvmPendingTxStatus(
+    const { status: pendingTxStatus, speedUpTx } = useEvmPendingTxStatus(
         account,
         broadcast?.txid ?? null,
         'wrap',
+        broadcast?.nonce,
     );
     const isFlowComplete = !!broadcast && pendingTxStatus === 'confirmed';
 
@@ -166,7 +168,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
             dispatch(submitWrapNativeTokenThunk({ account, token, wrapAmount })).unwrap(),
         onSuccess: (result, wrapAmount) => {
             if (result) {
-                setBroadcast({ txid: result.txid, amount: wrapAmount });
+                setBroadcast({ txid: result.txid, amount: wrapAmount, nonce: result.nonce });
             }
         },
     });
@@ -312,7 +314,11 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
                         warning={renderWrapWarning()}
                         pendingTransaction={
                             broadcast
-                                ? { type: 'wrap', txid: broadcast.txid, amount: broadcast.amount }
+                                ? {
+                                      type: 'wrap',
+                                      txid: speedUpTx?.txid ?? broadcast.txid,
+                                      amount: broadcast.amount,
+                                  }
                                 : undefined
                         }
                         fiatToggle={fiatToggle}

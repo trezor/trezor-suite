@@ -97,3 +97,61 @@ describe.each([
         }
     });
 });
+
+describe('broadcast of a signed review', () => {
+    const finalizeSignedReview = async (onBroadcast?: jest.Mock) => {
+        mockSignResponse.mockResolvedValue({
+            meta: { requestStatus: 'fulfilled' },
+            payload: { nonce: 7, precomposedTransaction: { fee: '21000' } },
+        });
+        const { account, token } = mockResolvedYieldFlowData();
+        const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
+        const { result: review } = await renderHookWithStoreProvider(
+            () =>
+                useWrappedNativeTokenReview({
+                    account,
+                    token,
+                    flowType: 'wrap',
+                    flowContext: onBroadcast ? 'in-flow' : 'standalone',
+                    onBroadcast,
+                    amount: '1',
+                    unsignedTransaction: '{}',
+                }),
+            {
+                services,
+                preloadedState: {
+                    deviceAuthorization: deviceAuthorizationInitialState,
+                    device: { selectedDevice: { connected: true } },
+                },
+            },
+        );
+
+        await act(async () => {
+            await review.current.startReview();
+        });
+        await act(() => review.current.finalizeWrappedNativeTokenSubmit('0xtxid'));
+    };
+
+    it('hands the signed nonce to the in-flow broadcast callback', async () => {
+        const onBroadcast = jest.fn();
+
+        await finalizeSignedReview(onBroadcast);
+
+        expect(onBroadcast).toHaveBeenCalledWith({ txid: '0xtxid', fee: '21000', nonce: 7 });
+    });
+
+    it('hands the signed nonce to the standalone pending screen', async () => {
+        await finalizeSignedReview();
+
+        expect(mockNavigation.popTo).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({
+                pendingTransaction: expect.objectContaining({
+                    txid: '0xtxid',
+                    fee: '21000',
+                    nonce: 7,
+                }),
+            }),
+        );
+    });
+});
