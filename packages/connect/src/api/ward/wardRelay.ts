@@ -5,10 +5,9 @@ import { Assert } from '@trezor/schema-utils';
 
 import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
-import type { DeviceCommands } from '../../device/DeviceCommands';
-import { deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
+import { openWardStore } from '../../ward/openWardStore';
 import { createRelayDevice, getWardRelayAllowlist } from '../../ward/relayAllowlist';
-import { WarddClient, WarddError } from '../../ward/warddClient';
+import { type OnDeviceCall, WarddClient, WarddError } from '../../ward/warddClient';
 
 /**
  * `wardRelay`: lend the device to `wardd` for one WARD conversation (sync, flush), or ask it for its
@@ -68,15 +67,10 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
         try {
             client = await WarddClient.connect({ url, token });
             // every op names its wallet -- `status` included, or wardd has no store to report on
-            await this.openStore(client, cmd);
-            if (op === 'sync')
-                return await client.call('sync', { rejoin: !!this.params.rejoin }, device);
-            if (op === 'flush') {
-                return await client.call('flush', { maxBatch: this.params.maxBatch }, device);
-            }
-            if (op === 'catchUp') return await client.call('catchUp', {}, device);
+            const wardId = await openWardStore({ client, cmd, wallet: this.params });
+            const result = await this.callOp(client, device);
 
-            return await client.call('status');
+            return { ...result, wardId };
         } catch (error) {
             if (error instanceof WarddError)
                 throw ERRORS.TypedError('Runtime', `wardd ${error.message}`);
@@ -86,23 +80,12 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
         }
     }
 
-    /** Select the wallet: by the id given, or the device's own; owned by its Evolu node's child. */
-    private async openStore(client: WarddClient, cmd: ReturnType<typeof DeviceCommands>) {
-        let { wardId, evoluNode } = this.params;
-        if (!wardId) {
-            const ack = await cmd.relayCall('WardSync', {});
-            wardId = (ack.message as { ward_id?: string }).ward_id;
-            if (!wardId) throw ERRORS.TypedError('Runtime', 'the device reported no ward_id');
-        }
-        if (!evoluNode && this.params.proof_of_delegated_identity) {
-            const node = await cmd.typedCall('EvoluGetNode', 'EvoluNode', {
-                proof_of_delegated_identity: this.params.proof_of_delegated_identity,
-            });
-            evoluNode = node.message.data;
-        }
-        await client.call('openStore', {
-            wardId,
-            ...(evoluNode ? { wardOwnerSecret: deriveWardOwnerSecret(evoluNode) } : {}),
-        });
+    private callOp(client: WarddClient, device: OnDeviceCall) {
+        const { op } = this.params;
+        if (op === 'sync') return client.call('sync', { rejoin: !!this.params.rejoin }, device);
+        if (op === 'flush') return client.call('flush', { maxBatch: this.params.maxBatch }, device);
+        if (op === 'catchUp') return client.call('catchUp', {}, device);
+
+        return client.call('status');
     }
 }
