@@ -9,7 +9,7 @@ export const PortfolioPromoBanners = () => {
     if (!hasVisiblePromoBanners) return null;
 
     return (
-        <VStack spacing="sp20" paddingTop="sp20">
+        <VStack spacing="sp20" paddingTop="sp24">
             <PromoBanners hasNegativeVerticalMargin={false} hasHorizontalMargin />
             <Divider />
         </VStack>
