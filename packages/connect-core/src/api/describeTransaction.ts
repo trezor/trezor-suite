@@ -31,10 +31,6 @@ export default class DescribeTransaction extends AbstractMethod<'describeTransac
         this.useDevice = false;
     }
 
-    get requiredPermissions() {
-        return [];
-    }
-
     run() {
         const { inputs, outputs, coinInfo } = this.params;
 
