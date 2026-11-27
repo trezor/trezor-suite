@@ -7,7 +7,8 @@ import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 import type { DeviceCommands } from '../../device/DeviceCommands';
 import { deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
-import { WarddClient, WarddError, type WarddMessage, stripAbsent } from '../../ward/warddClient';
+import { createRelayDevice, getWardRelayAllowlist } from '../../ward/relayAllowlist';
+import { WarddClient, WarddError } from '../../ward/warddClient';
 
 /**
  * `wardRelay`: lend the device to `wardd` for one WARD conversation (sync, flush), or ask it for its
@@ -57,25 +58,11 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
         const cmd = this.getDevice().getCommands();
         const { url, token, op } = this.params;
 
-        // A device reply in the relay's shape. A device `Failure` throws from the session; it is
-        // the conversation's to see, so it goes back to wardd as a Failure rather than ending the
-        // call here, and wardd reports it as `device_failure`.
-        const device = async ({ name, message }: WarddMessage): Promise<WarddMessage> => {
-            try {
-                const res = await cmd.relayCall(name, stripAbsent(message));
-
-                // the relay's form, not the decoder's: see `stripAbsent`
-                return { name: res.type, message: stripAbsent(res.message) };
-            } catch (error) {
-                if (error instanceof ERRORS.TrezorError) {
-                    return {
-                        name: 'Failure',
-                        message: { code: error.code, message: error.message },
-                    };
-                }
-                throw error;
-            }
-        };
+        const device = createRelayDevice({
+            cmd,
+            allowed: getWardRelayAllowlist(this.params),
+            op,
+        });
 
         let client: WarddClient | undefined;
         try {

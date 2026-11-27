@@ -10,9 +10,10 @@ and a compatible major relay version. A separate WARD credential derived from th
 credential opens the local Evolu store. Authenticated clients can reuse a store already open in
 the daemon.
 
-Connect lets the caller select the endpoint that receives the store credential. It can also
-forward device requests beyond the selected WARD operation. The integration therefore trusts that
-endpoint with both store access and device requests.
+Connect lets the caller select the endpoint that receives the store credential, so it trusts that
+endpoint with store access. It does not trust it with the device: during each operation Connect
+forwards only that operation's own WARD messages (`packages/connect/src/ward/relayAllowlist.ts`)
+and answers any other request with a `Failure` that never reaches the device.
 
 ## Operations
 
