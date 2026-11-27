@@ -7,6 +7,7 @@ import {
     getRoute,
     getRouteHash,
     isTradingRoute,
+    resolvePageName,
     stripPrefixedURL,
 } from './router';
 import type { RouteParams } from './routes';
@@ -389,6 +390,21 @@ describe('router', () => {
                 },
                 route: getRoute('earn-tron-stake'),
             });
+        });
+    });
+
+    describe('resolvePageName', () => {
+        it('returns the page of a route that has one', () => {
+            expect(resolvePageName('wallet-tokens')).toBe('wallet-tokens');
+        });
+
+        it('returns the parent page of a nested route', () => {
+            expect(resolvePageName('wallet-tokens-hidden')).toBe('wallet-tokens');
+        });
+
+        it('returns the dashboard for a route without a page', () => {
+            expect(resolvePageName('suite-bridge')).toBe('suite-index');
+            expect(resolvePageName(undefined)).toBe('suite-index');
         });
     });
 

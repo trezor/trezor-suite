@@ -1,6 +1,6 @@
 import { type WalletParams as CommonWalletParams } from '@suite-common/wallet-types';
 
-import { type Route } from './route';
+import { type PageName, type Route } from './route';
 import {
     type AssetParams,
     type DashboardParams,
@@ -261,6 +261,19 @@ export type WalletParams = CommonWalletParams;
 
 export const getRoute = (name: Route['name']): Route | undefined =>
     suiteRoutes.find(r => r.name === name);
+
+/** Returns the page that renders a route: its own, its parent's for a nested route, else the dashboard. */
+export const resolvePageName = (routeName: Route['name'] | undefined): PageName => {
+    const route = routeName && getRoute(routeName);
+    const page = route?.isNestedRoute
+        ? suiteRoutes.find(r => r.hasNestedRoutes && route.pattern.startsWith(`${r.pattern}/`))
+        : route;
+
+    // A foreground app opened by its URL has no page behind it.
+    if (!page || page.isForegroundApp || page.isNestedRoute) return 'suite-index';
+
+    return page.name;
+};
 
 export const isTradingRoute = (routeName: Route['name'] | undefined): boolean =>
     routeName?.startsWith('wallet-trading') === true;
