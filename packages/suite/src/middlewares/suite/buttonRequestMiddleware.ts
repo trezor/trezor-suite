@@ -35,6 +35,12 @@ const SIGN_TX_CONNECT_METHODS = [
     'stellarSignTransaction',
 ] as const;
 
+// On the Trezor every WARD screen (queue, set, delete, conflicts) and the address label screen of
+// DisplayAddress is a confirm_properties screen, which comes as ButtonRequest_ConfirmOutput. None of
+// them belongs to a transaction, so they get the plain device confirmation, never the review.
+const isWardConfirmation = (name: string | undefined) =>
+    name !== undefined && (name.startsWith('ward_') || name === 'display_address_label');
+
 const getAccountForButtonRequest = (state: AppState) => {
     const { account } = state.wallet.selectedAccount;
     if (account) return account;
@@ -56,6 +62,9 @@ const shouldRemapToSignTx = (
     name: string | undefined,
     state: AppState,
 ): boolean => {
+    // A WARD screen during signing (an in-call sync) must not open the transaction review either.
+    if (isWardConfirmation(name)) return false;
+
     if (
         name === 'confirm_ethereum_approve' &&
         (code === 'ButtonRequest_Other' || code === 'ButtonRequest_Warning')
@@ -107,6 +116,18 @@ const buttonRequest =
         // ugly hack to make Ethereum staking and bump fee review modal on specific devices work
         // root cause of this bug is wrong button request ButtonRequest_Other from CardanoSignTx - should be ButtonRequest_SignTx
         if (action.type === UI_REQUEST.REQUEST_BUTTON) {
+            if (
+                isWardConfirmation(action.payload.name) &&
+                action.payload.code !== 'ButtonRequest_Other'
+            ) {
+                api.dispatch({
+                    ...action,
+                    payload: { ...action.payload, code: 'ButtonRequest_Other' },
+                });
+
+                return action;
+            }
+
             if (shouldRemapToSignTx(action.payload.code, action.payload.name, api.getState())) {
                 api.dispatch({
                     ...action,
