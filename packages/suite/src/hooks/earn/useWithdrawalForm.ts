@@ -2,7 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
-import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
+import {
+    formatStakingAmount,
+    useApproximateInstantUnstakeAmount,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getStakeFormsDefaultValues,
@@ -10,7 +14,6 @@ import {
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
     selectRawNetworkFeeInfo,
-    simulateUnstake,
     useFormDraft,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -58,16 +61,15 @@ type UseWithdrawalFormProps = {
 };
 
 export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): WithdrawalContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-    const [approximatedInstantEthAmount, setApproximatedInstantEthAmount] = useState<string | null>(
-        null,
-    );
+    // React Hook Form mutates errors in place. Recompute their presence on every render.
+    'use no memo';
 
-    const network = getNetwork(account.symbol);
+    const { dispatch } = useServices(injectDispatch);
     const { symbol } = account;
+    const network = getNetwork(symbol);
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
+    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
     const feeInfo = getConvertedOrDefaultFeeInfo({
         networkType: account.networkType,
         feeInfo: rawFeeInfo,
@@ -136,30 +138,11 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
 
     const values = useWatch<WithdrawalFormState>({ control });
 
-    useEffect(() => {
-        const { cryptoInput } = values;
-
-        if (
-            !cryptoInput ||
-            new BigNumber(cryptoInput).lte(0) ||
-            Object.keys(formState.errors).length
-        ) {
-            setApproximatedInstantEthAmount(null);
-
-            return;
-        }
-
-        const simulateUnstakeAmount = async () => {
-            const approximatedEthAmount = await simulateUnstake({
-                amount: cryptoInput,
-                from: account.descriptor,
-                symbol: account.symbol,
-            });
-            setApproximatedInstantEthAmount(approximatedEthAmount);
-        };
-
-        simulateUnstakeAmount();
-    }, [account.symbol, account.descriptor, formState.errors, values]);
+    const hasFormErrors = Object.keys(formState.errors).length > 0;
+    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
+        account,
+        amount: hasFormErrors ? undefined : values.cryptoInput,
+    });
 
     useEffect(() => {
         if (!isChanged(defaultValues, values)) {
@@ -210,24 +193,12 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
 
     useDebounce(
         () => {
-            if (
-                formState.isDirty &&
-                !formState.isValidating &&
-                Object.keys(formState.errors).length === 0 &&
-                !isComposing
-            ) {
+            if (formState.isDirty && !formState.isValidating && !hasFormErrors && !isComposing) {
                 saveDraft(values as WithdrawalFormState);
             }
         },
         200,
-        [
-            saveDraft,
-            values,
-            formState.errors,
-            formState.isDirty,
-            formState.isValidating,
-            isComposing,
-        ],
+        [saveDraft, values, hasFormErrors, formState.isDirty, formState.isValidating, isComposing],
     );
 
     const onCryptoAmountChange = useCallback(
