@@ -18,3 +18,16 @@ export const selectEffectiveBackendType = (
     symbol: NetworkSymbol,
 ): BackendType | undefined =>
     selectActiveBackendType(state, symbol) ?? getNetwork(symbol).backendOptions[0]?.type;
+
+export const selectBlockchainError = (state: BlockchainRootState, symbol: NetworkSymbol) =>
+    selectNetworkBlockchainInfo(state, symbol).error;
+
+export const selectBlockchainReconnectionTime = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+) => selectNetworkBlockchainInfo(state, symbol).reconnectionTime;
+
+export const selectBlockchainIdentityConnections = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+) => selectNetworkBlockchainInfo(state, symbol).identityConnections;
