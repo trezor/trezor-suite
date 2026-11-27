@@ -112,3 +112,4 @@ export type {
     SuiteSyncUncontrolledError,
     SuiteSyncUncontrolledErrorHandlerDep,
 } from './suiteSyncUncontrolledErrorHandler';
+export { createLoadSuiteSyncOwnerFromState } from './owner/createLoadSuiteSyncOwnerFromState';
