@@ -69,6 +69,7 @@ export { GetOwnershipProof } from './api/device/getOwnershipProof';
 export { PushTransaction } from './api/blockchain/pushTransaction';
 export { RequestLoginSchema } from './api/device/requestLogin';
 export { UnlockPathParams } from './api/device/unlockPath';
+export type { WarddSession } from './api/ward/warddSession';
 export { FirmwareType } from '@trezor/device-utils';
 
 export type {
