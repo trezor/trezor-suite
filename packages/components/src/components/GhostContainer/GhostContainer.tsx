@@ -36,7 +36,8 @@ type GhostContainerProps = AllowedGhostContainerFrameProps &
         children: React.ReactNode;
         isDisabled?: boolean;
         isActive?: boolean;
-        backgroundColorOnInteraction?: Color;
+        backgroundColorOnHover?: Color;
+        backgroundColorOnPress?: Color;
         as?: React.ElementType;
         'data-testid'?: string;
         'data-component'?: string;
@@ -45,7 +46,8 @@ type GhostContainerProps = AllowedGhostContainerFrameProps &
 export const GhostContainer = ({
     isDisabled,
     isActive,
-    backgroundColorOnInteraction = 'elementFillGhostHovered',
+    backgroundColorOnHover = 'elementFillGhostHovered',
+    backgroundColorOnPress = 'elementFillGhostPressed',
     onClick,
     children,
     'data-testid': dataTestId,
@@ -62,10 +64,11 @@ export const GhostContainer = ({
         <Box
             onClick={isDisabled ? undefined : onClick}
             backgroundColor={isActive ? 'elementFillElevated' : 'transparent'}
-            backgroundColorOnInteraction={
-                isActive || isDisabled ? undefined : backgroundColorOnInteraction
-            }
+            backgroundColorOnHover={isActive || isDisabled ? undefined : backgroundColorOnHover}
+            backgroundColorOnPress={isActive || isDisabled ? undefined : backgroundColorOnPress}
             as={as}
+            type={as === 'button' ? 'button' : undefined}
+            disabled={as === 'button' ? isDisabled : undefined}
             data-testid={dataTestId}
             data-component={dataComponent}
             tabIndex={tabIndex}
