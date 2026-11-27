@@ -61,6 +61,14 @@ export const selectCoinjoinClients = (state: CoinjoinRootState) => state.wallet.
 
 export const selectCoinjoinDebug = (state: CoinjoinRootState) => state.wallet.coinjoin.debug;
 
+export const selectCoinjoinServerEnvironment = (state: CoinjoinRootState, symbol: NetworkSymbol) =>
+    selectCoinjoinDebug(state)?.coinjoinServerEnvironment?.[symbol];
+
+export const selectCoinjoinConfigOverride = (state: CoinjoinRootState, symbol: NetworkSymbol) =>
+    selectCoinjoinDebug(state)?.coinjoinConfigOverride?.[symbol];
+
+export const selectCoinjoinConfig = (state: CoinjoinRootState) => state.wallet.coinjoin.config;
+
 export const selectRoundsDurationInHours = (state: CoinjoinRootState) =>
     state.wallet.coinjoin.config.roundsDurationInHours;
 
@@ -107,10 +115,9 @@ export const selectTargetAnonymityByAccountKey = (
 
 // The same merge initCoinjoinServiceThunk hands to the client.
 const selectCoinjoinNetworkConfig = (state: CoinjoinRootState, symbol: CoinjoinSymbol) => {
-    const debug = selectCoinjoinDebug(state);
-    const config = getCoinjoinConfig(symbol, debug?.coinjoinServerEnvironment?.[symbol]);
+    const config = getCoinjoinConfig(symbol, selectCoinjoinServerEnvironment(state, symbol));
 
-    return { ...config, ...debug?.coinjoinConfigOverride?.[symbol] };
+    return { ...config, ...selectCoinjoinConfigOverride(state, symbol) };
 };
 
 // Mixing needs a coordinator. The public ones shut down, so btc and test have one only when it is
