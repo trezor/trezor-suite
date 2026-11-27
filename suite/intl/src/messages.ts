@@ -13268,4 +13268,12 @@ export const messages = defineMessages({
         defaultMessage:
             'Your Trezor showed the address but did not sign it. Pick another account or update the firmware.',
     },
+    TR_CONTACTS_PAY_CONTACT: {
+        id: 'TR_CONTACTS_PAY_CONTACT',
+        defaultMessage: 'Pay a contact',
+    },
+    TR_CONTACTS_PICKER_QUEUED: {
+        id: 'TR_CONTACTS_PICKER_QUEUED',
+        defaultMessage: 'Name still queued, your Trezor shows the bare address',
+    },
 } as const);
