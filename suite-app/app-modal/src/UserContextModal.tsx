@@ -213,7 +213,6 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
             return <AutoStartBeforeQuitModal />;
         case 'connect-popup-tx-simulation':
             return <ConnectPopupTxSimulationModal />;
-        case 'earn-yield-tx-simulation':
         case 'earn-tx-simulation':
             return (
                 <EarnTxSimulationModal
