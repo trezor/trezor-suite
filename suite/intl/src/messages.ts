@@ -590,10 +590,6 @@ export const messages = defineMessages({
         defaultMessage: 'Check your Trezor and try again',
         id: 'TR_TRADING_SIGN_TRANSACTION_FAILED',
     },
-    TR_TRADING_PUSH_TRANSACTION_FAILED: {
-        defaultMessage: "The transaction couldn't be sent to the network",
-        id: 'TR_TRADING_PUSH_TRANSACTION_FAILED',
-    },
     TR_TRADING_INCORRECT_SERIALIZED_DATA: {
         defaultMessage: "Unable to send transaction—the serialized data isn't valid.",
         id: 'TR_TRADING_INCORRECT_SERIALIZED_DATA',

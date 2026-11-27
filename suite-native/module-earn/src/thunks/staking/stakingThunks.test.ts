@@ -53,6 +53,7 @@ jest.mock('@trezor/connect', () => ({
     },
 }));
 jest.mock('@trezor/blockchain-core', () => ({
+    ...jest.requireActual('@trezor/blockchain-core'),
     TrezorBlockchain: {
         getInfo: jest.fn().mockResolvedValue({
             success: true,

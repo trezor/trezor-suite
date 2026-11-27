@@ -38,7 +38,7 @@ import {
     subunitsToUnits,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type PROTO } from '@trezor/connect';
 import {
@@ -52,7 +52,7 @@ import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
 import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
-import { type Ok, exhaustive } from '@trezor/type-utils';
+import { type Ok, err, exhaustive } from '@trezor/type-utils';
 import { BigNumber, cloneObject, typedObjectEntries } from '@trezor/utils';
 
 import { sendFormActions } from './sendFormActions';
@@ -521,7 +521,7 @@ export const pushSendFormTransactionThunk = createThunk<
             coin: asCoinSymbol(serializedTx.symbol),
             identity: tryGetAccountIdentity(selectedAccount),
             disableAlternativeRPC: !isMevProtectionEnabled,
-        });
+        }).catch((error: unknown) => err(normalizeBlockchainError(error)));
 
         // close modal regardless result
         dispatch(onModalCancel());
