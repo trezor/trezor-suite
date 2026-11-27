@@ -98,6 +98,11 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
     'notifications-index': lazy(
         () => import(/* webpackChunkName: "notifications" */ 'src/views/suite/notifications'),
     ),
+    'contacts-index': lazy(() =>
+        import(/* webpackChunkName: "contacts" */ 'src/views/contacts/ContactsPage').then(
+            ({ ContactsPage }) => ({ default: ContactsPage }),
+        ),
+    ),
 
     // wallet
     'wallet-index': lazy(() =>

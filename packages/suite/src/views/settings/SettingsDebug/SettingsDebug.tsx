@@ -1,3 +1,4 @@
+import { ContactsSwitch } from '@suite/contacts';
 import { Translation } from '@suite/intl';
 import {
     ContextMessage,
@@ -88,6 +89,11 @@ export const SettingsDebug = () => {
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Earn">
                 <EarnApi />
             </SettingsSection>
+            {isDesktop() && (
+                <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Contacts">
+                    <ContactsSwitch />
+                </SettingsSection>
+            )}
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="OAuth">
                 <OAuthApi />
             </SettingsSection>

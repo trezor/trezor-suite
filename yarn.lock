@@ -10207,7 +10207,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@suite-common/contacts@workspace:suite-common/contacts":
+"@suite-common/contacts@workspace:*, @suite-common/contacts@workspace:suite-common/contacts":
   version: 0.0.0-use.local
   resolution: "@suite-common/contacts@workspace:suite-common/contacts"
   dependencies:
@@ -14789,6 +14789,30 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/contacts@workspace:*, @suite/contacts@workspace:suite/contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite/contacts@workspace:suite/contacts"
+  dependencies:
+    "@reduxjs/toolkit": "npm:2.12.0"
+    "@suite-common/contacts": "workspace:*"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite/debug": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@suite/settings": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/device-utils": "workspace:*"
+    "@trezor/dom-utils": "workspace:*"
+    "@trezor/env-utils": "workspace:*"
+    "@trezor/product-components": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    react: "npm:19.2.3"
+    react-redux: "npm:9.3.0"
+    redux: "npm:^5.0.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/debug@workspace:*, @suite/debug@workspace:suite/debug":
   version: 0.0.0-use.local
   resolution: "@suite/debug@workspace:suite/debug"
@@ -17441,6 +17465,7 @@ __metadata:
     "@suite-common/calldata": "workspace:*"
     "@suite-common/connect-init": "workspace:*"
     "@suite-common/connect-popup": "workspace:*"
+    "@suite-common/contacts": "workspace:*"
     "@suite-common/delegated-identity-key": "workspace:*"
     "@suite-common/dependency-injection": "workspace:*"
     "@suite-common/device": "workspace:*"
@@ -17500,6 +17525,7 @@ __metadata:
     "@suite/authenticity-checks": "workspace:*"
     "@suite/backup": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/debug": "workspace:*"
     "@suite/desktop-update": "workspace:*"
     "@suite/device": "workspace:*"

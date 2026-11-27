@@ -124,6 +124,7 @@ const SECTIONS = {
         '/udev',
         '/switch-device',
         '/password-manager',
+        '/contacts',
         '/coinmarket-redirect',
     ],
     onboarding: [

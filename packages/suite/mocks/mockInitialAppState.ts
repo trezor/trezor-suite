@@ -9,6 +9,7 @@ import { type RouterState } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { initialSuiteSyncDesktopState } from '@suite/suite-sync';
 import { TorStatus } from '@suite/tor';
+import { contactsInitialState } from '@suite-common/contacts';
 import { type FirmwareUpdateState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type MetadataState } from '@suite-common/metadata-types';
@@ -135,4 +136,5 @@ export const mockInitialAppState: AppState = {
         networkSymbol: undefined,
     },
     featureFeedback: featureFeedbackInitialState,
+    contacts: contactsInitialState,
 };

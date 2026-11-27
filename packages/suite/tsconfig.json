@@ -35,6 +35,7 @@
         {
             "path": "../../suite-common/connect-popup"
         },
+        { "path": "../../suite-common/contacts" },
         {
             "path": "../../suite-common/delegated-identity-key"
         },
@@ -176,6 +177,7 @@
         },
         { "path": "../../suite/backup" },
         { "path": "../../suite/coinjoin" },
+        { "path": "../../suite/contacts" },
         { "path": "../../suite/debug" },
         { "path": "../../suite/desktop-update" },
         { "path": "../../suite/device" },

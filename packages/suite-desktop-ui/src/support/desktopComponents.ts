@@ -3,6 +3,7 @@ import { type ComponentType } from 'react';
 import { type PageName } from '@suite/router';
 
 import { ConnectPopup } from 'src/views/connect-popup';
+import { ContactsPage } from 'src/views/contacts/ContactsPage';
 import { Dashboard } from 'src/views/dashboard';
 import { Earn } from 'src/views/earn';
 import {
@@ -72,6 +73,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'earn-tron-claim': EarnTronClaim,
     'suite-connect-popup': ConnectPopup,
     'notifications-index': Notification,
+    'contacts-index': ContactsPage,
 
     'wallet-index': Transactions,
     'wallet-receive': Receive,

@@ -11,6 +11,8 @@ export const SHOULD_ROUTER_APP_START_DISCOVERY: Record<RouterApp, boolean> = {
     earn: true,
     'earn-yield': true,
     'earn-staking': true,
+    // Paying a contact checks the wallet's own transactions for addresses it already paid.
+    contacts: true,
 
     start: false,
     version: false,
