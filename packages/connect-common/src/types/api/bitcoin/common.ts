@@ -12,6 +12,7 @@ import type { AccountTransaction } from '../../account';
 import { type CoinSymbol, CoinSymbolParam } from '../../coinInfo';
 import type { ProtoWithDerivationPath } from '../../params';
 import { DerivationPath } from '../../params';
+import type { WarddSession } from '../ward/warddSession';
 
 // signMessage
 
@@ -105,6 +106,12 @@ export interface SignTransaction {
     serialize?: boolean;
     coinjoinRequest?: PROTO.CoinJoinRequest;
     chunkify?: boolean;
+    /**
+     * Used only when an output carries contact fields: the session is synced through this wardd
+     * first, and the device's lookups of the contact's name are answered from it. Signing goes on
+     * without the name whenever wardd is unreachable, refuses or is late.
+     */
+    wardd?: WarddSession;
 }
 
 export type SignedTransaction = {
