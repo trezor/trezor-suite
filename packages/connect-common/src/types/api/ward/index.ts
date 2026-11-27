@@ -1,6 +1,7 @@
 import type { Static } from '@trezor/schema-utils';
 import { Type } from '@trezor/schema-utils';
 
+import type { wardDeleteEntry } from './wardDeleteEntry';
 import type { wardDisplayAddress } from './wardDisplayAddress';
 import type { wardFlushQueue } from './wardFlushQueue';
 import type { wardGetEntry } from './wardGetEntry';
@@ -26,5 +27,6 @@ export const TrezorConnectWard = Type.Object({
     wardResetApp: Type.Unsafe<typeof wardResetApp>(),
     wardRelay: Type.Unsafe<typeof wardRelay>(),
     wardDisplayAddress: Type.Unsafe<typeof wardDisplayAddress>(),
+    wardDeleteEntry: Type.Unsafe<typeof wardDeleteEntry>(),
 });
 export type TrezorConnectWard = Static<typeof TrezorConnectWard>;
