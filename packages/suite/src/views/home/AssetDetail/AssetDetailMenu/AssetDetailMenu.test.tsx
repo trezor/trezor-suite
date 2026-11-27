@@ -29,6 +29,12 @@ import { AssetDetailMenu } from './AssetDetailMenu';
 import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtraDependenciesForReducers';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
 
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
+
 const networkIcon = mockNetworkIcon();
 
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;

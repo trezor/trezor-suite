@@ -1,23 +1,15 @@
-import styled from 'styled-components';
-
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency, selectFiatRatesByFiatRateKey } from '@suite-common/wallet-core';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
-import { Skeleton } from '@trezor/components';
-import { typography } from '@trezor/theme';
+import { Skeleton, Text } from '@trezor/components';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { NoRatesTooltip } from './NoRatesTooltip';
 import { TrendBadge, calculatePercentageDifference } from './TrendBadge';
-
-const Empty = styled.div`
-    ${typography['body-sm-strong']}
-    color: ${({ theme }) => theme.contentSecondary};
-`;
 
 interface TickerProps {
     symbol: NetworkSymbol;
@@ -61,7 +53,13 @@ export const TrendTicker = ({
         ? calculatePercentageDifference(currentRate.rate!, lastWeekRate.rate!)
         : 0;
 
-    const emptyStateComponent = noEmptyStateTooltip ? <Empty>—</Empty> : <NoRatesTooltip />;
+    const emptyStateComponent = noEmptyStateTooltip ? (
+        <Text typographyStyle="body-sm" color="contentSecondary">
+            —
+        </Text>
+    ) : (
+        <NoRatesTooltip />
+    );
 
     return (
         <BaseCurrencyValue
