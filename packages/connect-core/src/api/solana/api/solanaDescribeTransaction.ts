@@ -1,8 +1,4 @@
-import type {
-    PermissionRequest,
-    SolanaTxTokenAccountInfo,
-    TokenInfo,
-} from '@trezor/connect-common';
+import type { SolanaTxTokenAccountInfo, TokenInfo } from '@trezor/connect-common';
 import { SolanaSignTransaction as SolanaSignTransactionSchema } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import solana from '@trezor/network-solana/runtime';
@@ -34,10 +30,6 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             tokenAccountsInfos: payload.additionalInfo?.tokenAccountsInfos ?? [],
         });
         this.useDevice = false;
-    }
-
-    get requiredPermissions(): PermissionRequest[] {
-        return [];
     }
 
     async run() {

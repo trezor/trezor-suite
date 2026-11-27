@@ -1,4 +1,4 @@
-import type { PermissionRequest, TokenInfo } from '@trezor/connect-common';
+import type { TokenInfo } from '@trezor/connect-common';
 import { EthereumSignTransaction as EthereumSignTransactionSchema } from '@trezor/connect-common';
 import { Assert } from '@trezor/schema-utils';
 import { BigNumber } from '@trezor/utils';
@@ -26,10 +26,6 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
 
         super(message, { path: validatePath(payload.path, 3), transaction: payload.transaction });
         this.useDevice = false;
-    }
-
-    get requiredPermissions(): PermissionRequest[] {
-        return [];
     }
 
     async run() {
