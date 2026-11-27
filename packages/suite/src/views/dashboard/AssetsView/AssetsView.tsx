@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import styled from 'styled-components';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { selectFlag, setFlag } from '@suite/flags';
+import { type FlagsRootState, selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
@@ -92,7 +92,7 @@ const useAssetsFiatBalances = (
     }, []);
 
 export const AssetsView = () => {
-    const dashboardAssetsGridMode = useSelector(state =>
+    const dashboardAssetsGridMode = useSelector((state: FlagsRootState) =>
         selectFlag(state, 'dashboardAssetsGridMode'),
     );
     const enabledNetworks = useSelector(selectEnabledNetworks);
