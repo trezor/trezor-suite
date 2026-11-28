@@ -49,7 +49,7 @@ const activeAccount: ReferralAccount = {
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
     redemptionCount: 1,
     redemptionLimit: 50,
-    redemptionLimitResetsAt: '2027-01-01',
+    redemptionPeriodResetsAt: '2027-01-01',
 };
 
 const accountWithoutCode = (status: 'none' | 'left'): ReferralAccount => ({
@@ -59,7 +59,7 @@ const accountWithoutCode = (status: 'none' | 'left'): ReferralAccount => ({
     shareUrl: null,
     redemptionCount: null,
     redemptionLimit: null,
-    redemptionLimitResetsAt: null,
+    redemptionPeriodResetsAt: null,
 });
 
 const availableVoucher: ReferralVoucher = {

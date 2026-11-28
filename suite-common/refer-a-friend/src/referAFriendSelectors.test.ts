@@ -40,7 +40,7 @@ const accountState: ReferralAccountState = {
         shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
         redemptionCount: 12,
         redemptionLimit: 50,
-        redemptionLimitResetsAt: '2027-01-01',
+        redemptionPeriodResetsAt: '2027-01-01',
     },
     vouchers: [],
     error: null,

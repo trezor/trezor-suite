@@ -91,7 +91,7 @@ export class ReferAFriendMock {
                 shareUrl: null,
                 redemptionCount: null,
                 redemptionLimit: null,
-                redemptionLimitResetsAt: null,
+                redemptionPeriodResetsAt: null,
             };
         }
 
@@ -104,7 +104,7 @@ export class ReferAFriendMock {
             shareUrl: isActive ? `https://trezor.io/ref/${account.code}` : null,
             redemptionCount: account.vouchers.length,
             redemptionLimit: mockReferralProgram.redemptionLimit,
-            redemptionLimitResetsAt: MOCK_REDEMPTION_LIMIT_RESETS_AT,
+            redemptionPeriodResetsAt: MOCK_REDEMPTION_LIMIT_RESETS_AT,
         };
     }
 

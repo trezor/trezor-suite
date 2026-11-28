@@ -36,7 +36,7 @@ const inactiveReferralAccountSchema = z.object({
     shareUrl: z.null(),
     redemptionCount: z.null(),
     redemptionLimit: z.null(),
-    redemptionLimitResetsAt: z.null(),
+    redemptionPeriodResetsAt: z.null(),
 });
 
 const activeReferralAccountSchema = z.object({
@@ -47,7 +47,7 @@ const activeReferralAccountSchema = z.object({
     redemptionCount: z.number().nonnegative(),
     redemptionLimit: z.number().nonnegative(),
     // Expected to be defined only when the user is at their redemptions limit.
-    redemptionLimitResetsAt: z.string().nullable(),
+    redemptionPeriodResetsAt: z.string().nullable(),
 });
 
 export const referralAccountSchema = z.discriminatedUnion('status', [
