@@ -18,8 +18,9 @@
         },
         { "path": "../../suite-common/icons" },
         {
-            "path": "../../suite-common/networks"
+            "path": "../../suite-common/message-system"
         },
+        { "path": "../../suite-common/networks" },
         { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-config"
@@ -36,7 +37,9 @@
         { "path": "../assets" },
         { "path": "../debug" },
         { "path": "../intl" },
+        { "path": "../message-system" },
         { "path": "../router" },
+        { "path": "../settings" },
         { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"

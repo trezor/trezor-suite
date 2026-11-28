@@ -1,12 +1,12 @@
 import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { truncateCryptoAmount } from '@suite-common/formatters';
 import {
     type NetworksRootState,
     selectNetworkConfigs,
     selectSupportedNetworkSymbols,
 } from '@suite-common/networks';
 import {
-    TRADING_DEFAULT_CRYPTO_CURRENCY,
     type TradingAmountError,
     type TradingBuyFormProps,
     type TradingRootState,
@@ -15,7 +15,6 @@ import {
     cryptoIdToNetworkSymbol,
     getBaseCurrencyAmountFromCrypto,
     getCryptoAmountFromBaseCurrency,
-    getCryptoId,
     getDefaultCountry,
     getDefaultCountrySubdivision,
     getNetworkDecimalsWithFallback,
@@ -48,12 +47,13 @@ import {
     getFiatRateKey,
 } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+import { BigNumber } from '@trezor/utils';
 
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
-import { type TradingBuyFormRootState } from './buyFormSlice';
+import { type BuyFormRootState, getBuyFormSelectors } from './buyFormSlice';
 import { validateFormSchema } from './validateFormSchema';
 
-export type BuyFormSelectorState = TradingBuyFormRootState &
+export type BuyFormSelectorState = BuyFormRootState &
     TradingRootState &
     AccountsRootState &
     DeviceRootState &
@@ -64,33 +64,31 @@ export type BuyFormSelectorState = TradingBuyFormRootState &
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorState>();
 
-export const selectBuyFormIsOpen = (state: TradingBuyFormRootState) => state.tradingBuyForm.isOpen;
+const selectBuyForm = (state: BuyFormRootState) => state.tradingForms.buy;
 
-export const selectBuyFormIsFetchingQuotes = (state: TradingBuyFormRootState) =>
-    state.tradingBuyForm.isFetchingQuotes;
+const buyFormSelectors = getBuyFormSelectors(selectBuyForm);
 
-export const selectBuyFormAmountInCrypto = (state: TradingBuyFormRootState) =>
-    state.tradingBuyForm.amountInput !== 'fiat';
-
-export const selectBuyFormCryptoId = (state: TradingBuyFormRootState) =>
-    state.tradingBuyForm.cryptoId ?? getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
+export const selectBuyFormIsOpen = buyFormSelectors.selectIsOpen;
+export const selectBuyFormIsFetchingQuotes = buyFormSelectors.selectIsFetchingQuotes;
+export const selectBuyFormAmountInCrypto = buyFormSelectors.selectAmountInCrypto;
+export const selectBuyFormCryptoId = buyFormSelectors.selectCryptoId;
 
 export const selectBuyFormFiatCurrency = (state: BuyFormSelectorState) =>
-    state.tradingBuyForm.fiatCurrency ??
+    selectBuyForm(state).fiatCurrency ??
     getSupportedFiatCurrencyWithFallback(selectBaseCurrency(state));
 
 export const selectBuyFormCountry = (state: BuyFormSelectorState) =>
-    state.tradingBuyForm.country ??
+    selectBuyForm(state).country ??
     getDefaultCountry(toTradingCountryCode(selectTradingBuyInfo(state)?.buyInfo.country)).value;
 
 export const selectBuyFormCountrySubdivision = (state: BuyFormSelectorState) => {
-    const { country, countrySubdivision } = state.tradingBuyForm;
+    const { country, countrySubdivision } = selectBuyForm(state);
 
     return country ? countrySubdivision : selectTradingBuyInfo(state)?.buyInfo.subdivision;
 };
 
 export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
-    selectTradingSelectedPaymentMethodByType(state, 'buy', state.tradingBuyForm.paymentMethod)
+    selectTradingSelectedPaymentMethodByType(state, 'buy', selectBuyForm(state).paymentMethod)
         ?.value;
 
 export const selectBuyFormQuote = (state: BuyFormSelectorState) =>
@@ -123,10 +121,8 @@ export const selectBuyFormAsset = createMemoizedSelector(
     },
 );
 
-// TEMPORARY(POC): copy of selectReceiveAccountsByNetworkSymbol from packages/suite, which
-// @suite/trading cannot import. Debug mode comes from desktop-only @suite/debug, so this is the one
-// import that blocks moving the state to suite-common. Merge both selectors into one shared selector
-// (debug mode injected per platform) when the state moves.
+// TEMPORARY(copy): packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/selectReceiveAccountsByNetworkSymbol.ts → @suite/trading
+// TODO: @suite/debug is desktop-only; inject it per platform when the state moves to suite-common.
 export const selectBuyFormReceiveAccounts = createMemoizedSelector(
     [
         selectAccounts,
@@ -143,7 +139,7 @@ export const selectBuyFormReceiveAccounts = createMemoizedSelector(
 
 export const selectBuyFormReceiveAccountKey = (state: BuyFormSelectorState) => {
     const receiveAccounts = selectBuyFormReceiveAccounts(state);
-    const { receiveAccountKey } = state.tradingBuyForm;
+    const { receiveAccountKey } = selectBuyForm(state);
 
     return receiveAccounts.some(({ key }) => key === receiveAccountKey)
         ? receiveAccountKey
@@ -178,6 +174,7 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
                   symbol: asset.networkSymbol,
                   baseCurrency,
                   decimals: getNetworkDecimalsWithFallback(asset.networkSymbol),
+                  // TODO(#36170): follow the sats unit
                   isAmountInSats: false,
                   isBaseCurrencyInSats,
               }
@@ -186,8 +183,8 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
 
 export const selectBuyFormAmount = createMemoizedSelector(
     [
-        state => state.tradingBuyForm.amount,
-        state => state.tradingBuyForm.amountInput,
+        buyFormSelectors.selectAmount,
+        buyFormSelectors.selectAmountInput,
         selectBuyFormBaseCurrencyConversion,
     ],
     (amount, amountInput, conversion) => {
@@ -201,15 +198,42 @@ export const selectBuyFormAmount = createMemoizedSelector(
     },
 );
 
-export const selectBuyFormFiatAmount = (state: BuyFormSelectorState) =>
-    selectBuyFormAmountInCrypto(state)
-        ? (selectBuyFormQuote(state)?.fiatStringAmount ?? '')
-        : selectBuyFormAmount(state);
+const selectBuyFormFiatDecimals = (state: BuyFormSelectorState) =>
+    getDecimalsForBaseCurrency({
+        code: mapFiatCurrencyCodeToBaseCurrencyCode(selectBuyFormFiatCurrency(state)) ?? '',
+        isInSats: false,
+    });
 
-export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) =>
-    selectBuyFormAmountInCrypto(state)
-        ? selectBuyFormAmount(state)
-        : (selectBuyFormQuote(state)?.receiveStringAmount ?? '');
+const selectBuyFormCryptoDecimals = (state: BuyFormSelectorState) =>
+    getNetworkDecimalsWithFallback(selectBuyFormAsset(state)?.networkSymbol);
+
+export const selectBuyFormFiatAmount = (state: BuyFormSelectorState) => {
+    if (!selectBuyFormAmountInCrypto(state)) {
+        return selectBuyFormAmount(state);
+    }
+
+    const quoteFiatAmount = selectBuyFormQuote(state)?.fiatStringAmount;
+
+    return quoteFiatAmount
+        ? new BigNumber(quoteFiatAmount).toFixed(selectBuyFormFiatDecimals(state))
+        : '';
+};
+
+export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
+    if (selectBuyFormAmountInCrypto(state)) {
+        return selectBuyFormAmount(state);
+    }
+
+    const quoteCryptoAmount = selectBuyFormQuote(state)?.receiveStringAmount;
+
+    // TODO(#36170): follow the sats unit
+    return quoteCryptoAmount
+        ? truncateCryptoAmount(
+              new BigNumber(quoteCryptoAmount),
+              selectBuyFormCryptoDecimals(state),
+          ).toFixed()
+        : '';
+};
 
 export const selectBuyFormIsAmountLoading = (
     state: BuyFormSelectorState,
@@ -221,8 +245,8 @@ export const selectBuyFormIsAmountLoading = (
 
 export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
     [
-        state => state.tradingBuyForm.amount,
-        state => state.tradingBuyForm.amountInput,
+        buyFormSelectors.selectAmount,
+        buyFormSelectors.selectAmountInput,
         selectBuyFormCryptoAmount,
         selectBuyFormBaseCurrencyConversion,
     ],
@@ -242,17 +266,21 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
         selectBuyFormAmountInCrypto,
         selectTradingBuyAmountLimits,
         selectBuyFormFiatCurrency,
-        state => selectBuyFormAsset(state)?.networkSymbol,
+        selectBuyFormFiatDecimals,
+        selectBuyFormCryptoDecimals,
     ],
-    (amountInCrypto, amountLimits, fiatCurrency, networkSymbol): BuyFormValidationContext => ({
+    (
         amountInCrypto,
         amountLimits,
-        fiatDecimals: getDecimalsForBaseCurrency({
-            code: mapFiatCurrencyCodeToBaseCurrencyCode(fiatCurrency) ?? '',
-            isInSats: false,
-        }),
+        fiatCurrency,
+        fiatDecimals,
+        cryptoDecimals,
+    ): BuyFormValidationContext => ({
+        amountInCrypto,
+        amountLimits,
+        fiatDecimals,
         fiatCurrencyLabel: fiatCurrency.toUpperCase(),
-        cryptoDecimals: getNetworkDecimalsWithFallback(networkSymbol),
+        cryptoDecimals,
     }),
 );
 
@@ -308,8 +336,11 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
         ),
     };
 
+    // TODO(#36170): follow the sats unit
     return { formValues, network: getNetwork(asset.networkSymbol), shouldSendInSats: false };
 };
+
+export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
 
 export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
     selectBuyFormIsQuotesRequestAllowed(state) &&
