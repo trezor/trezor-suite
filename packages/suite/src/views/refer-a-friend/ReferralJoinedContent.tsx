@@ -47,8 +47,8 @@ export const ReferralJoinedContent = ({
         });
     const { totalEarned } = getReferralRewardsSummary(vouchers ?? []);
     const isLimitReached = totalEarned >= annualRewardLimit || redemptionCount >= redemptionLimit;
-    const nextResetDate = account?.redemptionLimitResetsAt
-        ? formatDate(account.redemptionLimitResetsAt, { dateStyle: 'long', timeZone: 'UTC' })
+    const nextResetDate = account?.redemptionPeriodResetsAt
+        ? formatDate(account.redemptionPeriodResetsAt, { dateStyle: 'long', timeZone: 'UTC' })
         : // TODO: The backend may not reset the limit, the copy needs a variant without the date.
           '-';
 
