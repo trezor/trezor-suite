@@ -12,7 +12,12 @@ import { type BackupState, backupMiddleware, backupReducer } from '@suite/backup
 import { type DesktopBluetoothState, prepareDesktopBluetoothReducer } from '@suite/bluetooth';
 import { type RecoveryState, recoveryReducer } from '@suite/recovery';
 import { type DesktopSuiteSyncState, prepareSuiteSyncReducer } from '@suite/suite-sync';
-import { type TradingFlowState, tradingFlowReducer } from '@suite/trading';
+import {
+    type TradingFlowState,
+    type TradingFormsState,
+    tradingFlowReducer,
+    tradingFormsReducer,
+} from '@suite/trading';
 import { type FirmwareUpdateState, prepareFirmwareReducer } from '@suite-common/firmware';
 import { type GeolocationState, geolocationReducer } from '@suite-common/geolocation';
 import { type NetworksState, networksReducer } from '@suite-common/networks';
@@ -85,6 +90,7 @@ export type AppState = SuiteReducersState & {
     globalSendReceiveFilters: GlobalSendReceiveFiltersState;
     persistentDeviceData: PersistentDeviceDataState;
     referAFriend: ReferAFriendState;
+    tradingForms: TradingFormsState;
 };
 
 export type SuiteRootReducer = Reducer<AppState, UnknownAction, Partial<AppState>>;
@@ -112,6 +118,7 @@ export const rootReducer: SuiteRootReducer = combineReducers({
     globalSendReceiveFilters: globalSendReceiveFiltersReducer,
     persistentDeviceData: persistentDeviceDataReducer,
     referAFriend: referAFriendReducer,
+    tradingForms: tradingFormsReducer,
 } satisfies ReducersMapObject<AppState, never, Record<keyof AppState, never>>);
 
 type GetCustomMiddlewareDeps = GetSuiteMiddlewareDeps & GetWalletMiddlewaresDeps;
