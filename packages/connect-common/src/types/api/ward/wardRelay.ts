@@ -23,7 +23,8 @@ import type { Params, Response } from '../../params';
  * THE WALLET. `wardId` names it; when omitted the device is asked (`WardSync`). The replica is
  * owned by a child of the wallet's Evolu node. Pass `evoluNode` if the host has it, or
  * `proof_of_delegated_identity` to fetch the node in this session (`EvoluGetNode`).
- * Connect derives the WARD-only secret locally. A daemon running in memory needs neither.
+ * Connect derives the WARD-only secret locally. A daemon running in memory needs neither. The
+ * result names the wallet opened (`wardId`), so a caller can pass it next time and skip the ask.
  *
  * `token` is wardd's pairing token; `url` defaults to `ws://127.0.0.1:21329`. wardd's refusals keep
  * their code in the message (`wardd needs_rejoin: ...`).
@@ -45,4 +46,6 @@ export const WardRelay = Type.Object({
 });
 export type WardRelay = Static<typeof WardRelay>;
 
-export declare function wardRelay(params: Params<WardRelay>): Response<Record<string, unknown>>;
+export type WardRelayResult = Record<string, unknown> & { wardId: string };
+
+export declare function wardRelay(params: Params<WardRelay>): Response<WardRelayResult>;

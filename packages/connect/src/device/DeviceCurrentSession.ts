@@ -41,10 +41,17 @@ const blacklist: Record<string, string[] | true> = {
     WardGetEntry: ['app_id', 'identifier'],
     WardQueueGetEntry: ['app_id', 'identifier'],
     WardQueueDeleteEntry: ['app_id', 'identifier'],
+    WardDeleteEntry: ['app_id', 'identifier'],
+    WardPinCachedEntry: ['app_id', 'identifier'],
+    WardEraseCachedEntry: ['app_id', 'identifier'],
     WardFlushQueue: ['app_id', 'identifier'],
     WardEntryRequest: ['entry_key'],
     WardMutationApplied: ['entry_key'],
     WardFlushQueueApplied: ['entry_key'],
+    // The wallet's WARD id is stable across sessions and names its store on wardd.
+    WardSyncAck: ['ward_id'],
+    // The address keys a WARD label (a contact's npub), and the title may name the contact.
+    DisplayAddress: ['address', 'app_id', 'title', 'subtitle'],
 };
 
 type AbortableOptions = {
