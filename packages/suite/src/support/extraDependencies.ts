@@ -36,6 +36,11 @@ import {
     type GetTransportsFactoriesDep,
     type TransportsDep,
 } from '@suite-common/connect-init';
+import {
+    type ContactsMessagingDep,
+    createContactsMessaging,
+    createWebSocketRelaySocket,
+} from '@suite-common/contacts';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
 import { toGetter } from '@suite-common/dependency-injection';
 import { type DeviceReducerState, selectDeviceByStaticSessionId } from '@suite-common/device';
@@ -122,7 +127,8 @@ export type SuiteServices = CommonServices &
     DesktopAnalyticsDep &
     MetadataMigrationDep &
     SuiteRouterHistoryDep &
-    TransportsDep;
+    TransportsDep &
+    ContactsMessagingDep;
 
 export type SuiteExtra = ExtraDependenciesStatic & { services: SuiteServices };
 
@@ -226,6 +232,9 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         createLogger: deps.createLogger,
         thpHostName: deps.thpHostName,
         createTransports,
+        contactsMessaging: createContactsMessaging({
+            createRelaySocket: createWebSocketRelaySocket,
+        }),
         getTokenDefinitionsEnabledNetworks: toGetter(
             deps.getState,
             (state: AppState) => state.wallet.settings.enabledNetworks,
