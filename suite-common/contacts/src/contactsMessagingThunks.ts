@@ -37,7 +37,7 @@ import { type EnsureContactIdentityThunkState, ensureContactIdentityThunk } from
 import { type ContactsMessagingDep } from './createContactsMessaging';
 import { decodeNpub } from './npub';
 
-type ContactsMessagingServiceDeps = { services: ContactsMessagingDep };
+export type ContactsMessagingServiceDeps = { services: ContactsMessagingDep };
 
 const getNowSeconds = () => Math.floor(Date.now() / 1000);
 
