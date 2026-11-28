@@ -725,6 +725,12 @@ export const NotificationRenderer = ({
                 values: { error: notification.error },
             });
 
+        case 'contact-address-paid-error':
+            return renderNotificationView(render, notification, {
+                variant: 'error',
+                message: 'TR_CONTACTS_ERROR_ADDRESS_PAID',
+            });
+
         case 'connect-popup-success':
             return renderNotificationView(render, notification, {
                 variant: 'success',

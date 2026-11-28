@@ -4,13 +4,21 @@
     "references": [
         { "path": "../device" },
         { "path": "../platform-encryption" },
+        { "path": "../receive" },
         { "path": "../redux-utils" },
+        { "path": "../suite-constants" },
         { "path": "../suite-sync" },
         { "path": "../suite-sync-storage" },
         { "path": "../suite-sync-types" },
         { "path": "../suite-types" },
+        { "path": "../wallet-core" },
+        { "path": "../wallet-types" },
         { "path": "../../packages/connect" },
+        {
+            "path": "../../packages/connect-common"
+        },
         { "path": "../../packages/device-utils" },
-        { "path": "../../packages/type-utils" }
+        { "path": "../../packages/type-utils" },
+        { "path": "../../packages/utils" }
     ]
 }

@@ -84,6 +84,7 @@ import {
     type ComposeFeeLevelsError,
     type PushTransactionError,
     type SignTransactionError,
+    type SignTransactionThunkArguments,
     type SignTransactionTimeoutError,
 } from './sendFormTypes';
 import { accountsActions } from '../accounts/accountsActions';
@@ -640,7 +641,7 @@ type SignTransactionThunkParams = {
     precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
     selectedAccount: Account;
     paymentRequests?: PROTO.PaymentRequest[];
-};
+} & Pick<SignTransactionThunkArguments, 'contactOutputs' | 'getWarddSession'>;
 export type SignTransactionThunkState = AccountsRootState &
     DeviceRootState &
     TransactionsRootState &
@@ -656,7 +657,14 @@ export const signTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/signTransactionThunk`,
     async (
-        { formState, precomposedTransaction, selectedAccount, paymentRequests },
+        {
+            formState,
+            precomposedTransaction,
+            selectedAccount,
+            paymentRequests,
+            contactOutputs,
+            getWarddSession,
+        },
         { dispatch, rejectWithValue, getState },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -690,7 +698,13 @@ export const signTransactionThunk = createThunk<
             };
 
             if (networkType === 'bitcoin') {
-                response = await dispatch(signBitcoinSendFormTransactionThunk(thunkArguments));
+                response = await dispatch(
+                    signBitcoinSendFormTransactionThunk({
+                        ...thunkArguments,
+                        contactOutputs,
+                        getWarddSession,
+                    }),
+                );
             } else if (networkType === 'ethereum') {
                 response = await dispatch(signEthereumSendFormTransactionThunk(thunkArguments));
             } else if (networkType === 'solana') {
