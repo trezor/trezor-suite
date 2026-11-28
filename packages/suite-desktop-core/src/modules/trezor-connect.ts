@@ -1,4 +1,6 @@
 import { ipcMain } from 'electron';
+import { promises as fs } from 'fs';
+import os from 'os';
 
 import TrezorConnect, {
     type ConnectSettings,
@@ -19,6 +21,7 @@ import { getStoredFirmwares } from './firmware';
 import { type MainThreadEmitter, type ModuleInit, type ModuleInitBackground } from './module';
 import { APP_NAME } from '../libs/constants';
 import { getComputerName } from '../libs/info';
+import { createLocalWardd, fillLocalWarddConnection } from '../libs/local-wardd';
 import { PowerSaveBlocker } from '../libs/power-save-blocker';
 
 export const SERVICE_NAME = '@trezor/connect';
@@ -107,6 +110,17 @@ export const initBackground: ModuleInitBackground = ({ mainThreadEmitter, store 
 
     logger.info(SERVICE_NAME, `Starting service`);
 
+    const localWardd = createLocalWardd({
+        env: {
+            WARDD_URL: process.env.WARDD_URL,
+            WARD_TOKEN_FILE: process.env.WARD_TOKEN_FILE,
+            WARDD_PORT: process.env.WARDD_PORT,
+            WARDD_TOKEN_FILE: process.env.WARDD_TOKEN_FILE,
+        },
+        homeDir: os.homedir(),
+        readFile: file => fs.readFile(file, 'utf8'),
+    });
+
     const setProxy = () => {
         const { running, host, port, externalPort, useExternalTor } = store.getTorSettings();
         const proxyUri = running ? `socks://${host}:${useExternalTor ? externalPort : port}` : '';
@@ -179,6 +193,18 @@ export const initBackground: ModuleInitBackground = ({ mainThreadEmitter, store 
                 // SET_TRANSPORTS → resetTransports → deviceList.init on every such update.
                 if (method === 'updateConnectSettings' && params[0].transports !== undefined) {
                     params[0].transports = getTransportsParam(params[0].transports, createLogger);
+                }
+
+                // The renderer sends Suite's own calls and the popup flow's host app calls alike
+                // as 'call'. The popup flow keeps the token from host apps: it drops `wardd` from
+                // signTransaction and refuses the other WARD methods after asking for their info.
+                const filled = await fillLocalWarddConnection({
+                    localWardd,
+                    method,
+                    param: params[0],
+                });
+                if (!filled.success) {
+                    logger.warn(SERVICE_NAME, `${method}: ${filled.error}`);
                 }
 
                 return (TrezorConnect[method] as any)(...params);

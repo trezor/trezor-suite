@@ -406,4 +406,9 @@ export const routes = [
         pattern: '/notifications',
         app: 'notifications',
     },
+    {
+        name: 'contacts-index',
+        pattern: '/contacts',
+        app: 'contacts',
+    },
 ] as const satisfies RouteDefinition[];

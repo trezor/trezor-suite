@@ -59,3 +59,6 @@ export const selectIsN4w1BackupEnabled = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.isN4w1BackupEnabled;
 export const selectShowTranslationKeys = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.showTranslationKeys;
+// Persisted settings from before the switch existed have no value, which means off.
+export const selectIsContactsEnabled = (state: SuiteSettingsRootState) =>
+    state.suiteSettings.debug.isContactsEnabled === true;
