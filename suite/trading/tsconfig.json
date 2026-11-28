@@ -37,7 +37,11 @@
         { "path": "../debug" },
         { "path": "../intl" },
         { "path": "../router" },
+        { "path": "../settings" },
         { "path": "../../packages/components" },
+        {
+            "path": "../../packages/dependency-injection"
+        },
         { "path": "../../packages/icons" },
         {
             "path": "../../packages/product-components"

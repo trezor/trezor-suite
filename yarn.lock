@@ -18743,7 +18743,9 @@ __metadata:
     "@suite/debug": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/router": "workspace:*"
+    "@suite/settings": "workspace:*"
     "@trezor/components": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
     "@trezor/icons": "workspace:*"
     "@trezor/product-components": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
@@ -18751,6 +18753,7 @@ __metadata:
     "@trezor/utils": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
     react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
     styled-components: "npm:^6.5.3"
     yup: "npm:1.7.1"
   languageName: unknown

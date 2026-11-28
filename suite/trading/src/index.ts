@@ -12,3 +12,4 @@ export {
     mapCurrenciesToCurrencyPickerOptions,
     mapCurrencyToCurrencyPickerOption,
 } from './components/CurrencyPicker/currencyPickerMapper';
+export * from './views/buy';
