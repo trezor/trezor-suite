@@ -1,9 +1,15 @@
 import { deviceActions } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import {
+    type PersistentDeviceData,
+    type StoredAuthenticateDeviceResult,
+    type StoredEntropyCheckResult,
+    type TrezorDevice,
+} from '@suite-common/suite-types';
 import { getBrowserName, getBrowserVersion, getOsVersion } from '@suite-common/suite-utils';
 import { accountsActions } from '@suite-common/wallet-core';
 import { type Account, type DiscoveryStatus } from '@suite-common/wallet-types';
 import { DEVICE } from '@trezor/connect';
+import type { VerifyAuthenticityProofResult } from '@trezor/device-authenticity';
 import {
     getCommitHash,
     getEnvironment,
@@ -150,6 +156,64 @@ export const redactDevice = (
             ? { ...device.descriptor, id: REDACTED_REPLACEMENT }
             : undefined,
         thp: device.thp ? { ...device.thp, credentials: REDACTED_REPLACEMENT } : undefined,
+    };
+};
+
+type RedactedStoredEntropyCheckResult = Omit<StoredEntropyCheckResult, 'xpubHashes'> & {
+    xpubHashes?: StoredEntropyCheckResult['xpubHashes'] | string;
+};
+
+// These fields must be omitted: `descriptors` and `thp` are duplicated, `delegatedIdentityKey` is encrypted, but very sensitive.
+export type RedactedPersistentDeviceDataState = Omit<
+    PersistentDeviceData,
+    'delegatedIdentityKey' | 'descriptors' | 'thp' | 'lastEntropyCheckResult'
+> & {
+    lastEntropyCheckResult?: RedactedStoredEntropyCheckResult;
+};
+
+const redactEntropyCheckResult = (
+    entropyCheckResult: StoredEntropyCheckResult | undefined,
+): RedactedStoredEntropyCheckResult | undefined =>
+    entropyCheckResult?.xpubHashes === undefined
+        ? entropyCheckResult
+        : { ...entropyCheckResult, xpubHashes: REDACTED_REPLACEMENT };
+
+const redactSerialNumber = (
+    result: VerifyAuthenticityProofResult,
+): VerifyAuthenticityProofResult =>
+    result.serialNumber === undefined ? result : { ...result, serialNumber: REDACTED_REPLACEMENT };
+
+const redactAuthenticityResult = (
+    authenticityResult: StoredAuthenticateDeviceResult,
+): StoredAuthenticateDeviceResult => {
+    if (authenticityResult === undefined || !('optigaResult' in authenticityResult)) {
+        return authenticityResult;
+    }
+
+    return {
+        ...authenticityResult,
+        optigaResult: redactSerialNumber(authenticityResult.optigaResult),
+        tropicResult:
+            authenticityResult.tropicResult && redactSerialNumber(authenticityResult.tropicResult),
+        mcuResult: authenticityResult.mcuResult && redactSerialNumber(authenticityResult.mcuResult),
+    };
+};
+
+// Always omit needless properties, and if shouldHideSensitiveData, redact the remaining sensitive properties.
+export const redactPersistentDeviceData = (
+    persistentDeviceData: PersistentDeviceData,
+    shouldHideSensitiveData: boolean,
+): RedactedPersistentDeviceDataState => {
+    // These fields should never be sent, because they are not only sensitive, but also duplicated.
+    const { delegatedIdentityKey, descriptors, thp, ...loggedData } = persistentDeviceData;
+    if (!shouldHideSensitiveData) return loggedData;
+
+    return {
+        ...loggedData,
+        device_id: loggedData.device_id ? REDACTED_REPLACEMENT : loggedData.device_id,
+        label: loggedData.label ? REDACTED_REPLACEMENT : loggedData.label,
+        lastEntropyCheckResult: redactEntropyCheckResult(loggedData.lastEntropyCheckResult),
+        authenticityResult: redactAuthenticityResult(loggedData.authenticityResult),
     };
 };
 
