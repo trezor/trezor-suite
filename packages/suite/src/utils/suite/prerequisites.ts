@@ -103,8 +103,10 @@ export const getPrerequisiteName = ({
         return device.features.firmware_present ? 'device-bootloader' : 'firmware-missing';
     }
 
-    // device firmware update required
-    if (device.firmware === 'required') return 'firmware-required';
+    // Connect would refuse device calls for devices with unsupported FW, so the device is gated by a prerequisite,
+    // and Suite allows only FW update. But a disconnected remembered device must be normally accessible,
+    // because FW update is impossible (also gating not needed, no device calls can happen).
+    if (device.firmware === 'required' && device?.connected) return 'firmware-required';
 
     return null;
 };

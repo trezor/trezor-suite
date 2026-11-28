@@ -288,7 +288,7 @@ describe(`${Preloader.name} component`, () => {
     });
 
     it('Remembered device is in the reducer', () => {
-        const device = mockSuiteDevice({ firmware: 'required' });
+        const device = mockSuiteDevice({ firmware: 'required', connected: true });
         const transport = createTransportInfo({ type: 'BridgeTransport', initialDeviceCount: 1 });
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
@@ -749,7 +749,9 @@ describe(`${Preloader.name} component`, () => {
                 suite: {
                     transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
                 },
-                device: { selectedDevice: mockSuiteDevice({ firmware: 'required' }) },
+                device: {
+                    selectedDevice: mockSuiteDevice({ firmware: 'required', connected: true }),
+                },
             }),
             services: createServices,
         });
