@@ -27,24 +27,20 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
     }, []);
 
     // Enhance devices info with telemetry data (battery temp, etc.)
-    const devicePaths = new Set(redactedApplicationInfo.devices.map(d => d.path));
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the device paths are in the key; the queryFn reads the devices only to enrich them
-    const { data: devicesWithTelemetry, isLoading } = useQuery({
+    // The query caches only telemetry by path; devices are merged on render, so toggling
+    // hideSensitiveInfo never reuses devices redacted under the previous setting.
+    const devicePaths = [...new Set(redactedApplicationInfo.devices.map(d => d.path))];
+    const { data: telemetryByPath, isLoading } = useQuery({
         queryKey: ['device-telemetry', ...devicePaths],
         queryFn: async ({ signal }) => {
-            const _devicesWithTelemetry: (RedactedDevice & { telemetry?: PROTO.Telemetry })[] = [
-                ...redactedApplicationInfo.devices,
-            ];
-            for (const device of _devicesWithTelemetry) {
+            const telemetryEntries: [string, PROTO.Telemetry][] = [];
+            for (const path of devicePaths) {
                 if (signal.aborted) break;
-                const telemetry = await TrezorConnect.telemetryGet({
-                    device: { path: device.path },
-                });
-                if (!telemetry.success) continue;
-                device.telemetry = telemetry.payload;
+                const telemetry = await TrezorConnect.telemetryGet({ device: { path } });
+                if (telemetry.success) telemetryEntries.push([path, telemetry.payload]);
             }
 
-            return _devicesWithTelemetry;
+            return new Map(telemetryEntries);
         },
         staleTime: 60 * 1000,
         /**
@@ -60,7 +56,12 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
             ...envInfo,
             startTime,
             ...redactedApplicationInfo,
-            devices: devicesWithTelemetry ?? redactedApplicationInfo.devices,
+            devices: redactedApplicationInfo.devices.map(
+                (device): RedactedDevice & { telemetry?: PROTO.Telemetry } => ({
+                    ...device,
+                    telemetry: telemetryByPath?.get(device.path),
+                }),
+            ),
         },
         redactedActionsLog,
     ];
