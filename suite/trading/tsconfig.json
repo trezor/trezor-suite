@@ -8,6 +8,7 @@
     },
     "include": ["src/**/*", "styled.d.ts"],
     "references": [
+        { "path": "../../suite-common/device" },
         { "path": "../../suite-common/flags" },
         {
             "path": "../../suite-common/formatters"
@@ -16,14 +17,24 @@
             "path": "../../suite-common/geolocation"
         },
         { "path": "../../suite-common/icons" },
+        {
+            "path": "../../suite-common/networks"
+        },
         { "path": "../../suite-common/trading" },
+        {
+            "path": "../../suite-common/wallet-config"
+        },
         {
             "path": "../../suite-common/wallet-core"
         },
         {
             "path": "../../suite-common/wallet-types"
         },
+        {
+            "path": "../../suite-common/wallet-utils"
+        },
         { "path": "../assets" },
+        { "path": "../debug" },
         { "path": "../intl" },
         { "path": "../router" },
         { "path": "../../packages/components" },
