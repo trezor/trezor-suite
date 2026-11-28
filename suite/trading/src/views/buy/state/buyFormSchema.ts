@@ -1,0 +1,74 @@
+import * as yup from 'yup';
+
+import {
+    type TradingAmountError,
+    type TradingAmountLimitProps,
+    validateTradingAmountDecimals,
+    validateTradingAmountIsPositive,
+    validateTradingCryptoAmountLimits,
+    validateTradingFiatAmountLimits,
+} from '@suite-common/trading';
+
+import { FORM_FIELD_ERROR_PARAM } from './validateFormSchema';
+
+// TEMPORARY(POC): the block-to-Yup-test wiring is written inline. Replace it with a shared
+// adapter (e.g. `toTradingYupTest(block)`) when validateFormSchema moves to a shared place.
+export type BuyFormValidationValues = {
+    amount: string;
+};
+
+export type BuyFormValidationContext = {
+    amountInCrypto: boolean;
+    amountLimits: TradingAmountLimitProps | undefined;
+    fiatDecimals: number;
+    fiatCurrencyLabel: string;
+    cryptoDecimals: number;
+};
+
+type AmountBlock = (
+    amount: string,
+    context: BuyFormValidationContext,
+) => TradingAmountError | undefined;
+
+const fiatAmountBlocks: AmountBlock[] = [
+    validateTradingAmountIsPositive,
+    (amount, { fiatDecimals }) => validateTradingAmountDecimals(amount, { decimals: fiatDecimals }),
+    (amount, { amountLimits, fiatDecimals, fiatCurrencyLabel }) =>
+        validateTradingFiatAmountLimits(amount, {
+            amountLimits,
+            decimals: fiatDecimals,
+            currency: fiatCurrencyLabel,
+        }),
+];
+
+const cryptoAmountBlocks: AmountBlock[] = [
+    validateTradingAmountIsPositive,
+    (amount, { cryptoDecimals }) =>
+        validateTradingAmountDecimals(amount, { decimals: cryptoDecimals }),
+    (amount, { amountLimits, cryptoDecimals }) =>
+        validateTradingCryptoAmountLimits(amount, { amountLimits, decimals: cryptoDecimals }),
+];
+
+export const buyFormSchema: yup.ObjectSchema<BuyFormValidationValues, BuyFormValidationContext> =
+    yup.object({
+        amount: yup
+            .string<string, BuyFormValidationContext>()
+            .defined()
+            .test('amount', (amount, testContext) => {
+                const { context } = testContext.options;
+
+                if (!context) {
+                    return true;
+                }
+
+                const blocks = context.amountInCrypto ? cryptoAmountBlocks : fiatAmountBlocks;
+                const error = blocks.map(block => block(amount, context)).find(Boolean);
+
+                return error
+                    ? testContext.createError({
+                          type: error.type,
+                          params: { [FORM_FIELD_ERROR_PARAM]: error },
+                      })
+                    : true;
+            }),
+    });
