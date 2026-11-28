@@ -54,6 +54,7 @@ import {
     isUtxoNetwork,
 } from './connectPopupTypes';
 import { compatibilityHooks, postCallHooks, preCallHooks, validateCallHooks } from './methodHooks';
+import { stripContactFields } from './methodHooks/stripContactFields';
 import type { DistributiveOmit } from './methodHooks/types';
 import {
     deriveCardanoEnabledNetworks,
@@ -86,7 +87,11 @@ export const connectPopupCallThunkInner = createThunk<
     `${CONNECT_POPUP_MODULE}/callThunk`,
     async ({ source, ...params }, { dispatch, getState, extra }) => {
         try {
-            const { method, payload } = compatibilityHooks({ ...params, source });
+            // Every host app's call (popup, connect-ws, deeplink, WalletConnect) enters Suite's
+            // Connect here, before `__info`, so permissions and the popup see the stripped call.
+            const { method, payload } = stripContactFields(
+                compatibilityHooks({ ...params, source }),
+            );
 
             if (!connectCallableMethods.includes(method)) throw TypedError('Method_Unsupported');
 

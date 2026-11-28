@@ -9,6 +9,8 @@ import type {
     TransactionOptions,
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
+import { WarddSession } from '@trezor/connect-common/src/types/api/ward/warddSession';
+import { Assert } from '@trezor/schema-utils';
 import { BigNumber } from '@trezor/utils/src/bigNumber';
 import { promiseAllSequence } from '@trezor/utils/src/promiseAllSequence';
 
@@ -34,10 +36,18 @@ import { assertBackendSupported, initBlockchain } from '../backend/BlockchainLin
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetwork } from '../data/coinInfo';
+import type { TypedCall } from '../device/DeviceCommands';
 import { getLabel } from '../utils/pathUtils';
 import { PAYMENT_REQUEST_AMOUNT_BYTES, encodePaymentRequestAmount } from '../utils/paymentRequest';
 import { getTransactionVbytes } from './bitcoin/transactionBytes';
 import { validateParams } from './common/paramsValidator';
+import { SIGNING_SYNC_MESSAGES } from '../ward/relayAllowlist';
+import { withWarddSession } from '../ward/warddSession';
+
+// Contact outputs ask the device to look the contact up in WARD; any other signing leaves wardd
+// alone, so it does not take one of the device's WARD sessions.
+const hasContactOutputs = (outputs: PROTO.TxOutputType[]) =>
+    outputs.some(output => output.contact_pubkey !== undefined);
 
 type Params = {
     inputs: PROTO.TxInputType[];
@@ -51,6 +61,7 @@ type Params = {
     identity?: string;
     push: boolean;
     unlockPath?: PROTO.UnlockPath;
+    wardd?: WarddSession;
 };
 
 export default class SignTransaction extends AbstractMethod<'signTransaction', Params> {
@@ -80,7 +91,12 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             { name: 'unlockPath', type: 'object' },
             { name: 'serialize', type: 'boolean' },
             { name: 'chunkify', type: 'boolean' },
+            { name: 'wardd', type: 'object' },
         ]);
+
+        if (payload.wardd) {
+            Assert(WarddSession, payload.wardd);
+        }
 
         if (payload.unlockPath) {
             validateParams(payload.unlockPath, [
@@ -169,6 +185,7 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             identity: payload.identity,
             push: typeof payload.push === 'boolean' ? payload.push : false,
             unlockPath: payload.unlockPath,
+            wardd: payload.wardd,
         };
 
         super(message, params);
@@ -181,6 +198,14 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
         const permissions: PermissionRequest[] = [this.coinPerm('sign', this.params.coinInfo)];
         if (this.params.push) {
             permissions.push(this.coinPerm('push_tx', this.params.coinInfo));
+        }
+        // A wardd session syncs the device's WARD, which is `management` as the rest of WARD.
+        // Fetching the Evolu node for wardd is what `evoluGetNode` asks `read_xpub` for.
+        if (this.params.wardd && hasContactOutputs(this.params.outputs)) {
+            permissions.push({ permission: 'management' });
+            if (this.params.wardd.proof_of_delegated_identity) {
+                permissions.push({ permission: 'read_xpub' });
+            }
         }
 
         return permissions;
@@ -336,21 +361,31 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             );
         }
 
-        if (this.preauthorized) {
-            await device.getCommands().preauthorize(true);
-        } else if (params.unlockPath) {
-            await device.getCommands().unlockPath(params.unlockPath);
-        }
-
         const signTxMethod = !useLegacySignProcess ? signTx : signTxLegacy;
+        const sign = async (typedCall: TypedCall) => {
+            if (this.preauthorized) {
+                await device.getCommands().preauthorize(true);
+            } else if (params.unlockPath) {
+                await device.getCommands().unlockPath(params.unlockPath);
+            }
 
-        device.startPiggybackAck();
-        const response = await signTxMethod({
-            ...params,
-            refTxs,
-            typedCall: device.getCommands().typedCall,
-        });
-        await device.stopPiggybackAck();
+            device.startPiggybackAck();
+            const signed = await signTxMethod({ ...params, refTxs, typedCall });
+            await device.stopPiggybackAck();
+
+            return signed;
+        };
+
+        // The sync runs before preauthorize/unlockPath, because the firmware chains those straight
+        // into SignTx. With contact outputs the device's pulls are always answered, from wardd or
+        // with the empty ack, so a missing wardd never ends the signing.
+        const response = hasContactOutputs(outputs)
+            ? await withWarddSession(
+                  device.getCommands(),
+                  { wardd: params.wardd, failOpen: true, syncAllow: SIGNING_SYNC_MESSAGES },
+                  ({ call }) => sign(call),
+              )
+            : await sign(device.getCommands().typedCall);
 
         // return only signatures, using option `serialize: false`
         if (!response.serializedTx) {

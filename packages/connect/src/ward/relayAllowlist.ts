@@ -24,6 +24,15 @@ export const SYNC_MESSAGES = [
 ] as const satisfies readonly MessageKey[];
 
 /**
+ * What wardd may send while it syncs the session before a payment. A roll-forward asks the user to
+ * approve WARD history on the device, which does not belong in a payment: if wardd needs one, the
+ * sync fails and the payment goes on without the contact's name.
+ */
+export const SIGNING_SYNC_MESSAGES: readonly MessageKey[] = SYNC_MESSAGES.filter(
+    name => name !== 'WardRollForward',
+);
+
+/**
  * The messages each `wardRelay` operation may put on the device. wardd, or whatever answers on its
  * port, is not trusted with the device: without this list it could read xpubs or drive any other
  * flow through a WARD call. The revert messages are on no list, because Connect never asks wardd

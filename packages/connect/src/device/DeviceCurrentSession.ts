@@ -23,6 +23,17 @@ const blacklist: Record<string, string[] | true> = {
     PublicKey: ['node', 'xpub'],
     DecryptedMessage: ['message', 'address'],
     Features: true,
+    // Contact attestation: the wallet's identity key and its signature over the shared address. A
+    // signed output carries the same pair, nested in `tx.output` (`tx.outputs` in the legacy
+    // TxAck), and only top-level fields can be listed here, so the whole `tx` goes. The nostr
+    // pubkey is the same identity key, and so is the pubkey of a signed nostr event; the
+    // messaging-key attestation event carries the messaging key in its content.
+    Address: ['contact_signature', 'contact_pubkey'],
+    TxAck: ['tx'],
+    TxAckOutput: ['tx'],
+    NostrPubkey: ['pubkey'],
+    NostrSignEvent: ['content'],
+    NostrEventSignature: ['pubkey'],
     EvoluGetNode: true,
     EvoluNode: true,
     // WARD entries are user secrets: the leaf `value`/`content` and the restore-capable
