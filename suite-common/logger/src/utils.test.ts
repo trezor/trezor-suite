@@ -1,3 +1,4 @@
+import { deviceActions } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions } from '@suite-common/wallet-core';
@@ -25,7 +26,20 @@ describe('logsUtils', () => {
         ),
         symbol: asNetworkSymbol('btc'),
     });
-    const device = mockSuiteDevice();
+    const device = mockSuiteDevice({
+        thp: {
+            credentials: [
+                {
+                    trezor_static_public_key: 'trezor-static-public-key',
+                    credential: 'credential',
+                    host_static_key: 'host-static-key',
+                    autoconnect: false,
+                },
+            ],
+            channel: 'f20f',
+        },
+        passwords: { 1: { fileName: 'file', aesKey: 'aes-key', key: 'key' } },
+    });
 
     describe('redactAccount', () => {
         it('should redact sensitive fields on account', () => {
@@ -54,6 +68,10 @@ describe('logsUtils', () => {
                 firmwareReleaseConfigInfo: REDACTED_REPLACEMENT,
                 state: REDACTED_REPLACEMENT,
                 metadata: REDACTED_REPLACEMENT,
+                passwords: REDACTED_REPLACEMENT,
+                key: REDACTED_REPLACEMENT,
+                descriptor: { ...device.descriptor, id: REDACTED_REPLACEMENT },
+                thp: { ...device.thp, credentials: REDACTED_REPLACEMENT },
                 features: {
                     ...device.features,
                     device_id: REDACTED_REPLACEMENT,
@@ -77,6 +95,31 @@ describe('logsUtils', () => {
             expect(redactedAccount.descriptor).toBe(REDACTED_REPLACEMENT);
             expect(redactedAccount.deviceState).toBe(REDACTED_REPLACEMENT);
         });
+
+        it.each([deviceActions.connectDevice.type, deviceActions.setRememberDevice.type])(
+            'redacts the nested device of a %s log entry',
+            type => {
+                const entry = {
+                    datetime: 'Thu, 01 Jan 1970 00:00:00 GMT',
+                    type,
+                    payload: { device, remember: true },
+                };
+
+                expect(redactAction(entry).payload).toEqual({
+                    device: redactDevice(device),
+                    remember: true,
+                });
+            },
+        );
+
+        it.each([deviceActions.updateSelectedDevice.type, deviceActions.deviceDisconnect.type])(
+            'redacts the device payload of a %s log entry',
+            type => {
+                const entry = { datetime: 'Thu, 01 Jan 1970 00:00:00 GMT', type, payload: device };
+
+                expect(redactAction(entry).payload).toEqual(redactDevice(device));
+            },
+        );
     });
 
     describe(redactDiscovery.name, () => {
