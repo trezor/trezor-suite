@@ -1,5 +1,6 @@
 import { deviceActions } from '@suite-common/device';
-import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { type PersistentDeviceData } from '@suite-common/suite-types';
+import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions } from '@suite-common/wallet-core';
 import {
@@ -16,6 +17,7 @@ import {
     redactAction,
     redactDevice,
     redactDiscovery,
+    redactPersistentDeviceData,
 } from './utils';
 
 describe('logsUtils', () => {
@@ -78,6 +80,75 @@ describe('logsUtils', () => {
                     session_id: REDACTED_REPLACEMENT,
                     label: REDACTED_REPLACEMENT,
                 },
+            });
+        });
+    });
+
+    describe(redactPersistentDeviceData.name, () => {
+        const persistentDeviceData: PersistentDeviceData = {
+            ...defaultDevicePersistentData,
+            label: 'My Trezor',
+            descriptors: [{ apiType: 'usb', id: 'usb-serial' }],
+            thp: { credentials: [], channel: 'f20f' },
+            authenticityResult: {
+                valid: true,
+                optigaResult: { valid: true, rootPubKey: 'root', serialNumber: 'optiga-serial' },
+                tropicResult: { valid: true, rootPubKey: 'root', serialNumber: 'tropic-serial' },
+                mcuResult: {
+                    valid: false,
+                    error: 'SERIAL_NUMBER_MISMATCH',
+                    serialNumber: 'mcu-serial',
+                },
+            },
+            lastEntropyCheckResult: {
+                success: true,
+                xpubHashes: { "m/84'/0'/0'": 'xpub-hash' },
+                discoveryCheckFailedPaths: [],
+            },
+        };
+
+        it('redacts sensitive data when requested', () => {
+            expect(redactPersistentDeviceData(persistentDeviceData, true)).toMatchObject({
+                device_id: REDACTED_REPLACEMENT,
+                label: REDACTED_REPLACEMENT,
+                authenticityResult: {
+                    valid: true,
+                    optigaResult: {
+                        valid: true,
+                        rootPubKey: 'root',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                    tropicResult: {
+                        valid: true,
+                        rootPubKey: 'root',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                    mcuResult: {
+                        valid: false,
+                        error: 'SERIAL_NUMBER_MISMATCH',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                },
+                lastEntropyCheckResult: {
+                    success: true,
+                    xpubHashes: REDACTED_REPLACEMENT,
+                    discoveryCheckFailedPaths: [],
+                },
+            });
+        });
+
+        it('keeps absent identifiers and authenticity results absent', () => {
+            const withoutIdentifiers: PersistentDeviceData = {
+                ...persistentDeviceData,
+                device_id: null,
+                label: null,
+                authenticityResult: { valid: false, error: 'connect error' },
+            };
+
+            expect(redactPersistentDeviceData(withoutIdentifiers, true)).toMatchObject({
+                device_id: null,
+                label: null,
+                authenticityResult: { valid: false, error: 'connect error' },
             });
         });
     });
