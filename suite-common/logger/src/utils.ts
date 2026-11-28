@@ -99,7 +99,16 @@ export const redactAccount = (
 // inferred type in the emitted declaration.
 type RedactedDevice = Omit<
     DeepPartial<TrezorDevice>,
-    'id' | 'label' | 'state' | 'firmwareReleaseConfigInfo' | 'features' | 'metadata'
+    | 'id'
+    | 'label'
+    | 'state'
+    | 'firmwareReleaseConfigInfo'
+    | 'features'
+    | 'metadata'
+    | 'passwords'
+    | 'key'
+    | 'descriptor'
+    | 'thp'
 > & {
     id: string;
     label: string | undefined;
@@ -107,6 +116,10 @@ type RedactedDevice = Omit<
     firmwareReleaseConfigInfo: string | undefined;
     features: object | undefined;
     metadata: string | undefined;
+    passwords: string | undefined;
+    key: string | undefined;
+    descriptor: object | undefined;
+    thp: object | undefined;
 };
 
 export const redactDevice = (
@@ -131,6 +144,12 @@ export const redactDevice = (
               }
             : undefined,
         metadata: device.metadata ? REDACTED_REPLACEMENT : undefined,
+        passwords: device.passwords ? REDACTED_REPLACEMENT : undefined,
+        key: device.key ? REDACTED_REPLACEMENT : undefined,
+        descriptor: device.descriptor
+            ? { ...device.descriptor, id: REDACTED_REPLACEMENT }
+            : undefined,
+        thp: device.thp ? { ...device.thp, credentials: REDACTED_REPLACEMENT } : undefined,
     };
 };
 
@@ -179,9 +198,11 @@ export const redactAction = (action: LogEntry): LogEntry => {
             payload = redactAccount(action.payload?.account);
             break;
         case DEVICE.CONNECT:
+        case deviceActions.setRememberDevice.type:
+            payload = { ...action.payload, device: redactDevice(action.payload?.device) };
+            break;
         case DEVICE.DISCONNECT:
         case deviceActions.updateSelectedDevice.type:
-        case deviceActions.setRememberDevice.type:
             payload = redactDevice(action.payload);
             break;
         default:
