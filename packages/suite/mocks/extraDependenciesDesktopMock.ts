@@ -43,5 +43,13 @@ export const extraDependenciesDesktopMock: ExtraDependenciesSuiteMock = {
             listen: (_: unknown) => () => {},
         },
         migrateLegacyLabelsToSuiteSync: () => Promise.resolve(ok({ changed: 0, skipped: 0 })),
+        // No inbox ever opens here, so nothing reaches a nostr relay.
+        contactsMessaging: {
+            start: () => {
+                throw new Error('Contacts messaging is not available in the mock');
+            },
+            get: () => undefined,
+            stop: () => {},
+        },
     },
 };

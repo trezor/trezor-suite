@@ -33,6 +33,8 @@ export interface DebugModeOptions {
     isN4w1BackupEnabled: boolean;
     showTranslationKeys: boolean;
     isContactsEnabled: boolean;
+    /** The nostr relays of the contacts exchange; the default relays when unset. */
+    contactsRelayUrls?: string[];
 }
 
 export interface AutodetectSettings {
