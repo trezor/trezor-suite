@@ -1,14 +1,20 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
-import { type TradingCountryCode, type TradingPaymentMethodProps } from '@suite-common/trading';
+import {
+    TRADING_DEFAULT_CRYPTO_CURRENCY,
+    TRADING_DEFAULT_PAYMENT_METHOD,
+    type TradingCountryCode,
+    type TradingPaymentMethodProps,
+    getCryptoId,
+} from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
 
-const sliceName = 'tradingBuyForm';
+const sliceName = 'tradingForms/buy';
 
 export type BuyFormAmountInput = 'fiat' | 'crypto' | 'baseCurrency';
 
-export type TradingBuyFormState = {
+export type BuyFormState = {
     amount: string;
     amountInput: BuyFormAmountInput;
     fiatCurrency: FiatCurrencyCode | undefined;
@@ -16,23 +22,23 @@ export type TradingBuyFormState = {
     receiveAccountKey: AccountKey | undefined;
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
-    paymentMethod: TradingPaymentMethodProps | undefined;
+    paymentMethod: TradingPaymentMethodProps;
     isOpen: boolean;
     isFetchingQuotes: boolean;
 };
 
-export type TradingBuyFormRootState = {
-    tradingBuyForm: TradingBuyFormState;
+export type BuyFormRootState = {
+    tradingForms: { buy: BuyFormState };
 };
 
-export type BuyFormAmountChange = Pick<TradingBuyFormState, 'amount' | 'amountInput'>;
+export type BuyFormAmountChange = Pick<BuyFormState, 'amount' | 'amountInput'>;
 
 export type BuyFormCountrySubdivisionChange = {
     country: TradingCountryCode;
     countrySubdivision: string;
 };
 
-const buyFormInitialState: TradingBuyFormState = {
+const buyFormInitialState: BuyFormState = {
     amount: '',
     amountInput: 'fiat',
     fiatCurrency: undefined,
@@ -40,7 +46,7 @@ const buyFormInitialState: TradingBuyFormState = {
     receiveAccountKey: undefined,
     country: undefined,
     countrySubdivision: undefined,
-    paymentMethod: undefined,
+    paymentMethod: TRADING_DEFAULT_PAYMENT_METHOD,
     isOpen: false,
     isFetchingQuotes: false,
 };
@@ -49,55 +55,64 @@ const buyFormSlice = createSlice({
     name: sliceName,
     initialState: buyFormInitialState,
     reducers: {
-        opened(state: TradingBuyFormState) {
+        opened(state: BuyFormState) {
             state.isOpen = true;
         },
-        closed(state: TradingBuyFormState) {
+        closed(state: BuyFormState) {
             state.isOpen = false;
             state.isFetchingQuotes = false;
         },
-        amountChanged(state: TradingBuyFormState, action: PayloadAction<BuyFormAmountChange>) {
+        amountChanged(state: BuyFormState, action: PayloadAction<BuyFormAmountChange>) {
             state.amount = action.payload.amount;
             state.amountInput = action.payload.amountInput;
         },
-        assetChanged(state: TradingBuyFormState, action: PayloadAction<CryptoId>) {
+        assetChanged(state: BuyFormState, action: PayloadAction<CryptoId>) {
             state.cryptoId = action.payload;
             state.receiveAccountKey = undefined;
         },
-        receiveAccountChanged(state: TradingBuyFormState, action: PayloadAction<AccountKey>) {
+        receiveAccountChanged(state: BuyFormState, action: PayloadAction<AccountKey>) {
             state.receiveAccountKey = action.payload;
         },
-        fiatCurrencyChanged(state: TradingBuyFormState, action: PayloadAction<FiatCurrencyCode>) {
+        fiatCurrencyChanged(state: BuyFormState, action: PayloadAction<FiatCurrencyCode>) {
             state.fiatCurrency = action.payload;
         },
-        countryChanged(state: TradingBuyFormState, action: PayloadAction<TradingCountryCode>) {
+        countryChanged(state: BuyFormState, action: PayloadAction<TradingCountryCode>) {
             state.country = action.payload;
             state.countrySubdivision = undefined;
         },
         countrySubdivisionChanged(
-            state: TradingBuyFormState,
+            state: BuyFormState,
             action: PayloadAction<BuyFormCountrySubdivisionChange>,
         ) {
             state.country = action.payload.country;
             state.countrySubdivision = action.payload.countrySubdivision;
         },
         paymentMethodChanged(
-            state: TradingBuyFormState,
+            state: BuyFormState,
             action: PayloadAction<TradingPaymentMethodProps>,
         ) {
             state.paymentMethod = action.payload;
         },
-        quotesFetchStarted(state: TradingBuyFormState) {
+        quotesFetchStarted(state: BuyFormState) {
             state.isFetchingQuotes = true;
         },
-        quotesFetchFinished(state: TradingBuyFormState) {
+        quotesFetchFinished(state: BuyFormState) {
             state.isFetchingQuotes = false;
         },
+    },
+    selectors: {
+        selectIsOpen: (state: BuyFormState) => state.isOpen,
+        selectIsFetchingQuotes: (state: BuyFormState) => state.isFetchingQuotes,
+        selectAmount: (state: BuyFormState) => state.amount,
+        selectAmountInput: (state: BuyFormState) => state.amountInput,
+        selectAmountInCrypto: (state: BuyFormState) => state.amountInput !== 'fiat',
+        selectCryptoId: (state: BuyFormState) =>
+            state.cryptoId ?? getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY),
     },
     // TEMPORARY(POC): clear on tab switch disabled so testers can verify the form restores from the
     // slice (simulates returning from confirm). Restore once the confirm flow is wired.
     // extraReducers: builder => {
-    //     builder.addCase(tradingBuyActions.clearQuotesAndParams, (state: TradingBuyFormState) => ({
+    //     builder.addCase(tradingBuyActions.clearQuotesAndParams, (state: BuyFormState) => ({
     //         ...buyFormInitialState,
     //         isOpen: state.isOpen,
     //         isFetchingQuotes: state.isFetchingQuotes,
@@ -107,3 +122,4 @@ const buyFormSlice = createSlice({
 
 export const buyFormActions = buyFormSlice.actions;
 export const buyFormReducer = buyFormSlice.reducer;
+export const getBuyFormSelectors = buyFormSlice.getSelectors;
