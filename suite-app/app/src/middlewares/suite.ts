@@ -2,7 +2,7 @@ import type { MiddlewareAPI } from 'redux';
 
 import { metadataMiddleware } from '@suite/metadata';
 import { routerMiddleware } from '@suite/router';
-import { tradingMiddleware } from '@suite/trading';
+import { tradingBuyQuotesListenerMiddleware, tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
 import {
@@ -37,5 +37,6 @@ export const getSuiteMiddleware = (
     protocol,
     routerMiddleware(getExtra),
     tradingMiddleware(getExtra),
+    tradingBuyQuotesListenerMiddleware.middleware,
     sentry,
 ];
