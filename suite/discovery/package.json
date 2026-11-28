@@ -26,6 +26,7 @@
         "@suite/router": "workspace:*",
         "@suite/router-config": "workspace:*",
         "@suite/settings": "workspace:*",
+        "@suite/suite-lifecycle": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "redux": "^5.0.1"
     },

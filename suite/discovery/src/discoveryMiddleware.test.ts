@@ -14,6 +14,7 @@ import {
     prepareSuiteSettingsReducer,
     suiteSettingsInitialState,
 } from '@suite/settings';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import {
     type DeviceReducerState,
     deviceActions,
@@ -455,6 +456,24 @@ const fixtures: Fixture[] = [
                 }),
                 expectedCallCount: 1,
                 expectedTrigger: 'device-connect',
+            },
+        ],
+    },
+    {
+        description: 'starts discovery when going online',
+        state: {
+            device: { selectedDevice },
+            router: { app: 'dashboard' },
+        },
+        steps: [
+            {
+                action: updateOnlineStatus(false),
+                expectedCallCount: 0,
+            },
+            {
+                action: updateOnlineStatus(true),
+                expectedCallCount: 1,
+                expectedTrigger: 'reconnect',
             },
         ],
     },

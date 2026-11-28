@@ -1,6 +1,7 @@
 import { type UnknownAction } from 'redux';
 
 import { routerAppChanged } from '@suite/router';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { connectPopupCallInnerThunk } from '@suite-common/connect-popup';
 import { deviceActions } from '@suite-common/device';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
@@ -46,6 +47,9 @@ export const getDiscoveryTrigger = ({
     }
 
     if (changeNetworks.match(action)) return 'coin-toggle';
+
+    // offline -> online: restart discovery to reconnect to backends
+    if (updateOnlineStatus.match(action) && action.payload) return 'reconnect';
 
     if (
         accountsActions.updateAccount.match(action) || // empty account can become nonempty

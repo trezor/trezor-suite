@@ -30,6 +30,7 @@
         { "path": "../router" },
         { "path": "../router-config" },
         { "path": "../settings" },
+        { "path": "../suite-lifecycle" },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../suite-common/message-system"

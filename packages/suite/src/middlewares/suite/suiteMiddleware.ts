@@ -11,7 +11,6 @@ import {
     selectCanSwitchDevice,
     selectRoute,
 } from '@suite/router';
-import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import {
     type DeviceRootState,
     deviceActions,
@@ -32,7 +31,6 @@ import {
     observeSelectedDeviceThunk,
     selectAccounts,
     selectIsDeviceAutoEjectEnabled,
-    startOrRestartDiscoveryThunk,
 } from '@suite-common/wallet-core';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
@@ -177,9 +175,6 @@ export const prepareSuiteMiddleware = createSuiteMiddleware(
             } else {
                 dispatch(handleDeviceDisconnectThunk(action.payload));
             }
-        } else if (updateOnlineStatus.match(action) && action.payload) {
-            // Restart discovery to reconnect to backends when user goes offline -> online.
-            dispatch(startOrRestartDiscoveryThunk({ trigger: 'reconnect' }));
         }
         if (isActionDeviceRelated(action)) {
             // keep suite reducer synchronized with other reducers (selected device)
