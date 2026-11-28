@@ -17939,6 +17939,7 @@ __metadata:
     "@suite/router": "workspace:*"
     "@suite/router-config": "workspace:*"
     "@suite/settings": "workspace:*"
+    "@suite/suite-lifecycle": "workspace:*"
     "@trezor/connect-common": "workspace:*"
     "@trezor/device-utils": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
