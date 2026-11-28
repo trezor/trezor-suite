@@ -6,6 +6,7 @@
         { "path": "../device" },
         { "path": "../discreet-mode" },
         { "path": "../networks" },
+        { "path": "../persistent-device-data" },
         { "path": "../react-query" },
         { "path": "../suite-types" },
         { "path": "../suite-utils" },
@@ -13,6 +14,9 @@
         { "path": "../wallet-types" },
         { "path": "../wallet-utils" },
         { "path": "../../packages/connect" },
+        {
+            "path": "../../packages/device-authenticity"
+        },
         { "path": "../../packages/device-utils" },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/redux-utils" },

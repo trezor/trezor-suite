@@ -18,6 +18,10 @@ import {
 } from '@suite-common/discreet-mode';
 import { type NetworksRootState } from '@suite-common/networks';
 import {
+    type PersistentDeviceDataRootState,
+    selectPersistentDeviceData,
+} from '@suite-common/persistent-device-data';
+import {
     type BlockchainRootState,
     type WalletSettingsRootState,
     selectBaseCurrency,
@@ -34,7 +38,7 @@ import {
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { type LogsSliceRootState } from './logsSlice';
-import { REDACTED_REPLACEMENT, redactAction } from './utils';
+import { REDACTED_REPLACEMENT, redactAction, redactPersistentDeviceData } from './utils';
 
 export type LogsApplicationInfoRootState = LogsSliceRootState &
     DiscreetModeRootState &
@@ -42,7 +46,8 @@ export type LogsApplicationInfoRootState = LogsSliceRootState &
     AnalyticsRootState &
     DeviceRootState &
     BlockchainRootState &
-    NetworksRootState;
+    NetworksRootState &
+    PersistentDeviceDataRootState;
 
 const createActionsLogsMemoizedSelector = createWeakMapSelector.withTypes<LogsSliceRootState>();
 const createApplicationInfoLogsMemoizedSelector =
@@ -133,6 +138,19 @@ export const selectRedactedWallets = createApplicationInfoLogsMemoizedSelector(
         ),
 );
 
+const selectRedactedPersistentDeviceData = createApplicationInfoLogsMemoizedSelector(
+    [
+        selectPersistentDeviceData,
+        (_state, shouldHideSensitiveData?: boolean) => shouldHideSensitiveData,
+    ],
+    (persistentDeviceData, shouldHideSensitiveData) =>
+        returnStableArrayIfEmpty(
+            persistentDeviceData.map(data =>
+                redactPersistentDeviceData(data, shouldHideSensitiveData ?? false),
+            ),
+        ),
+);
+
 export const selectRedactedApplicationInfo = createApplicationInfoLogsMemoizedSelector(
     [
         selectBaseCurrency,
@@ -146,6 +164,7 @@ export const selectRedactedApplicationInfo = createApplicationInfoLogsMemoizedSe
         selectEnabledCustomBackends,
         selectRedactedDevices,
         selectRedactedWallets,
+        selectRedactedPersistentDeviceData,
         (_state, shouldHideSensitiveData?: boolean) => shouldHideSensitiveData,
     ],
     (
@@ -160,6 +179,7 @@ export const selectRedactedApplicationInfo = createApplicationInfoLogsMemoizedSe
         customBackends,
         devices,
         wallets,
+        persistentDeviceData,
         shouldHideSensitiveData,
     ) => ({
         localCurrency,
@@ -171,6 +191,7 @@ export const selectRedactedApplicationInfo = createApplicationInfoLogsMemoizedSe
         customBackends,
         devices,
         wallets,
+        persistentDeviceData,
         instanceId: shouldHideSensitiveData ? REDACTED_REPLACEMENT : instanceId,
         sessionId: shouldHideSensitiveData ? REDACTED_REPLACEMENT : sessionId,
     }),
