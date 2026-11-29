@@ -359,6 +359,7 @@ describe('Suite init thunk', () => {
 
     beforeAll(() => {
         performance.mark = performanceMark;
+        performance.measure = mock<Performance['measure']>();
     });
 
     beforeEach(() => {
