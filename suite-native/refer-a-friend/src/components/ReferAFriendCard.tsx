@@ -22,6 +22,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { CardBackgroundSvg } from './CardBackgroundSvg';
 import { CopyLinkButton } from './CopyLinkButton';
 import { VoucherCard } from './VoucherCard';
+import { useReferAFriend } from '../hooks/useReferAFriend';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
@@ -49,6 +50,8 @@ export const ReferAFriendCard = () => {
     const { applyStyle, utils } = useNativeStyles();
     const { showAlert } = useAlert();
 
+    const { isReferAFriendFeatureAvailable } = useReferAFriend();
+
     const programData = useSelector(selectReferralProgramData);
     const isReferralWalletDescriptorAvailable = useSelector(
         selectIsReferralWalletDescriptorAvailable,
@@ -56,7 +59,7 @@ export const ReferAFriendCard = () => {
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const referralLink = useSelector(selectReferralLink);
 
-    if (!programData) {
+    if (!isReferAFriendFeatureAvailable || !programData) {
         return null;
     }
 

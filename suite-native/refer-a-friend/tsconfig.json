@@ -18,7 +18,6 @@
         { "path": "../alerts" },
         { "path": "../atoms" },
         { "path": "../clipboard" },
-        { "path": "../config" },
         { "path": "../device-authorization" },
         { "path": "../device-mutex" },
         { "path": "../icons" },

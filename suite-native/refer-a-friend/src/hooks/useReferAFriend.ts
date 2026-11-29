@@ -8,7 +8,6 @@ import {
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
 import { fetchReferralAccountThunk, fetchReferralProgramThunk } from '@suite-common/refer-a-friend';
-import { isDevelopOrDebugEnv } from '@suite-native/config';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -16,7 +15,7 @@ export const useReferAFriend = () => {
     const { dispatch } = useServices(injectDispatch);
 
     const isReferAFriendFeatureEnabled = useSelector((state: MessageSystemRootState) =>
-        selectIsFeatureEnabled(state, Feature.referAFriend, isDevelopOrDebugEnv()),
+        selectIsFeatureEnabled(state, Feature.referAFriend),
     );
     const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
     const deviceId = useSelector(selectDeviceId);

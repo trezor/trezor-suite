@@ -347,8 +347,6 @@ export const ESHOP_KEEP_METAL_SINGLE_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-single-share',
 );
 
-export const SUITE_REFERRAL: Url = withPlatformUtm('https://trezor.io/refer-a-friend');
-
 export const DASHBOARD_BANNER_TS7_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-safe-7?utm_source=trezor_suite&utm_campaign=ts7_introduction',
 );
