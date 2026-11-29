@@ -80,11 +80,31 @@ export const BaseCurrencyValue = ({
 }: BaseCurrencyValueProps) => {
     const shouldAnimate = useSelector(selectShouldAnimateLoadingSkeleton);
     const isNativeToken = !tokenAddress || tokenAddress === CONTRACT_ADDRESS_FOR_NATIVE_TOKEN;
+    const resolvedTokenAddress = isNativeToken ? undefined : tokenAddress;
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const currentRate = useSelector(state =>
-        selectFiatRateByAsset(state, symbol, isNativeToken ? undefined : tokenAddress, rateType),
+    // A number stays equal across fetches with the same price; historic values skip the current rate.
+    const rate = useSelector(state =>
+        useHistoricRate
+            ? historicRate
+            : selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.rate,
     );
-    const rate = useHistoricRate ? historicRate : currentRate?.rate;
+    // Read the fetch status only where it is shown, so other fetches don't re-render this.
+    const isRateLoading = useSelector(
+        state =>
+            !!showLoadingSkeleton &&
+            !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.isLoading,
+    );
+    const hasRateError = useSelector(
+        state =>
+            !!showLoadingSkeleton &&
+            !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.error,
+    );
+    const lastTickerTimestamp = useSelector(state =>
+        children && !historicRate
+            ? selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)
+                  ?.lastTickerTimestamp
+            : undefined,
+    );
 
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
@@ -106,8 +126,8 @@ export const BaseCurrencyValue = ({
         showLoadingSkeleton &&
         isTokenKnown &&
         !isZeroAmount &&
-        !currentRate?.error &&
-        (currentRate?.isLoading || isLoading);
+        !hasRateError &&
+        (isRateLoading || isLoading);
 
     if (isLoadingSkeletonVisible) {
         return <Skeleton animate={shouldAnimate} />;
@@ -139,7 +159,7 @@ export const BaseCurrencyValue = ({
         return children({
             value: fiatValueComponent,
             rate: fiatRateComponent,
-            timestamp: historicRate ? null : (currentRate?.lastTickerTimestamp ?? null),
+            timestamp: lastTickerTimestamp ?? null,
         });
     }
     if (!children) return null;
