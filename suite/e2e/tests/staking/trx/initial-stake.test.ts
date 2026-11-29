@@ -54,6 +54,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Enable Tron and set mocked backend', async () => {
                 await settingsPage.navigateTo('coins');
                 await blockbookMock.start('trx');
+                blockbookMock.updateCurrentFiatRate(0.257);
                 await settingsPage.changeNetworks({
                     enableNetworks: [
                         {
@@ -131,6 +132,28 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await expect(tronStakingSection.freezeStep).toBeVisible();
                 await expect(tronStakingSection.howItWorksButton).toBeVisible();
+            });
+
+            await test.step('Validate the minimum freeze amount in fiat', async () => {
+                const { freezeAmountInput, freezeCurrencySwitch, freezeContinueButton } =
+                    tronStakingSection;
+
+                await freezeAmountInput.fill('1');
+                await freezeCurrencySwitch.click();
+                await expect(freezeAmountInput).toHaveValue('0.25');
+                await expect(freezeContinueButton).toBeEnabled();
+
+                await freezeAmountInput.clear();
+                await freezeAmountInput.fill('0.25');
+                await expect(tronStakingSection.freezeAmountError).toHaveTranslation(
+                    'TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE',
+                    { values: { amount: '0.26', displaySymbol: 'USD' } },
+                );
+                await expect(freezeContinueButton).toBeDisabled();
+
+                await freezeAmountInput.fill('0.26');
+                await expect(freezeContinueButton).toBeEnabled();
+                await freezeCurrencySwitch.click();
             });
 
             await test.step('Fill the freeze form', async () => {
