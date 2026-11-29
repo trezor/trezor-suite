@@ -1,7 +1,6 @@
 import { Box, VStack } from '@suite-native/atoms';
-import { ReferAFriendCard, useReferAFriend } from '@suite-native/refer-a-friend';
+import { ReferAFriendCard } from '@suite-native/refer-a-friend';
 
-import { ReferralButton } from '../ReferralButton';
 import { PortfolioAssetsFeedback } from './PortfolioAssetsFeedback';
 import { PortfolioAssetsLoadingSkeleton } from './PortfolioAssetsLoadingSkeleton';
 import { PortfolioAssetsShowMore } from './PortfolioAssetsShowMore';
@@ -20,22 +19,17 @@ export const PortfolioAssetsListFooter = ({
     isFoldable,
     isLoadingSkeletonVisible,
     onShowMorePress,
-}: PortfolioAssetsListFooterProps) => {
-    // TODO: Embed to ReferAFriendCard after launch.
-    const { isReferAFriendFeatureAvailable } = useReferAFriend();
-
-    return (
-        <VStack spacing="sp16">
-            <Box>
-                {isLoadingSkeletonVisible && (
-                    <PortfolioAssetsLoadingSkeleton isFirst={isListEmpty} isLast={!isFoldable} />
-                )}
-                <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
-            </Box>
-            {!isListEmpty && <PortfolioAssetsFeedback />}
-            <Box marginHorizontal="sp16">
-                {isReferAFriendFeatureAvailable ? <ReferAFriendCard /> : <ReferralButton />}
-            </Box>
-        </VStack>
-    );
-};
+}: PortfolioAssetsListFooterProps) => (
+    <VStack spacing="sp16">
+        <Box>
+            {isLoadingSkeletonVisible && (
+                <PortfolioAssetsLoadingSkeleton isFirst={isListEmpty} isLast={!isFoldable} />
+            )}
+            <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
+        </Box>
+        {!isListEmpty && <PortfolioAssetsFeedback />}
+        <Box marginHorizontal="sp16">
+            <ReferAFriendCard />
+        </Box>
+    </VStack>
+);
