@@ -12,6 +12,7 @@ import {
     parseEnvelope,
     resolvedSyncPromise,
     setCurrentClient,
+    startInactiveSpan,
     startSpan,
 } from '@sentry/core';
 
@@ -21,7 +22,7 @@ import {
     SENTRY_BROWSER_CONFIG,
     SENTRY_CONFIG,
     SENTRY_E2E_CONFIG,
-    addVersionToSegmentSpan,
+    addVersionToSpan,
     beforeBreadcrumb,
     redactCoinjoinData,
     redactEventUrlParams,
@@ -180,7 +181,58 @@ describe('beforeBreadcrumb', () => {
     });
 });
 
-describe('addVersionToSegmentSpan', () => {
+class TestClient extends Client<ClientOptions> {
+    public constructor(options: ClientOptions) {
+        super(options);
+    }
+
+    eventFromException(exception: unknown) {
+        return resolvedSyncPromise({ exception: { values: [{ value: String(exception) }] } });
+    }
+
+    eventFromMessage() {
+        return resolvedSyncPromise({});
+    }
+}
+
+type SentPayload = {
+    environment?: string;
+    is_segment?: boolean;
+    data?: SpanJSON['data'];
+    spans?: SpanJSON[];
+    contexts?: { trace?: { data?: SpanJSON['data'] } };
+};
+
+// Runs `send` against a real Sentry client and returns every envelope item it sent.
+const sendWithClient = async (options: Partial<ClientOptions>, send: () => void) => {
+    const envelopes: Envelope[] = [];
+    const client = new TestClient({
+        dsn: 'https://public@sentry.example/1',
+        integrations: [],
+        tracesSampleRate: 1,
+        stackParser: () => [],
+        transport: transportOptions =>
+            createTransport(transportOptions, request => {
+                envelopes.push(parseEnvelope(request.body));
+
+                return resolvedSyncPromise({});
+            }),
+        ...options,
+    });
+    setCurrentClient(client);
+    client.init();
+
+    send();
+    await client.flush(1000);
+
+    return envelopes.flatMap(([, items]) =>
+        items.map(([header, payload]) => ({ type: header.type, payload: payload as SentPayload })),
+    );
+};
+
+describe('addVersionToSpan', () => {
+    const { version } = SENTRY_CONFIG.initialScope.tags;
+
     const getSpan = (overrides: Partial<SpanJSON> = {}): SpanJSON => ({
         data: { release: '26.12.0.web.abc', transaction: '/suite-web/develop/web/earn' },
         op: 'ui.interaction.click',
@@ -190,79 +242,70 @@ describe('addVersionToSegmentSpan', () => {
         ...overrides,
     });
 
-    it('is the beforeSendSpan hook of the browser config', () => {
-        expect(SENTRY_BROWSER_CONFIG.beforeSendSpan).toBe(addVersionToSegmentSpan);
+    afterEach(() => {
+        getCurrentScope().clear();
+        getIsolationScope().clear();
     });
 
-    it('adds the version tag value to a standalone segment span', () => {
-        const span = getSpan({ is_segment: true, segment_id: 'b1f9e1a8c0e13e64' });
+    it('is the beforeSendSpan hook of the browser config', () => {
+        expect(SENTRY_BROWSER_CONFIG.beforeSendSpan).toBe(addVersionToSpan);
+    });
 
-        expect(addVersionToSegmentSpan(span).data).toEqual({
+    it.each<[string, Partial<SpanJSON>]>([
+        ['a standalone segment span', { is_segment: true, segment_id: 'b1f9e1a8c0e13e64' }],
+        [
+            'a standalone span that started inside another span',
+            { segment_id: 'a47d91ed2adc4c3b', parent_span_id: 'a47d91ed2adc4c3b' },
+        ],
+        ['a child span of a transaction', { op: 'measure', parent_span_id: 'a47d91ed2adc4c3b' }],
+    ])('adds the version tag value to %s', (_, overrides) => {
+        expect(addVersionToSpan(getSpan(overrides)).data).toEqual({
             release: '26.12.0.web.abc',
             transaction: '/suite-web/develop/web/earn',
-            version: SENTRY_CONFIG.initialScope.tags.version,
+            version,
         });
     });
 
-    it('keeps a version the segment span already has', () => {
+    it('keeps a version the span already has', () => {
         const span = getSpan({ is_segment: true, data: { version: '26.11.2' } });
 
-        expect(addVersionToSegmentSpan(span).data).toEqual({ version: '26.11.2' });
+        expect(addVersionToSpan(span).data).toEqual({ version: '26.11.2' });
     });
 
-    it('leaves child spans of a transaction unchanged', () => {
-        const span = getSpan({ op: 'http.client', parent_span_id: 'a47d91ed2adc4c3b' });
+    it('reaches the transaction, its child spans and a standalone span started inside it', async () => {
+        const sent = await sendWithClient({ beforeSendSpan: addVersionToSpan }, () => {
+            startSpan({ name: '/', op: 'pageload' }, () => {
+                startSpan({ name: 'suite:interactive', op: 'measure' }, () => {});
+                // Started like Sentry's INP span: standalone, while the pageload is still open.
+                startInactiveSpan({
+                    name: 'Click',
+                    op: 'ui.interaction.click',
+                    experimental: { standalone: true },
+                }).end();
+            });
+        });
 
-        expect(addVersionToSegmentSpan(span)).toEqual(
-            getSpan({ op: 'http.client', parent_span_id: 'a47d91ed2adc4c3b' }),
-        );
+        const transaction = sent.find(({ type }) => type === 'transaction')?.payload;
+        const standalone = sent.find(({ type }) => type === 'span')?.payload;
+
+        expect(transaction?.contexts?.trace?.data?.version).toBe(version);
+        expect(transaction?.spans?.map(span => [span.op, span.data.version])).toEqual([
+            ['measure', version],
+        ]);
+        expect(standalone?.is_segment).toBeUndefined();
+        expect(standalone?.data?.version).toBe(version);
     });
 });
 
 describe('SENTRY_E2E_CONFIG', () => {
-    class TestClient extends Client<ClientOptions> {
-        public constructor(options: ClientOptions) {
-            super(options);
-        }
-
-        eventFromException(exception: unknown) {
-            return resolvedSyncPromise({ exception: { values: [{ value: String(exception) }] } });
-        }
-
-        eventFromMessage() {
-            return resolvedSyncPromise({});
-        }
-    }
-
     // Sends one error and one transaction, and returns the type and environment of each sent event.
     const sendErrorAndTransaction = async (options: Partial<ClientOptions>) => {
-        const envelopes: Envelope[] = [];
-        const client = new TestClient({
-            dsn: 'https://public@sentry.example/1',
-            integrations: [],
-            tracesSampleRate: 1,
-            stackParser: () => [],
-            transport: transportOptions =>
-                createTransport(transportOptions, request => {
-                    envelopes.push(parseEnvelope(request.body));
-
-                    return resolvedSyncPromise({});
-                }),
-            ...options,
+        const sent = await sendWithClient(options, () => {
+            captureException(new Error('boom'));
+            startSpan({ name: '/', op: 'pageload' }, () => {});
         });
-        setCurrentClient(client);
-        client.init();
 
-        captureException(new Error('boom'));
-        startSpan({ name: '/', op: 'pageload' }, () => {});
-        await client.flush(1000);
-
-        return envelopes.flatMap(([, items]) =>
-            items.map(([header, payload]) => ({
-                type: header.type,
-                environment: (payload as { environment?: string }).environment,
-            })),
-        );
+        return sent.map(({ type, payload }) => ({ type, environment: payload.environment }));
     };
 
     afterEach(() => {
