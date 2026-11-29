@@ -16,6 +16,7 @@ export class TronStakingSection {
     readonly stakeTitle: Locator;
     readonly freezeStep: Locator;
     readonly freezeAmountInput: Locator;
+    readonly freezeCurrencySwitch: Locator;
     readonly freezeMaxButton: Locator;
     readonly freezeAvailableBalance: Locator;
     readonly freezeResourceOption = (resource: 'bandwidth' | 'energy') =>
@@ -210,6 +211,9 @@ export class TronStakingSection {
         this.stakeTitle = this.page.getByTestId('@staking/tron-stake/title');
         this.freezeStep = this.page.getByTestId('@staking/tron-stake/freeze-step');
         this.freezeAmountInput = this.page.getByTestId('@staking/tron-freeze/amount-input');
+        this.freezeCurrencySwitch = this.page.getByTestId(
+            '@staking/tron-form/currency-switch-button',
+        );
         this.freezeMaxButton = this.page.getByTestId('@staking/tron-freeze/max-button');
         this.freezeAvailableBalance = this.page.getByTestId(
             '@staking/tron-freeze/available-balance',

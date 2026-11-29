@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFormState } from 'react-hook-form';
 
 import { AssetSymbol } from '@suite/assets';
@@ -38,11 +38,12 @@ export const TronFreezeAmount = () => {
     const { translationString } = useTranslation();
     const { CryptoAmountFormatter } = useFormatters();
     const { account, form, actions, amountInput } = useTronStakeContext();
-    const { control, setValue } = form.methods;
+    const { control, getValues, setValue } = form.methods;
     const { errors } = useFormState({ control });
     const isDisabled = !!actions.pendingTxid;
 
     const [isMaxActive, setIsMaxActive] = useState(false);
+    const isCryptoAmountSource = useRef(false);
 
     const {
         currency,
@@ -144,10 +145,15 @@ export const TronFreezeAmount = () => {
                 if (!currentRate?.rate) return true;
                 if (!minStakingAmount) return true;
 
+                // TRX entry and Max show a rounded-down fiat equivalent.
+                if (isCryptoAmountSource.current && minStakingAmount.lte(getValues('amount'))) {
+                    return true;
+                }
+
                 const minStakingAmountFiat = toFiatCurrency({
                     amount: minStakingAmount.toString(),
                     rate: currentRate.rate,
-                })?.toFixed(2, BigNumber.ROUND_FLOOR);
+                })?.toFixed(2, BigNumber.ROUND_CEIL);
 
                 if (!minStakingAmountFiat) return true;
 
@@ -182,11 +188,13 @@ export const TronFreezeAmount = () => {
     };
 
     const handleCryptoAmountChange = (value: string) => {
+        isCryptoAmountSource.current = true;
         setIsMaxActive(false);
         onCryptoAmountChange(value);
     };
 
     const handleFiatAmountChange = (value: string) => {
+        isCryptoAmountSource.current = false;
         setIsMaxActive(false);
         onFiatAmountChange(value);
     };
@@ -201,7 +209,8 @@ export const TronFreezeAmount = () => {
             0,
         ).toString();
 
-        form.methods.setValue('amount', maxAmount, { shouldValidate: true });
+        isCryptoAmountSource.current = true;
+        setValue('amount', maxAmount, { shouldValidate: true });
 
         if (currentRate?.rate) {
             const fiatValue = toFiatCurrency({
