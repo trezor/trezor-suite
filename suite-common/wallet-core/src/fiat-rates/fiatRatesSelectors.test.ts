@@ -13,12 +13,14 @@ import {
 
 import {
     selectCurrentFiatRatesByFiatRateKeys,
+    selectFiatRateForDisplay,
     selectHistoricFiatRatesByTimestamp,
     selectIsTokenFiatRateDisallowed,
     selectTickerFromAccounts,
 } from './fiatRatesSelectors';
 import { type FiatRatesRootState } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
+import { type WalletSettingsRootState } from '../settings/walletSettingsReducer';
 
 const STANDARD_WALLET_SSID = 'standardWallet@device_id:0' as const;
 const STANDARD_WALLET = mockSuiteDevice({ state: { staticSessionId: STANDARD_WALLET_SSID } });
@@ -341,5 +343,87 @@ describe('selectCurrentFiatRatesByFiatRateKeys', () => {
         );
 
         expect(second).toBe(first);
+    });
+});
+
+describe('selectFiatRateForDisplay', () => {
+    const BTC = asNetworkSymbol('btc');
+
+    const getDisplayState = (rate: Partial<Rate>) =>
+        ({
+            wallet: {
+                settings: { localCurrency: 'usd' },
+                fiat: {
+                    current: {
+                        'btc-usd': {
+                            rate: 48000,
+                            lastTickerTimestamp: 1639706400 as Timestamp,
+                            lastSuccessfulFetchTimestamp: 1639706400 as Timestamp,
+                            isLoading: false,
+                            error: null,
+                            ticker: { symbol: BTC },
+                            ...rate,
+                        },
+                    },
+                    lastWeek: {},
+                    historic: {},
+                },
+            },
+        }) as unknown as FiatRatesRootState & WalletSettingsRootState;
+
+    it('returns only the rate when status and timestamp are not asked for', () => {
+        expect(
+            selectFiatRateForDisplay(getDisplayState({ isLoading: true }), { symbol: BTC }),
+        ).toEqual({
+            rate: 48000,
+            isLoading: false,
+            hasError: false,
+            lastTickerTimestamp: undefined,
+        });
+    });
+
+    it('returns equal values when a fetch changes only fields that are not asked for', () => {
+        const before = selectFiatRateForDisplay(getDisplayState({}), { symbol: BTC });
+        const afterFetch = selectFiatRateForDisplay(
+            getDisplayState({
+                isLoading: true,
+                lastTickerTimestamp: 1639710000 as Timestamp,
+                lastSuccessfulFetchTimestamp: 1639710000 as Timestamp,
+            }),
+            { symbol: BTC },
+        );
+
+        expect(afterFetch).toEqual(before);
+    });
+
+    it('returns the status and timestamp when asked for', () => {
+        expect(
+            selectFiatRateForDisplay(getDisplayState({ isLoading: true, error: 'failed' }), {
+                symbol: BTC,
+                withStatus: true,
+                withTimestamp: true,
+            }),
+        ).toEqual({
+            rate: 48000,
+            isLoading: true,
+            hasError: true,
+            lastTickerTimestamp: 1639706400,
+        });
+    });
+
+    it('uses the historic rate and no timestamp for historic values', () => {
+        expect(
+            selectFiatRateForDisplay(getDisplayState({ rate: 50000 }), {
+                symbol: BTC,
+                historicRate: 30000,
+                useHistoricRate: true,
+                withTimestamp: true,
+            }),
+        ).toEqual({
+            rate: 30000,
+            isLoading: false,
+            hasError: false,
+            lastTickerTimestamp: undefined,
+        });
     });
 });

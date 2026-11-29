@@ -128,6 +128,51 @@ export const selectFiatRateByAsset = (
         rateType,
     );
 
+export type FiatRateForDisplayParams = {
+    symbol: NetworkSymbol;
+    tokenAddress?: TokenAddress;
+    rateType?: RateTypeWithoutHistoric;
+    historicRate?: number;
+    useHistoricRate?: boolean;
+    withStatus?: boolean;
+    withTimestamp?: boolean;
+};
+
+export type FiatRateForDisplay = {
+    rate: number | undefined;
+    isLoading: boolean;
+    hasError: boolean;
+    lastTickerTimestamp: Timestamp | undefined;
+};
+
+/**
+ * Only the fields a fiat value shows, as primitives: compare the result with `shallowEqual`
+ * so fetches that leave them unchanged (isLoading, timestamps) don't re-render.
+ * Historic values take `historicRate`; status and timestamp are filled only when asked for.
+ */
+export const selectFiatRateForDisplay = (
+    state: FiatRatesRootState & WalletSettingsRootState,
+    {
+        symbol,
+        tokenAddress,
+        rateType,
+        historicRate,
+        useHistoricRate,
+        withStatus,
+        withTimestamp,
+    }: FiatRateForDisplayParams,
+): FiatRateForDisplay => {
+    const entry = selectFiatRateByAsset(state, symbol, tokenAddress, rateType);
+
+    return {
+        rate: useHistoricRate ? historicRate : entry?.rate,
+        isLoading: !!withStatus && !!entry?.isLoading,
+        hasError: !!withStatus && !!entry?.error,
+        lastTickerTimestamp:
+            withTimestamp && !historicRate ? entry?.lastTickerTimestamp : undefined,
+    };
+};
+
 const getStableFiatAmount = createStableBigNumbers<BaseCurrencyAmount>();
 
 export const selectFiatFromCryptoValue = (

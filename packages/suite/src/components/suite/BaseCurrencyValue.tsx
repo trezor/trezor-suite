@@ -10,13 +10,13 @@ import { selectIsSpecificCoinDefinitionKnown } from '@suite-common/token-definit
 import { type TokenAddress } from '@suite-common/tokens';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '@suite-common/trading';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { selectBaseCurrency, selectFiatRateByAsset } from '@suite-common/wallet-core';
+import { selectBaseCurrency, selectFiatRateForDisplay } from '@suite-common/wallet-core';
 import { type RateTypeWithoutHistoric, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type AmountUnit, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { shallowEqual, useSelector } from '#src/hooks/suite/useSelector';
 
 // Do NOT use any prop from <HiddenPlaceholderProps>, its here just to fix types
 const SameWidthNums = styled.span<HiddenPlaceholderProps>`
@@ -81,10 +81,24 @@ export const BaseCurrencyValue = ({
     const shouldAnimate = useSelector(selectShouldAnimateLoadingSkeleton);
     const isNativeToken = !tokenAddress || tokenAddress === CONTRACT_ADDRESS_FOR_NATIVE_TOKEN;
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const currentRate = useSelector(state =>
-        selectFiatRateByAsset(state, symbol, isNativeToken ? undefined : tokenAddress, rateType),
+    const {
+        rate,
+        isLoading: isRateLoading,
+        hasError: hasRateError,
+        lastTickerTimestamp,
+    } = useSelector(
+        state =>
+            selectFiatRateForDisplay(state, {
+                symbol,
+                tokenAddress: isNativeToken ? undefined : tokenAddress,
+                rateType,
+                historicRate,
+                useHistoricRate,
+                withStatus: !!showLoadingSkeleton,
+                withTimestamp: !!children,
+            }),
+        shallowEqual,
     );
-    const rate = useHistoricRate ? historicRate : currentRate?.rate;
 
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
@@ -106,8 +120,8 @@ export const BaseCurrencyValue = ({
         showLoadingSkeleton &&
         isTokenKnown &&
         !isZeroAmount &&
-        !currentRate?.error &&
-        (currentRate?.isLoading || isLoading);
+        !hasRateError &&
+        (isRateLoading || isLoading);
 
     if (isLoadingSkeletonVisible) {
         return <Skeleton animate={shouldAnimate} />;
@@ -139,7 +153,7 @@ export const BaseCurrencyValue = ({
         return children({
             value: fiatValueComponent,
             rate: fiatRateComponent,
-            timestamp: historicRate ? null : (currentRate?.lastTickerTimestamp ?? null),
+            timestamp: lastTickerTimestamp ?? null,
         });
     }
     if (!children) return null;
