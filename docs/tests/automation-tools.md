@@ -136,6 +136,12 @@ They are plain `performance.mark` entries with constant names and no data.
 Traces and DevTools show them,
 and for sessions with analytics consent Sentry's tracing records them as boot spans.
 
+Each mark also has a `performance.measure` of the same name, from the time origin to the mark.
+A mark's Sentry span has no duration;
+the measure's span starts at the navigation's `requestStart` (Sentry moves an earlier start there),
+so its duration is the time from the page request to the step.
+Query them with `span.op:measure span.description:suite:*`.
+
 ## Never time through the MCP
 
 The tools exist so an agent or a harness can drive the app.

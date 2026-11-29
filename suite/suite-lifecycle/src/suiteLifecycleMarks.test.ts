@@ -8,6 +8,7 @@ import {
 describe('suite lifecycle marks', () => {
     afterEach(() => {
         performance.clearMarks();
+        performance.clearMeasures();
     });
 
     it('reads null before a step was marked', () => {
@@ -32,5 +33,18 @@ describe('suite lifecycle marks', () => {
             'suite:ready': null,
             'suite:interactive': null,
         });
+    });
+
+    it('measures a step from the time origin to its mark', () => {
+        markSuiteLifecycle(SuiteLifecycleMark.Ready);
+
+        const markTime = getSuiteLifecycleMarkTime(SuiteLifecycleMark.Ready) ?? Number.NaN;
+        const measures = performance.getEntriesByName(SuiteLifecycleMark.Ready, 'measure');
+
+        expect(markTime).not.toBeNaN();
+        expect(measures).toHaveLength(1);
+        expect(measures.at(0)?.startTime).toBe(0);
+        expect(measures.at(0)?.duration).toBeGreaterThanOrEqual(markTime);
+        expect(measures.at(0)?.duration).toBeLessThan(markTime + 100);
     });
 });

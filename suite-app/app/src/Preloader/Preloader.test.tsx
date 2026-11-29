@@ -333,6 +333,7 @@ describe(`${Preloader.name} component`, () => {
     it('marks suite:interactive once the loading screen made way for the app', () => {
         const performanceMark = mock<Performance['mark']>();
         performance.mark = performanceMark;
+        performance.measure = mock<Performance['measure']>();
 
         const loading = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
@@ -364,6 +365,7 @@ describe(`${Preloader.name} component`, () => {
 
         unmount();
         delete (performance as { mark?: Performance['mark'] }).mark;
+        delete (performance as { measure?: Performance['measure'] }).measure;
     });
 
     it('Bridge transport, no device', () => {
