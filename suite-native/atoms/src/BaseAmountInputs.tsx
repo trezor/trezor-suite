@@ -18,7 +18,7 @@ export type BaseAmountInputsProps = {
     onInputSwitch?: (activeView: ActiveView) => void;
     renderTopRow: () => ReactNode;
     renderCryptoInput: (props: RenderInputProps) => ReactNode;
-    renderFiatInput: (props: RenderInputProps) => ReactNode;
+    renderFiatInput?: (props: RenderInputProps) => ReactNode;
     renderErrorMessage?: (isFiatDisplayed: boolean) => ReactNode;
     unfocusedOffset?: number;
     wrapperHeight?: number;
@@ -35,6 +35,7 @@ export const BaseAmountInputs = ({
     wrapperHeight,
 }: BaseAmountInputsProps) => {
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
+    const shouldShowFiatInput = shallDisplayBaseCurrency && renderFiatInput !== undefined;
     const singleInputRef = useRef<InputType | null>(null);
 
     return (
@@ -44,10 +45,10 @@ export const BaseAmountInputs = ({
                     {renderTopRow()}
                 </HStack>
             </AnimatedView>
-            {shallDisplayBaseCurrency ? (
+            {shouldShowFiatInput ? (
                 <AnimatedDoubleInput
                     renderPrimary={props => renderCryptoInput(props)}
-                    renderSecondary={props => renderFiatInput(props)}
+                    renderSecondary={renderFiatInput}
                     onInputSwitch={onInputSwitch}
                     unfocusedOffset={unfocusedOffset}
                     wrapperHeight={wrapperHeight}
@@ -55,7 +56,7 @@ export const BaseAmountInputs = ({
             ) : (
                 renderCryptoInput({ inputRef: singleInputRef })
             )}
-            {renderErrorMessage?.(shallDisplayBaseCurrency)}
+            {renderErrorMessage?.(shouldShowFiatInput)}
         </VStack>
     );
 };
