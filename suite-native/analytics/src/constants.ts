@@ -91,8 +91,6 @@ export enum EventType {
     ReceiveShareAddress = 'receive/share-address',
     ReceiveStartVerification = 'receive/start-verification',
     // eslint-disable-next-line local-rules/analytics-event-name
-    ReferralButtonPress = 'referral/button_press',
-    // eslint-disable-next-line local-rules/analytics-event-name
     ScreenChange = 'screen_change',
     // eslint-disable-next-line local-rules/analytics-event-name
     SendAddressFilled = 'send/address_filled',
