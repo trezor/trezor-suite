@@ -4,12 +4,7 @@ import { openDeferredModal } from '@suite/modal';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
-import {
-    type FiatRatesResult,
-    type Output,
-    type RatesByKey,
-    type Timestamp,
-} from '@suite-common/wallet-types';
+import { type Output, type RatesByKey, type Timestamp } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
@@ -17,7 +12,11 @@ import {
     getFiatRateKey,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
-import { type BaseCurrencyCode, baseCurrencies } from '@trezor/blockchain-link-types';
+import {
+    type BaseCurrencyCode,
+    baseCurrencies,
+    isBaseCurrencyCode,
+} from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { unique } from '@trezor/utils';
@@ -47,8 +46,6 @@ export const useSendFormImport = ({
         const result = await dispatch(openDeferredModal({ type: 'import-transaction' }));
         if (!result || result.length < 1) return; // cancelled
 
-        const rates: { currency: string; rate?: number }[] = [];
-
         if (result.some(it => !Object.prototype.hasOwnProperty.call(it, 'currency'))) {
             dispatch(notificationsActions.addToast({ type: 'could-not-parse-csv' }));
 
@@ -61,36 +58,36 @@ export const useSendFormImport = ({
 
             return currency.toLowerCase();
         });
-        const uniqueCurrencies = unique(currencies);
+        const fiatCurrencies = unique(currencies).filter(
+            (currency): currency is BaseCurrencyCode =>
+                isBaseCurrencyCode(currency) && currency !== network.symbol,
+        );
 
-        for (const currency of uniqueCurrencies) {
-            const fiatRateKey = getFiatRateKey(network.symbol, currency as BaseCurrencyCode);
-            const fiatRate = currentRates?.[fiatRateKey];
+        // Fetch every csv fiat currency at import time. Only the local currency is refreshed
+        // periodically, so a stored rate for any other currency may be arbitrarily old.
+        const fetchCurrentRate = async (currency: BaseCurrencyCode) => {
+            const updateFiatRatesResult = await dispatch(
+                updateFiatRatesThunk({
+                    tickers: [{ symbol: network.symbol }],
+                    baseCurrencyCode: currency,
+                    rateType: 'current',
+                    fetchAttemptTimestamp: Date.now() as Timestamp,
+                }),
+            );
 
-            if (fiatRate) {
-                rates.push({ currency, rate: fiatRate?.rate });
-            } else {
-                // fetch fiat rate for new currencies in the csv
-                const updateFiatRatesResult = await dispatch(
-                    updateFiatRatesThunk({
-                        tickers: [
-                            {
-                                symbol: network.symbol,
-                            },
-                        ],
-                        baseCurrencyCode: currency as BaseCurrencyCode,
-                        rateType: 'current',
-                        fetchAttemptTimestamp: Date.now() as Timestamp,
-                    }),
-                );
+            if (!updateFiatRatesThunk.fulfilled.match(updateFiatRatesResult)) return undefined;
 
-                if (updateFiatRatesResult.meta.requestStatus === 'fulfilled') {
-                    const fiatRate = updateFiatRatesResult.payload as FiatRatesResult;
+            const [tickerResult] = updateFiatRatesResult.payload;
 
-                    rates.push({ currency, rate: fiatRate?.rate });
-                }
-            }
-        }
+            return tickerResult?.status === 'fulfilled' ? tickerResult.value.rate : undefined;
+        };
+
+        const rates = await Promise.all(
+            fiatCurrencies.map(async currency => ({
+                currency,
+                rate: await fetchCurrentRate(currency),
+            })),
+        );
 
         const outputs = result.map(item => {
             // create default Output with address from csv
