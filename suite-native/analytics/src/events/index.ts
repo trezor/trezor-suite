@@ -67,7 +67,6 @@ export { receiveOptionsScreenEvent } from './receiveOptionsScreenEvent';
 export { receiveQRCodeActionEvent } from './receiveQRCodeActionEvent';
 export { receiveShareAddressEvent } from './receiveShareAddressEvent';
 export { receiveStartVerificationEvent } from './receiveStartVerificationEvent';
-export { referralButtonPressEvent } from './referralButtonPressEvent';
 export { screenChangeEvent } from './screenChangeEvent';
 export { sendAddressFilledEvent } from './sendAddressFilledEvent';
 export { sendAmountInputSwitchedEvent } from './sendAmountInputSwitchedEvent';
