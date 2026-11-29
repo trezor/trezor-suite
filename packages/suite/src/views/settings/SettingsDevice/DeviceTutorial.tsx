@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
 import { showDeviceTutorialThunk } from '@suite-common/wallet-core';
@@ -11,8 +13,13 @@ interface DeviceTutorialProps {
 
 export const DeviceTutorial = ({ isDeviceLocked }: DeviceTutorialProps) => {
     const { dispatch } = useServices(injectDispatch);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleClick = () => dispatch(showDeviceTutorialThunk({ source: 'settings' }));
+    const handleClick = async () => {
+        setIsLoading(true);
+        await dispatch(showDeviceTutorialThunk({ source: 'settings' }));
+        setIsLoading(false);
+    };
 
     return (
         <Anchor anchorId={SettingsAnchor.DeviceTutorial}>
@@ -27,7 +34,8 @@ export const DeviceTutorial = ({ isDeviceLocked }: DeviceTutorialProps) => {
                         <SectionItem.Button
                             data-testid="@settings/device/tutorial-button"
                             onClick={handleClick}
-                            isDisabled={isDeviceLocked}
+                            isDisabled={isDeviceLocked || isLoading}
+                            isLoading={isLoading}
                             tooltip={{
                                 isActive: isDeviceLocked,
                                 content: <Translation id="TR_CONNECT_UNLOCK_YOUR_DEVICE" />,
