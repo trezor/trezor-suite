@@ -23,9 +23,7 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     const currentFiatRates = useSelector(selectCurrentFiatRates);
     const fiatCurrency = useSelector(selectBaseCurrency);
     const accounts = useMemo(() => (account ? [account] : []), [account]);
-    const merklRewardsQueryEntries = useGetMerklRewardsQueryEntries(accounts, {
-        skipEmptyAccountCheck: true,
-    });
+    const merklRewardsQueryEntries = useGetMerklRewardsQueryEntries(accounts);
 
     const {
         data: chainsRewards,
