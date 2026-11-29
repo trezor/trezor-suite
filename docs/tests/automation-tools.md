@@ -142,6 +142,20 @@ the measure's span starts at the navigation's `requestStart` (Sentry moves an ea
 so its duration is the time from the page request to the step.
 Query them with `span.op:measure span.description:suite:*`.
 
+Sentry only records entries made before the pageload span ends,
+and it ends that span after 1 s without new child spans.
+A `suite.boot` child span keeps the pageload open until `suite:interactive`
+([`holdPageloadUntilMark.ts`](../../suite/sentry/src/holdPageloadUntilMark.ts)),
+so slow web boots don't lose their later steps.
+Sentry still ends the pageload after 15 s without a new child span, or after 30 s in total.
+If the URL changes before `suite:interactive` (the connect popup clears its URL hash while it boots),
+Sentry ends the pageload and records the later marks on the navigation transaction, without their measures.
+
+The hold also changes what the pageload reports.
+Sentry finalizes LCP and CLS when the pageload ends, which is now after `suite:interactive` rather than often before `suite:ready`,
+and the pageload duration now runs to about `suite:interactive`.
+Compare these values only between versions that both have the hold, or both lack it.
+
 ## Never time through the MCP
 
 The tools exist so an agent or a harness can drive the app.

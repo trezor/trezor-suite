@@ -16,6 +16,7 @@
         "@sentry/core": "10.75.2",
         "@suite-common/sentry": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
+        "@suite/suite-lifecycle": "workspace:*",
         "@trezor/env-utils": "workspace:*",
         "@trezor/utils": "workspace:*"
     }
