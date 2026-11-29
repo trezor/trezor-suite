@@ -145,13 +145,13 @@ export const beforeBreadcrumb: Options['beforeBreadcrumb'] = breadcrumb => {
 const VERSION = process.env.VERSION || 'undefined';
 
 /**
- * Standalone spans (the INP `ui.interaction.*` web vitals) are sent on their own, outside of any transaction,
- * so they don't get the scope tags and Sentry shows them without the `version` tag set in `initialScope`.
- * Span data is stored as span attributes under the same name as tags, so setting it here makes them match
- * `version` filters and group-bys like the rest. Transactions are segments too and already carry the tag.
+ * The `version` tag from `initialScope` reaches only transactions. Their child spans (lifecycle marks and
+ * measures, resources) and standalone spans (the INP `ui.interaction.*` web vitals) go without it, and an INP span
+ * that starts while another span is open isn't even marked as a segment. Span data is stored as span attributes
+ * under the same name as tags, so setting it on every span makes all of them match `version` filters and group-bys.
  */
-export const addVersionToSegmentSpan = (span: SpanJSON): SpanJSON => {
-    if (span.is_segment && span.data.version === undefined) {
+export const addVersionToSpan = (span: SpanJSON): SpanJSON => {
+    if (span.data.version === undefined) {
         span.data.version = VERSION;
     }
 
@@ -192,7 +192,7 @@ export const SENTRY_BROWSER_CONFIG = {
     profileSessionSampleRate: isProd ? 0.1 : 1,
     tracesSampleRate: isProd ? 0.1 : 1,
     profileLifecycle: 'trace',
-    beforeSendSpan: addVersionToSegmentSpan,
+    beforeSendSpan: addVersionToSpan,
 } satisfies BrowserOptions;
 
 // Get Sentry integrations common for Suite browser-based envs, that should be added on top of the default ones.
