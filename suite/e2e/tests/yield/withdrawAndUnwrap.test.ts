@@ -338,7 +338,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     'TR_EARN_YIELD_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
-                    '4 trSHWETHp',
+                    '4.00 trSHWETHp',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${WITHDRAW_AMOUNT} ETH`,

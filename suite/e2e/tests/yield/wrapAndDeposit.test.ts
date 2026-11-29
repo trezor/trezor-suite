@@ -414,7 +414,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     `${DEPOSIT_AMOUNT} ETH`,
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
-                    '8 trSHWETHp',
+                    '8.00 trSHWETHp',
                 );
             });
 

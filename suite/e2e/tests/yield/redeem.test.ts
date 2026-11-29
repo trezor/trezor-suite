@@ -182,7 +182,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                     'TR_EARN_YIELD_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
-                    `${REDEEM_SHARES_AMOUNT} trSHUSDCp`,
+                    `${REDEEM_SHARES_AMOUNT}.00 trSHUSDCp`,
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${REDEEM_PAYOUT_AMOUNT} USDC`,

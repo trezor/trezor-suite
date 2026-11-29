@@ -32,6 +32,7 @@ export const YieldFlowCompleteWithdraw = ({
             outputLabelId="TR_RECEIVED"
             input={input}
             output={output}
+            receiptTokenSide="input"
         />
     </YieldFlowComplete>
 );
