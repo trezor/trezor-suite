@@ -1,10 +1,26 @@
-import type { Breadcrumb, ErrorEvent, SpanJSON } from '@sentry/core';
+import {
+    type Breadcrumb,
+    Client,
+    type ClientOptions,
+    type Envelope,
+    type ErrorEvent,
+    type SpanJSON,
+    captureException,
+    createTransport,
+    getCurrentScope,
+    getIsolationScope,
+    parseEnvelope,
+    resolvedSyncPromise,
+    setCurrentClient,
+    startSpan,
+} from '@sentry/core';
 
 import { COINJOIN_NETWORK_TAG, COINJOIN_REPORT_TAG } from '@suite-common/sentry';
 
 import {
     SENTRY_BROWSER_CONFIG,
     SENTRY_CONFIG,
+    SENTRY_E2E_CONFIG,
     addVersionToSegmentSpan,
     beforeBreadcrumb,
     redactCoinjoinData,
@@ -200,5 +216,69 @@ describe('addVersionToSegmentSpan', () => {
         expect(addVersionToSegmentSpan(span)).toEqual(
             getSpan({ op: 'http.client', parent_span_id: 'a47d91ed2adc4c3b' }),
         );
+    });
+});
+
+describe('SENTRY_E2E_CONFIG', () => {
+    class TestClient extends Client<ClientOptions> {
+        public constructor(options: ClientOptions) {
+            super(options);
+        }
+
+        eventFromException(exception: unknown) {
+            return resolvedSyncPromise({ exception: { values: [{ value: String(exception) }] } });
+        }
+
+        eventFromMessage() {
+            return resolvedSyncPromise({});
+        }
+    }
+
+    // Sends one error and one transaction, and returns the type and environment of each sent event.
+    const sendErrorAndTransaction = async (options: Partial<ClientOptions>) => {
+        const envelopes: Envelope[] = [];
+        const client = new TestClient({
+            dsn: 'https://public@sentry.example/1',
+            integrations: [],
+            tracesSampleRate: 1,
+            stackParser: () => [],
+            transport: transportOptions =>
+                createTransport(transportOptions, request => {
+                    envelopes.push(parseEnvelope(request.body));
+
+                    return resolvedSyncPromise({});
+                }),
+            ...options,
+        });
+        setCurrentClient(client);
+        client.init();
+
+        captureException(new Error('boom'));
+        startSpan({ name: '/', op: 'pageload' }, () => {});
+        await client.flush(1000);
+
+        return envelopes.flatMap(([, items]) =>
+            items.map(([header, payload]) => ({
+                type: header.type,
+                environment: (payload as { environment?: string }).environment,
+            })),
+        );
+    };
+
+    afterEach(() => {
+        getCurrentScope().clear();
+        getIsolationScope().clear();
+    });
+
+    it('sends errors and transactions without it', async () => {
+        const sent = await sendErrorAndTransaction({ environment: SENTRY_CONFIG.environment });
+
+        expect(sent.map(({ type }) => type).sort()).toEqual(['event', 'transaction']);
+    });
+
+    it('drops errors but still sends transactions, under the e2e environment', async () => {
+        const sent = await sendErrorAndTransaction(SENTRY_E2E_CONFIG);
+
+        expect(sent).toEqual([{ type: 'transaction', environment: 'e2e' }]);
     });
 });

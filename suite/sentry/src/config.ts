@@ -180,6 +180,12 @@ export const SENTRY_CONFIG = {
     },
 } satisfies Options;
 
+// Applied on top for e2e runs: their own environment and no error events (`sampleRate` only samples errors).
+export const SENTRY_E2E_CONFIG = {
+    environment: 'e2e',
+    sampleRate: 0,
+} satisfies Options;
+
 // Common Sentry config for Suite browser-based envs (i.e. Web & Electron Renderer, but not Electron Main)
 export const SENTRY_BROWSER_CONFIG = {
     ...SENTRY_CONFIG,
