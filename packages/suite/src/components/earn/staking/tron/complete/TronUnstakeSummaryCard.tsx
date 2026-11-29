@@ -1,10 +1,10 @@
 import { Translation, type TranslationKey } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
 import { type TronResourceType } from '@suite-common/wallet-types';
-import { Card, Column, Divider, Icon, Row, Text } from '@trezor/components';
-import { CheckCircleFilledIcon } from '@trezor/icons';
+import { Column, Divider, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
+import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
@@ -29,57 +29,38 @@ export const TronUnstakeSummaryCard = () => {
     const reduction = gain !== null ? Math.round(gain) : 0;
 
     return (
-        <Card type="contrast" paddingType="none" data-testid="@staking/tron-complete/summary-card">
-            <Column gap={0}>
-                <TronStakeInfoRow label={<Translation id="TR_EARN_YIELD_STATUS" />}>
-                    <Row alignItems="center" gap={8}>
-                        <Icon as={CheckCircleFilledIcon} intent="brand" />
-                        <Text typographyStyle="body-md" intent="brand">
-                            <Translation id="TR_EARN_YIELD_COMPLETED" />
+        <EarnFlowStatusCard data-testid="@staking/tron-complete/summary-card">
+            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_UNSTAKED" />}>
+                <Row alignItems="center" gap={8}>
+                    <TokenIcon networkSymbol={account.symbol} size={24} />
+                    <Column gap={2} alignItems="flex-end">
+                        <Text
+                            typographyStyle="body-md-strong"
+                            data-testid="@staking/tron-complete/unstaked-amount"
+                        >
+                            <FormattedCryptoAmount value={amount} networkSymbol={account.symbol} />
                         </Text>
-                    </Row>
-                </TronStakeInfoRow>
+                        <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                            <BaseCurrencyValue
+                                amount={amount}
+                                symbol={account.symbol}
+                                showApproximationIndicator
+                            />
+                        </Text>
+                    </Column>
+                </Row>
+            </TronStakeInfoRow>
 
-                <Divider color="borderNeutral" margin={0} />
+            <Divider color="borderNeutral" margin={0} />
 
-                <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_UNSTAKED" />}>
-                    <Row alignItems="center" gap={8}>
-                        <TokenIcon networkSymbol={account.symbol} size={24} />
-                        <Column gap={2} alignItems="flex-end">
-                            <Text
-                                typographyStyle="body-md-strong"
-                                data-testid="@staking/tron-complete/unstaked-amount"
-                            >
-                                <FormattedCryptoAmount
-                                    value={amount}
-                                    networkSymbol={account.symbol}
-                                />
-                            </Text>
-                            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                                <BaseCurrencyValue
-                                    amount={amount}
-                                    symbol={account.symbol}
-                                    showApproximationIndicator
-                                />
-                            </Text>
-                        </Column>
-                    </Row>
-                </TronStakeInfoRow>
-
-                <Divider color="borderNeutral" margin={0} />
-
-                <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_RESOURCE_REDUCTION" />}>
-                    <Text
-                        typographyStyle="body-md"
-                        data-testid="@staking/tron-complete/resource-reduction"
-                    >
-                        <Translation
-                            id={REDUCTION_LABEL[resourceType]}
-                            values={{ count: reduction }}
-                        />
-                    </Text>
-                </TronStakeInfoRow>
-            </Column>
-        </Card>
+            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_RESOURCE_REDUCTION" />}>
+                <Text
+                    typographyStyle="body-md"
+                    data-testid="@staking/tron-complete/resource-reduction"
+                >
+                    <Translation id={REDUCTION_LABEL[resourceType]} values={{ count: reduction }} />
+                </Text>
+            </TronStakeInfoRow>
+        </EarnFlowStatusCard>
     );
 };
