@@ -7,6 +7,7 @@ import {
 } from '@sentry/browser';
 import type { Options, SpanJSON } from '@sentry/core';
 
+import { SuiteLifecycleMark } from '@suite/suite-lifecycle';
 import {
     COINJOIN_NETWORK_TAG,
     COINJOIN_REPORT_TAG,
@@ -19,6 +20,7 @@ import { isCodesignBuild } from '@trezor/env-utils';
 import { redactUserPathFromString } from '@trezor/utils';
 
 import { getAnalyticsConfirmedAndEnabled } from './consent';
+import { holdPageloadUntilMarkIntegration } from './holdPageloadUntilMark';
 import { ignoreErrors } from './ignoreErrors';
 
 /**
@@ -202,6 +204,8 @@ export const getCommonBrowserIntegrations = () => {
             ? [
                   browserProfilingIntegration(),
                   browserTracingIntegration(),
+                  // Web boots often idle out before suite:ready and suite:interactive.
+                  holdPageloadUntilMarkIntegration({ mark: SuiteLifecycleMark.Interactive }),
                   elementTimingIntegration(),
               ]
             : []),
