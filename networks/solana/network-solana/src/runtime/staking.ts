@@ -387,7 +387,14 @@ export const claim = async ({
     params,
 }: ClaimParams<Params<Blockhash>>): Promise<ClaimResponse> => {
     try {
-        const delegations = await getDelegations(connection, sender);
+        const delegations = (await getDelegations(connection, sender)).filter(({ data }) => {
+            const { state } = data;
+
+            return (
+                isStake(state) &&
+                EVERSTAKE_VOTER_PUBKEYS.includes(state.fields[1].delegation.voterPubkey)
+            );
+        });
 
         const epoch = params?.epoch || (await connection.getEpochInfo().send()).epoch;
         const unixTimestamp = BigInt(timestampInSec());

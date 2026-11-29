@@ -1,6 +1,7 @@
 import { createSolanaRpcFromTransport, getAddressDecoder, isJsonRpcPayload } from '@solana/kit';
 import type { RpcTransport } from '@solana/kit';
 
+import { MAX_CLAIM_ACCOUNTS } from '../constants';
 import type { PrepareStakeSolTxResponse } from '../types';
 import {
     getSolanaValidatorFixtures,
@@ -179,6 +180,44 @@ describe('stake account layout', () => {
         });
 
         expect(getSerializedMessage(response)).toBe(message);
+    });
+
+    describe('Everstake claim selection', () => {
+        const { rpcResults, message } = stakeTransactionFixtures.claim;
+        const externalStakeAccounts = Array.from({ length: MAX_CLAIM_ACCOUNTS }, (_, index) =>
+            mockStakeAccount({
+                pubkey: getAddressDecoder().decode(new Uint8Array(32).fill(index + 10)),
+                stake: 7_000_000_000,
+                deactivationEpoch: 850,
+                voterPubkey: 'Vote111111111111111111111111111111111111111',
+            }),
+        );
+
+        it('claims the full Everstake balance including rent after skipping external accounts', async () => {
+            const connection = mockConnection({
+                ...rpcResults,
+                getProgramAccounts: [...externalStakeAccounts, ...rpcResults.getProgramAccounts],
+            });
+
+            const response = await prepareClaimSolTx({ from: mockSender, connection });
+
+            expect(getSerializedMessage(response)).toBe(message);
+            expect(response).toMatchObject({
+                success: true,
+                solanaTxMeta: { deviceAmountLamports: '3002282880' },
+            });
+        });
+
+        it('has nothing to claim when only external stake accounts are claimable', async () => {
+            const connection = mockConnection({
+                ...rpcResults,
+                getProgramAccounts: [externalStakeAccounts[0]],
+            });
+
+            await expect(
+                prepareClaimSolTx({ from: mockSender, connection }),
+            ).resolves.toMatchObject({ success: false, errorCode: 'NO_CLAIMABLE_STAKE' });
+        });
     });
 
     it('builds claim transaction with sysvar accounts', async () => {
