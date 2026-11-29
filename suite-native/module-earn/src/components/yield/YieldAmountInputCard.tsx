@@ -16,6 +16,7 @@ import {
     CompactCryptoAmountFormatter,
     CompactTokenAmountFormatter,
     asDecimalTokenAmount,
+    useCryptoFiatConverters,
 } from '@suite-native/formatters';
 import { useFormContext } from '@suite-native/forms';
 import { Icon } from '@suite-native/icons';
@@ -53,6 +54,7 @@ export const YieldAmountInputCard = ({
 }: YieldAmountInputCardProps) => {
     const { setValue } = useFormContext<YieldDepositFormValues>();
     const [isMaxSelected, setIsMaxSelected] = useState(false);
+    const converters = useCryptoFiatConverters({ symbol, tokenContract });
 
     const hasBalance = balance !== undefined;
     const shouldShowApprovalLimit = !!approvalLimitTitle && !!onApprovalLimitPress;
@@ -117,16 +119,20 @@ export const YieldAmountInputCard = ({
                             onPress={onPress}
                         />
                     )}
-                    renderFiatInput={({ onPress, isDisabled, inputRef }) => (
-                        <EarnFiatAmountInput
-                            symbol={symbol}
-                            tokenContract={tokenContract}
-                            accessibilityLabel="fiat amount to deposit input"
-                            inputRef={inputRef}
-                            isDisabled={isMaxSelected || isDisabled}
-                            onPress={onPress}
-                        />
-                    )}
+                    renderFiatInput={
+                        converters
+                            ? ({ onPress, isDisabled, inputRef }) => (
+                                  <EarnFiatAmountInput
+                                      symbol={symbol}
+                                      tokenContract={tokenContract}
+                                      accessibilityLabel="fiat amount to deposit input"
+                                      inputRef={inputRef}
+                                      isDisabled={isMaxSelected || isDisabled}
+                                      onPress={onPress}
+                                  />
+                              )
+                            : undefined
+                    }
                     renderErrorMessage={isFiatDisplayed => (
                         <EarnAmountErrorMessage isFiatDisplayed={isFiatDisplayed} />
                     )}
