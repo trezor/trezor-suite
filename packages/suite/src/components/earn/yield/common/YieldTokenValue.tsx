@@ -14,12 +14,14 @@ type YieldTokenValueToken = {
 type YieldTokenValueProps = {
     token: YieldTokenValueToken;
     amount: string;
+    isCompact: boolean;
     'data-testid'?: string;
 };
 
 export const YieldTokenValue = ({
     token,
     amount,
+    isCompact,
     'data-testid': dataTestId,
 }: YieldTokenValueProps) => (
     <Row alignItems="center" gap={8}>
@@ -36,6 +38,7 @@ export const YieldTokenValue = ({
                 value={amount}
                 networkSymbol={token.symbol}
                 tokenDecimals={token.decimals}
+                isCompact={isCompact}
                 data-testid={dataTestId}
             />
         </Text>

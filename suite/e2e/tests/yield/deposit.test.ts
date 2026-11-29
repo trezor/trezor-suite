@@ -432,10 +432,8 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     '10 USDC',
                 );
-                // Output shares render at full token precision, not the rounded simulation
-                // preview shown earlier in the flow.
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
-                    '9.944238455556494028 trSHUSDCp',
+                    '9.94 trSHUSDCp',
                 );
                 await depositEvents.expectNext({
                     ...DEPOSIT_CONTEXT,
