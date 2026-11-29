@@ -47,6 +47,8 @@ const ELECTRON_MAIN_SENTRY_CONFIG = {
     },
     // Force turn off Sentry in offline mode, because prevent noise from Sentry (blocked domains).
     enabled: SENTRY_CONFIG.enabled && !hasSwitch('offline-mode'),
+    // e2e runs get their own environment; main also applies it to renderer events and spans.
+    environment: process.env.PLAYWRIGHT_RUN ? 'e2e' : SENTRY_CONFIG.environment,
     // Important: must be a function to keep default Sentry integrations; an array would mean ONLY those specific integrations.
     integrations: defaults => [
         ...defaults.filter(i => i.name !== 'MainProcessSession'),
