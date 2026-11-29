@@ -7,6 +7,8 @@ import { getMerklRewardsQueryEntriesForAccounts } from './useGetMerklRewardsQuer
 const emptyEthereumAccount = mockWalletAccount(
     {
         symbol: asNetworkSymbol('eth'),
+        empty: true,
+        history: { total: 0, unconfirmed: 0 },
         descriptor: asAccountDescriptor('0xff6845f200000000000000000000000013fb4863'),
     },
     { misc: { nonce: '0' } },
@@ -40,9 +42,6 @@ describe('getMerklRewardsQueryEntriesForAccounts', () => {
         );
 
         expect(getMerklRewardsQueryEntriesForAccounts(accounts)).toEqual([]);
-        expect(
-            getMerklRewardsQueryEntriesForAccounts(accounts, { skipEmptyAccountCheck: true }),
-        ).toEqual([]);
     });
 
     it('deduplicates addresses per chain while preserving the same address on another chain', () => {
@@ -63,17 +62,22 @@ describe('getMerklRewardsQueryEntriesForAccounts', () => {
         ]);
     });
 
-    it('allows callers to include empty EVM accounts when active positions are known', () => {
-        expect(getMerklRewardsQueryEntriesForAccounts([emptyEthereumAccount])).toEqual([]);
-        expect(
-            getMerklRewardsQueryEntriesForAccounts([emptyEthereumAccount], {
-                skipEmptyAccountCheck: true,
-            }),
-        ).toEqual([
+    it.each([
+        { nonce: '0', total: 1, scenario: 'receiving vault shares' },
+        { nonce: '1', total: 2, scenario: 'transferring all vault shares away' },
+    ])('queries rewards after $scenario', ({ nonce, total }) => {
+        const usedAccount = mockWalletAccount(
             {
-                chainId: 1,
-                address: emptyEthereumAccount.descriptor,
+                symbol: asNetworkSymbol('eth'),
+                descriptor: asAccountDescriptor('0x0000000000000000000000000000000000000001'),
+                empty: false,
+                history: { total, unconfirmed: 0, tokens: total },
             },
-        ]);
+            { misc: { nonce } },
+        );
+
+        expect(getMerklRewardsQueryEntriesForAccounts([emptyEthereumAccount, usedAccount])).toEqual(
+            [{ chainId: 1, address: usedAccount.descriptor }],
+        );
     });
 });

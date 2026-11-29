@@ -122,10 +122,10 @@ describe('yield dashboard rewards and readiness', () => {
                 kind === 'no-account'
                     ? []
                     : [
-                          mockWalletAccount(
-                              { symbol: asNetworkSymbol(kind === 'btc-only' ? 'btc' : 'eth') },
-                              kind === 'fresh-eth' ? { misc: { nonce: '1' } } : undefined,
-                          ),
+                          mockWalletAccount({
+                              symbol: asNetworkSymbol(kind === 'btc-only' ? 'btc' : 'eth'),
+                              empty: kind === 'fresh-eth',
+                          }),
                       ];
             const onReady = renderYieldTable(accounts);
 
