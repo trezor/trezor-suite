@@ -77,9 +77,13 @@ export const YieldApproveStep = ({
     onPendingTxClick,
 }: YieldApproveStepProps) => {
     const approveButtonId = getApproveButtonTranslationId(approvalAction);
-    const shouldEnableRevoke =
+    const isApprovalPending = !!pendingApproveTransaction;
+    const shouldShowRevoke =
         canRevokeAllowance && !isApprovedAmountLoading && !hasApprovedAmountError && !isLoading;
-    const onRevokeClick = shouldEnableRevoke ? onRevoke : undefined;
+    const revokeAction =
+        shouldShowRevoke && onRevoke
+            ? { onClick: onRevoke, isDisabled: isApprovalPending }
+            : undefined;
 
     return (
         <Column gap={16}>
@@ -88,7 +92,7 @@ export const YieldApproveStep = ({
                 amount={approvedAmount}
                 isLoading={isApprovedAmountLoading}
                 hasError={hasApprovedAmountError}
-                onRevoke={onRevokeClick}
+                revokeAction={revokeAction}
             />
 
             <EarnAmountCard
@@ -99,14 +103,14 @@ export const YieldApproveStep = ({
                 summary={{
                     labelTranslationId: 'TR_BALANCE',
                     value: summaryValue,
-                    onMaxClick: pendingApproveTransaction ? undefined : onMaxClick,
+                    onMaxClick: isApprovalPending ? undefined : onMaxClick,
                 }}
                 heading={{
                     amountLabelTranslationId: 'AMOUNT',
                 }}
-                fiatToggle={pendingApproveTransaction ? undefined : fiatToggle}
+                fiatToggle={isApprovalPending ? undefined : fiatToggle}
                 warning={warning}
-                isDisabled={!!pendingApproveTransaction}
+                isDisabled={isApprovalPending}
             />
 
             <Row gap={8} width="100%">
@@ -115,7 +119,7 @@ export const YieldApproveStep = ({
                     flex="1"
                     data-testid="@yield/form/approve-button"
                     onClick={onApprovalSubmit}
-                    isDisabled={isDisabled || !!pendingApproveTransaction || !onApprovalSubmit}
+                    isDisabled={isDisabled || isApprovalPending || !onApprovalSubmit}
                     isLoading={isLoading}
                 >
                     <Translation id={approveButtonId} values={{ tokenSymbol: token.symbol }} />
@@ -127,7 +131,7 @@ export const YieldApproveStep = ({
                         priority="secondary"
                         data-testid="@yield/form/approve-skip-button"
                         onClick={onSkip}
-                        isDisabled={isLoading || !!pendingApproveTransaction}
+                        isDisabled={isLoading || isApprovalPending}
                     >
                         <Translation id="TR_SKIP" />
                     </Button>
