@@ -30,6 +30,24 @@ import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 // The device rejected the signature for the submitted address and message.
 const VERIFICATION_FAILED = 'verificationFailed';
 
+type OutcomeParams = {
+    isSignPage: boolean;
+    isCompleted: boolean;
+    hasFailedVerification: boolean;
+};
+
+const getOutcome = ({
+    isSignPage,
+    isCompleted,
+    hasFailedVerification,
+}: OutcomeParams): SignVerifyOutcome => {
+    if (isCompleted) {
+        return isSignPage ? 'signed' : 'verified';
+    }
+
+    return hasFailedVerification ? 'failed' : 'idle';
+};
+
 type SignVerifySchemaParams = {
     addressValidator: AddressValidator;
     isSignPage: boolean;
@@ -197,18 +215,11 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
     const isCompleted = isSubmitSuccessful;
     const hasFailedVerification = formErrors.root?.type === VERIFICATION_FAILED;
 
-    const getOutcome = (): SignVerifyOutcome => {
-        if (isCompleted) {
-            return isSignPage ? 'signed' : 'verified';
-        }
-
-        return hasFailedVerification ? 'failed' : 'idle';
-    };
-
     const getErrorMessage = (error?: FieldError) =>
         error ? translationString(error.message as TranslationKey) : undefined;
 
-    // A failed verification comes with no Clear button, editing the values is the way out.
+    // A failed verification comes with no Clear button, editing the values is the way out. The form's
+    // change event covers the text fields; the Hex switch changes its value without one.
     const leaveFailedVerification = () => clearErrors('root');
 
     // Every button inside the form has to cancel the click, otherwise it submits the form.
@@ -280,7 +291,7 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
             <SignVerifyTabs
                 page={page}
                 canVerify={canVerify}
-                outcome={getOutcome()}
+                outcome={getOutcome({ isSignPage, isCompleted, hasFailedVerification })}
                 onPageChange={onPageChange}
             />
             <form onSubmit={handleSubmit(onSubmit)} onChange={leaveFailedVerification}>
@@ -324,7 +335,13 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
                         isCompleted={isCompleted}
                         hasError={!!formErrors.message || hasFailedVerification}
                         errorMessage={getErrorMessage(formErrors.message)}
-                        hexField={{ isChecked: hexField.value, onChange: hexField.onChange }}
+                        hexField={{
+                            isChecked: hexField.value,
+                            onChange: isChecked => {
+                                leaveFailedVerification();
+                                hexField.onChange(isChecked);
+                            },
+                        }}
                         registration={register('message')}
                         onCopy={copyValue}
                     />
