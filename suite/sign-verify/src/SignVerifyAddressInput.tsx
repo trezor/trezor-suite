@@ -1,25 +1,40 @@
-import { useFormContext, useWatch } from 'react-hook-form';
+import {
+    type Control,
+    type FieldPathByValue,
+    type FieldValues,
+    type UseFormReturn,
+    useController,
+    useFormState,
+} from 'react-hook-form';
 
 import { Translation, type TranslationKey } from '@suite/intl';
 import { Input } from '@trezor/components';
 
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
-import { type SignVerifyValues, VERIFICATION_FAILED } from './SignVerifyValues';
+import { VERIFICATION_FAILED } from './signVerifyErrors';
 
-export const SignVerifyAddressInput = () => {
+type SignVerifyAddressInputProps<TValues extends FieldValues> = {
+    form: UseFormReturn<TValues, unknown, FieldValues>;
+    name: FieldPathByValue<TValues, string>;
+};
+
+export const SignVerifyAddressInput = <TValues extends FieldValues>({
+    form,
+    name,
+}: SignVerifyAddressInputProps<TValues>) => {
+    // The name is checked against the form's values above, so the field can be read untyped.
+    const control = form.control as Control<FieldValues>;
     const {
-        register,
-        control,
-        formState: { errors, isSubmitSuccessful },
-    } = useFormContext<SignVerifyValues>();
-    const address = useWatch({ control, name: 'address' });
+        field: { ref, ...addressField },
+        fieldState: { error: fieldError },
+    } = useController({ control, name });
+    const { errors, isSubmitSuccessful } = useFormState({ control });
 
     if (isSubmitSuccessful) {
-        return <SignVerifySubmittedAddress address={address} />;
+        return <SignVerifySubmittedAddress address={addressField.value} />;
     }
 
-    const { ref, ...addressField } = register('address');
-    const error = errors.address?.message as TranslationKey | undefined;
+    const error = fieldError?.message as TranslationKey | undefined;
 
     return (
         <Input

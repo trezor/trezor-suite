@@ -1,29 +1,42 @@
-import { useFormContext, useWatch } from 'react-hook-form';
+import {
+    type Control,
+    type FieldPathByValue,
+    type FieldValues,
+    type UseFormReturn,
+    useController,
+    useFormState,
+} from 'react-hook-form';
 
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { MAX_LENGTH_SIGNATURE } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyValues, VERIFICATION_FAILED } from './SignVerifyValues';
+import { VERIFICATION_FAILED } from './signVerifyErrors';
 import { type SignVerifyPage } from './types';
 
-type SignVerifySignatureProps = {
+type SignVerifySignatureProps<TValues extends FieldValues> = {
+    form: UseFormReturn<TValues, unknown, FieldValues>;
+    name: FieldPathByValue<TValues, string>;
     page: SignVerifyPage;
 };
 
-export const SignVerifySignature = ({ page }: SignVerifySignatureProps) => {
+export const SignVerifySignature = <TValues extends FieldValues>({
+    form,
+    name,
+    page,
+}: SignVerifySignatureProps<TValues>) => {
+    // The name is checked against the form's values above, so the field can be read untyped.
+    const control = form.control as Control<FieldValues>;
     const {
-        register,
-        control,
-        formState: { errors, isSubmitSuccessful },
-    } = useFormContext<SignVerifyValues>();
-    const signature = useWatch({ control, name: 'signature' });
+        field: { ref, ...signatureField },
+        fieldState: { error: fieldError },
+    } = useController({ control, name });
+    const { errors, isSubmitSuccessful } = useFormState({ control });
 
     const { translationString } = useTranslation();
 
-    const { ref, ...signatureField } = register('signature');
-    const error = errors.signature?.message as TranslationKey | undefined;
+    const error = fieldError?.message as TranslationKey | undefined;
     const isSignPage = page === 'sign';
 
     return (
@@ -34,7 +47,7 @@ export const SignVerifySignature = ({ page }: SignVerifySignatureProps) => {
             innerRef={ref}
             {...signatureField}
             readOnly={isSignPage || isSubmitSuccessful}
-            isDisabled={isSignPage && signature === ''}
+            isDisabled={isSignPage && signatureField.value === ''}
             placeholder={
                 isSignPage ? translationString('TR_SIGNATURE_AFTER_SIGNING_PLACEHOLDER') : undefined
             }
@@ -43,7 +56,7 @@ export const SignVerifySignature = ({ page }: SignVerifySignatureProps) => {
             rightContent={
                 isSubmitSuccessful ? (
                     <SignVerifyCopyButton
-                        value={signature}
+                        value={signatureField.value}
                         data-testid="@sign-verify/copy-signature"
                     />
                 ) : undefined

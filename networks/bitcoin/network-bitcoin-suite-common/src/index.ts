@@ -7,6 +7,18 @@ export {
 export { networkConfigBySymbol } from './networkConfig';
 
 export {
+    BITCOIN_DEFAULT_SIGNATURE_FORMAT,
+    BITCOIN_SIGNATURE_FORMATS,
+    type BitcoinSignatureFormat,
+    getBitcoinSignatureFormats,
+} from './signVerify/bitcoinSignatureFormats';
+
+export {
+    type BitcoinLikeSignature,
+    isBitcoinLikeSignature,
+} from './signVerify/bitcoinLikeSignature';
+
+export {
     createSignBitcoinMessage,
     injectSignBitcoinMessage,
     type SignBitcoinMessage,
@@ -22,3 +34,4 @@ export {
     type VerifyBitcoinMessageDeps,
     type VerifyBitcoinMessageParams,
 } from './signVerify/createVerifyBitcoinMessage';
+export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';

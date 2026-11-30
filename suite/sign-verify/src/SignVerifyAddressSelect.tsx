@@ -1,4 +1,12 @@
-import { useController, useFormContext, useWatch } from 'react-hook-form';
+import {
+    type Control,
+    type FieldValues,
+    type Path,
+    type PathValue,
+    type UseFormReturn,
+    useController,
+    useFormState,
+} from 'react-hook-form';
 
 import { Address } from '@suite/address';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
@@ -11,7 +19,6 @@ import { Box, Row, Select, Text } from '@trezor/components';
 
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
-import { type SignVerifyValues } from './SignVerifyValues';
 import { WrappingSingleValue } from './WrappingSingleValue';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
@@ -27,44 +34,65 @@ const FIXED_COMPONENTS = {
     DropdownIndicator: HiddenDropdownIndicator,
 };
 
-type AddressOption = {
-    label: string;
-    value: string;
+type AddressOption<TAddress extends string, TPath extends string> = {
+    label: TAddress;
+    value: TPath;
 };
 
-const toOption = ({ address, path }: SignAddress): AddressOption => ({
+const toOption = <TAddress extends string, TPath extends string>({
+    address,
+    path,
+}: SignAddress<TAddress, TPath>): AddressOption<TAddress, TPath> => ({
     label: address,
     value: path,
 });
 
 // A group shares the derivation level of its addresses, as in `m/1/i` for change.
-const getPathPattern = (addresses: SignAddress[]) => `m/${addresses[0]?.path.split('/').at(-2)}/i`;
+const getPathPattern = (addresses: SignAddress<string, string>[]) =>
+    `m/${addresses[0]?.path.split('/').at(-2)}/i`;
 
-type SignVerifyAddressSelectProps = {
-    addressGroups: SignAddressGroup[];
+// The fields the picker can write its values into: their type must accept every picked value.
+type FieldPathAccepting<TValues extends FieldValues, TValue> = {
+    [TName in Path<TValues>]: [TValue] extends [PathValue<TValues, TName>] ? TName : never;
+}[Path<TValues>];
+
+type SignVerifyAddressSelectProps<
+    TValues extends FieldValues,
+    TAddress extends string,
+    TPath extends string,
+> = {
+    form: UseFormReturn<TValues, unknown, FieldValues>;
+    // Empty until an address is picked.
+    pathName: NoInfer<FieldPathAccepting<TValues, TPath | ''>>;
+    addressName: NoInfer<FieldPathAccepting<TValues, TAddress | ''>>;
+    addressGroups: SignAddressGroup<TAddress, TPath>[];
     isFixed?: boolean;
 };
 
-export const SignVerifyAddressSelect = ({
+export const SignVerifyAddressSelect = <
+    TValues extends FieldValues,
+    TAddress extends string,
+    TPath extends string,
+>({
+    form,
+    pathName,
+    addressName,
     addressGroups,
     isFixed = false,
-}: SignVerifyAddressSelectProps) => {
-    const {
-        control,
-        setValue,
-        clearErrors,
-        formState: { isSubmitSuccessful },
-    } = useFormContext<SignVerifyValues>();
+}: SignVerifyAddressSelectProps<TValues, TAddress, TPath>) => {
+    // The names are checked against the form's values above, so the fields can be read untyped.
+    const control = form.control as Control<FieldValues>;
     const {
         field: pathField,
         fieldState: { error: pathError },
-    } = useController({ control, name: 'path' });
-    const address = useWatch({ control, name: 'address' });
+    } = useController({ control, name: pathName });
+    const { field: addressField } = useController({ control, name: addressName });
+    const { isSubmitSuccessful } = useFormState({ control });
 
     const { translationString } = useTranslation();
 
     if (isSubmitSuccessful) {
-        return <SignVerifySubmittedAddress address={address} />;
+        return <SignVerifySubmittedAddress address={addressField.value} />;
     }
 
     const addresses = addressGroups.flatMap(group => group.addresses);
@@ -78,15 +106,15 @@ export const SignVerifyAddressSelect = ({
 
     return (
         <Select
-            name="path"
+            name={pathName}
             label={<Translation id="TR_ADDRESS" />}
             value={selectedAddress ? toOption(selectedAddress) : null}
             options={options}
             onChange={option => {
                 // Before the first submit the form validates only on blur, so picking an address
                 // would otherwise keep the error of the empty picker.
-                clearErrors(['path', 'address']);
-                setValue('address', option.label);
+                form.clearErrors([pathName, addressName]);
+                addressField.onChange(option.label);
                 pathField.onChange(option.value);
             }}
             onBlur={pathField.onBlur}
