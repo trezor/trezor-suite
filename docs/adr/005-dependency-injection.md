@@ -5,7 +5,7 @@
 Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 1. 🪆 they make every caller responsible for the dependencies of everything below it,
-2. 🎒 they hand every thunk the whole `extra` even when it needs one private service,
+2. 🎒 they force a feature to expose its private services to the whole app,
 3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
 4. 🔗 and they write business logic in Redux, although Redux is only observable state.
 
@@ -51,40 +51,30 @@ const extra: ThunkADeps = {
 
 Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L383), [`InitThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/suite/initAction.ts#L83) and [`SignAndPushSendFormTransactionThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/wallet/send/sendFormThunks.ts#L274).
 
-### 🎒 Problem 2: A thunk gets the whole `extra`, even when it needs one private service
+### 🎒 Problem 2: A private service must be exposed for a thunk to use it
 
-`extra` is the only way to give a thunk anything, and every thunk receives the same `extra`. A feature's private building blocks must be published there, and features publish them bundled into one object:
+`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A service that is an implementation detail of one feature has to be published there before the feature's own thunk can call it:
 
 ```ts
-// The feature's root publishes its building blocks for its thunks.
-type Feature = {
-    serviceA: ServiceA;
-    serviceB: ServiceB;
-    serviceC: ServiceC;
-};
+// serviceA is private to the feature: only thunkA should use it.
+const serviceA = createServiceA();
 
-type ThunkADeps = WithServices<{ feature: Feature }>; // the whole feature
+// To reach thunkA, serviceA must be published in the app-wide extra.
+injectServicesIntoReduxExtra({ ...appServices, serviceA });
+
+type ThunkADeps = WithServices<ServiceADep>;
 
 const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { extra }) => {
-    extra.services.feature.serviceA.run(); // the only service thunkA uses
+    extra.services.serviceA.run();
 });
 
-const extra: ThunkADeps = {
-    services: {
-        feature: {
-            serviceA: mockServiceA(),
-            serviceB: mockServiceB(), // never used by thunkA
-            serviceC: mockServiceC(), // never used by thunkA
-        },
-    },
-};
+// Any other thunk, in any feature, can now use it too.
+type ThunkBDeps = WithServices<ServiceADep>;
 ```
 
-- **Private parts become public.** `serviceA`, `serviceB` and `serviceC` are implementation details of the feature, yet any thunk can call them through `extra`.
-- **The contract overstates the dependencies.** `thunkA` declares the whole feature, and its test mocks services it never calls.
-- **Thunks shape the composition root.** Instead of wiring each operation with what it uses, the root flattens its internals into one object for `extra`.
+The feature cannot keep anything private. Its internals become part of the app's public surface, and nothing stops another feature from depending on them.
 
-As services, each operation declares only what it uses, and the building blocks never leave the root:
+As services, the feature's composition root wires `serviceA` into the operation that needs it, and `serviceA` never leaves the root:
 
 ```ts
 type ADeps = ServiceADep;
@@ -97,7 +87,7 @@ const serviceA = createServiceA();
 return { a: createA({ serviceA }) };
 ```
 
-Real case in Suite: refer a friend's [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) uses only `referralApiFetch`, but declares the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object.
+Real case in Suite: refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
 
 ### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
 
