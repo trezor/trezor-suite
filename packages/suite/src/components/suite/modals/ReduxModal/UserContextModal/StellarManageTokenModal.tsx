@@ -46,6 +46,7 @@ type StellarManageTokenModalProps =
           contractAddress: string;
           account?: Account;
           tokenBalance: string;
+          onSuccess?: () => void;
           onCancel: () => void;
       };
 
@@ -53,6 +54,7 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { mode, symbol, contractAddress, onCancel } = props;
     const tokenBalance = mode === 'deactivate' ? props.tokenBalance : undefined;
+    const onSuccess = mode === 'deactivate' ? props.onSuccess : undefined;
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = props.account ?? selectedAccount;
     const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
@@ -213,6 +215,8 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
                             type: 'deactivate-token-success',
                         }),
                     );
+
+                    onSuccess?.();
                 }
 
                 onCancel();

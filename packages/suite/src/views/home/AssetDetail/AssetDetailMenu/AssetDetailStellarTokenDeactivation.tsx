@@ -1,0 +1,70 @@
+import { useState } from 'react';
+
+import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
+import { selectWalletAssetCandidateAccounts } from '@suite-common/assets';
+import { type TokenAddress } from '@suite-common/tokens';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type WalletAssetKey, selectAccountByKey } from '@suite-common/wallet-core';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
+
+import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { AssetDetailDeactivateTokenAccountsModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailDeactivateTokenAccountsModal';
+
+type AssetDetailStellarTokenDeactivationProps = {
+    assetKey: WalletAssetKey;
+    networkSymbol: NetworkSymbol;
+    contractAddress: TokenAddress;
+    onClose: () => void;
+};
+
+export const AssetDetailStellarTokenDeactivation = ({
+    assetKey,
+    networkSymbol,
+    contractAddress,
+    onClose,
+}: AssetDetailStellarTokenDeactivationProps) => {
+    const accounts = useSelector(state =>
+        selectWalletAssetCandidateAccounts(state, networkSymbol, contractAddress),
+    );
+    const previousRoute = useSelector(selectSettingsBackRoute);
+    const [chosenAccountKey, setChosenAccountKey] = useState(
+        accounts.length === 1 ? accounts[0]?.key : undefined,
+    );
+    const chosenAccount = useSelector(state => selectAccountByKey(state, chosenAccountKey));
+
+    const { dispatch } = useServices(injectDispatch);
+
+    const leaveAssetWithoutAccounts = () => {
+        if (accounts.length === 1) {
+            dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+        }
+    };
+
+    if (chosenAccount === null) {
+        return (
+            <AssetDetailDeactivateTokenAccountsModal
+                assetKey={assetKey}
+                accounts={accounts}
+                onAccountClick={account => setChosenAccountKey(account.key)}
+                onClose={onClose}
+            />
+        );
+    }
+
+    const tokenBalance =
+        chosenAccount.tokens?.find(token => token.contract === contractAddress)?.balance ?? '0';
+
+    return (
+        <StellarManageTokenModal
+            mode="deactivate"
+            symbol={networkSymbol}
+            contractAddress={contractAddress}
+            account={chosenAccount}
+            tokenBalance={tokenBalance}
+            onSuccess={leaveAssetWithoutAccounts}
+            onCancel={onClose}
+        />
+    );
+};

@@ -43,7 +43,7 @@ const selectTokenContractParam = (
     tokenContract?: TokenAddress,
 ) => tokenContract;
 
-const selectWalletAssetCandidateAccounts = createMemoizedSelector(
+export const selectWalletAssetCandidateAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccountsByNetworkSymbol, selectTokenContractParam],
     (accounts, tokenContract) =>
         returnStableArrayIfEmpty(
