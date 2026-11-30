@@ -14,27 +14,26 @@ Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children and grandchildren use:
 
 ```ts
-// thunkC uses serviceC.
 type ThunkCDeps = WithServices<ServiceCDep>;
 
 const thunkC = createThunk<void, void, { extra: ThunkCDeps }>('thunkC', (_, { extra }) => {
-    extra.services.serviceC.run();
+    extra.services.serviceC.run(); // uses serviceC
 });
 
-// thunkB uses serviceB and dispatches thunkC.
-type ThunkBDeps = WithServices<ServiceBDep> & ThunkCDeps;
+type ThunkBDeps = WithServices<ServiceBDep> & // for itself
+    ThunkCDeps; // for its child thunkC: serviceC
 
 const thunkB = createThunk<void, void, { extra: ThunkBDeps }>('thunkB', (_, { dispatch, extra }) => {
-    extra.services.serviceB.run();
-    dispatch(thunkC());
+    extra.services.serviceB.run(); // uses serviceB
+    dispatch(thunkC()); // dispatches thunkC
 });
 
-// thunkA uses serviceA and dispatches thunkB.
-type ThunkADeps = WithServices<ServiceADep> & ThunkBDeps;
+type ThunkADeps = WithServices<ServiceADep> & // for itself
+    ThunkBDeps; // for its child thunkB: serviceB, and its grandchild thunkC: serviceC
 
 const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { dispatch, extra }) => {
-    extra.services.serviceA.run();
-    dispatch(thunkB());
+    extra.services.serviceA.run(); // uses serviceA
+    dispatch(thunkB()); // dispatches thunkB, which dispatches thunkC
 });
 ```
 
