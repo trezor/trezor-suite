@@ -48,6 +48,17 @@ export const FaqCollapsibleCard = ({ programData, isProgramActive }: FaqCollapsi
                     ),
                 },
                 {
+                    title: <Translation id="referAFriend.faq.pendingReward.question" />,
+                    content: (
+                        <AccordionItemText>
+                            <Translation
+                                id="referAFriend.faq.pendingReward.answer"
+                                values={programData}
+                            />
+                        </AccordionItemText>
+                    ),
+                },
+                {
                     title: (
                         <Translation id="referAFriend.faq.howToUse.question" values={programData} />
                     ),
