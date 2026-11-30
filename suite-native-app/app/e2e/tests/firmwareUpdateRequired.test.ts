@@ -12,7 +12,7 @@ const preloadedStateT3T1 = preparePreloadedReduxState(
 
 describe('FW update required [@androidOnly @T3T1]', () => {
     beforeEach(async () => {
-        await prepareTrezorEmulator({ version: '2.8.10' });
+        await prepareTrezorEmulator({ version: '2.13.0' });
         await openApp({
             args: { preloadedState: preloadedStateT3T1, isFirmwareUpdateEnabled: true },
         });
