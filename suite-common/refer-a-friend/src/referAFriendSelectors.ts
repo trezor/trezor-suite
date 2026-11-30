@@ -4,6 +4,10 @@ import { createWeakMapSelector } from '@trezor/redux-utils';
 import { isNotNull } from '@trezor/utils';
 
 import {
+    VOUCHER_WAITING_PERIOD_DAYS_CARD,
+    VOUCHER_WAITING_PERIOD_DAYS_OTHER,
+} from './referAFriendConstants';
+import {
     type ReferAFriendRootState,
     type ReferAFriendState,
     type ReferralAccountState,
@@ -61,6 +65,8 @@ export const selectReferralProgramData = createMemoizedSelector(
             minimumOrderAmount: formatAmount(minimumOrderAmount),
             periodReferralLimit: redemptionLimit,
             periodRewardAmountLimit: formatAmount(redemptionLimit * rewardAmount),
+            cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
+            otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
         };
     },
 );
