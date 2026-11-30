@@ -20,9 +20,16 @@
  * in place of a registration (default 1 MiB, as production registers).
  */
 
-import { type CreateSqliteDriver, createConsole, createConsoleFormatter } from '@evolu/common';
+import {
+    type CreateSqliteDriver,
+    Port,
+    createConsole,
+    createConsoleFormatter,
+    createRun,
+} from '@evolu/common';
 import { type OwnerIdBytes, ownerIdBytesToOwnerId } from '@evolu/common/local-first';
-import { createRelayDeps, createRun, startRelay } from '@evolu/nodejs';
+import { installPolyfills } from '@evolu/common/polyfills';
+import { createRelay, createRelayDeps } from '@evolu/nodejs';
 import { promises as fs } from 'fs';
 import path from 'path';
 
@@ -89,6 +96,8 @@ const storing =
     };
 
 const main = async () => {
+    // Evolu relies on Map.getOrInsertComputed and friends, which Node does not ship yet
+    installPolyfills();
     const port = Number(value('port') ?? 4000);
     const dataDir = path.resolve(value('data-dir') ?? 'evolu-relay');
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
@@ -109,9 +118,9 @@ const main = async () => {
     const qmPort = value('quota-manager-port');
     if (qmPort === undefined) {
         disposer.use(
-            await run.orThrow(
-                startRelay({
-                    port,
+            await run.ok(
+                createRelay({
+                    port: Port.orThrow(port),
                     // a development relay: 16 MiB per owner is far above any WARD replica
                     isOwnerWithinQuota: (_ownerId, requiredBytes) =>
                         requiredBytes <= 16 * 1024 * 1024,
@@ -129,9 +138,9 @@ const main = async () => {
             log,
         });
         disposer.use(
-            await run.orThrow(
-                startRelay({
-                    port,
+            await run.ok(
+                createRelay({
+                    port: Port.orThrow(port),
                     isOwnerAllowed: ownerId => {
                         const allowed = qm.isOwnerAllowed(ownerId);
                         if (!allowed) log(`[relay] refused owner ${ownerId}: no storage`);
@@ -160,7 +169,10 @@ const main = async () => {
         );
     }
 
-    await run.deps.shutdown;
+    await new Promise<void>(resolve => {
+        process.once('SIGINT', () => resolve());
+        process.once('SIGTERM', () => resolve());
+    });
 };
 
 main().catch(e => {

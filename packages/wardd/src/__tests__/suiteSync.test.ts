@@ -4,8 +4,8 @@
  * fills its storage, is funded again, and every record reaches the other host in the end -- while
  * every local write succeeds throughout.
  */
-import { type CreateSqliteDriver, createConsole } from '@evolu/common';
-import { createBetterSqliteDriver, createRelayDeps, createRun, startRelay } from '@evolu/nodejs';
+import { type CreateSqliteDriver, Port, createConsole, createRun } from '@evolu/common';
+import { createBetterSqliteDriver, createRelay, createRelayDeps } from '@evolu/nodejs';
 import { p256 } from '@noble/curves/nist.js';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { createServer } from 'net';
@@ -64,6 +64,8 @@ const until = async <T>(read: () => Promise<T>, done: (value: T) => boolean, ms 
 const replicated = (status: ReplicationStatus) =>
     status.state === 'replicating' && status.waiting === 0;
 
+/** How long Evolu keeps an unclaimed relay socket open (`idleDisposeAfter`), and a margin. */
+const EVOLU_SOCKET_IDLE_MS = 3_500;
 describe('WARD storage on Suite Sync', () => {
     const memory: CreateSqliteDriver = name => createBetterSqliteDriver(name, { mode: 'memory' });
     const delegatedKey = bytesToHex(p256.utils.randomSecretKey());
@@ -81,15 +83,18 @@ describe('WARD storage on Suite Sync', () => {
             console: createConsole({ level: 'silent' }),
             createSqliteDriver: memory,
         });
-        const relay = await run.orThrow(
-            startRelay({
-                port,
+        const relay = await run.ok(
+            createRelay({
+                port: Port.orThrow(port),
                 isOwnerAllowed: qm.isOwnerAllowed,
                 isOwnerWithinQuota: qm.isOwnerWithinQuota,
             }),
         );
 
         return async () => {
+            // A closed backend's Evolu still says goodbye: it sends the relay an unsubscribe and
+            // keeps the socket for 3 s. A relay disposed before that throws on the late message.
+            await new Promise(resolve => setTimeout(resolve, EVOLU_SOCKET_IDLE_MS));
             await relay[Symbol.asyncDispose]();
             await run[Symbol.asyncDispose]();
         };
@@ -122,7 +127,7 @@ describe('WARD storage on Suite Sync', () => {
 
     afterAll(async () => {
         for (const stop of stops.reverse()) await stop().catch(() => {});
-    });
+    }, 15_000);
 
     it('stores, funds, fills, funds again, and every record arrives', async () => {
         const a = await open();
