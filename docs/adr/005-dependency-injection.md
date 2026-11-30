@@ -11,6 +11,8 @@ Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 ### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
 
+#### 🔴 Thunks
+
 A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children and grandchildren use:
 
 ```ts
@@ -51,7 +53,30 @@ const extra: ThunkADeps = {
 
 Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L383), [`InitThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/suite/initAction.ts#L83) and [`SignAndPushSendFormTransactionThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/wallet/send/sendFormThunks.ts#L274).
 
+#### 🟢 Dependency Injection
+
+Each service declares only its direct collaborators. The composition root wires the tree once, and a test of `a` mocks only what `a` calls:
+
+```ts
+type ADeps = ServiceADep & BDep; // serviceA and b, nothing from below b
+
+const createA = (deps: ADeps) => () => {
+    deps.serviceA.run();
+    deps.b();
+};
+
+// The composition root
+const c = createC({ serviceC });
+const b = createB({ serviceB, c });
+const a = createA({ serviceA, b });
+
+// The test of a
+const a = createA({ serviceA: mockServiceA(), b: mockB() });
+```
+
 ### 🎒 Problem 2: A private service must be exposed for a thunk to use it
+
+#### 🔴 Thunks
 
 `extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A package's public thunk can use a service private to the package only if the package's composition root exposes the service for `extra`:
 
@@ -86,7 +111,14 @@ export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 
 The package cannot keep anything private. `servicePrivateA` leaves the package with its root, every thunk in the app can call it, and nothing stops another package from depending on it.
 
-With dependency injection, the package's composition root creates `servicePrivateA` and injects it into `servicePublicB`. Only `servicePublicB` leaves the package:
+Real cases in Suite:
+
+- Refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
+- [`createStakingCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/createStakingCompositionRoot.ts#L17) builds `stakingProductRepository` privately and returns it, together with the platform-specific `deviceAccess` it was given, only so that the package's own staking thunks can reach them through `extra.services.staking`.
+
+#### 🟢 Dependency Injection
+
+The package's composition root creates `servicePrivateA` and injects it into `servicePublicB`. Only `servicePublicB` leaves the package:
 
 ```ts
 // package/src/createServicePublicB.ts
@@ -107,12 +139,9 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-Real cases in Suite:
-
-- Refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
-- [`createStakingCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/createStakingCompositionRoot.ts#L17) builds `stakingProductRepository` privately and returns it, together with the platform-specific `deviceAccess` it was given, only so that the package's own staking thunks can reach them through `extra.services.staking`.
-
 ### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
+
+#### 🔴 Thunks
 
 SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
 
@@ -134,7 +163,17 @@ export const thunkPublicB = createThunk<void, void, void>('thunkPublicB', async 
 
 Ownership, initialization order and disposal of `clientA` are implicit. It keeps the `dispatch` of the store that happened to initialize it, and tests must reset or mock the whole module.
 
-With dependency injection, the package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
+Real cases in Suite:
+
+- WalletConnect's [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32), initialized by whichever of three init paths runs first, or [lazily by the pair thunk](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492).
+- Legacy metadata labeling's [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38), mutated from other files through a namespace import.
+- `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36) and the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486).
+- Polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex.
+- `TrezorConnect`, imported directly by 61 of 185 thunk files.
+
+#### 🟢 Dependency Injection
+
+The package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
 
 ```ts
 // package/src/createPackageCompositionRoot.ts
@@ -148,19 +187,13 @@ export const createPackageCompositionRoot = (deps: DispatchDep) => {
 };
 ```
 
-Real cases in Suite:
-
-- WalletConnect's [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32), initialized by whichever of three init paths runs first, or [lazily by the pair thunk](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492).
-- Legacy metadata labeling's [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38), mutated from other files through a namespace import.
-- `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36) and the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486).
-- Polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex.
-- `TrezorConnect`, imported directly by 61 of 185 thunk files.
-
 ### 🔗 Problem 4: Business logic is written in Redux instead of using it
 
 Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Business logic should use it the way it uses any other dependency: change data by dispatching plain actions and read it through getters.
 
-A thunk is the opposite. The logic is written in Redux and only exists inside a store:
+#### 🔴 Thunks
+
+The logic of a thunk is written in Redux and only exists inside a store:
 
 - **It runs only through `dispatch`.** Its inputs come from `dispatch`, `getState` and `extra`, and its result comes back as the payload of an action. There are 365 `.unwrap()` calls in the codebase just to get results and errors back out.
 - **Errors become actions.** `createAsyncThunk` catches what the logic throws and dispatches a `rejected` action instead. A caller that awaits `dispatch` without `.unwrap()` never sees the failure.
@@ -168,27 +201,34 @@ A thunk is the opposite. The logic is written in Redux and only exists inside a 
 - **Tests need a store.** A test of the logic builds state, a mock `dispatch` and `extra` (28 test files use `createMockDispatch`) instead of calling a function with its collaborators.
 
 ```ts
-// Written in Redux: callable only through a store, the result comes back as an action
-export const fetchReferralProgramThunk = createThunk(
-    `${REFER_A_FRIEND_MODULE}/fetchReferralProgramThunk`,
+// Callable only through a store, the result comes back as an action.
+export const thunkPublicA = createThunk<Result, void, { extra: ThunkPublicADeps }>(
+    'thunkPublicA',
     async (_, { dispatch, extra }) => {
         /* ... */
     },
 );
 
-await dispatch(fetchReferralProgramThunk()).unwrap();
-
-// Uses Redux: a plain function, Redux is just one of its dependencies
-const fetchReferralProgram = createFetchReferralProgram({ referralApiFetch, dispatch });
-
-await fetchReferralProgram();
+const result = await dispatch(thunkPublicA()).unwrap();
 ```
 
-#### A running process kept in Redux
+Real case in Suite: account discovery is a process: it runs, is awaited, waits for the user and can be cancelled. Redux holds only a snapshot of it. A run starts in four thunks, ends from middlewares, deletions and UI cancels, and about 130 files read it from Redux. No code owns a run, so anything about a whole run, such as reporting its outcome and duration (#32267), has to be rebuilt from state transitions. The [discovery epic](https://github.com/trezor/trezor-suite/issues/35209) records the details.
 
-Account discovery is a process: it runs, is awaited, waits for the user and can be cancelled. Redux holds only a snapshot of it. A run starts in four thunks, ends from middlewares, deletions and UI cancels, and about 130 files read it from Redux. No code owns a run, so anything about a whole run, such as reporting its outcome and duration (#32267), has to be rebuilt from state transitions. The [discovery epic](https://github.com/trezor/trezor-suite/issues/35209) records the details.
+#### 🟢 Dependency Injection
 
-#### Suite Sync already does it right
+A service is a plain function. Redux is just one of its dependencies: it dispatches plain actions and reads state through getters.
+
+```ts
+type PublicADeps = DispatchDep & GetSomethingDep;
+
+const createPublicA = (deps: PublicADeps) => async (): Promise<Result> => {
+    /* ... */
+};
+
+const result = await publicA();
+```
+
+### Suite Sync already does it right
 
 [`createSuiteSyncCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/suite-sync/src/createSuiteSyncCompositionRoot.ts) builds the whole feature from services once:
 
