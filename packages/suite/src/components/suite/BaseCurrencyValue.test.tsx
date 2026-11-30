@@ -1,6 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type CoinDefinitionsDataRootState } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type CurrentRate, asTimestamp } from '@suite-common/wallet-types';
@@ -13,6 +14,8 @@ import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockIni
 
 const ethereum = asNetworkSymbol('eth');
 const TOKEN = toTokenAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+
+type State = Omit<MockSuiteState, 'tokenDefinitions'> & CoinDefinitionsDataRootState;
 
 const loadingRate: CurrentRate = {
     lastTickerTimestamp: asTimestamp(1700000000000),
@@ -30,11 +33,9 @@ const loadedRate: CurrentRate = {
     lastTickerTimestamp: asTimestamp(1700000000123),
 };
 
-const getState = (rate: CurrentRate): MockSuiteState => ({
+const getState = (rate: CurrentRate): State => ({
     ...mockInitialAppState,
-    tokenDefinitions: {
-        [ethereum]: { coin: { data: [TOKEN] } },
-    } as unknown as MockSuiteState['tokenDefinitions'],
+    tokenDefinitions: { [ethereum]: { coin: { data: [TOKEN] } } },
     wallet: {
         ...mockInitialAppState.wallet,
         fiat: {
@@ -47,7 +48,7 @@ const getState = (rate: CurrentRate): MockSuiteState => ({
 });
 
 const renderValue = (element: React.ReactElement, rate: CurrentRate) => {
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({
+    const { services } = createTestCompositionRoot<void, State>({
         preloadedState: getState(rate),
     });
 
