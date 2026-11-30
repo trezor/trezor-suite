@@ -2,19 +2,21 @@ import { Pressable } from 'react-native';
 
 import { HStack, type StackProps } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
+import { type NativeSpacing } from '@trezor/theme';
 
 const infoRowStyle = prepareNativeStyle<{
     isCompact?: boolean;
     noBorder?: boolean;
     noHorizontalPadding?: boolean;
     noVerticalPadding?: boolean;
+    verticalPadding: NativeSpacing;
 }>(
     (
         { spacings, colors, borders },
-        { isCompact, noBorder, noHorizontalPadding, noVerticalPadding },
+        { isCompact, noBorder, noHorizontalPadding, noVerticalPadding, verticalPadding },
     ) => ({
         paddingHorizontal: noHorizontalPadding ? 0 : spacings.sp16,
-        paddingVertical: noVerticalPadding ? 0 : spacings.sp12,
+        paddingVertical: noVerticalPadding ? 0 : spacings[verticalPadding],
         borderTopColor: colors.borderNeutral,
         borderTopWidth: noBorder ? 0 : borders.widths.small,
         justifyContent: 'space-between',
@@ -37,6 +39,7 @@ type TradeInfoRowProps = StackProps & {
     onPress?: () => void;
     noHorizontalPadding?: boolean;
     noVerticalPadding?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
 export const TradeInfoRow = ({
@@ -48,6 +51,7 @@ export const TradeInfoRow = ({
     style,
     noHorizontalPadding,
     noVerticalPadding,
+    verticalPadding = 'sp12',
     ...rest
 }: TradeInfoRowProps) => {
     const { applyStyle } = useNativeStyles();
@@ -62,6 +66,7 @@ export const TradeInfoRow = ({
                         noBorder,
                         noHorizontalPadding,
                         noVerticalPadding,
+                        verticalPadding,
                     }),
                     style,
                 ]}
