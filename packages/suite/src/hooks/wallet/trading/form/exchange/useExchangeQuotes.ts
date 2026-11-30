@@ -15,7 +15,6 @@ import {
     type TradingExchangeFormProps,
     exchangeThunks,
     isReceiveAddressCoherent,
-    requiresErc20Approval,
     selectTradingExchangeCexQuotes,
     selectTradingExchangeDexQuotes,
     selectTradingExchangeQuotes,
@@ -165,14 +164,11 @@ export const useExchangeQuotes = ({
 
     const exchangeType = useWatch({ control: methods.control, name: TRADING_EXCHANGE_FORM });
     const provider = useWatch({ control: methods.control, name: TRADING_FORM_PROVIDER_SELECT });
-    const sendCryptoId = sendCryptoSelect?.id;
 
     useEffect(() => {
         const [bestQuote] = quotes;
-        const canPreselectAnyQuoteType =
-            !!bestQuote && !provider && !requiresErc20Approval(sendCryptoId);
 
-        if (canPreselectAnyQuoteType) {
+        if (bestQuote && !provider) {
             const bestQuoteExchangeType = bestQuote.isDex
                 ? TRADING_EXCHANGE_FORM_DEX
                 : TRADING_EXCHANGE_FORM_CEX;
@@ -198,7 +194,7 @@ export const useExchangeQuotes = ({
         } else if (isSelectedDexButNotFoundAny) {
             methods.setValue(TRADING_EXCHANGE_FORM, TRADING_EXCHANGE_FORM_CEX);
         }
-    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, sendCryptoId, methods]);
+    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, methods]);
 
     return {
         cexQuotes,

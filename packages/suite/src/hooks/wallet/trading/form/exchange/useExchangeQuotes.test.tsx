@@ -435,14 +435,14 @@ describe('useExchangeQuotes', () => {
         await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
     });
 
-    it('switches a DEX selection to CEX when only CEX quotes are available for an ERC-20 send asset', () => {
+    it('switches a DEX selection with a provider to CEX when only CEX quotes are available', () => {
         const { result } = renderExchangeQuotes(
             {
                 ...VALID_DEFAULTS,
-                sendCryptoSelect: USDT_SEND_CRYPTO_SELECT,
+                provider: DEX_QUOTE.exchange,
                 exchangeType: TRADING_EXCHANGE_FORM_DEX,
             },
-            { network: getNetwork(ethSymbol), quotes: [CEX_QUOTE] },
+            { quotes: [CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
@@ -474,13 +474,13 @@ describe('useExchangeQuotes', () => {
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 
-    it('keeps CEX for an ERC-20 send asset when the first quote is DEX', () => {
+    it('preselects DEX when the first quote is DEX for an ERC-20 send asset', () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: USDT_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
-        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 
     it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', () => {
