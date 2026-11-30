@@ -12,13 +12,79 @@ A thunk receives its dependencies through `extra`, and so does every thunk it di
 - [`InitThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/suite/initAction.ts#L83) intersects six dependency types and fifteen state types. Through WalletConnect it requires `lockDevice`, which only the connect-popup flow four levels down uses.
 - [`SignAndPushSendFormTransactionThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/wallet/send/sendFormThunks.ts#L274) requires `getIsWindowVisible`, because a grandchild that syncs accounts with the blockchain uses it.
 
+```ts
+// discoveryThunks.ts
+export type RunDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & // children
+    ProcessDiscoveryEntropyCheckThunkDeps & // a child thunk
+    { thunks: FetchAndSaveMetadataDep }; // a helper
+
+// initAction.ts
+type InitThunkDeps = ConnectInitThunkDeps &
+    GotoThunkDeps &
+    InitBlockchainThunkDeps &
+    InitTokenDefinitionsThunkDeps &
+    PeriodicFetchFiatRatesThunkDeps &
+    WalletConnectInitThunkDeps & // brings `lockDevice` from four levels down
+    WithServices<InitThunkDesktopApiDep>;
+```
+
 The codebase has 215 `…ThunkDeps` and 416 `…ThunkState` types, many of them aliases that only repeat a child's type. Nothing checks that they are complete. [`createThunk`](https://github.com/trezor/trezor-suite/blob/develop/packages/redux-utils/src/createThunk.ts#L13) widens `dispatch` to `ThunkDispatch<any, any, …>` so that parents can dispatch children. [`StartDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L782) already misses the entropy-check dependency of the run it starts. A missing dependency shows up as a runtime `TypeError`, and only on the path that uses it.
 
+```ts
+// createThunk.ts: every thunk dispatches children with `any` state and `any` extra
+type CreateThunkDispatch = ThunkDispatch<any, any, UnknownAction>;
+
+// discoveryThunks.ts: dispatches runDiscoveryThunk, but lacks ProcessDiscoveryEntropyCheckThunkDeps
+export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
+    thunks: FetchAndSaveMetadataDep;
+};
+```
+
 Tests pay the same price. A test of a parent must mock the services of its grandchildren, like [discovery's `createExtra`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.test.ts#L190) or `goToSuite.test.ts`, which supplies `fetchAndSaveMetadata` and `getTradedAccountKeys` used three levels down. The alternative is to `jest.mock` the child modules away.
+
+```ts
+const createExtra = (): RunDiscoveryThunkDeps => ({
+    services: {
+        analytics: mockAnalytics(),
+        getTradedAccountKeys: mockGetTradedAccountKeys(),
+        reportSecurityCheck: jest.fn(), // for a child thunk
+    },
+    thunks: { fetchAndSaveMetadata: jest.fn() }, // for a helper
+});
+```
 
 ### A thunk gets the whole `extra`, even when it needs one private service
 
 `extra` is the only way to give a thunk anything, so a feature must publish its internal building blocks there, bundled into one object. Refer a friend shows it. [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) needs exactly one function: `referralApiFetch`, the feature's private client of the referral backend. Its contract is [`WithServices<ReferAFriendDep>`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L28), the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object: the API client together with deriving the referral key on the device, loading and saving the encrypted key, and evicting it from the session cache.
+
+```ts
+type ReferAFriendThunkDeps = WithServices<ReferAFriendDep>; // the whole ReferAFriend object
+
+export const fetchReferralProgramThunk = createThunk<void, void, { extra: ReferAFriendThunkDeps }>(
+    `${REFER_A_FRIEND_MODULE}/fetchReferralProgramThunk`,
+    async (_, { dispatch, extra }) => {
+        // The only service the thunk uses.
+        const result = await extra.services.referAFriend.referralApiFetch({
+            method: 'GET',
+            endpoint: 'v1/program',
+        });
+        // ...
+    },
+);
+
+// The test mocks the whole object for every thunk.
+const extra = createMockDeps<JoinReferralProgramThunkDeps>({
+    services: {
+        referAFriend: {
+            referralApiFetch,
+            retrieveReferralKeyFromDevice,
+            loadReferralKey,
+            saveReferralKey,
+            removeReferralKeyFromSession,
+        },
+    },
+});
+```
 
 - **Private parts become public.** `referralApiFetch` and the session cache's `remove` are implementation details of refer a friend, yet anything with `extra` can call them through `extra.services.referAFriend`.
 - **The contract overstates the dependencies.** The type says that fetching the public program needs the device, encryption and key storage. The [test setup](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.test.ts#L128) mocks all five functions for every thunk.
@@ -56,6 +122,37 @@ SDK clients, provider instances, timers and registries cannot live in Redux. Thu
 - **Many more:** `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36), the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486) with a static API key, polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex. There are about 20–25 such globals reachable from thunks and middlewares.
 - **SDK singletons.** 61 of 185 thunk files import `TrezorConnect` directly, and 37 test files `jest.mock('@trezor/connect')`. The same apps already inject it as `getTrezorConnect` elsewhere.
 
+```ts
+// walletConnectThunks.ts
+let walletKit: IWalletKit; // assigned by whichever init runs first, never disposed
+
+export const walletConnectPairThunk = createThunk(/* ... */ async ({ uri }, { dispatch }) => {
+    if (!walletKit) {
+        await dispatch(walletConnectInitThunk());
+    }
+    await walletKit.pair({ uri });
+});
+
+// metadataProviderThunks.ts
+export const providerInstance: Record<DataType, ProviderInstance | undefined> = {
+    labels: undefined,
+    passwords: undefined,
+};
+export const fetchIntervals: { [id: FetchIntervalTrackingId]: any } = {};
+
+// metadataLabelingActions.ts
+import * as metadataProviderActions from './metadataProviderThunks';
+
+clearInterval(metadataProviderActions.fetchIntervals[fetchIntervalTrackingId]);
+delete metadataProviderActions.fetchIntervals[fetchIntervalTrackingId];
+
+// coinjoinService.ts, tradeApi.ts
+class CoinjoinService {
+    private static instances: Record<NetworkSymbol, CoinjoinServiceInstance> = {};
+}
+export const tradeApi = new TradeApi();
+```
+
 Ownership, initialization order and disposal of this state are implicit. It is shared by every store in the process, and tests must reset or mock whole modules.
 
 ### A running process kept in Redux
@@ -72,6 +169,33 @@ An older proposal in [#17911](https://github.com/trezor/trezor-suite/issues/1791
 - Stateful parts have an owner. The repository of Evolu-backed storages, one per wallet, and the subscription storage are created in the root and passed to the services that use them. There is no module-level state.
 - Redux stays for data. Services `dispatch` actions and read state through getters made with `toGetter`.
 - Tests mock only direct collaborators with `createMockDeps`, without a store.
+
+```ts
+// createTurnOnSuiteSync.ts: only direct collaborators
+export type TurnOnSuiteSyncDeps = {
+    getIsSuiteSyncEnabled: () => boolean;
+    dispatch: Dispatch;
+} & EnsureWalletSuiteSyncOnDep &
+    GetDeviceForStaticSessionIdDep;
+
+// createSuiteSyncCompositionRoot.ts: the root owns the state and wires everything once
+const suiteSyncStorageRepository = createSuiteSyncStorageRepository();
+
+const ensureWalletSuiteSyncOn = createEnsureWalletSuiteSyncOnWithErrorHandler({
+    dispatch: deps.dispatch,
+    ensureWalletSuiteSyncOn: createEnsureWalletSuiteSyncOn({ getState: deps.getState /* ... */ }),
+});
+
+return {
+    turnOnSuiteSync: createTurnOnSuiteSync({
+        getIsSuiteSyncEnabled,
+        dispatch: deps.dispatch,
+        ensureWalletSuiteSyncOn,
+        getDeviceForStaticSessionId,
+    }),
+    // ...
+};
+```
 
 ## Decision
 
