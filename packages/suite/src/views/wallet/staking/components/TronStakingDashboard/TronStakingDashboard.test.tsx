@@ -13,13 +13,12 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type TransactionsRootState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -109,14 +108,8 @@ const renderTronStakingDashboard = ({
             wallet: { accounts: [account], transactions: transactionsInitialState },
         },
     });
-    const selectedAccount: SelectedAccountLoaded = {
-        status: 'loaded',
-        account,
-        network: getNetwork(account.symbol),
-        params: undefined,
-    };
 
-    renderWithProviders(services, <TronStakingDashboard selectedAccount={selectedAccount} />);
+    renderWithProviders(services, <TronStakingDashboard account={account} />);
 };
 
 describe('TronStakingDashboard', () => {

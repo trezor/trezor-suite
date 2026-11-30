@@ -14,7 +14,7 @@ import {
 } from '@suite-common/earn-staking-api/src/staking';
 import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Column, Flex, Grid } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
@@ -36,11 +36,10 @@ import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/Payou
 import { StakingCard } from '../StakingDashboard/components/StakingCard';
 
 interface SolStakingDashboardProps {
-    selectedAccount: SelectedAccountLoaded;
+    account: Account;
 }
 
-export const SolStakingDashboard = ({ selectedAccount }: SolStakingDashboardProps) => {
-    const { account } = selectedAccount;
+export const SolStakingDashboard = ({ account }: SolStakingDashboardProps) => {
     const accountKey = account.key;
 
     const { isBelowLaptop } = useLayoutSize();
@@ -104,7 +103,7 @@ export const SolStakingDashboard = ({ selectedAccount }: SolStakingDashboardProp
 
     return (
         <StakingDashboard
-            selectedAccount={selectedAccount}
+            networkType={account.networkType}
             dashboard={
                 <Column alignItems="normal" gap={48}>
                     {isStakingActive ? (

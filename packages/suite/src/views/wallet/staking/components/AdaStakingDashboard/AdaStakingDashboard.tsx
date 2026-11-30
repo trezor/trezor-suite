@@ -12,7 +12,7 @@ import {
     fetchAllTransactionsForAccountThunk,
     selectHasRunningDiscovery,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { Column, Flex } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -31,11 +31,10 @@ import { StakingCard } from '../StakingDashboard/components/StakingCard';
 import { Transactions } from '../StakingDashboard/components/Transactions';
 
 interface AdaStakingDashboardProps {
-    selectedAccount: SelectedAccountLoaded;
+    account: Account;
 }
 
-export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProps) => {
-    const { account } = selectedAccount;
+export const AdaStakingDashboard = ({ account }: AdaStakingDashboardProps) => {
     const accountKey = account.key;
 
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
@@ -77,7 +76,7 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
 
     return (
         <StakingDashboard
-            selectedAccount={selectedAccount}
+            networkType={account.networkType}
             dashboard={
                 <Column alignItems="normal" gap={48}>
                     {shouldShowStakingDashboard ? (

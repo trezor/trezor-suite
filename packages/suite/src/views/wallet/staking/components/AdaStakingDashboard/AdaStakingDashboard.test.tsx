@@ -6,8 +6,6 @@ import { screen } from '@testing-library/react';
 
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { mockStakingProductInfo } from '@suite-common/earn-staking-common/mocks';
-import { getNetwork } from '@suite-common/wallet-config';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 
 import { AdaStakingDashboard } from './AdaStakingDashboard';
 import {
@@ -126,14 +124,7 @@ const renderAdaStakingDashboard = (
     position: StakingPosition = stakedPositionWithRewards,
     productInfo = mockStakingProductInfo({ rate: EVERSTAKE_RATE }),
 ) => {
-    const selectedAccount: SelectedAccountLoaded = {
-        status: 'loaded',
-        account: adaAccount,
-        network: getNetwork(adaAccount.symbol),
-        params: undefined,
-    };
-
-    renderStakingDashboardComponent(<AdaStakingDashboard selectedAccount={selectedAccount} />, {
+    renderStakingDashboardComponent(<AdaStakingDashboard account={adaAccount} />, {
         state: createStakingDashboardState({
             accounts: [adaAccount],
             positions: { [adaAccount.key]: [position] },

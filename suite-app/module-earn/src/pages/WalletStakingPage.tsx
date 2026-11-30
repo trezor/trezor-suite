@@ -1,6 +1,6 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { Translation } from '@suite/intl';
-import { hasNetworkFeatures } from '@suite-common/wallet-utils';
+import { hasNetworkFeatures, isStakingNetworkType } from '@suite-common/wallet-utils';
 import { WarningIcon } from '@trezor/icons';
 import {
     AccountExceptionLayout,
@@ -12,6 +12,13 @@ import {
     useSelector,
 } from '@trezor/suite';
 
+const stakingDashboards = {
+    cardano: AdaStakingDashboard,
+    ethereum: EthStakingDashboard,
+    solana: SolStakingDashboard,
+    tron: TronStakingDashboard,
+};
+
 export const WalletStakingPage = () => {
     const selectedAccount = useSelector(selectFullSelectedAccount);
 
@@ -19,18 +26,19 @@ export const WalletStakingPage = () => {
         return <WalletLayout title="TR_EARN_STAKING" account={selectedAccount} />;
     }
 
-    if (hasNetworkFeatures(selectedAccount.account, 'staking')) {
-        switch (selectedAccount.account.networkType) {
-            case 'cardano':
-                return <AdaStakingDashboard selectedAccount={selectedAccount} />;
-            case 'ethereum':
-                return <EthStakingDashboard selectedAccount={selectedAccount} />;
-            case 'solana':
-                return <SolStakingDashboard selectedAccount={selectedAccount} />;
-            case 'tron':
-                return <TronStakingDashboard selectedAccount={selectedAccount} />;
-            // no default
-        }
+    const { account, network } = selectedAccount;
+    if (hasNetworkFeatures(account, 'staking') && isStakingNetworkType(account.networkType)) {
+        const Dashboard = stakingDashboards[account.networkType];
+
+        return (
+            <WalletLayout
+                title="TR_EARN_STAKE_TOKEN"
+                titleValues={{ symbol: network.displaySymbol }}
+                account={selectedAccount}
+            >
+                <Dashboard account={account} />
+            </WalletLayout>
+        );
     }
 
     return (

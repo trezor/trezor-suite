@@ -12,7 +12,7 @@ import {
     fetchAllTransactionsForAccountThunk,
     selectHasRunningDiscovery,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Column, Flex, Grid } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -34,12 +34,10 @@ import { StakingCard } from '../StakingDashboard/components/StakingCard';
 import { Transactions } from '../StakingDashboard/components/Transactions';
 
 interface EthStakingDashboardProps {
-    selectedAccount: SelectedAccountLoaded;
+    account: Account;
 }
 
-export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProps) => {
-    const { account } = selectedAccount;
-
+export const EthStakingDashboard = ({ account }: EthStakingDashboardProps) => {
     const accountKey = account.key;
     const { isBelowLaptop } = useLayoutSize();
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
@@ -76,7 +74,7 @@ export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProp
 
     return (
         <StakingDashboard
-            selectedAccount={selectedAccount}
+            networkType={account.networkType}
             dashboard={
                 <Column gap={48}>
                     {isStakingActive ? (
