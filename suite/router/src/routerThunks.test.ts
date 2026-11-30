@@ -48,8 +48,8 @@ const getInitialState = (state?: {
     };
 };
 
-const initStore = (state: GotoThunkState) => {
-    const suiteRouterHistory = createSuiteRouterHistory({ history: createMemoryHistory() });
+const initStore = (state: GotoThunkState, history = createMemoryHistory()) => {
+    const suiteRouterHistory = createSuiteRouterHistory({ history });
     const { store } = createTestCompositionRoot<GotoThunkDeps, GotoThunkState>({
         reducer: {
             router: routerReducer,
@@ -116,13 +116,28 @@ describe('Router thunks', () => {
         expect(suiteRouterHistory.getLocation().pathname).toEqual('/');
     });
 
-    it('goBack: opens the fallback route when the entry was not opened from Suite', () => {
-        const state = getInitialState({ router: { loaded: true } });
-        const { store, suiteRouterHistory } = initStore(state);
+    it('goBack: keeps a direct link out of the history of its fallback pages', () => {
+        const entryState = { source: 'external' };
+        const history = createMemoryHistory({
+            initialEntries: [
+                { pathname: '/accounts/send', hash: '#/eth/2/normal', state: entryState },
+            ],
+        });
+        const { store, suiteRouterHistory } = initStore(getInitialState(), history);
+        store.dispatch(routerInitThunk());
+
+        store.dispatch(
+            goBackThunk({ fallback: { routeName: 'wallet-index', preserveParams: true } }),
+        );
+        expect(suiteRouterHistory.getLocation()).toMatchObject({
+            pathname: '/accounts',
+            hash: '#/eth/2/normal',
+        });
 
         store.dispatch(goBackToEarn());
-
-        expect(suiteRouterHistory.getLocation().pathname).toEqual('/earn');
+        expect(suiteRouterHistory.getLocation().pathname).toBe('/earn');
+        expect(history.index).toBe(0);
+        expect(history.location.state).toEqual(entryState);
     });
 
     it('goBack: stays on the current entry while the router is locked', () => {

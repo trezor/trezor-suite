@@ -16,11 +16,14 @@ export const createSuiteRouterHistory = (deps: SuiteRouterHistoryDeps): SuiteRou
 
         return ensureRouterPath({ ...location, pathname: stripPrefixedURL(location.pathname) });
     },
-    navigate: (to, state) =>
-        deps.history.push(
-            { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
-            { ...state, ...SUITE_ENTRY_STATE },
-        ),
+    navigate: ({ replace, ...to }, state) => {
+        const location = { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined };
+        if (replace) {
+            deps.history.replace(location, deps.history.location.state);
+        } else {
+            deps.history.push(location, { ...state, ...SUITE_ENTRY_STATE });
+        }
+    },
     back: () => {
         if (!isSuiteEntry(deps.history.location.state)) {
             return false;

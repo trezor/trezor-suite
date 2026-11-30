@@ -78,6 +78,7 @@ export type GotoPayload = {
     routeName: Route['name'];
     params?: RouteParams;
     preserveParams?: boolean;
+    replace?: boolean;
     anchor?: AnchorType;
 };
 
@@ -91,7 +92,7 @@ export const gotoThunk = createThunk<
     { state: GotoThunkState; extra: GotoThunkDeps }
 >(
     '@router/goto',
-    ({ routeName, params, preserveParams, anchor }, { dispatch, getState, extra }) => {
+    ({ routeName, params, preserveParams, replace, anchor }, { dispatch, getState, extra }) => {
         const hasRouterLock = selectIsRouterLocked(getState());
 
         if (hasRouterLock) {
@@ -125,18 +126,13 @@ export const gotoThunk = createThunk<
             // where we want to have suite-start router clearing the URL to ensure
             // that there isn't a state stuck
             if (route.clearUrl) {
-                extra.services.suiteRouterHistory.navigate({
-                    pathname,
-                });
+                extra.services.suiteRouterHistory.navigate({ pathname, replace });
             }
 
             return;
         }
 
-        extra.services.suiteRouterHistory.navigate({
-            pathname,
-            hash,
-        });
+        extra.services.suiteRouterHistory.navigate({ pathname, hash, replace });
     },
 );
 
@@ -152,7 +148,7 @@ type GoBackThunkDeps = GotoThunkDeps;
  * Goes one entry back in the navigation history, so the previous page is restored exactly
  * as the user left it; the router picks the new location up through RouterHandler.
  * An entry opened directly (a bookmark, an external link) has no Suite page behind it, so the
- * fallback route is opened instead.
+ * fallback replaces that entry so a second Back cannot reopen it.
  */
 export const goBackThunk = createThunk<
     void,
@@ -162,7 +158,7 @@ export const goBackThunk = createThunk<
     if (!selectCanNavigate(getState())) return;
 
     if (!extra.services.suiteRouterHistory.back()) {
-        dispatch(gotoThunk(fallback));
+        dispatch(gotoThunk({ ...fallback, replace: true }));
     }
 });
 
