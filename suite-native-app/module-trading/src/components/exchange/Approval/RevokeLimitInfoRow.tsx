@@ -14,7 +14,11 @@ import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
 import { UnlimitedAllowanceLabel } from './UnlimitedAllowanceLabel';
 import { TradingCoinAmountFormatter } from '../../general/TradingCoinAmountFormatter';
 
-export const RevokeLimitInfoRow = () => {
+type RevokeLimitInfoRowProps = {
+    isCompact?: boolean;
+};
+
+export const RevokeLimitInfoRow = ({ isCompact }: RevokeLimitInfoRowProps) => {
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
 
@@ -36,7 +40,7 @@ export const RevokeLimitInfoRow = () => {
         isAllowanceUnlimited({ amount: preapprovedStringAmount, decimals });
 
     return (
-        <TradeInfoRow testID="ExchangeApproval/LimitRevoke">
+        <TradeInfoRow isCompact={isCompact} testID="ExchangeApproval/LimitRevoke">
             <Text variant="body-sm" color="contentSecondary">
                 <Translation id="moduleTrading.tradingExchangeRevokeScreen.limitLabel" />
             </Text>

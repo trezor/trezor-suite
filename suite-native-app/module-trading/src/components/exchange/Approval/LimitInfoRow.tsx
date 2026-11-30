@@ -16,12 +16,19 @@ import { hasPreapprovedLimit } from '../../../utils/exchange/quotesUtils';
 import { TradingCoinAmountFormatter } from '../../general/TradingCoinAmountFormatter';
 
 type LimitInfoRowProps = PropsWithChildren<{
+    isCompact?: boolean;
     onPress?: () => void;
     testID?: string;
     withCaret?: boolean;
 }>;
 
-export const LimitInfoRow = ({ onPress, testID, withCaret, children }: LimitInfoRowProps) => {
+export const LimitInfoRow = ({
+    isCompact,
+    onPress,
+    testID,
+    withCaret,
+    children,
+}: LimitInfoRowProps) => {
     const { cryptoIdToCoinSymbol, cryptoIdToCoinName } = useTradingUtils();
     const quote = useSelector(selectTradingExchangeSelectedQuote);
 
@@ -33,7 +40,7 @@ export const LimitInfoRow = ({ onPress, testID, withCaret, children }: LimitInfo
     const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(send);
 
     return (
-        <TradeInfoRow onPress={onPress} testID={testID}>
+        <TradeInfoRow isCompact={isCompact} onPress={onPress} testID={testID}>
             <VStack flex={1}>
                 <HStack justifyContent="space-between" alignItems="center">
                     <Text variant="body-sm" color="contentSecondary">
