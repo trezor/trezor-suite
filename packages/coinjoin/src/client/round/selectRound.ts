@@ -350,7 +350,7 @@ export const selectInputsForRound = async ({
                         roundParameters.CoordinationFeeRate.Rate > account.maxCoordinatorFeeRate
                     ) {
                         logger.info(
-                            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees to high ${roundParameters.MiningFeeRate} ${roundParameters.CoordinationFeeRate.Rate}`,
+                            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees too high ${roundParameters.MiningFeeRate} ${roundParameters.CoordinationFeeRate.Rate}`,
                         );
 
                         return [];
