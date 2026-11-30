@@ -146,20 +146,42 @@ describe('selectWalletAssetAccountKeys', () => {
         expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([holder.key]);
     });
 
-    it('takes an emptied token account once it has a loaded transfer of the token that is not phishing', () => {
+    it('takes an emptied account of a recognized token even without loaded transfers', () => {
         const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
-        const withoutTransfers = mockAccount({
-            index: 1,
-            tokens: [{ contract: USDC, balance: '0' }],
-        });
+        const state = createState({ accounts: [emptied, mockAccount({ index: 1 })] });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+    });
+
+    it('takes an emptied account of a recognized token with a genuine transfer loaded', () => {
+        const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
         const state = createState({
-            accounts: [emptied, withoutTransfers],
+            accounts: [emptied],
             transactions: {
                 [emptied.key]: [mockTokenTransfer({ txid: 'a', contract: USDC, amount: '5' })],
             },
         });
 
         expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+    });
+
+    it('leaves out an emptied account of an unrecognized token without a genuine transfer', () => {
+        const airdropped = mockAccount({ tokens: [{ contract: SPAM_TOKEN, balance: '0' }] });
+        const state = createState({ accounts: [airdropped] });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN)).toEqual([]);
+    });
+
+    it('leaves out an emptied account of a recognized token whose loaded transfers are all phishing', () => {
+        const poisoned = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
+        const state = createState({
+            accounts: [poisoned],
+            transactions: {
+                [poisoned.key]: [mockTokenTransfer({ txid: 'zero', contract: USDC, amount: '0' })],
+            },
+        });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([]);
     });
 
     it('leaves out an emptied token account whose only transfers are phishing', () => {

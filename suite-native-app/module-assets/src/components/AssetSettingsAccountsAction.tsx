@@ -1,10 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type AssetTableState,
-    selectWalletAssetAccountCount,
-    selectWalletAssetKey,
-} from '@suite-common/assets';
+import { type AssetDetailState, selectWalletAssetAccountKeysCount } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -26,11 +22,8 @@ export const AssetSettingsAccountsAction = ({
     tokenContract,
     onOpenAccounts,
 }: AssetSettingsAccountsActionProps) => {
-    const assetKey = useSelector((state: AssetTableState) =>
-        selectWalletAssetKey(state, networkSymbol, tokenContract),
-    );
-    const accountsCount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAccountCount(state, assetKey),
+    const accountsCount = useSelector((state: AssetDetailState) =>
+        selectWalletAssetAccountKeysCount(state, networkSymbol, tokenContract),
     );
     const { analytics } = useServices(injectNativeAnalytics);
 
