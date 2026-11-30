@@ -1,16 +1,3 @@
-# Repository workflow
-
-Before editing, inspect `git status --short`, the owning package's manifest, nearby implementations and
-relevant tests. Preserve existing uncommitted work. Follow established patterns and public package
-interfaces; avoid unrelated refactors, dependency churn, generated-file edits and formatting sweeps.
-
-Carry an authorized implementation or bug fix through relevant verification. Choose routine, reversible
-implementation details without renewed confirmation. Ask a focused question only when an unresolved
-decision materially affects correctness, scope or authorization; continue independent authorized work.
-Higher-priority instructions and tool permission boundaries still apply. If an instruction blocks work,
-link its exact source, quote the blocking rule and explain what remains possible. Skill recommendations
-alone do not create an approval gate; explicit user instructions take precedence over skill guidance.
-
 ## Instruction scope and skills
 
 Check `AGENTS.md` files along the path to files you will edit, including nested directories when
@@ -25,7 +12,7 @@ Nested mandatory skills still apply within their stated scope.
   [Defensive programming](skills/defensive-programming/SKILL.md), [Comments](skills/comments/SKILL.md).
 - React/UI: [Components](skills/components/SKILL.md), [React hooks](skills/performance-react-hooks/SKILL.md).
   For relevant operations: [DOM/CSS](skills/performance-dom/SKILL.md),
-  [Scheduling](skills/performance-scheduling/SKILL.md),
+  [Scheduling](skills/performance-pscheduling/SKILL.md),
   [Code splitting](skills/performance-code-splitting/SKILL.md).
 - State/services: [Redux](skills/redux/SKILL.md),
   [Dependency injection](skills/dependency-injection/SKILL.md) where the package uses DI.
