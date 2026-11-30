@@ -2,11 +2,12 @@
 
 ## Context
 
-Most Suite logic lives in Redux thunks. Thunks give us three recurring problems:
+Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 1. they make every caller responsible for the dependencies of everything below it,
 2. they hand every thunk the whole `extra` even when it needs one private service,
-3. and they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable.
+3. they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
+4. and they write business logic in Redux, although Redux is only observable state.
 
 ### Problem 1: A parent thunk must provide the dependencies of all its children
 
@@ -158,6 +159,34 @@ export const tradeApi = new TradeApi();
 ```
 
 Ownership, initialization order and disposal of this state are implicit. It is shared by every store in the process, and tests must reset or mock whole modules.
+
+### Problem 4: Business logic is written in Redux instead of using it
+
+Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Business logic should use it the way it uses any other dependency: change data by dispatching plain actions and read it through getters.
+
+A thunk is the opposite. The logic is written in Redux and only exists inside a store:
+
+- **It runs only through `dispatch`.** Its inputs come from `dispatch`, `getState` and `extra`, and its result comes back as the payload of an action. There are 365 `.unwrap()` calls in the codebase just to get results and errors back out.
+- **Errors become actions.** `createAsyncThunk` catches what the logic throws and dispatches a `rejected` action instead. A caller that awaits `dispatch` without `.unwrap()` never sees the failure.
+- **Every call is a series of actions.** Each thunk dispatches `pending` and `fulfilled` or `rejected` actions that no reducer needs, and its name lives in the global action namespace.
+- **Tests need a store.** A test of the logic builds state, a mock `dispatch` and `extra` (28 test files use `createMockDispatch`) instead of calling a function with its collaborators.
+
+```ts
+// Written in Redux: callable only through a store, the result comes back as an action
+export const fetchReferralProgramThunk = createThunk(
+    `${REFER_A_FRIEND_MODULE}/fetchReferralProgramThunk`,
+    async (_, { dispatch, extra }) => {
+        /* ... */
+    },
+);
+
+await dispatch(fetchReferralProgramThunk()).unwrap();
+
+// Uses Redux: a plain function, Redux is just one of its dependencies
+const fetchReferralProgram = createFetchReferralProgram({ referralApiFetch, dispatch });
+
+await fetchReferralProgram();
+```
 
 #### A running process kept in Redux
 
