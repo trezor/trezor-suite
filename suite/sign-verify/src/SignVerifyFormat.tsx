@@ -1,40 +1,29 @@
 import { type ReactNode } from 'react';
-import {
-    type Control,
-    type FieldPathByValue,
-    type FieldValues,
-    type UseFormReturn,
-    useController,
-    useFormState,
-} from 'react-hook-form';
+
+import { useStore } from '@tanstack/react-form';
 
 import { Translation } from '@suite/intl';
 import { Box, Row, SelectBar, Text, Tooltip } from '@trezor/components';
 
+import { useFieldContext, useFormContext } from './signVerifyFormContexts';
+import { selectIsCompleted } from './signVerifyFormState';
+
 const FORMAT_SWITCH_WIDTH = 360;
 
-type SignVerifyFormatOption<TFormat extends string> = {
-    value: TFormat;
+type SignVerifyFormatOption = {
+    value: string;
     label: ReactNode;
 };
 
-type SignVerifyFormatProps<TValues extends FieldValues, TFormat extends string> = {
-    form: UseFormReturn<TValues, unknown, FieldValues>;
-    name: FieldPathByValue<TValues, TFormat>;
-    options: SignVerifyFormatOption<TFormat>[];
+type SignVerifyFormatProps = {
+    options: SignVerifyFormatOption[];
     tooltip?: ReactNode;
 };
 
-export const SignVerifyFormat = <TValues extends FieldValues, TFormat extends string>({
-    form,
-    name,
-    options,
-    tooltip,
-}: SignVerifyFormatProps<TValues, TFormat>) => {
-    // The name is checked against the form's values above, so the field can be read untyped.
-    const control = form.control as Control<FieldValues>;
-    const { field } = useController({ control, name });
-    const { isSubmitSuccessful } = useFormState({ control });
+export const SignVerifyFormat = ({ options, tooltip }: SignVerifyFormatProps) => {
+    const field = useFieldContext<string>();
+    const form = useFormContext();
+    const isCompleted = useStore(form.store, selectIsCompleted);
 
     const label = (
         <Text case="capitalize" intent="neutral" priority="secondary" typographyStyle="body-md">
@@ -54,10 +43,10 @@ export const SignVerifyFormat = <TValues extends FieldValues, TFormat extends st
             <Box width={FORMAT_SWITCH_WIDTH}>
                 <SelectBar
                     isFullWidth
-                    isDisabled={isSubmitSuccessful}
+                    isDisabled={isCompleted}
                     options={options}
-                    selectedOption={field.value}
-                    onChange={field.onChange}
+                    selectedOption={field.state.value}
+                    onChange={field.handleChange}
                     data-testid="@sign-verify/format"
                 />
             </Box>

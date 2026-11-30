@@ -1,19 +1,14 @@
 import { type FunctionComponent, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
-
-import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
-    SignVerifyAddressSelect,
-    SignVerifyFormat,
-    SignVerifyMessage,
     type SignVerifyMessageValue,
     type SignVerifyPage,
-    SignVerifySignForm,
-    SignVerifySignature,
+    SignVerifySubmitError,
     messageSchema,
+    signVerifyFormOptions,
+    useSignVerifyForm,
 } from '@suite/sign-verify';
 import {
     type SignAddress,
@@ -48,7 +43,6 @@ const FORMAT_LABELS: Record<BitcoinSignatureFormat, TranslationKey> = {
 type BitcoinSignValues = {
     // Empty until an address is picked.
     path: BitcoinLikeDerivationPath | '';
-    address: BitcoinLikeAddress | '';
     message: SignVerifyMessageValue;
     signature: string;
     format: BitcoinSignatureFormat;
@@ -56,7 +50,6 @@ type BitcoinSignValues = {
 
 const DEFAULT_VALUES: BitcoinSignValues = {
     path: '',
-    address: '',
     message: { text: '', hex: false },
     signature: '',
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
@@ -68,8 +61,6 @@ const bitcoinSignSchema = z.object({
         isBitcoinLikeDerivationPath,
         'TR_REQUIRED_FIELD' satisfies TranslationKey,
     ),
-    // Filled together with the path, there is nothing to check on its own.
-    address: z.custom<BitcoinLikeAddress | ''>(value => typeof value === 'string'),
     message: messageSchema,
     signature: z.string(),
     format: z.enum(BITCOIN_SIGNATURE_FORMATS),
@@ -90,8 +81,6 @@ const toBitcoinAddressGroups = (
                 isBitcoinLikeDerivationPath(signAddress.path),
         ),
     }));
-
-type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
 export type BitcoinSignComponentDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
 
@@ -114,72 +103,73 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = useForm<BitcoinSignValues, unknown, BitcoinSignOutput>({
-            mode: 'onBlur',
-            reValidateMode: 'onChange',
-            resolver: zodResolver(bitcoinSignSchema),
+        const form = useSignVerifyForm({
+            ...signVerifyFormOptions,
             defaultValues: DEFAULT_VALUES,
+            validators: { onDynamic: bitcoinSignSchema },
+            onSubmit: async ({ value, formApi, meta: { device } }) => {
+                const { path, message, format } = bitcoinSignSchema.parse(value);
+                const readyDevice = getReadyDevice(device, 'signMessage');
+                const result = readyDevice.success
+                    ? await deps.signBitcoinMessage(networkSymbol, {
+                          device: readyDevice.payload,
+                          path,
+                          message: message.text,
+                          hex: message.hex,
+                          format,
+                      })
+                    : readyDevice;
+                deps.signVerifyReporter.reportSign(
+                    {
+                        symbol: networkSymbol,
+                        hex: message.hex,
+                        // Only an account offering the choice reports the picked format.
+                        signatureFormat: formats.length > 1 ? format : undefined,
+                    },
+                    result,
+                );
+
+                if (!result.success) {
+                    throw new SignVerifySubmitError(result.error.type);
+                }
+                formApi.setFieldValue('signature', result.payload.signature);
+            },
         });
 
         return (
-            <SignVerifySignForm
-                form={form}
-                onPageChange={onPageChange}
-                sign={async ({ path, message: { text: message, hex }, format }, device) => {
-                    const readyDevice = getReadyDevice(device, 'signMessage');
-                    const result = readyDevice.success
-                        ? await deps.signBitcoinMessage(networkSymbol, {
-                              device: readyDevice.payload,
-                              path,
-                              message,
-                              hex,
-                              format,
-                          })
-                        : readyDevice;
-                    deps.signVerifyReporter.reportSign(
-                        {
-                            symbol: networkSymbol,
-                            hex,
-                            // Only an account offering the choice reports the picked format.
-                            signatureFormat: formats.length > 1 ? format : undefined,
-                        },
-                        result,
-                    );
-
-                    if (result.success) {
-                        form.setValue('signature', result.payload.signature);
-                    }
-
-                    return result;
-                }}
-            >
-                {formats.length > 1 && (
-                    <SignVerifyFormat
-                        form={form}
-                        name="format"
-                        options={formats.map(value => ({
-                            value,
-                            label: <Translation id={FORMAT_LABELS[value]} />,
-                        }))}
-                        tooltip={
-                            <Translation
-                                id="TR_FORMAT_TOOLTIP"
-                                values={{
-                                    FormatDescription: chunks => <p>{chunks}</p>,
-                                    span: chunks => <strong>{chunks}</strong>,
-                                }}
-                            />
-                        }
-                    />
-                )}
-                <SignVerifyAddressSelect
-                    form={form}
-                    pathName="path"
-                    addressName="address"
-                    addressGroups={addressGroups}
-                />
-                <SignVerifyMessage form={form} name="message" />
-                <SignVerifySignature form={form} name="signature" page="sign" />
-            </SignVerifySignForm>
+            <form.AppForm>
+                <form.SignVerifyForm page="sign" onPageChange={onPageChange}>
+                    {formats.length > 1 && (
+                        <form.AppField name="format">
+                            {field => (
+                                <field.SignVerifyFormat
+                                    options={formats.map(value => ({
+                                        value,
+                                        label: <Translation id={FORMAT_LABELS[value]} />,
+                                    }))}
+                                    tooltip={
+                                        <Translation
+                                            id="TR_FORMAT_TOOLTIP"
+                                            values={{
+                                                FormatDescription: chunks => <p>{chunks}</p>,
+                                                span: chunks => <strong>{chunks}</strong>,
+                                            }}
+                                        />
+                                    }
+                                />
+                            )}
+                        </form.AppField>
+                    )}
+                    <form.AppField name="path">
+                        {field => <field.SignVerifyAddressSelect addressGroups={addressGroups} />}
+                    </form.AppField>
+                    <form.AppField name="message">
+                        {field => <field.SignVerifyMessage />}
+                    </form.AppField>
+                    <form.AppField name="signature">
+                        {field => <field.SignVerifySignature page="sign" />}
+                    </form.AppField>
+                </form.SignVerifyForm>
+            </form.AppForm>
         );
     };

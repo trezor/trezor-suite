@@ -1,12 +1,4 @@
-import {
-    type Control,
-    type FieldValues,
-    type Path,
-    type PathValue,
-    type UseFormReturn,
-    useController,
-    useFormState,
-} from 'react-hook-form';
+import { useStore } from '@tanstack/react-form';
 
 import { Address } from '@suite/address';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
@@ -20,6 +12,8 @@ import { Box, Row, Select, Text } from '@trezor/components';
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { WrappingSingleValue } from './WrappingSingleValue';
+import { useFieldContext, useFormContext } from './signVerifyFormContexts';
+import { getFieldError, selectIsCompleted } from './signVerifyFormState';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
     fresh: 'TR_ADDRESSES_FRESH',
@@ -34,69 +28,43 @@ const FIXED_COMPONENTS = {
     DropdownIndicator: HiddenDropdownIndicator,
 };
 
-type AddressOption<TAddress extends string, TPath extends string> = {
-    label: TAddress;
-    value: TPath;
+type AddressOption = {
+    label: string;
+    value: string;
 };
 
-const toOption = <TAddress extends string, TPath extends string>({
-    address,
-    path,
-}: SignAddress<TAddress, TPath>): AddressOption<TAddress, TPath> => ({
+const toOption = ({ address, path }: SignAddress): AddressOption => ({
     label: address,
     value: path,
 });
 
 // A group shares the derivation level of its addresses, as in `m/1/i` for change.
-const getPathPattern = (addresses: SignAddress<string, string>[]) =>
-    `m/${addresses[0]?.path.split('/').at(-2)}/i`;
+const getPathPattern = (addresses: SignAddress[]) => `m/${addresses[0]?.path.split('/').at(-2)}/i`;
 
-// The fields the picker can write its values into: their type must accept every picked value.
-type FieldPathAccepting<TValues extends FieldValues, TValue> = {
-    [TName in Path<TValues>]: [TValue] extends [PathValue<TValues, TName>] ? TName : never;
-}[Path<TValues>];
-
-type SignVerifyAddressSelectProps<
-    TValues extends FieldValues,
-    TAddress extends string,
-    TPath extends string,
-> = {
-    form: UseFormReturn<TValues, unknown, FieldValues>;
-    // Empty until an address is picked.
-    pathName: NoInfer<FieldPathAccepting<TValues, TPath | ''>>;
-    addressName: NoInfer<FieldPathAccepting<TValues, TAddress | ''>>;
-    addressGroups: SignAddressGroup<TAddress, TPath>[];
+type SignVerifyAddressSelectProps = {
+    addressGroups: SignAddressGroup[];
     isFixed?: boolean;
 };
 
-export const SignVerifyAddressSelect = <
-    TValues extends FieldValues,
-    TAddress extends string,
-    TPath extends string,
->({
-    form,
-    pathName,
-    addressName,
+/** Picks the path to sign with, empty until an address is picked. */
+export const SignVerifyAddressSelect = ({
     addressGroups,
     isFixed = false,
-}: SignVerifyAddressSelectProps<TValues, TAddress, TPath>) => {
-    // The names are checked against the form's values above, so the fields can be read untyped.
-    const control = form.control as Control<FieldValues>;
-    const {
-        field: pathField,
-        fieldState: { error: pathError },
-    } = useController({ control, name: pathName });
-    const { field: addressField } = useController({ control, name: addressName });
-    const { isSubmitSuccessful } = useFormState({ control });
+}: SignVerifyAddressSelectProps) => {
+    const field = useFieldContext<string>();
+    const form = useFormContext();
+    const isCompleted = useStore(form.store, selectIsCompleted);
 
     const { translationString } = useTranslation();
 
-    if (isSubmitSuccessful) {
-        return <SignVerifySubmittedAddress address={addressField.value} />;
+    const addresses = addressGroups.flatMap(group => group.addresses);
+    const selectedAddress = addresses.find(({ path }) => path === field.state.value);
+
+    if (isCompleted) {
+        return <SignVerifySubmittedAddress address={selectedAddress?.address ?? ''} />;
     }
 
-    const addresses = addressGroups.flatMap(group => group.addresses);
-    const selectedAddress = addresses.find(({ path }) => path === pathField.value);
+    const error = getFieldError(field.state.meta);
     const options = addressGroups.map(({ category, addresses: groupAddresses }) => ({
         label: category
             ? `${translationString(CATEGORY_LABELS[category])} ${getPathPattern(groupAddresses)}`
@@ -106,19 +74,12 @@ export const SignVerifyAddressSelect = <
 
     return (
         <Select
-            name={pathName}
             label={<Translation id="TR_ADDRESS" />}
             value={selectedAddress ? toOption(selectedAddress) : null}
             options={options}
-            onChange={(option: AddressOption<TAddress, TPath> | null) => {
-                // Before the first submit the form validates only on blur, so picking an address
-                // would otherwise keep the error of the empty picker.
-                form.clearErrors([pathName, addressName]);
-                addressField.onChange(option?.label ?? '');
-                pathField.onChange(option?.value ?? '');
-            }}
-            onBlur={pathField.onBlur}
-            formatOptionLabel={(option: AddressOption<TAddress, TPath>) => (
+            onChange={(option: AddressOption | null) => field.handleChange(option?.value ?? '')}
+            onBlur={field.handleBlur}
+            formatOptionLabel={(option: AddressOption) => (
                 <Row gap={4}>
                     {!isFixed && (
                         <Box minWidth={36}>
@@ -132,10 +93,8 @@ export const SignVerifyAddressSelect = <
             isDisabled={isFixed}
             isMenuOpen={isFixed ? false : undefined}
             components={isFixed ? FIXED_COMPONENTS : SELECTABLE_COMPONENTS}
-            hasError={pathError !== undefined}
-            bottomText={
-                pathError?.message ? <Translation id={pathError.message as TranslationKey} /> : null
-            }
+            hasError={error !== undefined}
+            bottomText={error ? <Translation id={error} /> : null}
             data-testid="@sign-verify/sign-address"
         />
     );

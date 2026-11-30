@@ -17,17 +17,16 @@
         "@suite/address": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
+        "@tanstack/react-form": "^1.33.5",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/dom-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@trezor/zod": "workspace:*",
-        "react": "19.3.0",
-        "react-hook-form": "^7.91.0"
+        "react": "19.3.0"
     },
     "devDependencies": {
         "@types/react": "19.3.0"

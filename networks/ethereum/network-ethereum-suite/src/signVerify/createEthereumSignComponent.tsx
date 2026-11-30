@@ -1,16 +1,12 @@
 import { type FunctionComponent } from 'react';
-import { useForm } from 'react-hook-form';
-
-import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
-    SignVerifyAddressSelect,
-    SignVerifyMessage,
     type SignVerifyMessageValue,
     type SignVerifyPage,
-    SignVerifySignForm,
-    SignVerifySignature,
+    SignVerifySubmitError,
     messageSchema,
+    signVerifyFormOptions,
+    useSignVerifyForm,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
@@ -24,14 +20,12 @@ import { z } from '@trezor/zod';
 
 type EthereumSignValues = {
     path: string;
-    address: string;
     message: SignVerifyMessageValue;
     signature: string;
 };
 
 const ethereumSignSchema = z.object({
     path: z.string(),
-    address: z.string(),
     message: messageSchema,
     signature: z.string(),
 });
@@ -48,48 +42,57 @@ export const createEthereumSignComponent =
     (deps: EthereumSignComponentDeps): EthereumSignComponent =>
     ({ networkSymbol, account, onPageChange }) => {
         // Ethereum signs with the account itself, it has no address list.
-        const accountAddress = { path: account.path, address: account.descriptor };
-        const addressGroups: SignAddressGroup[] = [{ addresses: [accountAddress] }];
+        const addressGroups: SignAddressGroup[] = [
+            { addresses: [{ path: account.path, address: account.descriptor }] },
+        ];
+        const defaultValues: EthereumSignValues = {
+            path: account.path,
+            message: { text: '', hex: false },
+            signature: '',
+        };
 
-        const form = useForm<EthereumSignValues>({
-            mode: 'onBlur',
-            reValidateMode: 'onChange',
-            resolver: zodResolver(ethereumSignSchema),
-            defaultValues: { ...accountAddress, message: { text: '', hex: false }, signature: '' },
+        const form = useSignVerifyForm({
+            ...signVerifyFormOptions,
+            defaultValues,
+            validators: { onDynamic: ethereumSignSchema },
+            onSubmit: async ({ value, formApi, meta: { device } }) => {
+                const { message } = ethereumSignSchema.parse(value);
+                const readyDevice = getReadyDevice(device, 'signMessage');
+                const result = readyDevice.success
+                    ? await deps.signEthereumMessage({
+                          device: readyDevice.payload,
+                          path: account.path,
+                          message: message.text,
+                          hex: message.hex,
+                      })
+                    : readyDevice;
+                deps.signVerifyReporter.reportSign(
+                    { symbol: networkSymbol, hex: message.hex },
+                    result,
+                );
+
+                if (!result.success) {
+                    throw new SignVerifySubmitError(result.error.type);
+                }
+                formApi.setFieldValue('signature', result.payload.signature);
+            },
         });
 
         return (
-            <SignVerifySignForm
-                form={form}
-                onPageChange={onPageChange}
-                sign={async ({ message: { text: message, hex } }, device) => {
-                    const readyDevice = getReadyDevice(device, 'signMessage');
-                    const result = readyDevice.success
-                        ? await deps.signEthereumMessage({
-                              device: readyDevice.payload,
-                              path: account.path,
-                              message,
-                              hex,
-                          })
-                        : readyDevice;
-                    deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
-
-                    if (result.success) {
-                        form.setValue('signature', result.payload.signature);
-                    }
-
-                    return result;
-                }}
-            >
-                <SignVerifyAddressSelect
-                    form={form}
-                    pathName="path"
-                    addressName="address"
-                    addressGroups={addressGroups}
-                    isFixed
-                />
-                <SignVerifyMessage form={form} name="message" />
-                <SignVerifySignature form={form} name="signature" page="sign" />
-            </SignVerifySignForm>
+            <form.AppForm>
+                <form.SignVerifyForm page="sign" onPageChange={onPageChange}>
+                    <form.AppField name="path">
+                        {field => (
+                            <field.SignVerifyAddressSelect addressGroups={addressGroups} isFixed />
+                        )}
+                    </form.AppField>
+                    <form.AppField name="message">
+                        {field => <field.SignVerifyMessage />}
+                    </form.AppField>
+                    <form.AppField name="signature">
+                        {field => <field.SignVerifySignature page="sign" />}
+                    </form.AppField>
+                </form.SignVerifyForm>
+            </form.AppForm>
         );
     };

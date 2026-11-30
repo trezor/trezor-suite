@@ -1,11 +1,5 @@
-export { SignVerifyAddressInput } from './SignVerifyAddressInput';
-export { SignVerifyAddressSelect } from './SignVerifyAddressSelect';
-export { SignVerifyFormat } from './SignVerifyFormat';
-export { SignVerifyMessage } from './SignVerifyMessage';
-export { SignVerifyPublicKey } from './SignVerifyPublicKey';
-export { SignVerifySignForm } from './SignVerifySignForm';
-export { SignVerifySignature } from './SignVerifySignature';
-export { SignVerifyVerifyForm } from './SignVerifyVerifyForm';
+export { SignVerifySubmitError } from './signVerifyErrors';
+export { signVerifyFormOptions, useSignVerifyForm } from './signVerifyForm';
 export {
     createAddressSchema,
     createSignatureSchema,

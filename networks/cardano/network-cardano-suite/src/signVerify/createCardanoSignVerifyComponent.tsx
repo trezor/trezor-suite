@@ -1,20 +1,14 @@
 import { type FunctionComponent } from 'react';
-import { useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
-
-import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
-    SignVerifyAddressSelect,
-    SignVerifyFormat,
-    SignVerifyMessage,
     type SignVerifyMessageValue,
-    SignVerifyPublicKey,
-    SignVerifySignForm,
-    SignVerifySignature,
+    SignVerifySubmitError,
     messageSchema,
     requiredStringSchema,
+    signVerifyFormOptions,
+    useSignVerifyForm,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
@@ -46,7 +40,6 @@ const FORMAT_OPTIONS = CARDANO_SIGNATURE_FORMATS.map(value => ({
 
 type CardanoSignValues = {
     path: string;
-    address: string;
     message: SignVerifyMessageValue;
     signature: string;
     pubKey: string;
@@ -55,7 +48,6 @@ type CardanoSignValues = {
 
 const DEFAULT_VALUES: CardanoSignValues = {
     path: '',
-    address: '',
     message: { text: '', hex: false },
     signature: '',
     pubKey: '',
@@ -64,7 +56,6 @@ const DEFAULT_VALUES: CardanoSignValues = {
 
 const cardanoSignSchema = z.object({
     path: requiredStringSchema,
-    address: z.string(),
     message: messageSchema,
     signature: z.string(),
     pubKey: z.string(),
@@ -81,12 +72,6 @@ export const createCardanoSignVerifyComponent =
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
-        const form = useForm<CardanoSignValues>({
-            mode: 'onBlur',
-            reValidateMode: 'onChange',
-            resolver: zodResolver(cardanoSignSchema),
-            defaultValues: DEFAULT_VALUES,
-        });
         const stakeGroup: SignAddressGroup = {
             category: 'stake',
             addresses: [
@@ -97,42 +82,60 @@ export const createCardanoSignVerifyComponent =
             ],
         };
 
+        const form = useSignVerifyForm({
+            ...signVerifyFormOptions,
+            defaultValues: DEFAULT_VALUES,
+            validators: { onDynamic: cardanoSignSchema },
+            onSubmit: async ({ value, formApi, meta: { device } }) => {
+                const { path, message, format } = cardanoSignSchema.parse(value);
+                const readyDevice = getReadyDevice(device, 'signMessage');
+                const result = readyDevice.success
+                    ? await deps.signCardanoMessage(networkSymbol, {
+                          device: readyDevice.payload,
+                          accountIndex: account.index,
+                          accountType: account.accountType,
+                          path,
+                          message: message.text,
+                          hex: message.hex,
+                          format,
+                      })
+                    : readyDevice;
+                deps.signVerifyReporter.reportSign(
+                    { symbol: networkSymbol, hex: message.hex },
+                    result,
+                );
+
+                if (!result.success) {
+                    throw new SignVerifySubmitError(result.error.type);
+                }
+                formApi.setFieldValue('signature', result.payload.signature);
+                formApi.setFieldValue('pubKey', result.payload.pubKey);
+            },
+        });
+
         return (
-            <SignVerifySignForm
-                form={form}
-                sign={async ({ path, message: { text: message, hex }, format }, device) => {
-                    const readyDevice = getReadyDevice(device, 'signMessage');
-                    const result = readyDevice.success
-                        ? await deps.signCardanoMessage(networkSymbol, {
-                              device: readyDevice.payload,
-                              accountIndex: account.index,
-                              accountType: account.accountType,
-                              path,
-                              message,
-                              hex,
-                              format,
-                          })
-                        : readyDevice;
-                    deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
-
-                    if (result.success) {
-                        form.setValue('signature', result.payload.signature);
-                        form.setValue('pubKey', result.payload.pubKey);
-                    }
-
-                    return result;
-                }}
-            >
-                <SignVerifyFormat form={form} name="format" options={FORMAT_OPTIONS} />
-                <SignVerifyAddressSelect
-                    form={form}
-                    pathName="path"
-                    addressName="address"
-                    addressGroups={[stakeGroup, ...addressGroups]}
-                />
-                <SignVerifyMessage form={form} name="message" />
-                <SignVerifySignature form={form} name="signature" page="sign" />
-                <SignVerifyPublicKey form={form} name="pubKey" />
-            </SignVerifySignForm>
+            <form.AppForm>
+                <form.SignVerifyForm page="sign">
+                    <form.AppField name="format">
+                        {field => <field.SignVerifyFormat options={FORMAT_OPTIONS} />}
+                    </form.AppField>
+                    <form.AppField name="path">
+                        {field => (
+                            <field.SignVerifyAddressSelect
+                                addressGroups={[stakeGroup, ...addressGroups]}
+                            />
+                        )}
+                    </form.AppField>
+                    <form.AppField name="message">
+                        {field => <field.SignVerifyMessage />}
+                    </form.AppField>
+                    <form.AppField name="signature">
+                        {field => <field.SignVerifySignature page="sign" />}
+                    </form.AppField>
+                    <form.AppField name="pubKey">
+                        {field => <field.SignVerifyPublicKey />}
+                    </form.AppField>
+                </form.SignVerifyForm>
+            </form.AppForm>
         );
     };
