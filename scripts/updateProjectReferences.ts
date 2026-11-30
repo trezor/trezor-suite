@@ -79,8 +79,8 @@ import { getWorkspacesList } from './utils/getWorkspacesList';
             };
 
             // parse tsconfig.json, which should exist, so if it doesn't, assign default config to have it created
-            const workspaceConfig =
-                parseTSConfigFile(workspaceConfigPath) ?? defaultWorkspaceConfig;
+            const existingWorkspaceConfig = parseTSConfigFile(workspaceConfigPath);
+            const workspaceConfig = existingWorkspaceConfig ?? defaultWorkspaceConfig;
 
             // parse tsconfig.lib.json, which may not exist, and shall not be created
             const workspaceLibConfig = parseTSConfigFile(workspaceLibConfigPath);
@@ -110,16 +110,16 @@ import { getWorkspacesList } from './utils/getWorkspacesList';
                 ({ path }) => path !== '../schema-utils',
             );
 
+            const isConfigDiff = await isDiffInConfig(
+                workspaceConfig.references,
+                expectedReferences,
+            );
+
+            const isConfigLibDiff =
+                workspaceLibConfig !== null &&
+                (await isDiffInConfig(workspaceLibConfig.references, expectedLibReferences));
+
             if (isTesting) {
-                const isConfigDiff = await isDiffInConfig(
-                    workspaceConfig.references,
-                    expectedReferences,
-                );
-
-                const isConfigLibDiff =
-                    workspaceLibConfig !== null &&
-                    (await isDiffInConfig(workspaceLibConfig.references, expectedLibReferences));
-
                 if (isConfigDiff || isConfigLibDiff) {
                     console.error(
                         chalk.red(
@@ -135,10 +135,14 @@ import { getWorkspacesList } from './utils/getWorkspacesList';
 
             if (readOnlyGlobs.some((path: string) => minimatch(workspace.location, path))) return;
 
-            workspaceConfig.references = expectedReferences;
-            fs.writeFileSync(workspaceConfigPath, await serializeConfig(workspaceConfig));
+            // Prettier keeps short objects either collapsed or expanded, so rewriting a file whose
+            // references are already correct would only reformat it.
+            if (existingWorkspaceConfig === null || isConfigDiff) {
+                workspaceConfig.references = expectedReferences;
+                fs.writeFileSync(workspaceConfigPath, await serializeConfig(workspaceConfig));
+            }
 
-            if (workspaceLibConfig !== null) {
+            if (isConfigLibDiff) {
                 workspaceLibConfig.references = expectedLibReferences;
                 fs.writeFileSync(workspaceLibConfigPath, await serializeConfig(workspaceLibConfig));
             }
