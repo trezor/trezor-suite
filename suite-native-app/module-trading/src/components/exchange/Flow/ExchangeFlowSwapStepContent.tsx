@@ -48,7 +48,11 @@ export const ExchangeFlowSwapStepContent = ({
             </CurrentStepCardHeader>
             {!!payAsset && <TradingHistoryDetailAssetRow asset={payAsset} side="pay" />}
             {!!getAsset && <TradingHistoryDetailAssetRow asset={getAsset} side="get" />}
-            <ProviderInfoRow exchange={quote?.exchange} tradingType="exchange" />
+            <ProviderInfoRow
+                exchange={quote?.exchange}
+                tradingType="exchange"
+                verticalPadding="sp18"
+            />
             {isFeeVisible && !!sendAccount && (
                 <>
                     {/* The provider row draws its own top border, the fee row does not. */}
@@ -58,6 +62,7 @@ export const ExchangeFlowSwapStepContent = ({
                         accountKey={sendAccount.key}
                         tradingType="exchange"
                         baseValueOnly
+                        verticalPadding="sp18"
                     />
                 </>
             )}
