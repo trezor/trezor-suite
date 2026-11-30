@@ -6,6 +6,7 @@ require('ts-node').register({
 });
 
 const { analyticsEventNameRule } = require('./analytics-event-name/rule');
+const { analyticsEventStatusRule } = require('./analytics-event-status/rule');
 const { enforceE2eTestStreamRule } = require('./enforce-e2e-test-stream/rule');
 const { enforceDiFactoryContractsRule } = require('./named-contracts/di/rule');
 const { enforceThunkContractsRule } = require('./named-contracts/thunks/rule');
@@ -20,6 +21,7 @@ const { enforceThunkNamesRule } = require('./thunk-names/rule');
 
 module.exports = {
     'analytics-event-name': analyticsEventNameRule,
+    'analytics-event-status': analyticsEventStatusRule,
     'enforce-di-factory-contracts': enforceDiFactoryContractsRule,
     'enforce-e2e-test-stream': enforceE2eTestStreamRule,
     'enforce-named-parameter-types': enforceNamedParameterTypesRule,

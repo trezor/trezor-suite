@@ -1,3 +1,5 @@
+import { EVENT_STATUSES, type EventStatus } from '@suite-common/analytics';
+
 import { type EventDoc, type SearchField, searchFields } from '../types';
 
 type AnalyticsJsonShape = {
@@ -198,6 +200,16 @@ export const eventMatchesSearch = (
         selectedFields.some(field => searchFieldMatchesToken(field, token, event)),
     );
 };
+
+export const isEventDeprecated = (event: EventDoc): boolean => event.status === 'deprecated';
+
+export const normalizeStatuses = (statuses: readonly EventStatus[]): EventStatus[] =>
+    EVENT_STATUSES.filter(status => statuses.includes(status));
+
+export const eventMatchesStatusFilter = (
+    event: EventDoc,
+    statuses: readonly EventStatus[],
+): boolean => statuses.includes(event.status);
 
 export const getEventVersions = (e: EventDoc): string[] => {
     const versions = new Set<string>();

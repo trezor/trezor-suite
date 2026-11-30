@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { EVENT_STATUSES, type EventStatus } from '@suite-common/analytics';
 import { useDebounce } from '@trezor/react-utils';
+import { typedObjectFromEntries } from '@trezor/utils';
 
 import { type SearchField, type Sort, searchFields } from '../types';
 import {
     compareVersionsDesc,
     eventHasVersion,
     eventMatchesSearch,
+    eventMatchesStatusFilter,
     getAllVersions,
     getEventAddedVersion,
     getEventUpdatedVersion,
     getEventsFromJson,
     normalizeSearchFields,
+    normalizeStatuses,
 } from './filterUtils';
 import { getParamsFromUrl, updateUrl } from './urlParams';
 
@@ -77,6 +81,7 @@ export const useFilteredEvents = () => {
     const [debouncedQuery, setDebouncedQuery] = useState(initial.query);
     const [platform, setPlatform] = useState<string>(initial.platform);
     const [version, setVersion] = useState<string>(initial.version);
+    const [statuses, setStatusesState] = useState<EventStatus[]>(initial.statuses);
     const [searchFieldsState, setSearchFieldsState] =
         useState<SearchField[]>(getInitialSearchFields);
     const [isSidebarOpen, setIsSidebarOpen] = useState(initial.sidebarOpen);
@@ -95,6 +100,16 @@ export const useFilteredEvents = () => {
     }, []);
 
     const allEvents = useMemo(() => getEventsFromJson(analyticsData ?? {}), [analyticsData]);
+    const statusCounts = useMemo(
+        () =>
+            typedObjectFromEntries(
+                EVENT_STATUSES.map(status => [
+                    status,
+                    allEvents.filter(event => event.status === status).length,
+                ]),
+            ),
+        [allEvents],
+    );
     const availableVersions = useMemo(() => getAllVersions(allEvents), [allEvents]);
     const isAnalyticsDataGenerated =
         analyticsData !== null &&
@@ -108,8 +123,15 @@ export const useFilteredEvents = () => {
     }, [query, debounce]);
 
     useEffect(() => {
-        updateUrl(debouncedQuery, platform, sort, version, isSidebarOpen, isLiveLogOpen);
-    }, [debouncedQuery, platform, sort, version, isSidebarOpen, isLiveLogOpen]);
+        updateUrl(debouncedQuery, platform, sort, version, statuses, isSidebarOpen, isLiveLogOpen);
+    }, [debouncedQuery, platform, sort, version, statuses, isSidebarOpen, isLiveLogOpen]);
+
+    const setStatuses = (next: readonly EventStatus[]) => {
+        const normalized = normalizeStatuses(next);
+        if (normalized.length === 0) return;
+
+        setStatusesState(normalized);
+    };
 
     const setSearchFields = (next: readonly SearchField[]) => {
         const normalized = normalizeSearchFields(next);
@@ -155,7 +177,7 @@ export const useFilteredEvents = () => {
         const id = setTimeout(() => setIsPlatformSortFiltering(false), 300);
 
         return () => clearTimeout(id);
-    }, [debouncedQuery, platform, sort, version, searchFieldsState]);
+    }, [debouncedQuery, platform, sort, version, statuses, searchFieldsState]);
 
     const isFiltering = isPlatformSortFiltering;
 
@@ -163,6 +185,7 @@ export const useFilteredEvents = () => {
         const byPlatformAndQuery = allEvents
             .filter(e => (platform === 'all' ? true : e.platform.includes(platform)))
             .filter(e => (version === 'all' ? true : eventHasVersion(e, version)))
+            .filter(e => eventMatchesStatusFilter(e, statuses))
             .filter(e => eventMatchesSearch(normalizedQuery, e, searchFieldsState));
 
         return byPlatformAndQuery.sort((a, b) => {
@@ -186,13 +209,14 @@ export const useFilteredEvents = () => {
 
             return an.localeCompare(bn);
         });
-    }, [allEvents, platform, version, normalizedQuery, sort, searchFieldsState]);
+    }, [allEvents, platform, version, statuses, normalizedQuery, sort, searchFieldsState]);
 
     const clearAll = () => {
         setQuery('');
         setPlatform('all');
         setSort('az');
         setVersion('all');
+        setStatusesState([...EVENT_STATUSES]);
         setSearchFields(DEFAULT_SEARCH_FIELDS);
         setIsPlatformSortFiltering(true);
         setTimeout(() => setIsPlatformSortFiltering(false), 300);
@@ -212,12 +236,15 @@ export const useFilteredEvents = () => {
         setSort,
         setPlatform,
         setVersion,
+        setStatuses,
         setSearchFields,
         clearAll,
         query,
         platform,
         sort,
         version,
+        statuses,
+        statusCounts,
         searchFields: searchFieldsState,
         availableVersions,
         allEvents,

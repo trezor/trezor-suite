@@ -1,4 +1,8 @@
-import { ANALYTICS_ALLOWED_DOMAINS, validateAnalyticsEventName } from '@suite-common/analytics';
+import {
+    ANALYTICS_ALLOWED_DOMAINS,
+    EVENT_STATUSES,
+    validateAnalyticsEventName,
+} from '@suite-common/analytics';
 import {
     Badge,
     Banner,
@@ -19,6 +23,7 @@ import { isArrayMember } from '@trezor/utils';
 import { AttributeEditor } from './AttributeEditor';
 import { ChangelogEntriesEditor } from './ChangelogEntriesEditor';
 import { defaultAttribute, platformOptions } from './constants';
+import { statusLabels } from '../../statusConfig';
 import type { EventFormState, getChangelogErrorMessage } from '../../utils/eventFileUtils';
 
 type EventFormProps = {
@@ -28,6 +33,10 @@ type EventFormProps = {
 };
 
 const domainOptions = ANALYTICS_ALLOWED_DOMAINS.map(d => ({ value: d, label: d }));
+const statusOptions = EVENT_STATUSES.map(status => ({
+    value: status,
+    label: statusLabels[status],
+}));
 
 export const EventForm = ({ formState, setFormState, eventChangelogError }: EventFormProps) => {
     const domainFromEventName = formState.eventName.includes('/')
@@ -122,6 +131,24 @@ export const EventForm = ({ formState, setFormState, eventChangelogError }: Even
                     placeholder="Example: User confirms THP connection"
                     rows={2}
                 />
+            </Column>
+            <Column gap={4}>
+                <Select
+                    size="small"
+                    labelLeft="Status"
+                    options={statusOptions}
+                    value={
+                        statusOptions.find(option => option.value === formState.status) ??
+                        statusOptions[0]
+                    }
+                    onChange={option =>
+                        option && setFormState(s => ({ ...s, status: option.value }))
+                    }
+                />
+                <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
+                    When the app stops reporting an event, set it to Deprecated and add a changelog
+                    entry for that version.
+                </Text>
             </Column>
 
             <Column gap={8}>
