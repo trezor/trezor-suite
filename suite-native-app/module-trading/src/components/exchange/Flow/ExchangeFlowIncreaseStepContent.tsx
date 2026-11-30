@@ -8,6 +8,7 @@ import { OriginalLimit } from '../Approval/OriginalLimit';
 
 export type ExchangeFlowIncreaseStepContentProps = {
     coinSymbol?: string;
+    isCompact?: boolean;
     limitRow: ReactNode;
     feeRow: ReactNode;
     children?: ReactNode;
@@ -15,6 +16,7 @@ export type ExchangeFlowIncreaseStepContentProps = {
 
 export const ExchangeFlowIncreaseStepContent = ({
     coinSymbol,
+    isCompact,
     limitRow,
     feeRow,
     children,
@@ -31,9 +33,9 @@ export const ExchangeFlowIncreaseStepContent = ({
                 />
             </Text>
         </CurrentStepCardHeader>
-        <OriginalLimit />
+        <OriginalLimit isCompact={isCompact} />
         {limitRow}
-        <Divider testID="@exchange-flow/increase/fee-divider" />
+        {!isCompact && <Divider testID="@exchange-flow/increase/fee-divider" />}
         {feeRow}
         {children}
     </>

@@ -8,12 +8,14 @@ import { RevokeLimitInfoRow } from '../Approval/RevokeLimitInfoRow';
 
 export type ExchangeFlowRevokeStepContentProps = {
     coinSymbol?: string;
+    isCompact?: boolean;
     feeRow: ReactNode;
     children?: ReactNode;
 };
 
 export const ExchangeFlowRevokeStepContent = ({
     coinSymbol,
+    isCompact,
     feeRow,
     children,
 }: ExchangeFlowRevokeStepContentProps) => (
@@ -29,7 +31,7 @@ export const ExchangeFlowRevokeStepContent = ({
                 />
             </Text>
         </CurrentStepCardHeader>
-        <RevokeLimitInfoRow />
+        <RevokeLimitInfoRow isCompact={isCompact} />
         {feeRow}
         {children}
     </>
