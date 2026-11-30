@@ -4,8 +4,8 @@ import { useSelector } from 'react-redux';
 import {
     type AssetAccountsRootState,
     type AssetTableState,
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { buildGlobalReceiveAssetOption } from '@suite-common/receive';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -29,10 +29,10 @@ type AssetSendReceiveProps = {
 
 export const AssetSendReceive = ({ assetKey }: AssetSendReceiveProps) => {
     const networkSymbol = useSelector((state: AssetTableState) =>
-        selectWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
     );
     const contractAddress = useSelector((state: AssetTableState) =>
-        selectWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey),
     );
     const sendTargets = useSelector((state: AssetAccountsRootState) =>
         selectAssetSendTargets(state, assetKey),
@@ -77,6 +77,7 @@ export const AssetSendReceive = ({ assetKey }: AssetSendReceiveProps) => {
             onClose={() => setActiveModal(null)}
             asset={asset}
             sendTargets={sendTargets}
+            isSendDisabled={sendTargets.length === 0}
         />
     );
 };

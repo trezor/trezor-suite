@@ -13,12 +13,14 @@ import {
     selectNetworkNamesMap,
     selectSupportedNetworkSymbols,
 } from '@suite-common/networks';
+import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenSymbol, toTokenSymbol } from '@suite-common/tokens';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
     type WalletAssetKey,
     type WalletSettingsRootState,
+    getTokens,
     getWalletAssetKey,
     selectAreHomeAssetSmallBalancesShown,
     selectBaseCurrency,
@@ -29,6 +31,7 @@ import {
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import {
+    type Account,
     type AccountKey,
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
@@ -41,7 +44,7 @@ import {
     isPositiveBalance,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
-import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type BaseCurrencyCode, type TokenInfo } from '@trezor/blockchain-link-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -50,6 +53,7 @@ import {
     type AssetAccountsRootState,
     type HiddenTokenReason,
     selectDeviceAssetAccounts,
+    selectDeviceZeroBalanceAssetAccounts,
     selectHiddenAssetAccountKeySet,
     selectHiddenTokenReasons,
 } from './assetAccountsSelectors';
@@ -70,6 +74,7 @@ export type AssetTableState = AssetAccountsRootState &
 const createMemoizedSelector = createWeakMapSelector.withTypes<AssetTableState>();
 
 const ZERO = new BigNumber(0);
+const ZERO_BASE_CURRENCY_AMOUNT = asBaseCurrencyAmount(ZERO);
 
 type WalletAsset = {
     assetKey: WalletAssetKey;
@@ -155,6 +160,43 @@ const selectHiddenAssets = (state: AssetTableState, accountKey?: AccountKey) =>
     accountKey === undefined
         ? selectHiddenWalletAssets(state)
         : selectAccountHiddenAssets(state, accountKey);
+
+const selectZeroBalanceWalletAssets = createMemoizedSelector(
+    [selectDeviceZeroBalanceAssetAccounts, selectTokenDefinitions],
+    (zeroBalanceAssetAccounts, tokenDefinitions) => {
+        const tokensByNetwork = new Map<NetworkSymbol, TokenInfo[]>();
+
+        zeroBalanceAssetAccounts.forEach(({ networkSymbol, tokenInfo }) => {
+            if (tokenInfo === undefined) {
+                return;
+            }
+
+            const tokens = tokensByNetwork.get(networkSymbol);
+
+            if (tokens === undefined) {
+                tokensByNetwork.set(networkSymbol, [tokenInfo]);
+            } else {
+                tokens.push(tokenInfo);
+            }
+        });
+
+        const shownTokens = new Set<TokenInfo>();
+
+        tokensByNetwork.forEach((tokens, symbol) =>
+            getTokens({
+                tokens,
+                symbol,
+                tokenDefinitions: tokenDefinitions?.[symbol]?.coin,
+            }).shownWithoutBalance.forEach(token => shownTokens.add(token)),
+        );
+
+        return groupWalletAssets(
+            zeroBalanceAssetAccounts.filter(
+                ({ tokenInfo }) => tokenInfo !== undefined && shownTokens.has(tokenInfo),
+            ),
+        );
+    },
+);
 
 /**
  * The rate of each asset, as a plain number. The fiat state is rewritten on every fetch — a batch of
@@ -593,6 +635,10 @@ const selectWalletAsset = (
     return isHidden ? hiddenAsset() : (selectWalletAssets(state).get(assetKey) ?? hiddenAsset());
 };
 
+const selectListedWalletAsset = (state: AssetTableState, assetKey: WalletAssetKey | undefined) =>
+    selectWalletAsset(state, assetKey) ??
+    (assetKey === undefined ? undefined : selectZeroBalanceWalletAssets(state).get(assetKey));
+
 export const selectWalletAssetKey = createMemoizedSelector(
     [
         selectDeviceStaticSessionId,
@@ -634,6 +680,31 @@ export const selectWalletAssetAccountCount = (
     isHidden?: boolean,
 ) => selectWalletAsset(state, assetKey, isHidden)?.accountCount ?? 0;
 
+export const selectListedWalletAssetNetworkSymbol = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectListedWalletAsset(state, assetKey)?.networkSymbol;
+
+export const selectListedWalletAssetContractAddress = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectListedWalletAsset(state, assetKey)?.contractAddress;
+
+export const selectListedWalletAssetAmount = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectListedWalletAsset(state, assetKey)?.amount;
+
+export const selectListedWalletAssetTokenSymbol = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectListedWalletAsset(state, assetKey)?.tokenSymbol ?? null;
+
+export const selectListedWalletAssetTokenDecimals = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+) => selectListedWalletAsset(state, assetKey)?.tokenDecimals;
+
 export const selectWalletAssetHoldings = createMemoizedSelector(
     [
         selectDeviceAssetAccounts,
@@ -649,15 +720,22 @@ export const selectWalletAssetHoldings = createMemoizedSelector(
         ),
 );
 
+const getSignVerifyAccounts = (accounts: readonly Account[], networkSymbol?: NetworkSymbol) =>
+    returnStableArrayIfEmpty(
+        accounts.filter(
+            account =>
+                account.symbol === networkSymbol && hasNetworkFeatures(account, 'sign-verify'),
+        ),
+    );
+
 export const selectWalletAssetSignVerifyAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccounts, selectWalletAssetNetworkSymbol],
-    (accounts, networkSymbol) =>
-        returnStableArrayIfEmpty(
-            accounts.filter(
-                account =>
-                    account.symbol === networkSymbol && hasNetworkFeatures(account, 'sign-verify'),
-            ),
-        ),
+    getSignVerifyAccounts,
+);
+
+export const selectListedWalletAssetSignVerifyAccounts = createMemoizedSelector(
+    [selectVisibleDeviceAccounts, selectListedWalletAssetNetworkSymbol],
+    getSignVerifyAccounts,
 );
 
 const selectHomeAssetTableState = (state: AssetTableState) => state;
@@ -822,6 +900,16 @@ export const selectWalletAssetFiatValue = createMemoizedSelector(
         return fiatValue === undefined ? undefined : asBaseCurrencyAmount(fiatValue);
     },
 );
+
+export const selectListedWalletAssetFiatValue = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+): BaseCurrencyAmount | undefined =>
+    selectWalletAssetFiatValue(state, assetKey) ??
+    (selectWalletAsset(state, assetKey) === undefined &&
+    selectListedWalletAsset(state, assetKey) !== undefined
+        ? ZERO_BASE_CURRENCY_AMOUNT
+        : undefined);
 
 export type HomeAssetTotals = {
     /** Undefined while nothing the wallet holds can be priced; zero once it holds nothing at all. */

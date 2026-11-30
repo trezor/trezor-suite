@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import { selectAssetNameText } from '@suite/assets';
 import { useTranslation } from '@suite/intl';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { Box, Column, Row } from '@trezor/components';
 import {
@@ -28,8 +28,12 @@ export const AssetDetailPage = () => {
     const { translationString } = useTranslation();
     const { isDiscoveryRunning } = useDiscovery();
     const assetKey = useSelector(selectRoutedAssetKey);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     const name = useSelector(
         state => networkSymbol && selectAssetNameText(state, networkSymbol, contractAddress),
     );

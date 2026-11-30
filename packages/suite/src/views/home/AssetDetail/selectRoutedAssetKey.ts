@@ -1,8 +1,8 @@
 import { type RouterRootState, selectRouterParams } from '@suite/router';
 import {
     type AssetTableState,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetKey,
-    selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -23,7 +23,8 @@ export const selectRoutedAssetKey = (state: RoutedAssetState): WalletAssetKey | 
         contractAddress === undefined ? undefined : toTokenAddress(contractAddress),
     );
 
-    return assetKey !== undefined && selectWalletAssetNetworkSymbol(state, assetKey) !== undefined
+    return assetKey !== undefined &&
+        selectListedWalletAssetNetworkSymbol(state, assetKey) !== undefined
         ? assetKey
         : undefined;
 };
