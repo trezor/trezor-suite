@@ -1,5 +1,10 @@
+import { type CryptoId, type ExchangeTrade } from 'invity-api';
+
 import { getTranslation } from '@suite-native/intl';
-import { oneInchFusionPlusWithoutEip712SignDataQuote } from '@suite-native/trading-fixtures';
+import {
+    oneInchFusionPlusWithEip712SignDataQuote,
+    oneInchFusionPlusWithoutEip712SignDataQuote,
+} from '@suite-native/trading-fixtures';
 
 import { ExchangePreviewScreenHeader } from './ExchangePreviewScreenHeader';
 import { useDexExchangeTxSimulation } from '../../../hooks/exchange/useDexExchangeTxSimulation';
@@ -10,6 +15,11 @@ jest.mock('../../../hooks/exchange/useDexExchangeTxSimulation', () => ({
 }));
 
 const mockUseDexExchangeTxSimulation = jest.mocked(useDexExchangeTxSimulation);
+
+const sameChainEip712Quote: ExchangeTrade = {
+    ...oneInchFusionPlusWithEip712SignDataQuote,
+    receive: 'ethereum' as CryptoId,
+};
 
 const renderExchangePreviewScreenHeader = () =>
     renderWithTradingProvider(<ExchangePreviewScreenHeader />, { tradeType: 'exchange' });
@@ -101,6 +111,34 @@ describe('ExchangePreviewScreenHeader', () => {
                             exchange: {
                                 selectedQuote: oneInchFusionPlusWithoutEip712SignDataQuote,
                             },
+                        },
+                    },
+                },
+            },
+        );
+
+        expect(
+            getByText(getTranslation('moduleTrading.tradingExchangePreviewScreen.title')),
+        ).toBeOnTheScreen();
+        expect(queryByText(getTranslation('moduleTrading.transactionSimulation.title'))).toBeNull();
+    });
+
+    it('renders only the exchange preview title for an EIP-712 order', async () => {
+        mockUseDexExchangeTxSimulation.mockReturnValue({
+            isEnabled: true,
+            isLoading: false,
+            error: null,
+            data: undefined,
+        });
+
+        const { getByText, queryByText } = await renderWithTradingProvider(
+            <ExchangePreviewScreenHeader />,
+            {
+                tradeType: 'exchange',
+                overrides: {
+                    wallet: {
+                        trading: {
+                            exchange: { selectedQuote: sameChainEip712Quote },
                         },
                     },
                 },

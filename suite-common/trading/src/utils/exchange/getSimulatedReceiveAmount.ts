@@ -9,11 +9,12 @@ import {
 } from '@suite-common/tx-simulation';
 import { BigNumber } from '@trezor/utils';
 
+import { hasEip712SignDataType } from './exchangeUtils';
 import { cryptoIdToNetworkSymbol, parseCryptoId } from '../../utils';
 
 type EvmAssetDiff = AccountSummary['assets_diffs'][number];
 type ReceiveAssetDiff = Extract<EvmAssetDiff, { asset_type: 'ERC20' | 'NATIVE' }>;
-type SimulatedQuote = Pick<ExchangeTrade, 'send' | 'receive'>;
+type SimulatedQuote = Pick<ExchangeTrade, 'send' | 'receive' | 'signData'>;
 
 const isSameChainTrade = ({ send, receive }: SimulatedQuote) => {
     const sendNetworkSymbol = cryptoIdToNetworkSymbol(send);
@@ -43,6 +44,8 @@ const isReceiveAssetDiff = (
  * a successful Blockaid simulation. Returns a decimal string in main units,
  * `'0'` when a same-chain swap receives none of it, or `null` when the amount
  * cannot be determined — callers are expected to fall back to the quote data.
+ * EIP-712 orders always return `null`: signing the order moves no funds, so the
+ * simulation never credits the receive asset.
  */
 export const getSimulatedReceiveAmount = (
     result: NetworkTxSimulationResult | undefined,
@@ -57,7 +60,7 @@ export const getSimulatedReceiveAmount = (
         ? getEvmSimulationSummary(result.payload)
         : null;
 
-    if (!quote?.receive || !summary) {
+    if (!quote?.receive || !summary || hasEip712SignDataType(quote)) {
         return null;
     }
 

@@ -239,6 +239,21 @@ describe('TradingOfferExchange', () => {
         );
     });
 
+    it('hides the Blockaid subtitle for an EIP-712 order, but keeps simulating', () => {
+        renderOfferExchange({ selectedQuote: SIGN_DATA_QUOTE });
+
+        expect(screen.queryByTestId('@trading/offer/simulation-subtitle')).not.toBeInTheDocument();
+        expect(mockUseDexExchangeTxSimulation).toHaveBeenCalledWith(
+            expect.objectContaining({ isEnabled: true }),
+        );
+    });
+
+    it('shows the Blockaid subtitle for a same-chain swap', () => {
+        renderOfferExchange();
+
+        expect(screen.getByTestId('@trading/offer/simulation-subtitle')).toBeInTheDocument();
+    });
+
     it('renders neither the banner nor the Blockaid subtitle when the simulation is off', () => {
         renderOfferExchange({ isSimulationEnabled: false });
 
