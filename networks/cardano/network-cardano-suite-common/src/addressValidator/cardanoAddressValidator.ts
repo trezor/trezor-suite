@@ -2,7 +2,7 @@ import { base58, bech32 } from '@scure/base';
 import type { decode } from 'cbor';
 import crc32 from 'crc/calculators/crc32';
 
-import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
+import type { CardanoAddress, CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import { type AddressValidator, addressType } from '@trezor/network-module-suite-common-types';
 
 type NetworkEnvironment = 'prod' | 'testnet' | 'regtest' | 'stake';
@@ -110,7 +110,10 @@ function isValidBech32Address(address: string, network: NetworkEnvironment): boo
     return true;
 }
 
-export const isAddressValid = (_symbol: CardanoNetworkSymbol, address: string): boolean => {
+export const isAddressValid = (
+    _symbol: CardanoNetworkSymbol,
+    address: string,
+): address is CardanoAddress => {
     const resolvedNetwork = getNetworkEnvironment(address);
 
     return isValidLegacyAddress(address) || isValidBech32Address(address, resolvedNetwork);
@@ -124,7 +127,15 @@ export const getAddressType = (symbol: CardanoNetworkSymbol, address: string) =>
     return undefined;
 };
 
-export const adaValidator: AddressValidator<CardanoNetworkSymbol> = {
+/** The shared validator contract, with the address check narrowing to a Cardano address. */
+type CardanoAddressValidator = AddressValidator<CardanoNetworkSymbol> & {
+    isAddressValid: (
+        networkSymbol: CardanoNetworkSymbol,
+        address: string,
+    ) => address is CardanoAddress;
+};
+
+export const adaValidator: CardanoAddressValidator = {
     isAddressValid,
     getAddressType,
 };

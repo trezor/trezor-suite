@@ -20240,6 +20240,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-types@workspace:networks/bitcoin/network-bitcoin-types"
   dependencies:
+    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -20306,6 +20307,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-cardano-types@workspace:networks/cardano/network-cardano-types"
   dependencies:
+    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -20376,6 +20378,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-ethereum-types@workspace:networks/ethereum/network-ethereum-types"
   dependencies:
+    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
