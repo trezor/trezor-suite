@@ -21,6 +21,7 @@ import {
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AddressType } from '@suite-common/wallet-types';
+import { isStellarContractToken } from '@suite-common/wallet-utils';
 import { isWalletConnectSupportedNetwork } from '@suite-common/walletconnect';
 import {
     Column,
@@ -41,6 +42,7 @@ import {
     LinkIcon,
     ShieldWarningIcon,
     WalletIcon,
+    XIcon,
 } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -52,6 +54,7 @@ import { AssetDetailSignVerifyModal } from '#src/views/home/AssetDetail/AssetDet
 
 import { AssetDetailMenuAddressField } from './AssetDetailMenuAddressField';
 import { AssetDetailMenuNetworkRow } from './AssetDetailMenuNetworkRow';
+import { AssetDetailStellarTokenDeactivation } from './AssetDetailStellarTokenDeactivation';
 import { getAssetAddressFields } from './getAssetAddressFields';
 
 type AssetDetailMenuProps = {
@@ -79,6 +82,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
     const [isSignVerifyModalOpen, setIsSignVerifyModalOpen] = useState(false);
+    const [isDeactivationOpen, setIsDeactivationOpen] = useState(false);
 
     if (networkSymbol === undefined) {
         return null;
@@ -183,6 +187,10 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     };
 
     const addressFields = getAssetAddressFields(tokenInfo);
+    const isStellarTrustlineToken =
+        getNetwork(networkSymbol).networkType === 'stellar' &&
+        tokenInfo !== null &&
+        !isStellarContractToken(tokenInfo);
 
     const items: DropdownMenuItemProps[] = [
         {
@@ -228,6 +236,13 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             onClick: showToken,
             isHidden: hiddenReason === undefined,
             'data-testid': '@asset-detail/menu/show-token',
+        },
+        {
+            label: <Translation id="TR_DEACTIVATE_TOKEN" />,
+            icon: XIcon,
+            onClick: () => setIsDeactivationOpen(true),
+            isHidden: !isStellarTrustlineToken,
+            'data-testid': '@asset-detail/menu/deactivate-token',
         },
         {
             label: <Translation id="TR_VIEW_IN_EXPLORER" />,
@@ -281,6 +296,14 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                 <AssetDetailAccountsModal
                     assetKey={assetKey}
                     onClose={() => setIsAccountsModalOpen(false)}
+                />
+            )}
+            {isDeactivationOpen && contractAddress !== undefined && (
+                <AssetDetailStellarTokenDeactivation
+                    assetKey={assetKey}
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    onClose={() => setIsDeactivationOpen(false)}
                 />
             )}
             {isUnhideModalOpen && hiddenReason !== undefined && (
