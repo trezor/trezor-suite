@@ -1025,7 +1025,7 @@ export const saveMessageSystemThunk =
         );
     };
 
-type SavePersistentDeviceDataThunkState = PersistentDeviceDataRootState;
+export type SavePersistentDeviceDataThunkState = PersistentDeviceDataRootState;
 
 type SavePersistentDeviceDataThunkDeps = WithServices<DbDep>;
 
@@ -1114,7 +1114,7 @@ export const saveFeatureFeedbackThunk =
         );
     };
 
-type RemoveDatabaseThunkState = DeviceRootState;
+export type RemoveDatabaseThunkState = DeviceRootState;
 
 type RemoveDatabaseThunkDeps = WithServices<DbDep>;
 

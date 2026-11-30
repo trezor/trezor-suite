@@ -26,7 +26,7 @@ import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/w
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { mock } from '@trezor/dependency-injection';
+import { asGetter, mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 
 import { type ShowXpubThunkState } from '#src/actions/wallet/publicKeyActions';
@@ -71,6 +71,7 @@ const createTestRoot = (overrides?: StateOverrides) =>
     createTestCompositionRoot<ConnectInitThunkDeps, PublicKeyActionsTestState>({
         services: () => ({
             analytics: mockDesktopAnalytics(),
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),
             connectInitUIEventHooks: mockConnectInitUIEventHooks(),

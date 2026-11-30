@@ -5,9 +5,9 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { type DbDep } from '#src/storage/Db';
 
-import { removeDatabaseThunk } from './storageActions';
+import { type RemoveDatabaseThunkState, removeDatabaseThunk } from './storageActions';
 
-type ResetSuiteAppThunkState = GotoThunkState;
+type ResetSuiteAppThunkState = GotoThunkState & RemoveDatabaseThunkState;
 
 type ResetSuiteAppThunkDeps = GotoThunkDeps &
     WithServices<ReloadAppDep & DbDep & DesktopApiDep<'available' | 'clearStore' | 'appAutoStart'>>;

@@ -12,6 +12,7 @@ import { type WithServices } from '@trezor/redux-utils';
 import { createDeferred } from '@trezor/utils';
 
 import { submitTronVoteThunk } from './submitVote';
+import { type NotifyEarnTransactionBroadcastThunkState } from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -91,8 +92,11 @@ const buildAccount = (overrides?: Partial<Account>): Account =>
         ...overrides,
     }) as unknown as Account;
 
+type SubmitTronTestState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
+
 const initStore = () =>
-    createTestCompositionRoot<WithServices<AnalyticsDep>, AddFakePendingTronTxThunkState>({
+    createTestCompositionRoot<WithServices<AnalyticsDep>, SubmitTronTestState>({
         services: () => ({ analytics }),
         preloadedState: {
             wallet: {
@@ -105,7 +109,7 @@ const initStore = () =>
 const ALLOCATIONS = [{ address: REPRESENTATIVE_ADDRESS, count: 10 }];
 
 const submitVote = (
-    store: TestCompositionStore<AddFakePendingTronTxThunkState, WithServices<AnalyticsDep>>,
+    store: TestCompositionStore<SubmitTronTestState, WithServices<AnalyticsDep>>,
     account = buildAccount(),
     requestPushApproval = () => Promise.resolve(true),
 ) =>
@@ -120,7 +124,7 @@ const submitVote = (
     );
 
 const getSubmitFinishedActions = (
-    store: TestCompositionStore<AddFakePendingTronTxThunkState, WithServices<AnalyticsDep>>,
+    store: TestCompositionStore<SubmitTronTestState, WithServices<AnalyticsDep>>,
 ) => store.getActions().filter(tronStakeActions.submitFinished.match);
 
 beforeEach(() => {
