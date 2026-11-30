@@ -126,35 +126,38 @@ export async function getLastNResults(
 }
 
 /**
- * Fetch completed results and pick the first `n` that come from distinct branches.
+ * Fetch completed results and pick the first `n` that come from independent branches (a whole PR stack counts as one branch).
  * Results are processed newest-first. Multiple results from `develop` are always
- * allowed; every other branch contributes at most one result to the selection.
+ * allowed; every other stack/unstacked branch contributes at most one result to the selection.
  */
-export async function getLastNResultsFromDistinctBranches(
+export async function getLastNResultsFromIndependentBranches(
     signature: string,
     numberOfResults: number,
     lookbackDays: number,
+    resolveRootBranch: (branch: string) => Promise<string>,
 ): Promise<TestResultItem[]> {
-    const uniqueBranchesSet = new Set<string>();
+    const pickedRootBranches = new Set<string>();
     const picked: TestResultItem[] = [];
 
     for await (const page of paginateTestResults(signature, lookbackDays)) {
         for (const result of page) {
             const { branch } = result.commit;
-            const branchNotIncludedYet = !uniqueBranchesSet.has(branch);
-            if (branch === DEVELOP_BRANCH || branchNotIncludedYet) {
-                uniqueBranchesSet.add(branch);
-                picked.push(result);
-                logger.trace(
-                    `  getLastNResultsFromDistinctBranches: picked branch=${branch} picked=${picked.length}/${numberOfResults}`,
-                );
-                if (picked.length >= numberOfResults) {
-                    return picked;
+            if (branch !== DEVELOP_BRANCH) {
+                const rootBranch = await resolveRootBranch(branch);
+                if (pickedRootBranches.has(rootBranch)) {
+                    logger.trace(
+                        `  getLastNResultsFromIndependentBranches: skipped branch=${branch} (root ${rootBranch} already included)`,
+                    );
+                    continue;
                 }
-            } else {
-                logger.trace(
-                    `  getLastNResultsFromDistinctBranches: skipped branch=${branch} (already included)`,
-                );
+                pickedRootBranches.add(rootBranch);
+            }
+            picked.push(result);
+            logger.trace(
+                `  getLastNResultsFromIndependentBranches: picked branch=${branch} picked=${picked.length}/${numberOfResults}`,
+            );
+            if (picked.length >= numberOfResults) {
+                return picked;
             }
         }
     }
