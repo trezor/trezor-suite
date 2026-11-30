@@ -8,7 +8,7 @@ import {
     hasEip712SignData,
     selectTradingProviderKycPolicy,
 } from '@suite-common/trading';
-import { BannerInline, Text, VStack } from '@suite-native/atoms';
+import { BannerInline, Divider, Text, VStack } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { CurrentStepCardHeader } from '@suite-native/step-cards';
 import { TradingHistoryDetailAssetRow } from '@suite-native/trading-history';
@@ -65,12 +65,15 @@ export const ExchangeFlowSwapStepContent = ({
             <ProviderInfoRow exchange={quote?.exchange} tradingType="exchange" />
             {isEip712Order && <ExchangeEIP712Info />}
             {isFeeRowVisible && (
-                <TradeFeeInfoRow
-                    trade={quote}
-                    accountKey={sendAccount.key}
-                    tradingType="exchange"
-                    baseValueOnly
-                />
+                <>
+                    <Divider testID="@exchange-flow/swap/fee-divider" />
+                    <TradeFeeInfoRow
+                        trade={quote}
+                        accountKey={sendAccount.key}
+                        tradingType="exchange"
+                        baseValueOnly
+                    />
+                </>
             )}
             <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
             <VStack spacing="sp16" paddingHorizontal="sp16" paddingBottom="sp16">
