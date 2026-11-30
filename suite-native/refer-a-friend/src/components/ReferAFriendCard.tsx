@@ -91,6 +91,7 @@ export const ReferAFriendCard = () => {
                     <Button
                         intent="neutral"
                         priority="secondary"
+                        size="medium"
                         isFloating
                         onPress={navigateToReferAFriend}
                     >

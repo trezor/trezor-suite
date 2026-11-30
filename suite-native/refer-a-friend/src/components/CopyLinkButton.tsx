@@ -10,7 +10,12 @@ export const CopyLinkButton = ({ link }: CopyLinkButtonProps) => {
     const copyToClipboard = useCopyToClipboard();
 
     return (
-        <Button iconLeft="copySimple" intent="neutral" onPress={() => copyToClipboard(link)}>
+        <Button
+            iconLeft="copySimple"
+            intent="neutral"
+            size="medium"
+            onPress={() => copyToClipboard(link)}
+        >
             <Translation id="referAFriend.buttons.copyLink" />
         </Button>
     );
