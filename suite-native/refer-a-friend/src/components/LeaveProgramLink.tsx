@@ -1,8 +1,15 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceId } from '@suite-common/device';
-import { leaveReferralProgramThunk } from '@suite-common/refer-a-friend';
+import {
+    selectDeviceId,
+    selectIsDeviceConnected,
+    selectSelectedDeviceLabelOrName,
+} from '@suite-common/device';
+import {
+    leaveReferralProgramThunk,
+    selectReferralWalletRequestState,
+} from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -19,6 +26,12 @@ export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
     const { showAlert } = useAlert();
 
     const deviceId = useSelector(selectDeviceId);
+    const requestState = useSelector(selectReferralWalletRequestState);
+    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const deviceName = useSelector(selectSelectedDeviceLabelOrName);
+
+    // Leaving needs the key, without it the device has to derive it.
+    const isDisabled = requestState.status === 'keyMissing' && !isDeviceConnected;
 
     const leaveProgram = () => {
         if (deviceId) {
@@ -45,12 +58,22 @@ export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
         });
     };
 
+    // There are no tooltips on mobile, so the disabled link explains itself on press.
+    const showDisabledAlert = () => {
+        showAlert({
+            title: (
+                <Translation id="referAFriend.leaveProgram.connectDevice" values={{ deviceName }} />
+            ),
+            primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
+        });
+    };
+
     return (
         <Link
-            onPress={showLeaveProgramAlert}
+            onPress={isDisabled ? showDisabledAlert : showLeaveProgramAlert}
             label={label}
             textVariant="body-sm"
-            textColor="contentPrimary"
+            textColor={isDisabled ? 'contentDisabled' : 'contentPrimary'}
             isUnderlined
         />
     );

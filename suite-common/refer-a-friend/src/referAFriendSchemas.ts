@@ -57,6 +57,7 @@ export const referralAccountSchema = z.discriminatedUnion('status', [
 
 export type ReferralAccount = z.infer<typeof referralAccountSchema>;
 export type ReferralAccountStatus = ReferralAccount['status'];
+export type ReferralActiveAccount = z.infer<typeof activeReferralAccountSchema>;
 
 const referralVoucherBaseSchema = z.object({
     // The API sends the amount as a decimal string, e.g. "20.00".

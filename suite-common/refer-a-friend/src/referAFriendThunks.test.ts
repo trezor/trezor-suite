@@ -11,6 +11,7 @@ import { type ReferralApiFetchParams } from './api/createReferralApiFetch';
 import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
 import {
     type ReferralAccount,
+    type ReferralActiveAccount,
     type ReferralProgram,
     type ReferralVoucher,
 } from './referAFriendSchemas';
@@ -45,7 +46,7 @@ const program: ReferralProgram = {
     termsUrl: 'https://trezor.io/refer-a-friend/terms',
 };
 
-const activeAccount: ReferralAccount = {
+const activeAccount: ReferralActiveAccount = {
     status: 'active',
     joinedAt: '2026-09-02T10:00:00Z',
     code: 'K7M2Q9WX',
@@ -99,16 +100,16 @@ type ApiResponses = Partial<Record<string, Result<unknown, ReferralError>>>;
 
 const getRequestName = (params: ReferralApiFetchParams) => `${params.method} ${params.endpoint}`;
 
-const joinedWalletRecords: ReferAFriendState['wallets'] = {
+const joinedWallets: ReferAFriendState['wallets'] = {
     [WALLET_DESCRIPTOR]: {
         encryptedKey: null,
-        code: activeAccount.code,
-        shareUrl: activeAccount.shareUrl,
+        account: activeAccount,
+        vouchers: null,
     },
 };
 
 type SetupParams = {
-    walletRecords?: ReferAFriendState['wallets'];
+    wallets?: ReferAFriendState['wallets'];
     storedReferralKey?: typeof referralKey | null;
     devices?: TrezorDevice[];
     apiResponses?: ApiResponses;
@@ -117,14 +118,14 @@ type SetupParams = {
 const standardWallet = createWallet({});
 
 const setup = ({
-    walletRecords = joinedWalletRecords,
+    wallets = joinedWallets,
     storedReferralKey = referralKey,
     devices = [standardWallet, hiddenWallet],
     apiResponses = {},
 }: SetupParams = {}) => {
-    // The account loading needs the records, the actions only the devices.
+    // The account loading needs the wallets, the actions only the devices.
     const state: FetchReferralAccountThunkState = {
-        referAFriend: { ...referAFriendInitialState, wallets: walletRecords },
+        referAFriend: { ...referAFriendInitialState, wallets },
         device: { ...deviceInitialState, devices },
     };
     const getState = () => state;
@@ -221,8 +222,10 @@ describe('fetchReferralProgramThunk', () => {
 });
 
 describe('fetchReferralAccountThunk', () => {
-    it('does nothing without a stored link', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({ walletRecords: {} });
+    it('does nothing for a wallet that has not joined', async () => {
+        const { actions, dispatch, getState, extra, referAFriend } = setup({
+            wallets: { [WALLET_DESCRIPTOR]: { encryptedKey: null, account: null, vouchers: null } },
+        });
 
         await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
@@ -254,7 +257,7 @@ describe('fetchReferralAccountThunk', () => {
         expect(referAFriend.retrieveReferralKeyFromDevice).not.toHaveBeenCalled();
     });
 
-    it('loads an active account with vouchers and stores its link', async () => {
+    it('loads an active account with vouchers', async () => {
         const { actions, dispatch, getState, extra } = setup({
             apiResponses: {
                 'GET v1/account': ok(activeAccount),
@@ -265,18 +268,35 @@ describe('fetchReferralAccountThunk', () => {
         await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
         expect(actions).toContainEqual(
-            referAFriendActions.setReferralLink({
+            referAFriendActions.accountLoaded({
                 walletDescriptor: WALLET_DESCRIPTOR,
-                code: activeAccount.code,
-                shareUrl: activeAccount.shareUrl,
+                account: activeAccount,
             }),
         );
+        expect(actions).toContainEqual(
+            referAFriendActions.vouchersLoaded({ walletDescriptor: WALLET_DESCRIPTOR, vouchers }),
+        );
+    });
+
+    it('stores the account but fails when the vouchers cannot be loaded', async () => {
+        const error: ReferralError = { message: 'Request failed with status 500', httpStatus: 500 };
+        const { actions, dispatch, getState, extra } = setup({
+            apiResponses: {
+                'GET v1/account': ok(activeAccount),
+                'GET v1/vouchers': err(error),
+            },
+        });
+
+        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+
         expect(actions).toContainEqual(
             referAFriendActions.accountLoaded({
                 walletDescriptor: WALLET_DESCRIPTOR,
                 account: activeAccount,
-                vouchers,
             }),
+        );
+        expect(actions).toContainEqual(
+            referAFriendActions.accountFailed({ walletDescriptor: WALLET_DESCRIPTOR, error }),
         );
         expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
@@ -292,9 +312,8 @@ describe('fetchReferralAccountThunk', () => {
         await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
         expect(actions).toContainEqual(
-            referAFriendActions.accountLoaded({
+            referAFriendActions.vouchersLoaded({
                 walletDescriptor: WALLET_DESCRIPTOR,
-                account: activeAccount,
                 vouchers: [{ ...availableVoucher, amount: 20.5 }],
             }),
         );
@@ -318,11 +337,11 @@ describe('fetchReferralAccountThunk', () => {
         // A plain action object, the action creator does not accept the invalid account type.
         expect(actions).toContainEqual({
             type: referAFriendActions.accountLoaded.type,
-            payload: { walletDescriptor: WALLET_DESCRIPTOR, account: invalidAccount, vouchers },
+            payload: { walletDescriptor: WALLET_DESCRIPTOR, account: invalidAccount },
         });
     });
 
-    it('forgets the link but keeps the key when the backend does not know the account', async () => {
+    it('forgets the account but keeps the key when the backend does not know the account', async () => {
         const { actions, dispatch, getState, extra, referAFriend } = setup({
             apiResponses: { 'GET v1/account': ok(accountWithoutCode('none')) },
         });
@@ -330,11 +349,7 @@ describe('fetchReferralAccountThunk', () => {
         await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
         expect(actions).toContainEqual(
-            referAFriendActions.setReferralLink({
-                walletDescriptor: WALLET_DESCRIPTOR,
-                code: null,
-                shareUrl: null,
-            }),
+            referAFriendActions.accountNotFound({ walletDescriptor: WALLET_DESCRIPTOR }),
         );
         expect(actions).not.toContainEqual(
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
@@ -343,7 +358,7 @@ describe('fetchReferralAccountThunk', () => {
         expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
-    it('forgets the link and the key when the account left on another device', async () => {
+    it('forgets the account and the key when the account left on another device', async () => {
         const { actions, dispatch, getState, extra, referAFriend } = setup({
             apiResponses: { 'GET v1/account': ok(accountWithoutCode('left')) },
         });
@@ -355,6 +370,16 @@ describe('fetchReferralAccountThunk', () => {
         );
         expect(referAFriend.removeReferralKeyFromSession).toHaveBeenCalledWith(WALLET_DESCRIPTOR);
         expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not call the vouchers endpoint for an inactive account', async () => {
+        const { dispatch, getState, extra, getRequests } = setup({
+            apiResponses: { 'GET v1/account': ok(accountWithoutCode('left')) },
+        });
+
+        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+
+        expect(getRequests()).toEqual(['GET v1/account']);
     });
 
     it('stores the error when the account cannot be loaded', async () => {

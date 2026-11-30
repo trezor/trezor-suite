@@ -10647,17 +10647,27 @@ export const messages = defineMessages({
         id: 'TR_REFERRAL_LOAD_REWARDS',
         defaultMessage: 'Load rewards',
     },
-    TR_REFERRAL_LOAD_REWARDS_DESCRIPTION: {
-        id: 'TR_REFERRAL_LOAD_REWARDS_DESCRIPTION',
-        defaultMessage: 'Confirm on your Trezor to load your rewards.',
+    TR_REFERRAL_STALE_DATA: {
+        id: 'TR_REFERRAL_STALE_DATA',
+        defaultMessage: "We couldn't update your rewards. Showing your last saved details.",
+    },
+    TR_REFERRAL_STALE_DATA_CONNECT_DEVICE: {
+        id: 'TR_REFERRAL_STALE_DATA_CONNECT_DEVICE',
+        defaultMessage:
+            "We couldn't update your rewards. Showing your last saved details. Connect {deviceName} to update your rewards.",
+    },
+    TR_REFERRAL_STALE_DATA_CONFIRM_ON_DEVICE: {
+        id: 'TR_REFERRAL_STALE_DATA_CONFIRM_ON_DEVICE',
+        defaultMessage:
+            "We couldn't update your rewards. Showing your last saved details. Confirm on {deviceName} to update your rewards.",
+    },
+    TR_REFERRAL_LEAVE_CONNECT_DEVICE: {
+        id: 'TR_REFERRAL_LEAVE_CONNECT_DEVICE',
+        defaultMessage: 'Connect {deviceName} to leave the program.',
     },
     TR_REFERRAL_ERROR_PROGRAM: {
         id: 'TR_REFERRAL_ERROR_PROGRAM',
         defaultMessage: 'Refer-A-Friend couldn’t be loaded.',
-    },
-    TR_REFERRAL_ERROR_REWARDS: {
-        id: 'TR_REFERRAL_ERROR_REWARDS',
-        defaultMessage: 'Your rewards couldn’t be loaded.',
     },
     TR_REFERRAL_ERROR_GENERIC: {
         id: 'TR_REFERRAL_ERROR_GENERIC',

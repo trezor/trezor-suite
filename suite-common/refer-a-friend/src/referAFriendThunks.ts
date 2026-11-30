@@ -19,7 +19,7 @@ import {
     referralProgramSchema,
     referralVouchersResponseSchema,
 } from './referAFriendSchemas';
-import { selectDoesReferralRecordExistForWalletDescriptor } from './referAFriendSelectors';
+import { selectIsReferralJoinedByWalletDescriptor } from './referAFriendSelectors';
 import { type ReferAFriendRootState, referAFriendActions } from './referAFriendSlice';
 import { type ReferralError } from './referAFriendTypes';
 import { type ReferralKey } from './referralKey';
@@ -123,7 +123,7 @@ type ApplyReferralAccountParams = ReferralAccountRequestParams & {
 };
 
 /**
- * Reconciles the stored link with the account from the backend and loads its vouchers.
+ * Stores the account from the backend and loads its vouchers.
  * Helpers are plain functions rather than thunks so the key never appears in a Redux action.
  */
 const applyReferralAccount = async ({
@@ -137,16 +137,7 @@ const applyReferralAccount = async ({
     switch (account.status) {
         case 'none':
             // The backend does not know the account, offer joining again with the same key.
-            dispatch(
-                referAFriendActions.setReferralLink({
-                    walletDescriptor,
-                    code: null,
-                    shareUrl: null,
-                }),
-            );
-            dispatch(
-                referAFriendActions.accountLoaded({ walletDescriptor, account, vouchers: null }),
-            );
+            dispatch(referAFriendActions.accountNotFound({ walletDescriptor }));
 
             return ok(undefined);
         case 'left':
@@ -154,22 +145,13 @@ const applyReferralAccount = async ({
             // Program was left on another device, or suspended by the administrator, then forget everything including the key.
             referAFriend.removeReferralKeyFromSession(walletDescriptor);
             dispatch(referAFriendActions.removeReferralWallet({ walletDescriptor }));
-            dispatch(
-                referAFriendActions.accountLoaded({ walletDescriptor, account, vouchers: null }),
-            );
 
             return ok(undefined);
         case 'active':
             break;
     }
 
-    dispatch(
-        referAFriendActions.setReferralLink({
-            walletDescriptor,
-            code: account.code,
-            shareUrl: account.shareUrl,
-        }),
-    );
+    dispatch(referAFriendActions.accountLoaded({ walletDescriptor, account }));
     onReferralLinkAvailable?.();
 
     const vouchersResult = await referAFriend.referralApiFetch({
@@ -192,9 +174,8 @@ const applyReferralAccount = async ({
         'GET v1/vouchers',
     );
     dispatch(
-        referAFriendActions.accountLoaded({
+        referAFriendActions.vouchersLoaded({
             walletDescriptor,
-            account,
             // For normal payloads, zod schema takes care of string to number conversion.
             // But if payload is invalid, zod passes it unparsed, so we need to at least convert the strings to numbers here.
             vouchers: vouchers.map(voucher => ({ ...voucher, amount: Number(voucher.amount) })),
@@ -313,7 +294,7 @@ export type FetchReferralAccountThunkState = ReferAFriendRootState & DeviceRootS
 export type FetchReferralAccountThunkDeps = ReferAFriendThunkDeps;
 
 /**
- * Loads the account of the device's standard wallet with a stored link, without any device
+ * Loads the account of the device's joined standard wallet, without any device
  * interaction. Without a usable key, it only marks the key as missing, the user then derives it
  * explicitly.
  */
@@ -327,10 +308,10 @@ export const fetchReferralAccountThunk = createThunk<
         const { referAFriend } = extra.services;
         const walletDescriptor = selectStandardWalletDescriptorByDeviceId(getState(), deviceId);
 
-        // Without a standard wallet the page is blocked, without a link it offers joining.
+        // Without a standard wallet the page is blocked, without a joined account it offers joining.
         if (
             walletDescriptor === null ||
-            !selectDoesReferralRecordExistForWalletDescriptor(getState(), walletDescriptor)
+            !selectIsReferralJoinedByWalletDescriptor(getState(), walletDescriptor)
         ) {
             return;
         }

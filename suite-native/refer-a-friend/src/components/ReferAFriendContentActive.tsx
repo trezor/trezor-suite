@@ -1,15 +1,6 @@
 import { type ReferralProgramData, type ReferralRewards } from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
-import {
-    BannerFull,
-    Box,
-    Card,
-    HStack,
-    Input,
-    Text,
-    TextButton,
-    VStack,
-} from '@suite-native/atoms';
+import { Box, Card, HStack, Input, Text, TextButton, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -18,6 +9,7 @@ import { CopyLinkButton } from './CopyLinkButton';
 import { FaqCollapsibleCard } from './FaqCollapsibleCard';
 import { HowItWorksCollapsibleCard } from './HowItWorksCollapsibleCard';
 import { RewardsCard } from './RewardsCard';
+import { StaleDataBanner } from './StaleDataBanner';
 
 type ReferAFriendContentActiveProps = {
     programData: ReferralProgramData;
@@ -54,13 +46,7 @@ export const ReferAFriendContentActive = ({
 
     return (
         <VStack marginTop="sp8" spacing="sp16">
-            {referralRewards.status === 'error' && (
-                <BannerFull
-                    title={<Translation id="referAFriend.errors.updateFailed.title" />}
-                    description={<Translation id="referAFriend.errors.updateFailed.description" />}
-                    intent="warning"
-                />
-            )}
+            <StaleDataBanner />
             <Card style={applyStyle(cardStyle)}>
                 <CardBackgroundSvg fillColor={utils.colors.elementFillOnDarkBoldDisabled} />
                 <VStack spacing="sp12">

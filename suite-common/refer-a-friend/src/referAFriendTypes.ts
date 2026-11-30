@@ -14,6 +14,12 @@ export type ReferralProgramData = {
 
 export type ReferralAccountLoadStatus = ReferralRequestStatus | 'keyMissing';
 
+/**
+ * - apiError: the backend could not be reached, or it failed.
+ * - keyMissing: the key is not stored (web, Linux without a keyring), so the account cannot be authenticated.
+ */
+export type ReferralStaleDataReason = 'apiError' | 'keyMissing';
+
 export type ReferralRewards = {
     status: ReferralAccountLoadStatus;
     fiatCurrency: string;

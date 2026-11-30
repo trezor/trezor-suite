@@ -10,33 +10,36 @@ export {
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
 } from './referAFriendConstants';
 export {
+    type ReferAFriendPersistedState,
     type ReferAFriendRootState,
     type ReferAFriendState,
-    type ReferralAccountState,
-    type ReferralWalletRecord,
     type ReferralPendingAction,
-    type ReferralProgramState,
+    type ReferralProgramRequestState,
+    type ReferralWallet,
+    type ReferralWalletRequestState,
     referAFriendActions,
     referAFriendInitialState,
     referAFriendPersistedKeys,
     referAFriendReducer,
 } from './referAFriendSlice';
 export {
+    selectDisplayedReferralProgram,
     selectDoesReferralExistOnlyForOtherWallets,
+    selectIsReferralJoined,
     selectIsReferralWalletDescriptorAvailable,
     selectReferAFriendApiCustomUrl,
     selectReferAFriendApiUrl,
     selectReferAFriendSettings,
     selectReferAFriendWallets,
-    selectReferralAccountState,
-    selectReferralAccountStateByWalletDescriptor,
     selectReferralAnnualRewardLimit,
     selectReferralLink,
     selectReferralProgram,
     selectReferralProgramData,
+    selectReferralProgramRequest,
     selectReferralRewards,
-    selectReferralWalletRecord,
-    selectReferralWalletRecordByWalletDescriptor,
+    selectReferralStaleDataReason,
+    selectReferralWallet,
+    selectReferralWalletRequestState,
 } from './referAFriendSelectors';
 export {
     deriveReferralKeyThunk,
@@ -48,6 +51,7 @@ export {
 export type {
     ReferralAccount,
     ReferralAccountStatus,
+    ReferralActiveAccount,
     ReferralProgram,
     ReferralVoucher,
     ReferralVoucherStatus,
@@ -57,6 +61,7 @@ export type {
     ReferralError,
     ReferralProgramData,
     ReferralRewards,
+    ReferralStaleDataReason,
 } from './referAFriendTypes';
 export {
     LOCAL_REFER_A_FRIEND_API_URL,

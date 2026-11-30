@@ -470,8 +470,11 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         isAnyOf(
             referAFriendActions.setReferAFriendApiBaseUrl,
             referAFriendActions.setEncryptedReferralKey,
-            referAFriendActions.setReferralLink,
             referAFriendActions.removeReferralWallet,
+            referAFriendActions.programLoaded,
+            referAFriendActions.accountLoaded,
+            referAFriendActions.accountNotFound,
+            referAFriendActions.vouchersLoaded,
         )(action)
     ) {
         api.dispatch(storageActions.saveReferAFriendThunk());
