@@ -40,14 +40,6 @@ const networks = mockNetworksState([
 
 const rootReducer = combineReducers({
     networks: () => networks,
-    suite: createReducer(
-        {
-            settings: {
-                debug: {},
-            },
-        },
-        () => ({}),
-    ),
     locks: locksReducer,
     messageSystem: prepareMessageSystemReducer({
         actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -73,7 +65,6 @@ const rootReducer = combineReducers({
 // These fixtures dispatch several account thunks and assert changes across their shared reducers.
 type State = {
     networks: NetworksState;
-    suite: { settings: { debug: Record<never, never> } };
     locks: LocksState;
     messageSystem: MessageSystemState;
     device: {

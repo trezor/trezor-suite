@@ -3,6 +3,7 @@ import { combineReducers, createReducer } from '@reduxjs/toolkit';
 import { type SelectedAccountRootState, selectedAccountReducer } from '@suite/account';
 import { type LocksRootState, locksReducer } from '@suite/locks';
 import { type State as ModalReducerState, modalReducer } from '@suite/modal';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { type TorRootState, TorStatus, torActions, torReducer } from '@suite/tor';
 import { type DeviceReducerState } from '@suite-common/device';
 import {
@@ -62,7 +63,6 @@ const regtestSymbol = asNetworkSymbol('regtest');
 const ltcSymbol = asNetworkSymbol('ltc');
 
 const rootReducer = combineReducers({
-    suite: createReducer({}, () => ({})),
     tor: torReducer,
     discreetMode: createReducer({ isActive: false }, () => {}),
     locks: locksReducer,
@@ -92,7 +92,6 @@ type State = AccountsRootState &
     TorRootState &
     LocksRootState &
     MessageSystemRootState & {
-        suite: Record<never, never>;
         discreetMode: { isActive: boolean };
         device: {
             devices: TrezorDevice[];
@@ -103,17 +102,15 @@ type State = AccountsRootState &
     };
 type Wallet = Partial<State['wallet']> & {
     device?: State['device'];
-    suite?: State['suite'];
     locks?: Partial<State['locks']>;
 };
 
-const initStore = ({ accounts, coinjoin, device, selectedAccount, suite, locks }: Wallet = {}) =>
+const initStore = ({ accounts, coinjoin, device, selectedAccount, locks }: Wallet = {}) =>
     createTestCompositionRoot<void, State>({
         reducer: rootReducer,
         preloadedState: initPreloadedState({
             rootReducer,
             partialState: {
-                suite,
                 locks,
                 device,
                 wallet: {
@@ -388,7 +385,7 @@ describe('coinjoinClientActions', () => {
 
         if (!cli) throw new Error('Client not initialized');
 
-        store.dispatch({ type: '@suite/online-status', payload: false });
+        store.dispatch(updateOnlineStatus(false));
         expect(cli.client.emit).toHaveBeenCalledTimes(1);
 
         // restore session after previous action, and set phase to critical again
