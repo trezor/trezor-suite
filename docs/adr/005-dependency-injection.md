@@ -17,11 +17,25 @@ A thunk gets its dependencies from `extra` and passes the same `extra` to every 
 // thunkC uses serviceC.
 type ThunkCDeps = WithServices<ServiceCDep>;
 
+const thunkC = createThunk<void, void, { extra: ThunkCDeps }>('thunkC', (_, { extra }) => {
+    extra.services.serviceC.run();
+});
+
 // thunkB uses serviceB and dispatches thunkC.
 type ThunkBDeps = WithServices<ServiceBDep> & ThunkCDeps;
 
+const thunkB = createThunk<void, void, { extra: ThunkBDeps }>('thunkB', (_, { dispatch, extra }) => {
+    extra.services.serviceB.run();
+    dispatch(thunkC());
+});
+
 // thunkA uses serviceA and dispatches thunkB.
 type ThunkADeps = WithServices<ServiceADep> & ThunkBDeps;
+
+const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { dispatch, extra }) => {
+    extra.services.serviceA.run();
+    dispatch(thunkB());
+});
 ```
 
 `thunkA` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it, and every test of those thunks mocks services it never calls. Mocking the child thunks away does not help, because the contract still demands their services:
