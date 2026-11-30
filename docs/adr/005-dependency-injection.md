@@ -116,43 +116,45 @@ Real cases in Suite:
 
 SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
 
-- **WalletConnect.** [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32) is a process-wide variable assigned by whichever init runs first. Three code paths trigger init, and the pair thunk [lazily inits it too](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492). The SDK's event handlers keep the `dispatch` of the store that initialized it, and nothing ever disposes it.
-- **Legacy metadata labeling.** [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38) are exported mutable objects. Other files mutate them through a namespace import, and a thunk returns the provider instance, which turns `dispatch` into a service locator.
-- **Many more:** `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36), the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486) with a static API key, polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex. There are about 20–25 such globals reachable from thunks and middlewares.
-- **SDK singletons.** 61 of 185 thunk files import `TrezorConnect` directly, and 37 test files `jest.mock('@trezor/connect')`. The same apps already inject it as `getTrezorConnect` elsewhere.
-
 ```ts
-// walletConnectThunks.ts
-let walletKit: IWalletKit; // assigned by whichever init runs first, never disposed
+// package/src/thunks.ts
+let clientA: ClientA | undefined; // shared by every store in the process, never disposed
 
-export const walletConnectPairThunk = createThunk(/* ... */ async ({ uri }, { dispatch }) => {
-    if (!walletKit) {
-        await dispatch(walletConnectInitThunk());
-    }
-    await walletKit.pair({ uri });
+export const thunkInitA = createThunk<void, void, void>('thunkInitA', (_, { dispatch }) => {
+    clientA = createClientA({ onEvent: event => dispatch(eventReceived(event)) });
 });
 
-// metadataProviderThunks.ts
-export const providerInstance: Record<DataType, ProviderInstance | undefined> = {
-    labels: undefined,
-    passwords: undefined,
-};
-export const fetchIntervals: { [id: FetchIntervalTrackingId]: any } = {};
-
-// metadataLabelingActions.ts
-import * as metadataProviderActions from './metadataProviderThunks';
-
-clearInterval(metadataProviderActions.fetchIntervals[fetchIntervalTrackingId]);
-delete metadataProviderActions.fetchIntervals[fetchIntervalTrackingId];
-
-// coinjoinService.ts, tradeApi.ts
-class CoinjoinService {
-    private static instances: Record<NetworkSymbol, CoinjoinServiceInstance> = {};
-}
-export const tradeApi = new TradeApi();
+export const thunkPublicB = createThunk<void, void, void>('thunkPublicB', async (_, { dispatch }) => {
+    if (!clientA) {
+        await dispatch(thunkInitA()); // whoever runs first initializes it
+    }
+    clientA!.run();
+});
 ```
 
-Ownership, initialization order and disposal of this state are implicit. It is shared by every store in the process, and tests must reset or mock whole modules.
+Ownership, initialization order and disposal of `clientA` are implicit. It keeps the `dispatch` of the store that happened to initialize it, and tests must reset or mock the whole module.
+
+With dependency injection, the package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
+
+```ts
+// package/src/createPackageCompositionRoot.ts
+export const createPackageCompositionRoot = (deps: DispatchDep) => {
+    const clientA = createClientA({ onEvent: event => deps.dispatch(eventReceived(event)) });
+
+    return {
+        servicePublicB: createServicePublicB({ clientA }),
+        dispose: () => clientA.dispose(),
+    };
+};
+```
+
+Real cases in Suite:
+
+- WalletConnect's [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32), initialized by whichever of three init paths runs first, or [lazily by the pair thunk](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492).
+- Legacy metadata labeling's [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38), mutated from other files through a namespace import.
+- `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36) and the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486).
+- Polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex.
+- `TrezorConnect`, imported directly by 61 of 185 thunk files.
 
 ### 🔗 Problem 4: Business logic is written in Redux instead of using it
 
