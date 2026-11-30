@@ -37,4 +37,32 @@ test.describe.skip('TRX staking', { tag: ['@group=manual'] }, () => {
         },
         async () => {},
     );
+
+    test(
+        'TRX freeze minimum amount in fiat',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Verifies that the TRX freeze form validates fiat values around the staking minimum correctly.',
+                prerequisites: [
+                    'Seeded Trezor device',
+                    'Connected Trezor Suite',
+                    'Funded Tron account',
+                ],
+                steps: [
+                    'Navigate to the funded Tron account, open the "Staking" tab and start the "Freeze" flow',
+                    'Enter the minimum staking amount in TRX and confirm no error is shown and "Continue" is enabled',
+                    'Switch the input to fiat and confirm the form stays valid with the converted value',
+                    'Enter a fiat value one cent below the minimum and confirm the minimum stake error is shown and "Continue" is disabled',
+                    'Confirm the fiat minimum in the error message is rounded up, so entering it yields at least the minimum in TRX',
+                    'Enter a fiat value one cent above the minimum and confirm the error disappears and "Continue" is enabled',
+                    'Click "Max" and confirm the form stays valid',
+                ],
+                category: TestCategory.Coins,
+                priority: TestPriority.Medium,
+                stream: TestStream.Earn,
+            }),
+        },
+        async () => {},
+    );
 });

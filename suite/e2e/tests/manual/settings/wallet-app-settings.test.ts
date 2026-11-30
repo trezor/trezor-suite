@@ -33,4 +33,29 @@ test.describe.skip('MEV protection', { tag: ['@group=manual'] }, () => {
         },
         async () => {},
     );
+
+    test(
+        'MEV protection on yield approval and deposit',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Verifies that the yield approval and deposit transactions follow the MEV protection setting.',
+                prerequisites: [
+                    'Seeded Trezor device',
+                    'Connected Trezor Suite',
+                    'Ethereum account with a yield-eligible token without prior approval for the vault',
+                ],
+                steps: [
+                    'Enable "MEV protection" in "Settings" > "Application" > "Security"',
+                    'Start a yield deposit, send the approval and confirm it was routed through the protected RPC',
+                    'Send the deposit and confirm it was routed through the protected RPC',
+                    'Disable "MEV protection" and repeat the approval and the deposit; confirm both are broadcast without the protected RPC',
+                ],
+                category: TestCategory.Settings,
+                priority: TestPriority.High,
+                stream: TestStream.Earn,
+            }),
+        },
+        async () => {},
+    );
 });

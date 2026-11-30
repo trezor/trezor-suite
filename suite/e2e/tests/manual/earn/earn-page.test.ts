@@ -35,4 +35,37 @@ test.describe.skip('Earn page', { tag: ['@group=manual'] }, () => {
         },
         async () => {},
     );
+
+    test(
+        'Earn positions screen',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Verifies that the "My positions" screen lists the staking and yield positions of the wallet.',
+                prerequisites: [
+                    'Seeded Trezor device',
+                    'Connected Trezor Suite',
+                    'Wallet with at least one staking position and one yield position',
+                    'Second wallet without any staking or yield position',
+                ],
+                steps: [
+                    'Navigate to the "Earn" page and open "My positions" from the balance card',
+                    'Confirm the page header says "My positions" and the "Earn" item stays highlighted in the sidebar',
+                    'Confirm every staking position is listed with its product name, account, fiat and crypto amount and rate badge',
+                    'Confirm every yield position is listed with its vault name, account, fiat and crypto amount and APY badge',
+                    'Confirm a WETH vault position is shown with the ETH icon and symbol',
+                    'Cross-check the amounts with the "Earn" page and the account "Staking" tabs',
+                    'Click a staking position and confirm the app navigates to the "Staking" tab of its account',
+                    'Go back, click a yield position and confirm the app navigates to its vault detail',
+                    'Enable discreet mode and confirm the position amounts are hidden',
+                    'Switch to the wallet without positions and confirm the empty state with the "Go to Earn" button is shown',
+                    'Click "Go to Earn" and confirm the app navigates to the "Earn" page',
+                ],
+                category: TestCategory.Staking,
+                priority: TestPriority.High,
+                stream: TestStream.Earn,
+            }),
+        },
+        async () => {},
+    );
 });
