@@ -41,6 +41,10 @@ jest.mock('../ExchangePreview/ExchangePreviewSimulationInfo', () => {
     return { ExchangePreviewSimulationInfo: () => <Text>Simulation info</Text> };
 });
 
+jest.mock('../../../hooks/exchange/useExchangeIssue', () => ({
+    useExchangeIssue: () => ({ issue: { type: 'slippage-too-low', severity: 'warning' } }),
+}));
+
 jest.mock('../ExchangePreview/ExchangePreviewIssueBanner', () => {
     const { Text } = jest.requireActual('@suite-native/atoms');
 
