@@ -30,7 +30,7 @@ export type SignSolanaStakingTransactionThunkState = ResolveSolanaStakingContext
     DeviceRootState &
     WalletSettingsRootState;
 
-type SignSolanaStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
+export type SignSolanaStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
 
 export const signSolanaStakingTransactionThunk = createThunk<
     void,

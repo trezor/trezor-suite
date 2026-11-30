@@ -1,6 +1,7 @@
 import { events } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
+    type EthereumGetCurrentNonceThunkState,
     type PrepareEthereumStakingContextState,
     WALLET_SDK_SOURCE_MOBILE,
     buildEthereumStakingSignTransaction,
@@ -26,9 +27,10 @@ import { type SignStakeTransactionRejectValue } from '../../types';
 const LOG_PREFIX = 'signEthereumStakingTransactionThunk';
 
 export type SignEthereumStakingTransactionThunkState = PrepareEthereumStakingContextState &
-    DeviceRootState;
+    DeviceRootState &
+    EthereumGetCurrentNonceThunkState;
 
-type SignEthereumStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
+export type SignEthereumStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
 
 export const signEthereumStakingTransactionThunk = createThunk<
     void,
