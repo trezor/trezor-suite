@@ -148,6 +148,17 @@ const setup = ({
     return { actions, dispatch, getState, extra, referAFriend, getRequests };
 };
 
+let consoleErrorSpy: jest.SpyInstance;
+
+beforeEach(() => {
+    // Invalid API responses are reported to Sentry via console.error, keep it out of the test output.
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+    consoleErrorSpy.mockRestore();
+});
+
 describe('fetchReferralProgramThunk', () => {
     it('stores the loaded program', async () => {
         const { actions, dispatch, getState, extra } = setup({
@@ -157,6 +168,7 @@ describe('fetchReferralProgramThunk', () => {
         await fetchReferralProgramThunk()(dispatch, getState, extra);
 
         expect(actions).toContainEqual(referAFriendActions.programLoaded(program));
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('fails on an invalid program response', async () => {
@@ -169,6 +181,7 @@ describe('fetchReferralProgramThunk', () => {
         expect(actions).toContainEqual(
             referAFriendActions.programFailed({ message: 'Invalid program response' }),
         );
+        expect(consoleErrorSpy).toHaveBeenCalledWith(expect.any(String), expect.anything());
     });
 
     it('accepts terms on a trezor.io subdomain', async () => {
@@ -180,6 +193,7 @@ describe('fetchReferralProgramThunk', () => {
         await fetchReferralProgramThunk()(dispatch, getState, extra);
 
         expect(actions).toContainEqual(referAFriendActions.programLoaded(subdomainProgram));
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -200,6 +214,7 @@ describe('fetchReferralProgramThunk', () => {
         expect(actions).toContainEqual(
             referAFriendActions.programFailed({ message: 'Invalid program response' }),
         );
+        expect(consoleErrorSpy).toHaveBeenCalledWith(expect.any(String), expect.anything());
     });
 });
 
@@ -261,6 +276,7 @@ describe('fetchReferralAccountThunk', () => {
                 vouchers,
             }),
         );
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('parses voucher amounts sent as decimal strings', async () => {
@@ -280,10 +296,10 @@ describe('fetchReferralAccountThunk', () => {
                 vouchers: [{ ...availableVoucher, amount: 20.5 }],
             }),
         );
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('reports an invalid account response but still loads it', async () => {
-        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const invalidAccount = { ...activeAccount, redemptionCount: '1' };
         const { actions, dispatch, getState, extra } = setup({
             apiResponses: {
@@ -302,8 +318,6 @@ describe('fetchReferralAccountThunk', () => {
             type: referAFriendActions.accountLoaded.type,
             payload: { walletDescriptor: WALLET_DESCRIPTOR, account: invalidAccount, vouchers },
         });
-
-        consoleErrorSpy.mockRestore();
     });
 
     it('forgets the link but keeps the key when the backend does not know the account', async () => {
@@ -324,6 +338,7 @@ describe('fetchReferralAccountThunk', () => {
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
         );
         expect(referAFriend.removeReferralKeyFromSession).not.toHaveBeenCalled();
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('forgets the link and the key when the account left on another device', async () => {
@@ -337,6 +352,7 @@ describe('fetchReferralAccountThunk', () => {
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
         );
         expect(referAFriend.removeReferralKeyFromSession).toHaveBeenCalledWith(WALLET_DESCRIPTOR);
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('stores the error when the account cannot be loaded', async () => {
@@ -383,6 +399,7 @@ describe('joinReferralProgramThunk', () => {
             referralKey,
         });
         expect(getRequests()).toEqual(['GET v1/account', 'POST v1/account', 'GET v1/vouchers']);
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('only loads an account that is already active', async () => {
@@ -396,6 +413,7 @@ describe('joinReferralProgramThunk', () => {
         await joinReferralProgramThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
         expect(getRequests()).not.toContain('POST v1/account');
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('fails without a standard wallet and never derives on a hidden wallet', async () => {
@@ -432,5 +450,6 @@ describe('leaveReferralProgramThunk', () => {
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
         );
         expect(referAFriend.removeReferralKeyFromSession).toHaveBeenCalledWith(WALLET_DESCRIPTOR);
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 });
