@@ -20,31 +20,56 @@ import thpProto from '@trezor/protobuf/src/definitions/messages-thp_dict';
 import tronProto from '@trezor/protobuf/src/definitions/messages-tron_dict';
 import optionsProto from '@trezor/protobuf/src/definitions/options_dict';
 
-export const loadProtobufModules = () => {
-    const definitionModules = [
-        bitcoinProto,
-        bleProto,
-        bootloaderProto,
-        cardanoProto,
-        commonProto,
-        cryptoProto,
-        definitionsProto,
-        ethereumEip712Proto,
-        ethereumProto,
-        evoluProto,
-        managementProto,
-        moneroProto,
-        nostrProto,
-        rippleProto,
-        solanaProto,
-        stellarProto,
-        telemetryProto,
-        thpProto,
-        tronProto,
-        optionsProto,
-    ];
+const definitionModules = [
+    bitcoinProto,
+    bleProto,
+    bootloaderProto,
+    cardanoProto,
+    commonProto,
+    cryptoProto,
+    definitionsProto,
+    ethereumEip712Proto,
+    ethereumProto,
+    evoluProto,
+    managementProto,
+    moneroProto,
+    nostrProto,
+    rippleProto,
+    solanaProto,
+    stellarProto,
+    telemetryProto,
+    thpProto,
+    tronProto,
+    optionsProto,
+];
 
+let warmUp: Promise<void> | undefined;
+
+const nextTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+// Loading only registers the definitions; their descriptors are built on first use.
+// Warm them up one file per task so the ~15 ms total does not land in a single frame
+// before the first call.
+export const warmProtobufModules = () => {
+    warmUp ??= (async () => {
+        await nextTask();
+
+        for (const fileName of protobufManager.listFiles()) {
+            try {
+                protobufManager.preload(fileName);
+            } catch {
+                // best effort: the same build runs, and throws, when the schema is used
+            }
+            await nextTask();
+        }
+    })();
+
+    return warmUp;
+};
+
+export const loadProtobufModules = () => {
     protobufManager.load(definitionModules);
+    void warmProtobufModules();
 
     return Promise.resolve();
 };
