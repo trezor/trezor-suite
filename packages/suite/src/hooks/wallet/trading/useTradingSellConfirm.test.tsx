@@ -18,10 +18,6 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { useTradingSellConfirm } from './useTradingSellConfirm';
 
-jest.mock('#src/hooks/wallet/trading/useServerEnviroment', () => ({
-    useServerEnvironment: jest.fn(),
-}));
-
 const mockRequestSellTradeThunk = jest.fn((args: unknown) => ({
     type: '@test/request-sell-trade',
     args,

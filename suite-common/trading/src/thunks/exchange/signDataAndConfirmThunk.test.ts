@@ -14,7 +14,6 @@ import { accountEth } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
-import { tradeApi } from '../../tradeApi';
 import type { LogErrorThunkProps } from '../common/logErrorThunk';
 
 import { exchangeThunks } from './index';
@@ -36,8 +35,6 @@ describe('signDataAndConfirmThunk', () => {
     });
 
     jest.mock('../../tradeApi');
-
-    tradeApi.setServersEnvironment = () => {};
 
     const getMocks = (initialExchangeState?: Partial<TradingExchangeState>) => {
         const quoteNotTyped = MIN_MAX_QUOTES_OK[0];

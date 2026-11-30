@@ -10,7 +10,6 @@ import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '../../constants';
 import { type ExchangeInfo, type TradingExchangeState } from '../../reducers/exchangeReducer';
 import { type QuoteRefetchingState, initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
-import { tradeApi } from '../../tradeApi';
 
 import { exchangeThunks } from './index';
 
@@ -26,8 +25,6 @@ describe('selectExchangeQuoteThunk', () => {
     });
 
     jest.mock('../../tradeApi');
-
-    tradeApi.setServersEnvironment = () => {};
 
     const getDataMocks = () => {
         const quote = MIN_MAX_QUOTES_OK[0];

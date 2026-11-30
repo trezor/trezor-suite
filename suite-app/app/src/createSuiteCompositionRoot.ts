@@ -47,7 +47,7 @@ import {
 } from '@suite-common/suite-sync';
 import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/suite-types';
 import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
-import { selectTradedAccountKeys } from '@suite-common/trading';
+import { selectTradedAccountKeys, tradeApi } from '@suite-common/trading';
 import {
     createTransactionRetriever,
     fetchAllTransactionsForAccountThunk,
@@ -203,6 +203,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         dispatch: deps.dispatch,
     });
 
+    tradeApi.setServerEnvironmentGetter(toGetter(deps.getState, selectTradeServerEnvironment));
+
     const createTransports: CreateTransports = transports => {
         const factories = deps.getTransportsFactories();
 
@@ -276,7 +278,6 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getLanguage: toGetter(deps.getState, selectLanguage),
         getSelectedAccount: toGetter(deps.getState, selectFullSelectedAccount),
         getIsWindowVisible: toGetter(deps.getState, selectIsWindowVisible),
-        getTradingEnvironment: toGetter(deps.getState, selectTradeServerEnvironment),
         getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
         getThpSettings: toGetter(deps.getState, (state: AppState) => ({
             appName: 'Trezor Suite', // NOTE: this is displayed on Trezor. not the same as manifest.appName

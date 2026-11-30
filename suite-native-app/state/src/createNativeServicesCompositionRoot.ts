@@ -19,6 +19,7 @@ import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend'
 import { createSignVerify } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { tradeApi } from '@suite-common/trading';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -146,6 +147,8 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         dispatch: deps.dispatch,
     });
 
+    tradeApi.setServerEnvironmentGetter(toGetter(deps.getState, selectTradingEnvironment));
+
     const createLogger: ConnectSettings['createLogger'] = (prefix: string) =>
         initLog(prefix, false);
 
@@ -204,7 +207,6 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             selectTokenDefinitionsEnabledNetworks,
         ),
         getDebugSettings: toGetter(deps.getState, () => ({ transports })),
-        getTradingEnvironment: toGetter(deps.getState, selectTradingEnvironment),
         getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
         // This getter is not used in native app, but it is used in @suite-common/trading in loadInitialDataThunk.
         getSelectedAccount: toGetter(deps.getState, () => ({

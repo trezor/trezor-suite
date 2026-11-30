@@ -9,7 +9,7 @@ import {
     initialState as tradingInitialState,
     tradingThunks,
 } from '@suite-common/trading';
-import { mockGetTradingEnvironment, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { createDeferred } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -50,7 +50,6 @@ const renderCoinInfoSettled = (trading = tradingInitialState) => {
         }),
         preloadedState: state,
         services: () => ({
-            getTradingEnvironment: mockGetTradingEnvironment(),
             queryClient: mockTradingQueryClient(),
         }),
     });

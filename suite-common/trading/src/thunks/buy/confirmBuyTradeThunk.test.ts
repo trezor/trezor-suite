@@ -37,8 +37,6 @@ describe('confirmBuyTradeThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getMocks = (initialBuyState?: Partial<TradingBuyState>) => {
         const { store } = createTestCompositionRoot<void, ConfirmBuyTradeThunkState>({
             reducer: combineReducers({

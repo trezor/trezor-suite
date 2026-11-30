@@ -24,7 +24,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSolanaSubscribeBlocks } from '#src/hooks/wallet/form/useSolanaSubscribeBlocks';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingSellFormContextProps } from '#src/types/trading/tradingForm';
 
@@ -58,8 +57,6 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
 
     const account = useSelector(state => selectTradingSendAccount(state, type));
-
-    useServerEnvironment();
 
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
 
