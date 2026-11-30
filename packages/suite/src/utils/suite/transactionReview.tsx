@@ -136,28 +136,18 @@ export const getTransactionReviewModalActionTranslation = ({
         };
     }
 
-    if (routeName === 'earn-tron-withdraw') {
-        return { id: 'TR_EARN_TRON_WITHDRAW_TITLE' };
-    }
-
-    if (routeName === 'earn-tron-claim') {
-        return { id: 'TR_EARN_TRON_CLAIM_TITLE' };
-    }
-
-    if (
-        precomposedForm.tronStaking?.kind === 'freeze' ||
-        precomposedForm.tronStaking?.kind === 'unstake'
-    ) {
-        return {
-            id:
-                precomposedForm.tronStaking.kind === 'unstake'
-                    ? 'TR_EARN_TRON_UNSTAKE_TITLE'
-                    : 'TR_EARN_TRON_FREEZE',
-        };
-    }
-
-    if (precomposedForm.tronStaking?.kind === 'vote') {
-        return { id: 'TR_EARN_TRON_VOTE' };
+    switch (precomposedForm.tronStaking?.kind) {
+        case 'freeze':
+            return { id: 'TR_EARN_TRON_FREEZE' };
+        case 'vote':
+            return { id: 'TR_EARN_TRON_VOTE' };
+        case 'unstake':
+            return { id: 'TR_EARN_TRON_UNSTAKE_TITLE' };
+        case 'withdraw':
+            return { id: 'TR_EARN_TRON_WITHDRAW_TITLE' };
+        case 'claim':
+            return { id: 'TR_EARN_TRON_CLAIM_TITLE' };
+        // no default
     }
 
     if (isSending) {
