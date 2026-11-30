@@ -211,4 +211,25 @@ describe('useExchangeIssue', () => {
             expect.objectContaining({ receiveAmount: '0' }),
         );
     });
+
+    it('feeds the quote receive amount into the fiat deviation for an EIP-712 order', () => {
+        const eip712Quote: ExchangeTrade = {
+            ...selectedQuote,
+            send: 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as CryptoId,
+            receive: 'ethereum' as CryptoId,
+            signData: { type: 'eip712-typed-data', data: {} },
+        };
+        mockUseDexExchangeTxSimulation.mockReturnValue({
+            isEnabled: true,
+            isLoading: false,
+            error: null,
+            data: successResultWithoutReceive,
+        });
+
+        renderUseExchangeIssue(eip712Quote);
+
+        expect(mockUseExchangeFiatDeviation).toHaveBeenCalledWith(
+            expect.objectContaining({ receiveAmount: eip712Quote.receiveStringAmount }),
+        );
+    });
 });

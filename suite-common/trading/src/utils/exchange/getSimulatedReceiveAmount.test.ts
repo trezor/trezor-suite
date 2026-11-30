@@ -21,14 +21,20 @@ const usdcAssetDiff = {
     in: [{ raw_value: '0xee6b280', value: '250' }],
     out: [],
 };
-type CreateSimulationResultParams = { simulationStatus?: 'Success' | 'Error' };
+type CreateSimulationResultParams = {
+    simulationStatus?: 'Success' | 'Error';
+    method?: 'ethereumSignTransaction' | 'ethereumSignTypedData';
+};
 
 const createSimulationResult = (
     assetsDiffs: unknown[],
-    { simulationStatus = 'Success' }: CreateSimulationResultParams = {},
+    {
+        simulationStatus = 'Success',
+        method = 'ethereumSignTransaction',
+    }: CreateSimulationResultParams = {},
 ): NetworkTxSimulationResult =>
     ({
-        method: 'ethereumSignTransaction',
+        method,
         payload: {
             needsDisclaimer: false,
             simulation: {
@@ -38,7 +44,7 @@ const createSimulationResult = (
         },
     }) as unknown as NetworkTxSimulationResult;
 
-type SimulatedQuote = Pick<ExchangeTrade, 'send' | 'receive'>;
+type SimulatedQuote = Pick<ExchangeTrade, 'send' | 'receive' | 'signData'>;
 
 const ETH_CRYPTO_ID = 'ethereum' as CryptoId;
 const USDC_CRYPTO_ID = `ethereum--${USDC_CONTRACT}` as CryptoId;
@@ -46,6 +52,10 @@ const USDC_CRYPTO_ID = `ethereum--${USDC_CONTRACT}` as CryptoId;
 const nativeReceiveQuote: SimulatedQuote = { send: USDC_CRYPTO_ID, receive: ETH_CRYPTO_ID };
 const tokenReceiveQuote: SimulatedQuote = { send: ETH_CRYPTO_ID, receive: USDC_CRYPTO_ID };
 const crossChainQuote: SimulatedQuote = { send: ETH_CRYPTO_ID, receive: 'bitcoin' as CryptoId };
+const eip712Quote: SimulatedQuote = {
+    ...tokenReceiveQuote,
+    signData: { type: 'eip712-typed-data', data: {} },
+};
 
 describe('getSimulatedReceiveAmount', () => {
     it('returns null without a simulation result', () => {
@@ -143,6 +153,12 @@ describe('getSimulatedReceiveAmount', () => {
         const result = createSimulationResult([usdcAssetDiff]);
 
         expect(getSimulatedReceiveAmount(result, crossChainQuote)).toBeNull();
+    });
+
+    it('returns null for a same-chain EIP-712 order whose simulation shows no asset changes', () => {
+        const result = createSimulationResult([], { method: 'ethereumSignTypedData' });
+
+        expect(getSimulatedReceiveAmount(result, eip712Quote)).toBeNull();
     });
 
     it('returns null without an incoming receive asset when the send network is unknown', () => {

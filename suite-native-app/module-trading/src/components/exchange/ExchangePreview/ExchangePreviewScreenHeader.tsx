@@ -2,7 +2,11 @@ import { memo } from 'react';
 import { FadeIn } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import { isCrossChainTrade, selectTradingExchangeSelectedQuote } from '@suite-common/trading';
+import {
+    hasEip712SignDataType,
+    isCrossChainTrade,
+    selectTradingExchangeSelectedQuote,
+} from '@suite-common/trading';
 import { AnimatedText, HStack, Loader, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
@@ -15,8 +19,9 @@ const HeaderTitle = () => {
     const { isLoading, isEnabled, error } = useDexExchangeTxSimulation();
 
     const isCrossChain = isCrossChainTrade(quote?.send, quote?.receive);
+    const isEip712Order = hasEip712SignDataType(quote);
 
-    if (!isEnabled || error || isCrossChain) {
+    if (!isEnabled || error || isCrossChain || isEip712Order) {
         return (
             <Text variant="body-md-strong">
                 <Translation id="moduleTrading.tradingExchangePreviewScreen.title" />
