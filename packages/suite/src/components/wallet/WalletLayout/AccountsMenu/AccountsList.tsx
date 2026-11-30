@@ -4,7 +4,7 @@ import { getDefaultAccountLabel } from '@suite/account';
 import { selectCoinjoinIsPreloading } from '@suite/coinjoin';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectAccountLabelsLegacy } from '@suite/metadata';
-import { type RouteParams, selectRouterParams } from '@suite/router';
+import { type RouteParams, selectRouter } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
 import { selectAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
@@ -65,7 +65,11 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
             device?.state?.staticSessionId ?? null,
         ),
     );
-    const params = useSelector(selectRouterParams) as RouteParams;
+    const walletParams = useSelector((state): RouteParams | undefined => {
+        const router = selectRouter(state);
+
+        return router.app === 'wallet' ? router.params : undefined;
+    });
 
     const { translationString } = useTranslation();
     const { isSidebarCollapsed } = useResponsiveContext();
@@ -158,9 +162,9 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
                 case 'account': {
                     const { account, tokens } = item;
                     const selected =
-                        account.symbol === params?.symbol &&
-                        account.accountType === params.accountType &&
-                        account.index === params.accountIndex;
+                        account.symbol === walletParams?.symbol &&
+                        account.accountType === walletParams.accountType &&
+                        account.index === walletParams.accountIndex;
 
                     return <AccountSection account={account} tokens={tokens} selected={selected} />;
                 }
@@ -170,7 +174,7 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
                     return exhaustive(item);
             }
         },
-        [params],
+        [walletParams],
     );
 
     if (!device) {

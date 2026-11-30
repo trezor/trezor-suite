@@ -8,7 +8,7 @@ import {
     selectIsNewContentIndicatorVisible,
 } from '@suite/flags';
 import { selectIsRegionRestricted } from '@suite/regions';
-import { type Route, isTradingRoute, selectRouteName } from '@suite/router';
+import { type Route, isTradingRoute, selectRoute } from '@suite/router';
 import { selectIsAppsEmbeddingAvailable } from '@suite-app/apps-embedding-demo';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
@@ -19,23 +19,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useIsAssetFirstHome, useResponsiveContext } from '@trezor/suite';
 
 import { NavigationItem, type NavigationItemProps } from './NavigationItem';
-
-const EARN_ROUTES: Route['name'][] = [
-    'suite-earn',
-    'earn-positions',
-    'earn-yield-deposit',
-    'earn-yield-withdraw',
-    'earn-yield-claim',
-    'earn-yield-unwrap',
-    'earn-yield-wrap',
-    'earn-yield-vault',
-    'earn-tron',
-    'earn-tron-stake',
-    'earn-tron-vote',
-    'earn-tron-unstake',
-    'earn-tron-withdraw',
-    'earn-tron-claim',
-];
 
 const SWAP_ROUTES: Route['name'][] = [
     'wallet-trading-exchange',
@@ -77,9 +60,11 @@ export const Navigation = ({ children }: NavigationProps) => {
         newContentIndicatorIntro.hasPlayed = true;
     }, []);
 
-    const routeName = useSelector(selectRouteName);
+    const route = useSelector(selectRoute);
+    const routeName = route?.name;
     const isActivityOpen = routeName === 'notifications-index';
-    const isEarnOpen = routeName !== undefined && EARN_ROUTES.includes(routeName);
+    const isEarnOpen =
+        route?.app === 'earn' || route?.app === 'earn-yield' || route?.app === 'earn-staking';
     const isSwapOpen = routeName !== undefined && SWAP_ROUTES.includes(routeName);
     const isTradingOpen = isTradingRoute(routeName);
     const hasActivityIndicator = hasUnseenNotifications && !isActivityOpen;
@@ -195,7 +180,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                               isNewContentIndicatorAnimated: shouldAnimateNewContentIndicators,
                               onClick: handleEarnNavigation,
                               shortcut: ['ALT', 'KEY_E'],
-                              routes: EARN_ROUTES,
+                              isActive: isEarnOpen,
                           } as NavigationItemProps,
                       ]
                     : []),
@@ -229,6 +214,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                 isRegionRestricted,
                 isAppsEmbeddingAvailable,
                 isTradingOpen,
+                isEarnOpen,
                 handleSwapNavigation,
                 isSwapNewContentIndicatorVisible,
                 isEarnNewContentIndicatorVisible,
