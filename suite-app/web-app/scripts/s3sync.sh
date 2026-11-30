@@ -58,8 +58,12 @@ HASHED_FILES=(
     "connect-popup/bootstrap.$HASH8.js*"
 )
 
+# The entry points link the hashed files of their release, so a browser revalidates them on every
+# load and picks up a new release right away.
+HTML_FILES='*.html'
+
 IMMUTABLE_FILTERS=(--exclude '*')
-MUTABLE_FILTERS=()
+MUTABLE_FILTERS=(--exclude "$HTML_FILES")
 for pattern in "${HASHED_FILES[@]}"; do
     IMMUTABLE_FILTERS+=(--include "$pattern")
     MUTABLE_FILTERS+=(--exclude "$pattern")
@@ -67,12 +71,14 @@ done
 
 DELETE=()
 if [ "$2" == "-clear" ]; then
-    # A sync deletes only files its filters let through, so each pass clears its own half.
+    # A sync deletes only files its filters let through, so each pass clears its own part.
     DELETE=(--delete)
 fi
 
+# The HTML goes last, so it never links a file that is not uploaded yet.
 aws s3 sync "${DELETE[@]}" "${IMMUTABLE_FILTERS[@]}" --cache-control 'public, max-age=31536000, immutable' $SOURCE s3://"$BUCKET""$DESTDIR"
 aws s3 sync "${DELETE[@]}" "${MUTABLE_FILTERS[@]}" --cache-control 'public, max-age=3600' $SOURCE s3://"$BUCKET""$DESTDIR"
+aws s3 sync "${DELETE[@]}" --exclude '*' --include "$HTML_FILES" --cache-control 'no-cache' $SOURCE s3://"$BUCKET""$DESTDIR"
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "$DESTDIR/*"
 
