@@ -9,6 +9,7 @@ import {
 } from '@suite-common/sign-verify';
 import { Box, Row, Select, Text } from '@trezor/components';
 
+import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { type SignVerifyValues } from './SignVerifyValues';
 import { WrappingSingleValue } from './WrappingSingleValue';
@@ -21,7 +22,10 @@ const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
 };
 
 const SELECTABLE_COMPONENTS = { SingleValue: WrappingSingleValue };
-const FIXED_COMPONENTS = { SingleValue: WrappingSingleValue, DropdownIndicator: () => null };
+const FIXED_COMPONENTS = {
+    SingleValue: WrappingSingleValue,
+    DropdownIndicator: HiddenDropdownIndicator,
+};
 
 type AddressOption = {
     label: string;
@@ -48,6 +52,7 @@ export const SignVerifyAddressSelect = ({
     const {
         control,
         setValue,
+        clearErrors,
         formState: { isSubmitSuccessful },
     } = useFormContext<SignVerifyValues>();
     const {
@@ -78,6 +83,9 @@ export const SignVerifyAddressSelect = ({
             value={selectedAddress ? toOption(selectedAddress) : null}
             options={options}
             onChange={(option: AddressOption | null) => {
+                // Before the first submit the form validates only on blur, so picking an address
+                // would otherwise keep the error of the empty picker.
+                clearErrors(['path', 'address']);
                 setValue('address', option?.label ?? '');
                 pathField.onChange(option?.value ?? '');
             }}

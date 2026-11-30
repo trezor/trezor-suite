@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type MouseEvent, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
@@ -101,7 +101,8 @@ const createSignVerifySchema = ({
             {
                 message: 'DATA_NOT_VALID_HEX' satisfies TranslationKey,
                 path: ['message'],
-                // The hex check needs the Hex switch next to the message, so it must not wait for the other fields.
+                // The hex check needs the Hex switch next to the message, so it must not wait
+                // for the other fields.
                 when: () => true,
             },
         );
@@ -176,8 +177,16 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
 
     const { isSubmitSuccessful, isSubmitting, errors } = form.formState;
 
-    // A failed verification comes with no Clear button, editing the values is the way out. The form's
-    // change event covers the text fields; the Hex switch in SignVerifyMessage clears it itself.
+    // The same <button> becomes the submit button during the Clear click, so the click has to be
+    // cancelled, otherwise the browser submits the cleared form.
+    const clear = (event: MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        form.reset();
+    };
+
+    // A failed verification comes with no Clear button, editing the values is the way out. The
+    // form's change event covers the text fields; the Hex switch in SignVerifyMessage clears it
+    // itself.
     const leaveFailedVerification = () => form.clearErrors('root');
 
     const onSubmit = async ({
@@ -199,7 +208,8 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
             });
 
             if (!result.success) {
-                // The root error keeps the cancelled or failed signing from counting as a successful submit.
+                // The root error keeps the cancelled or failed signing from counting as a
+                // successful submit.
                 form.setError('root', { type: result.error.type });
 
                 return;
@@ -289,14 +299,12 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
                             <SignVerifyPublicKey />
                         )}
                     </Column>
-                    {/* Distinct keys: a reused <button> turns into the submit button during the Clear click, and the browser then submits the cleared form. */}
                     {isSubmitSuccessful ? (
                         <Button
-                            key="clear"
                             type="button"
                             intent="neutral"
                             priority="secondary"
-                            onClick={() => form.reset()}
+                            onClick={clear}
                             data-testid="@sign-verify/clear"
                             minWidth={200}
                         >
@@ -304,7 +312,6 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
                         </Button>
                     ) : (
                         <Button
-                            key="submit"
                             type="submit"
                             intent="brand"
                             isDisabled={isLocked()}

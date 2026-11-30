@@ -15,7 +15,7 @@ export const SignVerifyMessage = () => {
         getValues,
         clearErrors,
         trigger,
-        formState: { errors, isSubmitSuccessful },
+        formState: { errors, isSubmitSuccessful, isSubmitted },
     } = useFormContext<SignVerifyValues>();
     const [message, hex] = useWatch({ control, name: ['message', 'hex'] });
 
@@ -23,6 +23,9 @@ export const SignVerifyMessage = () => {
     const checkTypedMessage = () => {
         if (getValues('message') !== '') {
             trigger('message');
+        } else if (!isSubmitted) {
+            // Deleting the message drops its error; the empty field is reported on blur or submit.
+            clearErrors('message');
         }
     };
 
@@ -41,7 +44,8 @@ export const SignVerifyMessage = () => {
                         labelPosition="start"
                         isChecked={hex}
                         onChange={isHex => {
-                            // The switch changes without a change event, so it leaves a failed verification itself.
+                            // The switch changes without a change event, so it leaves a failed
+                            // verification itself.
                             clearErrors('root');
                             setValue('hex', isHex);
                             checkTypedMessage();
