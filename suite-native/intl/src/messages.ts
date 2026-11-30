@@ -125,7 +125,7 @@ export const messages = {
             suiteSyncUnavailable: 'Suite Sync unavailable on this device.',
             quotaManagerCommunicationFailed: 'Quota Manager communication failed.',
             lazyLoadingError:
-                'Something went wrong. Try restarting the app, and if it keeps happening, contact Trezor Support.',
+                'Something went wrong. Try restarting the app. If the problem continues, contact Trezor Support.',
         },
     },
     moduleHome: {
@@ -1713,7 +1713,7 @@ export const messages = {
             exportButton: 'Export to file',
         },
         availableOn: 'Available on {supportedNetworks}.',
-        notSupported: 'Not supported on this Trezor model.',
+        notSupported: 'Not supported on this Trezor device.',
     },
     moduleOnboarding: {
         welcomeScreen: {
