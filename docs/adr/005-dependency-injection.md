@@ -53,7 +53,7 @@ Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-
 
 ### 🎒 Problem 2: A private service must be exposed for a thunk to use it
 
-`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A package's public thunk cannot use a service private to the package unless the app publishes the service there:
+`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A package's public thunk can use a service private to the package only if the package's composition root exposes the service for `extra`:
 
 ```ts
 // package/src/createServicePrivateA.ts: an implementation detail
@@ -63,51 +63,48 @@ export const createServicePrivateA = (deps: PlatformEncryptionDep): ServicePriva
     run: () => deps.platformEncryption.encrypt(/* ... */),
 });
 
-// package/src/thunkPublicA.ts
-type ThunkPublicADeps = WithServices<ServicePrivateADep>;
+// package/src/thunkPublicB.ts
+type ThunkPublicBDeps = WithServices<ServicePrivateADep>;
 
-export const thunkPublicA = createThunk<void, void, { extra: ThunkPublicADeps }>(
-    'thunkPublicA',
+export const thunkPublicB = createThunk<void, void, { extra: ThunkPublicBDeps }>(
+    'thunkPublicB',
     (_, { extra }) => {
         extra.services.servicePrivateA.run();
     },
 );
 
-// package/src/index.ts: the package's public API
-export { thunkPublicA } from './thunkPublicA';
-// Exported only so that the app can build it and put it into extra.
-export { type ServicePrivateADep, createServicePrivateA } from './createServicePrivateA';
-
-// app/src/createAppCompositionRoot.ts
-const services = {
-    ...appServices,
-    // Every thunk in the app can now use servicePrivateA.
+// package/src/createPackageCompositionRoot.ts
+export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => ({
+    // Returned only so that the app puts it into extra for thunkPublicB.
     servicePrivateA: createServicePrivateA({ platformEncryption: deps.platformEncryption }),
-};
+});
+
+// package/src/index.ts: the package's public API
+export { thunkPublicB } from './thunkPublicB';
+export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-The package cannot keep anything private. `servicePrivateA` becomes part of its public API, the app root has to know how to build it, and nothing stops another package from depending on it.
+The package cannot keep anything private. `servicePrivateA` leaves the package with its root, every thunk in the app can call it, and nothing stops another package from depending on it.
 
-As services, the package has its own composition root. It builds `servicePrivateA` from the platform dependency it receives and wires it into the public operation, so only the root leaves the package:
+With dependency injection, the package's composition root creates `servicePrivateA` and injects it into `servicePublicB`. Only `servicePublicB` leaves the package:
 
 ```ts
-// package/src/createPublicA.ts
-type PublicADeps = ServicePrivateADep;
+// package/src/createServicePublicB.ts
+type ServicePublicBDeps = ServicePrivateADep;
 
-export const createPublicA = (deps: PublicADeps) => () => deps.servicePrivateA.run();
+export const createServicePublicB = (deps: ServicePublicBDeps) => ({
+    run: () => deps.servicePrivateA.run(),
+});
 
 // package/src/createPackageCompositionRoot.ts
 export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
     const servicePrivateA = createServicePrivateA({ platformEncryption: deps.platformEncryption });
 
-    return { publicA: createPublicA({ servicePrivateA }) };
+    return { servicePublicB: createServicePublicB({ servicePrivateA }) };
 };
 
 // package/src/index.ts: the package's public API
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
-
-// app/src/createAppCompositionRoot.ts
-const packageRoot = createPackageCompositionRoot({ platformEncryption: deps.platformEncryption });
 ```
 
 Real case in Suite: refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
