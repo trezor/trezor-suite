@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type FieldError, useController, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,7 +16,7 @@ import { copyToClipboard } from '@trezor/dom-utils';
 import { type SignatureFormat } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
-import { isHex, throwError } from '@trezor/utils';
+import { isHex } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { FormatSwitch } from './FormatSwitch';
@@ -27,7 +27,7 @@ import { SignVerifySignatureField } from './SignVerifySignatureField';
 import { SignVerifyTabs } from './SignVerifyTabs';
 import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
-type SignVerifyContext = {
+type SignVerifySchemaParams = {
     addressValidator: AddressValidator;
     isSignPage: boolean;
     symbol: NetworkSymbol;
@@ -47,7 +47,20 @@ const REQUIRED: TranslationKey = 'TR_REQUIRED_FIELD';
 
 const requiredString = z.string().min(1, REQUIRED);
 
-const createSignVerifySchema = ({ addressValidator, isSignPage, symbol }: SignVerifyContext) =>
+// TODO: Hack: repeats every network's signature formats, like the shared SignatureFormat does.
+// Remove as https://github.com/trezor/trezor-suite/issues/32472 progresses.
+const SIGNATURE_FORMATS: { [Format in SignatureFormat]: Format } = {
+    trezor: 'trezor',
+    electrum: 'electrum',
+    raw: 'raw',
+    cose: 'cose',
+};
+
+const createSignVerifySchema = ({
+    addressValidator,
+    isSignPage,
+    symbol,
+}: SignVerifySchemaParams): z.ZodType<SignVerifyFields, SignVerifyFields> =>
     z
         .object({
             message: z
@@ -60,10 +73,10 @@ const createSignVerifySchema = ({ addressValidator, isSignPage, symbol }: SignVe
                     value => addressValidator.isAddressValid(symbol, value),
                     'TR_ADD_TOKEN_ADDRESS_NOT_VALID' satisfies TranslationKey,
                 ),
-            path: (isSignPage ? requiredString : z.string()).optional(),
-            signature: (isSignPage ? z.string() : requiredString).optional(),
+            path: isSignPage ? requiredString : z.string().optional(),
+            signature: isSignPage ? z.string().optional() : requiredString,
             hex: z.boolean(),
-            format: z.custom<SignatureFormat>().optional(),
+            format: z.enum(SIGNATURE_FORMATS).optional(),
             pubKey: z.string().optional(),
         })
         .refine(
@@ -103,6 +116,11 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
     const isSignPage = page === 'sign';
     const defaultFormat = signVerify.getDefaultFormat(account);
 
+    const schema = useMemo(
+        () => createSignVerifySchema({ addressValidator, isSignPage, symbol: account.symbol }),
+        [addressValidator, isSignPage, account.symbol],
+    );
+
     const {
         register,
         handleSubmit,
@@ -112,18 +130,10 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
         clearErrors,
         control,
         trigger,
-    } = useForm<SignVerifyFields, SignVerifyContext>({
+    } = useForm<SignVerifyFields>({
         mode: 'onBlur',
         reValidateMode: 'onChange',
-        resolver: (values, context, options) =>
-            zodResolver(
-                createSignVerifySchema(context ?? throwError('Missing sign & verify context')),
-            )(values, context, options),
-        context: {
-            addressValidator,
-            isSignPage,
-            symbol: account.symbol,
-        },
+        resolver: zodResolver(schema),
         defaultValues: { ...DEFAULT_VALUES, format: defaultFormat },
     });
 
