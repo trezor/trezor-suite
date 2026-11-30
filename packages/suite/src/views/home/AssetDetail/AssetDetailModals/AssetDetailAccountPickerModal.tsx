@@ -1,4 +1,5 @@
-import { Translation } from '@suite/intl';
+import { type ReactElement } from 'react';
+
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
@@ -9,33 +10,37 @@ import { AssetDetailAccountIdentity } from './AssetDetailAccountIdentity';
 import { AssetDetailAssetDescription } from './AssetDetailAssetDescription';
 import { ASSET_DETAIL_MODAL_MAX_HEIGHT } from './constants';
 
-type AssetDetailDeactivateTokenAccountsModalProps = {
+type AssetDetailAccountPickerModalProps = {
     assetKey: WalletAssetKey;
+    heading: ReactElement;
     accounts: readonly Account[];
     onAccountClick: (account: Account) => void;
     onClose: () => void;
+    'data-testid': string;
 };
 
-export const AssetDetailDeactivateTokenAccountsModal = ({
+export const AssetDetailAccountPickerModal = ({
     assetKey,
+    heading,
     accounts,
     onAccountClick,
     onClose,
-}: AssetDetailDeactivateTokenAccountsModalProps) => (
+    'data-testid': dataTestId,
+}: AssetDetailAccountPickerModalProps) => (
     <AssetsModal
-        heading={<Translation id="TR_DEACTIVATE_TOKEN" />}
+        heading={heading}
         description={<AssetDetailAssetDescription assetKey={assetKey} />}
         onClose={onClose}
         maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
         padding={16}
-        data-testid="@asset-detail/deactivate-token"
+        data-testid={dataTestId}
     >
         <CardList>
             {accounts.map(account => (
                 <CardList.Item key={account.key} onClick={() => onAccountClick(account)}>
                     <AssetDetailAccountIdentity
                         account={account}
-                        data-testid={`@asset-detail/deactivate-token/${account.accountType}/${account.index}`}
+                        data-testid={`${dataTestId}/${account.accountType}/${account.index}`}
                     />
                 </CardList.Item>
             ))}

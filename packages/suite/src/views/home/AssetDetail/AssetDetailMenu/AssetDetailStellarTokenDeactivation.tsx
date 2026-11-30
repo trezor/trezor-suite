@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Translation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import { selectWalletAssetCandidateAccounts } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -10,7 +11,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { AssetDetailDeactivateTokenAccountsModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailDeactivateTokenAccountsModal';
+import { AssetDetailAccountPickerModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailAccountPickerModal';
 
 type AssetDetailStellarTokenDeactivationProps = {
     assetKey: WalletAssetKey;
@@ -44,11 +45,13 @@ export const AssetDetailStellarTokenDeactivation = ({
 
     if (chosenAccount === null) {
         return (
-            <AssetDetailDeactivateTokenAccountsModal
+            <AssetDetailAccountPickerModal
                 assetKey={assetKey}
+                heading={<Translation id="TR_DEACTIVATE_TOKEN" />}
                 accounts={accounts}
                 onAccountClick={account => setChosenAccountKey(account.key)}
                 onClose={onClose}
+                data-testid="@asset-detail/deactivate-token"
             />
         );
     }

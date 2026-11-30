@@ -3,7 +3,7 @@ import { type ReactElement, useRef, useState } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
+import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetExplorerUrl,
@@ -19,7 +19,7 @@ import {
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
 import { getNetwork } from '@suite-common/wallet-config';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
+import { type WalletAssetKey, removeStellarContractTokenThunk } from '@suite-common/wallet-core';
 import { type Account, type AddressType } from '@suite-common/wallet-types';
 import { isStellarContractToken } from '@suite-common/wallet-utils';
 import { isWalletConnectSupportedNetwork } from '@suite-common/walletconnect';
@@ -49,6 +49,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { getTokenAddressTranslationId } from '#src/utils/wallet/tokenUtils';
 import { UnhideAssetModal } from '#src/views/dashboard/HiddenTokens/UnhideAssetModal';
+import { AssetDetailAccountPickerModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailAccountPickerModal';
 import { AssetDetailAccountsModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailAccountsModal';
 import { AssetDetailSignVerifyModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailSignVerifyModal';
 
@@ -56,6 +57,7 @@ import { AssetDetailMenuAddressField } from './AssetDetailMenuAddressField';
 import { AssetDetailMenuNetworkRow } from './AssetDetailMenuNetworkRow';
 import { AssetDetailStellarTokenDeactivation } from './AssetDetailStellarTokenDeactivation';
 import { getAssetAddressFields } from './getAssetAddressFields';
+import { selectStellarContractTokenWatchingAccounts } from './selectStellarContractTokenWatchingAccounts';
 
 type AssetDetailMenuProps = {
     assetKey: WalletAssetKey;
@@ -78,11 +80,16 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const explorerUrl = useExternalLink(
         useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey)),
     );
+    const contractTokenWatchingAccounts = useSelector(state =>
+        selectStellarContractTokenWatchingAccounts(state, assetKey),
+    );
+    const previousRoute = useSelector(selectSettingsBackRoute);
     const dropdownRef = useRef<DropdownRef>(null);
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
     const [isSignVerifyModalOpen, setIsSignVerifyModalOpen] = useState(false);
     const [isDeactivationOpen, setIsDeactivationOpen] = useState(false);
+    const [isRemovalAccountPickerOpen, setIsRemovalAccountPickerOpen] = useState(false);
 
     if (networkSymbol === undefined) {
         return null;
@@ -178,6 +185,36 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         setTokenStatus(TokenManagementAction.SHOW);
     };
 
+    const removeContractToken = (account: Account) => {
+        if (contractAddress === undefined) {
+            return;
+        }
+
+        setIsRemovalAccountPickerOpen(false);
+        dispatch(
+            removeStellarContractTokenThunk({
+                accountKey: account.key,
+                contract: contractAddress,
+            }),
+        );
+
+        if (contractTokenWatchingAccounts.length === 1) {
+            dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+        }
+    };
+
+    const startContractTokenRemoval = () => {
+        const [onlyAccount] = contractTokenWatchingAccounts;
+
+        if (contractTokenWatchingAccounts.length === 1 && onlyAccount !== undefined) {
+            removeContractToken(onlyAccount);
+
+            return;
+        }
+
+        setIsRemovalAccountPickerOpen(true);
+    };
+
     const openExplorer = () => {
         analytics.report({
             type: events.appExternalLinkEvent.name,
@@ -245,6 +282,13 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             'data-testid': '@asset-detail/menu/deactivate-token',
         },
         {
+            label: <Translation id="TR_REMOVE_TOKEN" />,
+            icon: XIcon,
+            onClick: startContractTokenRemoval,
+            isHidden: contractTokenWatchingAccounts.length === 0,
+            'data-testid': '@asset-detail/menu/remove-token',
+        },
+        {
             label: <Translation id="TR_VIEW_IN_EXPLORER" />,
             icon: ArrowUpRightIcon,
             onClick: openExplorer,
@@ -304,6 +348,16 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}
                     onClose={() => setIsDeactivationOpen(false)}
+                />
+            )}
+            {isRemovalAccountPickerOpen && (
+                <AssetDetailAccountPickerModal
+                    assetKey={assetKey}
+                    heading={<Translation id="TR_REMOVE_TOKEN" />}
+                    accounts={contractTokenWatchingAccounts}
+                    onAccountClick={removeContractToken}
+                    onClose={() => setIsRemovalAccountPickerOpen(false)}
+                    data-testid="@asset-detail/remove-token"
                 />
             )}
             {isUnhideModalOpen && hiddenReason !== undefined && (
