@@ -7,7 +7,6 @@
         {
             "path": "../../packages/blockchain-core"
         },
-        { "path": "../../packages/connect" },
         { "path": "../../packages/logger" },
         {
             "path": "../../networks/bitcoin/network-bitcoin-suite-common"
