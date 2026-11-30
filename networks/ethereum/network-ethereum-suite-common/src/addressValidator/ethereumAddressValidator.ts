@@ -1,7 +1,7 @@
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
-import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
+import type { EthereumLikeAddress, EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import { type AddressValidator, addressType } from '@trezor/network-module-suite-common-types';
 
 function verifyChecksum(address: string): boolean {
@@ -24,7 +24,10 @@ function verifyChecksum(address: string): boolean {
     return true;
 }
 
-export const isAddressValid = (_symbol: EthereumNetworkSymbol, address: string): boolean => {
+export const isAddressValid = (
+    _symbol: EthereumNetworkSymbol,
+    address: string,
+): address is EthereumLikeAddress => {
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
         // Check if it has the basic requirements of an address
         return false;
@@ -46,7 +49,15 @@ export const getAddressType = (_symbol: EthereumNetworkSymbol, address: string) 
     return undefined;
 };
 
-export const ethereumValidator: AddressValidator<EthereumNetworkSymbol> = {
+/** The shared validator contract, with the address check narrowing to an Ethereum-like address. */
+type EthereumAddressValidator = AddressValidator<EthereumNetworkSymbol> & {
+    isAddressValid: (
+        networkSymbol: EthereumNetworkSymbol,
+        address: string,
+    ) => address is EthereumLikeAddress;
+};
+
+export const ethereumValidator: EthereumAddressValidator = {
     isAddressValid,
     getAddressType,
 };
