@@ -9,7 +9,6 @@ import { HStack, Text, useBottomSheetControls } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation, selectLocale } from '@suite-native/intl';
 import { TradeInfoRow } from '@suite-native/trading-atoms';
-import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SlippageBottomSheet } from './SlippageBottomSheet';
 
@@ -20,16 +19,11 @@ type SlippagePickerProps = {
     onSlippageConfirmed: () => Promise<void>;
 };
 
-const slippagePickerStyle = prepareNativeStyle(({ spacings }) => ({
-    height: spacings.sp56,
-}));
-
 export const SlippagePicker = ({ receiveAmount, onSlippageConfirmed }: SlippagePickerProps) => {
     const { isSheetVisible, showSheet, hideSheet } = useBottomSheetControls();
     const isDex = useSelector(selectTradingExchangeSelectedQuoteIsDex);
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
     const locale = useSelector(selectLocale);
-    const { applyStyle } = useNativeStyles();
 
     if (!isDex || !swapSlippage) {
         return null;
@@ -42,7 +36,7 @@ export const SlippagePicker = ({ receiveAmount, onSlippageConfirmed }: SlippageP
             <TradeInfoRow
                 onPress={showSheet}
                 testID={SLIPPAGE_PICKER_TEST_ID}
-                style={applyStyle(slippagePickerStyle)}
+                verticalPadding="sp18"
             >
                 <Text variant="body-sm" color="contentSecondary">
                     <Translation id="moduleTrading.slippage.maxSlippageLabel" />
