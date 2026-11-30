@@ -227,7 +227,7 @@ export const TradingConfirmingScreen = ({
         shouldIncreaseLimit: hasPreapprovedLimit(activeQuote),
     });
     const approvalStatus = flowApprovalStatus ?? stepApprovalStatus;
-    const readOnlyLimitRow = <LimitInfoRow testID="ExchangeApproval/LimitPicker" />;
+    const readOnlyLimitRow = <LimitInfoRow testID="ExchangeApproval/LimitPicker" isCompact />;
     const extraRows = (
         <>
             {transactionIdRow}
@@ -244,13 +244,14 @@ export const TradingConfirmingScreen = ({
             belowCards={debugView}
         >
             {stepApprovalStatus === 'needs_revoke' && (
-                <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} feeRow={feeRow}>
+                <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} feeRow={feeRow} isCompact>
                     {extraRows}
                 </ExchangeFlowRevokeStepContent>
             )}
             {stepApprovalStatus === 'needs_increase' && (
                 <ExchangeFlowIncreaseStepContent
                     coinSymbol={coinSymbol}
+                    isCompact
                     limitRow={readOnlyLimitRow}
                     feeRow={feeRow}
                 >
@@ -260,6 +261,7 @@ export const TradingConfirmingScreen = ({
             {stepApprovalStatus === 'needs_approval' && (
                 <ExchangeFlowApproveStepContent
                     coinSymbol={coinSymbol}
+                    isCompact
                     limitRow={readOnlyLimitRow}
                     feeRow={feeRow}
                 >
