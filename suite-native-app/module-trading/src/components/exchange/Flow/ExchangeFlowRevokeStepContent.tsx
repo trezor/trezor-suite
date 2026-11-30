@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { Text } from '@suite-native/atoms';
+import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { CurrentStepCardHeader } from '@suite-native/step-cards';
 
@@ -32,6 +32,7 @@ export const ExchangeFlowRevokeStepContent = ({
             </Text>
         </CurrentStepCardHeader>
         <RevokeLimitInfoRow isCompact={isCompact} />
+        {!isCompact && <Divider testID="@exchange-flow/revoke/fee-divider" />}
         {feeRow}
         {children}
     </>
