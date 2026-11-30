@@ -42,6 +42,7 @@
         "@trezor/network-solana": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
+        "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@trezor/zod": "workspace:*",
         "react": "19.3.0",

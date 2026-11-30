@@ -13416,6 +13416,7 @@ __metadata:
     "@trezor/network-solana": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/type-utils": "workspace:*"
+    "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/zod": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
