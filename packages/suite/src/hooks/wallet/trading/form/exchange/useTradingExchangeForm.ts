@@ -40,7 +40,6 @@ import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
 import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';
 import { useTradingExchangeFormDefaultValues } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeFormDefaultValues';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
 import { type TradingExchangeFormContextProps } from '#src/types/trading/tradingForm';
 
@@ -90,8 +89,6 @@ export const useTradingExchangeForm = ({
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
     const [isLoadingQuote, setIsLoadingQuote] = useState<boolean>(false);
     const [receiveAccount, setReceiveAccount] = useState<Account | undefined>();
-
-    useServerEnvironment();
 
     const symbol = account?.symbol;
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(symbol);

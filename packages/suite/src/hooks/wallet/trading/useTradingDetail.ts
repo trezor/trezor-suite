@@ -8,7 +8,6 @@ import {
 } from '@suite-common/trading';
 import { throwError } from '@trezor/utils';
 
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useTradingWatchTrade } from '#src/hooks/wallet/trading/useTradingWatchTrade';
 import type { TradingDetailContextValues } from '#src/types/trading/tradingDetail';
 
@@ -25,9 +24,6 @@ export const useTradingDetail = <T extends TradingType>(
     const { account } = useTradingFormAccount(tradeType);
 
     const result = useTradingDetailCommon<T>({ tradeType });
-
-    // Setup server environment from suite settings
-    useServerEnvironment();
 
     // Watch for trade updates
     useTradingWatchTrade({ account, trade: result.trade });

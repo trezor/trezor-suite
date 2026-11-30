@@ -14,7 +14,7 @@ import {
     tradeApi,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { mockGetTradingEnvironment, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -142,7 +142,6 @@ const renderExport = (state = buildState()) => {
         }),
         preloadedState: state,
         services: () => ({
-            getTradingEnvironment: mockGetTradingEnvironment(),
             queryClient: mockTradingQueryClient(),
         }),
     });
