@@ -1,6 +1,8 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
+import { type Analytics } from '@trezor/analytics-uploader';
 import { type GetTrezorConnectDep } from '@trezor/connect-common';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { type FetchDep } from '@trezor/type-utils';
@@ -29,6 +31,7 @@ export type ReferAFriend = {
 
 export type ReferAFriendDep = {
     referAFriend: ReferAFriend;
+    analytics: Analytics<AnalyticsSharedEvents>;
 };
 
 export type ReferAFriendCompositionRootDeps = {

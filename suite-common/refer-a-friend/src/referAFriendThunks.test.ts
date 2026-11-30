@@ -1,11 +1,14 @@
+import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { deviceInitialState } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
+import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
 import { asWalletDescriptor } from '@trezor/device-utils';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type ReferralApiFetchParams } from './api/createReferralApiFetch';
+import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
 import {
     type ReferralAccount,
     type ReferralProgram,
@@ -125,23 +128,22 @@ const setup = ({
         device: { ...deviceInitialState, devices },
     };
     const getState = () => state;
-    const extra = createMockDeps<JoinReferralProgramThunkDeps>({
-        services: {
-            referAFriend: {
-                referralApiFetch: params =>
-                    Promise.resolve(
-                        apiResponses[getRequestName(params)] ??
-                            err({ message: 'Unexpected request' }),
-                    ),
-                retrieveReferralKeyFromDevice: () => Promise.resolve(ok(referralKey)),
-                loadReferralKey: () => Promise.resolve(storedReferralKey),
-                saveReferralKey: () => Promise.resolve(),
-                removeReferralKeyFromSession: () => {},
-            },
+    const { referAFriend } = createMockDeps<Pick<ReferAFriendDep, 'referAFriend'>>({
+        referAFriend: {
+            referralApiFetch: params =>
+                Promise.resolve(
+                    apiResponses[getRequestName(params)] ?? err({ message: 'Unexpected request' }),
+                ),
+            retrieveReferralKeyFromDevice: () => Promise.resolve(ok(referralKey)),
+            loadReferralKey: () => Promise.resolve(storedReferralKey),
+            saveReferralKey: () => Promise.resolve(),
+            removeReferralKeyFromSession: () => {},
         },
     });
+    const extra: JoinReferralProgramThunkDeps = {
+        services: { referAFriend, analytics: mockAnalytics<AnalyticsSharedEvents>() },
+    };
     const { actions, dispatch } = createMockDispatch({ getState, extra });
-    const { referAFriend } = extra.services;
     const getRequests = () =>
         referAFriend.referralApiFetch.mock.calls.map(([params]) => getRequestName(params));
 

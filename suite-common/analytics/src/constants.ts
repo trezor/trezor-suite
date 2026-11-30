@@ -43,6 +43,7 @@ export enum EventType {
     OnboardingSurveyBanner = 'onboarding/survey-banner',
     PromoNoDeviceEshopCta = 'promo/no-device-eshop-cta',
     PromoDashboardBanner = 'promo/dashboard-banner',
+    PromoReferAFriend = 'promo/refer-a-friend',
     GuideSupportChatOpened = 'guide/support-chat-opened',
     ReceiveEntryInteraction = 'receive/entry-interaction',
     StakingStake = 'staking/stake',

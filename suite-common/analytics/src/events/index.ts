@@ -31,6 +31,7 @@ export {
     promoNoDeviceEshopCtaEvent,
     type NoDeviceEshopCtaOrigin,
 } from './promoNoDeviceEshopCtaEvent';
+export { promoReferAFriendEvent } from './promoReferAFriendEvent';
 export {
     receiveEntryInteractionEvent,
     type ReceiveEntryInteractionAction,

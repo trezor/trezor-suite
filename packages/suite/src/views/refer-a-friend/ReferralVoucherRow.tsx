@@ -1,6 +1,8 @@
 import { useIntl } from 'react-intl';
 
+import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { events } from '@suite-common/analytics';
 import { type ReferralVoucher, getDaysUntil } from '@suite-common/refer-a-friend';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -86,7 +88,7 @@ type ReferralVoucherRowProps = {
 };
 
 export const ReferralVoucherRow = ({ voucher, voucherNumber, amount }: ReferralVoucherRowProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
     const { formatDate } = useIntl();
     const config = voucherStates[voucher.status];
@@ -97,6 +99,11 @@ export const ReferralVoucherRow = ({ voucher, voucherNumber, amount }: ReferralV
     const tooltip = getVoucherTooltip(voucher, formatExpiry);
 
     const copyCode = async (code: string) => {
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'copy-voucher' },
+        });
+
         const result = await copyToClipboard(code);
         dispatch(
             notificationsActions.addToast(

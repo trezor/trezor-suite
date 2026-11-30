@@ -1,8 +1,11 @@
 import { useSelector } from 'react-redux';
 
+import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
+import { events } from '@suite-common/analytics';
 import { selectIsDeviceConnected } from '@suite-common/device';
 import { Button, Card, Column, Paragraph } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
 
 type ReferralRewardsKeyMissingProps = {
     isDerivingKey: boolean;
@@ -17,6 +20,15 @@ export const ReferralRewardsKeyMissing = ({
     onDeriveKey,
 }: ReferralRewardsKeyMissingProps) => {
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const { analytics } = useServices(injectDesktopAnalytics);
+
+    const loadRewards = () => {
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'load-rewards' },
+        });
+        onDeriveKey();
+    };
 
     return (
         <Card data-testid="@referral/rewards-key-missing">
@@ -33,7 +45,7 @@ export const ReferralRewardsKeyMissing = ({
                 {isDeviceConnected && (
                     <Button
                         isLoading={isDerivingKey}
-                        onClick={onDeriveKey}
+                        onClick={loadRewards}
                         data-testid="@referral/rewards-key-missing/load"
                     >
                         <Translation id="TR_REFERRAL_LOAD_REWARDS" />
