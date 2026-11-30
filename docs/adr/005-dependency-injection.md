@@ -107,7 +107,10 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-Real case in Suite: refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
+Real cases in Suite:
+
+- Refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
+- [`createStakingCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/createStakingCompositionRoot.ts#L17) builds `stakingProductRepository` privately and returns it, together with the platform-specific `deviceAccess` it was given, only so that the package's own staking thunks can reach them through `extra.services.staking`.
 
 ### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
 
