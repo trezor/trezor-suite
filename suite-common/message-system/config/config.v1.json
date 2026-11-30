@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-11-28T17:02:16+00:00",
-    "sequence": 173,
+    "timestamp": "2026-11-30T10:31:42+00:00",
+    "sequence": 174,
     "actions": [
         {
             "conditions": [
@@ -592,6 +592,62 @@
                     "tr": "Güncelleme gerekli: Bu sürüm Trezor Suite, Trezor donanım cüzdanınız ile uyumlu değil. Devam etmek için güncelleyin.",
                     "pt": "Atualização necessária: Esta versão do Trezor Suite não é compatível com sua carteira de hardware Trezor. Atualize para continuar.",
                     "uk": "Потрібне оновлення: Ця версія Trezor Suite не сумісна з вашим апаратним гаманцем Trezor. Оновіть, щоб продовжити."
+                },
+                "cta": {
+                    "action": "internal-link",
+                    "link": "settings-index",
+                    "anchor": "@general-settings/version-with-update",
+                    "label": {
+                        "en": "Update Trezor Suite",
+                        "es": "Actualizar Trezor Suite",
+                        "cs": "Aktualizovat Trezor Suite",
+                        "ru": "Обновить Trezor Suite",
+                        "ja": "Trezor Suiteのアップデート",
+                        "hu": "Frissítés Trezor Suite",
+                        "it": "Aggiorna Trezor Suite",
+                        "fr": "Mettre à jour Trezor Suite",
+                        "de": "Trezor Suite aktualisieren",
+                        "tr": "Trezor Suite'i Güncelle",
+                        "pt": "Atualizar Trezor Suite",
+                        "uk": "Оновити Trezor Suite"
+                    }
+                }
+            }
+        },
+        {
+            "conditions": [
+                {
+                    "settings": [
+                        {
+                            "sol": true
+                        }
+                    ],
+                    "environment": {
+                        "desktop": "<26.5.0",
+                        "mobile": "!",
+                        "web": "!"
+                    }
+                }
+            ],
+            "message": {
+                "id": "027d1530-96ee-4363-adfd-9dceef670ddf",
+                "priority": 94,
+                "dismissible": false,
+                "variant": "warning",
+                "category": ["banner"],
+                "content": {
+                    "en": "Solana is no longer supported in this version of Trezor Suite. Update to the latest version to keep using Solana.",
+                    "es": "Solana ya no es compatible con esta versión de Trezor Suite. Actualiza a la última versión para seguir usando Solana.",
+                    "cs": "Solana již není v této verzi Trezor Suite podporována. Aktualizujte na nejnovější verzi, abyste mohli Solanu nadále používat.",
+                    "ru": "Solana больше не поддерживается в этой версии Trezor Suite. Обновитесь до последней версии, чтобы продолжить пользоваться Solana.",
+                    "ja": "このバージョンの Trezor Suite では Solana のサポートが終了しました。Solana を引き続きご利用いただくには、最新バージョンに更新してください。",
+                    "hu": "A Trezor Suite ezen verziója már nem támogatja a Solanát. A Solana további használatához frissítsen a legújabb verzióra.",
+                    "it": "Solana non è più supportata in questa versione di Trezor Suite. Aggiorna all'ultima versione per continuare a usare Solana.",
+                    "fr": "Solana n’est plus pris en charge dans cette version de Trezor Suite. Mettez à jour vers la dernière version pour continuer à utiliser Solana.",
+                    "de": "Solana wird in dieser Version von Trezor Suite nicht mehr unterstützt. Aktualisieren Sie auf die neueste Version, um Solana weiterhin zu nutzen.",
+                    "tr": "Solana artık Trezor Suite'in bu sürümünde desteklenmiyor. Solana'yı kullanmaya devam etmek için en son sürüme güncelleyin.",
+                    "pt": "A Solana já não é suportada nesta versão do Trezor Suite. Atualize para a versão mais recente para continuar a usar a Solana.",
+                    "uk": "Solana більше не підтримується в цій версії Trezor Suite. Оновіться до останньої версії, щоб і надалі користуватися Solana."
                 },
                 "cta": {
                     "action": "internal-link",
