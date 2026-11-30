@@ -49,9 +49,24 @@ describe('localizedAmountInputUtils', () => {
         ) =>
             getEditedRawAmount({
                 previousDisplayedAmount: formatRawAmount(previousRawAmount, locale),
+                previousRawAmount,
                 nextDisplayedAmount,
                 separators: getLocaleSeparators(locale),
                 limits,
+            });
+
+        const editUnrenderedAmount = (
+            locale: string,
+            previousDisplayedAmount: string,
+            previousRawAmount: string,
+            nextDisplayedAmount: string,
+        ) =>
+            getEditedRawAmount({
+                previousDisplayedAmount,
+                previousRawAmount,
+                nextDisplayedAmount,
+                separators: getLocaleSeparators(locale),
+                limits: {},
             });
 
         it.each([
@@ -71,6 +86,8 @@ describe('localizedAmountInputUtils', () => {
             ['de-DE', '1.23', '123'],
             ['de-DE', '1,23', '1.23'],
             ['en-US', '1,23', '123'],
+            ['en-US', '1,500', '1500'],
+            ['cs-CZ', '1.500', '1500'],
         ])('should parse %s pasted text %s by the locale', (locale, pastedText, expected) => {
             expect(editAmount(locale, '', pastedText)).toBe(expected);
         });
@@ -84,6 +101,44 @@ describe('localizedAmountInputUtils', () => {
             'should delete from the end in %s: %s -> %s',
             (locale, previousRawAmount, nextDisplayedAmount, expected) => {
                 expect(editAmount(locale, previousRawAmount, nextDisplayedAmount)).toBe(expected);
+            },
+        );
+
+        it.each([
+            ['en-US', '1,', '1.', '1,5', '1.5'],
+            ['en-US', '1,23', '1.23', '1,234', '1.234'],
+            ['cs-CZ', '1.', '1.', '1.5', '1.5'],
+            ['en-US', '1,234', '1234', '1,2345', '12345'],
+        ])(
+            'should append to unrendered %s text %s (raw %s) edited to %s as %s',
+            (locale, previousDisplayedAmount, previousRawAmount, nextDisplayedAmount, expected) => {
+                expect(
+                    editUnrenderedAmount(
+                        locale,
+                        previousDisplayedAmount,
+                        previousRawAmount,
+                        nextDisplayedAmount,
+                    ),
+                ).toBe(expected);
+            },
+        );
+
+        it.each([
+            ['en-US', '1,5', '1.5', '1,', '1.'],
+            ['en-US', '1,5', '1.5', '1', '1'],
+            ['cs-CZ', '1.5', '1.5', '1.', '1.'],
+            ['en-US', '1,234,5', '1234.5', '1,234,', '1234.'],
+        ])(
+            'should delete from unrendered %s text %s (raw %s) to %s as %s',
+            (locale, previousDisplayedAmount, previousRawAmount, nextDisplayedAmount, expected) => {
+                expect(
+                    editUnrenderedAmount(
+                        locale,
+                        previousDisplayedAmount,
+                        previousRawAmount,
+                        nextDisplayedAmount,
+                    ),
+                ).toBe(expected);
             },
         );
 

@@ -12,6 +12,7 @@ export type AmountLimits = {
 
 type GetEditedRawAmountParams = {
     previousDisplayedAmount: string;
+    previousRawAmount: string;
     nextDisplayedAmount: string;
     separators: AmountSeparators;
     limits: AmountLimits;
@@ -39,14 +40,6 @@ export const formatRawAmount = (rawAmount: string, locale: string) => {
 
     return `${localizedIntegerPart}${decimalSeparator}${fractionalPart}`;
 };
-
-const parseDisplayedAmount = (
-    displayedAmount: string,
-    { decimalSeparator, thousandsSeparator }: AmountSeparators,
-) =>
-    displayedAmount
-        .replaceAll(thousandsSeparator, '')
-        .replaceAll(decimalSeparator, RAW_DECIMAL_SEPARATOR);
 
 export const parsePastedAmount = (
     pastedText: string,
@@ -89,15 +82,39 @@ const isWithinAmountLimits = (rawAmount: string, { maxDecimals, maxLength }: Amo
     return isWithinMaxLength && isDecimalAmountAllowed && isWithinMaxDecimals;
 };
 
+const getRawAmountPrefix = (
+    displayedAmount: string,
+    rawAmount: string,
+    displayedPrefixLength: number,
+) => {
+    let rawPrefixLength = 0;
+
+    for (const displayedChar of displayedAmount.slice(0, displayedPrefixLength)) {
+        const rawChar = rawAmount[rawPrefixLength];
+        const isDigit = /\d/.test(displayedChar);
+
+        if (isDigit || rawChar === RAW_DECIMAL_SEPARATOR) {
+            rawPrefixLength += 1;
+        }
+    }
+
+    return rawAmount.slice(0, rawPrefixLength);
+};
+
 export const getEditedRawAmount = ({
     previousDisplayedAmount,
+    previousRawAmount,
     nextDisplayedAmount,
     separators,
     limits,
 }: GetEditedRawAmountParams): string | null => {
     const isDeletedFromEnd = previousDisplayedAmount.startsWith(nextDisplayedAmount);
     if (isDeletedFromEnd) {
-        return parseDisplayedAmount(nextDisplayedAmount, separators);
+        return getRawAmountPrefix(
+            previousDisplayedAmount,
+            previousRawAmount,
+            nextDisplayedAmount.length,
+        );
     }
 
     const isAppended = nextDisplayedAmount.startsWith(previousDisplayedAmount);
@@ -107,8 +124,7 @@ export const getEditedRawAmount = ({
 
     const appendedText = nextDisplayedAmount.slice(previousDisplayedAmount.length);
     const rawAmount = normalizeRawAmount(
-        parseDisplayedAmount(previousDisplayedAmount, separators) +
-            parseAppendedText(appendedText, separators),
+        previousRawAmount + parseAppendedText(appendedText, separators),
     );
 
     const isAcceptedAmount =

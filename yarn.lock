@@ -16343,6 +16343,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native/localized-amount-input@workspace:suite-native/localized-amount-input"
   dependencies:
+    "@suite-native/test-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"

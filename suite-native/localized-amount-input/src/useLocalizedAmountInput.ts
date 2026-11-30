@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { TextInputSelectionChangeEvent } from 'react-native';
 
 import { getLocaleSeparators } from '@trezor/utils';
@@ -12,6 +12,12 @@ import {
 type TextSelection = {
     start: number;
     end: number;
+};
+
+type ReportedEdit = {
+    displayedAmount: string;
+    rawAmount: string;
+    staleRawAmounts: string[];
 };
 
 export type UseLocalizedAmountInputParams = {
@@ -32,6 +38,7 @@ export const useLocalizedAmountInput = ({
     onSelectionChange,
 }: UseLocalizedAmountInputParams) => {
     const [textSelection, setTextSelection] = useState<TextSelection>();
+    const lastReportedEditRef = useRef<ReportedEdit>(undefined);
 
     const separators = getLocaleSeparators(locale);
     const displayedAmount = formatRawAmount(rawAmount, locale);
@@ -47,17 +54,33 @@ export const useLocalizedAmountInput = ({
     const handleChangeText = (nextDisplayedAmount: string) => {
         setTextSelection(undefined);
 
+        const lastReportedEdit = lastReportedEditRef.current;
+        const unrenderedEdit = lastReportedEdit?.staleRawAmounts.includes(rawAmount)
+            ? lastReportedEdit
+            : undefined;
+        const previousRawAmount = unrenderedEdit?.rawAmount ?? rawAmount;
+
         const editedRawAmount = getEditedRawAmount({
-            previousDisplayedAmount: isWholeTextSelected ? '' : displayedAmount,
+            previousDisplayedAmount: isWholeTextSelected
+                ? ''
+                : (unrenderedEdit?.displayedAmount ?? displayedAmount),
+            previousRawAmount: isWholeTextSelected ? '' : previousRawAmount,
             nextDisplayedAmount,
             separators,
             limits: { maxDecimals, maxLength },
         });
 
-        if (editedRawAmount === null || editedRawAmount === rawAmount) {
+        if (editedRawAmount === null || editedRawAmount === previousRawAmount) {
             return;
         }
 
+        lastReportedEditRef.current = {
+            displayedAmount: nextDisplayedAmount,
+            rawAmount: editedRawAmount,
+            staleRawAmounts: unrenderedEdit
+                ? [...unrenderedEdit.staleRawAmounts, unrenderedEdit.rawAmount]
+                : [rawAmount],
+        };
         onRawAmountChange(editedRawAmount === '' ? undefined : editedRawAmount);
     };
 
