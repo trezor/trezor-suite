@@ -4,13 +4,60 @@
 
 Most Suite logic lives in Redux thunks. Thunks give us five recurring problems:
 
-1. 🪆 they make every caller responsible for the dependencies of everything below it,
-2. 🔩 they import each other's implementations, so a test can replace a child thunk only with `jest.mock`,
-3. 🎒 they force a feature to expose its private services to the whole app,
-4. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
+1. 🔩 they import each other's implementations, so a test can replace a child thunk only with `jest.mock`,
+2. 🪆 they make every caller responsible for the dependencies of everything below it,
+3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
+4. 🎒 they force a feature to expose its private services to the whole app,
 5. 🔗 and they write business logic in Redux, although Redux is only observable state.
 
-### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
+### 🔩 Problem 1: A thunk depends on its child's implementation, so tests must mock modules
+
+#### 🔴 Thunks
+
+A parent thunk imports its child and dispatches it. It programs against the implementation, not against an interface, so nobody can give it a different one:
+
+```ts
+// package/src/thunkA.ts
+import { thunkB } from './thunkB'; // the implementation, fixed at import time
+
+export const thunkA = createThunk<void, void, void>('thunkA', (_, { dispatch }) => {
+    dispatch(thunkB());
+});
+```
+
+The only way to replace `thunkB` in a test of `thunkA` is to replace its whole module:
+
+```ts
+// package/src/thunkA.test.ts
+jest.mock('./thunkB', () => ({
+    thunkB: jest.fn(() => () => Promise.resolve()), // imitates a thunk action creator
+}));
+```
+
+The mock is keyed by a file path, is hoisted above the imports and applies to the whole test file. It imitates the shape of a thunk action creator instead of implementing a typed contract, so the compiler does not check it, and it goes stale when `thunkB` changes. Moving `thunkB` to another file breaks the tests of every parent.
+
+Real cases in Suite: [`sendTransactionThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/thunks/exchange/sendTransactionThunk.test.ts#L23) wraps `sendDexTransactionThunk` in a module mock to spy on it, and [`broadcastStakingStepThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/engine/broadcastStakingStepThunk.test.ts#L50) replaces `trackStakingStepConfirmationThunk` and even `fetchAndUpdateAccountThunk` inside the whole `@suite-common/wallet-core` package.
+
+#### 🟢 Dependency Injection
+
+`serviceA` depends on the `ServiceB` contract. The composition root passes the implementation, and a test passes a typed mock:
+
+```ts
+type ServiceADeps = ServiceBDep; // the contract, not the implementation
+
+const createServiceA = (deps: ServiceADeps) => ({
+    run: () => deps.serviceB.run(),
+});
+
+// The composition root
+const serviceA = createServiceA({ serviceB: createServiceB(/* ... */) });
+
+// The test of serviceA: a typed object instead of a module mock
+const serviceB: ServiceB = { run: jest.fn() };
+const serviceA = createServiceA({ serviceB });
+```
+
+### 🪆 Problem 2: A parent thunk must provide the dependencies of all its children
 
 #### 🔴 Thunks
 
@@ -73,54 +120,55 @@ const serviceA = createServiceA({ redService, serviceB });
 const serviceA = createServiceA({ redService: mockRedService(), serviceB: mockServiceB() });
 ```
 
-### 🔩 Problem 2: A thunk depends on its child's implementation, so tests must mock modules
+### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
 
 #### 🔴 Thunks
 
-A parent thunk imports its child and dispatches it. It programs against the implementation, not against an interface, so nobody can give it a different one:
+SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
 
 ```ts
-// package/src/thunkA.ts
-import { thunkB } from './thunkB'; // the implementation, fixed at import time
+// package/src/thunks.ts
+let clientA: ClientA | undefined; // shared by every store in the process, never disposed
 
-export const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { dispatch }) => {
-    dispatch(thunkB());
+export const thunkInitA = createThunk<void, void, void>('thunkInitA', (_, { dispatch }) => {
+    clientA = createClientA({ onEvent: event => dispatch(eventReceived(event)) });
+});
+
+export const thunkPublicB = createThunk<void, void, void>('thunkPublicB', async (_, { dispatch }) => {
+    if (!clientA) {
+        await dispatch(thunkInitA()); // whoever runs first initializes it
+    }
+    clientA!.run();
 });
 ```
 
-The only way to replace `thunkB` in a test of `thunkA` is to replace its whole module:
+Ownership, initialization order and disposal of `clientA` are implicit. It keeps the `dispatch` of the store that happened to initialize it, and tests must reset or mock the whole module.
 
-```ts
-// package/src/thunkA.test.ts
-jest.mock('./thunkB', () => ({
-    thunkB: jest.fn(() => () => Promise.resolve()), // imitates a thunk action creator
-}));
-```
+Real cases in Suite:
 
-The mock is keyed by a file path, is hoisted above the imports and applies to the whole test file. It imitates the shape of a thunk action creator instead of implementing a typed contract, so the compiler does not check it, and it goes stale when `thunkB` changes. Moving `thunkB` to another file breaks the tests of every parent.
-
-Real cases in Suite: [`sendTransactionThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/thunks/exchange/sendTransactionThunk.test.ts#L23) wraps `sendDexTransactionThunk` in a module mock to spy on it, and [`broadcastStakingStepThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/engine/broadcastStakingStepThunk.test.ts#L50) replaces `trackStakingStepConfirmationThunk` and even `fetchAndUpdateAccountThunk` inside the whole `@suite-common/wallet-core` package.
+- WalletConnect's [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32), initialized by whichever of three init paths runs first, or [lazily by the pair thunk](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492).
+- Legacy metadata labeling's [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38), mutated from other files through a namespace import.
+- `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36) and the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486).
+- Polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex.
+- `TrezorConnect`, imported directly by 61 of 185 thunk files.
 
 #### 🟢 Dependency Injection
 
-`serviceA` depends on the `ServiceB` contract. The composition root passes the implementation, and a test passes a typed mock:
+The package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
 
 ```ts
-type ServiceADeps = ServiceBDep; // the contract, not the implementation
+// package/src/createPackageCompositionRoot.ts
+export const createPackageCompositionRoot = (deps: DispatchDep) => {
+    const clientA = createClientA({ onEvent: event => deps.dispatch(eventReceived(event)) });
 
-const createServiceA = (deps: ServiceADeps) => ({
-    run: () => deps.serviceB.run(),
-});
-
-// The composition root
-const serviceA = createServiceA({ serviceB: createServiceB({ greenService }) });
-
-// The test of serviceA: a typed object instead of a module mock
-const serviceB: ServiceB = { run: jest.fn() };
-const serviceA = createServiceA({ serviceB });
+    return {
+        servicePublicB: createServicePublicB({ clientA }),
+        dispose: () => clientA.dispose(),
+    };
+};
 ```
 
-### 🎒 Problem 3: A private service must be exposed for a thunk to use it
+### 🎒 Problem 4: A private service must be exposed for a thunk to use it
 
 #### 🔴 Thunks
 
@@ -183,54 +231,6 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 
 // package/src/index.ts: the package's public API
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
-```
-
-### 🌍 Problem 4: Thunks have no owner, so state becomes a superglobal
-
-#### 🔴 Thunks
-
-SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
-
-```ts
-// package/src/thunks.ts
-let clientA: ClientA | undefined; // shared by every store in the process, never disposed
-
-export const thunkInitA = createThunk<void, void, void>('thunkInitA', (_, { dispatch }) => {
-    clientA = createClientA({ onEvent: event => dispatch(eventReceived(event)) });
-});
-
-export const thunkPublicB = createThunk<void, void, void>('thunkPublicB', async (_, { dispatch }) => {
-    if (!clientA) {
-        await dispatch(thunkInitA()); // whoever runs first initializes it
-    }
-    clientA!.run();
-});
-```
-
-Ownership, initialization order and disposal of `clientA` are implicit. It keeps the `dispatch` of the store that happened to initialize it, and tests must reset or mock the whole module.
-
-Real cases in Suite:
-
-- WalletConnect's [`let walletKit`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L32), initialized by whichever of three init paths runs first, or [lazily by the pair thunk](https://github.com/trezor/trezor-suite/blob/develop/suite-common/walletconnect/src/walletConnectThunks.ts#L492).
-- Legacy metadata labeling's [`providerInstance` and `fetchIntervals`](https://github.com/trezor/trezor-suite/blob/develop/suite/metadata/src/metadataProviderThunks.ts#L38), mutated from other files through a namespace import.
-- `CoinjoinService`'s [static instance registry](https://github.com/trezor/trezor-suite/blob/develop/suite/coinjoin/src/coinjoinService.ts#L36) and the [`tradeApi` singleton](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/tradeApi.ts#L486).
-- Polling timers in token definitions, staking and the message system, the process-wide set of scoped Connect call ids, and the native device access mutex.
-- `TrezorConnect`, imported directly by 61 of 185 thunk files.
-
-#### 🟢 Dependency Injection
-
-The package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
-
-```ts
-// package/src/createPackageCompositionRoot.ts
-export const createPackageCompositionRoot = (deps: DispatchDep) => {
-    const clientA = createClientA({ onEvent: event => deps.dispatch(eventReceived(event)) });
-
-    return {
-        servicePublicB: createServicePublicB({ clientA }),
-        dispose: () => clientA.dispose(),
-    };
-};
 ```
 
 ### 🔗 Problem 5: Business logic is written in Redux instead of using it
