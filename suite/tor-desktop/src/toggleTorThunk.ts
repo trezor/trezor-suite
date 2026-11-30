@@ -4,8 +4,8 @@ import { type DesktopAnalyticsDep, events, redactRouterUrl } from '@suite/analyt
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type ModalRootState, openDeferredModal, selectModalType } from '@suite/modal';
 import { type RouterRootState, selectRouterUrl } from '@suite/router';
-import { type TorRootState, isOnionUrl, selectTorBootstrap, torActions } from '@suite/tor';
-import { TorStatus } from '@suite/tor-types';
+import { type TorRootState, isOnionUrl, torActions } from '@suite/tor';
+import { type TorBootstrapProgressDep, TorStatus } from '@suite/tor-types';
 import { type NetworksRootState } from '@suite-common/networks';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type BlockchainRootState, selectCustomBackends } from '@suite-common/wallet-core';
@@ -17,7 +17,9 @@ type ToggleTorThunkState = TorRootState &
     BlockchainRootState &
     NetworksRootState;
 
-type ToggleTorThunkDeps = WithServices<DesktopAnalyticsDep & DesktopApiDep<'toggleTor'>>;
+type ToggleTorThunkDeps = WithServices<
+    DesktopAnalyticsDep & DesktopApiDep<'toggleTor'> & TorBootstrapProgressDep
+>;
 
 export type ToggleTorDispatch = ThunkDispatch<
     ToggleTorThunkState,
@@ -33,7 +35,6 @@ export const toggleTorThunk =
         extra: ToggleTorThunkDeps,
     ) => {
         const modal = selectModalType(getState());
-        const torBootstrap = selectTorBootstrap(getState());
 
         const backends = selectCustomBackends(getState());
 
@@ -47,12 +48,10 @@ export const toggleTorThunk =
             if (!res) return;
         }
 
-        if (shouldEnable && torBootstrap) {
-            // Reset Tor Bootstrap before starting it.
-            dispatch(torActions.setTorBootstrap(null));
-        }
-
         if (shouldEnable) {
+            // Reset Tor Bootstrap before starting it.
+            extra.services.torBootstrapProgress.reset();
+
             // Updating here TorStatus to Enabling so user gets faster feedback that something is happening
             // instead of wait for the event coming from request-manager in useTor.
             dispatch(torActions.setTorStatus(TorStatus.Enabling));

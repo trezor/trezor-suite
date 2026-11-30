@@ -11441,6 +11441,7 @@ __metadata:
     "@suite/suite-lifecycle": "workspace:*"
     "@suite/suite-sync": "workspace:*"
     "@suite/tor": "workspace:*"
+    "@suite/tor-types": "workspace:*"
     "@suite/trading": "workspace:*"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"
@@ -12068,6 +12069,7 @@ __metadata:
     "@suite/router": "workspace:*"
     "@suite/router-config": "workspace:*"
     "@suite/sentry": "workspace:*"
+    "@suite/tor-types": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/env-utils": "workspace:*"
@@ -18690,6 +18692,8 @@ __metadata:
 "@suite/tor-types@workspace:*, @suite/tor-types@workspace:suite/tor-types":
   version: 0.0.0-use.local
   resolution: "@suite/tor-types@workspace:suite/tor-types"
+  dependencies:
+    "@trezor/dependency-injection": "workspace:*"
   languageName: unknown
   linkType: soft
 
