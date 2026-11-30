@@ -13,40 +13,31 @@ Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 #### 🔴 Thunks
 
-A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children and grandchildren use:
+A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children use:
 
 ```ts
-type ThunkCDeps = WithServices<ServiceCDep>;
+type ThunkBDeps = WithServices<GreenServiceDep>;
 
-const thunkC = createThunk<void, void, { extra: ThunkCDeps }>('thunkC', (_, { extra }) => {
-    extra.services.serviceC.run(); // uses serviceC
+const thunkB = createThunk<void, void, { extra: ThunkBDeps }>('thunkB', (_, { extra }) => {
+    extra.services.greenService.run(); // uses greenService
 });
 
-type ThunkBDeps = WithServices<ServiceBDep> & // for itself
-    ThunkCDeps; // for its child thunkC: serviceC
-
-const thunkB = createThunk<void, void, { extra: ThunkBDeps }>('thunkB', (_, { dispatch, extra }) => {
-    extra.services.serviceB.run(); // uses serviceB
-    dispatch(thunkC()); // dispatches thunkC
-});
-
-type ThunkADeps = WithServices<ServiceADep> & // for itself
-    ThunkBDeps; // for its child thunkB: serviceB, and its grandchild thunkC: serviceC
+type ThunkADeps = WithServices<RedServiceDep> & // for itself
+    ThunkBDeps; // for its child thunkB: greenService
 
 const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { dispatch, extra }) => {
-    extra.services.serviceA.run(); // uses serviceA
-    dispatch(thunkB()); // dispatches thunkB, which dispatches thunkC
+    extra.services.redService.run(); // uses redService
+    dispatch(thunkB()); // dispatches thunkB
 });
 ```
 
-`thunkA` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it. A test of `thunkA` cannot pass a mock of `thunkB` either: `thunkA` imports and dispatches it directly, so the test runs `thunkB` and `thunkC` too and has to provide their services:
+`thunkA` uses `redService` and also declares `greenService`. A new dependency of `thunkB` changes the contract of every thunk above it. A test of `thunkA` cannot pass a mock of `thunkB` either: `thunkA` imports and dispatches it directly, so the test runs `thunkB` too and has to provide its services:
 
 ```ts
 const extra: ThunkADeps = {
     services: {
-        serviceA: mockServiceA(),
-        serviceB: mockServiceB(), // for thunkB
-        serviceC: mockServiceC(), // for thunkC
+        redService: mockRedService(),
+        greenService: mockGreenService(), // for thunkB
     },
 };
 ```
@@ -55,23 +46,30 @@ Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-
 
 #### 🟢 Dependency Injection
 
-Each service declares only its direct collaborators. The composition root wires the tree once, and a test of `a` mocks only what `a` calls:
+Each service declares only its direct collaborators. The composition root wires them once, and a test of `serviceA` mocks only what `serviceA` calls:
 
 ```ts
-type ADeps = ServiceADep & BDep; // serviceA and b, nothing from below b
+type ServiceBDeps = GreenServiceDep;
 
-const createA = (deps: ADeps) => () => {
-    deps.serviceA.run();
-    deps.b();
-};
+const createServiceB = (deps: ServiceBDeps) => ({
+    run: () => deps.greenService.run(),
+});
+
+type ServiceADeps = RedServiceDep & ServiceBDep; // nothing from inside serviceB
+
+const createServiceA = (deps: ServiceADeps) => ({
+    run: () => {
+        deps.redService.run();
+        deps.serviceB.run();
+    },
+});
 
 // The composition root
-const c = createC({ serviceC });
-const b = createB({ serviceB, c });
-const a = createA({ serviceA, b });
+const serviceB = createServiceB({ greenService });
+const serviceA = createServiceA({ redService, serviceB });
 
-// The test of a
-const a = createA({ serviceA: mockServiceA(), b: mockB() });
+// The test of serviceA
+const serviceA = createServiceA({ redService: mockRedService(), serviceB: mockServiceB() });
 ```
 
 ### 🎒 Problem 2: A private service must be exposed for a thunk to use it
