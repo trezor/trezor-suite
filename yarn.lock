@@ -14853,7 +14853,8 @@ __metadata:
     "@suite-native/device": "workspace:*"
     "@suite-native/device-authorization": "workspace:*"
     "@suite-native/navigation": "workspace:*"
-    "@suite-native/sign-verify": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/network-module-suite-native-types": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -15060,7 +15061,6 @@ __metadata:
   dependencies:
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
-    "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -16753,15 +16753,12 @@ __metadata:
     "@suite-common/device": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
-    "@suite-common/wallet-types": "workspace:*"
-    "@suite-common/wallet-utils": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/atoms": "workspace:*"
+    "@suite-native/clipboard": "workspace:*"
     "@suite-native/device-authorization": "workspace:*"
-    "@suite-native/forms": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/navigation": "workspace:*"
-    "@trezor/dependency-injection": "workspace:*"
-    "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/styles-native": "workspace:*"
     "@trezor/type-utils": "workspace:*"
@@ -20273,9 +20270,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-suite-native@workspace:networks/bitcoin/network-bitcoin-suite-native"
   dependencies:
+    "@suite-common/sign-verify": "workspace:*"
+    "@suite-native/intl": "workspace:*"
+    "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
 
@@ -20347,9 +20350,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-cardano-suite-native@workspace:networks/cardano/network-cardano-suite-native"
   dependencies:
+    "@suite-common/sign-verify": "workspace:*"
+    "@suite-native/intl": "workspace:*"
+    "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
 
@@ -20425,9 +20434,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-ethereum-suite-native@workspace:networks/ethereum/network-ethereum-suite-native"
   dependencies:
+    "@suite-common/sign-verify": "workspace:*"
+    "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
 
