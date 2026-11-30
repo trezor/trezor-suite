@@ -329,7 +329,7 @@ export const createReportedDiscovery = (deps: ReportedDiscoveryDeps): Discovery 
 ## Consequences
 
 - **Easier:** every unit declares only its direct dependencies, and the compiler checks the wiring once at the root. Tests mock direct collaborators only. Stateful collaborators have an owner, a lifecycle and per-root isolation. A process is one awaited operation, so cross-cutting concerns such as analytics and timing wrap it in one place.
-- **Harder:** composition roots grow and need module-level roots to stay readable, which ADR-001 already allows. Thunks and services coexist until migration finishes, and migrating takes many epics. A value derived from Redux and service state cannot be a memoized Redux selector.
+- **Harder:** composition roots grow and need module-level roots to stay readable, which [ADR-001](001-separate-app-and-lego-code.md#app-modules) already allows. Thunks and services coexist until migration finishes, and migrating takes many epics. A value derived from Redux and service state cannot be a memoized Redux selector.
 - **Ruled out:** new thunks, `extra.thunks`, module-level mutable state, direct SDK singleton imports in application logic, and Redux selectors reading services.
 - **Not a concern:** Redux DevTools and the Redux logger do not show service state.
 - **Unchanged:** confidential data in a service snapshot (device state, descriptors, balances) is redacted before it reaches logs or Sentry, as for Redux state today.
