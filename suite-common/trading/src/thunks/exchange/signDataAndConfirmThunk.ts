@@ -8,7 +8,11 @@ import TrezorConnect, {
 } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 
-import { confirmExchangeTradeThunk } from './confirmExchangeTradeThunk';
+import {
+    type ConfirmExchangeTradeThunkDeps,
+    type ConfirmExchangeTradeThunkState,
+    confirmExchangeTradeThunk,
+} from './confirmExchangeTradeThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
@@ -36,7 +40,9 @@ const signDataRejectedValue: TradingError = {
     code: 'cannot-send-transaction',
 };
 
-export type SignDataAndConfirmThunkState = TradingRootState;
+export type SignDataAndConfirmThunkState = TradingRootState & ConfirmExchangeTradeThunkState;
+
+export type SignDataAndConfirmThunkDeps = ConfirmExchangeTradeThunkDeps;
 
 export const signDataAndConfirmThunk = createThunk<
     undefined,
@@ -44,6 +50,7 @@ export const signDataAndConfirmThunk = createThunk<
     {
         rejectValue: TradingError;
         state: SignDataAndConfirmThunkState;
+        extra: SignDataAndConfirmThunkDeps;
     }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/signDataAndConfirm`,

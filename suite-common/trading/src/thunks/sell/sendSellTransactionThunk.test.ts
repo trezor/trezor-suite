@@ -1,7 +1,14 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type SellFiatTrade } from 'invity-api';
 
+import { deviceInitialState } from '@suite-common/device';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import {
+    blockchainInitialState,
+    feesInitialState,
+    initialWalletSettingsState,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -63,8 +70,14 @@ describe('sendSellTransactionThunk', () => {
         const { store } = createTestCompositionRoot<void, SendSellTransactionThunkState>({
             reducer: combineReducers({
                 wallet: combineReducers({
+                    accounts: (): Account[] => [],
+                    blockchain: () => blockchainInitialState,
+                    fees: () => feesInitialState,
+                    settings: () => initialWalletSettingsState,
+                    transactions: () => transactionsInitialState,
                     trading: tradingReducer,
                 }),
+                device: () => deviceInitialState,
             }),
             preloadedState: {
                 wallet: {

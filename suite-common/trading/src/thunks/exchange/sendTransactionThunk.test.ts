@@ -1,14 +1,24 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { deviceInitialState } from '@suite-common/device';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import {
+    blockchainInitialState,
+    feesInitialState,
+    initialWalletSettingsState,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { sendDexTransactionThunk } from './sendDexTransactionThunk';
-import { type SendTransactionThunkState } from './sendTransactionThunk';
+import {
+    type SendTransactionThunkDeps,
+    type SendTransactionThunkState,
+} from './sendTransactionThunk';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountBtc } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -79,11 +89,25 @@ describe('sendTransactionThunk', () => {
     };
 
     const getMocks = (initialExchangeState?: Partial<TradingExchangeState>) => {
-        const { store } = createTestCompositionRoot<void, SendTransactionThunkState>({
+        const { store } = createTestCompositionRoot<
+            SendTransactionThunkDeps,
+            SendTransactionThunkState
+        >({
+            services: () => ({
+                networks: {
+                    addressValidator: { getAddressType: jest.fn(), isAddressValid: jest.fn() },
+                },
+            }),
             reducer: combineReducers({
                 wallet: combineReducers({
+                    accounts: (): Account[] => [],
+                    blockchain: () => blockchainInitialState,
+                    fees: () => feesInitialState,
+                    settings: () => initialWalletSettingsState,
+                    transactions: () => transactionsInitialState,
                     trading: tradingReducer,
                 }),
+                device: () => deviceInitialState,
             }),
             preloadedState: {
                 wallet: {
