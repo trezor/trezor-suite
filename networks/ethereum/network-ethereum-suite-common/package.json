@@ -24,8 +24,5 @@
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "viem": "^2.57.16"
-    },
-    "devDependencies": {
-        "@trezor/dependency-injection": "workspace:*"
     }
 }

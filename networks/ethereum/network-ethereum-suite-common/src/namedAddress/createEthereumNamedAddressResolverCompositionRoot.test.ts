@@ -6,20 +6,17 @@ import {
 } from './createEthereumNamedAddressResolverCompositionRoot';
 
 const mockEvmRpcCall = jest.fn();
-const mockGetAccountInfo = jest.fn();
 
 const deps: EthereumNamedAddressResolverCompositionRootDeps = {
     getTrezorBlockchain: () => ({
         evmRpcCall: mockEvmRpcCall,
-        getAccountInfo: mockGetAccountInfo,
     }),
 };
 const { ethereumNamedAddressResolver } = createEthereumNamedAddressResolverCompositionRoot(deps);
 const { resolveNamedAddress, reverseResolveAddress } = ethereumNamedAddressResolver;
 
 /**
- * Guards the number of requests a single resolution costs, through the real resolver and its
- * Blockbook fallback. A backend that answers a bare "execution reverted" — which is what both
+ * Guards the number of requests a single resolution costs, through the real resolver. A backend that answers a bare "execution reverted" — which is what both
  * Blockbook and a direct RPC actually send — used to cost twelve requests for one mistyped
  * name: three tiers of fallback times four query attempts. The query layer contributes the
  * retry half of that product; `namedAddressQuery.test.ts` guards it.
@@ -32,7 +29,6 @@ const RESOLVED_ADDRESS = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 describe('resolution request cost', () => {
     beforeEach(() => {
         mockEvmRpcCall.mockReset();
-        mockGetAccountInfo.mockReset();
     });
 
     it('costs one request and no error for a name that does not exist', async () => {
@@ -44,8 +40,6 @@ describe('resolution request cost', () => {
         const resolved = await resolveNamedAddress('eth', 'cult.et');
 
         expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
-        // A definitive answer, so no Blockbook fallback.
-        expect(mockGetAccountInfo).not.toHaveBeenCalled();
         // Resolving to `null` rather than rejecting is what keeps this out of the error log.
         expect(resolved).toBeNull();
     });
@@ -66,12 +60,11 @@ describe('resolution request cost', () => {
 
         expect(resolved).toBe(RESOLVED_ADDRESS);
         expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
-        expect(mockGetAccountInfo).not.toHaveBeenCalled();
     });
 
     // An offchain (CCIP-read) name is not a name that does not exist. Reporting it as one is how
     // a perfectly valid L2/gasless name ends up telling the user to check their spelling.
-    it('hands an offchain name to Blockbook rather than calling it unresolvable', async () => {
+    it('fails an offchain name in one request rather than calling it unresolvable', async () => {
         mockEvmRpcCall.mockResolvedValue({
             success: false,
             error: {
@@ -90,56 +83,38 @@ describe('resolution request cost', () => {
                 })}`,
             },
         });
-        mockGetAccountInfo.mockResolvedValue({
-            success: true,
-            payload: { descriptor: RESOLVED_ADDRESS },
-        });
 
-        const resolved = await resolveNamedAddress('eth', 'offchain.eth');
-
-        expect(resolved).toBe(RESOLVED_ADDRESS);
-        expect(mockGetAccountInfo).toHaveBeenCalledTimes(1);
+        await expect(resolveNamedAddress('eth', 'offchain.eth')).rejects.toThrow();
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
-    it('falls back to Blockbook only when the backend is genuinely unreachable', async () => {
+    it('fails in one request when the backend is unreachable', async () => {
         mockEvmRpcCall.mockResolvedValue({
             success: false,
             error: { message: 'Backend not connected' },
         });
-        mockGetAccountInfo.mockResolvedValue({
-            success: true,
-            payload: { descriptor: RESOLVED_ADDRESS },
-        });
 
-        const resolved = await resolveNamedAddress('eth', 'vitalik.eth');
-
-        expect(resolved).toBe(RESOLVED_ADDRESS);
-        expect(mockGetAccountInfo).toHaveBeenCalledTimes(1);
+        await expect(resolveNamedAddress('eth', 'vitalik.eth')).rejects.toThrow(
+            'Backend not connected',
+        );
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 });
 
 describe('backend identity', () => {
     beforeEach(() => {
         mockEvmRpcCall.mockReset();
-        mockGetAccountInfo.mockReset();
     });
 
-    it('sends both the onchain lookup and the Blockbook fallback on the given identity', async () => {
+    it('sends the forward lookup on the given identity', async () => {
         mockEvmRpcCall.mockResolvedValue({
             success: false,
-            error: { message: 'Backend not connected' },
-        });
-        mockGetAccountInfo.mockResolvedValue({
-            success: true,
-            payload: { descriptor: RESOLVED_ADDRESS },
+            error: { message: 'execution reverted' },
         });
 
         await resolveNamedAddress('eth', 'vitalik.eth', { identity: 'account-identity' });
 
         expect(mockEvmRpcCall).toHaveBeenCalledWith(
-            expect.objectContaining({ identity: 'account-identity' }),
-        );
-        expect(mockGetAccountInfo).toHaveBeenCalledWith(
             expect.objectContaining({ identity: 'account-identity' }),
         );
     });
