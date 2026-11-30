@@ -5,7 +5,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { base58 } from '@scure/base';
 
-import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import type { BitcoinLikeAddress, BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import { type AddressValidator, addressType } from '@trezor/network-module-suite-common-types';
 import { typedObjectKeys } from '@trezor/utils';
 
@@ -342,13 +342,24 @@ export const getAddressType = (symbol: BitcoinNetworkSymbol, address: string) =>
     return undefined;
 };
 
-export const isAddressValid = (symbol: BitcoinNetworkSymbol, address: string): boolean => {
+export const isAddressValid = (
+    symbol: BitcoinNetworkSymbol,
+    address: string,
+): address is BitcoinLikeAddress => {
     const addrType = getAddressType(symbol, address);
 
     return addrType !== undefined && addrType !== addressType.WITNESS_UNKNOWN;
 };
 
-export const bitcoinValidator: AddressValidator<BitcoinNetworkSymbol> = {
+/** The shared validator contract, with the address check narrowing to a Bitcoin-like address. */
+type BitcoinAddressValidator = AddressValidator<BitcoinNetworkSymbol> & {
+    isAddressValid: (
+        networkSymbol: BitcoinNetworkSymbol,
+        address: string,
+    ) => address is BitcoinLikeAddress;
+};
+
+export const bitcoinValidator: BitcoinAddressValidator = {
     isAddressValid,
     getAddressType,
 };
