@@ -111,6 +111,18 @@ describe('ExchangeFlowSwapStepContent', () => {
         expect(screen.getByText('Issue banner')).toBeOnTheScreen();
     });
 
+    it('renders a divider above the fee row', async () => {
+        await renderContent();
+
+        expect(screen.getByTestId('@exchange-flow/swap/fee-divider')).toBeOnTheScreen();
+    });
+
+    it('does not render the fee divider without the fee row', async () => {
+        await renderContent({ quote: oneInchFusionPlusWithEip712SignDataQuote });
+
+        expect(screen.queryByTestId('@exchange-flow/swap/fee-divider')).not.toBeOnTheScreen();
+    });
+
     it('does not render the provider footer', async () => {
         await renderContent();
 
