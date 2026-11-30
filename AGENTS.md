@@ -1,34 +1,30 @@
 ## Instruction scope and skills
 
-Check `AGENTS.md` files along the path to files you will edit, including nested directories when
-starting at the repository root. More specific directory instructions govern that subtree.
-Read applicable skills once before making changes, using the task and their descriptions to select
-them; unrelated skills need not be loaded.
-Nested mandatory skills still apply within their stated scope.
+Before editing a file, read every `AGENTS.md` on its path from the repository root down; the nearest
+one wins on conflict. An `AGENTS.md` wins over a conflicting skill.
 
-- General: [Asymptotic complexity](skills/performance-complexity/SKILL.md).
-- TypeScript changes: [Syntax](skills/basic-syntax/SKILL.md), [TypeScript](skills/typescript/SKILL.md),
+Read before a matching task:
+
+- TypeScript: [Syntax](skills/basic-syntax/SKILL.md), [TypeScript](skills/typescript/SKILL.md),
   [Naming](skills/naming/SKILL.md), [Imports](skills/import-export/SKILL.md),
   [Defensive programming](skills/defensive-programming/SKILL.md), [Comments](skills/comments/SKILL.md).
-- React/UI: [Components](skills/components/SKILL.md), [React hooks](skills/performance-react-hooks/SKILL.md).
-  For relevant operations: [DOM/CSS](skills/performance-dom/SKILL.md),
-  [Scheduling](skills/performance-scheduling/SKILL.md),
-  [Code splitting](skills/performance-code-splitting/SKILL.md).
+- React/UI: [Components](skills/components/SKILL.md).
+- Performance: [loops, sorts and reduces over collections](skills/performance-complexity/SKILL.md),
+  [memoization and hook dependencies](skills/performance-react-hooks/SKILL.md),
+  [layout measurement and animation](skills/performance-dom/SKILL.md),
+  [deferring background work](skills/performance-scheduling/SKILL.md),
+  [lazy loading](skills/performance-code-splitting/SKILL.md).
 - State/services: [Redux](skills/redux/SKILL.md),
   [Dependency injection](skills/dependency-injection/SKILL.md) where the package uses DI.
-  For relevant operations: [Code splitting](skills/performance-code-splitting/SKILL.md).
-- Tests: [Test conventions](skills/tests/SKILL.md),
-  [Common tests](skills/tests-common/SKILL.md) or [Native tests](skills/tests-native/SKILL.md).
-  Preserve suite-common's test-first feature workflow and platform test utilities. E2E tests follow
-  [Suite E2E instructions](suite/e2e/AGENTS.md), including their `tests/` layout; unit tests are co-located.
+- Tests: [Test conventions](skills/tests/SKILL.md).
 - Setup/verification: [Development commands](skills/development-commands/SKILL.md),
   [Troubleshooting](skills/common-issues/SKILL.md).
-- Package/dependency work: [Packages](skills/packages/SKILL.md), [Common tasks](skills/common-tasks/SKILL.md),
-  [Publishing metadata](skills/publish-config/SKILL.md). Orientation: [Project structure](skills/project-structure/SKILL.md).
+- Packages/dependencies: [Packages](skills/packages/SKILL.md), [Common tasks](skills/common-tasks/SKILL.md),
+  [Publishing metadata](skills/publish-config/SKILL.md), [Project structure](skills/project-structure/SKILL.md).
 - Persistence/browser APIs: [IDB migrations](skills/idb-migrations/SKILL.md),
-  [Security headers](skills/security-headers/SKILL.md). Migration default exports are a specific exception
-  to the general named-export rule. Security headers also apply to code using eval, WebAssembly, iframes,
-  popups or `navigator` APIs, and to editing, deploying or monitoring the headers (CSP violations in Sentry).
+  [Security headers](skills/security-headers/SKILL.md). Security headers also apply to code using
+  eval, WebAssembly, iframes, popups or `navigator` APIs, and to editing, deploying or monitoring
+  the headers (CSP violations in Sentry).
 - Analytics/Sentry reporting: [Analytics and Sentry privacy](skills/analytics-and-sentry-privacy/SKILL.md).
 - Commits: [Git conventions](skills/git-and-commit-guidelines/SKILL.md).
 - Protobuf definitions, the redaction policy and logging device messages:
@@ -40,11 +36,6 @@ Nested mandatory skills still apply within their stated scope.
   Pull requests (create, review): [Pull requests](skills/pull-requests/SKILL.md).
   Issues: [GitHub issues](skills/github-issues/SKILL.md).
   Style proposals: [Contribution guide](skills/skills-and-code-style-contribution/SKILL.md).
-
-The architecture and verification rules below supersede conflicting generalizations in the Packages
-and Development Commands skills; typechecks follow the limits in Verification and completion.
-Diagnose failures before applying troubleshooting recipes; cache deletion, dependency reinstallation
-and killing development servers are not routine prerequisites.
 
 ## Architecture and code map
 
