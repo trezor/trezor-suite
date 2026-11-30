@@ -14,9 +14,6 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        {
-            "path": "../../packages/styles-native"
-        },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         {

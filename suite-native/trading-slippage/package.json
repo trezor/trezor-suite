@@ -25,7 +25,6 @@
         "@suite-native/trading-atoms": "workspace:*",
         "@suite-native/trading-state": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
-        "@trezor/styles-native": "workspace:*",
         "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
