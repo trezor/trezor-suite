@@ -20340,7 +20340,6 @@ __metadata:
     "@trezor/blockchain-core": "workspace:*"
     "@trezor/calldata": "workspace:*"
     "@trezor/connect-common": "workspace:*"
-    "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-ethereum": "workspace:*"
     "@trezor/network-ethereum-assets": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"

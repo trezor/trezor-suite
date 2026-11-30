@@ -131,8 +131,8 @@ describe('resolveNamedAddressOnchain', () => {
     });
 
     // A resolver holding the record answers with the zero address instead of reverting, so
-    // every revert below is an answer about the name — not something a second request or the
-    // Blockbook fallback could improve on.
+    // every revert below is an answer about the name — not something a second request could
+    // improve on.
     it.each([
         ['the name has no resolver', RESOLVER_NOT_FOUND],
         ['the resolver does not implement addr', UNSUPPORTED_PROFILE],
@@ -145,7 +145,7 @@ describe('resolveNamedAddressOnchain', () => {
 
     // Both backends strip revert data, so a bare "execution reverted" is the common case
     // rather than the exception. It must still read as an answer instead of a transport
-    // failure that drags in the Blockbook fallback.
+    // failure.
     it('returns null when the revert carries no data', async () => {
         failWith('execution reverted');
 
@@ -180,7 +180,7 @@ describe('resolveNamedAddressOnchain', () => {
     });
 
     // A call that never reached a resolver says nothing about the name, so it has to reach
-    // the caller for the fallback to run.
+    // the caller as an error rather than as "no record".
     it('throws when the call never reached a resolver', async () => {
         failWith('Backend not connected');
 
@@ -192,7 +192,7 @@ describe('resolveNamedAddressOnchain', () => {
 
     // EIP-3668: the record exists but lives offchain and the gateway hop is not implemented
     // here. Reporting that as "no such name" would tell the user a valid name is wrong, so it
-    // has to reach the caller for the fallback to try.
+    // has to reach the caller as an error.
     it.each([
         ['an OffchainLookup revert', OFFCHAIN_LOOKUP],
         [
@@ -202,14 +202,14 @@ describe('resolveNamedAddressOnchain', () => {
                 'Bad Gateway',
             ]),
         ],
-    ])('throws on %s so the fallback can follow the hop', async (_case, revertData) => {
+    ])('throws on %s rather than reporting no record', async (_case, revertData) => {
         revertWith(revertData);
 
         await expect(resolveNamedAddressOnchain('eth', 'offchain.eth')).rejects.toThrow();
     });
 
     // `isNameLike` admits shapes ENSIP-15 normalization rejects. No resolver could
-    // hold them, so spending a request — here or on the Blockbook fallback — buys nothing.
+    // hold them, so spending a request buys nothing.
     it.each([['.eth'], ['foo_bar.eth']])('answers %s without a request', async invalidName => {
         await expect(resolveNamedAddressOnchain('eth', invalidName)).resolves.toBeNull();
         expect(mockEvmRpcCall).not.toHaveBeenCalled();

@@ -82,7 +82,6 @@ export const createResolveNamedAddressViaEnsUniversalResolver = (
         } catch (error) {
             // A resolver that holds the record answers with the zero address instead of reverting,
             // so a revert of the `addr` profile means the name has no resolver or no record.
-            // Falling through to Blockbook for that costs a request and can only fail too.
             if (isRevertError(error)) return null;
             throw error;
         }
