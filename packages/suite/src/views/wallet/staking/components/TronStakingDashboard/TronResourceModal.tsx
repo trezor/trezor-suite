@@ -112,7 +112,7 @@ export const TronResourceModal = ({ account, resourceType, onClose }: TronResour
 
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-stake',
+                routeName: 'earn-staking-trx-stake',
                 params: getAccountRouteParams(account),
             }),
         );

@@ -1,3 +1,4 @@
+import { stakingProductIdSchema } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 
 import { type Route } from './route';
@@ -6,6 +7,8 @@ import {
     getPrefixedURL,
     getRoute,
     getRouteHash,
+    getStakingDashboardRouteName,
+    getStakingRouteAction,
     isTradingRoute,
     stripPrefixedURL,
 } from './router';
@@ -313,20 +316,79 @@ describe('router', () => {
                 },
                 route: getRoute('earn-yield-claim'),
             });
+        });
+    });
 
+    describe('staking product routes', () => {
+        const stakingProductId = stakingProductIdSchema.parse('trx:trx:curated:native');
+        const accountParams = {
+            symbol: asNetworkSymbol('trx'),
+            accountIndex: 2,
+            accountType: 'normal',
+        } as const;
+
+        it.each(['', '/stake', '/vote', '/unstake', '/withdraw', '/claim'] as const)(
+            'opens a published /earn/tron%s link with the same product and account',
+            suffix => {
+                const hash = '#/trx/2/normal';
+                expect(getAppWithParams({ pathname: `/earn/tron${suffix}`, hash })).toEqual(
+                    getAppWithParams({ pathname: `/earn/staking/trx${suffix}`, hash }),
+                );
+            },
+        );
+
+        it('selects the dashboard by product even when another provider uses the same network', () => {
+            expect(getStakingDashboardRouteName(stakingProductId)).toBe('earn-staking-trx');
             expect(
-                getAppWithParams({
-                    pathname: '/earn/tron/stake',
-                    hash: '#/trx/0/normal',
-                }),
-            ).toEqual({
+                getStakingDashboardRouteName(stakingProductIdSchema.parse('trx:trx:other:native')),
+            ).toBe('wallet-staking');
+        });
+
+        it.each(['stake', 'vote', 'unstake', 'withdraw', 'claim'] as const)(
+            'round trips the product and account on the %s route',
+            action => {
+                const route = getRoute(`earn-staking-trx-${action}`);
+                const hash = getRouteHash(route, accountParams);
+
+                expect(hash).toBe('#/trx/2/normal');
+                expect(getAppWithParams({ pathname: `/earn/staking/trx/${action}`, hash })).toEqual(
+                    {
+                        app: 'earn-staking',
+                        route: expect.objectContaining({ stakingProductId, stakingAction: action }),
+                        params: accountParams,
+                    },
+                );
+            },
+        );
+
+        it('reads the action only from a route of the given product', () => {
+            expect(getStakingRouteAction(getRoute('earn-staking-trx-vote'), 'trx')).toBe('vote');
+            expect(getStakingRouteAction(getRoute('earn-staking-trx'), 'trx')).toBeUndefined();
+            expect(getStakingRouteAction(getRoute('wallet-staking'), 'trx')).toBeUndefined();
+        });
+
+        it.each(['#/trx/2oops/normal', '#/trx/2/legacy', '#/eth/2/normal'] as const)(
+            'rejects invalid account params %s',
+            hash => {
+                expect(
+                    getAppWithParams({ pathname: '/earn/staking/trx/stake', hash }).params,
+                ).toBeUndefined();
+            },
+        );
+
+        it('opens the product dashboard with or without an account in the URL', () => {
+            const pathname = '/earn/staking/trx';
+            const route = getRoute('earn-staking-trx');
+
+            expect(getAppWithParams({ pathname })).toEqual({
                 app: 'earn-staking',
-                params: {
-                    symbol: 'trx',
-                    accountIndex: 0,
-                    accountType: 'normal',
-                },
-                route: getRoute('earn-tron-stake'),
+                route,
+                params: undefined,
+            });
+            expect(getAppWithParams({ pathname, hash: '#/trx/2/normal' })).toEqual({
+                app: 'earn-staking',
+                route,
+                params: accountParams,
             });
         });
     });

@@ -77,7 +77,7 @@ export const TronVoteAllocationModal = ({ account, onClose }: TronVoteAllocation
 
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-vote',
+                routeName: 'earn-staking-trx-vote',
                 params: getAccountRouteParams(account),
             }),
         );

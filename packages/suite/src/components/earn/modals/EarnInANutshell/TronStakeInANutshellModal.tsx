@@ -78,7 +78,7 @@ export const TronStakeInANutshellModal = ({
 
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-stake',
+                routeName: 'earn-staking-trx-stake',
                 params: getAccountRouteParams(account),
             }),
         );

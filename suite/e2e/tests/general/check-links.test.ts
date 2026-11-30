@@ -184,18 +184,21 @@ const SECTIONS = {
         '/earn/yield/wrap',
         '/earn/yield/unwrap',
         '/earn/yield/vault',
-        '/earn/tron',
-        '/earn/tron/stake',
-        '/earn/tron/vote',
-        '/earn/tron/unstake',
-        '/earn/tron/withdraw',
-        '/earn/tron/claim',
+        '/earn/staking/trx',
+        '/earn/staking/trx/stake',
+        '/earn/staking/trx/vote',
+        '/earn/staking/trx/unstake',
+        '/earn/staking/trx/withdraw',
+        '/earn/staking/trx/claim',
     ],
 } as const satisfies Record<string, string[]>;
 
 const allPaths = routes
-    .map(route => route.pattern)
-    .filter(pattern => pattern.split('/').filter(Boolean).length < 4);
+    .filter(
+        route =>
+            route.app === 'earn-staking' || route.pattern.split('/').filter(Boolean).length < 4,
+    )
+    .map(route => route.pattern);
 
 const coveredPaths = new Set<string>(Object.values(SECTIONS).flat());
 

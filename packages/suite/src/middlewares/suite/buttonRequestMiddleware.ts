@@ -2,7 +2,7 @@ import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 import { type MiddlewareAPI } from 'redux';
 
 import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/account';
-import { type RouterRootState, selectRouteName } from '@suite/router';
+import { type RouterRootState, selectRoute } from '@suite/router';
 import {
     type ConnectPopupStateRootState,
     selectConnectPopupCall,
@@ -43,11 +43,6 @@ const SIGN_TX_ROUTES = [
     // would replace the review with ConfirmActionModal midway and reset its step tracking.
     'earn-yield-wrap',
     'earn-yield-unwrap',
-    'earn-tron-stake',
-    'earn-tron-vote',
-    'earn-tron-unstake',
-    'earn-tron-withdraw',
-    'earn-tron-claim',
 ] as const;
 
 const SIGN_TX_CONNECT_METHODS = [
@@ -96,9 +91,11 @@ const shouldRemapToSignTx = (
     const account = getAccountForButtonRequest(state);
     const activeCall = selectConnectPopupCall(state);
 
+    const route = selectRoute(state);
     const isInSuite =
         SIGN_TX_NETWORK_TYPES.some(type => type === account?.networkType) &&
-        SIGN_TX_ROUTES.some(route => route === selectRouteName(state));
+        (route?.stakingAction !== undefined ||
+            SIGN_TX_ROUTES.some(routeName => routeName === route?.name));
 
     const isInConnectCall =
         activeCall?.state === 'ongoing' &&

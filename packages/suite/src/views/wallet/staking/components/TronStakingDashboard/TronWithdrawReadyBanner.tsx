@@ -58,7 +58,7 @@ export const TronWithdrawReadyBanner = ({ account, nowMs }: TronWithdrawReadyBan
 
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-withdraw',
+                routeName: 'earn-staking-trx-withdraw',
                 params: getAccountRouteParams(account),
             }),
         );

@@ -280,7 +280,7 @@ describe('Navigation new-content indicators', () => {
         });
     });
 
-    it.each(['/earn', '/earn/yield/deposit', '/earn/tron/stake'] as const)(
+    it.each(['/earn', '/earn/yield/deposit', '/earn/staking/trx/stake'] as const)(
         'clears Earn when starting directly at %s without click analytics',
         pathname => {
             const root = renderNavigation({ pathname });

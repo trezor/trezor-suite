@@ -1,19 +1,5 @@
-import {
-    AccountNotExists,
-    TronStakePageHeader,
-    TronUnstake,
-    useEarnRouteAccount,
-    useLayout,
-} from '@trezor/suite';
+import { EarnStakingPage, TronStakePageHeader, TronUnstake } from '@trezor/suite';
 
-export const EarnTronUnstakePage = () => {
-    const { account } = useEarnRouteAccount();
-
-    useLayout('Earn', <TronStakePageHeader account={account} />);
-
-    if (!account) {
-        return <AccountNotExists />;
-    }
-
-    return <TronUnstake account={account} />;
-};
+export const EarnTronUnstakePage = () => (
+    <EarnStakingPage header={TronStakePageHeader} content={TronUnstake} />
+);

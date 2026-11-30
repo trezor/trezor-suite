@@ -78,7 +78,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 stream: TestStream.Earn,
             }),
         },
-        async ({ yieldSection, earnStakingDashboardSection }) => {
+        async ({ page, yieldSection, earnStakingDashboardSection, tronStakingSection }) => {
             await test.step('Open the Earn dashboard', async () => {
                 await yieldSection.earnMenuButton.click();
             });
@@ -110,6 +110,17 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 await expect(earnStakingDashboardSection.totalBalance).toHaveText(
                     EXPECTED_TOTAL_BALANCE,
                 );
+            });
+
+            await test.step('Open the TRX position and return to it from Vote', async () => {
+                await earnStakingDashboardSection.accountRow(trxSymbol).click();
+                await expect(page).toHaveURL(/\/earn\/staking\/trx#\/trx\/0\/normal$/);
+                await expect(tronStakingSection.stakedAmount).toBeVisible();
+
+                await tronStakingSection.voteButton.click();
+                await expect(page).toHaveURL(/\/earn\/staking\/trx\/vote#\/trx\/0\/normal$/);
+                await page.goBack();
+                await expect(tronStakingSection.stakedAmount).toBeVisible();
             });
         },
     );

@@ -15,6 +15,45 @@ export const dashboardParams = ['modal', 'networkSymbol'] as const;
 export const earnParams = ['symbol', 'accountIndex', 'accountType', 'vaultAddress'] as const;
 export const assetParams = ['symbol', 'contractAddress'] as const;
 
+export const stakingRouteProducts = {
+    trx: {
+        slug: 'trx',
+        id: 'trx:trx:curated:native',
+        actions: ['stake', 'vote', 'unstake', 'withdraw', 'claim'],
+    },
+} as const;
+
+type StakingRouteProduct<Slug extends string, Id extends string, Action extends string> = {
+    slug: Slug;
+    id: Id;
+    actions: readonly Action[];
+};
+
+const createStakingProductRoutes = <Slug extends string, Id extends string, Action extends string>(
+    product: StakingRouteProduct<Slug, Id, Action>,
+) => {
+    const dashboard = {
+        name: `earn-staking-${product.slug}`,
+        pattern: `/earn/staking/${product.slug}`,
+        app: 'earn-staking',
+        params: walletParams,
+        stakingProductId: product.id,
+    } as const;
+
+    return [
+        dashboard,
+        ...product.actions.map(
+            action =>
+                ({
+                    ...dashboard,
+                    name: `${dashboard.name}-${action}`,
+                    pattern: `${dashboard.pattern}/${action}`,
+                    stakingAction: action,
+                }) as const,
+        ),
+    ] as const;
+};
+
 // Do not export, only for type-checking `routes` itself, instead use the inferred `Route` in @suite/router.
 type RouteDefinition = {
     name: string;
@@ -33,7 +72,10 @@ type RouteDefinition = {
     clearUrl?: boolean;
     hasNestedRoutes?: boolean;
     isNestedRoute?: boolean;
-};
+} & (
+    | { app: 'earn-staking'; stakingProductId: string; stakingAction?: string }
+    | { app: Exclude<RouterApp, 'earn-staking'> }
+);
 
 export const routes = [
     {
@@ -110,41 +152,7 @@ export const routes = [
         app: 'earn-yield',
         params: earnParams,
     },
-    {
-        name: 'earn-tron',
-        pattern: '/earn/tron',
-        app: 'earn-staking',
-    },
-    {
-        name: 'earn-tron-stake',
-        pattern: '/earn/tron/stake',
-        app: 'earn-staking',
-        params: earnParams,
-    },
-    {
-        name: 'earn-tron-vote',
-        pattern: '/earn/tron/vote',
-        app: 'earn-staking',
-        params: earnParams,
-    },
-    {
-        name: 'earn-tron-unstake',
-        pattern: '/earn/tron/unstake',
-        app: 'earn-staking',
-        params: earnParams,
-    },
-    {
-        name: 'earn-tron-withdraw',
-        pattern: '/earn/tron/withdraw',
-        app: 'earn-staking',
-        params: earnParams,
-    },
-    {
-        name: 'earn-tron-claim',
-        pattern: '/earn/tron/claim',
-        app: 'earn-staking',
-        params: earnParams,
-    },
+    ...createStakingProductRoutes(stakingRouteProducts.trx),
     {
         name: 'apps-embedding-index',
         pattern: '/apps-embedding',
@@ -462,3 +470,14 @@ export const routes = [
         app: 'notifications',
     },
 ] as const satisfies RouteDefinition[];
+
+export const legacyRoutePatterns: ReadonlyMap<string, (typeof routes)[number]['pattern']> = new Map(
+    [
+        ['/earn/tron', '/earn/staking/trx'],
+        ['/earn/tron/stake', '/earn/staking/trx/stake'],
+        ['/earn/tron/vote', '/earn/staking/trx/vote'],
+        ['/earn/tron/unstake', '/earn/staking/trx/unstake'],
+        ['/earn/tron/withdraw', '/earn/staking/trx/withdraw'],
+        ['/earn/tron/claim', '/earn/staking/trx/claim'],
+    ],
+);

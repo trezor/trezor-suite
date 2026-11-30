@@ -3,7 +3,7 @@ export { EarnDepositPage } from './pages/EarnDepositPage';
 export { EarnPage } from './pages/EarnPage';
 export { EarnPositionsPage } from './pages/EarnPositionsPage';
 export { EarnTronClaimPage } from './pages/EarnTronClaimPage';
-export { EarnTronRedirectPage } from './pages/EarnTronRedirectPage';
+export { EarnTronDashboardPage } from './pages/EarnTronDashboardPage';
 export { EarnTronStakePage } from './pages/EarnTronStakePage';
 export { EarnTronUnstakePage } from './pages/EarnTronUnstakePage';
 export { EarnTronVotePage } from './pages/EarnTronVotePage';

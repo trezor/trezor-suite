@@ -1,3 +1,5 @@
+import { legacyRoutePatterns, stakingRouteProducts } from '@suite/router-config';
+import { type StakingProductId, parseStakingProductId } from '@suite-common/earn-staking-common';
 import { type WalletParams as CommonWalletParams } from '@suite-common/wallet-types';
 
 import { type Route } from './route';
@@ -84,8 +86,9 @@ export const isEqualLocation = (loc1: RouterPathOptional, loc2: RouterPathOption
 
 export const findRoute = (pathname: PathString): Route | undefined => {
     const clean = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
+    const pattern = legacyRoutePatterns.get(clean) ?? clean;
 
-    return suiteRoutes.find(r => r.pattern === clean);
+    return suiteRoutes.find(route => route.pattern === pattern);
 };
 
 const parseHash = (hash: HashString) => hash.replace(/^#/, '').split('/').filter(Boolean);
@@ -135,14 +138,33 @@ const validateEarnYieldParams = (route: Route, hash: HashString) => {
     });
 };
 
-const validateEarnStakingParams = (hash: HashString) => {
-    const [symbol, index, rawAccountType] = parseHash(hash);
+export const getStakingRouteNetwork = (route: Route) =>
+    route.stakingProductId && parseStakingProductId(route.stakingProductId)?.networkSymbol;
 
-    return validateAccountRouteParams({
-        symbol,
-        index,
-        rawAccountType,
-    });
+export const getStakingRouteAction = (
+    route: Route | undefined,
+    product: keyof typeof stakingRouteProducts,
+) =>
+    route?.stakingProductId === stakingRouteProducts[product].id ? route.stakingAction : undefined;
+
+const stakingDashboardRoutes = new Map<string, Route['name']>(
+    suiteRoutes
+        .filter(route => route.app === 'earn-staking' && route.stakingAction === undefined)
+        .map(route => [route.stakingProductId, route.name]),
+);
+
+export const getStakingDashboardRouteName = (productId: StakingProductId | null) =>
+    (productId && stakingDashboardRoutes.get(productId)) ?? 'wallet-staking';
+
+const validateEarnStakingParams = (route: Route, hash: HashString) => {
+    const [symbol, index, rawAccountType] = parseHash(hash);
+    if (!index || !/^\d+$/.test(index) || symbol !== getStakingRouteNetwork(route)) return;
+
+    const accountParams = validateAccountRouteParams({ symbol, index, rawAccountType });
+
+    return accountParams && Number.isSafeInteger(accountParams.accountIndex)
+        ? accountParams
+        : undefined;
 };
 
 const parseParamValue = <T>(value: string, defaultValue?: T) => {
@@ -210,7 +232,7 @@ const getAppParams = (route: Route, hash: HashString = '') => {
         case 'earn-yield':
             return validateEarnYieldParams(route, hash);
         case 'earn-staking':
-            return validateEarnStakingParams(hash);
+            return validateEarnStakingParams(route, hash);
         case 'wallet':
             return validateWalletParams(hash);
         default:

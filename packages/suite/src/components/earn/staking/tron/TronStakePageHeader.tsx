@@ -1,7 +1,7 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, useTranslation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { gotoThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
+import { getStakingRouteAction, goBackThunk, selectRoute } from '@suite/router';
 import { selectTronStakeSession } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Box, Button, IconButton } from '@trezor/components';
@@ -11,9 +11,9 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
-import { TRON_FLOW_BY_ROUTE } from '#src/constants/suite/staking';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 type TronStakePageHeaderProps = {
     account?: Account;
@@ -23,10 +23,8 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
-    const previousRoute = useSelector(selectSettingsBackRoute);
-    const routeName = useSelector(selectRouteName);
-
-    const flow = routeName ? TRON_FLOW_BY_ROUTE[routeName] : undefined;
+    const route = useSelector(selectRoute);
+    const flow = getStakingRouteAction(route, 'trx');
     const flowStep = useSelector(state =>
         account && flow ? selectTronStakeSession(state, account.key, flow).step : undefined,
     );
@@ -76,7 +74,18 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
 
     const onBackClick = () => {
         reportFlowClose();
-        dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+
+        dispatch(
+            goBackThunk({
+                fallback:
+                    flow && account
+                        ? {
+                              routeName: 'earn-staking-trx',
+                              params: getAccountRouteParams(account),
+                          }
+                        : { routeName: 'suite-earn' },
+            }),
+        );
     };
 
     const onHowItWorksClick = () => {

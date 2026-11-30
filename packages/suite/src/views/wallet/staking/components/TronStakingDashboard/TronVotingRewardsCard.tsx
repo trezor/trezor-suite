@@ -68,7 +68,7 @@ export const TronVotingRewardsCard = ({ account }: TronVotingRewardsCardProps) =
 
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-claim',
+                routeName: 'earn-staking-trx-claim',
                 params: getAccountRouteParams(account),
             }),
         );

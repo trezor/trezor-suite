@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { gotoThunk } from '@suite/router';
+import { getStakingDashboardRouteName, gotoThunk } from '@suite/router';
 import { formatStakingAmount, useNetworkStakingRate } from '@suite-common/earn-staking';
 import {
     type StakingPosition,
@@ -15,6 +15,7 @@ import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { EarnPositionCard } from '../EarnPositionCard';
 import { StakingPositionBadges } from './StakingPositionBadges';
@@ -54,12 +55,8 @@ export const StakingPositionCard = ({
 
         dispatch(
             gotoThunk({
-                routeName: 'wallet-staking',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                routeName: getStakingDashboardRouteName(descriptor.id),
+                params: getAccountRouteParams(account),
             }),
         );
     };

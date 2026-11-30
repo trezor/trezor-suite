@@ -204,7 +204,7 @@ describe('EarnStakingAccountRow', () => {
             await userEvent.click(withdrawButton);
 
             await waitFor(() => {
-                expect(store.getState().router.route?.name).toBe('earn-tron-withdraw');
+                expect(store.getState().router.route?.name).toBe('earn-staking-trx-withdraw');
             });
             expect(store.getState().router.params).toMatchObject({
                 symbol: 'trx',
@@ -359,7 +359,7 @@ describe('EarnStakingAccountRow', () => {
                     messages.TR_TURN_ON_SECURE_SYNC_FW_UPDATE_MODAL_HEADING.defaultMessage,
                 ),
             ).toBeInTheDocument();
-            expect(store.getState().router.route?.name).not.toMatch(/^earn-tron/);
+            expect(store.getState().router.route?.name).not.toMatch(/^earn-staking-/);
             expect(report).not.toHaveBeenCalled();
         };
 

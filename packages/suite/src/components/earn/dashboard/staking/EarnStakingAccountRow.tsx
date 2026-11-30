@@ -2,7 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { gotoThunk } from '@suite/router';
+import { getStakingDashboardRouteName, gotoThunk } from '@suite/router';
 import {
     TRON_UNLOCKS_REFRESH_INTERVAL_MS,
     formatStakingAmount,
@@ -33,6 +33,7 @@ import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSw
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { EarnStakingActionButtons } from './EarnStakingActionButtons';
 import { EarnStakingCurrentRewards } from './EarnStakingCurrentRewards';
@@ -47,7 +48,7 @@ import { useStakingAccountStatus } from './hooks/useStakingAccountStatus';
 type TronEarnFlow = 'stake' | 'vote' | 'withdraw';
 
 type TronEarnFlowConfig = {
-    routeName: 'earn-tron-stake' | 'earn-tron-vote' | 'earn-tron-withdraw';
+    routeName: 'earn-staking-trx-stake' | 'earn-staking-trx-vote' | 'earn-staking-trx-withdraw';
     eventType:
         | typeof events.stakingStakeEvent.name
         | typeof events.stakingUnstakeEvent.name
@@ -58,17 +59,17 @@ type TronEarnFlowConfig = {
 
 const TRON_EARN_FLOWS: Record<TronEarnFlow, TronEarnFlowConfig> = {
     stake: {
-        routeName: 'earn-tron-stake',
+        routeName: 'earn-staking-trx-stake',
         eventType: events.stakingStakeEvent.name,
         featureName: 'TR_EARN_TRON_STAKE_TITLE',
     },
     vote: {
-        routeName: 'earn-tron-vote',
+        routeName: 'earn-staking-trx-vote',
         eventType: events.stakingUpdateProviderEvent.name,
         featureName: 'TR_EARN_TRON_VOTE',
     },
     withdraw: {
-        routeName: 'earn-tron-withdraw',
+        routeName: 'earn-staking-trx-withdraw',
         eventType: events.stakingUnstakeEvent.name,
         featureName: 'TR_EARN_TRON_WITHDRAW_TITLE',
     },
@@ -204,12 +205,8 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
 
         dispatch(
             gotoThunk({
-                routeName: 'wallet-staking',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                routeName: getStakingDashboardRouteName(productId),
+                params: getAccountRouteParams(account),
             }),
         );
 
@@ -347,11 +344,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         dispatch(
             gotoThunk({
                 routeName,
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

@@ -5,7 +5,7 @@ import path from 'path';
 import webpack from 'webpack';
 import { merge } from 'webpack-merge';
 
-import { routes } from '@suite/router-config';
+import { legacyRoutePatterns, routes } from '@suite/router-config';
 import { assetPrefix, createBaseConfig, createDevConfig, isDev } from '@suite-app/app/webpack';
 import { FLAGS } from '@suite-common/suite-config';
 
@@ -20,6 +20,8 @@ const cardanoSerializationLibPath = path.join(
 );
 
 const DEV_PORT = 8000;
+
+const pagePaths = [...routes.map(route => route.pattern), ...legacyRoutePatterns.keys()];
 
 const webConfig: webpack.Configuration = {
     target: `browserslist:${browserslistConfigPath}`,
@@ -93,8 +95,8 @@ const webConfig: webpack.Configuration = {
             },
         }),
         // Html files
-        ...routes.map(
-            route =>
+        ...pagePaths.map(
+            pagePath =>
                 new HtmlWebpackPlugin({
                     chunks: ['main'],
                     minify: isDev
@@ -116,7 +118,7 @@ const webConfig: webpack.Configuration = {
                     inject: 'body' as const,
                     scriptLoading: 'blocking' as const,
                     template: path.join(baseDir, 'src', 'static', 'index.html'),
-                    filename: path.join(buildDir, route.pattern, 'index.html'),
+                    filename: path.join(buildDir, pagePath, 'index.html'),
                 }),
         ),
         new HtmlWebpackPlugin({

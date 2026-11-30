@@ -3,6 +3,7 @@ import { createMemoryHistory } from 'history';
 import { locksInitialState, locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { asNetworkSymbol } from '@suite-common/wallet-config';
 
 import * as fixtures from './__fixtures__/routerThunks';
 import { createSuiteRouterHistory } from './createSuiteRouterHistory';
@@ -149,6 +150,39 @@ describe('Router thunks', () => {
         store.dispatch(goBackToEarn());
 
         expect(suiteRouterHistory.getLocation().pathname).toEqual('/earn/yield/deposit');
+    });
+
+    it('restores the staking product and account through Back and Forward', () => {
+        const history = createMemoryHistory({
+            initialEntries: ['/earn/staking/trx#/trx/2/normal'],
+        });
+        const { store, suiteRouterHistory } = initStore(getInitialState(), history);
+        const unlisten = suiteRouterHistory.listen(({ location }) => {
+            store.dispatch(onLocationChangeThunk(location));
+        });
+
+        const accountParams = {
+            symbol: asNetworkSymbol('trx'),
+            accountIndex: 2,
+            accountType: 'normal',
+        } as const;
+
+        store.dispatch(routerInitThunk());
+        store.dispatch(gotoThunk({ routeName: 'earn-staking-trx-vote', params: accountParams }));
+        expect(suiteRouterHistory.getLocation()).toMatchObject({
+            pathname: '/earn/staking/trx/vote',
+            hash: '#/trx/2/normal',
+        });
+
+        history.back();
+        expect(store.getState().router.route?.name).toBe('earn-staking-trx');
+        expect(store.getState().router.params).toEqual(accountParams);
+
+        history.forward();
+        expect(store.getState().router.route?.name).toBe('earn-staking-trx-vote');
+        expect(store.getState().router.params).toEqual(accountParams);
+
+        unlisten();
     });
 
     it(`onLocationChange with lock`, () => {
