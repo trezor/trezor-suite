@@ -1,29 +1,27 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type BootstrapTorEvent,
-    type TorStatusEvent,
-    injectDesktopApi,
-} from '@suite/desktop-app-api';
-import { TorStatus, selectIsTorEnabling, selectTorBootstrap, torActions } from '@suite/tor';
+import { type TorStatusEvent, injectDesktopApi } from '@suite/desktop-app-api';
+import { TorStatus, selectIsTorEnabling, torActions } from '@suite/tor';
+import { injectTorBootstrapProgress } from '@suite/tor-types';
 import { addToastOnceThunk } from '@suite-common/toast-notifications';
-import { useServices } from '@trezor/dependency-injection';
+import { useObservable, useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
-
-import { setTorBootstrapSlowThunk } from './bootstrap/setTorBootstrapSlowThunk';
-import { setTorBootstrapThunk } from './bootstrap/setTorBootstrapThunk';
 
 type UseDesktopTorStatusParams = {
     onStatusChange: (params: { status: TorStatus }) => void;
 };
 
-// On desktop the Tor daemon is controlled locally; status and bootstrap progress
-// arrive as events from the desktop process via `desktopApi`.
+// On desktop the Tor daemon is controlled locally; status arrives as events from the desktop
+// process via `desktopApi`, bootstrap progress through the `torBootstrapProgress` service.
 export const useDesktopTorStatus = ({ onStatusChange }: UseDesktopTorStatusParams) => {
-    const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
-    const torBootstrap = useSelector(selectTorBootstrap);
+    const { desktopApi, dispatch, torBootstrapProgress } = useServices(
+        injectDispatch,
+        injectDesktopApi,
+        injectTorBootstrapProgress,
+    );
+    const torBootstrap = useObservable(torBootstrapProgress.state, snapshot => snapshot);
     const isTorEnabling = useSelector(selectIsTorEnabling);
 
     useEffect(() => {
@@ -53,32 +51,32 @@ export const useDesktopTorStatus = ({ onStatusChange }: UseDesktopTorStatusParam
             return;
         }
 
-        desktopApi.on('tor/bootstrap', (bootstrapEvent: BootstrapTorEvent) => {
-            if (bootstrapEvent.type === 'slow') {
-                dispatch(setTorBootstrapSlowThunk(true));
+        let previous = torBootstrapProgress.state.getSnapshot();
+
+        return torBootstrapProgress.state.subscribe(() => {
+            const next = torBootstrapProgress.state.getSnapshot();
+            const isProgressChanged =
+                next !== null &&
+                (previous === null ||
+                    next.current !== previous.current ||
+                    next.total !== previous.total);
+            previous = next;
+
+            // A reset or a slow flag alone does not change the Tor status.
+            if (!isProgressChanged) {
+                return;
             }
 
-            if (bootstrapEvent.type === 'progress') {
-                dispatch(
-                    setTorBootstrapThunk({
-                        current: bootstrapEvent.progress.current,
-                        total: bootstrapEvent.progress.total,
-                    }),
-                );
-
-                if (bootstrapEvent.progress.current === bootstrapEvent.progress.total) {
-                    dispatch(torActions.setTorStatus(TorStatus.Enabled));
-                    onStatusChange({ status: TorStatus.Enabled });
-                } else {
-                    if (!isTorEnabling) {
-                        dispatch(torActions.setTorStatus(TorStatus.Enabling));
-                    }
-
-                    onStatusChange({ status: TorStatus.Enabling });
+            if (next.current === next.total) {
+                dispatch(torActions.setTorStatus(TorStatus.Enabled));
+                onStatusChange({ status: TorStatus.Enabled });
+            } else {
+                if (!isTorEnabling) {
+                    dispatch(torActions.setTorStatus(TorStatus.Enabling));
                 }
+
+                onStatusChange({ status: TorStatus.Enabling });
             }
         });
-
-        return () => desktopApi.removeAllListeners('tor/bootstrap');
-    }, [desktopApi, dispatch, onStatusChange, torBootstrap, isTorEnabling]);
+    }, [torBootstrapProgress, dispatch, onStatusChange, isTorEnabling]);
 };

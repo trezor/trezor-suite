@@ -17,5 +17,3 @@ export const selectIsTorDisabled = (state: TorRootState) =>
     selectTorStatus(state) === TorStatus.Disabled;
 
 export const selectIsTorError = (state: TorRootState) => selectTorStatus(state) === TorStatus.Error;
-
-export const selectTorBootstrap = (state: TorRootState) => state.tor.torBootstrap;
