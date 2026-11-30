@@ -2,11 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import {
-    type AssetTableState,
-    selectWalletAssetHoldings,
-    selectWalletAssetKey,
-} from '@suite-common/assets';
+import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -39,11 +35,8 @@ export const AssetDetailAccountsBottomSheet = ({ ref }: AssetDetailAccountsBotto
     const { analytics } = useServices(injectNativeAnalytics);
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
-    const assetKey = useSelector((state: AssetTableState) =>
-        selectWalletAssetKey(state, networkSymbol, tokenContract),
-    );
-    const assetAccounts = useSelector((state: AssetTableState) =>
-        selectWalletAssetHoldings(state, assetKey),
+    const accountKeys = useSelector((state: AssetDetailState) =>
+        selectWalletAssetAccountKeys(state, networkSymbol, tokenContract),
     );
 
     const handleAccountPress = (accountKey: AccountKey) => {
@@ -88,11 +81,11 @@ export const AssetDetailAccountsBottomSheet = ({ ref }: AssetDetailAccountsBotto
         >
             <VStack marginTop="sp16">
                 <Card noPadding>
-                    {assetAccounts.map(assetAccount => (
+                    {accountKeys.map(accountKey => (
                         <AssetDetailAccountListItem
-                            key={assetAccount.assetAccountKey}
-                            accountKey={assetAccount.accountKey}
-                            contractAddress={assetAccount.contractAddress}
+                            key={accountKey}
+                            accountKey={accountKey}
+                            contractAddress={tokenContract}
                             onAccountPress={handleAccountPress}
                         />
                     ))}

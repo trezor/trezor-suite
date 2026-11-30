@@ -668,6 +668,12 @@ export const selectWalletAssetContractAddress = (
     isHidden?: boolean,
 ) => selectWalletAsset(state, assetKey, isHidden)?.contractAddress;
 
+export const selectHasWalletAsset = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) => selectWalletAsset(state, assetKey, isHidden) !== undefined;
+
 export const selectWalletAssetAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,

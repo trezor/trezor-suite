@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import {
+    type AssetDetailState,
     type AssetTableState,
-    selectWalletAssetAccountCount,
+    selectHasWalletAsset,
+    selectWalletAssetAccountKeysCount,
     selectWalletAssetAmount,
     selectWalletAssetFiatValue,
     selectWalletAssetKey,
@@ -31,22 +33,24 @@ export const AssetDetailBalanceSection = () => {
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const amount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAmount(state, assetKey),
+    const hasWalletAsset = useSelector((state: AssetTableState) =>
+        selectHasWalletAsset(state, assetKey),
     );
+    const amount =
+        useSelector((state: AssetTableState) => selectWalletAssetAmount(state, assetKey)) ?? '0';
     const fiatValue = useSelector(
         (state: AssetTableState) => selectWalletAssetFiatValue(state, assetKey),
         areBaseCurrencyAmountsEqual,
     );
-    const accountCount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAccountCount(state, assetKey),
+    const accountCount = useSelector((state: AssetDetailState) =>
+        selectWalletAssetAccountKeysCount(state, networkSymbol, tokenContract),
     );
     const isFiatRateDisallowed = useSelector((state: TokenDefinitionsRootState) =>
         selectIsTokenFiatRateDisallowed(state, networkSymbol, tokenContract),
     );
     const openAccountsModal = useOpenAssetDetailAccounts();
 
-    if (amount === undefined) {
+    if (accountCount === 0) {
         return null;
     }
 
@@ -67,7 +71,7 @@ export const AssetDetailBalanceSection = () => {
             />
 
             <VStack spacing="sp4">
-                {!isFiatRateDisallowed && (
+                {hasWalletAsset && !isFiatRateDisallowed && (
                     <Discreet textVariant="headline-sm">
                         <BaseCurrencyAmountHeaderFormatter
                             value={fiatValue ?? null}

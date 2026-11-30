@@ -47,8 +47,8 @@ export const selectCoinDefinition = (
 export const selectIsSpecificCoinDefinitionKnown = (
     state: CoinDefinitionsDataRootState,
     symbol: NetworkSymbol,
-    contractAddress: TokenAddress,
-) => !!selectCoinDefinition(state, symbol, contractAddress);
+    contractAddress?: TokenAddress,
+) => !!contractAddress && !!selectCoinDefinition(state, symbol, contractAddress);
 
 export const selectFilterKnownTokens = (
     state: TokenDefinitionsRootState,
