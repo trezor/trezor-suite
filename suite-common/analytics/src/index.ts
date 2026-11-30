@@ -3,6 +3,7 @@ import { type Analytics } from '@trezor/analytics-uploader';
 import { type AnalyticsSharedEvents } from './analyticsEvents';
 
 export { type AnalyticsSharedEvents } from './analyticsEvents';
+export { type AssetTableFrom } from './assetTableAttributes';
 export {
     type EarnDeviceStatus,
     deviceStatusAttribute,

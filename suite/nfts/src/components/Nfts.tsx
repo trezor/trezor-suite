@@ -15,7 +15,7 @@ import {
 
 type NftTab = 'shown' | 'hidden';
 
-type NftsToggle = {
+export type NftsToggle = {
     isOpen: boolean;
     collectionCount: number;
     hiddenCount: number;

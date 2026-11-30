@@ -1,6 +1,10 @@
 import { Nfts } from '@suite/nfts';
+import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
+
+import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AccountAssetBalance } from './AccountAssetBalance';
 import { AccountAssetTable } from './AccountAssetTable';
@@ -10,10 +14,15 @@ type AccountAssetOverviewProps = {
 };
 
 /** The account as Home shows the wallet: its worth, each asset and its NFTs. */
-export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) => (
-    <Column gap={16} alignItems="stretch" data-testid="@wallet/account-assets">
-        <AccountAssetBalance accountKey={accountKey} />
-        <AccountAssetTable accountKey={accountKey} />
-        <Nfts key={accountKey} accountKey={accountKey} />
-    </Column>
-);
+export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) => {
+    const networkSymbol = useSelector(state => selectAccountByKey(state, accountKey)?.symbol);
+    const reportNftsToggle = useReportNftsToggle({ from: 'account-overview', networkSymbol });
+
+    return (
+        <Column gap={16} alignItems="stretch" data-testid="@wallet/account-assets">
+            <AccountAssetBalance accountKey={accountKey} />
+            <AccountAssetTable accountKey={accountKey} />
+            <Nfts key={accountKey} accountKey={accountKey} onToggle={reportNftsToggle} />
+        </Column>
+    );
+};
