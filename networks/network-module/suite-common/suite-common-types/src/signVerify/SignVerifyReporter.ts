@@ -1,7 +1,6 @@
 import type { Result } from '@trezor/type-utils';
 
-import type { SignError } from './NetworkSignMessage';
-import type { VerifyError } from './NetworkVerifyMessage';
+import type { SignError, VerifyError } from './SignVerifyResult';
 
 export type SignReportParams = {
     symbol: string;

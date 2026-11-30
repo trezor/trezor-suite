@@ -6,7 +6,7 @@ import {
     withReadyDevice,
 } from '@trezor/network-module-suite-common-types';
 
-import { type BitcoinSignatureFormat, getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
+import { getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
 import {
     type BitcoinSignParams,
     type BitcoinSignResult,
@@ -24,7 +24,7 @@ export type BitcoinSignDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
 
 export type BitcoinSign = (
     context: BitcoinSignContext,
-    params: BitcoinSignParams & { format: BitcoinSignatureFormat },
+    params: BitcoinSignParams,
 ) => Promise<BitcoinSignResult>;
 
 export type BitcoinSignDep = {
