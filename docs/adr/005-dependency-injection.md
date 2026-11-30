@@ -62,9 +62,6 @@ Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-
 // The app's composition root
 const servicePrivateA = createServicePrivateA({ platformEncryption: deps.platformEncryption });
 
-// To reach thunkPublicA, servicePrivateA must be published in the app-wide extra.
-injectServicesIntoReduxExtra({ ...appServices, servicePrivateA });
-
 // The package
 type ThunkPublicADeps = WithServices<ServicePrivateADep>;
 
