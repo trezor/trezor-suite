@@ -5516,9 +5516,13 @@ export const messages = {
                 question: 'Is there a limit to how many friends I can refer?',
                 answer: 'You can make up to {periodReferralLimit} referrals and earn up to {periodRewardAmountLimit} in Trezor Shop vouchers within a 12-month period. Every order placed using your link counts, even if it’s later canceled or returned. Once you reach either limit, your friends won’t get {friendDiscountPercentage}% off and you won’t earn rewards until the date shown on this page.',
             },
+            pendingReward: {
+                question: 'Why is my reward pending?',
+                answer: 'Your reward stays pending for {cardWaitingPeriodDays} days after your friend pays by card, or {otherWaitingPeriodDays} days if they use another payment method. This waiting period allows time for returns and cancellations. Once it ends, your voucher becomes available in Trezor Suite.',
+            },
             howToUse: {
                 question: 'How can I use my {rewardAmount} reward?',
-                answer: 'Rewards are emailed as voucher codes redeemable at checkout on trezor.io. Add items to your cart, paste the voucher code, and the discount applies automatically. You can use multiple voucher codes on a single order.',
+                answer: 'When your reward is available, find the voucher in Refer-A-Friend in Trezor Suite. Copy the voucher code and enter it in your cart at trezor.io. You can use multiple reward vouchers on the same order.',
             },
             otherPromotions: {
                 question:
