@@ -1,40 +1,32 @@
 import { type ReactNode } from 'react';
-import { type UseFormReturn } from 'react-hook-form';
+import { type FieldValues, type UseFormReturn } from 'react-hook-form';
 
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type VerifyError } from '@trezor/network-module-suite-common-types';
 import { type Result, exhaustive } from '@trezor/type-utils';
 
 import { SignVerifyForm } from './SignVerifyForm';
-import { type SignVerifyValues, VERIFICATION_FAILED } from './SignVerifyValues';
+import { VERIFICATION_FAILED } from './signVerifyErrors';
 import { type SignVerifyPage } from './types';
 
-type VerifyMessageParams = {
-    device: TrezorDevice | undefined;
-    address: string;
-    message: string;
-    signature: string;
-    hex: boolean;
-};
-
-type SignVerifyVerifyFormProps = {
-    form: UseFormReturn<SignVerifyValues>;
-    verify: (params: VerifyMessageParams) => Promise<Result<void, VerifyError>>;
+type SignVerifyVerifyFormProps<TValues extends FieldValues, TOutput extends FieldValues> = {
+    form: UseFormReturn<TValues, unknown, TOutput>;
+    verify: (
+        values: TOutput,
+        device: TrezorDevice | undefined,
+    ) => Promise<Result<void, VerifyError>>;
     onPageChange: (page: SignVerifyPage) => void;
     children: ReactNode;
 };
 
-export const SignVerifyVerifyForm = ({
+export const SignVerifyVerifyForm = <TValues extends FieldValues, TOutput extends FieldValues>({
     form,
     verify,
     onPageChange,
     children,
-}: SignVerifyVerifyFormProps) => {
-    const submit = async (
-        { address, message, signature, hex }: SignVerifyValues,
-        device: TrezorDevice | undefined,
-    ) => {
-        const result = await verify({ device, address, message, signature, hex });
+}: SignVerifyVerifyFormProps<TValues, TOutput>) => {
+    const submit = async (values: TOutput, device: TrezorDevice | undefined) => {
+        const result = await verify(values, device);
 
         if (result.success) {
             return;

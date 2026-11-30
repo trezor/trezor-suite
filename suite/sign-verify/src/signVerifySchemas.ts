@@ -1,58 +1,48 @@
 import { type TranslationKey } from '@suite/intl';
 import { MAX_LENGTH_MESSAGE } from '@suite-common/sign-verify';
-import { type SignatureFormat } from '@trezor/network-module-suite-common-types';
 import { isHex } from '@trezor/utils';
-import { z } from '@trezor/zod';
+import { narrowString, z } from '@trezor/zod';
 
-import { type SignVerifyValues } from './SignVerifyValues';
+// Validation parts a network composes into its own form schema. Each part takes the network's
+// check and type, so the network still decides what its form submits.
 
 const REQUIRED: TranslationKey = 'TR_REQUIRED_FIELD';
 
-// TODO: Hack: repeats every network's signature formats, like the shared SignatureFormat does.
-// Remove as https://github.com/trezor/trezor-suite/issues/32472 progresses.
-const SIGNATURE_FORMATS: { [Format in SignatureFormat]: Format } = {
-    trezor: 'trezor',
-    electrum: 'electrum',
-    raw: 'raw',
-    cose: 'cose',
-};
+export const requiredStringSchema = z.string().min(1, REQUIRED);
 
-const message = z.string().min(1, REQUIRED).max(MAX_LENGTH_MESSAGE, 'TR_TOO_LONG');
-
-const isMessageHexValid = ({ message: value, hex }: SignVerifyValues) =>
-    !hex || value === '' || isHex(value, { prefix: 'optional', allowEmpty: false });
-
-const hexMessageIssue = {
-    message: 'DATA_NOT_VALID_HEX' satisfies TranslationKey,
-    path: ['message'],
-    // The check needs the Hex switch next to the message, so it must not wait for the other fields.
-    when: () => true,
-};
-
-export const signSchema: z.ZodType<SignVerifyValues, SignVerifyValues> = z
+/** The message text together with its Hex switch, so the hex check is the field's own rule. */
+export const messageSchema = z
     .object({
-        path: z.string().min(1, REQUIRED),
-        address: z.string(),
-        message,
+        text: z
+            .string()
+            .min(1, REQUIRED)
+            .max(MAX_LENGTH_MESSAGE, 'TR_TOO_LONG' satisfies TranslationKey),
         hex: z.boolean(),
-        signature: z.string(),
-        pubKey: z.string(),
-        // Empty when the network offers no format choice.
-        format: z.enum(SIGNATURE_FORMATS).or(z.literal('')),
     })
-    .refine(isMessageHexValid, hexMessageIssue);
+    .refine(
+        ({ text, hex }) =>
+            !hex || text === '' || isHex(text, { prefix: 'optional', allowEmpty: false }),
+        { message: 'DATA_NOT_VALID_HEX' satisfies TranslationKey, path: ['text'] },
+    );
 
-export const createVerifySchema = (isAddressValid: (address: string) => boolean) =>
-    z
-        .object({
-            path: z.string(),
-            address: z
-                .string()
-                .refine(isAddressValid, 'TR_ADD_TOKEN_ADDRESS_NOT_VALID' satisfies TranslationKey),
-            message,
-            hex: z.boolean(),
-            signature: z.string().min(1, REQUIRED),
-            pubKey: z.string(),
-            format: z.string(),
-        })
-        .refine(isMessageHexValid, hexMessageIssue);
+export type SignVerifyMessageValue = z.infer<typeof messageSchema>;
+
+/** A typed address, narrowed to the network's address type by its validator. */
+export const createAddressSchema = <TAddress extends string>(
+    isAddress: (value: string) => value is TAddress,
+) =>
+    narrowString<string, TAddress>(
+        isAddress,
+        'TR_ADD_TOKEN_ADDRESS_NOT_VALID' satisfies TranslationKey,
+    );
+
+/** A typed signature, narrowed to the network's signature type by its check. */
+export const createSignatureSchema = <TSignature extends string>(
+    isSignature: (value: string) => value is TSignature,
+) =>
+    requiredStringSchema.pipe(
+        narrowString<string, TSignature>(
+            isSignature,
+            'TR_SIGNATURE_NOT_VALID' satisfies TranslationKey,
+        ),
+    );

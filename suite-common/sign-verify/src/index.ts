@@ -9,6 +9,13 @@ export {
 } from './createSignVerify';
 export { type VerifyParams } from './createVerifyMessage';
 export {
+    createSignVerifyReporter,
+    type SignVerifyReporter,
+    type SignVerifyReporterDep,
+    type SignVerifyReporterDeps,
+} from './createSignVerifyReporter';
+export { getReadyDevice } from './getReadyDevice';
+export {
     selectAccountSignAddresses,
     type SignAddress,
     type SignAddressCategory,
