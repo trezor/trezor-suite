@@ -3,6 +3,8 @@ import {
     IPCMode,
     captureConsoleIntegration,
     init,
+    makeElectronOfflineTransport,
+    makeElectronTransport,
 } from '@sentry/electron/main';
 import { session } from 'electron';
 
@@ -12,6 +14,7 @@ import { TorStatus } from '@suite/tor-types';
 import type { Store } from './store';
 import type { MainThreadEmitter } from '../modules';
 import { hasSwitch } from './process-switches';
+import { redactUserPathTransport } from './sentryTransport';
 
 interface InitSentryParams {
     mainThreadEmitter: MainThreadEmitter;
@@ -62,6 +65,8 @@ const ELECTRON_MAIN_SENTRY_CONFIG = {
     // also makes the SDK inject the `Document-Policy: js-profiling` response header required by
     // the JS Self-Profiling API into every session returned by getSessions().
     enableRendererProfiling: true,
+    // Redacts user paths right before the network, also in envelopes replayed from the offline queue.
+    transport: makeElectronOfflineTransport(redactUserPathTransport(makeElectronTransport)),
 } as ElectronMainOptions;
 
 export const initSentry = ({ mainThreadEmitter, store }: InitSentryParams) => {
