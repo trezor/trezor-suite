@@ -11,7 +11,8 @@ import {
     initialWalletSettingsState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import { type Account,
+import {
+    type Account,
     type FeesState,
     type PrecomposedLevels,
     type PrecomposedTransaction,

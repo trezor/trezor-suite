@@ -6,8 +6,8 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
 import { type DiscoveryStatus, type DiscoveryTrigger } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
-import { type Device, asDeviceUniquePath } from '@trezor/connect';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import { type Device, asDeviceUniquePath } from '@trezor/connect';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {

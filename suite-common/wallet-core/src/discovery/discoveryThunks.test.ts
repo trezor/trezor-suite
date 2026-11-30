@@ -32,12 +32,12 @@ import {
 } from './discoveryThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
-import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
-import { transactionsInitialState } from '../transactions/transactionsReducer';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '../settings/walletSettingsReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 
 jest.mock('@trezor/connect', () => {
     const actual = jest.requireActual('@trezor/connect');

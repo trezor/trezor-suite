@@ -126,15 +126,7 @@ export const createSingleInstanceThunk = <
         TPayload,
         TParams,
         ResolveSingleInstanceThunkAPI<TThunkAPI>
-    >(
-        // Only the type of `dispatch` differs: at runtime it is the store's dispatch, which provides
-        // the store's State and Deps, a superset of this thunk's contract.
-        thunk as AsyncThunkPayloadCreator<
-            TPayload,
-            TParams,
-            ResolveSingleInstanceThunkAPI<TThunkAPI>
-        >,
-    );
+    >(thunk);
 
     const createTypedThunk: CreateAsyncThunkFunction<ResolveSingleInstanceThunkAPI<TThunkAPI>> =
         createAsyncThunkReduxToolkit;

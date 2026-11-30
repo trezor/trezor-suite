@@ -25,9 +25,9 @@ import {
 import { discoveryActions } from './discoveryActions';
 import { updateDiscoveryMatcher, updateDiscoveryThunk } from './discoveryStateThunks';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
+import { initialWalletSettingsState } from '../settings/walletSettingsReducer';
 import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
 import { transactionsInitialState } from '../transactions/transactionsReducer';
-import { initialWalletSettingsState } from '../settings/walletSettingsReducer';
 
 type ChangeCoinVisibilityParams = {
     symbol: NetworkSymbol;

@@ -88,9 +88,7 @@ export const createThunk: CreateThunk = <
 ) => {
     const asyncThunk = createTypedAsyncThunk<TReturned, TThunkArg, TThunkAPI>(
         typePrefix,
-        // Only the type of `dispatch` differs: at runtime it is the store's dispatch, which provides
-        // the store's State and Deps, a superset of this thunk's contract.
-        thunk as AsyncThunkPayloadCreator<TReturned, TThunkArg, ResolveThunkAPI<TThunkAPI>>,
+        thunk,
         options,
     );
     registerThunk(asyncThunk);

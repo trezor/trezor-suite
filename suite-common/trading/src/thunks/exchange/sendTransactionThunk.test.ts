@@ -3,13 +3,13 @@ import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
 import { deviceInitialState } from '@suite-common/device';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     blockchainInitialState,
     feesInitialState,
     initialWalletSettingsState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';

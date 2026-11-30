@@ -3,13 +3,13 @@ import { type SellFiatTrade } from 'invity-api';
 
 import { deviceInitialState } from '@suite-common/device';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     blockchainInitialState,
     feesInitialState,
     initialWalletSettingsState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { createThunk } from '@trezor/redux-utils';

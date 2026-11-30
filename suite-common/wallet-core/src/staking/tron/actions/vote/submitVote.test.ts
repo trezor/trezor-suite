@@ -92,7 +92,8 @@ const buildAccount = (overrides?: Partial<Account>): Account =>
         ...overrides,
     }) as unknown as Account;
 
-type SubmitTronTestState = AddFakePendingTronTxThunkState & NotifyEarnTransactionBroadcastThunkState;
+type SubmitTronTestState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 const initStore = () =>
     createTestCompositionRoot<WithServices<AnalyticsDep>, SubmitTronTestState>({

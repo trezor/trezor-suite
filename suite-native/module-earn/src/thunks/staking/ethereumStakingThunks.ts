@@ -28,6 +28,9 @@ const LOG_PREFIX = 'signEthereumStakingTransactionThunk';
 
 export type SignEthereumStakingTransactionThunkState = PrepareEthereumStakingContextState &
     DeviceRootState &
+    // The nonce thunk is dispatched inside the requestPrioritizedDeviceAccess callback,
+    // which the rule does not follow.
+    // eslint-disable-next-line local-rules/no-unused-intersection-members
     EthereumGetCurrentNonceThunkState;
 
 export type SignEthereumStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
