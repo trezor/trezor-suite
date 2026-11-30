@@ -11,57 +11,32 @@ Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 ### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
 
-A thunk receives its dependencies through `extra`, and so does every thunk it dispatches. The parent's contract therefore has to contain the dependencies of its whole subtree:
-
-- [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L383) needs `analytics` because of `updateDiscoveryThunk`, `getTradedAccountKeys` because of `reportAccountInfoThunk`, `reportSecurityCheck` because of `processDiscoveryEntropyCheckThunk`, and `thunks.fetchAndSaveMetadata` because of a helper. Onboarding's `goToSuiteThunk` sits on top of it and inherits all of them.
-- [`InitThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/suite/initAction.ts#L83) intersects six dependency types and fifteen state types. Through WalletConnect it requires `lockDevice`, which only the connect-popup flow four levels down uses.
-- [`SignAndPushSendFormTransactionThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/wallet/send/sendFormThunks.ts#L274) requires `getIsWindowVisible`, because a grandchild that syncs accounts with the blockchain uses it.
+A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children, grandchildren and their helpers use:
 
 ```ts
-// discoveryThunks.ts
-export type RunDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & // children
-    ProcessDiscoveryEntropyCheckThunkDeps & // a child thunk
-    { thunks: FetchAndSaveMetadataDep }; // a helper
+// Uses the mailer.
+type SendReceiptThunkDeps = WithServices<MailerDep>;
 
-// initAction.ts
-type InitThunkDeps = ConnectInitThunkDeps &
-    GotoThunkDeps &
-    InitBlockchainThunkDeps &
-    InitTokenDefinitionsThunkDeps &
-    PeriodicFetchFiatRatesThunkDeps &
-    WalletConnectInitThunkDeps & // brings `lockDevice` from four levels down
-    WithServices<InitThunkDesktopApiDep>;
+// Uses the payment gateway and dispatches sendReceiptThunk.
+type ChargeCardThunkDeps = WithServices<PaymentGatewayDep> & SendReceiptThunkDeps;
+
+// Uses only the order repository and dispatches chargeCardThunk.
+type PlaceOrderThunkDeps = WithServices<OrderRepositoryDep> & ChargeCardThunkDeps;
 ```
 
-The codebase has 215 `…ThunkDeps` and 416 `…ThunkState` types, many of them aliases that only repeat a child's type. The contracts are typed, linted and complete: a thunk can use only what its Deps declare, [`enforce-thunk-contracts`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/named-contracts/thunks/rule.ts) keeps them named and next to the thunk, [`no-unused-intersection-members`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/no-unused-intersection-members/README.md) reports members the thunk does not need, and `dispatch` inside a thunk is typed by the thunk's own contract, so a parent that does not declare a child's State and Deps does not compile.
-
-Making the compiler check this ([#35731](https://github.com/trezor/trezor-suite/pull/35731)) showed the cost. About 30 parents across eight packages had silently missed a child's dependencies; the app only worked because every thunk receives the same `extra` holding every service. Completing them grew contracts far from where the dependencies are used, and the tests built from those contracts:
+`placeOrderThunk` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it, and every test of those thunks mocks services it never calls. Mocking the child thunks away does not help, because the contract still demands their services:
 
 ```ts
-// createThunk.ts: a thunk dispatches children with its own contract
-dispatch: ThunkDispatch<TState, TExtra, UnknownAction>;
-
-// discoveryThunks.ts: starting a run must declare everything the run needs
-export type StartDiscoveryThunkDeps = RunDiscoveryThunkDeps;
-
-// ejectAllWalletsThunk.ts: ejecting wallets restarts discovery, so it carries the discovery services
-export type EjectAllWalletsThunkDeps = CancelDiscoveryForRestartThunkDeps & StartDiscoveryThunkDeps;
-```
-
-The compiler now keeps the contracts honest, but it cannot make them local: every parent still declares the dependencies of its whole subtree.
-
-Tests pay the same price. A test of a parent must mock the services of its grandchildren, like [discovery's `createExtra`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.test.ts#L190) or `goToSuite.test.ts`, which supplies `fetchAndSaveMetadata` and `getTradedAccountKeys` used three levels down. Mocking the child thunks away does not help: the test of `ejectAllWalletsThunk` replaces both of its children with mocks and still has to supply `analytics`, `getTradedAccountKeys`, `reportSecurityCheck` and `fetchAndSaveMetadata`, because the contract demands them.
-
-```ts
-const createExtra = (): RunDiscoveryThunkDeps => ({
+const extra: PlaceOrderThunkDeps = {
     services: {
-        analytics: mockAnalytics(),
-        getTradedAccountKeys: mockGetTradedAccountKeys(),
-        reportSecurityCheck: jest.fn(), // for a child thunk
+        orderRepository: mockOrderRepository(),
+        paymentGateway: mockPaymentGateway(), // for a child
+        mailer: mockMailer(), // for a grandchild
     },
-    thunks: { fetchAndSaveMetadata: jest.fn() }, // for a helper
-});
+};
 ```
+
+Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L383), [`InitThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/suite/initAction.ts#L83) and [`SignAndPushSendFormTransactionThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/actions/wallet/send/sendFormThunks.ts#L274).
 
 ### 🎒 Problem 2: A thunk gets the whole `extra`, even when it needs one private service
 
