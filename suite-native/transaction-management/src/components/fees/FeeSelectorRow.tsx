@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native';
 
 import { BannerInline, Box } from '@suite-native/atoms';
+import { type NativeSpacing } from '@trezor/theme';
 
 import { FeeSummaryRow } from './FeeSummaryRow';
 import { FeesBottomSheet } from './FeesBottomSheet';
@@ -11,6 +12,7 @@ import { useTronFeeBreakdown } from '../../hooks/fees/useTronFeeBreakdown';
 type FeeSelectorRowProps = UseFeeSelectorParams & {
     isReadOnly?: boolean;
     baseValueOnly?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
 export const FEE_SELECTOR_ROW_TEST_ID = '@transactionManagement/fee-selector-row';
@@ -18,6 +20,7 @@ export const FEE_SELECTOR_ROW_TEST_ID = '@transactionManagement/fee-selector-row
 export const FeeSelectorRow = ({
     isReadOnly = false,
     baseValueOnly = false,
+    verticalPadding,
     ...props
 }: FeeSelectorRowProps) => {
     const {
@@ -71,6 +74,7 @@ export const FeeSelectorRow = ({
                         hasComposeError={tronBreakdown.hasComposeError}
                         isAccountActivation={tronBreakdown.isAccountActivation}
                         baseValueOnly={baseValueOnly}
+                        verticalPadding={verticalPadding}
                     />
                 ) : (
                     <FeeSummaryRow
@@ -80,6 +84,7 @@ export const FeeSelectorRow = ({
                         areFeesLoading={areFeesLoading}
                         withCaret={!isTron && !isReadOnly}
                         baseValueOnly={baseValueOnly}
+                        verticalPadding={verticalPadding}
                     />
                 )}
             </Pressable>

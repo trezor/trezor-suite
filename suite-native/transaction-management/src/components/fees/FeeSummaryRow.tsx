@@ -5,7 +5,7 @@ import { HStack, Text, VStack } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import type { Color } from '@trezor/theme';
+import type { Color, NativeSpacing } from '@trezor/theme';
 
 import { FeeLabelTranslation } from './FeeLabelTranslation';
 
@@ -17,6 +17,7 @@ export type FeeSummaryRowProps = {
     label?: ReactNode;
     withCaret?: boolean;
     baseValueOnly?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
 type FeeValueProps = Pick<FeeSummaryRowProps, 'fee' | 'symbol' | 'areFeesLoading'>;
@@ -72,13 +73,14 @@ export const FeeSummaryRow = ({
     withCaret,
     baseValueOnly,
     networkType,
+    verticalPadding = 'sp12',
     ...rest
 }: FeeSummaryRowProps) => (
     <HStack
         justifyContent="space-between"
         alignItems="center"
         paddingHorizontal="sp16"
-        paddingVertical="sp12"
+        paddingVertical={verticalPadding}
     >
         <VStack spacing="sp4">
             <Text variant="body-sm" color="contentSecondary">
