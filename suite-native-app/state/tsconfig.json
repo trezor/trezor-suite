@@ -75,6 +75,7 @@
         {
             "path": "../../suite-common/token-definitions"
         },
+        { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-core"
         },

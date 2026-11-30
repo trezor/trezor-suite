@@ -74,7 +74,6 @@ const initTestServices = () => {
         },
         services: () => ({
             getSelectedAccount,
-            getTradingEnvironment: () => 'localhost',
             queryClient: mockTradingQueryClient(),
         }),
     });
@@ -149,7 +148,6 @@ describe('loadInitialDataThunk catalog cache', () => {
             isLoading: false,
             lastLoadedTimestamp: 0,
         });
-        expect(tradeApi.setServersEnvironment).toHaveBeenCalledWith('localhost');
         expect(tradeApi.createAnonymousApiKey).toHaveBeenCalledWith(TRADING_ANONYMOUS_ID);
         expect(tradeApi.setApiKey).not.toHaveBeenCalled();
     });
@@ -385,36 +383,6 @@ describe('loadInitialDataThunk catalog cache', () => {
         expect(getCatalogStatus(services, ['buy', 'sell']).lastLoadedTimestamp).toBe(timestamp);
     });
 
-    it('keeps a catalog per server and restores the fresh one when switching back', async () => {
-        const { services } = await initLoadedTestServices();
-        const localhost = services.store.getState().wallet.trading;
-        const localhostStatus = getCatalogStatus(services, TRADING_CATALOGS);
-        jest.spyOn(Date, 'now').mockReturnValue(localhostStatus.lastLoadedTimestamp + 1);
-        jest.mocked(tradeApi.getApiServerUrl).mockReturnValue('https://staging-exchange.trezor.io');
-        jest.mocked(tradeApi.getInfo).mockResolvedValueOnce({ ...info, coins: coinsFixture });
-
-        await services.store.dispatch(loadInitialDataThunk({ activeSection: 'exchange' })).unwrap();
-
-        expectCatalogCalls({ info: 1, exchange: 1 });
-        expect(getSectionCatalogStatus(services, 'exchange').lastLoadedTimestamp).toBe(Date.now());
-        expect(services.store.getState().wallet.trading.info.coins).toEqual(coinsFixture);
-        expect(services.store.getState().wallet.trading.exchange.exchangeInfo).not.toBe(
-            localhost.exchange.exchangeInfo,
-        );
-
-        jest.clearAllMocks();
-        jest.mocked(tradeApi.getApiServerUrl).mockReturnValue('http://localhost:3330');
-        await services.store.dispatch(loadInitialDataThunk({ activeSection: 'exchange' })).unwrap();
-
-        const restored = services.store.getState().wallet.trading;
-        expectCatalogCalls({});
-        expect(restored.info.coins).toBe(localhost.info.coins);
-        expect(restored.buy.buyInfo).toBe(localhost.buy.buyInfo);
-        expect(restored.sell.sellInfo).toBe(localhost.sell.sellInfo);
-        expect(restored.exchange.exchangeInfo).toBe(localhost.exchange.exchangeInfo);
-        expect(getCatalogStatus(services, TRADING_CATALOGS)).toEqual(localhostStatus);
-    });
-
     it.each(['sell', 'exchange'] as const)(
         'explicit Retry in %s refreshes its fresh entries, including empty fallback results',
         async activeSection => {
@@ -623,37 +591,6 @@ describe('loadInitialDataThunk catalog cache', () => {
             .dispatch(loadInitialDataThunk({ activeSection: 'exchange', forceReload: true }))
             .unwrap();
         expect(getExchangeCatalog(services).lastLoadedTimestamp).toBe(Date.now());
-    });
-
-    it('neither saves nor marks fresh a load that raced a debug server switch', async () => {
-        const { services } = await initLoadedTestServices();
-        const loaded = services.store.getState().wallet.trading;
-        const pendingInfo = createDeferred<typeof info>();
-        jest.mocked(tradeApi.getInfo).mockReturnValueOnce(pendingInfo.promise);
-        const load = services.store.dispatch(
-            loadInitialDataThunk({ activeSection: 'exchange', forceReload: true }),
-        );
-        jest.mocked(tradeApi.getApiServerUrl).mockReturnValue('https://staging-exchange.trezor.io');
-        pendingInfo.resolve({ ...info, coins: coinsFixture });
-        await load.unwrap();
-
-        const raced = services.store.getState().wallet.trading;
-        expect(getSectionCatalogStatus(services, 'exchange')).toEqual({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-        });
-        expect(raced.info.coins).toBe(loaded.info.coins);
-        expect(raced.buy.buyInfo).toBe(loaded.buy.buyInfo);
-        expect(raced.exchange.exchangeInfo).toBe(loaded.exchange.exchangeInfo);
-        expect(getExchangeCatalog(services)).toMatchObject({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-        });
-
-        await services.store.dispatch(loadInitialDataThunk({ activeSection: 'exchange' })).unwrap();
-
-        expectCatalogCalls({ info: 2, exchange: 2 });
-        expect(getSectionCatalogStatus(services, 'exchange').lastLoadedTimestamp).toBe(Date.now());
     });
 
     it.each(['retry', 'expiry'] as const)(
