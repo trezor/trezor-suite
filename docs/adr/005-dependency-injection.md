@@ -33,21 +33,24 @@ type InitThunkDeps = ConnectInitThunkDeps &
     WithServices<InitThunkDesktopApiDep>;
 ```
 
-The codebase has 215 `…ThunkDeps` and 416 `…ThunkState` types, many of them aliases that only repeat a child's type. Each contract is typed and linted: a thunk can use only what its Deps declare, [`enforce-thunk-contracts`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/named-contracts/thunks/rule.ts) keeps the contracts named and next to the thunk, [`no-unused-intersection-members`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/no-unused-intersection-members/README.md) reports members the thunk does not need, and a store's typed `dispatch` [rejects a thunk](https://github.com/trezor/trezor-suite/blob/develop/packages/redux-utils/src/createThunk.type-test.ts#L139) whose Deps the store does not provide.
+The codebase has 215 `…ThunkDeps` and 416 `…ThunkState` types, many of them aliases that only repeat a child's type. The contracts are typed, linted and complete: a thunk can use only what its Deps declare, [`enforce-thunk-contracts`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/named-contracts/thunks/rule.ts) keeps them named and next to the thunk, [`no-unused-intersection-members`](https://github.com/trezor/trezor-suite/blob/develop/eslint-local-rules/no-unused-intersection-members/README.md) reports members the thunk does not need, and `dispatch` inside a thunk is typed by the thunk's own contract, so a parent that does not declare a child's State and Deps does not compile.
 
-All of that relies on every parent declaring what its children need, and that is the one thing nothing checks. [`createThunk`](https://github.com/trezor/trezor-suite/blob/develop/packages/redux-utils/src/createThunk.ts#L13) widens `dispatch` to `ThunkDispatch<any, any, …>` so that parents can dispatch children with their own contracts, and the ESLint rules report extra members, not missing ones. [`StartDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L782) already misses the entropy-check dependency of the run it starts. The app works only because its `extra` holds every service. A test or a store built from that contract compiles and fails at runtime, only on the path that uses the dependency.
+Making the compiler check this ([#35731](https://github.com/trezor/trezor-suite/pull/35731)) showed the cost. About 30 parents across eight packages had silently missed a child's dependencies; the app only worked because every thunk receives the same `extra` holding every service. Completing them grew contracts far from where the dependencies are used, and the tests built from those contracts:
 
 ```ts
-// createThunk.ts: every thunk dispatches children with `any` state and `any` extra
-type CreateThunkDispatch = ThunkDispatch<any, any, UnknownAction>;
+// createThunk.ts: a thunk dispatches children with its own contract
+dispatch: ThunkDispatch<TState, TExtra, UnknownAction>;
 
-// discoveryThunks.ts: dispatches runDiscoveryThunk, but lacks ProcessDiscoveryEntropyCheckThunkDeps
-export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
-    thunks: FetchAndSaveMetadataDep;
-};
+// discoveryThunks.ts: starting a run must declare everything the run needs
+export type StartDiscoveryThunkDeps = RunDiscoveryThunkDeps;
+
+// ejectAllWalletsThunk.ts: ejecting wallets restarts discovery, so it carries the discovery services
+export type EjectAllWalletsThunkDeps = CancelDiscoveryForRestartThunkDeps & StartDiscoveryThunkDeps;
 ```
 
-Tests pay the same price. A test of a parent must mock the services of its grandchildren, like [discovery's `createExtra`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.test.ts#L190) or `goToSuite.test.ts`, which supplies `fetchAndSaveMetadata` and `getTradedAccountKeys` used three levels down. The alternative is to `jest.mock` the child modules away.
+The compiler now keeps the contracts honest, but it cannot make them local: every parent still declares the dependencies of its whole subtree.
+
+Tests pay the same price. A test of a parent must mock the services of its grandchildren, like [discovery's `createExtra`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.test.ts#L190) or `goToSuite.test.ts`, which supplies `fetchAndSaveMetadata` and `getTradedAccountKeys` used three levels down. Mocking the child thunks away does not help: the test of `ejectAllWalletsThunk` replaces both of its children with mocks and still has to supply `analytics`, `getTradedAccountKeys`, `reportSecurityCheck` and `fetchAndSaveMetadata`, because the contract demands them.
 
 ```ts
 const createExtra = (): RunDiscoveryThunkDeps => ({
@@ -321,7 +324,7 @@ export const createReportedDiscovery = (deps: ReportedDiscoveryDeps): Discovery 
 
 ## Rejected alternatives
 
-- **Keep thunks and type `dispatch` strictly:** the compiler would catch missing dependencies, but every parent would still carry its subtree's dependencies, and stateful collaborators would still have no owner.
+- **Keep thunks with strictly typed `dispatch`:** done in [#35731](https://github.com/trezor/trezor-suite/pull/35731). The compiler catches missing dependencies, but every parent still carries its subtree's dependencies, and stateful collaborators still have no owner.
 - **Inject thunks into thunks (`extra.thunks`):** already deprecated. It hides the same subtree dependencies behind a static object filled outside the composition root.
 - **Module-level singletons with setters:** they remain superglobals, with implicit initialization order and shared state between stores and tests.
 - **Keep processes in Redux, or mirror a service's state into Redux:** the process stays spread across thunks, middlewares and reducers, or there are two sources of truth and every reader stays coupled to Redux.
