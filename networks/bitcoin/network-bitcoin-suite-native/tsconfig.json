@@ -3,6 +3,13 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../suite-common/sign-verify"
+        },
+        { "path": "../../../suite-native/intl" },
+        {
+            "path": "../../../suite-native/sign-verify"
+        },
+        {
             "path": "../network-bitcoin-suite-common"
         },
         { "path": "../network-bitcoin-types" },
