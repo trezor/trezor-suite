@@ -23,6 +23,7 @@ import {
 } from '@trezor/suite';
 
 import { AccountHiddenTokensPage } from './AccountHiddenTokensPage';
+import { AccountInactiveTokensPage } from './AccountInactiveTokensPage';
 
 const TokensTabs = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -133,9 +134,13 @@ export const TokensPage = () => {
     const routeName = useSelector(selectRouteName);
     const isAssetFirstHome = useIsAssetFirstHome();
 
-    return routeName === 'wallet-tokens-hidden' && isAssetFirstHome ? (
-        <AccountHiddenTokensPage />
-    ) : (
-        <TokensTabs />
-    );
+    if (isAssetFirstHome && routeName === 'wallet-tokens-hidden') {
+        return <AccountHiddenTokensPage />;
+    }
+
+    if (isAssetFirstHome && routeName === 'wallet-tokens-inactive') {
+        return <AccountInactiveTokensPage />;
+    }
+
+    return <TokensTabs />;
 };

@@ -312,6 +312,7 @@ export { CoinsTable } from './src/views/wallet/tokens/coins/CoinsTable';
 export { DefiTokensTable } from './src/views/wallet/tokens/defi/DefiTokensTable';
 export { HiddenTokensTable } from './src/views/wallet/tokens/hidden-tokens/HiddenTokensTable';
 export { InactiveTokensTable } from './src/views/wallet/tokens/inactive-tokens/InactiveTokensTable';
+export { AccountInactiveTokens } from './src/views/wallet/tokens/inactive-tokens/AccountInactiveTokens';
 export { TradingFormEmbed } from './src/views/wallet/trading/common/TradingFormEmbed/TradingFormEmbed';
 export { SolanaLimitedHistoryBanner } from './src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 export { isNetworkWithGraphFeature } from './src/utils/wallet/graph/utils';
