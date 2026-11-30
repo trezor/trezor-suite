@@ -6,6 +6,7 @@ import { CurrentStepCardHeader } from '@suite-native/step-cards';
 
 export type ExchangeFlowApproveStepContentProps = {
     coinSymbol?: string;
+    isCompact?: boolean;
     limitRow: ReactNode;
     feeRow: ReactNode;
     children?: ReactNode;
@@ -13,6 +14,7 @@ export type ExchangeFlowApproveStepContentProps = {
 
 export const ExchangeFlowApproveStepContent = ({
     coinSymbol,
+    isCompact,
     limitRow,
     feeRow,
     children,
@@ -30,7 +32,7 @@ export const ExchangeFlowApproveStepContent = ({
             </Text>
         </CurrentStepCardHeader>
         {limitRow}
-        <Divider testID="@exchange-flow/approve/fee-divider" />
+        {!isCompact && <Divider testID="@exchange-flow/approve/fee-divider" />}
         {feeRow}
         {children}
     </>
