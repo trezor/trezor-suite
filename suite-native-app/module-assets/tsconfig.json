@@ -39,6 +39,9 @@
         {
             "path": "../../suite-common/walletconnect"
         },
+        {
+            "path": "../module-stellar-token-management"
+        },
         { "path": "../../suite-native/accounts" },
         { "path": "../../suite-native/alerts" },
         {
