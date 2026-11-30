@@ -345,19 +345,19 @@ export const messages = defineMessages({
         id: 'TR_TRADING_DISABLED_TITLE_CONCIERGE',
     },
     TR_TRADING_DISABLED_DESCRIPTION_BUY: {
-        defaultMessage: "We've paused buying for now. Please check back later.",
+        defaultMessage: "We've paused buying for now. Please try again later.",
         id: 'TR_TRADING_DISABLED_DESCRIPTION_BUY',
     },
     TR_TRADING_DISABLED_DESCRIPTION_SELL: {
-        defaultMessage: "We've paused selling for now. Please check back later.",
+        defaultMessage: "We've paused selling for now. Please try again later.",
         id: 'TR_TRADING_DISABLED_DESCRIPTION_SELL',
     },
     TR_TRADING_DISABLED_DESCRIPTION_EXCHANGE: {
-        defaultMessage: "We've paused swapping for now. Please check back later.",
+        defaultMessage: "We've paused swapping for now. Please try again later.",
         id: 'TR_TRADING_DISABLED_DESCRIPTION_EXCHANGE',
     },
     TR_TRADING_DISABLED_DESCRIPTION_CONCIERGE: {
-        defaultMessage: "We've paused Concierge for now. Please check back later.",
+        defaultMessage: "We've paused Concierge for now. Please try again later.",
         id: 'TR_TRADING_DISABLED_DESCRIPTION_CONCIERGE',
     },
     TR_TRADING_ALL_DISABLED_TITLE: {
@@ -366,7 +366,7 @@ export const messages = defineMessages({
     },
     TR_TRADING_ALL_DISABLED_DESCRIPTION: {
         defaultMessage:
-            "We've paused buying, selling, and swapping for now. Your funds are safe, so please check back later.",
+            "We've temporarily paused buying, selling, and swapping. Your funds are safe. Please try again later.",
         id: 'TR_TRADING_ALL_DISABLED_DESCRIPTION',
     },
     TR_TRADING_RESTRICTED: {
@@ -587,7 +587,7 @@ export const messages = defineMessages({
         id: 'TR_TRADING_CANNOT_SEND_TRANSACTION',
     },
     TR_TRADING_SIGN_TRANSACTION_FAILED: {
-        defaultMessage: "Your Trezor couldn't sign the transaction",
+        defaultMessage: 'Check your Trezor and try again',
         id: 'TR_TRADING_SIGN_TRANSACTION_FAILED',
     },
     TR_TRADING_PUSH_TRANSACTION_FAILED: {
@@ -753,7 +753,7 @@ export const messages = defineMessages({
         id: 'TR_EXCHANGE_APPROVAL_FORM_MANAGE_BUTTON',
     },
     TR_EXCHANGE_ALLOWANCE_HEADING_UNLIMITED: {
-        defaultMessage: '{provider} has unlimited access to your {displaySymbol}',
+        defaultMessage: '{provider} can spend any amount of {displaySymbol}',
         id: 'TR_EXCHANGE_ALLOWANCE_HEADING_UNLIMITED',
     },
     TR_EXCHANGE_ALLOWANCE_HEADING_ENOUGH: {
@@ -782,12 +782,12 @@ export const messages = defineMessages({
     },
     TR_EXCHANGE_ALLOWANCE_NEXT_STEP_RESET: {
         defaultMessage:
-            "{displaySymbol} can't raise an approval. Continue to revoke it first, then approve {needed}.",
+            "{displaySymbol} doesn't allow increasing an existing approval. Revoke your current approval, then approve {needed}.",
         id: 'TR_EXCHANGE_ALLOWANCE_NEXT_STEP_RESET',
     },
     TR_EXCHANGE_ALLOWANCE_UNLIMITED_WARNING: {
         defaultMessage:
-            "If {provider} is compromised, all your {displaySymbol} may be taken. Revoke the approval when you're done swapping.",
+            'If {provider} is compromised, any {displaySymbol} in this account could be moved. Revoke the approval after your swap.',
         id: 'TR_EXCHANGE_ALLOWANCE_UNLIMITED_WARNING',
     },
     TR_EXCHANGE_ALLOWANCE_CONTINUE_SWAP: {
@@ -1387,7 +1387,7 @@ export const messages = defineMessages({
         id: 'TR_TRADING_REFRESH_TRANSACTION',
     },
     TR_TRADING_REFRESH_TRANSACTION_FAILED: {
-        defaultMessage: 'The transaction could not be refreshed. Go back and get a new quote.',
+        defaultMessage: "The transaction couldn't be refreshed. Go back and get a new quote.",
         id: 'TR_TRADING_REFRESH_TRANSACTION_FAILED',
     },
     TR_TRADING_SIMULATING: {
@@ -1656,7 +1656,7 @@ export const messages = defineMessages({
     TR_TRADING_SELL_CONFIRM_DESCRIPTION: {
         id: 'TR_TRADING_SELL_CONFIRM_DESCRIPTION',
         defaultMessage:
-            'Complete all the steps on the {providerName} website, then come back here to confirm the transaction on your Trezor.',
+            'Complete all the steps on the {providerName} website, then return here to confirm the transaction on your Trezor.',
     },
     TR_TRADING_SELL_SEND_TITLE: {
         id: 'TR_TRADING_SELL_SEND_TITLE',
@@ -1990,7 +1990,7 @@ export const messages = defineMessages({
     },
     TR_HOME_ASSET_EMPTY_DESCRIPTION: {
         defaultMessage:
-            'Your balance is now 0. Receive crypto from another wallet or buy some to fill it up again.',
+            'Your balance is zero. Receive crypto from another wallet or buy more to add funds.',
         id: 'TR_HOME_ASSET_EMPTY_DESCRIPTION',
     },
     TR_HOME_ASSET_GROUPING_DEFAULT: {
@@ -2007,7 +2007,7 @@ export const messages = defineMessages({
         id: 'TR_HOME_ASSET_NFT_SUMMARY',
     },
     TR_HOME_ASSET_NFT_VIEW_ONLY: {
-        defaultMessage: 'View-only · Not included in total',
+        defaultMessage: 'View-only. Not included in total',
         id: 'TR_HOME_ASSET_NFT_VIEW_ONLY',
     },
     TR_HOME_ASSET_NFT_ITEMS: {
@@ -2032,7 +2032,7 @@ export const messages = defineMessages({
         id: 'TR_HOME_ASSET_BANNER_TEXT',
     },
     TR_HOME_ASSET_FEEDBACK_TITLE: {
-        defaultMessage: 'How do you like the new asset table?',
+        defaultMessage: 'What do you think of the new asset table?',
         id: 'TR_HOME_ASSET_FEEDBACK_TITLE',
     },
     TR_ASSET_DETAIL_MARKET_PRICE: {
@@ -2093,7 +2093,7 @@ export const messages = defineMessages({
         id: 'TR_HOME_ASSET_SMALL_BALANCES_SUMMARY',
     },
     TR_HOME_ASSET_ONLY_SMALL_BALANCES: {
-        defaultMessage: 'All your assets are small balances, which are hidden.',
+        defaultMessage: 'All your assets have small balances and are currently hidden.',
         id: 'TR_HOME_ASSET_ONLY_SMALL_BALANCES',
     },
     TR_HOME_ASSET_UNHIDE: {
@@ -2110,7 +2110,7 @@ export const messages = defineMessages({
     },
     TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT: {
         defaultMessage:
-            'This token appears to be suspicious and may be a scam. Unhiding will show it in your asset list again.',
+            'This token looks suspicious and may be a scam. If you unhide it, it will appear in your asset list again.',
         id: 'TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT',
     },
     TR_ACCOUNT_ASSETS_BALANCE: {
@@ -2689,7 +2689,8 @@ export const messages = defineMessages({
         id: 'TR_DEVICE_NOT_CONNECTED',
     },
     TR_DEVICE_WALLET_MISMATCH: {
-        defaultMessage: 'Select the wallet that owns this account.',
+        defaultMessage:
+            'This account belongs to a different wallet. Select the correct one to continue.',
         id: 'TR_DEVICE_WALLET_MISMATCH',
     },
     TR_DEVICE_FW_UNKNOWN: {
@@ -6358,7 +6359,7 @@ export const messages = defineMessages({
     TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT: {
         id: 'TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT',
         defaultMessage:
-            'I acknowledge the Terms of Service of <p2p>P2P.org</p2p> and <luganodes>Luganodes</luganodes> and consent to freeze my TRX and vote for these representatives.',
+            'I accept the Terms of Service of <p2p>P2P.org</p2p> and <luganodes>Luganodes</luganodes> and agree to freeze my TRX and vote for these representatives.',
     },
     TR_TRON_VOTE_CONSENT_MODAL_HEADING: {
         id: 'TR_TRON_VOTE_CONSENT_MODAL_HEADING',
@@ -8995,8 +8996,7 @@ export const messages = defineMessages({
     },
     TR_ONBOARDING_SECURITY_CHECK_PACKAGE: {
         id: 'TR_ONBOARDING_SECURITY_CHECK_PACKAGE',
-        defaultMessage:
-            'The package was factory sealed and intact, with no signs of tampering before unboxing.',
+        defaultMessage: 'The packaging was intact, with no signs of tampering.',
     },
     TR_ONBOARDING_SECURITY_CHECK_CONFIRM_TOOLTIP: {
         id: 'TR_ONBOARDING_SECURITY_CHECK_CONFIRM_TOOLTIP',
@@ -10147,7 +10147,7 @@ export const messages = defineMessages({
     TR_COINJOIN_DISCOVERY_CAPTION_BLOCKS_LOCAL: {
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_BLOCKS_LOCAL',
         description: 'Discovery loader caption, bold first line, max ~55 characters',
-        defaultMessage: 'Blocks are checked on this computer.',
+        defaultMessage: 'Blocks are checked locally on this computer.',
     },
     TR_COINJOIN_DISCOVERY_CAPTION_MEMPOOL_LOCAL: {
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_MEMPOOL_LOCAL',
@@ -10158,7 +10158,7 @@ export const messages = defineMessages({
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_FILTERS_OVER_TOR',
         description:
             'Discovery loader caption, line under both "…checked on this computer." captions, max ~75 characters',
-        defaultMessage: 'Their filters are downloaded over Tor.',
+        defaultMessage: 'Block filters are downloaded over Tor.',
     },
     TR_COINJOIN_DISCOVERY_CAPTION_DISCARD: {
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_DISCARD',
@@ -10169,7 +10169,7 @@ export const messages = defineMessages({
     TR_COINJOIN_DISCOVERY_CAPTION_SERVER: {
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_SERVER',
         description: 'Discovery loader caption, bold line, max ~55 characters',
-        defaultMessage: "The scan doesn't send your addresses.",
+        defaultMessage: 'No addresses are sent during the scan.',
     },
     TR_COINJOIN_DISCOVERY_CAPTION_FETCH: {
         id: 'TR_COINJOIN_DISCOVERY_CAPTION_FETCH',
@@ -10715,7 +10715,7 @@ export const messages = defineMessages({
     },
     TR_REFERRAL_INVITE_FRIENDS_DESCRIPTION: {
         id: 'TR_REFERRAL_INVITE_FRIENDS_DESCRIPTION',
-        defaultMessage: 'Share your link in a message, an email, or a social media post.',
+        defaultMessage: 'Share your link in a message, an email, or a post.',
     },
     TR_REFERRAL_SPEND_REWARDS: {
         id: 'TR_REFERRAL_SPEND_REWARDS',
@@ -10731,7 +10731,7 @@ export const messages = defineMessages({
     },
     TR_REFERRAL_FAQ_PROGRAM: {
         id: 'TR_REFERRAL_FAQ_PROGRAM',
-        defaultMessage: 'What is the Refer a Friend program?',
+        defaultMessage: 'What is the Refer-A-Friend program?',
     },
     TR_REFERRAL_FAQ_PROGRAM_ANSWER: {
         id: 'TR_REFERRAL_FAQ_PROGRAM_ANSWER',
@@ -10806,7 +10806,7 @@ export const messages = defineMessages({
     TR_REFERRAL_REWARDS_CONDITIONS: {
         id: 'TR_REFERRAL_REWARDS_CONDITIONS',
         defaultMessage:
-            "Vouchers are available within {cardWaitingPeriodDays} days of your friend's confirmed order if they paid by card, or {otherWaitingPeriodDays} days for other payment methods.",
+            "Vouchers are ready within {rewardWaitingPeriodDays} days of your friend's confirmed order",
     },
     TR_REFERRAL_TOTAL_EARNED: {
         id: 'TR_REFERRAL_TOTAL_EARNED',
@@ -10871,7 +10871,7 @@ export const messages = defineMessages({
     TR_REFERRAL_FAQ_SHARE_ANSWER: {
         id: 'TR_REFERRAL_FAQ_SHARE_ANSWER',
         defaultMessage:
-            'After joining, share your referral link with friends in a message, an email, or a social media post. You earn a reward when they use your link to place a qualifying order.',
+            'After joining, share your referral link with friends. You earn a reward when they use your link to place a qualifying order.',
     },
     TR_REFERRAL_FAQ_LIMIT: {
         id: 'TR_REFERRAL_FAQ_LIMIT',
@@ -10969,11 +10969,12 @@ export const messages = defineMessages({
     },
     TR_ONBOARDING_FEEDBACK_BANNER_TITLE: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_TITLE',
-        defaultMessage: 'Help us improve',
+        defaultMessage: 'Before you get started',
     },
     TR_ONBOARDING_FEEDBACK_BANNER_DESCRIPTION: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_DESCRIPTION',
-        defaultMessage: 'Tell us about your Trezor setup experience.',
+        defaultMessage:
+            'Tell us how you plan to use your Trezor. The survey closes when you select Get started.',
     },
     TR_ONBOARDING_FEEDBACK_BANNER_BUTTON: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_BUTTON',
@@ -11243,7 +11244,7 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO',
-        defaultMessage: `+{amount}`,
+        defaultMessage: '+{amount}',
     },
     TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE',
@@ -11255,7 +11256,7 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO',
-        defaultMessage: `{amount}`,
+        defaultMessage: '{amount}',
     },
     TR_EARN_STAKING: {
         id: 'TR_EARN_STAKING',
@@ -12725,7 +12726,7 @@ export const messages = defineMessages({
     TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS: {
         id: 'TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS',
         defaultMessage:
-            'Unstaking currently takes a few days. Once completed, just claim your funds and use them freely.',
+            'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
     },
     TR_EARN_SOL_UNSTAKING_TAKES: {
         id: 'TR_EARN_SOL_UNSTAKING_TAKES',
@@ -12736,7 +12737,7 @@ export const messages = defineMessages({
     TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS: {
         id: 'TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS',
         defaultMessage:
-            'Unstaking takes a few days. Once completed, just claim your funds and use them freely.',
+            'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
     },
     TR_EARN_STAKE_REWARDS: {
         id: 'TR_EARN_STAKE_REWARDS',
@@ -12890,7 +12891,7 @@ export const messages = defineMessages({
     TR_STAKE_ACTIVATION_COULD_TAKE_WITHOUT_DAYS: {
         id: 'TR_STAKE_ACTIVATION_COULD_TAKE_WITHOUT_DAYS',
         defaultMessage:
-            'Due to network rules, it takes a few days to stake your {networkDisplaySymbol}.',
+            'Due to network rules, staking your {networkDisplaySymbol} takes a few days.',
     },
     TR_STAKE_ETH_WILL_BE_BLOCKED: {
         id: 'TR_STAKE_ETH_WILL_BE_BLOCKED',
@@ -14115,7 +14116,7 @@ export const messages = defineMessages({
     TR_SUITE_SYNC_ERROR_LAZY_LOADING: {
         id: 'TR_SUITE_SYNC_ERROR_LAZY_LOADING',
         defaultMessage:
-            'Something went wrong. Try reloading the app, and if it keeps happening, contact Trezor Support.',
+            'Something went wrong. Try reloading the app. If the issue persists, contact Trezor Support.',
     },
     TR_SWITCH_TO_LEGACY_LABELING_MODAL_HEADING: {
         id: 'TR_SWITCH_TO_LEGACY_LABELING_MODAL_HEADING',
