@@ -18,6 +18,7 @@ import { AssetDetailName } from './AssetDetailName';
 import { BasicName } from './BasicName';
 import { EarnPositionsName } from './EarnPositionsName';
 import { HiddenTokensName } from './HiddenTokensName';
+import { InactiveTokensName } from './InactiveTokensName';
 import { SettingsName } from './SettingsName';
 
 export const PageName = () => {
@@ -40,6 +41,10 @@ export const PageName = () => {
 
     if (currentRoute === 'wallet-tokens-hidden' && isHomeTableActive) {
         return <HiddenTokensName isAccountScoped />;
+    }
+
+    if (currentRoute === 'wallet-tokens-inactive' && isHomeTableActive) {
+        return <InactiveTokensName />;
     }
 
     if (currentRoute === 'suite-asset') {

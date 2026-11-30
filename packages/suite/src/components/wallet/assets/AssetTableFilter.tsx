@@ -30,6 +30,7 @@ type AssetTableFilterProps = {
     onSmallBalancesChange: (areShown: boolean) => void;
     /** Left out where there are no tokens to hide, as on a network without them. */
     onOpenHiddenTokens?: () => void;
+    onOpenInactiveTokens?: () => void;
 };
 
 const AssetTableFilter = ({
@@ -39,6 +40,7 @@ const AssetTableFilter = ({
     onGroupingChange,
     onSmallBalancesChange,
     onOpenHiddenTokens,
+    onOpenInactiveTokens,
 }: AssetTableFilterProps) => {
     const popoverRef = useRef<PopoverRef>(null);
 
@@ -95,6 +97,16 @@ const AssetTableFilter = ({
                             onClick: onOpenHiddenTokens,
                             'data-testid': '@dashboard/home-asset/hidden-tokens',
                         },
+                        {
+                            label: <Translation id="TR_NAV_INACTIVE_TOKENS" />,
+                            iconRight: CaretRightIcon,
+                            isHidden: onOpenInactiveTokens === undefined,
+                            hasSeparatorBefore:
+                                onOpenHiddenTokens === undefined &&
+                                (grouping !== undefined || smallBalances !== undefined),
+                            onClick: onOpenInactiveTokens,
+                            'data-testid': '@dashboard/home-asset/inactive-tokens',
+                        },
                     ]}
                 />
             }
@@ -120,7 +132,8 @@ export const AssetTableFilterHeader = (props: AssetTableFilterProps) => {
     const hasMenuItems =
         props.grouping !== undefined ||
         props.smallBalances !== undefined ||
-        props.onOpenHiddenTokens !== undefined;
+        props.onOpenHiddenTokens !== undefined ||
+        props.onOpenInactiveTokens !== undefined;
 
     return (
         <Row gap={8} alignItems="center">

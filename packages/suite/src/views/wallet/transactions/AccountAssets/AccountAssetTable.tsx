@@ -58,6 +58,9 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
         dispatch(gotoThunk({ routeName: 'wallet-tokens-hidden', preserveParams: true }));
     };
 
+    const openInactiveTokens = () =>
+        dispatch(gotoThunk({ routeName: 'wallet-tokens-inactive', preserveParams: true }));
+
     if (account === null || account.empty) {
         return null;
     }
@@ -70,6 +73,9 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
                     smallBalances={smallBalances.summary}
                     onSmallBalancesChange={changeSmallBalances}
                     onOpenHiddenTokens={hasTokens ? openHiddenTokens : undefined}
+                    onOpenInactiveTokens={
+                        account.networkType === 'stellar' ? openInactiveTokens : undefined
+                    }
                 />
             }
             data-testid="@wallet/account-assets/table"
