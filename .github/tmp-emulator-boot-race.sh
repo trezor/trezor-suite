@@ -96,6 +96,14 @@ run_boot() {
         > "$dir/avdmanager.log" 2>&1
     printf 'hw.cpu.ncore=4\nhw.ramSize=4096M\nhw.heapSize=512M\n' >> "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
 
+    # TMP_ANGLE_ICD=lavapipe points the SwiftShader ICD manifest that ANGLE loads in swangle mode to
+    # the bundled Lavapipe driver instead, so ANGLE renders GLES on llvmpipe again.
+    local angle_icd=$ANDROID_HOME/emulator/lib64/gles_angle/vk_swiftshader_icd.json
+    if [[ $extra_env == *TMP_ANGLE_ICD=lavapipe* ]]; then
+        cp "$angle_icd" "$angle_icd.orig"
+        printf '{"file_format_version": "1.0.1", "ICD": {"library_path": "../vulkan/libvulkan_lvp.so", "api_version": "1.4.0"}}\n' > "$angle_icd"
+    fi
+
     local t_launch emulator_pid
     t_launch=$(now_ms)
     # shellcheck disable=SC2086
@@ -210,6 +218,9 @@ run_boot() {
     kill -9 "$emulator_pid" 2> /dev/null
     pkill -9 -f qemu-system 2> /dev/null
     "$ADB" kill-server > /dev/null 2>&1
+    if [[ -f $angle_icd.orig ]]; then
+        mv "$angle_icd.orig" "$angle_icd"
+    fi
     rm -rf "$ANDROID_AVD_HOME/$AVD.avd" "$ANDROID_AVD_HOME/$AVD.ini"
     gzip -f "$dir"/*.txt "$dir/emulator.log" 2> /dev/null
 }

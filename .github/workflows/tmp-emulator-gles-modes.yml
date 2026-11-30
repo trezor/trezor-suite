@@ -1,0 +1,119 @@
+name: "[TMP] Android emulator GLES backends (Quickstep ANR)"
+
+# Temporary experiment, not meant to be merged. See .github/tmp-emulator-boot-race.sh.
+# Checks whether configuration restores llvmpipe GLES rendering on emulator 37.3.10:
+#   ANDROID_EMU_LAVAPIPE_GL_MODE_LLVMPIPE=1  emulator switch for -gpu lavapipe (Mesa llvmpipe GL)
+#   TMP_ANGLE_ICD=lavapipe                   ANGLE's SwiftShader ICD manifest pointed to Lavapipe
+on:
+  push:
+    branches:
+      - tmp/quickstep-anr-gles-modes
+
+permissions: {}
+
+jobs:
+  gles_modes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        REPLICA: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+
+      # Same background services as the E2E job runs next to the emulator.
+      - name: Run trezor-user-env
+        env:
+          COMPOSE_FILE: ./docker/docker-compose.suite-native-ci.yml
+        run: |
+          docker compose pull trezor-user-env-unix trezor-user-env-regtest quota-db suite-sync
+          docker compose up --detach trezor-user-env-unix trezor-user-env-regtest quota-db suite-sync
+
+      - name: Enable Android emulator KVM optimalization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Repeat cold boots
+        env:
+          REPLICA: ${{ matrix.REPLICA }}
+          BOOT_ATTEMPTS: 90
+          VARIANTS_SPEC: "37.2.13 immediate lavapipe;37.3.10 immediate lavapipe;37.3.10 immediate lavapipe ANDROID_EMU_LAVAPIPE_GL_MODE_LLVMPIPE=1;37.3.10 immediate lavapipe TMP_ANGLE_ICD=lavapipe;37.2.13 immediate lavapipe ANDROID_EMU_LAVAPIPE_GL_MODE_LLVMPIPE=1"
+          OUT: ${{ runner.temp }}/boot-race
+        run: bash .github/tmp-emulator-boot-race.sh
+
+      - name: Store results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: gles-modes-${{ matrix.REPLICA }}
+          path: ${{ runner.temp }}/boot-race
+          retention-days: 7
+
+  # The switch has to reach the emulator that the real runner action starts.
+  real_action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        REPLICA: [0, 1]
+        LLVMPIPE: ["1", ""]
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+
+      - name: Enable Android emulator KVM optimalization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator through the runner action
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          ANDROID_EMU_LAVAPIPE_GL_MODE_LLVMPIPE: ${{ matrix.LLVMPIPE }}
+        with:
+          api-level: 34
+          profile: pixel_6
+          arch: x86_64
+          working-directory: suite-native-app/app
+          ram-size: 4096M
+          force-avd-creation: true
+          avd-name: Pixel_6_API_34
+          emulator-port: 5554
+          emulator-options: -no-window -gpu lavapipe -accel on -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -no-metrics
+          disable-spellchecker: true
+          disable-linux-hw-accel: false
+          disable-animations: true
+          cores: 4
+          heap-size: 512M
+          script: |
+            sleep 20
+            echo "FOCUS $(adb shell dumpsys window displays | grep -m1 mCurrentFocus=)"
+            adb logcat -d -b system | grep -E "WindowManager: ANR in|Displayed com.android.launcher3" || true
+            adb logcat -d -b main | grep -m3 -i -E "GL_RENDERER|OpenGLRenderer.*(Mesa|llvmpipe|ANGLE|SwiftShader)" || true
+            adb shell dumpsys SurfaceFlinger | grep -m3 -E "GLES:|Vulkan" || true
+            adb exec-out screencap -p > "$RUNNER_TEMP/launcher.png"
+
+      - name: Store screenshot
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: real-action-${{ matrix.REPLICA }}-llvmpipe${{ matrix.LLVMPIPE }}
+          path: ${{ runner.temp }}/launcher.png
+          retention-days: 7
