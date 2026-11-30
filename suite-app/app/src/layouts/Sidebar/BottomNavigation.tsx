@@ -78,6 +78,7 @@ export const BottomNavigation = () => {
                                 <Translation id="TR_REFER_A_FRIEND_NO_WALLET_TOOLTIP" />
                             )
                         }
+                        tooltipMaxWidth={240}
                     />
                 )}
                 <NavigationItem
