@@ -119,7 +119,7 @@ describe('api/bitcoin/parsePsbt', () => {
                 addresses: addresses([]),
                 utxos: [],
             }),
-        ).toThrow('parsePsbt: Utxo [0] not found');
+        ).toThrow('Utxo [0] not found');
     });
 
     it('throws when outputs exceed inputs (non-positive fee)', () => {
@@ -140,6 +140,6 @@ describe('api/bitcoin/parsePsbt', () => {
                     }),
                 ],
             }),
-        ).toThrow('parsePsbt: Transaction fee is non-positive');
+        ).toThrow('Transaction fee is non-positive');
     });
 });
