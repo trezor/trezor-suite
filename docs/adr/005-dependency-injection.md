@@ -274,42 +274,6 @@ const createPublicA = (deps: PublicADeps) => async (): Promise<Result> => {
 const result = await publicA();
 ```
 
-### Suite Sync already does it right
-
-[`createSuiteSyncCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/suite-sync/src/createSuiteSyncCompositionRoot.ts) builds the whole feature from services once:
-
-- Each service declares only its direct collaborators. [`createTurnOnSuiteSync`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/suite-sync/src/createTurnOnSuiteSync.ts) needs `ensureWalletSuiteSyncOn`, `dispatch` and two getters. It knows nothing about the keys, quota, storage and relays that `ensureWalletSuiteSyncOn` itself needs.
-- Stateful parts have an owner. The repository of Evolu-backed storages, one per wallet, and the subscription storage are created in the root and passed to the services that use them. There is no module-level state.
-- Redux stays for data. Services `dispatch` actions and read state through getters made with `toGetter`.
-- Tests mock only direct collaborators with `createMockDeps`, without a store.
-
-```ts
-// createTurnOnSuiteSync.ts: only direct collaborators
-export type TurnOnSuiteSyncDeps = {
-    getIsSuiteSyncEnabled: () => boolean;
-    dispatch: Dispatch;
-} & EnsureWalletSuiteSyncOnDep &
-    GetDeviceForStaticSessionIdDep;
-
-// createSuiteSyncCompositionRoot.ts: the root owns the state and wires everything once
-const suiteSyncStorageRepository = createSuiteSyncStorageRepository();
-
-const ensureWalletSuiteSyncOn = createEnsureWalletSuiteSyncOnWithErrorHandler({
-    dispatch: deps.dispatch,
-    ensureWalletSuiteSyncOn: createEnsureWalletSuiteSyncOn({ getState: deps.getState /* ... */ }),
-});
-
-return {
-    turnOnSuiteSync: createTurnOnSuiteSync({
-        getIsSuiteSyncEnabled,
-        dispatch: deps.dispatch,
-        ensureWalletSuiteSyncOn,
-        getDeviceForStaticSessionId,
-    }),
-    // ...
-};
-```
-
 ## Decision
 
 > [!IMPORTANT]
