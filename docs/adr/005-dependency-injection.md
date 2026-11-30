@@ -287,10 +287,6 @@ const result = await publicA();
 - **SDKs are injected.** Trezor Connect is reached through `getTrezorConnect`, never through a direct import in application logic.
 - **Callers.** React gets services with `useServices`, and services get each other as dependencies. During migration, a remaining thunk may call a service through `extra.services`. A service that still needs a legacy thunk receives it as an injected function created in the root, never through `extra.thunks`.
 
-### Hooks are wiring only
-
-A hook calls `useServices`, `useObservable` and `useSelector` and passes the results to plain functions. Any logic, including values derived from service and Redux state, lives in those functions, which are tested without React.
-
 ### Stateful observable services
 
 A stateful service is the case where dependency injection replaces state that would otherwise be a superglobal or a process kept in Redux. Use one when the thing is not data but a running process: a promise that needs synchronization, with state that is more than plain values.
