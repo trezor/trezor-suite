@@ -1,6 +1,6 @@
 ---
 name: common-tasks
-description: Dependency management, package creation, and troubleshooting commands for the Trezor Suite monorepo. Use when managing dependencies or debugging build issues.
+description: Dependency management and package creation commands for the Trezor Suite monorepo. Use when managing dependencies or creating packages.
 ---
 
 # Common Tasks
@@ -35,20 +35,4 @@ Keep Nix pins in sync in the same PR:
 ```bash
 yarn generate-package      # Create new package
 yarn update-submodules     # Update trezor-common submodule (see git-and-commit-guidelines)
-```
-
-## Troubleshooting
-
-```bash
-# Reset environment if builds fail
-rm -rf node_modules .yarn/cache
-yarn --mode=skip-build
-yarn build:essential
-
-# Clear NX cache
-yarn nx reset
-
-# Restart development server
-pkill -f "webpack-dev-server"
-yarn suite:dev
 ```
