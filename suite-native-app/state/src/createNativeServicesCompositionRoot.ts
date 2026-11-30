@@ -16,7 +16,7 @@ import {
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
-import { createSignVerify } from '@suite-common/sign-verify';
+import { createSignVerify, createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { analytics } from '@suite-native/analytics';
@@ -114,6 +114,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
     const networkModuleDeps = {
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: () => TrezorBlockchain,
+        signVerifyReporter: createSignVerifyReporter({ analytics, dispatch: deps.dispatch }),
     };
     const suiteNativeNetworkModules: SuiteNativeNetworkModule[] = [
         createBitcoinSuiteNativeNetworkModule(networkModuleDeps),

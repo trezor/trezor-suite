@@ -5401,6 +5401,7 @@ export const messages = {
         },
         address: {
             label: 'Address',
+            invalid: 'Invalid address',
             badges: {
                 stake: 'Stake',
                 fresh: 'Fresh',
@@ -5417,6 +5418,7 @@ export const messages = {
         signature: {
             label: 'Signature',
             placeholder: 'Generated after signing',
+            invalid: 'Invalid signature',
         },
         buttons: {
             sign: 'Sign',
