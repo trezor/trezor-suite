@@ -13,9 +13,10 @@ type QuickActionsProps = {
 
 export const QuickActions = ({ isSidebarCollapsed }: QuickActionsProps) => (
     <Flex
-        gap={isSidebarCollapsed ? 2 : 6}
-        padding={{ horizontal: 8, vertical: isSidebarCollapsed ? 10 : 6 }}
+        gap={16}
+        padding={16}
         alignItems="center"
+        justifyContent="space-evenly"
         direction={isSidebarCollapsed ? 'column' : 'row'}
     >
         <UpdateStatusActionBarIcon isSidebarCollapsed={isSidebarCollapsed} />
