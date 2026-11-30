@@ -35,6 +35,9 @@ import {
     selectHomeAssetTotals,
     selectIsHomeAssetTableFoldable,
     selectIsHomeAssetTableMenuAvailable,
+    selectListedWalletAssetAmount,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectNetworkFiatValue,
     selectShownWalletAssetKeys,
     selectSmallBalanceSummary,
@@ -941,6 +944,69 @@ describe('the tokens the table leaves out', () => {
         expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
         expect(selectWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
         expect(selectWalletAssetFiatValue(state, assetKey)?.toFixed()).toBe('10');
+    });
+
+    it('describes a token held at zero for its own screen, but lists it nowhere', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '0' }],
+                }),
+            ],
+            rates: mockRate(ETH, 1, USDC_ON_ETH),
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC_ON_ETH,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
+        expect(selectListedWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
+        expect(selectListedWalletAssetAmount(state, assetKey)).toBe('0');
+        expect(selectWalletAssetAccountCount(state, assetKey)).toBe(0);
+        expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+        expect(selectHomeAssetRowKeys(state)).not.toContain(assetKey);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'unrecognized')).toEqual([]);
+    });
+
+    it('has no screen for a token at zero that nothing vouches for', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'scam', contract: UNKNOWN_TOKEN, balance: '0' }],
+                }),
+            ],
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: UNKNOWN_TOKEN,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+    });
+
+    it('has no screen for a token at zero that the user hid', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '0' }],
+                }),
+            ],
+            hiddenTokens: [USDC_ON_ETH],
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC_ON_ETH,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
     });
 
     it('says why a token is hidden, and nothing for one that is shown', () => {

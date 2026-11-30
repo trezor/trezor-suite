@@ -276,7 +276,7 @@ describe('the account overview with the asset-first Home', () => {
         );
     });
 
-    it('keeps the tokens it holds none of in a group that opens, out of the rows and the count', () => {
+    it('keeps the tokens it holds none of in a group behind Show more, out of the rows and the count', () => {
         const withEmptyToken = {
             ...ethAccount,
             tokens: [
@@ -294,7 +294,9 @@ describe('the account overview with the asset-first Home', () => {
 
         expect(rowTestIds()).not.toContain(`@wallet/account-asset/eth/${ONE_INCH}`);
         expect(screen.getByTestId('@wallet/account-assets/count')).toHaveTextContent('2 assets');
+        expect(screen.queryByTestId('@wallet/account-assets/zero-balance')).not.toBeInTheDocument();
 
+        fireEvent.click(screen.getByTestId('@dashboard/home-asset/expand'));
         fireEvent.click(screen.getByTestId('@wallet/account-assets/zero-balance'));
 
         expect(rowTestIds()).toContain(`@wallet/account-asset/eth/${ONE_INCH}`);

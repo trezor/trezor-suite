@@ -5,10 +5,10 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { events as sharedEvents } from '@suite-common/analytics';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
-    selectWalletAssetTokenDecimals,
-    selectWalletAssetTokenSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+    selectListedWalletAssetTokenDecimals,
+    selectListedWalletAssetTokenSymbol,
 } from '@suite-common/assets';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -28,10 +28,16 @@ type AssetDetailYieldBannerProps = {
 export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const formatApy = useFormatApy();
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const tokenSymbol = useSelector(state => selectWalletAssetTokenSymbol(state, assetKey));
-    const tokenDecimals = useSelector(state => selectWalletAssetTokenDecimals(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const tokenSymbol = useSelector(state => selectListedWalletAssetTokenSymbol(state, assetKey));
+    const tokenDecimals = useSelector(state =>
+        selectListedWalletAssetTokenDecimals(state, assetKey),
+    );
     const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase()}`;
     const isBannerClosed = useSelector(state => selectIsTokenYieldBannerClosed(state, bannerKey));
     const apy = useYieldVaultApy({

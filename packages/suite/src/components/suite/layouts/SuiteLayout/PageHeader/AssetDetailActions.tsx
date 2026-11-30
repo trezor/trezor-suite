@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { type CryptoId } from 'invity-api';
 
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import {
     type TradingPrefilledFromAccount,
@@ -34,8 +34,12 @@ const getTradePrefill = (
 export const AssetDetailActions = () => {
     const { dispatch } = useServices(injectDispatch);
     const assetKey = useSelector(selectRoutedAssetKey);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     const tradeAccountKeys = useSelector(selectRoutedAssetTradeAccountKeys);
     const cryptoId =
         networkSymbol === undefined ? undefined : getCryptoId(networkSymbol, contractAddress);

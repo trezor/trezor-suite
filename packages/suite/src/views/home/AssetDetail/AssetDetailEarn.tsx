@@ -1,10 +1,10 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
 import {
-    selectWalletAssetAmount,
+    selectListedWalletAssetAmount,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetAvailableAmount,
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
     selectWalletAssetStakingAmount,
     selectWalletAssetStakingRatio,
 } from '@suite-common/assets';
@@ -23,9 +23,13 @@ type AssetDetailEarnProps = {
 
 export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
     const availableAmount = useSelector(state => selectWalletAssetAvailableAmount(state, assetKey));
     const stakingAmount = useSelector(state => selectWalletAssetStakingAmount(state, assetKey));
     const stakingRatio = useSelector(state => selectWalletAssetStakingRatio(state, assetKey)) ?? 0;

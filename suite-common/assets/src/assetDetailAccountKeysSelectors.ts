@@ -103,3 +103,15 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
     },
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
+
+export const selectWalletAssetHistoryAccounts = createMemoizedSelector(
+    [selectWalletAssetCandidateAccounts, selectWalletAssetAccountKeys],
+    (accounts, accountKeys): readonly Account[] => {
+        const historyAccountKeys = new Set(accountKeys);
+
+        return returnStableArrayIfEmpty(
+            accounts.filter(account => historyAccountKeys.has(account.key)),
+        );
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);

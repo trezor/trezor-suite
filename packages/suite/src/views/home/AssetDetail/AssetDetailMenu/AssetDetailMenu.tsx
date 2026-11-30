@@ -5,13 +5,13 @@ import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetExplorerUrl,
+    selectListedWalletAssetNetworkSymbol,
+    selectListedWalletAssetSignVerifyAccounts,
+    selectListedWalletAssetTokenInfo,
     selectWalletAssetAccountCount,
-    selectWalletAssetContractAddress,
-    selectWalletAssetExplorerUrl,
     selectWalletAssetHiddenReason,
-    selectWalletAssetNetworkSymbol,
-    selectWalletAssetSignVerifyAccounts,
-    selectWalletAssetTokenInfo,
 } from '@suite-common/assets';
 import {
     DefinitionType,
@@ -60,16 +60,20 @@ type AssetDetailMenuProps = {
 
 export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     const accountCount = useSelector(state => selectWalletAssetAccountCount(state, assetKey));
-    const tokenInfo = useSelector(state => selectWalletAssetTokenInfo(state, assetKey));
+    const tokenInfo = useSelector(state => selectListedWalletAssetTokenInfo(state, assetKey));
     const hiddenReason = useSelector(state => selectWalletAssetHiddenReason(state, assetKey));
     const signVerifyAccounts = useSelector(state =>
-        selectWalletAssetSignVerifyAccounts(state, assetKey),
+        selectListedWalletAssetSignVerifyAccounts(state, assetKey),
     );
     const explorerUrl = useExternalLink(
-        useSelector(state => selectWalletAssetExplorerUrl(state, assetKey)),
+        useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey)),
     );
     const dropdownRef = useRef<DropdownRef>(null);
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
@@ -193,6 +197,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                 </Row>
             ),
             onClick: () => setIsAccountsModalOpen(true),
+            isHidden: accountCount === 0,
             'data-testid': '@asset-detail/menu/accounts',
         },
         {
@@ -213,7 +218,8 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             label: <Translation id="TR_HIDE_TOKEN" />,
             icon: EyeSlashIcon,
             onClick: hideToken,
-            isHidden: contractAddress === undefined || hiddenReason !== undefined,
+            isHidden:
+                contractAddress === undefined || hiddenReason !== undefined || accountCount === 0,
             'data-testid': '@asset-detail/menu/hide-token',
         },
         {

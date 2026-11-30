@@ -2,9 +2,9 @@ import { useCallback } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import {
-    selectWalletAssetAccounts,
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+    selectWalletAssetHistoryAccounts,
 } from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
@@ -19,9 +19,17 @@ type AssetDetailTransactionsProps = {
 
 export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const accounts = useSelector(state => selectWalletAssetAccounts(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const accounts = useSelector(state =>
+        networkSymbol === undefined
+            ? undefined
+            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
+    );
     const reportTransactionDetailOpen = useCallback(
         (transaction: WalletAccountTransaction) =>
             analytics.report({
@@ -31,7 +39,7 @@ export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsPro
         [analytics],
     );
 
-    if (networkSymbol === undefined || accounts.length === 0) {
+    if (networkSymbol === undefined || accounts === undefined || accounts.length === 0) {
         return null;
     }
 

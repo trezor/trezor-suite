@@ -4,11 +4,11 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import {
+    selectListedWalletAssetAmount,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetFiatValue,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetAccountCount,
-    selectWalletAssetAmount,
-    selectWalletAssetContractAddress,
-    selectWalletAssetFiatValue,
-    selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -55,10 +55,14 @@ export const AssetDetailBalanceSkeleton = () => {
 
 export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
     const { BaseCurrencyAmountFormatter } = useFormatters();
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
-    const fiatValue = useSelector(state => selectWalletAssetFiatValue(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
+    const fiatValue = useSelector(state => selectListedWalletAssetFiatValue(state, assetKey));
     const accountCount = useSelector(state => selectWalletAssetAccountCount(state, assetKey));
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
 

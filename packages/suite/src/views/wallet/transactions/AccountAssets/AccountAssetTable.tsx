@@ -42,11 +42,12 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
         : listedSections.filter(
               section => !smallBalances.keys.has(getAccountListSectionKey(section)),
           );
-    const isFoldable = rows.length > ASSET_TABLE_ROW_LIMIT;
+    const isFoldable = rows.length > ASSET_TABLE_ROW_LIMIT || zeroBalanceSections.length > 0;
     const { isExpanded, rowLimit, toggleExpanded, changeSmallBalances } = useAssetTableFolding({
         isFoldable,
     });
     const shownRows = rowLimit === undefined ? rows : rows.slice(0, rowLimit);
+    const isZeroBalanceGroupShown = zeroBalanceSections.length > 0 && isExpanded;
 
     // The account's own hidden tokens, so the list stays scoped to it and Back returns here.
     const openHiddenTokens = () => {
@@ -76,10 +77,7 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
             {shownRows.map(section => (
                 <AccountAssetSectionRow key={getAccountListSectionKey(section)} section={section} />
             ))}
-            {isFoldable && (
-                <AssetTableExpandRow isExpanded={isExpanded} onToggle={toggleExpanded} />
-            )}
-            {zeroBalanceSections.length > 0 && (
+            {isZeroBalanceGroupShown && (
                 <Table.Row
                     onClick={() => setIsZeroBalanceOpen(!isZeroBalanceOpen)}
                     data-testid="@wallet/account-assets/zero-balance"
@@ -95,13 +93,23 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
                     </Table.Cell>
                 </Table.Row>
             )}
-            {isZeroBalanceOpen &&
+            {isZeroBalanceGroupShown &&
+                isZeroBalanceOpen &&
                 zeroBalanceSections.map(section => (
                     <AccountAssetSectionRow
                         key={getAccountListSectionKey(section)}
                         section={section}
                     />
                 ))}
+            {isFoldable && (
+                <AssetTableExpandRow
+                    isExpanded={isExpanded}
+                    onToggle={() => {
+                        setIsZeroBalanceOpen(false);
+                        toggleExpanded();
+                    }}
+                />
+            )}
         </AssetTableFrame>
     );
 };

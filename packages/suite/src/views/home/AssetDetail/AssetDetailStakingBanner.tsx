@@ -1,6 +1,6 @@
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
 import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
@@ -19,8 +19,12 @@ type AssetDetailStakingBannerProps = {
 };
 
 export const AssetDetailStakingBanner = ({ assetKey }: AssetDetailStakingBannerProps) => {
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     // The banner promotes a product the platform can stake into.
     const canStake = useSelector(
