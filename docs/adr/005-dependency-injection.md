@@ -2,12 +2,13 @@
 
 ## Context
 
-Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
+Most Suite logic lives in Redux thunks. Thunks give us five recurring problems:
 
 1. 🪆 they make every caller responsible for the dependencies of everything below it,
-2. 🎒 they force a feature to expose its private services to the whole app,
-3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
-4. 🔗 and they write business logic in Redux, although Redux is only observable state.
+2. 🔩 they import each other's implementations, so a test can replace a child thunk only with `jest.mock`,
+3. 🎒 they force a feature to expose its private services to the whole app,
+4. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
+5. 🔗 and they write business logic in Redux, although Redux is only observable state.
 
 ### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
 
@@ -31,7 +32,7 @@ const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { di
 });
 ```
 
-`thunkA` uses `redService` and also declares `greenService`. A new dependency of `thunkB` changes the contract of every thunk above it. A test of `thunkA` cannot pass a mock of `thunkB` either: `thunkA` imports and dispatches it directly, so the test runs `thunkB` too and has to provide its services:
+`thunkA` uses `redService` and also declares `greenService`. A new dependency of `thunkB` changes the contract of every thunk above it. A test of `thunkA` runs `thunkB` too, so it has to provide its services:
 
 ```ts
 const extra: ThunkADeps = {
@@ -72,7 +73,54 @@ const serviceA = createServiceA({ redService, serviceB });
 const serviceA = createServiceA({ redService: mockRedService(), serviceB: mockServiceB() });
 ```
 
-### 🎒 Problem 2: A private service must be exposed for a thunk to use it
+### 🔩 Problem 2: A thunk depends on its child's implementation, so tests must mock modules
+
+#### 🔴 Thunks
+
+A parent thunk imports its child and dispatches it. It programs against the implementation, not against an interface, so nobody can give it a different one:
+
+```ts
+// package/src/thunkA.ts
+import { thunkB } from './thunkB'; // the implementation, fixed at import time
+
+export const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { dispatch }) => {
+    dispatch(thunkB());
+});
+```
+
+The only way to replace `thunkB` in a test of `thunkA` is to replace its whole module:
+
+```ts
+// package/src/thunkA.test.ts
+jest.mock('./thunkB', () => ({
+    thunkB: jest.fn(() => () => Promise.resolve()), // imitates a thunk action creator
+}));
+```
+
+The mock is keyed by a file path, is hoisted above the imports and applies to the whole test file. It imitates the shape of a thunk action creator instead of implementing a typed contract, so the compiler does not check it, and it goes stale when `thunkB` changes. Moving `thunkB` to another file breaks the tests of every parent.
+
+Real cases in Suite: [`sendTransactionThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/trading/src/thunks/exchange/sendTransactionThunk.test.ts#L23) wraps `sendDexTransactionThunk` in a module mock to spy on it, and [`broadcastStakingStepThunk.test.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/earn-staking/src/engine/broadcastStakingStepThunk.test.ts#L50) replaces `trackStakingStepConfirmationThunk` and even `fetchAndUpdateAccountThunk` inside the whole `@suite-common/wallet-core` package.
+
+#### 🟢 Dependency Injection
+
+`serviceA` depends on the `ServiceB` contract. The composition root passes the implementation, and a test passes a typed mock:
+
+```ts
+type ServiceADeps = ServiceBDep; // the contract, not the implementation
+
+const createServiceA = (deps: ServiceADeps) => ({
+    run: () => deps.serviceB.run(),
+});
+
+// The composition root
+const serviceA = createServiceA({ serviceB: createServiceB({ greenService }) });
+
+// The test of serviceA: a typed object instead of a module mock
+const serviceB: ServiceB = { run: jest.fn() };
+const serviceA = createServiceA({ serviceB });
+```
+
+### 🎒 Problem 3: A private service must be exposed for a thunk to use it
 
 #### 🔴 Thunks
 
@@ -137,7 +185,7 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
+### 🌍 Problem 4: Thunks have no owner, so state becomes a superglobal
 
 #### 🔴 Thunks
 
@@ -185,7 +233,7 @@ export const createPackageCompositionRoot = (deps: DispatchDep) => {
 };
 ```
 
-### 🔗 Problem 4: Business logic is written in Redux instead of using it
+### 🔗 Problem 5: Business logic is written in Redux instead of using it
 
 Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Business logic should use it the way it uses any other dependency: change data by dispatching plain actions and read it through getters.
 
@@ -362,7 +410,7 @@ export const createReportedDiscovery = (deps: ReportedDiscoveryDeps): Discovery 
 
 ## Consequences
 
-- **Easier:** every unit declares only its direct dependencies, and the compiler checks the wiring once at the root. Tests mock direct collaborators only. Stateful collaborators have an owner, a lifecycle and per-root isolation. A process is one awaited operation, so cross-cutting concerns such as analytics and timing wrap it in one place.
+- **Easier:** every unit declares only its direct dependencies, and the compiler checks the wiring once at the root. Tests mock direct collaborators only, as typed objects instead of `jest.mock`. Stateful collaborators have an owner, a lifecycle and per-root isolation. A process is one awaited operation, so cross-cutting concerns such as analytics and timing wrap it in one place.
 - **Harder:** composition roots grow and need module-level roots to stay readable, which [ADR-001](001-separate-app-and-lego-code.md#app-modules) already allows. Thunks and services coexist until migration finishes, and migrating takes many epics. A value derived from Redux and service state cannot be a memoized Redux selector.
 - **Ruled out:** new thunks, `extra.thunks`, module-level mutable state, direct SDK singleton imports in application logic, and Redux selectors reading services.
 - **Not a concern:** Redux DevTools and the Redux logger do not show service state.
