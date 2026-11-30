@@ -1,8 +1,9 @@
 import { type SelectedAccountState, selectedAccountReducer } from '@suite/account';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type RouterState } from '@suite/router';
+import { deviceActions } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
-import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
+import { mockGetIsWindowVisible, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
@@ -10,6 +11,7 @@ import {
     type AccountsState,
     type FormDraftState,
     type SendState,
+    type StakeState,
     type SyncAccountsWithBlockchainThunkDeps,
     type TransactionsState,
     accountsRefreshTimeReducer,
@@ -20,7 +22,10 @@ import {
     prepareBlockchainReducer,
     prepareBlockchainSubscriptionMiddleware,
     prepareSendFormReducer,
+    prepareStakeReducer,
     prepareWalletSettingsReducer,
+    stakeActions,
+    stakeInitialState,
 } from '@suite-common/wallet-core';
 import {
     type BlockchainNetworks,
@@ -33,6 +38,10 @@ import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { updateWindowVisibility } from '#src/actions/suite/windowActions';
 import walletMiddleware from '#src/middlewares/wallet/walletMiddleware';
+import {
+    type AccountSearchState,
+    accountSearchInitialState,
+} from '#src/reducers/wallet/accountSearchReducer';
 
 import * as fixtures from './__fixtures__/walletMiddleware';
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
@@ -45,6 +54,8 @@ const sendFormReducer = prepareSendFormReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
     reducers: { storageLoadFormDrafts: mockReducer() },
 });
+
+const stakeReducer = prepareStakeReducer(undefined);
 
 interface Args {
     router?: Partial<RouterState>;
@@ -68,7 +79,9 @@ type State = {
         transactions: TransactionsState;
         settings: WalletSettings;
         selectedAccount: SelectedAccountState;
+        accountSearch: AccountSearchState;
         send: SendState;
+        stake: StakeState;
         formDrafts: FormDraftState;
     };
 };
@@ -117,6 +130,8 @@ const getInitialState = ({
             status: 'loaded',
         } as SelectedAccountState,
         send: { ...sendFormReducer(undefined, { type: 'foo' } as any), ...send },
+        stake: stakeInitialState,
+        accountSearch: accountSearchInitialState,
         formDrafts: formDraftInitialState,
     },
 });
@@ -146,6 +161,7 @@ const mockStore = (preloadedState: State) =>
                     action,
                 ),
                 send: sendFormReducer(state.wallet.send, action),
+                stake: stakeReducer(state.wallet.stake, action),
             },
         }),
         preloadedState,
@@ -201,6 +217,27 @@ describe('walletMiddleware', () => {
                 expect(TrezorBlockchain.disconnect).toHaveBeenCalledTimes(disconnect.called);
             }
         });
+    });
+
+    it('keeps the Cardano voting choice on reconnect and clears it on wallet switch', () => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol('ada') });
+        const store = mockStore(getInitialState({ accounts: [account] }));
+        const delegation = { accountKey: account.key, option: { type: 'abstain' as const } };
+        store.dispatch(stakeActions.setAccountVotingDelegation(delegation));
+
+        store.dispatch(
+            deviceActions.selectDevice(
+                mockSuiteDevice({ state: { staticSessionId: account.deviceState } }),
+            ),
+        );
+        expect(store.getState().wallet.stake.votingDelegation).toEqual(delegation);
+
+        store.dispatch(
+            deviceActions.selectDevice(
+                mockSuiteDevice({ state: { staticSessionId: 'other@device:0' } }),
+            ),
+        );
+        expect(store.getState().wallet.stake.votingDelegation).toBeUndefined();
     });
 
     describe('window visibility regain', () => {

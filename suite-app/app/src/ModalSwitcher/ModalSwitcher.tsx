@@ -1,12 +1,18 @@
+import { selectIsConnectionModalOpen } from '@suite/device';
 import { useTranslation } from '@suite/intl';
-import { MODAL_CONTEXT_DEVICE, MODAL_CONTEXT_DEVICE_CONFIRMATION, closeModal } from '@suite/modal';
+import {
+    MODAL_CONTEXT_DEVICE,
+    MODAL_CONTEXT_DEVICE_CONFIRMATION,
+    MODAL_CONTEXT_NONE,
+    closeModal,
+} from '@suite/modal';
 import {
     TurnOnSuiteSyncModals,
     selectShowEnableSuiteSyncModal,
     updateShowEnableSuiteSyncModal,
 } from '@suite/suite-sync';
 import { ReduxModal } from '@suite-app/app-modal';
-import { ModalLoader } from '@trezor/components';
+import { Modal, ModalLoader } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -26,20 +32,27 @@ type ModalParams = ReturnType<typeof usePreferredModal>;
 type InnerProps = { modal: ModalParams; onError: (error: Error) => void };
 
 const Inner = ({ modal, onError }: InnerProps) => {
-    switch (modal.type) {
-        case 'redux-modal':
-            /**
-             * ReduxModal's switches load their modals lazily; this is their only render site.
-             * `ModalLoader` keeps a failed chunk from reaching the app's own boundary.
-             */
-            return (
-                <ModalLoader name={modal.payload.context} onError={onError}>
-                    <ReduxModal {...modal.payload} />
-                </ModalLoader>
-            );
-        default:
-            return null;
-    }
+    const isConnecting = useSelector(selectIsConnectionModalOpen);
+    if (modal.type !== 'redux-modal') return null;
+
+    const check = modal.payload.stakingDeviceCheck;
+    const origin = check?.background;
+    const background = origin?.context === MODAL_CONTEXT_NONE ? undefined : origin;
+    const renderModal = (payload: typeof modal.payload) => (
+        <ModalLoader name={payload.context} onError={onError}>
+            <ReduxModal {...payload} />
+        </ModalLoader>
+    );
+
+    // Loading a device prompt must not suspend or unmount the form that requested it.
+    return (
+        <>
+            <Modal.HiddenContext.Provider value={!!background || (!!check && isConnecting)}>
+                {renderModal(background ?? modal.payload)}
+            </Modal.HiddenContext.Provider>
+            {background && renderModal(modal.payload)}
+        </>
+    );
 };
 
 /** Displays whichever redux modal or foreground app should be displayed */

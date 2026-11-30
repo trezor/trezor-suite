@@ -5,7 +5,6 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { setConnectionModal } from '@suite/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -13,7 +12,6 @@ import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
-import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { StakeButton } from './StakeButton';
 import {
@@ -41,6 +39,8 @@ jest.mock('#src/hooks/earn/useStakeForm', () => ({
     useStakeFormContext: () => ({
         account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
         network: getNetwork(asNetworkSymbol('eth')),
+        selectedFee: 'normal',
+        composedLevels: { normal: { type: 'final' } },
         onSubmit: mockSubmit,
         handleSubmit: (callback: () => void) => callback,
         formState: { errors: {}, isSubmitting: false },
@@ -70,13 +70,9 @@ describe('StakeButton device connection analytics', () => {
             },
             services: () => ({ analytics: mockDesktopAnalytics(mockReport) }),
         });
-        const mockDispatch = createMockDispatch({ getState: services.store.getState });
-        const dispatch = mock(mockDispatch.dispatch);
         const { getByRole } = render(
             <Provider store={services.store}>
-                <ServicesProvider
-                    services={{ ...services, store: { ...services.store, dispatch } }}
-                >
+                <ServicesProvider services={services}>
                     <StakeButton flow={EarnFlow.Stake} />
                 </ServicesProvider>
             </Provider>,
@@ -85,7 +81,6 @@ describe('StakeButton device connection analytics', () => {
         expect(mockReport).not.toHaveBeenCalled();
         fireEvent.click(getByRole('button'));
 
-        const isConnectionBlocked = !device.connected || !device.available;
         expect(mockReport).toHaveBeenCalledTimes(1);
         expect(mockReport).toHaveBeenCalledWith({
             type: 'staking/stake',
@@ -97,18 +92,6 @@ describe('StakeButton device connection analytics', () => {
                 deviceStatus: device.expectedStatus,
             },
         });
-        if (isConnectionBlocked) {
-            expect(dispatch).toHaveBeenCalledWith(setConnectionModal(true));
-            expect(mockSubmit).not.toHaveBeenCalled();
-            const [reportOrder] = mockReport.mock.invocationCallOrder;
-            const [dispatchOrder] = dispatch.mock.invocationCallOrder;
-            if (reportOrder === undefined || dispatchOrder === undefined) {
-                throw new Error('Missing analytics report or connection guard call');
-            }
-            expect(reportOrder).toBeLessThan(dispatchOrder);
-        } else {
-            expect(mockSubmit).toHaveBeenCalledTimes(1);
-            expect(dispatch).not.toHaveBeenCalled();
-        }
+        expect(mockSubmit).toHaveBeenCalledTimes(1);
     });
 });

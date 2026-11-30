@@ -13,11 +13,9 @@ import {
     type SelectedAccountLoaded,
 } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
 import { useCurrentRef } from '@trezor/react-utils';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
+import { useSignStakingTransaction } from '#src/hooks/earn/useSignStakingTransaction';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
@@ -35,9 +33,8 @@ type UseChangeDelegateFormsProps = {
 export const useChangeDelegateForm = ({
     selectedAccount,
 }: UseChangeDelegateFormsProps): ChangeDelegateContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-
     const { account, network } = selectedAccount;
+    const signStakingTransaction = useSignStakingTransaction(account);
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
@@ -76,7 +73,7 @@ export const useChangeDelegateForm = ({
         defaultValues,
     });
 
-    const { register, formState, reset, getValues, clearErrors } = methods;
+    const { register, formState, reset, clearErrors } = methods;
 
     // react-hook-form reset, set default values
     useEffect(() => {
@@ -87,6 +84,7 @@ export const useChangeDelegateForm = ({
 
     const {
         isLoading: isComposing,
+        getTransactionForSigning,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -118,24 +116,14 @@ export const useChangeDelegateForm = ({
     }, [composeRequest, defaultValues, reset]);
 
     // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            const result = await dispatch(
-                signTransactionThunk({
-                    accountKey: account.key,
-                    formValues: values,
-                    transactionInfo: composedTx,
-                }),
-            );
-
-            if (result?.success) {
-                clearForm();
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
+    const signTx = useCallback(
+        () =>
+            signStakingTransaction({
+                getTransaction: getTransactionForSigning,
+                onSuccess: clearForm,
+            }),
+        [signStakingTransaction, getTransactionForSigning, clearForm],
+    );
 
     return {
         ...methods,

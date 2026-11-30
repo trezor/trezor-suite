@@ -10,10 +10,8 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
+import { useSignStakingTransaction } from '#src/hooks/earn/useSignStakingTransaction';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { type ClaimContextValues, type ClaimFormState } from '#src/types/earn/claimForm';
 import { CRYPTO_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
@@ -30,7 +28,7 @@ type UseClaimFormsProps = {
 };
 
 export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValues => {
-    const { dispatch } = useServices(injectDispatch);
+    const signStakingTransaction = useSignStakingTransaction(account);
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
 
@@ -67,7 +65,7 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
         defaultValues,
     });
 
-    const { register, formState, setValue, reset, getValues, clearErrors } = methods;
+    const { register, formState, setValue, reset, clearErrors } = methods;
 
     // react-hook-form auto register custom form fields (without HTMLElement)
     useEffect(() => {
@@ -77,6 +75,7 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
 
     const {
         isLoading: isComposing,
+        getTransactionForSigning,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -126,36 +125,18 @@ export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValue
     });
     const selectedFee = _selectedFee ?? 'normal';
 
-    // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            try {
-                const result = await dispatch(
-                    signTransactionThunk({
-                        accountKey: account.key,
-                        formValues: values,
-                        transactionInfo: composedTx,
-                    }),
-                );
-
-                if (result?.success) {
-                    clearForm();
-                }
-            } catch (error) {
-                // The sign thunk reaches TrezorConnect, whose rejection messages may embed the
-                // composed account payload, and `signTx` is submitted fire-and-forget. Handling the
-                // rejection here keeps it from being reported verbatim by Sentry's global
-                // unhandled-rejection handler. Only the error name, never its message, is safe to log.
-                console.warn('Stake signing failed', error instanceof Error ? error.name : error);
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
-
     const { calculateFeeAndDeposit, withdrawingAvailable } = useCardanoStaking({ account });
     const isClaimingDisabled = !withdrawingAvailable.status;
+
+    // get response from TransactionReviewModal
+    const signTx = useCallback(
+        () =>
+            signStakingTransaction({
+                getTransaction: getTransactionForSigning,
+                onSuccess: clearForm,
+            }),
+        [signStakingTransaction, getTransactionForSigning, clearForm],
+    );
 
     useEffect(() => {
         calculateFeeAndDeposit('withdrawal');
