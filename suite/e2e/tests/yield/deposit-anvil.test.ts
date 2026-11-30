@@ -28,7 +28,7 @@ const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Va
 const CONFIRMATION_FAST_FORWARD = '00:30';
 const CONFIRMATION_TIMEOUT = 60_000;
 // 10 USDC at the mocked pricePerShare (1.005607422297114), as tests/yield/deposit.test.ts shows it.
-const MOCKED_PRICE_RECEIVED_SHARES = '9.944238455556494028';
+const MOCKED_PRICE_RECEIVED_SHARES = '9.94';
 
 test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic } });
