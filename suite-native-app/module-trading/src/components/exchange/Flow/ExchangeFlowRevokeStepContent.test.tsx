@@ -11,9 +11,13 @@ jest.mock('../Approval/RevokeLimitInfoRow', () => {
 });
 
 describe('ExchangeFlowRevokeStepContent', () => {
-    const renderContent = () =>
+    const renderContent = ({ isCompact }: { isCompact?: boolean } = {}) =>
         renderWithBasicProvider(
-            <ExchangeFlowRevokeStepContent coinSymbol="USDT" feeRow={<Text>Fee row</Text>}>
+            <ExchangeFlowRevokeStepContent
+                coinSymbol="USDT"
+                isCompact={isCompact}
+                feeRow={<Text>Fee row</Text>}
+            >
                 <Text>Extra row</Text>
             </ExchangeFlowRevokeStepContent>,
         );
@@ -41,5 +45,14 @@ describe('ExchangeFlowRevokeStepContent', () => {
         expect(screen.getByText('Revoke limit row')).toBeOnTheScreen();
         expect(screen.getByText('Fee row')).toBeOnTheScreen();
         expect(screen.getByText('Extra row')).toBeOnTheScreen();
+    });
+
+    it.each([
+        [false, true],
+        [true, false],
+    ])('renders the fee divider when isCompact is %s: %s', async (isCompact, isDividerVisible) => {
+        await renderContent({ isCompact });
+
+        expect(!!screen.queryByTestId('@exchange-flow/revoke/fee-divider')).toBe(isDividerVisible);
     });
 });
