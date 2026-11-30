@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { type FieldError, useController, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,6 +26,9 @@ import { SignVerifyPubKeyField } from './SignVerifyPubKeyField';
 import { SignVerifySignatureField } from './SignVerifySignatureField';
 import { SignVerifyTabs } from './SignVerifyTabs';
 import { type SignVerifyOutcome, type SignVerifyPage } from './types';
+
+// The device rejected the signature for the submitted address and message.
+const VERIFICATION_FAILED = 'verificationFailed';
 
 type SignVerifySchemaParams = {
     addressValidator: AddressValidator;
@@ -107,8 +110,6 @@ type SignVerifyFormProps = {
 };
 
 export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVerifyFormProps) => {
-    const [outcome, setOutcome] = useState<SignVerifyOutcome>('idle');
-
     const { signVerify } = useServices(injectSignVerify);
     const { addressValidator } = useServices(injectAddressValidator);
     const { dispatch } = useServices(injectDispatch);
@@ -124,10 +125,11 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
     const {
         register,
         handleSubmit,
-        formState: { errors: formErrors, isSubmitting },
+        formState: { errors: formErrors, isSubmitting, isSubmitSuccessful },
         reset,
         setValue,
         clearErrors,
+        setError,
         control,
         trigger,
     } = useForm<SignVerifyFields>({
@@ -192,36 +194,27 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
         }
     };
 
-    const isCompleted = outcome === 'signed' || outcome === 'verified';
-    const hasFailedVerification = outcome === 'failed';
+    const isCompleted = isSubmitSuccessful;
+    const hasFailedVerification = formErrors.root?.type === VERIFICATION_FAILED;
+
+    const getOutcome = (): SignVerifyOutcome => {
+        if (isCompleted) {
+            return isSignPage ? 'signed' : 'verified';
+        }
+
+        return hasFailedVerification ? 'failed' : 'idle';
+    };
 
     const getErrorMessage = (error?: FieldError) =>
         error ? translationString(error.message as TranslationKey) : undefined;
 
-    const verificationInputs = [
-        formValues.message,
-        formValues.address,
-        formValues.signature,
-        formValues.hex,
-    ].join('\u0000');
-
-    // A failed verification is the only outcome that leaves the form editable, and it comes with no
-    // Clear button, so editing the values it was about is the only way out of it.
-    useEffect(() => {
-        setOutcome(prev => {
-            if (prev === 'failed') {
-                return 'idle';
-            }
-
-            return prev;
-        });
-    }, [verificationInputs]);
+    // A failed verification comes with no Clear button, editing the values is the way out.
+    const leaveFailedVerification = () => clearErrors('root');
 
     // Every button inside the form has to cancel the click, otherwise it submits the form.
     const clearForm = (event: React.MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
         reset();
-        setOutcome('idle');
     };
 
     const onSubmit = async (data: SignVerifyFields) => {
@@ -237,11 +230,15 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
                 format,
             });
 
-            if (result.success) {
-                setValue('signature', result.payload.signature);
-                setValue('pubKey', result.payload.pubKey || '');
-                setOutcome('signed');
+            if (!result.success) {
+                // The root error keeps the cancelled or failed signing from counting as a successful submit.
+                setError('root', { type: result.error.type });
+
+                return;
             }
+
+            setValue('signature', result.payload.signature);
+            setValue('pubKey', result.payload.pubKey || '');
         } else if (signature !== undefined) {
             const result = await signVerify.verify({
                 device,
@@ -253,20 +250,20 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
             });
 
             if (result.success) {
-                setOutcome('verified');
-
                 return;
             }
 
             switch (result.error.type) {
                 // Cancelling on the device leaves the form exactly as it was, the way a cancelled
-                // signing does: nothing was verified, and nothing failed to verify either.
+                // signing does: nothing was verified, and nothing failed to verify either. The root
+                // error only keeps the submit from counting as successful.
                 case 'DeviceCancelled':
+                    setError('root', { type: result.error.type });
                     break;
                 case 'DeviceError':
                 case 'DeviceNotConnectedError':
                 case 'SignVerifyNotSupported':
-                    setOutcome('failed');
+                    setError('root', { type: VERIFICATION_FAILED });
                     break;
                 default:
                     exhaustive(result.error);
@@ -283,10 +280,10 @@ export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVer
             <SignVerifyTabs
                 page={page}
                 canVerify={canVerify}
-                outcome={outcome}
+                outcome={getOutcome()}
                 onPageChange={onPageChange}
             />
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit)} onChange={leaveFailedVerification}>
                 <Column gap={16} margin={{ bottom: 32 }}>
                     {isSignPage && formats.length > 1 && (
                         <FormatSwitch
