@@ -11,27 +11,27 @@ Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
 ### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
 
-A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children, grandchildren and their helpers use:
+A thunk gets its dependencies from `extra` and passes the same `extra` to every thunk it dispatches. A parent therefore declares not only what it uses, but everything its children and grandchildren use:
 
 ```ts
-// Uses the mailer.
-type SendReceiptThunkDeps = WithServices<MailerDep>;
+// thunkC uses serviceC.
+type ThunkCDeps = WithServices<ServiceCDep>;
 
-// Uses the payment gateway and dispatches sendReceiptThunk.
-type ChargeCardThunkDeps = WithServices<PaymentGatewayDep> & SendReceiptThunkDeps;
+// thunkB uses serviceB and dispatches thunkC.
+type ThunkBDeps = WithServices<ServiceBDep> & ThunkCDeps;
 
-// Uses only the order repository and dispatches chargeCardThunk.
-type PlaceOrderThunkDeps = WithServices<OrderRepositoryDep> & ChargeCardThunkDeps;
+// thunkA uses serviceA and dispatches thunkB.
+type ThunkADeps = WithServices<ServiceADep> & ThunkBDeps;
 ```
 
-`placeOrderThunk` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it, and every test of those thunks mocks services it never calls. Mocking the child thunks away does not help, because the contract still demands their services:
+`thunkA` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it, and every test of those thunks mocks services it never calls. Mocking the child thunks away does not help, because the contract still demands their services:
 
 ```ts
-const extra: PlaceOrderThunkDeps = {
+const extra: ThunkADeps = {
     services: {
-        orderRepository: mockOrderRepository(),
-        paymentGateway: mockPaymentGateway(), // for a child
-        mailer: mockMailer(), // for a grandchild
+        serviceA: mockServiceA(),
+        serviceB: mockServiceB(), // for thunkB
+        serviceC: mockServiceC(), // for thunkC
     },
 };
 ```
