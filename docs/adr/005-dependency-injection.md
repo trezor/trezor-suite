@@ -37,7 +37,7 @@ const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { di
 });
 ```
 
-`thunkA` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it, and every test of those thunks mocks services it never calls. Mocking the child thunks away does not help, because the contract still demands their services:
+`thunkA` uses one service and declares three. A new dependency anywhere down the tree changes the contract of every thunk above it. A test of `thunkA` cannot pass a mock of `thunkB` either: `thunkA` imports and dispatches it directly, so the test runs `thunkB` and `thunkC` too and has to provide their services:
 
 ```ts
 const extra: ThunkADeps = {
