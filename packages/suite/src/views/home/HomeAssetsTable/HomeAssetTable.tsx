@@ -21,7 +21,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetTableFilterHeader } from '#src/components/wallet/assets/AssetTableFilter';
 import { AssetTableSmallBalancesHiddenRow } from '#src/components/wallet/assets/AssetTableSmallBalancesHiddenRow';
-import { useAssetTableFolding } from '#src/components/wallet/assets/useAssetTableFolding';
+import {
+    type AssetTableContext,
+    useAssetTableFolding,
+} from '#src/components/wallet/assets/useAssetTableFolding';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -32,6 +35,8 @@ import { HomeAssetRowContainer } from './HomeAssetRowContainer';
 import { HomeAssetTableEmptyState } from './HomeAssetTableEmptyState';
 
 const NO_NETWORKS: readonly NetworkSymbol[] = [];
+
+const HOME_TABLE: AssetTableContext = { from: 'dashboard' };
 
 export const HomeAssetTable = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
@@ -44,9 +49,8 @@ export const HomeAssetTable = () => {
         selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
     );
 
-    const { isExpanded, rowLimit, toggleExpanded, changeSmallBalances } = useAssetTableFolding({
-        isFoldable,
-    });
+    const { isExpanded, rowLimit, toggleExpanded, changeSmallBalances, changeSmallBalancesInMenu } =
+        useAssetTableFolding({ isFoldable, context: HOME_TABLE });
 
     const assetKeys = useSelector(state => selectDisplayedWalletAssetKeys(state, rowLimit));
     const networkSymbols = useSelector(state =>
@@ -61,6 +65,7 @@ export const HomeAssetTable = () => {
                     payload: {
                         type: 'grouping',
                         value: chosen === 'networks' ? 'by-networks' : 'default',
+                        ...HOME_TABLE,
                     },
                 });
             }
@@ -68,15 +73,6 @@ export const HomeAssetTable = () => {
         },
         [analytics, dispatch, grouping],
     );
-
-    // Only the menu's switch is reported; the row that brings small balances back is not.
-    const changeSmallBalancesInMenu = (areShown: boolean) => {
-        analytics.report({
-            type: events.dashboardAssetListMenuEvent.name,
-            payload: { type: 'show-small-balances', value: areShown },
-        });
-        changeSmallBalances(areShown);
-    };
 
     const openHiddenTokens = () => {
         analytics.report({
@@ -119,16 +115,7 @@ export const HomeAssetTable = () => {
                       <HomeAssetRowContainer key={assetKey} assetKey={assetKey} />
                   ))}
             {isFoldable && (
-                <AssetTableExpandRow
-                    isExpanded={isExpanded}
-                    onToggle={() => {
-                        analytics.report({
-                            type: events.dashboardAssetTableEvent.name,
-                            payload: { action: isExpanded ? 'show-less' : 'show-more' },
-                        });
-                        toggleExpanded();
-                    }}
-                />
+                <AssetTableExpandRow isExpanded={isExpanded} onToggle={toggleExpanded} />
             )}
         </AssetTableFrame>
     );

@@ -32,6 +32,7 @@ export const PortfolioAssetsGroupingOptions = () => {
                 payload: {
                     type: 'grouping',
                     value: grouping === 'networks' ? 'by-networks' : 'default',
+                    from: 'dashboard',
                 },
             });
         }

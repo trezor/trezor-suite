@@ -28,7 +28,13 @@ export const accountsActionsEvent: EventDef<Attributes, EventType.AccountsAction
 - \`wallet-trading-buy\`: trading buy tab
 - \`wallet-trading-exchange\`: trading exchange tab
 - \`wallet-trading-sell\`: trading sell tab`,
-            changelog: [{ version: '23.12.0', notes: 'added' }],
+            changelog: [
+                { version: '23.12.0', notes: 'added' },
+                {
+                    version: '26.12.0',
+                    notes: 'with the asset-first Home experiment on, `wallet-tokens` and `wallet-nfts` are no longer reported: the account overview lists tokens and NFTs itself and has no such tabs',
+                },
+            ],
         },
         symbol: {
             description:

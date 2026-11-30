@@ -1,1 +1,1 @@
-export { Nfts } from './components/Nfts';
+export { Nfts, type NftsToggle } from './components/Nfts';

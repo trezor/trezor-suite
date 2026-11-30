@@ -390,7 +390,7 @@ describe('the home-asset table', () => {
             getInitialState({ accounts: [smallBitcoinAccount], areSmallBalancesShown: false });
         const smallBalancesEvent = (value: boolean) => ({
             type: events.dashboardAssetListMenuEvent.name,
-            payload: { type: 'show-small-balances', value },
+            payload: { type: 'show-small-balances', value, from: 'dashboard' },
         });
 
         it('reports the switch in the menu', () => {

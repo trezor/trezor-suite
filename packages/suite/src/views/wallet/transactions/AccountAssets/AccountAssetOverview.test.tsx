@@ -23,7 +23,7 @@ import {
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { toTokenAddress } from '@suite-common/tokens';
+import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type CurrentRate, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -125,6 +125,8 @@ const PRICED_RATES = {
 type GetStateOptions = {
     rates: Record<string, CurrentRate>;
     areSmallBalancesShown?: boolean;
+    knownTokens?: TokenAddress[];
+    isNftSectionEnabled?: boolean;
     localCurrency?: MockSuiteState['wallet']['settings']['localCurrency'];
 };
 
@@ -132,9 +134,16 @@ const networksOf = (accounts: Account[]) => [...new Set(accounts.map(({ symbol }
 
 const getState = (
     accounts: Account[],
-    { rates, areSmallBalancesShown = true, localCurrency = 'usd' }: GetStateOptions,
+    {
+        rates,
+        areSmallBalancesShown = true,
+        knownTokens = [],
+        isNftSectionEnabled = false,
+        localCurrency = 'usd',
+    }: GetStateOptions,
 ): MockSuiteState => ({
     ...mockInitialAppState,
+    suiteSettings: { ...mockInitialAppState.suiteSettings, isNftSectionEnabled },
     earn: {
         staking: mockStakingState({
             positions: {
@@ -150,7 +159,13 @@ const getState = (
     },
     tokenDefinitions: {
         [ETH]: {
-            coin: { data: [USDC, ONE_INCH], error: false, isLoading: false, hide: [], show: [] },
+            coin: {
+                data: [USDC, ONE_INCH, ...knownTokens],
+                error: false,
+                isLoading: false,
+                hide: [],
+                show: [],
+            },
         },
     },
     wallet: {
@@ -483,14 +498,118 @@ describe('the account overview with the asset-first Home', () => {
                 navigateEvent({ type: 'earn', networkSymbol: 'eth' }),
             );
         });
+    });
 
-        it("reports nothing for the small-balance switch, which is Home's event", () => {
+    describe("what using the table reports, in Home's events", () => {
+        const tableEvent = (action: string) => ({
+            type: events.dashboardAssetTableEvent.name,
+            payload: { action, from: 'account-overview', networkSymbol: 'eth' },
+        });
+
+        it('reports the small-balance switch in the menu', () => {
             const { analytics } = renderOverview([ethAccount]);
 
             fireEvent.click(screen.getByTestId('@dashboard/home-asset/grouping'));
             fireEvent.click(screen.getByTestId('@dashboard/home-asset/small-balances-toggle'));
 
-            expect(analytics.report).not.toHaveBeenCalled();
+            expect(analytics.report).toHaveBeenCalledTimes(1);
+            expect(analytics.report).toHaveBeenCalledWith({
+                type: events.dashboardAssetListMenuEvent.name,
+                payload: {
+                    type: 'show-small-balances',
+                    value: false,
+                    from: 'account-overview',
+                    networkSymbol: 'eth',
+                },
+            });
+        });
+
+        it('reports unfolding the table and folding it back', () => {
+            const heldContracts = Array.from({ length: 8 }, (_, index) =>
+                toTokenAddress(`0x${String(index + 1).padStart(40, '0')}`),
+            );
+            const withManyTokens = {
+                ...ethAccount,
+                tokens: heldContracts.map((contract, index) =>
+                    mockAccountToken({
+                        symbol: `TKN${index}`,
+                        contract,
+                        balance: '1',
+                        decimals: 18,
+                    }),
+                ),
+            };
+            const { analytics } = renderOverview([withManyTokens], { knownTokens: heldContracts });
+
+            fireEvent.click(screen.getByTestId('@dashboard/home-asset/expand'));
+            fireEvent.click(screen.getByTestId('@dashboard/home-asset/expand'));
+
+            expect(analytics.report).toHaveBeenCalledTimes(2);
+            expect(analytics.report).toHaveBeenNthCalledWith(1, tableEvent('show-more'));
+            expect(analytics.report).toHaveBeenNthCalledWith(2, tableEvent('show-less'));
+        });
+
+        it('reports opening and closing the NFT section with account context', () => {
+            const withNft = {
+                ...ethAccount,
+                tokens: [
+                    mockAccountToken({
+                        standard: 'ERC721',
+                        contract: UNRECOGNIZED,
+                        balance: '1',
+                        ids: ['1'],
+                    }),
+                ],
+            };
+            const { analytics } = renderOverview([withNft], { isNftSectionEnabled: true });
+
+            const toggle = screen.getByTestId('@dashboard/home-asset-nfts/toggle');
+            fireEvent.click(toggle);
+            fireEvent.click(toggle);
+
+            expect(analytics.report).toHaveBeenCalledTimes(2);
+            expect(analytics.report).toHaveBeenNthCalledWith(1, {
+                type: events.dashboardNftsEvent.name,
+                payload: {
+                    action: 'expand',
+                    collectionCount: 0,
+                    hiddenCount: 1,
+                    from: 'account-overview',
+                    networkSymbol: 'eth',
+                },
+            });
+            expect(analytics.report).toHaveBeenNthCalledWith(2, {
+                type: events.dashboardNftsEvent.name,
+                payload: { action: 'collapse', from: 'account-overview', networkSymbol: 'eth' },
+            });
+        });
+
+        it('reports opening and closing the tokens it holds none of', () => {
+            const withEmptyToken = {
+                ...ethAccount,
+                tokens: [
+                    usdcHeld,
+                    mockAccountToken({
+                        symbol: '1INCH',
+                        contract: ONE_INCH,
+                        balance: '0',
+                        decimals: 18,
+                    }),
+                ],
+            };
+            const { analytics } = renderOverview([withEmptyToken]);
+
+            fireEvent.click(screen.getByTestId('@dashboard/home-asset/expand'));
+            fireEvent.click(screen.getByTestId('@wallet/account-assets/zero-balance'));
+            fireEvent.click(screen.getByTestId('@wallet/account-assets/zero-balance'));
+
+            expect(analytics.report).toHaveBeenCalledTimes(3);
+            expect(analytics.report).toHaveBeenNthCalledWith(1, tableEvent('show-more'));
+            expect(analytics.report).toHaveBeenNthCalledWith(2, tableEvent('expand-zero-balance'));
+            expect(analytics.report).toHaveBeenNthCalledWith(
+                3,
+                tableEvent('collapse-zero-balance'),
+            );
         });
     });
 });
