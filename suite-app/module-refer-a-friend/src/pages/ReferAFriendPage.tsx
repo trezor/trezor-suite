@@ -5,6 +5,8 @@ import { useSelector } from 'react-redux';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
+    VOUCHER_WAITING_PERIOD_DAYS_CARD,
+    VOUCHER_WAITING_PERIOD_DAYS_OTHER,
     fetchReferralAccountThunk,
     fetchReferralProgramThunk,
     selectDoesReferralExistOnlyForOtherWallets,
@@ -199,6 +201,20 @@ export const ReferAFriendPage = () => {
                         annualReferralLimit,
                         annualRewardLimit: translationValues.annualRewardLimit,
                         friendDiscountPercentage,
+                    }}
+                />
+            ),
+            visibility: 'both',
+        },
+        {
+            id: 'pending',
+            question: <Translation id="TR_REFERRAL_FAQ_PENDING" />,
+            answer: (
+                <Translation
+                    id="TR_REFERRAL_FAQ_PENDING_ANSWER"
+                    values={{
+                        cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
+                        otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
                     }}
                 />
             ),
