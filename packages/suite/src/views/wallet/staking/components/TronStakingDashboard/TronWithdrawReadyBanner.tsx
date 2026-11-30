@@ -15,6 +15,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { useTronStakingOperation } from './hooks/useTronStakingOperation';
 
@@ -58,11 +59,7 @@ export const TronWithdrawReadyBanner = ({ account, nowMs }: TronWithdrawReadyBan
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-withdraw',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

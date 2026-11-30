@@ -29,6 +29,7 @@ import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { EarnYieldClaimRewardsBanner } from './EarnYieldClaimRewardsBanner';
 import { EarnYieldClaimSelectAccountModal } from './EarnYieldClaimSelectAccountModal';
@@ -159,11 +160,7 @@ export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
         dispatch(
             gotoThunk({
                 routeName: 'earn-yield-claim',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
         setIsClaimModalOpen(false);

@@ -27,6 +27,7 @@ import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmou
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaimCoolDown';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { useTronStakingOperation } from './hooks/useTronStakingOperation';
 
@@ -68,11 +69,7 @@ export const TronVotingRewardsCard = ({ account }: TronVotingRewardsCardProps) =
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-claim',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

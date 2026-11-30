@@ -12,6 +12,7 @@ import { LightningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { TronResourceModal } from '../TronResourceModal';
 import { TronResourceRow } from './TronResourceRow';
@@ -51,11 +52,7 @@ export const TronResourcesCard = ({ account }: TronResourcesCardProps) => {
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-stake',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

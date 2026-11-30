@@ -32,6 +32,7 @@ import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmou
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { TronVoteAllocationModal } from './TronVoteAllocationModal/TronVoteAllocationModal';
 import {
@@ -134,11 +135,7 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
         dispatch(
             gotoThunk({
                 routeName,
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

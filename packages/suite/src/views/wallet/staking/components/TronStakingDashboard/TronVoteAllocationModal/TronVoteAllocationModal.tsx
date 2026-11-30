@@ -29,6 +29,7 @@ import { BigNumber } from '@trezor/utils';
 import { TronStakeInfoRow } from '#src/components/earn/staking/tron/TronStakeInfoRow';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { TronVoteAllocationRow } from './TronVoteAllocationRow';
 import { useTronStakingOperation } from '../hooks/useTronStakingOperation';
@@ -77,11 +78,7 @@ export const TronVoteAllocationModal = ({ account, onClose }: TronVoteAllocation
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-vote',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
         onClose();

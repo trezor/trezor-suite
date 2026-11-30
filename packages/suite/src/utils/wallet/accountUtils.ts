@@ -36,3 +36,9 @@ export const isAccountBalanceOnlyCoin = ({
     shownTokenCount,
     hasStaking,
 }: IsAccountBalanceOnlyCoinParams): boolean => shownTokenCount === 0 && !hasStaking;
+
+export const getAccountRouteParams = (account: Account) => ({
+    symbol: account.symbol,
+    accountIndex: account.index,
+    accountType: account.accountType,
+});

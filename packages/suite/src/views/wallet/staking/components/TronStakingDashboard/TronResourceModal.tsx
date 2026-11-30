@@ -16,6 +16,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import {
     TronResourceBreakdownRow,
@@ -112,11 +113,7 @@ export const TronResourceModal = ({ account, resourceType, onClose }: TronResour
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-stake',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
         onClose();

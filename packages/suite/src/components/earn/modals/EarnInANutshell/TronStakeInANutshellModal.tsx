@@ -12,6 +12,7 @@ import { CheckSquareOffsetIcon, LightningIcon, LockSimpleOpenIcon } from '@trezo
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
 
 import { EarnInANutshellHighlights } from './components/EarnInANutshellHighlights';
 import { EarnInANutshellModalLayout } from './components/EarnInANutshellModalLayout';
@@ -78,11 +79,7 @@ export const TronStakeInANutshellModal = ({
         dispatch(
             gotoThunk({
                 routeName: 'earn-tron-stake',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
+                params: getAccountRouteParams(account),
             }),
         );
 

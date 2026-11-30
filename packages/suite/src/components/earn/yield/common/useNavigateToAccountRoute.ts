@@ -5,6 +5,8 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { getAccountRouteParams } from '#src/utils/wallet/accountUtils';
+
 export type AccountOverviewRoute = 'wallet-index' | 'wallet-tokens';
 
 export const useNavigateToAccountRoute = (
@@ -18,15 +20,6 @@ export const useNavigateToAccountRoute = (
             return;
         }
 
-        dispatch(
-            gotoThunk({
-                routeName,
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
+        dispatch(gotoThunk({ routeName, params: getAccountRouteParams(account) }));
     }, [account, dispatch, routeName]);
 };
