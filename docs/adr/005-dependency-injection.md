@@ -53,38 +53,47 @@ Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-
 
 ### 🎒 Problem 2: A private service must be exposed for a thunk to use it
 
-`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A service that is an implementation detail of one feature has to be published there before the feature's own thunk can call it:
+`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A package's public thunk cannot use a service private to the package unless the service is published there:
 
 ```ts
-// serviceA is private to the feature: only thunkA should use it.
-const serviceA = createServiceA();
+// The package's public API: thunkPublicA.
+// Its implementation detail: servicePrivateA, built from a platform-specific dependency.
 
-// To reach thunkA, serviceA must be published in the app-wide extra.
-injectServicesIntoReduxExtra({ ...appServices, serviceA });
+// The app's composition root
+const servicePrivateA = createServicePrivateA({ platformEncryption: deps.platformEncryption });
 
-type ThunkADeps = WithServices<ServiceADep>;
+// To reach thunkPublicA, servicePrivateA must be published in the app-wide extra.
+injectServicesIntoReduxExtra({ ...appServices, servicePrivateA });
 
-const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { extra }) => {
-    extra.services.serviceA.run();
-});
+// The package
+type ThunkPublicADeps = WithServices<ServicePrivateADep>;
 
-// Any other thunk, in any feature, can now use it too.
-type ThunkBDeps = WithServices<ServiceADep>;
+export const thunkPublicA = createThunk<void, void, { extra: ThunkPublicADeps }>(
+    'thunkPublicA',
+    (_, { extra }) => {
+        extra.services.servicePrivateA.run();
+    },
+);
+
+// Any other thunk, in any package, can now use it too.
+type ThunkPublicBDeps = WithServices<ServicePrivateADep>;
 ```
 
-The feature cannot keep anything private. Its internals become part of the app's public surface, and nothing stops another feature from depending on them.
+The package cannot keep anything private. `servicePrivateA` becomes part of the app's public surface, its factory and contract must be exported, and the app root has to know how to build it. Nothing stops another package from depending on it.
 
-As services, the feature's composition root wires `serviceA` into the operation that needs it, and `serviceA` never leaves the root:
+As services, the package's composition root builds `servicePrivateA` from the platform dependency it receives and wires it into the public operation. Only `publicA` leaves the root:
 
 ```ts
-type ADeps = ServiceADep;
+type PublicADeps = ServicePrivateADep;
 
-const createA = (deps: ADeps) => () => deps.serviceA.run();
+const createPublicA = (deps: PublicADeps) => () => deps.servicePrivateA.run();
 
-// The feature's composition root
-const serviceA = createServiceA();
+// The package's composition root
+export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
+    const servicePrivateA = createServicePrivateA({ platformEncryption: deps.platformEncryption });
 
-return { a: createA({ serviceA }) };
+    return { publicA: createPublicA({ servicePrivateA }) };
+};
 ```
 
 Real case in Suite: refer a friend exposes its private backend client [`referralApiFetch`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) through `extra.services.referAFriend` only so that its thunks, such as [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271), can call it.
