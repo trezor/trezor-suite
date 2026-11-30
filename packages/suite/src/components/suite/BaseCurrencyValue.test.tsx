@@ -59,33 +59,32 @@ const isSkeletonShown = (container: HTMLElement) =>
     container.querySelector('[data-component="Skeleton"]') !== null;
 
 describe('BaseCurrencyValue', () => {
-    it('shows the skeleton while the rate loads', () => {
+    it.each<{ description: string; rate: CurrentRate; isLoading: boolean; expected: boolean }>([
+        {
+            description: 'shows the skeleton while the rate loads',
+            rate: loadingRate,
+            isLoading: false,
+            expected: true,
+        },
+        {
+            description: 'hides the skeleton when the rate fetch failed',
+            rate: { ...loadingRate, error: 'failed' },
+            isLoading: true,
+            expected: false,
+        },
+    ])('$description', ({ rate, isLoading, expected }) => {
         const { container } = renderValue(
             <BaseCurrencyValue
                 amount="1"
                 symbol={ethereum}
                 tokenAddress={TOKEN}
                 showLoadingSkeleton
+                isLoading={isLoading}
             />,
-            loadingRate,
+            rate,
         );
 
-        expect(isSkeletonShown(container)).toBe(true);
-    });
-
-    it('hides the skeleton when the rate fetch failed', () => {
-        const { container } = renderValue(
-            <BaseCurrencyValue
-                amount="1"
-                symbol={ethereum}
-                tokenAddress={TOKEN}
-                showLoadingSkeleton
-                isLoading
-            />,
-            { ...loadingRate, error: 'failed' },
-        );
-
-        expect(isSkeletonShown(container)).toBe(false);
+        expect(isSkeletonShown(container)).toBe(expected);
     });
 
     it('passes the ticker timestamp to children', () => {
