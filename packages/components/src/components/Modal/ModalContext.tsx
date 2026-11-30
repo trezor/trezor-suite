@@ -4,6 +4,8 @@ import { throwError } from '@trezor/utils';
 
 import { type ModalIntent } from './types';
 
+export const ModalHiddenContext = createContext(false);
+
 export const ModalContext = createContext<{
     intent?: ModalIntent;
 }>({ intent: undefined });

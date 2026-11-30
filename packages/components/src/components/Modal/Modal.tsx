@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { useEvent } from 'react-use';
 
 import styled from 'styled-components';
@@ -7,7 +7,7 @@ import { CaretLeftIcon, XIcon } from '@trezor/icons';
 
 import { ModalBackdrop } from './ModalBackdrop';
 import { ModalButton } from './ModalButton';
-import { ModalContext } from './ModalContext';
+import { ModalContext, ModalHiddenContext } from './ModalContext';
 import { ModalProvider } from './ModalProvider';
 import { type ModalAlignment, type ModalIntent, type ModalWidth } from './types';
 import { type FrameProps, type FramePropsKeys, type Padding } from '../../utils/frameProps';
@@ -82,12 +82,13 @@ const ModalBase = ({
         backgroundColor: 'surfaceFillModal',
     });
 
+    const isHidden = useContext(ModalHiddenContext);
     const hasHeader = onBackClick || onCancel || heading || description;
     const hasHeadingAndDescription = Boolean(heading && description);
     const isIconPushedTop = onCancel !== undefined && !heading && !description && !onBackClick;
 
     useEvent('keydown', (e: KeyboardEvent) => {
-        if (isBackdropCancelable && onCancel && e.key === 'Escape') {
+        if (!isHidden && isBackdropCancelable && onCancel && e.key === 'Escape') {
             onCancel?.();
         }
     });
@@ -212,6 +213,7 @@ const Modal = ({ isBackdropCancelable = true, ...rest }: ModalProps) => {
     );
 };
 
+Modal.HiddenContext = ModalHiddenContext;
 Modal.Button = ModalButton;
 Modal.Backdrop = ModalBackdrop;
 Modal.Provider = ModalProvider;

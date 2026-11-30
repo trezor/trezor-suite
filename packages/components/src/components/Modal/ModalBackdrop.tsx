@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
 
@@ -6,6 +6,7 @@ import styled, { css } from 'styled-components';
 
 import { type ZIndexValues, zIndices } from '@trezor/theme';
 
+import { ModalHiddenContext } from './ModalContext';
 import { useModalTarget } from './ModalProvider';
 import { type ModalAlignment } from './types';
 import { mapAlignmentToAlignItems, mapAlignmentToJustifyContent } from './utils';
@@ -51,11 +52,12 @@ export const ModalBackdrop = ({
     isContentScrollable = false,
     'data-testid': dataTest,
 }: ModalBackdropProps) => {
+    const isHidden = useContext(ModalHiddenContext);
     const modalTarget = useModalTarget();
 
     const backdrop = (
         // eslint-disable-next-line jsx-a11y/no-autofocus
-        <FocusLock autoFocus={false}>
+        <FocusLock autoFocus={false} disabled={isHidden} lockProps={{ hidden: isHidden }}>
             <Box position={{ type: 'absolute', inset: 0 }} zIndex={zIndex}>
                 <Backdrop
                     onMouseDown={onClick}

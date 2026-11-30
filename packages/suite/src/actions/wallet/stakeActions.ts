@@ -16,12 +16,13 @@ import {
 } from '@suite/modal';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type StakingRootState } from '@suite-common/earn-staking';
+import { type StakingRootState, selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import { type QueryClientDep } from '@suite-common/react-query';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -307,32 +308,35 @@ export type SignTransactionThunkState = ModalRootState &
 export type SignTransactionThunkDeps = PushTransactionThunkDeps & WithServices<QueryClientDep>;
 
 export type SignTransactionThunkParams = {
+    device: TrezorDevice;
     accountKey: AccountKey;
     formValues: StakeFormState;
     transactionInfo: PrecomposedTransactionFinal;
 };
 
 export const signTransactionThunk =
-    ({ accountKey, formValues, transactionInfo }: SignTransactionThunkParams) =>
+    ({ accountKey, device, formValues, transactionInfo }: SignTransactionThunkParams) =>
     async (
         dispatch: ThunkDispatch<SignTransactionThunkState, SignTransactionThunkDeps, UnknownAction>,
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
-        const device = selectSelectedDevice(getState());
         const account = selectAccountByKey(getState(), accountKey);
 
-        if (!device || !account) return;
-
-        const enhancedTxInfo: PrecomposedTransactionFinal = {
-            ...transactionInfo,
-        };
+        if (!account) return;
+        if (
+            account.networkType === 'cardano' &&
+            formValues.stakeType === 'stake' &&
+            (account.availableBalance === '0' ||
+                selectIsStakingOperationPending(getState(), accountKey))
+        )
+            return;
 
         // store formValues and transactionInfo in send reducer to be used by TransactionReviewModal
         dispatch(
             stakeActions.requestSignTransaction({
                 formValues,
-                transactionInfo: enhancedTxInfo,
+                transactionInfo,
                 accountKey: account.key,
             }),
         );
@@ -347,9 +351,10 @@ export const signTransactionThunk =
         if (isSupportedEthStakingNetworkSymbol(account.symbol)) {
             serializedTx = await dispatch(
                 stakeFormEthereumActions.signTransactionThunk({
+                    device,
                     account,
                     formValues,
-                    transactionInfo: enhancedTxInfo,
+                    transactionInfo,
                 }),
             );
         }
@@ -357,9 +362,10 @@ export const signTransactionThunk =
         if (isSupportedSolStakingNetworkSymbol(account.symbol)) {
             serializedTx = await dispatch(
                 stakeFormSolanaActions.signTransactionThunk({
+                    device,
                     account,
                     formValues,
-                    transactionInfo: enhancedTxInfo,
+                    transactionInfo,
                 }),
             );
         }
@@ -368,9 +374,10 @@ export const signTransactionThunk =
         if (isSupportedAdaStakingNetworkSymbol(account.symbol)) {
             const signResult = await dispatch(
                 stakeFormCardanoActions.signTransactionThunk({
+                    device,
                     account,
                     formValues,
-                    transactionInfo: enhancedTxInfo,
+                    transactionInfo,
                 }),
             );
 

@@ -3,6 +3,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { modalReducer, openModal } from '@suite/modal';
 import { deviceInitialState } from '@suite-common/device';
+import { stakingInitialState } from '@suite-common/earn-staking';
 import { mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
@@ -78,7 +79,11 @@ const SIGNED_TX = 'signed-cardano-tx';
 const TXID = 'pushed-txid';
 
 const account: Account = mockWalletAccount(
-    { symbol: asNetworkSymbol('ada'), descriptor: asAccountDescriptor('earnAdaDescriptor') },
+    {
+        symbol: asNetworkSymbol('ada'),
+        descriptor: asAccountDescriptor('earnAdaDescriptor'),
+        availableBalance: '20000000',
+    },
     { misc: { staking: { isActive: false } } },
 );
 
@@ -109,6 +114,7 @@ const createStakeFlow = (stakeAccount = account) => {
     const getState = () =>
         ({
             device: { ...deviceInitialState, selectedDevice: mockSuiteDevice() },
+            earn: { staking: stakingInitialState },
             messageSystem: messageSystemInitialState,
             wallet: {
                 accounts: [stakeAccount],
@@ -137,11 +143,12 @@ const createStakeFlow = (stakeAccount = account) => {
 const signStakeTransaction = async (stakeForm = formValues) => {
     const flow = createStakeFlow();
 
-    await signTransactionThunk({ accountKey: account.key, formValues: stakeForm, transactionInfo })(
-        flow.dispatch,
-        flow.getState,
-        flow.extra,
-    );
+    await signTransactionThunk({
+        accountKey: account.key,
+        device: mockSuiteDevice(),
+        formValues: stakeForm,
+        transactionInfo,
+    })(flow.dispatch, flow.getState, flow.extra);
 
     return flow;
 };
@@ -165,6 +172,7 @@ describe('signTransactionThunk', () => {
             if (openModal.match(action) && action.payload.type === 'review-transaction') resolve();
         });
         const signing = signTransactionThunk({
+            device: mockSuiteDevice(),
             accountKey: ethAccount.key,
             formValues,
             transactionInfo,

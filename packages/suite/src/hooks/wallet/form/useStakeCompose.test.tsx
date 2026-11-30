@@ -6,7 +6,11 @@ import { act } from '@testing-library/react';
 
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
-import { type ComposeActionContext, type StakeFormState } from '@suite-common/wallet-types';
+import {
+    type ComposeActionContext,
+    type PrecomposedTransactionFinal,
+    type StakeFormState,
+} from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
 import { composeTransaction } from '#src/actions/wallet/stakeActions';
@@ -64,6 +68,31 @@ describe('useStakeCompose', () => {
 
     afterEach(() => {
         jest.restoreAllMocks();
+    });
+
+    it('prepares the selected fee for the pending click when reconnect makes composition possible', async () => {
+        composeTransactionMock.mockReturnValue(() => Promise.resolve(undefined));
+        const { result } = renderStakeCompose();
+        await act(() => result.current.composeRequest());
+        expect(result.current.composedLevels).toBeUndefined();
+
+        const transactionInfo: PrecomposedTransactionFinal = {
+            type: 'final',
+            fee: '123',
+            feePerByte: '1',
+            bytes: 123,
+            totalSpent: '1123',
+            inputs: [],
+            outputs: [],
+            outputsPermutation: [],
+            max: undefined,
+        };
+        composeTransactionMock.mockReturnValue(() => Promise.resolve({ normal: transactionInfo }));
+        await act(async () => {
+            await expect(result.current.getTransactionForSigning()).resolves.toMatchObject({
+                transactionInfo,
+            });
+        });
     });
 
     it('settles a rejected compose instead of letting it escape as an unhandled rejection', async () => {

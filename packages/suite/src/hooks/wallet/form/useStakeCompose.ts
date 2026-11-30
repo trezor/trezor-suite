@@ -12,7 +12,7 @@ import {
 import { findComposeErrors } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
-import { useDebounce } from '@trezor/react-utils';
+import { useCurrentRef, useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { composeTransaction } from '#src/actions/wallet/stakeActions';
@@ -98,6 +98,8 @@ export const useStakeCompose = <TFieldValues extends StakeFormState>({
                 if (result) {
                     // set new composed transactions
                     setComposedLevels(result);
+
+                    return result;
                 } else {
                     // result undefined: (FormState got errors or sendFormActions got errors)
                     // undefined result will not be processed by useEffect below, reset loader
@@ -247,8 +249,20 @@ export const useStakeCompose = <TFieldValues extends StakeFormState>({
         switchToNearestFee(composedLevels);
     }, [composedLevels, switchToNearestFee]);
 
+    const currentComposition = useCurrentRef({ composeRequest, composedLevels });
+    const getTransactionForSigning = useCallback(async () => {
+        const { composeRequest: compose, composedLevels: levels } = currentComposition.current;
+        const formValues = getValues();
+        const fee = formValues.selectedFee ?? 'normal';
+        const cached = Object.keys(getErrors()).length ? undefined : levels?.[fee];
+        const transactionInfo = cached?.type === 'final' ? cached : (await compose())?.[fee];
+
+        if (transactionInfo?.type === 'final') return { formValues, transactionInfo };
+    }, [currentComposition, getErrors, getValues]);
+
     return {
         isLoading,
+        getTransactionForSigning,
         composeRequest,
         composedLevels,
         onFeeLevelChange,

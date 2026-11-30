@@ -9,7 +9,7 @@ type UseRevalidateAmountOnBalanceChangeParams = {
     stakedBalance: string;
     getValues: UseFormGetValues<WithdrawalFormState>;
     trigger: UseFormTrigger<WithdrawalFormState>;
-    composeRequest: (field: typeof CRYPTO_INPUT) => Promise<void>;
+    composeRequest: (field: typeof CRYPTO_INPUT) => Promise<unknown>;
 };
 
 export const useRevalidateAmountOnBalanceChange = ({
