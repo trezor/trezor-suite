@@ -1,6 +1,7 @@
 import { createBrowserHistory } from 'history';
 
 import { createWebauthnPlatformEncryption } from '@suite/platform-encryption-webauthn';
+import { type TorBootstrap } from '@suite/tor-types';
 import {
     createConnectLoggerFactory,
     createHydrateReduxStore,
@@ -10,7 +11,7 @@ import {
     rootReducer,
 } from '@suite-app/app';
 import TrezorConnect from '@trezor/connect';
-import { asGetter } from '@trezor/dependency-injection';
+import { asGetter, createObservableState } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
 import type { CreateLogger } from '@trezor/logger';
 import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
@@ -70,6 +71,11 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         thpHostName: getWebThpHostName(),
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
+        // Web has no Tor daemon to bootstrap; Tor comes from serving Suite on an onion domain.
+        torBootstrapProgress: {
+            state: createObservableState<TorBootstrap | null>(null).state,
+            reset: () => {},
+        },
     });
     const preloadStore = createPreloadStore({ db });
     const hydrateReduxStore = createHydrateReduxStore({

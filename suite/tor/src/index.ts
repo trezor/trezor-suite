@@ -8,7 +8,6 @@ export {
     selectIsTorEnabling,
     selectIsTorError,
     selectIsTorLoading,
-    selectTorBootstrap,
     selectTorStatus,
 } from './torSelectors';
 export { type TorRootState, torActions, torReducer } from './torSlice';

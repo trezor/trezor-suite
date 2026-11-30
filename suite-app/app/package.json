@@ -93,6 +93,7 @@
         "@suite/suite-lifecycle": "workspace:*",
         "@suite/suite-sync": "workspace:*",
         "@suite/tor": "workspace:*",
+        "@suite/tor-types": "workspace:*",
         "@suite/trading": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",
         "@trezor/components": "workspace:*",
