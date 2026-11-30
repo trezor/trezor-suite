@@ -1,8 +1,17 @@
 import { type SelectedAccountState, selectedAccountReducer } from '@suite/account';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import {
+    MODAL_CONTEXT_NONE,
+    MODAL_OPEN_USER_CONTEXT,
+    type ModalRootState,
+    modalReducer,
+    openDeferredModal,
+} from '@suite/modal';
 import { type RouterState } from '@suite/router';
+import { deviceActions } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
-import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
+import { type TrezorDevice } from '@suite-common/suite-types';
+import { mockGetIsWindowVisible, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
@@ -56,10 +65,10 @@ interface Args {
     isWindowVisible?: boolean;
 }
 
-type State = {
+type State = ModalRootState & {
     router: Pick<RouterState, 'app' | 'route'> & Partial<RouterState>;
     suite: Record<string, never>;
-    device: { selectedDevice: { state: { staticSessionId: string } } };
+    device: { selectedDevice: Partial<TrezorDevice> };
     window: { isVisible: boolean };
     wallet: {
         accounts: AccountsState;
@@ -90,6 +99,7 @@ const getInitialState = ({
         ...router,
     } as State['router'],
     suite: {},
+    modal: { context: MODAL_CONTEXT_NONE },
     device: {
         // matches the default deviceState of mockWalletAccount, so the accounts count as
         // belonging to the selected device
@@ -128,10 +138,14 @@ const mockStore = (preloadedState: State) =>
             prepareBlockchainMiddleware(() => ({})),
             prepareBlockchainSubscriptionMiddleware(() => ({})),
         ],
-        // the synced action carries a live timer handle
-        serializableCheck: { ignoredActions: [blockchainActions.synced.type] },
+        // the synced action carries a live timer handle, the review modal its decision
+        serializableCheck: {
+            ignoredActions: [blockchainActions.synced.type, MODAL_OPEN_USER_CONTEXT],
+            ignoredPaths: ['modal'],
+        },
         reducer: (state = preloadedState, action) => ({
             ...state,
+            modal: modalReducer(state.modal, action),
             wallet: {
                 ...state.wallet,
                 accounts: accountsReducer(state.wallet.accounts, action),
@@ -201,6 +215,54 @@ describe('walletMiddleware', () => {
                 expect(TrezorBlockchain.disconnect).toHaveBeenCalledTimes(disconnect.called);
             }
         });
+    });
+
+    it('resets the send form and cancels its review only when another wallet is selected', async () => {
+        const selectedDevice = mockSuiteDevice({
+            state: { staticSessionId: '1stTestnetAddress@device_id:0' },
+        });
+        const store = mockStore({
+            ...getInitialState({
+                send: {
+                    precomposedTx: {
+                        type: 'final',
+                        fee: '9137',
+                        feePerByte: '0',
+                        bytes: 200,
+                        totalSpent: '9137',
+                        max: undefined,
+                        inputs: [],
+                        outputs: [],
+                        outputsPermutation: [],
+                    },
+                },
+            }),
+            device: { selectedDevice },
+        });
+        const decision = store.dispatch(
+            openDeferredModal(
+                { type: 'review-transaction' },
+                { devicePath: selectedDevice.path, cancelWith: false },
+            ),
+        );
+
+        store.dispatch(deviceActions.selectDevice(selectedDevice));
+
+        expect(store.getState().wallet.send.precomposedTx).toBeDefined();
+        expect(store.getState().modal.context).not.toBe(MODAL_CONTEXT_NONE);
+
+        store.dispatch(
+            deviceActions.selectDevice(
+                mockSuiteDevice({
+                    instance: 1,
+                    state: { staticSessionId: 'secondTestnetAddress@device_id:1' },
+                }),
+            ),
+        );
+
+        expect(store.getState().wallet.send.precomposedTx).toBeUndefined();
+        expect(store.getState().modal.context).toBe(MODAL_CONTEXT_NONE);
+        await expect(decision).resolves.toBe(false);
     });
 
     describe('window visibility regain', () => {
