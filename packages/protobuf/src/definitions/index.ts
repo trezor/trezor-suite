@@ -82,6 +82,7 @@ import {
     SignIdentity,
     SignedIdentity,
 } from './messages-crypto';
+import { DisplayAddress } from './messages-display_address';
 import {
     EthereumAddress,
     EthereumDefinitionAck,
@@ -296,6 +297,63 @@ import {
     TronWithdrawBalance,
     TronWithdrawUnfreeze,
 } from './messages-tron';
+import {
+    WardDeleteEntry,
+    WardEntryAck,
+    WardEraseCachedEntry,
+    WardFlushQueue,
+    WardGetEntry,
+    WardPinCachedEntry,
+    WardQueueDeleteAck,
+    WardQueueDeleteEntry,
+    WardQueueGetAck,
+    WardQueueGetEntry,
+    WardQueueSetAck,
+    WardQueueSetEntry,
+    WardResetApp,
+    WardResetAppAck,
+    WardSetEntry,
+    WardSetPointer,
+} from './messages-ward';
+import {
+    WardCatchUp,
+    WardCatchUpAck,
+    WardChainLinkAck,
+    WardChainRequest,
+    WardEntryRequest,
+    WardFlushQueueAck,
+    WardIngestAttestation,
+    WardIngestAttestationAck,
+    WardLeafAck,
+    WardReconcile,
+    WardReconcileAck,
+    WardRejoin,
+    WardRejoinAck,
+    WardRollForward,
+    WardRollForwardAck,
+    WardRollback,
+    WardRollbackAck,
+    WardSetPersistWithoutWm,
+    WardSync,
+    WardSyncAck,
+    WardVerifyChain,
+    WardVerifyChainAck,
+} from './messages-ward-connect';
+import {
+    WardFlushQueueApplied,
+    WardMutationApplied,
+    WardPublish,
+    WardPublishAck,
+    WardPublishConflict,
+    WardResetService,
+    WardResetServiceAck,
+    WardServiceFetch,
+    WardServiceOpen,
+    WardServiceOpenAck,
+    WardSyncRequest,
+    WardSyncRequired,
+    WardSyncResponse,
+} from './messages-ward-service';
 
 export * from './messages-common';
 export * from './messages-bitcoin';
@@ -305,6 +363,7 @@ export * from './messages-cardano';
 export * from './messages-crypto';
 export * from './messages-management';
 export * from './messages-definitions';
+export * from './messages-display_address';
 export * from './messages-ethereum';
 export * from './messages-ethereum-eip712';
 export * from './messages-evolu';
@@ -317,6 +376,9 @@ export * from './messages-stellar';
 export * from './messages-telemetry';
 export * from './messages-thp';
 export * from './messages-tron';
+export * from './messages-ward';
+export * from './messages-ward-connect';
+export * from './messages-ward-service';
 
 export type MessageType = Static<typeof MessageType>;
 export const MessageType = Type.Object(
@@ -448,6 +510,7 @@ export const MessageType = Type.Object(
         SetBrightness,
         GetSerialNumber,
         SerialNumber,
+        DisplayAddress,
         EthereumGetPublicKey,
         EthereumPublicKey,
         EthereumGetAddress,
@@ -597,6 +660,57 @@ export const MessageType = Type.Object(
         TronDelegateResourceContract,
         TronUnDelegateResourceContract,
         TronSignature,
+        WardGetEntry,
+        WardSetEntry,
+        WardDeleteEntry,
+        WardEntryAck,
+        WardQueueSetEntry,
+        WardQueueSetAck,
+        WardQueueDeleteEntry,
+        WardQueueDeleteAck,
+        WardQueueGetEntry,
+        WardQueueGetAck,
+        WardPinCachedEntry,
+        WardEraseCachedEntry,
+        WardFlushQueue,
+        WardResetApp,
+        WardResetAppAck,
+        WardEntryRequest,
+        WardLeafAck,
+        WardFlushQueueAck,
+        WardVerifyChain,
+        WardChainRequest,
+        WardChainLinkAck,
+        WardVerifyChainAck,
+        WardRejoin,
+        WardRejoinAck,
+        WardSetPointer,
+        WardCatchUp,
+        WardCatchUpAck,
+        WardSetPersistWithoutWm,
+        WardRollForward,
+        WardRollForwardAck,
+        WardSync,
+        WardSyncAck,
+        WardIngestAttestation,
+        WardIngestAttestationAck,
+        WardReconcile,
+        WardReconcileAck,
+        WardRollback,
+        WardRollbackAck,
+        WardServiceOpen,
+        WardServiceOpenAck,
+        WardSyncRequest,
+        WardSyncResponse,
+        WardServiceFetch,
+        WardSyncRequired,
+        WardPublish,
+        WardPublishAck,
+        WardPublishConflict,
+        WardMutationApplied,
+        WardFlushQueueApplied,
+        WardResetService,
+        WardResetServiceAck,
     },
     { $id: 'MessageType' },
 );
@@ -689,6 +803,7 @@ export type WireInMessage =
     | 'UnlockBootloader'
     | 'SetBrightness'
     | 'GetSerialNumber'
+    | 'DisplayAddress'
     | 'EthereumGetPublicKey'
     | 'EthereumGetAddress'
     | 'EthereumSignTx'
@@ -776,7 +891,35 @@ export type WireInMessage =
     | 'TronWithdrawUnfreeze'
     | 'TronWithdrawBalance'
     | 'TronDelegateResourceContract'
-    | 'TronUnDelegateResourceContract';
+    | 'TronUnDelegateResourceContract'
+    | 'WardGetEntry'
+    | 'WardSetEntry'
+    | 'WardDeleteEntry'
+    | 'WardEntryAck'
+    | 'WardQueueSetEntry'
+    | 'WardQueueDeleteEntry'
+    | 'WardQueueGetEntry'
+    | 'WardPinCachedEntry'
+    | 'WardEraseCachedEntry'
+    | 'WardFlushQueue'
+    | 'WardResetApp'
+    | 'WardVerifyChain'
+    | 'WardSync'
+    | 'WardChainLinkAck'
+    | 'WardRejoin'
+    | 'WardIngestAttestation'
+    | 'WardReconcile'
+    | 'WardRollback'
+    | 'WardServiceOpen'
+    | 'WardSyncResponse'
+    | 'WardSyncRequired'
+    | 'WardPublishAck'
+    | 'WardPublishConflict'
+    | 'WardResetService'
+    | 'WardSetPointer'
+    | 'WardCatchUp'
+    | 'WardSetPersistWithoutWm'
+    | 'WardRollForward';
 
 export type WireOutMessage =
     | 'Success'
@@ -879,7 +1022,30 @@ export type WireOutMessage =
     | 'ThpEndResponse'
     | 'TronAddress'
     | 'TronContractRequest'
-    | 'TronSignature';
+    | 'TronSignature'
+    | 'WardQueueSetAck'
+    | 'WardQueueDeleteAck'
+    | 'WardQueueGetAck'
+    | 'WardResetAppAck'
+    | 'WardEntryRequest'
+    | 'WardLeafAck'
+    | 'WardFlushQueueAck'
+    | 'WardChainRequest'
+    | 'WardVerifyChainAck'
+    | 'WardCatchUpAck'
+    | 'WardRollForwardAck'
+    | 'WardRejoinAck'
+    | 'WardSyncAck'
+    | 'WardIngestAttestationAck'
+    | 'WardReconcileAck'
+    | 'WardRollbackAck'
+    | 'WardServiceOpenAck'
+    | 'WardSyncRequest'
+    | 'WardServiceFetch'
+    | 'WardPublish'
+    | 'WardMutationApplied'
+    | 'WardFlushQueueApplied'
+    | 'WardResetServiceAck';
 
 export type MessageKey = keyof MessageType;
 
