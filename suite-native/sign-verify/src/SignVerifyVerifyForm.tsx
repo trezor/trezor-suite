@@ -88,7 +88,6 @@ export const SignVerifyVerifyForm = <TAddress extends string, TSignature extends
                 break;
             case 'DeviceError':
             case 'DeviceNotConnectedError':
-            case 'SignVerifyNotSupported':
                 setOutcome(page, 'failed');
                 break;
             default:

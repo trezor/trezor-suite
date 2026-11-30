@@ -3,20 +3,22 @@ import {
     type GetTrezorConnectDep,
     asCoinSymbol,
 } from '@trezor/connect-common';
-import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import type { BitcoinLikeAddress, BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import {
     type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
+import { type BitcoinLikeSignature } from './bitcoinLikeSignature';
+
 export type VerifyBitcoinMessageDeps = GetTrezorConnectDep<'verifyMessage'>;
 
 export type VerifyBitcoinMessageParams = {
     device: DeviceIdentity;
-    address: string;
+    address: BitcoinLikeAddress;
     message: string;
-    signature: string;
+    signature: BitcoinLikeSignature;
     hex: boolean;
 };
 

@@ -1,14 +1,16 @@
 import { type TrezorConnectCallable, asDeviceUniquePath } from '@trezor/connect-common';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
+import type { BitcoinLikeAddress } from '@trezor/network-bitcoin-types';
 
+import { type BitcoinLikeSignature } from './bitcoinLikeSignature';
 import {
     type VerifyBitcoinMessageDeps,
     createVerifyBitcoinMessage,
 } from './createVerifyBitcoinMessage';
 
-const ADDRESS = 'ADDRESS';
+const ADDRESS = 'ADDRESS' as BitcoinLikeAddress;
 const MESSAGE = 'MESSAGE';
-const SIGNATURE = 'SIGNATURE';
+const SIGNATURE = 'SIGNATURE' as BitcoinLikeSignature;
 
 const DEVICE = { path: asDeviceUniquePath('DEVICE_PATH') };
 

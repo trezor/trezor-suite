@@ -1,6 +1,5 @@
 export {
     type CardanoSuiteCommonNetworkModule,
-    type CardanoSuiteCommonNetworkModuleDeps,
     createCardanoSuiteCommonNetworkModule,
 } from './CardanoNetworkSuiteCommonNetworkModule';
 

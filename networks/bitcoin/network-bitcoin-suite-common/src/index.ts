@@ -1,6 +1,5 @@
 export {
     type BitcoinSuiteCommonNetworkModule,
-    type BitcoinSuiteCommonNetworkModuleDeps,
     createBitcoinSuiteCommonNetworkModule,
 } from './BitcoinNetworkSuiteCommonNetworkModule';
 
