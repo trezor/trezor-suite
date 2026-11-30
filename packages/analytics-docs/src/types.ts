@@ -1,4 +1,4 @@
-import type { AppVersion } from '@suite-common/analytics';
+import type { AppVersion, EventStatus } from '@suite-common/analytics';
 
 export const sorts = ['az', 'za', 'added', 'updated'];
 export type Sort = (typeof sorts)[number];
@@ -41,6 +41,7 @@ export type EventDoc = {
     changelog: NormalizedChangelog;
     attributes: Record<string, AttributeDoc>;
     platform: string;
+    status: EventStatus;
 };
 
 /** Event received by the live log server from Suite (GET /log). */

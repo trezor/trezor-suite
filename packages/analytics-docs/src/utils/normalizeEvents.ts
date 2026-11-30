@@ -49,6 +49,7 @@ const toEventDoc = (event: NormalizableEvent): [string, EventDoc] => {
             },
             attributes,
             platform: event.platform ?? '',
+            status: event.status ?? 'active',
         },
     ];
 };
