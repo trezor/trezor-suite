@@ -8,22 +8,22 @@ const TABS_LABEL_BOTTOM_SPACE = 10;
 
 type SignVerifyTabsProps = {
     page: SignVerifyPage;
-    canVerify: boolean;
     outcome: SignVerifyOutcome;
-    onPageChange: (page: SignVerifyPage) => void;
+    // Without it the open page is the only one, as when the network cannot verify.
+    onPageChange?: (page: SignVerifyPage) => void;
 };
 
-export const SignVerifyTabs = ({ page, canVerify, outcome, onPageChange }: SignVerifyTabsProps) => (
+export const SignVerifyTabs = ({ page, outcome, onPageChange }: SignVerifyTabsProps) => (
     <Box position={{ type: 'relative' }} margin={{ bottom: 20 }}>
         <Tabs activeItemId={page} size="large">
             <Tabs.Item
                 id="sign"
-                onClick={() => onPageChange('sign')}
+                onClick={() => onPageChange?.('sign')}
                 data-testid="@sign-verify/navigation/sign"
             >
                 <Translation id="TR_SIGN" />
             </Tabs.Item>
-            {canVerify && (
+            {onPageChange && (
                 <Tabs.Item
                     id="verify"
                     onClick={() => onPageChange('verify')}
