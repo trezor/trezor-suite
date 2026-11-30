@@ -14,7 +14,7 @@ type VoucherCardProps = {
 
 const cardStyle = prepareNativeStyle(({ borders, colors }) => ({
     width: '100%',
-    aspectRatio: 334 / 174,
+    aspectRatio: 334 / 184,
     borderWidth: borders.widths.small,
     borderRadius: borders.radii.r16,
     borderColor: colors.elementBorderOnDarkNeutralSofterAlt,

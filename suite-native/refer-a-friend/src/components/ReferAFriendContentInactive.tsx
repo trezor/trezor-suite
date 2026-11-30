@@ -32,7 +32,7 @@ const TermsLink = ({ href, label }: TermsLinkProps) => (
     <Link
         href={href}
         label={label}
-        textVariant="body-sm"
+        textVariant="body-xs"
         textColor="contentTertiary"
         isUnderlined
     />
@@ -103,22 +103,27 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
                 <Button onPress={joinReferAFriendProgram}>
                     <Translation id="referAFriend.buttons.joinProgram" />
                 </Button>
-                <Text variant="body-sm" color="contentTertiary" textAlign="center">
-                    <Translation
-                        id="referAFriend.terms"
-                        values={{
-                            privacyPolicy: chunks => (
-                                <TermsLink href={DATA_PRIVACY_URL} label={chunks} />
-                            ),
-                            programTerms: chunks => (
-                                <TermsLink href={TREZOR_TOS_REFER_A_FRIEND_URL} label={chunks} />
-                            ),
-                            generalTerms: chunks => (
-                                <TermsLink href={TREZOR_TOS_URL} label={chunks} />
-                            ),
-                        }}
-                    />
-                </Text>
+                <Box marginHorizontal="sp8">
+                    <Text variant="body-xs" color="contentTertiary" textAlign="center">
+                        <Translation
+                            id="referAFriend.terms"
+                            values={{
+                                privacyPolicy: chunks => (
+                                    <TermsLink href={DATA_PRIVACY_URL} label={chunks} />
+                                ),
+                                programTerms: chunks => (
+                                    <TermsLink
+                                        href={TREZOR_TOS_REFER_A_FRIEND_URL}
+                                        label={chunks}
+                                    />
+                                ),
+                                generalTerms: chunks => (
+                                    <TermsLink href={TREZOR_TOS_URL} label={chunks} />
+                                ),
+                            }}
+                        />
+                    </Text>
+                </Box>
             </VStack>
             {isReferralActiveForDifferentBackup && (
                 <BannerFull
