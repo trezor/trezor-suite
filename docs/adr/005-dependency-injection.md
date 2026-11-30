@@ -4,12 +4,12 @@
 
 Most Suite logic lives in Redux thunks. Thunks give us four recurring problems:
 
-1. they make every caller responsible for the dependencies of everything below it,
-2. they hand every thunk the whole `extra` even when it needs one private service,
-3. they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
-4. and they write business logic in Redux, although Redux is only observable state.
+1. 🪆 they make every caller responsible for the dependencies of everything below it,
+2. 🎒 they hand every thunk the whole `extra` even when it needs one private service,
+3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
+4. 🔗 and they write business logic in Redux, although Redux is only observable state.
 
-### Problem 1: A parent thunk must provide the dependencies of all its children
+### 🪆 Problem 1: A parent thunk must provide the dependencies of all its children
 
 A thunk receives its dependencies through `extra`, and so does every thunk it dispatches. The parent's contract therefore has to contain the dependencies of its whole subtree:
 
@@ -58,7 +58,7 @@ const createExtra = (): RunDiscoveryThunkDeps => ({
 });
 ```
 
-### Problem 2: A thunk gets the whole `extra`, even when it needs one private service
+### 🎒 Problem 2: A thunk gets the whole `extra`, even when it needs one private service
 
 `extra` is the only way to give a thunk anything, so a feature must publish its internal building blocks there, bundled into one object. Refer a friend shows it. [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) needs exactly one function: `referralApiFetch`, the feature's private client of the referral backend. Its contract is [`WithServices<ReferAFriendDep>`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L28), the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object: the API client together with deriving the referral key on the device, loading and saving the encrypted key, and evicting it from the session cache.
 
@@ -118,7 +118,7 @@ return {
 };
 ```
 
-### Problem 3: Thunks have no owner, so state becomes a superglobal
+### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
 
 SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
 
@@ -160,7 +160,7 @@ export const tradeApi = new TradeApi();
 
 Ownership, initialization order and disposal of this state are implicit. It is shared by every store in the process, and tests must reset or mock whole modules.
 
-### Problem 4: Business logic is written in Redux instead of using it
+### 🔗 Problem 4: Business logic is written in Redux instead of using it
 
 Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Business logic should use it the way it uses any other dependency: change data by dispatching plain actions and read it through getters.
 
