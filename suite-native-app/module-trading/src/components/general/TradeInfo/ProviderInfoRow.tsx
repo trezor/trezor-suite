@@ -8,14 +8,21 @@ import {
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { ProviderDisplay, TradeInfoRow } from '@suite-native/trading-atoms';
+import { type NativeSpacing } from '@trezor/theme';
 
 export type ProviderInfoRowProps = {
     exchange: string | undefined;
     tradingType: TradingType;
     noBorder?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
-export const ProviderInfoRow = ({ exchange, noBorder, tradingType }: ProviderInfoRowProps) => {
+export const ProviderInfoRow = ({
+    exchange,
+    noBorder,
+    tradingType,
+    verticalPadding,
+}: ProviderInfoRowProps) => {
     const providerInfo = useSelector((state: TradingRootState) =>
         selectTradingProviderByNameAndTradeType(state, exchange, tradingType),
     );
@@ -25,7 +32,7 @@ export const ProviderInfoRow = ({ exchange, noBorder, tradingType }: ProviderInf
     }
 
     return (
-        <TradeInfoRow noBorder={noBorder}>
+        <TradeInfoRow noBorder={noBorder} verticalPadding={verticalPadding}>
             <Text variant="body-sm" color="contentSecondary">
                 <Translation id="moduleTrading.tradingScreen.provider" />
             </Text>
