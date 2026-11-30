@@ -1,7 +1,6 @@
 import { type SignVerifyReporterDep } from '@suite-common/sign-verify';
 import {
     type CardanoSuiteCommonNetworkModule,
-    type CardanoSuiteCommonNetworkModuleDeps,
     type SignCardanoMessageDeps,
     createCardanoSuiteCommonNetworkModule,
     createSignCardanoMessage,
@@ -14,9 +13,7 @@ import {
 
 import { createCardanoSignVerifyComponent } from './signVerify/createCardanoSignVerifyComponent';
 
-export type CardanoSuiteNativeNetworkModuleDeps = CardanoSuiteCommonNetworkModuleDeps &
-    SignCardanoMessageDeps &
-    SignVerifyReporterDep;
+export type CardanoSuiteNativeNetworkModuleDeps = SignCardanoMessageDeps & SignVerifyReporterDep;
 
 export type CardanoSuiteNativeNetworkModule =
     SuiteNativeNetworkModule<CardanoSuiteCommonNetworkModule>;
@@ -25,7 +22,7 @@ export const createCardanoSuiteNativeNetworkModule = (
     deps: CardanoSuiteNativeNetworkModuleDeps,
 ): CardanoSuiteNativeNetworkModule =>
     createNetworkModuleSuiteNative(
-        createCardanoSuiteCommonNetworkModule(deps),
+        createCardanoSuiteCommonNetworkModule(),
         supportedCardanoNetworks,
         {
             signVerify: {

@@ -16,7 +16,7 @@ import {
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
-import { createSignVerify, createSignVerifyReporter } from '@suite-common/sign-verify';
+import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { analytics } from '@suite-native/analytics';
@@ -154,11 +154,6 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     return {
         networks,
-        signVerify: createSignVerify({
-            networkModuleRepository,
-            analytics,
-            dispatch: deps.dispatch,
-        }),
         getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
         staking,
         queryClient,

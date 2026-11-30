@@ -4,7 +4,6 @@
     "references": [
         { "path": "../analytics" },
         { "path": "../device" },
-        { "path": "../networks" },
         { "path": "../receive" },
         { "path": "../suite-types" },
         { "path": "../toast-notifications" },
@@ -12,9 +11,6 @@
         { "path": "../wallet-types" },
         {
             "path": "../../packages/analytics-uploader"
-        },
-        {
-            "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device" },
         {
