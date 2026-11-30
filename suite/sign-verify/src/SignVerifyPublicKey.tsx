@@ -1,14 +1,30 @@
-import { useFormState, useWatch } from 'react-hook-form';
+import {
+    type Control,
+    type FieldPathByValue,
+    type FieldValues,
+    type UseFormReturn,
+    useFormState,
+    useWatch,
+} from 'react-hook-form';
 
 import { useTranslation } from '@suite/intl';
 import { Input } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyValues } from './SignVerifyValues';
 
-export const SignVerifyPublicKey = () => {
-    const { isSubmitSuccessful } = useFormState<SignVerifyValues>();
-    const pubKey = useWatch<SignVerifyValues, 'pubKey'>({ name: 'pubKey' });
+type SignVerifyPublicKeyProps<TValues extends FieldValues> = {
+    form: UseFormReturn<TValues, unknown, FieldValues>;
+    name: FieldPathByValue<TValues, string>;
+};
+
+export const SignVerifyPublicKey = <TValues extends FieldValues>({
+    form,
+    name,
+}: SignVerifyPublicKeyProps<TValues>) => {
+    // The name is checked against the form's values above, so the field can be read untyped.
+    const control = form.control as Control<FieldValues>;
+    const pubKey: string = useWatch({ control, name });
+    const { isSubmitSuccessful } = useFormState({ control });
 
     const { translationString } = useTranslation();
 

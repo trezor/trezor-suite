@@ -1,0 +1,3 @@
+// Root error type of a verification that did not succeed: the device rejected the signature for the
+// address and message, or could not verify it.
+export const VERIFICATION_FAILED = 'verificationFailed';

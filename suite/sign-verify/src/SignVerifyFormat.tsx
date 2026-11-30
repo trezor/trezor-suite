@@ -1,25 +1,40 @@
 import { type ReactNode } from 'react';
-import { useController } from 'react-hook-form';
+import {
+    type Control,
+    type FieldPathByValue,
+    type FieldValues,
+    type UseFormReturn,
+    useController,
+    useFormState,
+} from 'react-hook-form';
 
 import { Translation } from '@suite/intl';
 import { Box, Row, SelectBar, Text, Tooltip } from '@trezor/components';
 
-import { type SignVerifyValues } from './SignVerifyValues';
-
 const FORMAT_SWITCH_WIDTH = 360;
 
-type SignVerifyFormatOption = {
-    value: string;
+type SignVerifyFormatOption<TFormat extends string> = {
+    value: TFormat;
     label: ReactNode;
 };
 
-type SignVerifyFormatProps = {
-    options: SignVerifyFormatOption[];
+type SignVerifyFormatProps<TValues extends FieldValues, TFormat extends string> = {
+    form: UseFormReturn<TValues, unknown, FieldValues>;
+    name: FieldPathByValue<TValues, TFormat>;
+    options: SignVerifyFormatOption<TFormat>[];
     tooltip?: ReactNode;
 };
 
-export const SignVerifyFormat = ({ options, tooltip }: SignVerifyFormatProps) => {
-    const { field, formState } = useController<SignVerifyValues, 'format'>({ name: 'format' });
+export const SignVerifyFormat = <TValues extends FieldValues, TFormat extends string>({
+    form,
+    name,
+    options,
+    tooltip,
+}: SignVerifyFormatProps<TValues, TFormat>) => {
+    // The name is checked against the form's values above, so the field can be read untyped.
+    const control = form.control as Control<FieldValues>;
+    const { field } = useController({ control, name });
+    const { isSubmitSuccessful } = useFormState({ control });
 
     const label = (
         <Text case="capitalize" intent="neutral" priority="secondary" typographyStyle="body-md">
@@ -39,7 +54,7 @@ export const SignVerifyFormat = ({ options, tooltip }: SignVerifyFormatProps) =>
             <Box width={FORMAT_SWITCH_WIDTH}>
                 <SelectBar
                     isFullWidth
-                    isDisabled={formState.isSubmitSuccessful}
+                    isDisabled={isSubmitSuccessful}
                     options={options}
                     selectedOption={field.value}
                     onChange={field.onChange}

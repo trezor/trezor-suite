@@ -4052,6 +4052,11 @@ export const messages = defineMessages({
         defaultMessage: 'Generated after signing',
         id: 'TR_SIGNATURE_AFTER_SIGNING_PLACEHOLDER',
     },
+    TR_SIGNATURE_NOT_VALID: {
+        defaultMessage: 'Invalid signature',
+        description: 'Error of the signature field in the Verify form of Sign and Verify',
+        id: 'TR_SIGNATURE_NOT_VALID',
+    },
     TR_SIGNED_MESSAGE_BADGE: {
         defaultMessage: 'Message signed',
         description: 'Badge shown in the Sign and Verify form after a message was signed',
