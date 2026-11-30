@@ -16,12 +16,9 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { requestSellTradeThunk } from '#src/actions/wallet/trading/sell/requestSellTradeThunk';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 
 export const useTradingSellConfirm = () => {
     const { dispatch } = useServices(injectDispatch);
-
-    useServerEnvironment();
 
     const trade = useSelector(selectTradingSellActiveTrade);
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);

@@ -19,8 +19,6 @@ type State = { wallet: { trading: { sell: TradingSellState } } };
 describe('loadSellInfoThunk', () => {
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const sellProvider: SellProviderInfo = {
         name: 'test',
         companyName: 'Test',

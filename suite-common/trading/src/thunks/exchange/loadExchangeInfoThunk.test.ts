@@ -19,8 +19,6 @@ type State = { wallet: { trading: { exchange: TradingExchangeState } } };
 describe('loadExchangeInfoThunk', () => {
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const { store } = createTestCompositionRoot<void, State>({
         reducer: combineReducers({
             wallet: combineReducers({

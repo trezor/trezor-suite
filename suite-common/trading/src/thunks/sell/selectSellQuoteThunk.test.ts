@@ -8,7 +8,6 @@ import { type SelectSellQuoteThunkState } from './selectSellQuoteThunk';
 import { type SellInfo, type TradingSellState } from '../../reducers/sellReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
-import { tradeApi } from '../../tradeApi';
 import { sellUtilsFixtures } from '../../utils/sell/__fixtures__/sellUtils';
 
 import { sellThunks } from './index';
@@ -23,8 +22,6 @@ describe('selectSellQuoteThunk', () => {
     });
 
     jest.mock('../../tradeApi');
-
-    tradeApi.setServersEnvironment = () => {};
 
     const getDataMocks = () => {
         const quote = sellUtilsFixtures.MIN_MAX_QUOTES_LOW[0];

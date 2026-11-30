@@ -22,6 +22,9 @@
             "path": "../../suite-common/refer-a-friend"
         },
         {
+            "path": "../../suite-common/react-query"
+        },
+        {
             "path": "../../suite-common/suite-sync"
         },
         {

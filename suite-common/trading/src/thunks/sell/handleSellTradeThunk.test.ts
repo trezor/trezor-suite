@@ -40,8 +40,6 @@ describe('handleSellTradeThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getMocks = (initialSellState?: Partial<TradingSellState>) => {
         const { store } = createTestCompositionRoot<void, HandleSellTradeThunkState>({
             reducer: combineReducers({
