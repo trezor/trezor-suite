@@ -8,7 +8,10 @@ import { BigNumber } from '@trezor/utils';
 
 import { buildClaimContract, buildClaimReviewForm } from './claimContract';
 import { type ClaimThunkArguments, composeTronClaimFeeLevelsThunk } from './composeClaim';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -27,7 +30,8 @@ interface SubmitClaimThunkArguments extends ClaimThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronClaimThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronClaimThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronClaimThunkDeps = WithServices<AnalyticsDep>;
 

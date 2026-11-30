@@ -66,6 +66,7 @@ import {
 } from './sendFormCardanoThunks';
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
 import {
+    type ComposeEthereumTransactionFeeLevelsThunkState,
     composeEthereumTransactionFeeLevelsThunk,
     signEthereumSendFormTransactionThunk,
 } from './sendFormEthereumThunks';
@@ -199,7 +200,8 @@ type CoinSpecificComposeResponse = ActionsFromAsyncThunk<
 
 export type ComposeSendFormTransactionFeeLevelsThunkState = BlockchainRootState &
     DeviceRootState &
-    WalletSettingsRootState;
+    WalletSettingsRootState &
+    ComposeEthereumTransactionFeeLevelsThunkState;
 
 export const composeSendFormTransactionFeeLevelsThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,

@@ -32,6 +32,8 @@ import {
 } from './discoveryThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
@@ -176,6 +178,8 @@ const createState = (
         blockchain: blockchainInitialState,
         discovery: { [devicePath]: discovery },
         settings: initialWalletSettingsState,
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [existingWallet, statelessDevice],
@@ -185,6 +189,7 @@ const createState = (
     persistentDeviceData: persistentDeviceDataInitialState,
     tokenDefinitions: tokenDefinitionsInitialState,
     networks: mockNetworksState([asNetworkSymbol('btc')]),
+    notifications: [],
 });
 
 const createExtra = (): RunDiscoveryThunkDeps => ({

@@ -269,7 +269,7 @@ export const calculate = (
     return payloadData;
 };
 
-type ComposeEthereumTransactionFeeLevelsThunkState = DeviceRootState & TransactionsRootState;
+export type ComposeEthereumTransactionFeeLevelsThunkState = DeviceRootState & TransactionsRootState;
 
 export const composeEthereumTransactionFeeLevelsThunk = createThunk<
     PrecomposedLevels,

@@ -25,6 +25,8 @@ import {
 import { discoveryActions } from './discoveryActions';
 import { updateDiscoveryMatcher, updateDiscoveryThunk } from './discoveryStateThunks';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 import { initialWalletSettingsState } from '../settings/walletSettingsReducer';
 
 type ChangeCoinVisibilityParams = {
@@ -98,6 +100,8 @@ const createState = ({
         blockchain: blockchainInitialState,
         discovery: {},
         settings: { ...initialWalletSettingsState, enabledNetworks },
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [device],
@@ -107,6 +111,7 @@ const createState = ({
     persistentDeviceData: persistentDeviceDataInitialState,
     tokenDefinitions: tokenDefinitionsInitialState,
     networks: mockNetworksState([networkSymbol]),
+    notifications: [],
 });
 
 const createExtra = (): ActivateNetworkWithDiscoveryThunkDeps => ({

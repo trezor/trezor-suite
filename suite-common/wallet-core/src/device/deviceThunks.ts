@@ -374,7 +374,7 @@ export const setDeviceAutoEjectThunk = createThunk<
     });
 });
 
-type ToggleAutoEjectThunkState = WalletSettingsRootState;
+type ToggleAutoEjectThunkState = SetDeviceAutoEjectThunkState;
 
 export const toggleAutoEjectThunk = createThunk<
     unknown,

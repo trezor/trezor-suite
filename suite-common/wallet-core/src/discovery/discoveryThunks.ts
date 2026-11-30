@@ -64,6 +64,7 @@ import { getErrorCode, hasDiscoveryEnded, shouldFetchAssetsAfterDiscovery } from
 import { type CreateAccountActionProps, accountsActions } from '../accounts/accountsActions';
 import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
 import {
+    type FetchAndUpdateAccountThunkState,
     fetchAndUpdateAccountThunk,
     reportAccountInfoThunk,
     reportWalletBalanceThunk,
@@ -85,7 +86,8 @@ const DEVICE_CANCELLATION_CODES = ['Method_Cancel', 'Failure_ActionCancelled'];
 type DiscoveryReportingThunkState = TokenDefinitionsRootState &
     WalletCoreCompoundRootState &
     NetworksRootState &
-    PersistentDeviceDataRootState;
+    PersistentDeviceDataRootState &
+    FetchAndUpdateAccountThunkState;
 type DiscoveryReportingDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
 
 type ProgressEvent = UiEventBundleProgress<DiscoverAccountsProgress>['payload'];
@@ -361,9 +363,9 @@ export const cancelDiscoveryThunk = createThunk<
     cancelDiscovery({ device, isSilent: false }, dispatch),
 );
 
-type CancelDiscoveryForRestartThunkState = UpdateDiscoveryThunkState;
+export type CancelDiscoveryForRestartThunkState = UpdateDiscoveryThunkState;
 
-type CancelDiscoveryForRestartThunkDeps = UpdateDiscoveryThunkDeps;
+export type CancelDiscoveryForRestartThunkDeps = UpdateDiscoveryThunkDeps;
 
 export const cancelDiscoveryForRestartThunk = createThunk<
     void,
@@ -779,9 +781,7 @@ type StartDiscoveryThunkParams = {
 
 export type StartDiscoveryThunkState = RunDiscoveryThunkState;
 
-export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
-    thunks: FetchAndSaveMetadataDep;
-};
+export type StartDiscoveryThunkDeps = RunDiscoveryThunkDeps;
 
 export const startDiscoveryThunk = createThunk<
     void,
@@ -1061,9 +1061,7 @@ type StartOrRestartDiscoveryThunkParams = {
 
 type StartOrRestartDiscoveryThunkState = RunDiscoveryThunkState;
 
-type StartOrRestartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
-    thunks: FetchAndSaveMetadataDep;
-};
+type StartOrRestartDiscoveryThunkDeps = RunAdditionalDiscoveryThunkDeps & StartDiscoveryThunkDeps;
 
 /**
  * Helper to restart discovery for currently selected device
