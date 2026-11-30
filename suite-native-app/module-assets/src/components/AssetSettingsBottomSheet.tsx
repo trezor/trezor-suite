@@ -8,6 +8,7 @@ import { BottomSheetModal, type BottomSheetModalRef, VStack } from '@suite-nativ
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';
 
 import { AssetSettingsAccountsAction } from './AssetSettingsAccountsAction';
+import { AssetSettingsDeactivateTokenAction } from './AssetSettingsDeactivateTokenAction';
 import { AssetSettingsDivider } from './AssetSettingsDivider';
 import { AssetSettingsExplorerAction } from './AssetSettingsExplorerAction';
 import { AssetSettingsHideTokenAction } from './AssetSettingsHideTokenAction';
@@ -20,6 +21,7 @@ type AssetSettingsBottomSheetProps = {
     ref: BottomSheetModalRef;
     onOpenAccounts: () => void;
     onOpenSignVerifyAccounts: () => void;
+    onOpenDeactivateTokenAccounts: () => void;
     onClose: () => void;
 };
 
@@ -27,6 +29,7 @@ export const AssetSettingsBottomSheet = ({
     ref,
     onOpenAccounts,
     onOpenSignVerifyAccounts,
+    onOpenDeactivateTokenAccounts,
     onClose,
 }: AssetSettingsBottomSheetProps) => {
     const { networkSymbol, tokenContract } =
@@ -77,6 +80,12 @@ export const AssetSettingsBottomSheet = ({
                 <AssetSettingsHideTokenAction
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
+                    onClose={onClose}
+                />
+                <AssetSettingsDeactivateTokenAction
+                    networkSymbol={networkSymbol}
+                    tokenContract={tokenContract}
+                    onOpenDeactivateTokenAccounts={onOpenDeactivateTokenAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsExplorerAction
