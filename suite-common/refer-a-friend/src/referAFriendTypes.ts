@@ -8,6 +8,8 @@ export type ReferralProgramData = {
     minimumOrderAmount: string;
     periodReferralLimit: number;
     periodRewardAmountLimit: string;
+    cardWaitingPeriodDays: number;
+    otherWaitingPeriodDays: number;
 };
 
 export type ReferralAccountLoadStatus = ReferralRequestStatus | 'keyMissing';

@@ -146,6 +146,8 @@ describe(selectReferralProgramData.name, () => {
             minimumOrderAmount: '$49',
             periodReferralLimit: 50,
             periodRewardAmountLimit: '$1,000',
+            cardWaitingPeriodDays: 35,
+            otherWaitingPeriodDays: 30,
         });
     });
 });
