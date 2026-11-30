@@ -1,6 +1,7 @@
 import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
+import { type NativeSpacing } from '@trezor/theme';
 
 import { FeeLabelTranslation } from '../FeeLabelTranslation';
 import { TronFeeInfoButton } from './TronFeeInfoButton';
@@ -16,6 +17,7 @@ export type TronFeeSummaryRowProps = {
     hasComposeError: boolean;
     isAccountActivation: boolean;
     baseValueOnly?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
 export const TronFeeSummaryRow = ({
@@ -28,6 +30,7 @@ export const TronFeeSummaryRow = ({
     hasComposeError,
     isAccountActivation,
     baseValueOnly,
+    verticalPadding = 'sp12',
 }: TronFeeSummaryRowProps) => {
     const hasResourceCoverage = resourceParts.length > 0;
 
@@ -36,7 +39,7 @@ export const TronFeeSummaryRow = ({
             justifyContent="space-between"
             alignItems="center"
             paddingHorizontal="sp16"
-            paddingVertical="sp12"
+            paddingVertical={verticalPadding}
         >
             <VStack spacing="sp4">
                 <Text variant="body-sm" color="contentSecondary">
