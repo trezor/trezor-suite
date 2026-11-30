@@ -63,6 +63,25 @@ mock, keep it generic and non-opinionated.
 
 Simple test: change in shared mock SHALL NOT break existing tests (or make fixes trivial).
 
+## Describe titles
+
+Prefer the subject's `.name` over a string literal, so renaming the function also renames the suite:
+
+```ts
+describe(isEvmClearSigningTx.name, () => {
+```
+
+`.name` holds the identifier only for a `function` declaration or a function expression assigned
+directly to a variable. A function returned from a call keeps the name the factory gave it, so use a
+string literal there:
+
+- `createBuilder(...)` builders: `.name` is `''`, so the title is empty.
+- `createThunk(...)` thunks: `.name` is `'actionCreator'`.
+
+```ts
+describe('buildTransfer', () => {
+```
+
 ## Type tests
 
 Keep type-test assertions module-local. Do not export test-only values or types, because exports
