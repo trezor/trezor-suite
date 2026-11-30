@@ -53,63 +53,51 @@ Real cases in Suite: [`RunDiscoveryThunkDeps`](https://github.com/trezor/trezor-
 
 ### 🎒 Problem 2: A thunk gets the whole `extra`, even when it needs one private service
 
-`extra` is the only way to give a thunk anything, so a feature must publish its internal building blocks there, bundled into one object. Refer a friend shows it. [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) needs exactly one function: `referralApiFetch`, the feature's private client of the referral backend. Its contract is [`WithServices<ReferAFriendDep>`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L28), the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object: the API client together with deriving the referral key on the device, loading and saving the encrypted key, and evicting it from the session cache.
+`extra` is the only way to give a thunk anything, and every thunk receives the same `extra`. A feature's private building blocks must be published there, and features publish them bundled into one object:
 
 ```ts
-type ReferAFriendThunkDeps = WithServices<ReferAFriendDep>; // the whole ReferAFriend object
+// The feature's root publishes its building blocks for its thunks.
+type Feature = {
+    serviceA: ServiceA;
+    serviceB: ServiceB;
+    serviceC: ServiceC;
+};
 
-export const fetchReferralProgramThunk = createThunk<void, void, { extra: ReferAFriendThunkDeps }>(
-    `${REFER_A_FRIEND_MODULE}/fetchReferralProgramThunk`,
-    async (_, { dispatch, extra }) => {
-        // The only service the thunk uses.
-        const result = await extra.services.referAFriend.referralApiFetch({
-            method: 'GET',
-            endpoint: 'v1/program',
-        });
-        // ...
-    },
-);
+type ThunkADeps = WithServices<{ feature: Feature }>; // the whole feature
 
-// The test mocks the whole object for every thunk.
-const extra = createMockDeps<JoinReferralProgramThunkDeps>({
+const thunkA = createThunk<void, void, { extra: ThunkADeps }>('thunkA', (_, { extra }) => {
+    extra.services.feature.serviceA.run(); // the only service thunkA uses
+});
+
+const extra: ThunkADeps = {
     services: {
-        referAFriend: {
-            referralApiFetch,
-            retrieveReferralKeyFromDevice,
-            loadReferralKey,
-            saveReferralKey,
-            removeReferralKeyFromSession,
+        feature: {
+            serviceA: mockServiceA(),
+            serviceB: mockServiceB(), // never used by thunkA
+            serviceC: mockServiceC(), // never used by thunkA
         },
     },
-});
+};
 ```
 
-- **Private parts become public.** `referralApiFetch` and the session cache's `remove` are implementation details of refer a friend, yet anything with `extra` can call them through `extra.services.referAFriend`.
-- **The contract overstates the dependencies.** The type says that fetching the public program needs the device, encryption and key storage. The [test setup](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.test.ts#L128) mocks all five functions for every thunk.
-- **Thunks shape the composition root.** Instead of wiring each operation with what it uses, the [root](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L42) flattens its internals into one object for `extra`, and plain helpers between the thunks receive the whole object by hand (`referAFriend: ReferAFriendDep['referAFriend']`).
+- **Private parts become public.** `serviceA`, `serviceB` and `serviceC` are implementation details of the feature, yet any thunk can call them through `extra`.
+- **The contract overstates the dependencies.** `thunkA` declares the whole feature, and its test mocks services it never calls.
+- **Thunks shape the composition root.** Instead of wiring each operation with what it uses, the root flattens its internals into one object for `extra`.
 
-As services, each operation declares only what it uses, and `referralApiFetch` never leaves the root:
+As services, each operation declares only what it uses, and the building blocks never leave the root:
 
 ```ts
-export type FetchReferralProgramDeps = ReferralApiFetchDep & DispatchDep;
+type ADeps = ServiceADep;
 
-export const createFetchReferralProgram = (deps: FetchReferralProgramDeps) => async () => {
-    const result = await deps.referralApiFetch({ method: 'GET', endpoint: 'v1/program' });
-    // ...
-};
+const createA = (deps: ADeps) => () => deps.serviceA.run();
 
-// createReferAFriendCompositionRoot
-const referralApiFetch = createReferralApiFetch({ fetch: deps.fetch, getReferAFriendApiUrl });
+// The feature's composition root
+const serviceA = createServiceA();
 
-return {
-    fetchReferralProgram: createFetchReferralProgram({ referralApiFetch, dispatch: deps.dispatch }),
-    joinReferralProgram: createJoinReferralProgram({
-        referralApiFetch,
-        obtainReferralKey,
-        dispatch: deps.dispatch,
-    }),
-};
+return { a: createA({ serviceA }) };
 ```
+
+Real case in Suite: refer a friend's [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) uses only `referralApiFetch`, but declares the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object.
 
 ### 🌍 Problem 3: Thunks have no owner, so state becomes a superglobal
 
