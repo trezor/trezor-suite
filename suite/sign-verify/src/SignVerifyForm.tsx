@@ -1,34 +1,38 @@
-import { useEffect, useMemo } from 'react';
-import { type FieldError, useController, useForm, useWatch } from 'react-hook-form';
+import { useMemo } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { useDevice } from '@suite/device';
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { type AddressValidator, injectAddressValidator } from '@suite-common/networks';
-import { MAX_LENGTH_MESSAGE, injectSignVerify } from '@suite-common/sign-verify';
-import { notificationsActions } from '@suite-common/toast-notifications';
+import {
+    MAX_LENGTH_MESSAGE,
+    type SignAddressGroup,
+    type SignAddressesRootState,
+    injectSignVerify,
+    selectAccountSignAddresses,
+} from '@suite-common/sign-verify';
 import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Button, Card, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
+import { getStakingPath } from '@trezor/network-cardano-suite-common';
 import { type SignatureFormat } from '@trezor/network-module-suite-common-types';
-import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { isHex } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
-import { FormatSwitch } from './FormatSwitch';
-import { SignVerifyAddressField } from './SignVerifyAddressField';
-import { SignVerifyMessageField } from './SignVerifyMessageField';
-import { SignVerifyPubKeyField } from './SignVerifyPubKeyField';
-import { SignVerifySignatureField } from './SignVerifySignatureField';
+import { SignVerifyAddressInput } from './SignVerifyAddressInput';
+import { SignVerifyAddressSelect } from './SignVerifyAddressSelect';
+import { SignVerifyFormat } from './SignVerifyFormat';
+import { SignVerifyMessage } from './SignVerifyMessage';
+import { SignVerifyPublicKey } from './SignVerifyPublicKey';
+import { SignVerifySignature } from './SignVerifySignature';
 import { SignVerifyTabs } from './SignVerifyTabs';
+import { EMPTY_VALUES, type SignVerifyValues, VERIFICATION_FAILED } from './SignVerifyValues';
 import { type SignVerifyOutcome, type SignVerifyPage } from './types';
-
-// The device rejected the signature for the submitted address and message.
-const VERIFICATION_FAILED = 'verificationFailed';
 
 type OutcomeParams = {
     isSignPage: boolean;
@@ -54,16 +58,6 @@ type SignVerifySchemaParams = {
     symbol: NetworkSymbol;
 };
 
-type SignVerifyFields = {
-    message: string;
-    address: string;
-    hex: boolean;
-    path?: string;
-    signature?: string;
-    format?: SignatureFormat;
-    pubKey?: string;
-};
-
 const REQUIRED: TranslationKey = 'TR_REQUIRED_FIELD';
 
 const requiredString = z.string().min(1, REQUIRED);
@@ -81,7 +75,7 @@ const createSignVerifySchema = ({
     addressValidator,
     isSignPage,
     symbol,
-}: SignVerifySchemaParams): z.ZodType<SignVerifyFields, SignVerifyFields> =>
+}: SignVerifySchemaParams): z.ZodType<SignVerifyValues, SignVerifyValues> =>
     z
         .object({
             message: z
@@ -94,11 +88,12 @@ const createSignVerifySchema = ({
                     value => addressValidator.isAddressValid(symbol, value),
                     'TR_ADD_TOKEN_ADDRESS_NOT_VALID' satisfies TranslationKey,
                 ),
-            path: isSignPage ? requiredString : z.string().optional(),
-            signature: isSignPage ? z.string().optional() : requiredString,
+            path: isSignPage ? requiredString : z.string(),
+            signature: isSignPage ? z.string() : requiredString,
             hex: z.boolean(),
-            format: z.enum(SIGNATURE_FORMATS).optional(),
-            pubKey: z.string().optional(),
+            // Empty when the network offers no format choice.
+            format: z.enum(SIGNATURE_FORMATS).or(z.literal('')),
+            pubKey: z.string(),
         })
         .refine(
             ({ message, hex }) =>
@@ -111,13 +106,34 @@ const createSignVerifySchema = ({
             },
         );
 
-const DEFAULT_VALUES: SignVerifyFields = {
-    message: '',
-    address: '',
-    path: '',
-    signature: '',
-    hex: false,
-    pubKey: '',
+const FORMAT_LABELS: Record<SignatureFormat, TranslationKey> = {
+    trezor: 'TR_BIP_SIG_FORMAT',
+    electrum: 'TR_COMPATIBILITY_SIG_FORMAT',
+    raw: 'TR_PUBLIC_KEY_RAW',
+    cose: 'TR_PUBLIC_KEY_COSE',
+};
+
+const getAccountAddressGroups = (
+    account: Account,
+    signAddressGroups: SignAddressGroup[],
+): SignAddressGroup[] => {
+    switch (account.networkType) {
+        // Ethereum signs with the account itself, it has no address list.
+        case 'ethereum':
+            return [{ addresses: [{ address: account.descriptor, path: account.path }] }];
+        case 'cardano':
+            return [
+                {
+                    category: 'stake',
+                    addresses: [
+                        { path: getStakingPath(account), address: account.misc.staking.address },
+                    ],
+                },
+                ...signAddressGroups,
+            ];
+        default:
+            return signAddressGroups;
+    }
 };
 
 type SignVerifyFormProps = {
@@ -130,265 +146,177 @@ type SignVerifyFormProps = {
 export const SignVerifyForm = ({ account, network, page, onPageChange }: SignVerifyFormProps) => {
     const { signVerify } = useServices(injectSignVerify);
     const { addressValidator } = useServices(injectAddressValidator);
-    const { dispatch } = useServices(injectDispatch);
+    const { device, isLocked } = useDevice();
+    const signAddressGroups = useSelector((state: SignAddressesRootState) =>
+        selectAccountSignAddresses(state, account),
+    );
 
     const isSignPage = page === 'sign';
-    const defaultFormat = signVerify.getDefaultFormat(account);
+    const isEthereum = account.networkType === 'ethereum';
+    const formats = signVerify.getFormats(account);
+    const addressGroups = getAccountAddressGroups(account, signAddressGroups);
+    const defaultAddress = isSignPage && isEthereum ? addressGroups[0]?.addresses[0] : undefined;
 
     const schema = useMemo(
         () => createSignVerifySchema({ addressValidator, isSignPage, symbol: account.symbol }),
         [addressValidator, isSignPage, account.symbol],
     );
 
-    const {
-        register,
-        handleSubmit,
-        formState: { errors: formErrors, isSubmitting, isSubmitSuccessful },
-        reset,
-        setValue,
-        clearErrors,
-        setError,
-        control,
-        trigger,
-    } = useForm<SignVerifyFields>({
+    const form = useForm<SignVerifyValues>({
         mode: 'onBlur',
         reValidateMode: 'onChange',
         resolver: zodResolver(schema),
-        defaultValues: { ...DEFAULT_VALUES, format: defaultFormat },
+        defaultValues: {
+            ...EMPTY_VALUES,
+            path: defaultAddress?.path ?? '',
+            address: defaultAddress?.address ?? '',
+            format: signVerify.getDefaultFormat(account) ?? '',
+        },
     });
 
-    const formValues = useWatch({ control });
-
-    const { field: addressField } = useController({ control, name: 'address' });
-    const { field: pathField } = useController({ control, name: 'path' });
-    const { field: hexField } = useController({ control, name: 'hex' });
-    const { field: formatField } = useController({ control, name: 'format' });
-
-    useEffect(() => {
-        if (formValues.message) {
-            trigger('message');
-        }
-    }, [trigger, formValues.message, formValues.hex]);
-
-    useEffect(() => {
-        if (isSignPage) {
-            setValue('signature', '');
-            setValue('pubKey', '');
-        }
-    }, [setValue, isSignPage, formValues.address, formValues.message, formValues.format]);
-
-    useEffect(() => {
-        const overrideValues =
-            isSignPage && account.networkType === 'ethereum'
-                ? {
-                      path: account.path,
-                      address: account.descriptor,
-                  }
-                : {};
-
-        reset({
-            ...DEFAULT_VALUES,
-            format: defaultFormat,
-            ...overrideValues,
-        });
-    }, [
-        reset,
-        isSignPage,
-        account.key,
-        account.networkType,
-        account.path,
-        account.descriptor,
-        defaultFormat,
-    ]);
-
-    const { device, isLocked } = useDevice();
-    const { translationString } = useTranslation();
-
-    const copyValue = async (value: string) => {
-        const result = await copyToClipboard(value);
-
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
-    };
-
-    const isCompleted = isSubmitSuccessful;
-    const hasFailedVerification = formErrors.root?.type === VERIFICATION_FAILED;
-
-    const getErrorMessage = (error?: FieldError) =>
-        error ? translationString(error.message as TranslationKey) : undefined;
+    const { isSubmitSuccessful, isSubmitting, errors } = form.formState;
 
     // A failed verification comes with no Clear button, editing the values is the way out. The form's
-    // change event covers the text fields; the Hex switch changes its value without one.
-    const leaveFailedVerification = () => clearErrors('root');
+    // change event covers the text fields; the Hex switch in SignVerifyMessage clears it itself.
+    const leaveFailedVerification = () => form.clearErrors('root');
 
-    // Every button inside the form has to cancel the click, otherwise it submits the form.
-    const clearForm = (event: React.MouseEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        reset();
-    };
-
-    const onSubmit = async (data: SignVerifyFields) => {
-        const { address, path, message, signature, hex, format } = data;
-
-        if (isSignPage && path !== undefined) {
+    const onSubmit = async ({
+        address,
+        path,
+        message,
+        signature,
+        hex,
+        format,
+    }: SignVerifyValues) => {
+        if (isSignPage) {
             const result = await signVerify.sign({
                 device,
                 account,
                 path,
                 message,
                 hex,
-                format,
+                format: formats.find(value => value === format),
             });
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a successful submit.
-                setError('root', { type: result.error.type });
+                form.setError('root', { type: result.error.type });
 
                 return;
             }
 
-            setValue('signature', result.payload.signature);
-            setValue('pubKey', result.payload.pubKey || '');
-        } else if (signature !== undefined) {
-            const result = await signVerify.verify({
-                device,
-                account,
-                address,
-                message,
-                signature,
-                hex,
-            });
+            form.setValue('signature', result.payload.signature);
+            form.setValue('pubKey', result.payload.pubKey ?? '');
 
-            if (result.success) {
-                return;
-            }
+            return;
+        }
 
-            switch (result.error.type) {
-                // Cancelling on the device leaves the form exactly as it was, the way a cancelled
-                // signing does: nothing was verified, and nothing failed to verify either. The root
-                // error only keeps the submit from counting as successful.
-                case 'DeviceCancelled':
-                    setError('root', { type: result.error.type });
-                    break;
-                case 'DeviceError':
-                case 'DeviceNotConnectedError':
-                case 'SignVerifyNotSupported':
-                    setError('root', { type: VERIFICATION_FAILED });
-                    break;
-                default:
-                    exhaustive(result.error);
-            }
+        const result = await signVerify.verify({
+            device,
+            account,
+            address,
+            message,
+            signature,
+            hex,
+        });
+
+        if (result.success) {
+            return;
+        }
+
+        switch (result.error.type) {
+            // Cancelling on the device leaves the form exactly as it was, the way a cancelled
+            // signing does: nothing was verified, and nothing failed to verify either. The root
+            // error only keeps the submit from counting as successful.
+            case 'DeviceCancelled':
+                form.setError('root', { type: result.error.type });
+                break;
+            case 'DeviceError':
+            case 'DeviceNotConnectedError':
+            case 'SignVerifyNotSupported':
+                form.setError('root', { type: VERIFICATION_FAILED });
+                break;
+            default:
+                exhaustive(result.error);
         }
     };
 
-    const formats = signVerify.getFormats(account);
-    const canVerify = signVerify.isVerifySupported(account);
-    const isCardano = network?.networkType === 'cardano';
-
     return (
-        <Card>
-            <SignVerifyTabs
-                page={page}
-                canVerify={canVerify}
-                outcome={getOutcome({ isSignPage, isCompleted, hasFailedVerification })}
-                onPageChange={onPageChange}
-            />
-            <form onSubmit={handleSubmit(onSubmit)} onChange={leaveFailedVerification}>
-                <Column gap={16} margin={{ bottom: 32 }}>
-                    {isSignPage && formats.length > 1 && (
-                        <FormatSwitch
-                            options={formats}
-                            isDisabled={isCompleted}
-                            selectedOption={formatField.value}
-                            onChange={formatField.onChange}
-                        />
+        <FormProvider {...form}>
+            <Card>
+                <SignVerifyTabs
+                    page={page}
+                    canVerify={signVerify.isVerifySupported(account)}
+                    outcome={getOutcome({
+                        isSignPage,
+                        isCompleted: isSubmitSuccessful,
+                        hasFailedVerification: errors.root?.type === VERIFICATION_FAILED,
+                    })}
+                    onPageChange={onPageChange}
+                />
+                <form onSubmit={form.handleSubmit(onSubmit)} onChange={leaveFailedVerification}>
+                    <Column gap={16} margin={{ bottom: 32 }}>
+                        {isSignPage && formats.length > 1 && (
+                            <SignVerifyFormat
+                                options={formats.map(value => ({
+                                    value,
+                                    label: <Translation id={FORMAT_LABELS[value]} />,
+                                }))}
+                                tooltip={
+                                    formats.includes('electrum') ? (
+                                        <Translation
+                                            id="TR_FORMAT_TOOLTIP"
+                                            values={{
+                                                FormatDescription: chunks => <p>{chunks}</p>,
+                                                span: chunks => <strong>{chunks}</strong>,
+                                            }}
+                                        />
+                                    ) : undefined
+                                }
+                            />
+                        )}
+                        {isSignPage ? (
+                            <SignVerifyAddressSelect
+                                addressGroups={addressGroups}
+                                isFixed={isEthereum}
+                            />
+                        ) : (
+                            <SignVerifyAddressInput />
+                        )}
+                        <SignVerifyMessage />
+                        <SignVerifySignature page={page} />
+                        {isSignPage && network?.networkType === 'cardano' && (
+                            <SignVerifyPublicKey />
+                        )}
+                    </Column>
+                    {/* Distinct keys: a reused <button> turns into the submit button during the Clear click, and the browser then submits the cleared form. */}
+                    {isSubmitSuccessful ? (
+                        <Button
+                            key="clear"
+                            type="button"
+                            intent="neutral"
+                            priority="secondary"
+                            onClick={() => form.reset()}
+                            data-testid="@sign-verify/clear"
+                            minWidth={200}
+                        >
+                            <Translation id="TR_CLEAR" />
+                        </Button>
+                    ) : (
+                        <Button
+                            key="submit"
+                            type="submit"
+                            intent="brand"
+                            isDisabled={isLocked()}
+                            isLoading={isSubmitting}
+                            data-testid="@sign-verify/submit"
+                            minWidth={200}
+                        >
+                            <Translation id={isSignPage ? 'TR_SIGN' : 'TR_VERIFY'} />
+                        </Button>
                     )}
-                    <SignVerifyAddressField
-                        account={account}
-                        isSignPage={isSignPage}
-                        isCompleted={isCompleted}
-                        address={formValues.address}
-                        pathField={{
-                            value: pathField.value,
-                            onBlur: pathField.onBlur,
-                            onChange: addr => {
-                                clearErrors(['path', 'address']);
-                                pathField.onChange(addr?.path || '');
-                                addressField.onChange(addr?.address || '');
-                            },
-                            isDisabled: account.networkType === 'ethereum',
-                        }}
-                        addressField={{
-                            value: addressField.value,
-                            onChange: addressField.onChange,
-                            onBlur: addressField.onBlur,
-                        }}
-                        pathError={getErrorMessage(formErrors.path)}
-                        addressError={getErrorMessage(formErrors.address)}
-                        hasPathError={!!formErrors.path}
-                        hasAddressError={!!formErrors.address || hasFailedVerification}
-                        onCopy={copyValue}
-                    />
-                    <SignVerifyMessageField
-                        message={formValues.message}
-                        isCompleted={isCompleted}
-                        hasError={!!formErrors.message || hasFailedVerification}
-                        errorMessage={getErrorMessage(formErrors.message)}
-                        hexField={{
-                            isChecked: hexField.value,
-                            onChange: isChecked => {
-                                leaveFailedVerification();
-                                hexField.onChange(isChecked);
-                            },
-                        }}
-                        registration={register('message')}
-                        onCopy={copyValue}
-                    />
-                    <SignVerifySignatureField
-                        signature={formValues.signature}
-                        isSignPage={isSignPage}
-                        isCompleted={isCompleted}
-                        hasError={!!formErrors.signature || hasFailedVerification}
-                        errorMessage={getErrorMessage(formErrors.signature)}
-                        registration={register('signature')}
-                        onCopy={copyValue}
-                    />
-                    {isSignPage && isCardano && (
-                        <SignVerifyPubKeyField
-                            pubKey={formValues.pubKey}
-                            isCompleted={isCompleted}
-                            hasError={!!formErrors.pubKey}
-                            errorMessage={getErrorMessage(formErrors.pubKey)}
-                            registration={register('pubKey')}
-                            onCopy={copyValue}
-                        />
-                    )}
-                </Column>
-                {isCompleted ? (
-                    <Button
-                        type="button"
-                        intent="neutral"
-                        priority="secondary"
-                        onClick={clearForm}
-                        data-testid="@sign-verify/clear"
-                        minWidth={200}
-                    >
-                        <Translation id="TR_CLEAR" />
-                    </Button>
-                ) : (
-                    <Button
-                        type="submit"
-                        intent="brand"
-                        isDisabled={isLocked()}
-                        isLoading={isSubmitting}
-                        data-testid="@sign-verify/submit"
-                        minWidth={200}
-                    >
-                        <Translation id={isSignPage ? 'TR_SIGN' : 'TR_VERIFY'} />
-                    </Button>
-                )}
-            </form>
-        </Card>
+                </form>
+            </Card>
+        </FormProvider>
     );
 };
