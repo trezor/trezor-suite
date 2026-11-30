@@ -2,9 +2,13 @@
 
 ## Context
 
-Most Suite logic lives in Redux thunks. Thunks give us three recurring problems: they make every caller responsible for the dependencies of everything below it, they hand every thunk the whole `extra` even when it needs one private service, and they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable. A fourth follows from them: a running process kept in Redux is spread across thunks, middlewares and reducers.
+Most Suite logic lives in Redux thunks. Thunks give us three recurring problems:
 
-### A parent thunk must provide the dependencies of all its children
+1. they make every caller responsible for the dependencies of everything below it,
+2. they hand every thunk the whole `extra` even when it needs one private service,
+3. and they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable.
+
+### Problem 1: A parent thunk must provide the dependencies of all its children
 
 A thunk receives its dependencies through `extra`, and so does every thunk it dispatches. The parent's contract therefore has to contain the dependencies of its whole subtree:
 
@@ -53,7 +57,7 @@ const createExtra = (): RunDiscoveryThunkDeps => ({
 });
 ```
 
-### A thunk gets the whole `extra`, even when it needs one private service
+### Problem 2: A thunk gets the whole `extra`, even when it needs one private service
 
 `extra` is the only way to give a thunk anything, so a feature must publish its internal building blocks there, bundled into one object. Refer a friend shows it. [`fetchReferralProgramThunk`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L271) needs exactly one function: `referralApiFetch`, the feature's private client of the referral backend. Its contract is [`WithServices<ReferAFriendDep>`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/referAFriendThunks.ts#L28), the whole [`ReferAFriend`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/refer-a-friend/src/createReferAFriendCompositionRoot.ts#L22) object: the API client together with deriving the referral key on the device, loading and saving the encrypted key, and evicting it from the session cache.
 
@@ -113,7 +117,7 @@ return {
 };
 ```
 
-### Thunks have no owner, so state becomes a superglobal
+### Problem 3: Thunks have no owner, so state becomes a superglobal
 
 SDK clients, provider instances, timers and registries cannot live in Redux. Thunks have no lifecycle to hold them, so they become module-level variables that any thunk reads and writes:
 
@@ -155,13 +159,11 @@ export const tradeApi = new TradeApi();
 
 Ownership, initialization order and disposal of this state are implicit. It is shared by every store in the process, and tests must reset or mock whole modules.
 
-### A running process kept in Redux
+#### A running process kept in Redux
 
 Account discovery is a process: it runs, is awaited, waits for the user and can be cancelled. Redux holds only a snapshot of it. A run starts in four thunks, ends from middlewares, deletions and UI cancels, and about 130 files read it from Redux. No code owns a run, so anything about a whole run, such as reporting its outcome and duration (#32267), has to be rebuilt from state transitions. The [discovery epic](https://github.com/trezor/trezor-suite/issues/35209) records the details.
 
-An older proposal in [#17911](https://github.com/trezor/trezor-suite/issues/17911#issuecomment-2765400030) identified the same problem and suggested a stateless discovery process with progress events, dispatched into Redux by a thunk. It does not do full DI: the state stays in Redux and thunks remain the glue.
-
-### Suite Sync already does it right
+#### Suite Sync already does it right
 
 [`createSuiteSyncCompositionRoot`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/suite-sync/src/createSuiteSyncCompositionRoot.ts) builds the whole feature from services once:
 
