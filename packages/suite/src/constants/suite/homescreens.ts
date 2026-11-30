@@ -10,6 +10,7 @@ const safe3Homescreens = [
     'saturn',
     'starweb',
     'valentine',
+    'christmas',
 ];
 
 type HomeScreensMap = Record<DeviceModelInternal, string[]>;
@@ -62,6 +63,7 @@ export const getHomescreens = (isBitcoinOnlyFirmware: boolean): HomeScreensMap =
         'polis',
         'carlos',
         'heart',
+        'christmas',
     ],
     [DeviceModelInternal.T2B1]: safe3Homescreens,
     [DeviceModelInternal.T3B1]: safe3Homescreens,
