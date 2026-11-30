@@ -1,5 +1,6 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { events } from '@suite-common/analytics';
 import {
     type DeviceRootState,
     selectStandardWalletByDeviceId,
@@ -24,6 +25,11 @@ import { type ReferralError } from './referAFriendTypes';
 import { type ReferralKey } from './referralKey';
 
 const REFER_A_FRIEND_MODULE = '@suite-common/refer-a-friend';
+const JOIN_CANCELLATION_CODES = [
+    'Failure_ActionCancelled',
+    'Failure_PinCancelled',
+    'Method_Cancel',
+];
 
 type ReferAFriendThunkDeps = WithServices<ReferAFriendDep>;
 
@@ -109,6 +115,7 @@ type ReferralAccountRequestParams = WalletDescriptorParams & {
     referralKey: ReferralKey;
     dispatch: Dispatch;
     referAFriend: ReferAFriendDep['referAFriend'];
+    onReferralLinkAvailable?: () => void;
 };
 
 type ApplyReferralAccountParams = ReferralAccountRequestParams & {
@@ -125,6 +132,7 @@ const applyReferralAccount = async ({
     referralKey,
     dispatch,
     referAFriend,
+    onReferralLinkAvailable,
 }: ApplyReferralAccountParams): Promise<ReferralActionResult> => {
     switch (account.status) {
         case 'none':
@@ -162,6 +170,7 @@ const applyReferralAccount = async ({
             shareUrl: account.shareUrl,
         }),
     );
+    onReferralLinkAvailable?.();
 
     const vouchersResult = await referAFriend.referralApiFetch({
         method: 'GET',
@@ -355,7 +364,7 @@ export const joinReferralProgramThunk = createThunk<
 >(
     `${REFER_A_FRIEND_MODULE}/joinReferralProgramThunk`,
     async ({ deviceId }, { dispatch, getState, extra }) => {
-        const { referAFriend } = extra.services;
+        const { analytics, referAFriend } = extra.services;
         const standardWallet = selectReferralStandardWallet(getState(), deviceId);
 
         if (standardWallet === null) {
@@ -375,10 +384,26 @@ export const joinReferralProgramThunk = createThunk<
                   referralKey: keyResult.payload,
                   dispatch,
                   referAFriend,
+                  onReferralLinkAvailable: () =>
+                      analytics.report({
+                          type: events.promoReferAFriendEvent.name,
+                          payload: { action: 'join' },
+                      }),
               })
             : keyResult;
 
         dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
+
+        if (
+            !keyResult.success &&
+            keyResult.error.code !== undefined &&
+            JOIN_CANCELLATION_CODES.includes(keyResult.error.code)
+        ) {
+            analytics.report({
+                type: events.promoReferAFriendEvent.name,
+                payload: { action: 'cancel-join' },
+            });
+        }
 
         return result;
     },
@@ -446,7 +471,7 @@ export const leaveReferralProgramThunk = createThunk<
 >(
     `${REFER_A_FRIEND_MODULE}/leaveReferralProgramThunk`,
     async ({ deviceId }, { dispatch, getState, extra }) => {
-        const { referAFriend } = extra.services;
+        const { analytics, referAFriend } = extra.services;
         const standardWallet = selectReferralStandardWallet(getState(), deviceId);
 
         if (standardWallet === null) {
@@ -477,6 +502,11 @@ export const leaveReferralProgramThunk = createThunk<
 
         referAFriend.removeReferralKeyFromSession(walletDescriptor);
         dispatch(referAFriendActions.removeReferralWallet({ walletDescriptor }));
+
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'leave' },
+        });
 
         return ok(undefined);
     },

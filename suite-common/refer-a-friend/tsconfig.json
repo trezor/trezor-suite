@@ -3,9 +3,13 @@
     "compilerOptions": { "outDir": "libDev" },
     "include": ["src/**/*.ts"],
     "references": [
+        { "path": "../analytics" },
         { "path": "../device" },
         { "path": "../platform-encryption" },
         { "path": "../suite-types" },
+        {
+            "path": "../../packages/analytics-uploader"
+        },
         {
             "path": "../../packages/blockchain-link-types"
         },
