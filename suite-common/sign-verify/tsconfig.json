@@ -16,15 +16,11 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        {
-            "path": "../../packages/device"
-        },
+        { "path": "../../packages/device" },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         { "path": "../../packages/redux-utils" },
-        {
-            "path": "../../packages/type-utils"
-        }
+        { "path": "../../packages/type-utils" }
     ]
 }

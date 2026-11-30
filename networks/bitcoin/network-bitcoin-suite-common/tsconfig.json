@@ -1,27 +1,19 @@
 {
     "extends": "../../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "libDev"
-    },
+    "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
             "path": "../../../packages/connect-common"
         },
-        {
-            "path": "../network-bitcoin-assets"
-        },
-        {
-            "path": "../network-bitcoin-types"
-        },
+        { "path": "../network-bitcoin-assets" },
+        { "path": "../network-bitcoin-types" },
         {
             "path": "../../network-module/suite-common/suite-common-types"
         },
         {
             "path": "../../../packages/type-utils"
         },
-        {
-            "path": "../../../packages/utils"
-        },
+        { "path": "../../../packages/utils" },
         {
             "path": "../../../packages/dependency-injection"
         }
