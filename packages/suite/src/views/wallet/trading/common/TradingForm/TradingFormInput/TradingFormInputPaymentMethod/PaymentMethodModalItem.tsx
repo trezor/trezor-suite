@@ -16,7 +16,7 @@ export const PaymentMethodModalItem = ({ quote, onSelect }: PaymentMethodModalIt
         onClick={() => onSelect(quote)}
         data-testid={`@trading/form/payment-method-select/option/${quote.paymentMethod}`}
     >
-        <Row justifyContent="start" gap={16} alignItems="start" width="100%">
+        <Row justifyContent="start" gap={12} alignItems="start" width="100%">
             <PaymentMethodIcon paymentMethod={quote.paymentMethod ?? ''} />
             <Column width="100%" gap={4}>
                 <Row justifyContent="space-between" gap={8}>
