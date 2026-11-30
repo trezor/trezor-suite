@@ -14,8 +14,6 @@ A thunk receives its dependencies through `extra`, and so does every thunk it di
 
 The codebase has 215 `…ThunkDeps` and 416 `…ThunkState` types, many of them aliases that only repeat a child's type. Nothing checks that they are complete. [`createThunk`](https://github.com/trezor/trezor-suite/blob/develop/packages/redux-utils/src/createThunk.ts#L13) widens `dispatch` to `ThunkDispatch<any, any, …>` so that parents can dispatch children. [`StartDiscoveryThunkDeps`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.ts#L782) already misses the entropy-check dependency of the run it starts. A missing dependency shows up as a runtime `TypeError`, and only on the path that uses it.
 
-Thunks are even injected into other thunks through [`extra.thunks`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/extra-dependencies/src/ExtraDependenciesStatic.ts#L14), which is deprecated as an antipattern. On mobile it is filled with [stubs that silently do nothing](https://github.com/trezor/trezor-suite/blob/develop/suite-native-app/state/src/createNativeExtraDependencies.ts#L21).
-
 Tests pay the same price. A test of a parent must mock the services of its grandchildren, like [discovery's `createExtra`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/wallet-core/src/discovery/discoveryThunks.test.ts#L190) or `goToSuite.test.ts`, which supplies `fetchAndSaveMetadata` and `getTradedAccountKeys` used three levels down. The alternative is to `jest.mock` the child modules away.
 
 ### A thunk gets the whole `extra`, even when it needs one private service
