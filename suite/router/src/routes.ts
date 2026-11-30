@@ -17,6 +17,7 @@ type AppParamsTypes = {
     accountType: NonNullable<AccountType>;
     cancelable: boolean;
     vaultAddress?: string;
+    sourceAsset?: string;
     contractAddress?: string;
 };
 

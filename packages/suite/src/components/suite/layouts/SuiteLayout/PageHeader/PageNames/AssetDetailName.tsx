@@ -1,6 +1,6 @@
 import { AssetIcon, AssetName } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
-import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
+import { goBackThunk } from '@suite/router';
 import {
     selectWalletAssetContractAddress,
     selectWalletAssetNetworkSymbol,
@@ -16,11 +16,9 @@ import { selectRoutedAssetKey } from '#src/views/home/AssetDetail/selectRoutedAs
 
 const AssetDetailBackButton = () => {
     const { dispatch } = useServices(injectDispatch);
-    const previousRoute = useSelector(selectSettingsBackRoute);
     const { translationString } = useTranslation();
 
-    const goBack = () =>
-        dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+    const goBack = () => dispatch(goBackThunk({ fallback: { routeName: 'suite-index' } }));
 
     return (
         <IconButton

@@ -153,6 +153,11 @@ export const selectDeviceAssetAccounts = createMemoizedSelector(
     toStableAssetAccounts,
 );
 
+export const selectDeviceAssetAccountsWithoutStaking = createMemoizedSelector(
+    [selectVisibleDeviceAccounts],
+    accounts => toStableAssetAccounts(accounts, {}),
+);
+
 type AssetAccountsByContract = ReadonlyMap<TokenAddress, readonly AssetAccount[]>;
 
 const selectAssetAccountsByToken = createMemoizedSelector(

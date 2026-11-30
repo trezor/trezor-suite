@@ -100,14 +100,8 @@ const validateWalletParams = (hash: HashString): CommonWalletParams => {
     });
 };
 
-const accountScopedEarnYieldRoutes: Route['name'][] = [
-    'earn-yield-claim',
-    'earn-yield-unwrap',
-    'earn-yield-wrap',
-];
-
 const validateEarnYieldParams = (route: Route, hash: HashString) => {
-    const [symbol, index, rawAccountType, rawVaultAddress] = parseHash(hash);
+    const [symbol, index, rawAccountType, assetOrVault] = parseHash(hash);
 
     const accountRouteParams = validateAccountRouteParams({
         symbol,
@@ -119,11 +113,15 @@ const validateEarnYieldParams = (route: Route, hash: HashString) => {
         return;
     }
 
-    if (accountScopedEarnYieldRoutes.includes(route.name)) {
-        return accountRouteParams;
+    if (route.name === 'earn-yield-wrap' || route.name === 'earn-yield-unwrap') {
+        return assetOrVault
+            ? { ...accountRouteParams, sourceAsset: assetOrVault }
+            : accountRouteParams;
     }
 
-    const vaultAddress = decodeEarnVaultAddress(rawVaultAddress);
+    if (route.name === 'earn-yield-claim') return accountRouteParams;
+
+    const vaultAddress = decodeEarnVaultAddress(assetOrVault);
 
     if (!vaultAddress) {
         return;

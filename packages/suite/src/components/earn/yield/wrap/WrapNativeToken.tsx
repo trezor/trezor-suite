@@ -256,7 +256,6 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
         if (broadcast && isFlowComplete) {
             return (
                 <WrappedNativeFlowComplete
-                    account={account}
                     flow="wrap"
                     heading={<Translation id="TR_WRAP_COMPLETE_HEADING" />}
                     description={

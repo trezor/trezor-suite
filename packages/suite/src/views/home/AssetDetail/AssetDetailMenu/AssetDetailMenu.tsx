@@ -53,6 +53,7 @@ import { AssetDetailSignVerifyModal } from '#src/views/home/AssetDetail/AssetDet
 import { AssetDetailMenuAddressField } from './AssetDetailMenuAddressField';
 import { AssetDetailMenuNetworkRow } from './AssetDetailMenuNetworkRow';
 import { getAssetAddressFields } from './getAssetAddressFields';
+import { useWrappedNativeMenuItem } from './useWrappedNativeMenuItem';
 
 type AssetDetailMenuProps = {
     assetKey: WalletAssetKey;
@@ -71,6 +72,8 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const explorerUrl = useExternalLink(
         useSelector(state => selectWalletAssetExplorerUrl(state, assetKey)),
     );
+    const wrappedNative = useWrappedNativeMenuItem({ assetKey, networkSymbol, contractAddress });
+
     const dropdownRef = useRef<DropdownRef>(null);
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
@@ -209,6 +212,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             isHidden: !isWalletConnectSupportedNetwork(networkSymbol),
             'data-testid': '@asset-detail/menu/walletconnect',
         },
+        wrappedNative.item,
         {
             label: <Translation id="TR_HIDE_TOKEN" />,
             icon: EyeSlashIcon,
@@ -263,6 +267,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                 items={items}
                 data-testid="@asset-detail/menu"
             />
+            {wrappedNative.modal}
             {isSignVerifyModalOpen && (
                 <AssetDetailSignVerifyModal
                     symbol={networkSymbol}

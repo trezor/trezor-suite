@@ -50,6 +50,7 @@ import {
     type AssetAccountsRootState,
     type HiddenTokenReason,
     selectDeviceAssetAccounts,
+    selectDeviceAssetAccountsWithoutStaking,
     selectHiddenAssetAccountKeySet,
     selectHiddenTokenReasons,
 } from './assetAccountsSelectors';
@@ -636,7 +637,17 @@ export const selectWalletAssetAccountCount = (
 
 export const selectWalletAssetHoldings = createMemoizedSelector(
     [
-        selectDeviceAssetAccounts,
+        (
+            state: AssetTableState,
+            assetKey: WalletAssetKey | undefined,
+            balance: 'total' | 'without-staking' = 'total',
+        ) => {
+            if (assetKey === undefined) return returnStableArrayIfEmpty<AssetAccount>();
+
+            return balance === 'without-staking'
+                ? selectDeviceAssetAccountsWithoutStaking(state)
+                : selectDeviceAssetAccounts(state);
+        },
         (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
     ],
     (assetAccounts, assetKey): readonly AssetAccount[] =>

@@ -14,6 +14,7 @@ export const modalAppParams = ['cancelable', 'variant'] as const;
 export const dashboardParams = ['modal', 'networkSymbol'] as const;
 export const earnParams = ['symbol', 'accountIndex', 'accountType', 'vaultAddress'] as const;
 export const assetParams = ['symbol', 'contractAddress'] as const;
+const wrappedNativeParams = [...walletParams, 'sourceAsset'] as const;
 
 // Do not export, only for type-checking `routes` itself, instead use the inferred `Route` in @suite/router.
 type RouteDefinition = {
@@ -96,13 +97,13 @@ export const routes = [
         name: 'earn-yield-unwrap',
         pattern: '/earn/yield/unwrap',
         app: 'earn-yield',
-        params: earnParams,
+        params: wrappedNativeParams,
     },
     {
         name: 'earn-yield-wrap',
         pattern: '/earn/yield/wrap',
         app: 'earn-yield',
-        params: earnParams,
+        params: wrappedNativeParams,
     },
     {
         name: 'earn-yield-vault',

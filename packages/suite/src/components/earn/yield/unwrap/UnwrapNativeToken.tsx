@@ -197,7 +197,6 @@ export const UnwrapNativeToken = ({
         if (broadcast && isFlowComplete) {
             return (
                 <WrappedNativeFlowComplete
-                    account={account}
                     flow="unwrap"
                     heading={<Translation id="TR_UNWRAP_COMPLETE_HEADING" />}
                     description={

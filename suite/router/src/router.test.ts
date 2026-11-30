@@ -132,6 +132,30 @@ describe('router', () => {
     });
 
     describe('getAppWithParams', () => {
+        it.each([
+            [
+                'earn-yield-unwrap',
+                '/earn/yield/unwrap',
+                '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+            ],
+            ['earn-yield-wrap', '/earn/yield/wrap', 'eth'],
+        ] as const)(
+            'round-trips an optional source asset for %s',
+            (name, pathname, sourceAsset) => {
+                const account = {
+                    symbol: ethSymbol,
+                    accountIndex: 1,
+                    accountType: 'normal',
+                } as const;
+                const route = getRoute(name);
+
+                for (const params of [account, { ...account, sourceAsset }]) {
+                    const hash = getRouteHash(route, params);
+                    expect(getAppWithParams({ pathname, hash }).params).toEqual(params);
+                }
+            },
+        );
+
         it('asset params validation', () => {
             const route = getRoute('suite-asset');
 

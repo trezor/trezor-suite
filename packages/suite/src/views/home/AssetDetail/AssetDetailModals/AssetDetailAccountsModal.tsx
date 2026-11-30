@@ -1,5 +1,5 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectWalletAssetHoldings } from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -17,15 +17,32 @@ import { ASSET_DETAIL_MODAL_MAX_HEIGHT } from './constants';
 
 type AssetDetailAccountsModalProps = {
     assetKey: WalletAssetKey;
+    action?: {
+        headingId: TranslationKey;
+        onSelect: (account: Account) => void;
+    };
     onClose: () => void;
 };
 
-export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccountsModalProps) => {
+export const AssetDetailAccountsModal = ({
+    assetKey,
+    action,
+    onClose,
+}: AssetDetailAccountsModalProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const assetAccounts = useSelector(state => selectWalletAssetHoldings(state, assetKey));
+    const assetAccounts = useSelector(state =>
+        selectWalletAssetHoldings(state, assetKey, action ? 'without-staking' : 'total'),
+    );
 
     const openAccount = (account: Account) => {
         onClose();
+
+        if (action) {
+            action.onSelect(account);
+
+            return;
+        }
+
         analytics.report({
             type: events.navigateFlowEvent.name,
             payload: {
@@ -49,7 +66,7 @@ export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccou
 
     return (
         <AssetsModal
-            heading={<Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
+            heading={<Translation id={action?.headingId ?? 'TR_ASSET_DETAIL_ACCOUNTS'} />}
             description={<AssetDetailAssetDescription assetKey={assetKey} />}
             onClose={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}

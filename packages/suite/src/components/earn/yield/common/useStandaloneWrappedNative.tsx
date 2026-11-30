@@ -72,6 +72,9 @@ export const useStandaloneWrappedNative = ({
                     symbol: account.symbol,
                     accountIndex: account.index,
                     accountType: account.accountType,
+                    ...(from === 'asset-detail-menu' && {
+                        sourceAsset: contractAddress ?? account.symbol,
+                    }),
                 },
             }),
         );

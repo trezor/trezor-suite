@@ -610,6 +610,25 @@ describe('the total over the wallet', () => {
         );
     });
 
+    it('excludes locked ETH from the accounts and amounts available to wrap', () => {
+        const stakedOnly = mockAccount({ symbol: ETH, balance: '0' });
+        const partiallyStaked = mockAccount({ symbol: ETH, index: 1, balance: '0.5' });
+        const stake = mockStakingPosition({
+            balances: balances({ staked: amount('1000000000000000000') }),
+        });
+        const staked = createState({
+            accounts: [stakedOnly, partiallyStaked],
+            stakingPositions: { [stakedOnly.key]: [stake], [partiallyStaked.key]: [stake] },
+        });
+
+        expect(
+            selectWalletAssetHoldings(staked, ethereumKey).map(row => row.cryptoBalance),
+        ).toEqual(['1', '1.5']);
+        expect(selectWalletAssetHoldings(staked, ethereumKey, 'without-staking')).toMatchObject([
+            { accountKey: partiallyStaked.key, cryptoBalance: '0.5' },
+        ]);
+    });
+
     it('lists the accounts of the asset network that can sign and verify messages', () => {
         const tokenKey = getWalletAssetKey({
             deviceState: ALICE,

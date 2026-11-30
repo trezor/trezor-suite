@@ -27,6 +27,7 @@ const earnParamsSchema = yup.object({
     accountIndex: yup.number().required(),
     accountType: yup.mixed<AccountType>().oneOf(accountTypes).required(),
     vaultAddress: yup.string().optional(),
+    sourceAsset: yup.string().optional(),
 });
 
 export type EarnParams = yup.InferType<typeof earnParamsSchema>;
