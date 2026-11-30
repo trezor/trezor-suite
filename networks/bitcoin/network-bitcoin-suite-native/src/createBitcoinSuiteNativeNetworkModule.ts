@@ -9,7 +9,10 @@ import {
     createNetworkModuleSuiteNative,
 } from '@trezor/network-module-suite-native-types';
 
-export type BitcoinSuiteNativeNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps;
+import { type SignVerifyDeps, createSignVerify } from './signVerify/createSignVerify';
+
+export type BitcoinSuiteNativeNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
+    SignVerifyDeps;
 
 export type BitcoinSuiteNativeNetworkModule =
     SuiteNativeNetworkModule<BitcoinSuiteCommonNetworkModule>;
@@ -20,5 +23,5 @@ export const createBitcoinSuiteNativeNetworkModule = (
     createNetworkModuleSuiteNative(
         createBitcoinSuiteCommonNetworkModule(deps),
         supportedBitcoinNetworks,
-        {},
+        { signVerify: createSignVerify(deps) },
     );
