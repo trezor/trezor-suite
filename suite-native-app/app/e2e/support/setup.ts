@@ -167,13 +167,23 @@ export const openApp = async ({
 };
 
 const getFwVersion = (model: Model, version: string | undefined) => {
-    const modelSupportedFirmwares = TrezorUserEnvLink?.firmwares?.[model] || [];
-    const defaultLatestVersion = model === Model.T1B1 ? '1-latest' : '2-latest';
+    // `n-latest` aliases are resolved by trezor-user-env and are not part of the firmwares list
+    if (!version || version === '1-latest' || version === '2-latest') {
+        return model === Model.T1B1 ? '1-latest' : '2-latest';
+    }
 
-    return (
-        (version && modelSupportedFirmwares.find(v => v.replace('-arm', '') === version)) ||
-        defaultLatestVersion
+    const modelSupportedFirmwares = TrezorUserEnvLink?.firmwares?.[model] ?? [];
+    const fwVersion = modelSupportedFirmwares.find(
+        v => v === version || v.replace('-arm', '') === version,
     );
+
+    if (!fwVersion) {
+        throw new Error(
+            `Firmware ${version} is not available for ${model} in trezor-user-env. Available: ${modelSupportedFirmwares.join(', ')}`,
+        );
+    }
+
+    return fwVersion;
 };
 
 export const prepareTrezorEmulator = async ({
