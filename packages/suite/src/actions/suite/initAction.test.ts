@@ -309,6 +309,7 @@ const initStore = (state: InitThunkState) => {
         services: store => ({
             ...createDesktopApiDep(),
             analytics: mockDesktopAnalytics(),
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),
             connectInitUIEventHooks: mockConnectInitUIEventHooks(),
