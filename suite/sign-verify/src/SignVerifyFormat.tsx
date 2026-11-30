@@ -1,10 +1,12 @@
 import { type ReactNode } from 'react';
-import { useController } from 'react-hook-form';
+
+import { useStore } from '@tanstack/react-form';
 
 import { Translation } from '@suite/intl';
 import { Box, Row, SelectBar, Text, Tooltip } from '@trezor/components';
 
-import { type SignVerifyValues } from './SignVerifyValues';
+import { useFieldContext, useFormContext } from './signVerifyFormContexts';
+import { selectIsCompleted } from './signVerifyFormState';
 
 const FORMAT_SWITCH_WIDTH = 360;
 
@@ -19,7 +21,9 @@ type SignVerifyFormatProps = {
 };
 
 export const SignVerifyFormat = ({ options, tooltip }: SignVerifyFormatProps) => {
-    const { field, formState } = useController<SignVerifyValues, 'format'>({ name: 'format' });
+    const field = useFieldContext<string>();
+    const form = useFormContext();
+    const isCompleted = useStore(form.store, selectIsCompleted);
 
     const label = (
         <Text case="capitalize" intent="neutral" priority="secondary" typographyStyle="body-md">
@@ -39,10 +43,10 @@ export const SignVerifyFormat = ({ options, tooltip }: SignVerifyFormatProps) =>
             <Box width={FORMAT_SWITCH_WIDTH}>
                 <SelectBar
                     isFullWidth
-                    isDisabled={formState.isSubmitSuccessful}
+                    isDisabled={isCompleted}
                     options={options}
-                    selectedOption={field.value}
-                    onChange={field.onChange}
+                    selectedOption={field.state.value}
+                    onChange={field.handleChange}
                     data-testid="@sign-verify/format"
                 />
             </Box>

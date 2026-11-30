@@ -9,3 +9,7 @@ It re-exports everything from `zod`.
 ```ts
 import { z } from '@trezor/zod';
 ```
+
+It also adds helpers zod does not have:
+
+- `narrowString(isValid, message)` narrows a string to a type by a type guard, e.g. a validated address type. A failing guard does not abort the parse, so the other fields' errors and the object's own checks still run.

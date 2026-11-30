@@ -1,33 +1,36 @@
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useStore } from '@tanstack/react-form';
 
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { Input } from '@trezor/components';
 
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
-import { type SignVerifyValues, VERIFICATION_FAILED } from './SignVerifyValues';
+import { useFieldContext, useFormContext } from './signVerifyFormContexts';
+import {
+    getFieldError,
+    selectHasFailedVerification,
+    selectIsCompleted,
+} from './signVerifyFormState';
 
 export const SignVerifyAddressInput = () => {
-    const {
-        register,
-        control,
-        formState: { errors, isSubmitSuccessful },
-    } = useFormContext<SignVerifyValues>();
-    const address = useWatch({ control, name: 'address' });
+    const field = useFieldContext<string>();
+    const form = useFormContext();
+    const isCompleted = useStore(form.store, selectIsCompleted);
+    const hasFailedVerification = useStore(form.store, selectHasFailedVerification);
 
-    if (isSubmitSuccessful) {
-        return <SignVerifySubmittedAddress address={address} />;
+    if (isCompleted) {
+        return <SignVerifySubmittedAddress address={field.state.value} />;
     }
 
-    const { ref, ...addressField } = register('address');
-    const error = errors.address?.message as TranslationKey | undefined;
+    const error = getFieldError(field.state.meta);
 
     return (
         <Input
             label={<Translation id="TR_ADDRESS" />}
             type="text"
-            innerRef={ref}
-            {...addressField}
-            hasError={error !== undefined || errors.root?.type === VERIFICATION_FAILED}
+            value={field.state.value}
+            onChange={event => field.handleChange(event.target.value)}
+            onBlur={field.handleBlur}
+            hasError={error !== undefined || hasFailedVerification}
             bottomText={error ? <Translation id={error} /> : null}
             data-testid="@sign-verify/select-address"
         />

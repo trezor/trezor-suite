@@ -1,4 +1,4 @@
-import { useController, useFormContext, useWatch } from 'react-hook-form';
+import { useStore } from '@tanstack/react-form';
 
 import { Address } from '@suite/address';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
@@ -11,8 +11,9 @@ import { Box, Row, Select, Text } from '@trezor/components';
 
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
-import { type SignVerifyValues } from './SignVerifyValues';
 import { WrappingSingleValue } from './WrappingSingleValue';
+import { useFieldContext, useFormContext } from './signVerifyFormContexts';
+import { getFieldError, selectIsCompleted } from './signVerifyFormState';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
     fresh: 'TR_ADDRESSES_FRESH',
@@ -45,30 +46,25 @@ type SignVerifyAddressSelectProps = {
     isFixed?: boolean;
 };
 
+/** Picks the path to sign with, empty until an address is picked. */
 export const SignVerifyAddressSelect = ({
     addressGroups,
     isFixed = false,
 }: SignVerifyAddressSelectProps) => {
-    const {
-        control,
-        setValue,
-        clearErrors,
-        formState: { isSubmitSuccessful },
-    } = useFormContext<SignVerifyValues>();
-    const {
-        field: pathField,
-        fieldState: { error: pathError },
-    } = useController({ control, name: 'path' });
-    const address = useWatch({ control, name: 'address' });
+    const field = useFieldContext<string>();
+    const form = useFormContext();
+    const isCompleted = useStore(form.store, selectIsCompleted);
 
     const { translationString } = useTranslation();
 
-    if (isSubmitSuccessful) {
-        return <SignVerifySubmittedAddress address={address} />;
+    const addresses = addressGroups.flatMap(group => group.addresses);
+    const selectedAddress = addresses.find(({ path }) => path === field.state.value);
+
+    if (isCompleted) {
+        return <SignVerifySubmittedAddress address={selectedAddress?.address ?? ''} />;
     }
 
-    const addresses = addressGroups.flatMap(group => group.addresses);
-    const selectedAddress = addresses.find(({ path }) => path === pathField.value);
+    const error = getFieldError(field.state.meta);
     const options = addressGroups.map(({ category, addresses: groupAddresses }) => ({
         label: category
             ? `${translationString(CATEGORY_LABELS[category])} ${getPathPattern(groupAddresses)}`
@@ -78,18 +74,11 @@ export const SignVerifyAddressSelect = ({
 
     return (
         <Select
-            name="path"
             label={<Translation id="TR_ADDRESS" />}
             value={selectedAddress ? toOption(selectedAddress) : null}
             options={options}
-            onChange={(option: AddressOption | null) => {
-                // Before the first submit the form validates only on blur, so picking an address
-                // would otherwise keep the error of the empty picker.
-                clearErrors(['path', 'address']);
-                setValue('address', option?.label ?? '');
-                pathField.onChange(option?.value ?? '');
-            }}
-            onBlur={pathField.onBlur}
+            onChange={(option: AddressOption | null) => field.handleChange(option?.value ?? '')}
+            onBlur={field.handleBlur}
             formatOptionLabel={(option: AddressOption) => (
                 <Row gap={4}>
                     {!isFixed && (
@@ -104,10 +93,8 @@ export const SignVerifyAddressSelect = ({
             isDisabled={isFixed}
             isMenuOpen={isFixed ? false : undefined}
             components={isFixed ? FIXED_COMPONENTS : SELECTABLE_COMPONENTS}
-            hasError={pathError !== undefined}
-            bottomText={
-                pathError?.message ? <Translation id={pathError.message as TranslationKey} /> : null
-            }
+            hasError={error !== undefined}
+            bottomText={error ? <Translation id={error} /> : null}
             data-testid="@sign-verify/sign-address"
         />
     );

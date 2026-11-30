@@ -4,15 +4,16 @@ import { createWeakMapSelector } from '@trezor/redux-utils';
 
 export type SignAddressCategory = 'fresh' | 'used' | 'change' | 'stake';
 
-export type SignAddress = {
-    address: string;
-    path: string;
+/** A network may narrow the address and path to its own validated types. */
+export type SignAddress<TAddress extends string = string, TPath extends string = string> = {
+    address: TAddress;
+    path: TPath;
 };
 
-export type SignAddressGroup = {
+export type SignAddressGroup<TAddress extends string = string, TPath extends string = string> = {
     /** Missing for a network's single account address, as on Ethereum. */
     category?: SignAddressCategory;
-    addresses: SignAddress[];
+    addresses: SignAddress<TAddress, TPath>[];
 };
 
 export type SignAddressesRootState = ReceiveRootState;
