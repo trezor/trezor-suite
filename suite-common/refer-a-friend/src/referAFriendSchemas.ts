@@ -31,10 +31,10 @@ export type ReferralProgram = z.infer<typeof referralProgramSchema>;
 
 const inactiveReferralAccountSchema = z.object({
     status: z.enum(['none', 'left', 'suspended']),
-    joinedAt: z.null(),
+    joinedAt: z.string().nullable(),
     code: z.null(),
     shareUrl: z.null(),
-    redemptionCount: z.null(),
+    redemptionCount: z.number().nonnegative().nullable(),
     redemptionPeriodResetsAt: z.null(),
 });
 
