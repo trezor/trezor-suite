@@ -10,8 +10,8 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 
-// Balances and the graph keep changing until discovery completes. A portfolio tracker never runs
-// one, so it is ready as soon as it renders.
+// Balances keep changing until discovery completes. A portfolio tracker never runs one, so it is
+// ready as soon as it renders.
 export const useIsHomeScreenReady = () =>
     useSelector(
         (state: DiscoveryRootState & DeviceRootState) =>
