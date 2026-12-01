@@ -72,7 +72,7 @@ describe('HomeScreen', () => {
         expect(mockPortfolioAssetsContent).toHaveBeenCalled();
     });
 
-    it('renders the no networks configured state with the portfolio balance', async () => {
+    it('renders the no networks configured state', async () => {
         mockSelectHomeScreenState.mockReturnValue('noNetworkConfigured');
 
         await renderWithStoreProvider(<HomeScreen />);
