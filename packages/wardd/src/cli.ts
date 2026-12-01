@@ -6,7 +6,11 @@
  *       [--quota-manager URL]
  *                     with --relay: the Quota Manager holding owners' storage on that relay
  *       [--verbose]   log every call, its outcome and the device messages it exchanged
+ *       [--adversarial-tests]
+ *                     allow the ADVERSARIAL TEST methods: serving a device an older state on
+ *                     purpose, which it must refuse. For test stacks only.
  *
+ * Without a WARD Manager: a sync is a catch-up the device persists.
  * With no --token-file, a token is generated into `<data-dir>/token` (mode 0600) and reused.
  */
 import os from 'os';
@@ -58,11 +62,16 @@ const main = async () => {
         wardd,
         token: await readOrCreateToken(dataDir, value('token-file')),
         socketPath: value('socket') ?? defaultSocketPath(dataDir),
+        adversarialTests: flag('adversarial-tests'),
     });
+    if (flag('adversarial-tests')) {
+        console.log('ADVERSARIAL TESTS ENABLED: this wardd will serve older states on request');
+    }
     console.log(
         `wardd listening on ${server.socketPath} (data: ${memory ? 'memory' : dataDir}` +
             `${value('relay') ? `, relay: ${value('relay')}` : ''}` +
-            `${value('quota-manager') ? `, quota manager: ${value('quota-manager')}` : ''})`,
+            `${value('quota-manager') ? `, quota manager: ${value('quota-manager')}` : ''}` +
+            ', WM: none (MVP))',
     );
     const stop = async () => {
         await server.close();
