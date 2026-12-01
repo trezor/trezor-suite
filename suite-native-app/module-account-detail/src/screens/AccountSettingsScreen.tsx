@@ -12,7 +12,7 @@ import {
     selectIsAccountUtxoBased,
 } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
-import { AccountDetailScreenHeaderContent } from '@suite-native/accounts';
+import { AccountScreenHeaderContent } from '@suite-native/accounts';
 import { Box, Button, Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { Bip329ManageLabelsCard } from '@suite-native/bip329';
 import { TokenIcon } from '@suite-native/icons';
@@ -95,7 +95,7 @@ export const AccountSettingsScreen = ({
         <Screen
             header={
                 <ScreenHeader
-                    customContent={<AccountDetailScreenHeaderContent account={account} />}
+                    customContent={<AccountScreenHeaderContent account={account} />}
                     rightIcon={<AccountRenameButton accountKey={accountKey} />}
                 />
             }

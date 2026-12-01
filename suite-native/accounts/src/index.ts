@@ -15,7 +15,7 @@ export * from './components/SearchableAccountsListHeader';
 export * from './components/SelectableNetworkItem';
 export * from './components/AccountLabelFieldHint';
 export * from './components/AccountDetailsCard';
-export * from './components/AccountDetailScreenHeaderContent';
+export * from './components/AccountScreenHeaderContent';
 export * from './components/AccountDiscoveryFailedBanner';
 export * from './components/DiscoveryFailedBanner';
 export * from './components/TokenReceiveCard';
