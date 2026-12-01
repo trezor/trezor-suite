@@ -125,7 +125,7 @@ export const messages = {
             suiteSyncUnavailable: 'Suite Sync unavailable on this device.',
             quotaManagerCommunicationFailed: 'Quota Manager communication failed.',
             lazyLoadingError:
-                'Something went wrong. Try restarting the app, and if it keeps happening, contact Trezor Support.',
+                'Something went wrong. Try restarting the app. If the problem continues, contact Trezor Support.',
         },
     },
     moduleHome: {
@@ -892,7 +892,7 @@ export const messages = {
                 list: {
                     item1: 'Trezor Suite will forget this Trezor.',
                     item2: 'Your Trezor will be disconnected and its Bluetooth pairing removed.',
-                    item3: 'Your wallet backup and funds stay intact—they won’t be erased.',
+                    item3: "Nothing on your Trezor is erased, and your funds aren't affected.",
                 },
                 submitButton: 'Forget device',
             },
@@ -993,7 +993,7 @@ export const messages = {
         wipeDevice: {
             title: 'Wipe device',
             subtitle:
-                'Permanently delete all data from your Trezor, including your wallet backup and PIN.',
+                'Permanently delete all data from your Trezor, including your private keys and PIN.',
             confirmationCards: {
                 eraseAllData: {
                     title: 'Erase all data',
@@ -1714,7 +1714,7 @@ export const messages = {
             exportButton: 'Export to file',
         },
         availableOn: 'Available on {supportedNetworks}.',
-        notSupported: 'Not supported on this Trezor model.',
+        notSupported: 'Not supported on this Trezor device.',
     },
     moduleOnboarding: {
         welcomeScreen: {
@@ -3623,6 +3623,9 @@ export const messages = {
                     description:
                         'This deposit needs an approval reset first. Revoking is not supported on mobile yet.',
                 },
+                insufficientFeeReserve: {
+                    title: 'You need at least {amount} {nativeSymbol} to cover the network fees.',
+                },
             },
             depositCompleteStepTitle: 'Deposit complete',
             depositMax: 'Deposit max',
@@ -5467,7 +5470,7 @@ export const messages = {
         differentWalletBackup: {
             title: "This Trezor isn't part of Refer-A-Friend yet.",
             description:
-                'This Trezor uses a different wallet backup. Joining here creates a separate link with its own rewards.',
+                'This Trezor is setup with a different wallet. Joining here creates a separate link with its own rewards.',
         },
         rewards: 'Your rewards',
         conditions: {
@@ -5535,7 +5538,7 @@ export const messages = {
             },
             howToUse: {
                 question: 'How can I use my {rewardAmount} reward?',
-                answer: 'When your reward is available, find the voucher in Refer-A-Friend in Trezor Suite. Copy the voucher code and enter it in your cart at trezor.io. You can use multiple reward vouchers on the same order.',
+                answer: 'Rewards are emailed as voucher codes redeemable at checkout on trezor.io. Add items to your cart, paste the voucher code, and the discount applies automatically. You can use multiple voucher codes on a single order.',
             },
             otherPromotions: {
                 question:
