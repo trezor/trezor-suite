@@ -54,7 +54,6 @@ import { pendingCoinVisibilitySlice } from '@suite-native/discovery';
 import { featureFeedbackReducer } from '@suite-native/feature-feedback';
 import { featureFlagsPersistedKeys, featureFlagsReducer } from '@suite-native/feature-flags';
 import { nativeFirmwareReducer } from '@suite-native/firmware';
-import { graphPersistTransform, graphReducer } from '@suite-native/graph';
 import { type TxKeyPath, localePersistWhitelist, localeReducer } from '@suite-native/intl';
 import { appSettingsPersistWhitelist, appSettingsReducer } from '@suite-native/settings';
 import {
@@ -569,7 +568,6 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             featureFlags: featureFlagsPersistedReducer,
             firmware: firmwarePersistedReducer,
             geolocation: geolocationReducer,
-            graph: graphReducer,
             locale: localePersistedReducer,
             logs: logsSlice.reducer,
             messageSystem: messageSystemPersistedReducer,
@@ -590,14 +588,10 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         } as const),
         // Try to avoid listing reducers as persisted keys of the root reducer, rather encapsulate them as persisted reducers with their own version and migration.
         // Note that it's impossible with a reducer of Array type, because redux-persist works only with object type reducer.
-        // 'wallet' and 'graph' need to be persisted at the top level to ensure device state is accessible for transformation.
+        // 'wallet' needs to be persisted at the top level to ensure device state is accessible for transformation.
         // TODO maybe tokenDefinitions could be refactored?
-        persistedKeys: ['wallet', 'graph', 'tokenDefinitions'],
-        transforms: [
-            walletPersistTransform,
-            graphPersistTransform,
-            tokenDefinitionsPersistTransform,
-        ],
+        persistedKeys: ['wallet', 'tokenDefinitions'],
+        transforms: [walletPersistTransform, tokenDefinitionsPersistTransform],
         mergeLevel: 2,
         key: 'root',
         version: 5,

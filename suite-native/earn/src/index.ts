@@ -1,6 +1,5 @@
 export { AssetYieldRateBadge } from './components/AssetYieldRateBadge';
 export { StakingApyBadge } from './components/StakingApyBadge';
-export { TokenSettingsBottomSheet } from './components/TokenSettingsBottomSheet';
 export { TokenYieldRateBadge } from './components/TokenYieldRateBadge';
 export { YieldBadge } from './components/YieldBadge';
 export { YieldDisabledAlert } from './components/YieldDisabledAlert';
@@ -21,7 +20,6 @@ export { useStakingDetailNavigation } from './hooks/useStakingDetailNavigation';
 export { useStakingNavigateAnalytics } from './hooks/useStakingNavigateAnalytics';
 export { useStakingOperationMessage } from './hooks/useStakingOperationMessage';
 export { useWrappedNativeFirmwareUpdateAlert } from './hooks/useWrappedNativeFirmwareUpdateAlert';
-export { useYieldBadge } from './hooks/useYieldBadge';
 export { useYieldDetailNavigation } from './hooks/useYieldDetailNavigation';
 export { useYieldEntryNavigationAnalytics } from './hooks/useYieldEntryNavigationAnalytics';
 export type { YieldEntrySheet } from './hooks/useYieldEntryNavigationAnalytics';

@@ -27,9 +27,6 @@
         {
             "path": "../../suite-common/suite-types"
         },
-        {
-            "path": "../../suite-common/token-definitions"
-        },
         { "path": "../../suite-common/tokens" },
         {
             "path": "../../suite-common/wallet-config"
@@ -46,23 +43,15 @@
         { "path": "../alerts" },
         { "path": "../analytics" },
         { "path": "../atoms" },
-        { "path": "../formatters" },
         { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../navigation" },
-        { "path": "../storage" },
-        { "path": "../tokens" },
-        {
-            "path": "../../packages/blockchain-link-types"
-        },
         {
             "path": "../../packages/dependency-injection"
         },
-        { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
         },
-        { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },
