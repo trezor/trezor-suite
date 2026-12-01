@@ -9,15 +9,26 @@
  *       [--adversarial-tests]
  *                     allow the ADVERSARIAL TEST methods: serving a device an older state on
  *                     purpose, which it must refuse. For test stacks only.
+ *       [--wm URL]    the WARD Manager to use (`wm` process, see wmCli.ts); without it, an
+ *                     in-process development WM persisted in the data dir
+ *       [--without-wm]
+ *                     NO WARD Manager at all, for firmware built `--ward-without-wm` (the MVP):
+ *                     a sync is a catch-up the device persists, a write is stored without a WM's
+ *                     say. Cannot be combined with --wm.
+ *       [--no-roll-forward]
+ *                     do not have the device sign accepted transitions again for a WM whose register
+ *                     went back (a restored backup); models a host that does not hold them.
  *
- * Without a WARD Manager: a sync is a catch-up the device persists.
  * With no --token-file, a token is generated into `<data-dir>/token` (mode 0600) and reused.
  */
 import os from 'os';
 import path from 'path';
 
+import { HttpWm } from '@trezor/ward-core';
+
 import { lockDataDir, prepareDataDir, readOrCreateToken } from './dataDir';
 import { isStorageError, markEvoluStoresFailed } from './evoluBackend';
+import { httpFetch } from './http';
 import { defaultSocketPath, startServer } from './server';
 import { Wardd } from './service';
 
@@ -45,6 +56,11 @@ const main = async () => {
         markEvoluStoresFailed();
     });
     const verbose = flag('verbose');
+    const withoutWm = flag('without-wm');
+    if (withoutWm && value('wm')) {
+        console.error('--without-wm and --wm cannot be combined');
+        process.exit(2);
+    }
     if (value('quota-manager') && !value('relay')) {
         console.error('--quota-manager needs the --relay it holds storage on');
         process.exit(2);
@@ -55,8 +71,15 @@ const main = async () => {
         memory,
         relayUrl: value('relay'),
         quotaManagerUrl: value('quota-manager'),
+        wm: value('wm') ? new HttpWm(value('wm')!, httpFetch) : undefined,
+        withoutWm,
         log: verbose ? log : undefined,
+        rollForward: !flag('no-roll-forward'),
     });
+    if (value('port') !== undefined || value('origin') !== undefined) {
+        console.error('wardd listens on a unix socket now: use --socket PATH, not --port/--origin');
+        process.exit(2);
+    }
     const server = await startServer({
         log: verbose ? log : undefined,
         wardd,
@@ -71,7 +94,7 @@ const main = async () => {
         `wardd listening on ${server.socketPath} (data: ${memory ? 'memory' : dataDir}` +
             `${value('relay') ? `, relay: ${value('relay')}` : ''}` +
             `${value('quota-manager') ? `, quota manager: ${value('quota-manager')}` : ''}` +
-            ', WM: none (MVP))',
+            `, WM: ${withoutWm ? 'none (MVP)' : (value('wm') ?? 'in-process')})`,
     );
     const stop = async () => {
         await server.close();
