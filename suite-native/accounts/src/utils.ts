@@ -87,7 +87,7 @@ type HasAccountOrTokenMobileSpendableBalanceParams = {
     tokenContract?: TokenAddress;
 };
 
-export const hasAccountOrTokenMobileSpendableBalance = ({
+const hasAccountOrTokenMobileSpendableBalance = ({
     account,
     tokenContract,
 }: HasAccountOrTokenMobileSpendableBalanceParams): boolean => {
