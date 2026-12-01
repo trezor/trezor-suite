@@ -81,6 +81,13 @@ export class SuiteWebErrorTab {
     };
 
     private async openOrFocus(popupSrc: string, errorCode: string) {
+        const { os } = await callExtensionAPI<chrome.runtime.PlatformInfo>(callback =>
+            chrome.runtime.getPlatformInfo(callback),
+        );
+        // Suite desktop does not run on Android, and Suite Web shows only its unsupported
+        // browser page there.
+        if (os === 'android') return;
+
         const url = getSuiteWebErrorTabURL(popupSrc, errorCode);
         const openTab = await this.findOpenTab(popupSrc);
 
