@@ -119,6 +119,7 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
             });
 
             await test.step('Update output label', async () => {
+                await metadataPage.dismissFeedbackBannerIfVisible();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: outputSeed.txId,

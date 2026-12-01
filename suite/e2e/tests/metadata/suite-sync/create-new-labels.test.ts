@@ -81,6 +81,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Change output label', async () => {
+                await metadataPage.dismissFeedbackBannerIfVisible();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: expectedOutput.txId,
@@ -157,6 +158,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Replace the exported labels', async () => {
+                await metadataPage.dismissFeedbackBannerIfVisible();
                 await walletPage.receiveButton.click();
                 await metadataPage.address.changeLabel({
                     address: expectedAddress.address,
@@ -165,6 +167,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(metadataPage.address.label(expectedAddress.address)).toHaveText(
                     'Changed address label',
                 );
+                await metadataPage.dismissFeedbackBannerIfVisible();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: expectedOutput.txId,
