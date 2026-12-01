@@ -34,7 +34,7 @@ type AssetDetailAccountsModalProps = {
 
 export const AssetDetailAccountsModal = ({
     assetKey,
-    heading = <Translation id="TR_ASSET_DETAIL_ACCOUNTS" />,
+    heading,
     accountKeys,
     onAccountClick,
     onClose,
@@ -73,7 +73,7 @@ export const AssetDetailAccountsModal = ({
 
     return (
         <AssetsModal
-            heading={heading}
+            heading={heading ?? <Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
             description={<AssetDetailAssetDescription assetKey={assetKey} />}
             onClose={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
