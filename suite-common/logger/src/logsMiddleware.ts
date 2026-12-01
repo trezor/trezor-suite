@@ -3,6 +3,7 @@ import { isAnyOf } from '@reduxjs/toolkit';
 import { analyticsActions } from '@suite-common/analytics-redux';
 import { deviceActions } from '@suite-common/device';
 import { discreetModeActions } from '@suite-common/discreet-mode';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     accountsActions,
     blockchainActions,
@@ -12,8 +13,16 @@ import {
 import { getAccountIdentifier } from '@suite-common/wallet-utils';
 import { TRANSPORT, isTransportEventOfType } from '@trezor/connect';
 import { createMiddleware } from '@trezor/redux-utils';
+import { type DeepPartial } from '@trezor/type-utils';
 
 import { addLog } from './logsSlice';
+import { redactAccountSecrets, redactDeviceSecrets } from './utils';
+
+const getLoggedDevice = (device: DeepPartial<TrezorDevice>) => ({
+    ...redactDeviceSecrets(device),
+    firmwareReleaseConfigInfo: undefined,
+    unavailableCapabilities: undefined,
+});
 
 export const logsMiddleware = createMiddleware((action, { next, dispatch }) => {
     if (changeNetworks.match(action)) {
@@ -49,28 +58,29 @@ export const logsMiddleware = createMiddleware((action, { next, dispatch }) => {
         dispatch(addLog({ type: action.type, payload: { ...action, type: undefined } }));
     }
 
-    if (
-        isAnyOf(
-            deviceActions.updateSelectedDevice,
-            deviceActions.setRememberDevice,
-            deviceActions.connectDevice,
-            deviceActions.deviceDisconnect,
-        )(action)
-    ) {
+    if (isAnyOf(deviceActions.updateSelectedDevice, deviceActions.deviceDisconnect)(action)) {
+        dispatch(addLog({ type: action.type, payload: getLoggedDevice(action.payload) }));
+    }
+
+    if (isAnyOf(deviceActions.setRememberDevice, deviceActions.connectDevice)(action)) {
         dispatch(
             addLog({
                 type: action.type,
-                payload: {
-                    ...action.payload,
-                    firmwareReleaseConfigInfo: undefined,
-                    unavailableCapabilities: undefined,
-                },
+                payload: { ...action.payload, device: getLoggedDevice(action.payload.device) },
             }),
         );
     }
 
     if (isAnyOf(accountsActions.createAccount, accountsActions.updateAccount)(action)) {
-        dispatch(addLog({ type: action.type, payload: { ...action.payload } }));
+        dispatch(
+            addLog({
+                type: action.type,
+                payload: {
+                    ...action.payload,
+                    account: redactAccountSecrets(action.payload.account),
+                },
+            }),
+        );
     }
 
     if (isTransportEventOfType(action, TRANSPORT.START)) {
