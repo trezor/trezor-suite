@@ -1,89 +1,49 @@
-import {
-    type Control,
-    type FieldPathByValue,
-    type FieldValues,
-    type UseFormReturn,
-    useController,
-    useFormState,
-} from 'react-hook-form';
-
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { MAX_LENGTH_MESSAGE } from '@suite-common/sign-verify';
-import { Textarea } from '@trezor/components';
+import { Switch, Textarea } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { SignVerifyHexSwitch } from './SignVerifyHexSwitch';
-import { VERIFICATION_FAILED } from './signVerifyErrors';
+import { SignVerifyFieldError } from './SignVerifyFieldError';
 import { type SignVerifyMessageValue } from './signVerifySchemas';
+import { type SignVerifyFieldProps } from './types';
 
-type SignVerifyMessageProps<TValues extends FieldValues> = {
-    form: UseFormReturn<TValues, unknown, FieldValues>;
-    // The message field holds the text and its Hex switch.
-    name: FieldPathByValue<TValues, SignVerifyMessageValue>;
+type SignVerifyMessageProps = SignVerifyFieldProps<SignVerifyMessageValue> & {
+    isCompleted: boolean;
+    hasFailedVerification?: boolean;
 };
 
-export const SignVerifyMessage = <TValues extends FieldValues>({
-    form,
-    name,
-}: SignVerifyMessageProps<TValues>) => {
-    // The names are checked against the form's values above, so the fields can be read untyped.
-    const control = form.control as Control<FieldValues>;
-    const {
-        field: { ref, ...messageField },
-        fieldState: { error: fieldError },
-    } = useController({ control, name: `${name}.text` });
-    const { errors, isSubmitSuccessful, isSubmitted } = useFormState({ control });
-
-    // A typed message is checked right away, so its length and hex validity show while typing.
-    const checkTypedMessage = (text: string) => {
-        if (text !== '') {
-            form.trigger(name);
-        } else if (!isSubmitted) {
-            // Deleting the message drops its error; the empty field is reported on blur or submit.
-            form.clearErrors(name);
+export const SignVerifyMessage = ({
+    value,
+    onChange,
+    onBlur,
+    error,
+    isCompleted,
+    hasFailedVerification = false,
+}: SignVerifyMessageProps) => (
+    <Textarea
+        labelLeft={<Translation id="TR_MESSAGE" />}
+        labelRight={
+            isCompleted ? (
+                <SignVerifyCopyButton value={value.text} data-testid="@sign-verify/copy-message" />
+            ) : (
+                <Switch
+                    label={<Translation id="TR_HEX_FORMAT" />}
+                    labelPosition="start"
+                    isChecked={value.hex}
+                    onChange={hex => onChange({ ...value, hex })}
+                />
+            )
         }
-    };
-
-    const error = fieldError?.message as TranslationKey | undefined;
-
-    return (
-        <Textarea
-            labelLeft={<Translation id="TR_MESSAGE" />}
-            labelRight={
-                isSubmitSuccessful ? (
-                    <SignVerifyCopyButton
-                        value={messageField.value}
-                        data-testid="@sign-verify/copy-message"
-                    />
-                ) : (
-                    <SignVerifyHexSwitch
-                        control={control}
-                        name={`${name}.hex`}
-                        onChange={() => {
-                            // The switch changes without a change event, so it leaves a failed
-                            // verification itself.
-                            form.clearErrors('root');
-                            checkTypedMessage(messageField.value);
-                        }}
-                    />
-                )
-            }
-            innerRef={ref}
-            {...messageField}
-            onChange={event => {
-                messageField.onChange(event);
-                checkTypedMessage(event.target.value);
-            }}
-            readOnly={isSubmitSuccessful}
-            hasError={error !== undefined || errors.root?.type === VERIFICATION_FAILED}
-            characterCount={
-                isSubmitSuccessful
-                    ? undefined
-                    : { current: messageField.value.length, max: MAX_LENGTH_MESSAGE }
-            }
-            bottomText={error ? <Translation id={error} /> : null}
-            rows={4}
-            data-testid="@sign-verify/message"
-        />
-    );
-};
+        value={value.text}
+        onChange={event => onChange({ ...value, text: event.target.value })}
+        onBlur={onBlur}
+        readOnly={isCompleted}
+        hasError={error !== undefined || hasFailedVerification}
+        characterCount={
+            isCompleted ? undefined : { current: value.text.length, max: MAX_LENGTH_MESSAGE }
+        }
+        bottomText={<SignVerifyFieldError error={error} />}
+        rows={4}
+        data-testid="@sign-verify/message"
+    />
+);

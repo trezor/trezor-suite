@@ -1,11 +1,10 @@
 export { SignVerifyAddressInput } from './SignVerifyAddressInput';
 export { SignVerifyAddressSelect } from './SignVerifyAddressSelect';
+export { SignVerifyForm } from './SignVerifyForm';
 export { SignVerifyFormat } from './SignVerifyFormat';
 export { SignVerifyMessage } from './SignVerifyMessage';
 export { SignVerifyPublicKey } from './SignVerifyPublicKey';
-export { SignVerifySignForm } from './SignVerifySignForm';
 export { SignVerifySignature } from './SignVerifySignature';
-export { SignVerifyVerifyForm } from './SignVerifyVerifyForm';
 export {
     createAddressSchema,
     createSignatureSchema,
