@@ -147,13 +147,51 @@ type RedactedDevice = Omit<
     thp: object | undefined;
 };
 
+// [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
+// inferred type in the emitted declaration.
+type DeviceWithRedactedSecrets = Omit<
+    DeepPartial<TrezorDevice>,
+    'metadata' | 'passwords' | 'thp'
+> & {
+    metadata: string | undefined;
+    passwords: string | undefined;
+    thp: object | undefined;
+};
+
+/**
+ * Redacts the labeling and password manager keys and the THP pairing credentials. Applied to every
+ * logged device, because they are never needed for debugging, even in a log with sensitive data.
+ */
+export const redactDeviceSecrets = (
+    device: DeepPartial<TrezorDevice>,
+): DeviceWithRedactedSecrets => ({
+    ...device,
+    metadata: device.metadata ? REDACTED_REPLACEMENT : undefined,
+    passwords: device.passwords ? REDACTED_REPLACEMENT : undefined,
+    thp: device.thp ? { ...device.thp, credentials: REDACTED_REPLACEMENT } : undefined,
+});
+
+// [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
+// inferred type in the emitted declaration.
+type AccountWithRedactedSecrets = Omit<DeepPartial<Account>, 'metadata'> & {
+    metadata: string | undefined;
+};
+
+/** Redacts the labeling keys. Applied to every logged account, see `redactDeviceSecrets`. */
+export const redactAccountSecrets = (
+    account: DeepPartial<Account>,
+): AccountWithRedactedSecrets => ({
+    ...account,
+    metadata: account.metadata ? REDACTED_REPLACEMENT : undefined,
+});
+
 export const redactDevice = (
     device: DeepPartial<TrezorDevice> | undefined,
 ): RedactedDevice | undefined => {
     if (!device) return undefined;
 
     return {
-        ...device,
+        ...redactDeviceSecrets(device),
         id: redactDeviceId(device.id),
         label: device.label ? REDACTED_REPLACEMENT : undefined,
         state: REDACTED_REPLACEMENT,
@@ -168,13 +206,10 @@ export const redactDevice = (
                   label: device.features.label ? REDACTED_REPLACEMENT : undefined,
               }
             : undefined,
-        metadata: device.metadata ? REDACTED_REPLACEMENT : undefined,
-        passwords: device.passwords ? REDACTED_REPLACEMENT : undefined,
         key: device.key ? REDACTED_REPLACEMENT : undefined,
         descriptor: device.descriptor
             ? { ...device.descriptor, id: REDACTED_REPLACEMENT }
             : undefined,
-        thp: device.thp ? { ...device.thp, credentials: REDACTED_REPLACEMENT } : undefined,
     };
 };
 
