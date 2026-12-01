@@ -39,41 +39,30 @@ Read before a matching task:
 
 ## Architecture and code map
 
-This is a Yarn workspaces monorepo orchestrated by Nx. `package.json` also includes `networks/*/*`,
-`networks/network-module/*/*`, `packages/connect-examples/*` and `scripts` workspaces. Read package
-names from manifests, not paths.
+Package names do not follow paths: read them from each workspace's `package.json`.
 
-- `packages/` (`@trezor/*`): Reusable libraries: `connect` SDK,
-  `connect-web`/`connect-webextension`/`connect-mobile` entry points, `transport*`,
-  `blockchain-link`, `protobuf`/`protocol`; UI libraries `components`, `styles`, `theme`. Keep
-  reusable libraries independent of app layers.
-- `suite-common/` (`@suite-common/*`): Shared wallet/domain logic, including `wallet-core`,
-  `device`, `message-system`. May use shared peers and reusable `@trezor/*` libraries; must not
-  depend on desktop/web or native app code.
-- `suite-app/` (`@suite-app/*`): Desktop/web application assembly. `web-app` is the web
-  composition root. `desktop-app` owns Electron packaging, distribution and installers, composed
-  from `desktop-app-renderer` (React entry point) and `desktop-app-main` (main and preload processes).
-  Reusable features and network modules must not depend on app assembly.
-- `suite/` (`@suite/*`): Desktop/web features and application code awaiting migration; may use peers,
-  shared logic and reusable libraries, never native app code. `suite/e2e` is the Playwright
-  workspace (`@trezor/suite-e2e`). The applications use `app-assets` (static assets and generation),
-  `desktop-app-api` (desktop API contract), `desktop-app-api-electron` (Electron implementation)
-  and `desktop-app-native-bindings` (compiled OS bindings).
-- `suite-native/` (`@suite-native/*`): Mobile features and reusable building blocks; may use peers,
-  shared logic and reusable libraries, never desktop/web app code.
-- `suite-native-app/` (`@suite-native-app/*`): Mobile application assembly, including the Expo/React
-  Native `app` entry point; may compose native features, shared logic and reusable libraries.
-- `packages/suite`: Remaining app-layer exception to the `packages/` convention. It contains the
-  web/desktop React app shared by both application roots. `suite-app/app/webpack` holds the
-  Webpack pieces they share; each application owns its own `webpack.config.ts`. Existing app
-  composition depends on `@suite/*` and `@suite-common/*`; this is not permission to introduce
-  app dependencies into reusable libraries.
+Code is **app** when it chooses and wires implementations into one application, and **lego** when
+another feature, network module or application could reuse it by supplying its dependencies.
+Dependencies stay acyclic and point from app to lego. Packages in `@suite-app/*` and
+`@suite-native-app/*` are imported only from their own scope; a `module-*` section only by its
+application's `app` and entry points, so code two sections share is lego. Before creating a package
+or moving code to another package, read [ADR 001](docs/adr/001-separate-app-and-lego-code.md).
 
-Keep dependencies acyclic. Web/desktop Redux assembly is in `suite-app/app/src/store.ts`;
-native assembly is in `suite-native-app/state/src/createReduxStore.ts`. Shared slices live in
-`suite-common/wallet-core`; follow the Redux skill's state and dependency contracts.
-IndexedDB storage and migrations live in `packages/suite/src/storage`.
-Project gates are in `.github/workflows/check-code-validation.yml`; target prerequisites are in `nx.json`.
+- `packages/` (`@trezor/*`): reusable libraries.
+- `suite-common/` (`@suite-common/*`): lego shared by desktop/web and mobile.
+- `suite/` (`@suite/*`): desktop/web lego, plus app code awaiting migration to `suite-app/`.
+- `suite-app/` (`@suite-app/*`): desktop/web app. `web-app` and `desktop-app-renderer` are the entry
+  points; `app` holds the wiring both share (store, composition root, router, layouts).
+- `suite-native/` (`@suite-native/*`): mobile lego, plus app code awaiting migration to
+  `suite-native-app/`.
+- `suite-native-app/` (`@suite-native-app/*`): mobile app; `app` is the Expo entry point.
+- `networks/` (`@trezor/network-*`): layout in [networks/README.md](networks/README.md).
+- `packages/suite` (`@trezor/suite`): app code despite its path: the older web/desktop views,
+  components and state that `suite-app/app` builds on, awaiting migration.
+
+Code that both desktop/web and mobile need goes to `network-<family>-suite-common` when it is about
+one network, to `packages/` when it imports no Suite package, and to `suite-common/` otherwise.
+Desktop/web and mobile packages never import each other.
 
 ## Setup and commands
 
