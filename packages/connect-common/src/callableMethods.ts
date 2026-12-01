@@ -29,6 +29,8 @@ export const connectManagementMethods = [
     'describeTransaction',
     // Suite's own Solana transactions.
     'solanaDescribeTransaction',
+    // Suite's own Ethereum transactions.
+    'ethereumDescribeTransaction',
 ] as const;
 
 const connectPublicCallableMethodGroups = {

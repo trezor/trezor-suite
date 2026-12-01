@@ -1,3 +1,4 @@
+export { default as ethereumDescribeTransaction } from './ethereumDescribeTransaction';
 export { default as ethereumGetAddress } from './ethereumGetAddress';
 export { default as ethereumGetPublicKey } from './ethereumGetPublicKey';
 export { default as ethereumSignMessage } from './ethereumSignMessage';

@@ -20,6 +20,7 @@ import type { thpGetCredentials } from './thpGetCredentials';
 import type { thpRemoveCredentials } from './thpRemoveCredentials';
 import type { wipeDevice } from './wipeDevice';
 import type { describeTransaction } from '../bitcoin/describeTransaction';
+import type { ethereumDescribeTransaction } from '../ethereum/ethereumDescribeTransaction';
 import type { TrezorConnectEvolu } from '../evolu';
 import type { solanaDescribeTransaction } from '../solana/solanaDescribeTransaction';
 
@@ -55,4 +56,5 @@ export type TrezorConnectManagement = TrezorConnectManagementBase &
     TrezorConnectEvolu & {
         describeTransaction: typeof describeTransaction;
         solanaDescribeTransaction: typeof solanaDescribeTransaction;
+        ethereumDescribeTransaction: typeof ethereumDescribeTransaction;
     };
