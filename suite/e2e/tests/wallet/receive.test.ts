@@ -57,7 +57,7 @@ test.describe('Receive transaction', { tag: ['@T3W1', '@T3T1', '@windows'] }, ()
                     testCase: `Verifies that a user can receive a ${coin.toUpperCase()} transaction.`,
                     category,
                     priority: TestPriority.Critical,
-                    stream: TestStream.Wallet,
+                    stream: TestStream.Network,
                 }),
             },
             async ({ devicePrompt, settingsPage, walletPage, clipboard }) => {

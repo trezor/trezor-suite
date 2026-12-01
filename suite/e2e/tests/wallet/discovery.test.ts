@@ -28,7 +28,7 @@ test.describe('Discovery', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'go to wallet settings page, activate all coins and see that there is equal number of records on dashboard',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, dashboardPage, settingsPage, walletPage }) => {
             await test.step('Activate coins', async () => {
                 await settingsPage.changeNetworks({

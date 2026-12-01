@@ -37,7 +37,7 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'User can initiate ethereum sending',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ device, devicePrompt, walletPage, tradingPage }) => {
             await test.step('Fill in a Send form', async () => {
                 await walletPage.openSendFormButton.click();

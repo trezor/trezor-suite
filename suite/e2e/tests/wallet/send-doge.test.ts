@@ -43,7 +43,7 @@ test.describe('Doge Send', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
 
     test(
         'Cannot send amount exceeding MAX_SAFE_INTEGER',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, device, walletPage, tradingPage, devicePrompt }) => {
             await test.step('Open send form for Doge', async () => {
                 await walletPage.openAccount({ symbol: asNetworkSymbol('doge') });

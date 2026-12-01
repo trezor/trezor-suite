@@ -28,7 +28,7 @@ test.describe.skip('Coinjoin', { tag: ['@group=manual'] }, () => {
                 ],
                 category: TestCategory.CoinJoin,
                 priority: TestPriority.Low,
-                stream: TestStream.Connect,
+                stream: TestStream.Network,
             }),
         },
         async () => {},
