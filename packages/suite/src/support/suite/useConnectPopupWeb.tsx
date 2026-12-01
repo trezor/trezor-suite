@@ -91,18 +91,32 @@ export const useConnectPopupWeb = () => {
             return;
         }
 
-        const handshakeTimeout = setTimeout(() => {
-            // eslint-disable-next-line @typescript-eslint/no-use-before-define
-            broadcastChannel.removeEventListener('message', onMessage);
-            broadcastChannel.close();
-            setBroadcast(null);
-            dispatch(
-                connectPopupActions.setError({
-                    code: 'Handshake_Error',
-                    message: 'handshake-timeout',
-                }),
-            );
-        }, HANDSHAKE_TIMEOUT);
+        let handshakeTimeout: ReturnType<typeof setTimeout> | undefined;
+
+        // A caller that answers POPUP.CORE_LOADED may have already given up retrying its handshake
+        // request, so its answer restarts the timeout: only a request or a call proves a call will
+        // follow.
+        const startHandshakeTimeout = () => {
+            clearTimeout(handshakeTimeout);
+            handshakeTimeout = setTimeout(() => {
+                // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                broadcastChannel.removeEventListener('message', onMessage);
+                broadcastChannel.close();
+                setBroadcast(null);
+                dispatch(
+                    connectPopupActions.setError({
+                        code: 'Handshake_Error',
+                        message: 'handshake-timeout',
+                    }),
+                );
+            }, HANDSHAKE_TIMEOUT);
+        };
+        startHandshakeTimeout();
+
+        const clearHandshakeTimeout = () => {
+            clearTimeout(handshakeTimeout);
+            handshakeTimeout = undefined;
+        };
 
         // The bootstrap stamps every forwarded message with the origin it verified. The first
         // established one names the link; before it a call is passed on as unnamed and asked about
@@ -149,8 +163,11 @@ export const useConnectPopupWeb = () => {
                 return;
             }
 
-            if (data.type === 'channel-handshake-request' || data.type === CORE_CALL) {
-                clearTimeout(handshakeTimeout);
+            if (data.type === POPUP.HANDSHAKE) {
+                // Only an answer with no request or call yet leaves it open whether one follows.
+                if (handshakeTimeout !== undefined) startHandshakeTimeout();
+            } else if (data.type === 'channel-handshake-request' || data.type === CORE_CALL) {
+                clearHandshakeTimeout();
             }
 
             if (
