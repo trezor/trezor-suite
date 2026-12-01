@@ -128,10 +128,14 @@ export class MetadataPage {
         await this.device.pressYes();
     }
 
+    // Suite Sync queues its feedback banner only once three labels have been written,
+    // so callers cannot know up front whether it is already showing.
     @step()
-    async dismissFeedbackBanner() {
-        await this.closeFeedbackBannerButton.click();
-        await expect(this.feedbackBanner).toBeHidden();
+    async dismissFeedbackBannerIfVisible() {
+        if (await this.feedbackBanner.isVisible()) {
+            await this.closeFeedbackBannerButton.click();
+            await expect(this.feedbackBanner).toBeHidden();
+        }
     }
 
     @step()

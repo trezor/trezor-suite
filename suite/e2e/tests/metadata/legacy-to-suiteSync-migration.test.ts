@@ -98,7 +98,7 @@ test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] },
                 await expect(
                     walletPage.accountLabel({ symbol: btcSymbol, type: 'normal', atIndex: 0 }),
                 ).toHaveText(localLabel);
-                await metadataPage.dismissFeedbackBanner();
+                await metadataPage.dismissFeedbackBannerIfVisible();
             });
 
             await test.step('Change wallet label to trigger device prompt for Suite Sync keys', async () => {
@@ -113,6 +113,7 @@ test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] },
             });
 
             await test.step('Verify output label is synced', async () => {
+                await metadataPage.dismissFeedbackBannerIfVisible();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await expect
                     .soft(
