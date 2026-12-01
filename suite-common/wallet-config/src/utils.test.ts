@@ -162,7 +162,7 @@ describe(isNetworkUsingExternalBackend.name, () => {
 describe(getNetworksWithMevProtection.name, () => {
     it('returns string with all networks with MEV protection', () => {
         expect(getNetworksWithMevProtection()).toEqual(
-            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain',
+            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain, Solana',
         );
     });
 });

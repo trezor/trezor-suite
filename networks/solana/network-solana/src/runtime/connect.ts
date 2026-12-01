@@ -409,12 +409,16 @@ const getSendErrorMessage = (error: any) => {
     }
 };
 
-export const sendAndConfirmTransaction = async (rawTx: string, api: SolanaAPI) => {
+export const sendAndConfirmTransaction = async (
+    rawTx: string,
+    api: SolanaAPI,
+    broadcastApi: SolanaAPI = api,
+) => {
     const transaction = await preparePushTransaction(rawTx, api);
 
     try {
         const signature = getSignatureFromTransaction(transaction);
-        const send = sendAndConfirmTransactionFactory(api);
+        const send = sendAndConfirmTransactionFactory(broadcastApi);
         await send(transaction, { commitment: RPC_COMMITMENT, skipPreflight: false });
 
         return signature;

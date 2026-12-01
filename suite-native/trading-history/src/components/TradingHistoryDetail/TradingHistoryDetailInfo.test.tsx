@@ -203,7 +203,13 @@ describe('TradingHistoryDetailInfo', () => {
         const exchangeTrade = getExchangeTrade({ status: 'SUCCESS' });
         const trade = {
             ...exchangeTrade,
-            data: { ...exchangeTrade.data, isDex: true, swapSlippage: '1' },
+            sendAccountKey: btc1NormalAccount.key,
+            data: {
+                ...exchangeTrade.data,
+                send: 'bitcoin' as CryptoId,
+                isDex: true,
+                swapSlippage: '1',
+            },
         };
         const { queryByText } = await renderInfo(trade);
 

@@ -157,10 +157,12 @@ const buildStore = ({
     accounts = [ethAccount],
     formDrafts = {},
     blockchain = {},
+    mevProtection = false,
 }: {
     accounts?: Account[];
     formDrafts?: Record<string, FormState>;
     blockchain?: Record<string, unknown>;
+    mevProtection?: boolean;
 } = {}) =>
     createTestCompositionRoot<PushStakeTransactionThunkDeps, State>({
         extra: { actions: { onModalCancel: mockOnModalCancel() } },
@@ -193,7 +195,7 @@ const buildStore = ({
                     actionTypes: { storageLoad: mockActionType('storageLoad') },
                     reducers: { storageLoadFormDrafts: mockReducer() },
                 }),
-                settings: () => ({ ...initialWalletSettingsState, mevProtection: false }),
+                settings: () => ({ ...initialWalletSettingsState, mevProtection }),
             }),
         }),
         services: () => ({
@@ -576,6 +578,36 @@ describe('pushStakeTransactionThunk', () => {
         expect(result).toEqual({ ok: true, txid: '0xpushedtxid' });
         expect(pushTransactionMock).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+        ['enabled', true, true, false],
+        ['disabled in settings', false, true, true],
+        ['unavailable', true, false, true],
+    ])(
+        'broadcasts a solana stake with MEV protection %s',
+        async (_, mevProtection, isMevProtectionFeatureEnabled, disableAlternativeRPC) => {
+            const store = buildStore({
+                accounts: [solAccount],
+                blockchain: { sol: { url: 'http://localhost:8899' } },
+                mevProtection,
+            });
+            await dispatchDispatcher(store, {
+                accountKey: SOL_ACCOUNT_KEY,
+                stakeType: 'stake',
+                precomposedTransaction: buildSolanaPrecomposedTransaction(),
+            });
+
+            await dispatchPush(store, {
+                accountKey: SOL_ACCOUNT_KEY,
+                isMevProtectionFeatureEnabled,
+                stakeType: 'stake',
+            });
+
+            expect(pushTransactionMock).toHaveBeenCalledWith(
+                expect.objectContaining({ disableAlternativeRPC }),
+            );
+        },
+    );
 
     it('rejects when the account is not found', async () => {
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});

@@ -56,9 +56,9 @@ export const pushStakeTransactionThunk = createThunk<
         }
 
         const isMevProtectionEnabled =
-            account.networkType === 'ethereum'
-                ? selectIsMevProtectionEnabled(getState()) && isMevProtectionFeatureEnabled
-                : false;
+            (account.networkType === 'ethereum' || account.networkType === 'solana') &&
+            selectIsMevProtectionEnabled(getState()) &&
+            isMevProtectionFeatureEnabled;
 
         const pushAction = await dispatch(
             pushSendFormTransactionThunk({
