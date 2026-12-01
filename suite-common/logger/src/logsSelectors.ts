@@ -38,7 +38,12 @@ import {
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { type LogsSliceRootState } from './logsSlice';
-import { REDACTED_REPLACEMENT, redactAction, redactPersistentDeviceData } from './utils';
+import {
+    REDACTED_REPLACEMENT,
+    redactAction,
+    redactDeviceId,
+    redactPersistentDeviceData,
+} from './utils';
 
 export type LogsApplicationInfoRootState = LogsSliceRootState &
     DiscreetModeRootState &
@@ -97,7 +102,7 @@ export const selectRedactedDevices = createApplicationInfoLogsMemoizedSelector(
             A.uniqBy(device => device.id),
             A.concat(bootloaderDevices),
             A.map(device => ({
-                id: shouldHideSensitiveData ? REDACTED_REPLACEMENT : device.id,
+                id: shouldHideSensitiveData ? redactDeviceId(device.id) : device.id,
                 label: shouldHideSensitiveData ? REDACTED_REPLACEMENT : device.label,
                 path: device.path, // needed to load telemetry
                 mode: device.mode,
@@ -126,7 +131,7 @@ export const selectRedactedWallets = createApplicationInfoLogsMemoizedSelector(
             devices,
             A.map(device => ({
                 deviceId: shouldHideSensitiveData
-                    ? REDACTED_REPLACEMENT
+                    ? redactDeviceId(device.id)
                     : (device.id as DeviceState),
                 deviceLabel: shouldHideSensitiveData ? REDACTED_REPLACEMENT : device.label,
                 connected: device.connected,

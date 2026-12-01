@@ -1,3 +1,7 @@
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+
 import { deviceActions } from '@suite-common/device';
 import {
     type PersistentDeviceData,
@@ -27,6 +31,21 @@ import { type DeepPartial } from '@trezor/type-utils';
 import { type LogEntry } from './types';
 
 export const REDACTED_REPLACEMENT = '[redacted]';
+
+// Never persisted or exported, so tokens match within one app run but cannot be linked across runs
+// or confirmed by hashing a known device id. Created on first use, not on import, so that importing
+// this module never depends on crypto.getRandomValues being polyfilled yet.
+let deviceIdSalt: Uint8Array | undefined;
+
+/** Lets a redacted log match one device across its sections without revealing the device id. */
+export const redactDeviceId = (deviceId: string | null | undefined) => {
+    if (!deviceId) return REDACTED_REPLACEMENT;
+
+    deviceIdSalt ??= randomBytes(16);
+    const token = bytesToHex(hmac(sha256, deviceIdSalt, utf8ToBytes(deviceId))).slice(0, 8);
+
+    return `[redacted-${token}]`;
+};
 
 export const startTime = new Date().toUTCString();
 
@@ -135,7 +154,7 @@ export const redactDevice = (
 
     return {
         ...device,
-        id: REDACTED_REPLACEMENT,
+        id: redactDeviceId(device.id),
         label: device.label ? REDACTED_REPLACEMENT : undefined,
         state: REDACTED_REPLACEMENT,
         firmwareReleaseConfigInfo: device.firmwareReleaseConfigInfo
@@ -144,7 +163,7 @@ export const redactDevice = (
         features: device.features
             ? {
                   ...device.features,
-                  device_id: REDACTED_REPLACEMENT,
+                  device_id: redactDeviceId(device.features.device_id),
                   session_id: device.features.session_id ? REDACTED_REPLACEMENT : undefined,
                   label: device.features.label ? REDACTED_REPLACEMENT : undefined,
               }
@@ -210,7 +229,9 @@ export const redactPersistentDeviceData = (
 
     return {
         ...loggedData,
-        device_id: loggedData.device_id ? REDACTED_REPLACEMENT : loggedData.device_id,
+        device_id: loggedData.device_id
+            ? redactDeviceId(loggedData.device_id)
+            : loggedData.device_id,
         label: loggedData.label ? REDACTED_REPLACEMENT : loggedData.label,
         lastEntropyCheckResult: redactEntropyCheckResult(loggedData.lastEntropyCheckResult),
         authenticityResult: redactAuthenticityResult(loggedData.authenticityResult),
