@@ -10,6 +10,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { AssetSymbol } from '@suite-native/assets';
 import { BannerInline } from '@suite-native/atoms';
+import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 
 type TronStakingWithdrawBannerProps = {
@@ -41,7 +42,15 @@ export const TronStakingWithdrawBanner = ({
                 <Translation
                     id="earn.tron.readyToWithdrawAlert"
                     values={{
-                        amount: withdrawableBalance,
+                        amount: (
+                            <ExactCryptoAmountFormatter
+                                discreetMode="inline"
+                                value={withdrawableBalance}
+                                symbol={networkSymbol}
+                                withSymbol={false}
+                                color="contentInfo"
+                            />
+                        ),
                         displaySymbol: (
                             <AssetSymbol
                                 networkSymbol={networkSymbol}

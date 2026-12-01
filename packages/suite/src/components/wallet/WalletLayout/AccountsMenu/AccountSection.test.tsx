@@ -417,6 +417,10 @@ describe('compact account sidebar', () => {
         },
     );
 
+    const tronVotingNotice = {
+        account: mockTronStakingAccount('frozenNotVoted'),
+        position: mockTronStake(amount('2000000')),
+    };
     it.each([
         {
             account: mockCardanoStakingAccount('externalPool'),
@@ -425,20 +429,22 @@ describe('compact account sidebar', () => {
                 poolId: MOCK_CARDANO_EXTERNAL_POOL,
                 hasDrep: false,
             }),
+            isDiscreetMode: false,
             label: messages.TR_STAKING_EXTERNAL_POOL.defaultMessage,
         },
-        {
-            account: mockTronStakingAccount('frozenNotVoted'),
-            position: mockTronStake(amount('2000000')),
-            label: '2 votes left',
-        },
+        { ...tronVotingNotice, isDiscreetMode: false, label: '2 votes left' },
+        { ...tronVotingNotice, isDiscreetMode: true, label: '### votes left' },
     ])(
-        'shows the staking notice inline and in the tooltip for $account.symbol',
-        async ({ account, position, label }) => {
-            renderAccount({ account, stakingPositions: { [account.key]: [position] } });
+        'shows the staking notice "$label" inline and in the tooltip for $account.symbol',
+        async ({ account, position, label, isDiscreetMode }) => {
+            renderAccount({
+                account,
+                stakingPositions: { [account.key]: [position] },
+                isDiscreetMode,
+            });
             const badge = screen.getByRole('img', { name: label });
 
-            expect(screen.getByText(label)).toBeInTheDocument();
+            expect(badge.textContent).toBe(label);
 
             await userEvent.hover(badge);
 

@@ -20,6 +20,7 @@ import {
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
+import { DiscreetTranslation } from '@suite-native/formatters';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 
 import { TronStakingVotesBottomSheet } from './TronStakingVotesBottomSheet';
@@ -41,9 +42,10 @@ const TronResourceRow = ({ labelId, available, total }: TronResourceRowProps) =>
                 <Translation id={labelId} />
             </Text>
             <Text variant="body-sm">
-                <Translation
+                <DiscreetTranslation
                     id="earn.tron.resources.availableOfTotal"
                     values={{ available, total }}
+                    variant="body-sm"
                 />
             </Text>
         </HStack>
@@ -107,9 +109,10 @@ export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
                             </PressableOpacity>
                         ) : (
                             <Text variant="body-sm">
-                                <Translation
+                                <DiscreetTranslation
                                     id="earn.tron.allVotesAssigned"
                                     values={{ count: votingPower }}
+                                    variant="body-sm"
                                 />
                             </Text>
                         )}

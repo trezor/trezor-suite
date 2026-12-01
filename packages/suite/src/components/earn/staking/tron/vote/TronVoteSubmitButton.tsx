@@ -2,6 +2,7 @@ import { useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import {
     selectStakeableStakingProductDescriptorBySymbol,
@@ -58,7 +59,10 @@ export const TronVoteSubmitButton = () => {
 
         if (isOverAllocated) {
             return (
-                <Translation id="TR_EARN_TRON_VOTES_EXCEED_TOTAL" values={{ total: totalVotes }} />
+                <Translation
+                    id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
+                    values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
+                />
             );
         }
 

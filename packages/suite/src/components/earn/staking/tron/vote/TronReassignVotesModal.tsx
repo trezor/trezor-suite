@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { type TrxStats } from '@suite-common/earn-staking-api';
 import { Banner, Card, Column, Input, Modal, Table, Text } from '@trezor/components';
@@ -86,7 +87,9 @@ export const TronReassignVotesModal = ({
                             typographyStyle="body-md-strong"
                             data-testid="@staking/tron-reassign-votes/remaining-votes"
                         >
-                            {Math.max(remainingVotes, 0)} / {totalVotes}
+                            <HiddenPlaceholder
+                                value={`${Math.max(remainingVotes, 0)} / ${totalVotes}`}
+                            />
                         </Text>
                     </TronStakeInfoRow>
                 </Card>
@@ -98,7 +101,7 @@ export const TronReassignVotesModal = ({
                         description={
                             <Translation
                                 id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
-                                values={{ total: totalVotes }}
+                                values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
                             />
                         }
                     />

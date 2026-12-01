@@ -1,3 +1,4 @@
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { Row, Text, Tooltip } from '@trezor/components';
 
@@ -30,7 +31,8 @@ export const TronResourceBreakdownRow = ({
                 labelText
             )}
             <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                {isDeduction && value > 0 ? `-${value}` : value}
+                {isDeduction && value > 0 ? '-' : null}
+                <HiddenPlaceholder value={value} />
             </Text>
         </Row>
     );

@@ -1,5 +1,5 @@
 import { Badge } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { DiscreetTranslation } from '@suite-native/formatters';
 
 type TronUnassignedVotesBadgeProps = {
     count: string;
@@ -14,6 +14,13 @@ export const TronUnassignedVotesBadge = ({
         intent="info"
         icon={shouldShowStakingIcon ? 'piggyBank' : 'info'}
         size="small"
-        label={<Translation id="earn.tron.votesLeftBadge" values={{ count }} />}
+        label={
+            <DiscreetTranslation
+                id="earn.tron.votesLeftBadge"
+                values={{ count }}
+                variant="body-xs"
+                color="contentInfo"
+            />
+        }
     />
 );

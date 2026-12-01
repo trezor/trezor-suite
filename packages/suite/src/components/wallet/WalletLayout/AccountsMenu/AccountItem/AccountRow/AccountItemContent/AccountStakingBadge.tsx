@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
+import { redactNumericalSubstring, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import {
     type StakingPositionNotice,
     type StakingRootState,
@@ -9,6 +10,8 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { type IconComponent, TOOLTIP_DELAY_NORMAL, Tooltip } from '@trezor/components';
 import { InfoIcon, PiggyBankIcon, WarningIcon } from '@trezor/icons';
+
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 
 import { AccountItemBadge } from './AccountItemBadge';
 
@@ -78,6 +81,7 @@ const getStakingBadgeContent = (
 
 export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeProps) => {
     const { translationString } = useTranslation();
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
@@ -92,10 +96,15 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
         : ({ delayShow: TOOLTIP_DELAY_NORMAL } as const);
 
     return (
-        <Tooltip content={tooltipLabel} minWidth={0} maxWidth="100%" {...tooltipProps}>
+        <Tooltip
+            content={<DiscreetTranslation id={tooltipId} values={values} />}
+            minWidth={0}
+            maxWidth="100%"
+            {...tooltipProps}
+        >
             <div
                 role="img"
-                aria-label={tooltipLabel}
+                aria-label={isDiscreetMode ? redactNumericalSubstring(tooltipLabel) : tooltipLabel}
                 data-testid="@account-menu/staking/badge"
                 style={{ minWidth: 0, maxWidth: '100%' }}
             >
@@ -104,7 +113,7 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
                     additionalIcon={additionalIcon}
                     intent={intent}
                 >
-                    {labelId && translationString(labelId, values)}
+                    {labelId && <DiscreetTranslation id={labelId} values={values} />}
                 </AccountItemBadge>
             </div>
         </Tooltip>
