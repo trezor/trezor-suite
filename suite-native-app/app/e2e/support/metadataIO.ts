@@ -21,6 +21,10 @@ function ensureMetadataDir() {
 }
 
 export function writeMetadata(testFilePath: string, testName: string, metadata: TestMetadataInput) {
+    if (process.env.PUBLISH_RESULTS_TO_GITHUB !== 'true') {
+        return;
+    }
+
     ensureMetadataDir();
     fs.writeFileSync(
         metadataFilePath(testFilePath, testName),

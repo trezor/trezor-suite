@@ -5,6 +5,8 @@ const nativeJestConfig = require('../../../jest.config.native');
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+process.env.PUBLISH_RESULTS_TO_GITHUB = 'true';
+
 module.exports = {
     rootDir: '..',
     preset: 'jest-expo',
