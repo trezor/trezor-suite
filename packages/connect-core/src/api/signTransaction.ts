@@ -31,7 +31,7 @@ import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { getLabel } from '../utils/pathUtils';
 import { PAYMENT_REQUEST_AMOUNT_BYTES, encodePaymentRequestAmount } from '../utils/paymentRequest';
-import { getTransactionVbytes } from './bitcoin/transactionBytes';
+import { summarizeTransaction } from './bitcoin/summarizeTransaction';
 import { validateParams } from './common/paramsValidator';
 
 type Params = {
@@ -222,58 +222,12 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
 
     payloadToPrecomposed() {
         try {
-            const { inputs, outputs, coinInfo, refTxs } = this.params;
-            const inputsTotal: BigNumber = inputs.reduce((bn, input) => {
-                if (typeof input.amount === 'string') {
-                    return bn.plus(input.amount);
-                } else {
-                    if (!refTxs) {
-                        throw ERRORS.TypedError(
-                            'Runtime',
-                            'refTxs are required for precomposed transaction info when input amount is not provided',
-                        );
-                    }
-                    const refTx = refTxs.find(tx => tx.hash === input.prev_hash);
-                    const refOutput =
-                        refTx?.outputs?.[input.prev_index] ??
-                        refTx?.bin_outputs?.[input.prev_index];
-                    if (refOutput) return bn.plus(refOutput.amount);
-                }
+            const { inputs, outputs, coinInfo } = this.params;
 
-                return bn;
-            }, new BigNumber(0));
-            const outputsTotal: BigNumber = outputs.reduce(
-                (bn, output) => bn.plus(typeof output.amount === 'string' ? output.amount : '0'),
-                new BigNumber(0),
-            );
-            // Outputs given by `address_n` return to the signing wallet as change, so they are not spent.
-            const changeTotal: BigNumber = outputs.reduce(
-                (bn, output) =>
-                    output.address_n && typeof output.amount === 'string'
-                        ? bn.plus(output.amount)
-                        : bn,
-                new BigNumber(0),
-            );
-            const bytes = getTransactionVbytes(inputs, outputs, coinInfo);
-            if (!bytes) throw ERRORS.TypedError('Runtime', 'Transaction bytes not calculated');
-            const fee = inputsTotal.minus(outputsTotal);
-            if (fee.lte(0)) {
-                throw ERRORS.TypedError('Runtime', 'Computed fee is non-positive');
-            }
-            const feePerByte = fee.dividedBy(bytes);
-
-            const result = {
+            return Promise.resolve({
                 type: 'final' as const,
-                inputs,
-                outputs,
-                outputsPermutation: Array.from({ length: outputs.length }, (_, i) => i),
-                totalSpent: inputsTotal.minus(changeTotal).toString(),
-                fee: fee.toString(),
-                feePerByte: feePerByte.toString(),
-                bytes,
-            };
-
-            return Promise.resolve(result);
+                ...summarizeTransaction({ inputs, outputs, coinInfo }),
+            });
         } catch (e) {
             // Don't throw errors from this method
             console.error('Error in payloadToPrecomposed', e);
