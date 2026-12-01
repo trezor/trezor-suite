@@ -54,7 +54,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'User can resolve an ENS name to a recipient address',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ tradingPage, blockbookMock }) => {
             blockbookMock.setRpcCallResponse(forwardResponse);
 
@@ -73,7 +73,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
         'User can resolve an ENS name through Blockbook when the Universal Resolver fails',
         {
             tag: ['@optional'],
-            annotation: createTestAnnotation({ stream: TestStream.Wallet }),
+            annotation: createTestAnnotation({ stream: TestStream.Network }),
         },
         async ({ tradingPage, blockbookMock }) => {
             const requestedNames: string[] = [];
@@ -126,7 +126,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
         'User can see the primary ENS name of a recipient address',
         {
             tag: ['@optional'],
-            annotation: createTestAnnotation({ stream: TestStream.Wallet }),
+            annotation: createTestAnnotation({ stream: TestStream.Network }),
         },
         async ({ tradingPage, blockbookMock }) => {
             blockbookMock.setRpcCallResponse(reverseResponse);

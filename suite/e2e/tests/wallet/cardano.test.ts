@@ -27,7 +27,7 @@ test.describe('Cardano', { tag: ['@optional', '@T3W1', '@T3T1'] }, () => {
                 testCase: 'Verifies that a user can successfully discover a Cardano account.',
                 category: TestCategory.ADA,
                 priority: TestPriority.Medium,
-                stream: TestStream.Wallet,
+                stream: TestStream.Network,
             }),
         },
         async ({ page, device, dashboardPage, devicePrompt, settingsPage, walletPage }) => {

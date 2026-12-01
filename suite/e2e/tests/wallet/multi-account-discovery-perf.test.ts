@@ -33,7 +33,7 @@ test.describe('Performance', { tag: ['@T3W1', '@T3T1', '@perf'] }, () => {
 
     test(
         'multi-account discovery stays within its performance limits',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ dashboardPage, walletPage, perf }) => {
             await dashboardPage.openDeviceSwitcher();
             await dashboardPage.ejectWallet();

@@ -24,7 +24,7 @@ test.describe('Wallet discover tests', { tag: ['@T3W1', '@T3T1', '@perf'] }, () 
                 testCase: 'Verify that a user can successfully discover a standard wallet.',
                 category: TestCategory.Wallets,
                 priority: TestPriority.Critical,
-                stream: TestStream.Wallet,
+                stream: TestStream.Network,
             }),
         },
         async ({ dashboardPage, walletPage, perf }) => {

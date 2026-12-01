@@ -30,7 +30,7 @@ test.describe(
 
         test(
             'TrezorConnect.ethereumSignMessage',
-            { annotation: createTestAnnotation({ stream: TestStream.Connect }) },
+            { annotation: createTestAnnotation({ stream: TestStream.Network }) },
             async ({ connectPermissionsModal, page, device }) => {
                 const res = TrezorConnect.ethereumSignMessage({
                     path: "m/44'/60'/0'",

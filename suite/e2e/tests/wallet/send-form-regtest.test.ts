@@ -47,7 +47,7 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'add and remove output in send form, toggle form options, input data',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, device, tradingPage, devicePrompt }) => {
             // test adding and removing outputs
             await tradingPage.sendAmountInput.fill('0.3');
@@ -111,7 +111,7 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'switch display units to satoshis, fill a form in satoshis and send',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, walletPage, tradingPage }) => {
             await expect(walletPage.sendFormHeader).toBeVisible();
             await page.getByTestId('amount-unit-switch/regtest').click();
@@ -130,7 +130,7 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'send tx with OP_RETURN output',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, device, tradingPage, devicePrompt }) => {
             await tradingPage.sendAmountInput.fill('0.1');
             await tradingPage.sendAddressInput.fill(ADDRESS_INDEX_1);
