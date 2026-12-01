@@ -8,7 +8,6 @@ import {
 import { Box, Row, Select, Text } from '@trezor/components';
 
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
-import { SignVerifyFieldError } from './SignVerifyFieldError';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { WrappingSingleValue } from './WrappingSingleValue';
 import { type SignVerifyFieldProps } from './types';
@@ -26,34 +25,19 @@ const FIXED_COMPONENTS = {
     DropdownIndicator: HiddenDropdownIndicator,
 };
 
-type AddressOption<TAddress extends string, TPath extends string> = {
-    label: TAddress;
-    value: TPath;
-};
-
-const toOption = <TAddress extends string, TPath extends string>({
-    address,
-    path,
-}: SignAddress<TAddress, TPath>): AddressOption<TAddress, TPath> => ({
-    label: address,
-    value: path,
-});
+const toOption = ({ address, path }: SignAddress) => ({ label: address, value: path });
 
 // A group shares the derivation level of its addresses, as in `m/1/i` for change.
-const getPathPattern = (addresses: SignAddress<string, string>[]) =>
-    `m/${addresses[0]?.path.split('/').at(-2)}/i`;
+const getPathPattern = (addresses: SignAddress[]) => `m/${addresses[0]?.path.split('/').at(-2)}/i`;
 
 // The picked path, empty until an address is picked.
-type SignVerifyAddressSelectProps<
-    TAddress extends string,
-    TPath extends string,
-> = SignVerifyFieldProps<TPath | ''> & {
-    addressGroups: SignAddressGroup<TAddress, TPath>[];
+type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
+    addressGroups: SignAddressGroup[];
     isFixed?: boolean;
     isCompleted: boolean;
 };
 
-export const SignVerifyAddressSelect = <TAddress extends string, TPath extends string>({
+export const SignVerifyAddressSelect = ({
     value,
     onChange,
     onBlur,
@@ -61,7 +45,7 @@ export const SignVerifyAddressSelect = <TAddress extends string, TPath extends s
     addressGroups,
     isFixed = false,
     isCompleted,
-}: SignVerifyAddressSelectProps<TAddress, TPath>) => {
+}: SignVerifyAddressSelectProps) => {
     const { translationString } = useTranslation();
 
     const addresses = addressGroups.flatMap(group => group.addresses);
@@ -100,7 +84,7 @@ export const SignVerifyAddressSelect = <TAddress extends string, TPath extends s
             isMenuOpen={isFixed ? false : undefined}
             components={isFixed ? FIXED_COMPONENTS : SELECTABLE_COMPONENTS}
             hasError={error !== undefined}
-            bottomText={<SignVerifyFieldError error={error} />}
+            bottomText={error && <Translation id={error as TranslationKey} />}
             data-testid="@sign-verify/sign-address"
         />
     );

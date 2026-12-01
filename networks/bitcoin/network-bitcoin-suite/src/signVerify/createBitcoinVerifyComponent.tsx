@@ -120,12 +120,11 @@ export const createBitcoinVerifyComponent =
                     name="address"
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressInput
-                            value={field.value}
+                            {...field}
                             onChange={value => {
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
@@ -137,13 +136,12 @@ export const createBitcoinVerifyComponent =
                     name="message"
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
-                            value={field.value}
+                            {...field}
                             onChange={message => {
                                 form.clearErrors('root');
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
@@ -155,12 +153,11 @@ export const createBitcoinVerifyComponent =
                     name="signature"
                     render={({ field, fieldState }) => (
                         <SignVerifySignature
-                            value={field.value}
+                            {...field}
                             onChange={value => {
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             page="verify"
                             isCompleted={isSubmitSuccessful}

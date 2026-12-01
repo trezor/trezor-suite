@@ -1,4 +1,4 @@
-import { type FunctionComponent, useMemo } from 'react';
+import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
@@ -16,8 +16,6 @@ import {
     messageSchema,
 } from '@suite/sign-verify';
 import {
-    type SignAddress,
-    type SignAddressGroup,
     type SignAddressesRootState,
     type SignVerifyReporterDep,
     getReadyDevice,
@@ -29,11 +27,9 @@ import {
     BITCOIN_SIGNATURE_FORMATS,
     type BitcoinSignatureFormat,
     type SignBitcoinMessageDep,
-    bitcoinValidator,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
 import {
-    type BitcoinLikeAddress,
     type BitcoinLikeDerivationPath,
     type BitcoinNetworkSymbol,
     isBitcoinLikeDerivationPath,
@@ -62,7 +58,7 @@ const DEFAULT_VALUES: BitcoinSignValues = {
 };
 
 const bitcoinSignSchema = z.object({
-    // Empty until an address is picked; the picker offers only checked paths.
+    // Empty until an address is picked.
     path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
         isBitcoinLikeDerivationPath,
         'TR_REQUIRED_FIELD' satisfies TranslationKey,
@@ -71,22 +67,6 @@ const bitcoinSignSchema = z.object({
     signature: z.string(),
     format: z.enum(BITCOIN_SIGNATURE_FORMATS),
 });
-
-type BitcoinSignAddress = SignAddress<BitcoinLikeAddress, BitcoinLikeDerivationPath>;
-
-// The account's addresses come as plain strings, so only the valid ones are offered for signing.
-const toBitcoinAddressGroups = (
-    networkSymbol: BitcoinNetworkSymbol,
-    groups: SignAddressGroup[],
-): SignAddressGroup<BitcoinLikeAddress, BitcoinLikeDerivationPath>[] =>
-    groups.map(({ category, addresses }) => ({
-        category,
-        addresses: addresses.filter(
-            (signAddress): signAddress is BitcoinSignAddress =>
-                bitcoinValidator.isAddressValid(networkSymbol, signAddress.address) &&
-                isBitcoinLikeDerivationPath(signAddress.path),
-        ),
-    }));
 
 type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
@@ -101,12 +81,8 @@ export type BitcoinSignComponent = FunctionComponent<BitcoinSignComponentProps>;
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
     ({ networkSymbol, account, onPageChange }) => {
-        const signAddressGroups = useSelector((state: SignAddressesRootState) =>
+        const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
-        );
-        const addressGroups = useMemo(
-            () => toBitcoinAddressGroups(networkSymbol, signAddressGroups),
-            [networkSymbol, signAddressGroups],
         );
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
@@ -179,8 +155,7 @@ export const createBitcoinSignComponent =
                         name="format"
                         render={({ field }) => (
                             <SignVerifyFormat
-                                value={field.value}
-                                onChange={field.onChange}
+                                {...field}
                                 options={formats.map(value => ({
                                     value,
                                     label: <Translation id={FORMAT_LABELS[value]} />,
@@ -204,14 +179,13 @@ export const createBitcoinSignComponent =
                     name="path"
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
-                            value={field.value}
+                            {...field}
                             onChange={path => {
                                 // Before the first submit the form validates only on blur, so
                                 // picking an address would otherwise keep the empty picker's error.
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
@@ -223,12 +197,11 @@ export const createBitcoinSignComponent =
                     name="message"
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
-                            value={field.value}
+                            {...field}
                             onChange={message => {
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -239,9 +212,7 @@ export const createBitcoinSignComponent =
                     name="signature"
                     render={({ field }) => (
                         <SignVerifySignature
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
+                            {...field}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

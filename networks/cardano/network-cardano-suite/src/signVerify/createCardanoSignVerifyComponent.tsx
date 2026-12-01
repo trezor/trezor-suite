@@ -149,8 +149,7 @@ export const createCardanoSignVerifyComponent =
                     name="format"
                     render={({ field }) => (
                         <SignVerifyFormat
-                            value={field.value}
-                            onChange={field.onChange}
+                            {...field}
                             options={FORMAT_OPTIONS}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -161,14 +160,13 @@ export const createCardanoSignVerifyComponent =
                     name="path"
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
-                            value={field.value}
+                            {...field}
                             onChange={path => {
                                 // Before the first submit the form validates only on blur, so
                                 // picking an address would otherwise keep the empty picker's error.
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             addressGroups={[stakeGroup, ...addressGroups]}
                             isCompleted={isSubmitSuccessful}
@@ -180,12 +178,11 @@ export const createCardanoSignVerifyComponent =
                     name="message"
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
-                            value={field.value}
+                            {...field}
                             onChange={message => {
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -196,9 +193,7 @@ export const createCardanoSignVerifyComponent =
                     name="signature"
                     render={({ field }) => (
                         <SignVerifySignature
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
+                            {...field}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

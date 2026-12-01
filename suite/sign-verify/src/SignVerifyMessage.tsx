@@ -1,9 +1,8 @@
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { MAX_LENGTH_MESSAGE } from '@suite-common/sign-verify';
 import { Switch, Textarea } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { SignVerifyFieldError } from './SignVerifyFieldError';
 import { type SignVerifyMessageValue } from './signVerifySchemas';
 import { type SignVerifyFieldProps } from './types';
 
@@ -42,7 +41,7 @@ export const SignVerifyMessage = ({
         characterCount={
             isCompleted ? undefined : { current: value.text.length, max: MAX_LENGTH_MESSAGE }
         }
-        bottomText={<SignVerifyFieldError error={error} />}
+        bottomText={error && <Translation id={error as TranslationKey} />}
         rows={4}
         data-testid="@sign-verify/message"
     />
