@@ -34,25 +34,26 @@ export type RelayMethod =
     | 'hello'
     /** Handshake, second frame: `{ proof }` -> `{}`. Unlocks every call. */
     | 'auth'
-    /** `{ wardId?, wardOwnerSecret? }` -> `{ counter, root }`; no `wardId` is the device's own. */
+    /** Open the wallet's replica with its WARD owner secret. All byte fields are hex. */
     | 'openStore'
     /** Answer one pull outside a conversation: `{ request, staged? }` -> WardEntryAck body. */
     | 'serveEntry'
-    /**
-     * WardLeafAck or WardFlushQueueAck body, stored under the device's step signature; with
-     * `{ sync: true }` the device is synced to it in the same call.
-     */
+    /** Apply a device result (WardLeafAck / WardFlushQueueAck body) and publish it to the WM. */
     | 'applyResult'
-    /** Conversation: catch the device up to the replica's head along the chain. */
+    /** Conversation: sync the device's head with the WM (reconcile, or catch up via the chain). */
     | 'sync'
-    /** Conversation: walk the device up to the replica's head (`WardCatchUp`). */
+    /** Conversation without the WM: walk the device to the replica's head, for its session only. */
     | 'catchUp'
+    /** Confirm and publish a revert to a locally buildable, attested { counter, root }. */
+    | 'revert'
+    /** Buildable historical targets with their manager-signed display dates. */
+    | 'recoveryTargets'
     /** Tests only (`--adversarial-tests`): serve an older state, which the device must refuse. */
     | 'adversarialCatchUpToOlderHead'
     | 'adversarialServeEntry'
     /** Conversation: flush the offline queue, `{ maxBatch? }`, then publish and sync. */
     | 'flush'
-    /** `{}` -> `{ counter, root, behind, corrupt }`. */
+    /** `{}` -> `{ counter, root, wmCounter, wmRoot }`. */
     | 'status';
 
 export interface RelayCall {
@@ -82,8 +83,13 @@ export type RelayErrorCode =
     | 'version_mismatch'
     | 'no_store'
     | 'device_failure'
-    /** The result was minted on a head that has since moved: sync, and flush again. */
     | 'wm_conflict'
+    /** The WM holds a head BELOW the device's: its register regressed. Needs a rollback. */
+    | 'wm_behind'
+    /** The device's head is off the WM's history (a fork); `sync` with `{ rejoin: true }`. */
+    | 'needs_rejoin'
+    /** The WM did not answer; the device keeps its last head and shows reads as unproven. */
+    | 'wm_unavailable'
     | 'internal';
 
 export interface RelayError {
