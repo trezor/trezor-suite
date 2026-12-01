@@ -80,23 +80,13 @@ export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepPa
             dispatch(tradingExchangeActions.saveSelectedQuote(quoteWithType));
         }
 
-        let isActive = true;
-
         confirmApproval(quoteWithType).then(response => {
-            if (!isActive) {
-                return;
-            }
-
             if (response === undefined) {
                 hasConfirmedRef.current = false;
             }
         });
 
         reportToAnalytics('visit');
-
-        return () => {
-            isActive = false;
-        };
     }, [quote, isReady, isRevoked, dispatch, confirmApproval, reportToAnalytics]);
 
     useOnNavigationRemove({

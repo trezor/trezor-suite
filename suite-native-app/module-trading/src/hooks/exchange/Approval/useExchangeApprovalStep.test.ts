@@ -92,6 +92,43 @@ describe('useExchangeApprovalStep', () => {
         });
     });
 
+    it('confirms again after a failed confirmation was invalidated by the quote update', async () => {
+        mockConfirmApproval.mockResolvedValueOnce(undefined);
+
+        await renderApprovalStepHook(undefined);
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+
+        await act(() => {
+            store.dispatch(
+                tradingExchangeActions.saveSelectedQuote({
+                    ...mercuryoFixedWorstQuote,
+                    approvalType: 'INFINITE',
+                }),
+            );
+        });
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(2);
+        expect(mockConfirmApproval).toHaveBeenLastCalledWith(
+            expect.objectContaining({ approvalType: 'INFINITE' }),
+        );
+    });
+
+    it('does not confirm again after a successful confirmation', async () => {
+        await renderApprovalStepHook(undefined);
+
+        await act(() => {
+            store.dispatch(
+                tradingExchangeActions.saveSelectedQuote({
+                    ...mercuryoFixedWorstQuote,
+                    approvalType: 'INFINITE',
+                }),
+            );
+        });
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+    });
+
     it('resets the revoke approval type to minimal after a revoke', async () => {
         store.dispatch(
             tradingExchangeActions.saveSelectedQuote({

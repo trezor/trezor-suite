@@ -92,6 +92,43 @@ describe('useExchangeRevokeStep', () => {
         });
     });
 
+    it('confirms again after a failed confirmation was invalidated by the quote update', async () => {
+        mockConfirmApproval.mockResolvedValueOnce(undefined);
+
+        await renderRevokeStepHook();
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+
+        await act(() => {
+            store.dispatch(
+                tradingExchangeActions.saveSelectedQuote({
+                    ...mercuryoFixedWorstQuote,
+                    approvalType: 'MINIMAL',
+                }),
+            );
+        });
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(2);
+        expect(mockConfirmApproval).toHaveBeenLastCalledWith(
+            expect.objectContaining({ approvalType: 'ZERO' }),
+        );
+    });
+
+    it('does not confirm again after a successful confirmation', async () => {
+        await renderRevokeStepHook();
+
+        await act(() => {
+            store.dispatch(
+                tradingExchangeActions.saveSelectedQuote({
+                    ...mercuryoFixedWorstQuote,
+                    approvalType: 'MINIMAL',
+                }),
+            );
+        });
+
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+    });
+
     it('is not ready while the fees are being composed', async () => {
         mockFees({ fee: undefined, isLoading: true });
 
