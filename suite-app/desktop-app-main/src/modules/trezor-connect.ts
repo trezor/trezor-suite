@@ -133,7 +133,9 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                     }
                     // Core runs in this (main) process; the renderer cannot send a logger factory
                     // across IPC, so build it here from the serializable `debug` enabled hint.
+                    // The connect logs setting (or --log-level=debug) also unlocks its topics.
                     settings.debug = settings.debug || getSwitchValue('log-level') === 'debug';
+                    logger.setEnabledTopicGroups(settings.debug ? ['connect', 'transport'] : []);
                     createLogger = serviceName => convertILoggerToLog(logger, { serviceName });
                     settings.createLogger = createLogger;
                     settings.transports = getTransportsParam(
