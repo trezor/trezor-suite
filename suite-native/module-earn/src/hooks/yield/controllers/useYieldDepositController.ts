@@ -20,7 +20,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { isYieldApprovalAllowanceUnlimited } from '../../../utils/yield/yieldApprovalUtils';
-import { getYieldFeeReserveAlert } from '../../../utils/yield/yieldFeeReserveUtils';
 import { useRefreshYieldDepositAllowanceOnIdle } from '../useRefreshYieldDepositAllowanceOnIdle';
 import { useReturnToYieldDepositWrapStep } from '../useReturnToYieldDepositWrapStep';
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
@@ -112,15 +111,12 @@ export const useYieldDepositController = () => {
         isWrappedNativeVault: yieldFlowData.isWrappedNativeVault,
     });
 
-    const isNativeFeeInsufficient = nativeFeeStatus === 'insufficient';
-
     const canContinueDepositFlow =
         isDepositSessionReady &&
         isAllowanceLoaded &&
         isDepositAmountReady &&
         !isDepositPending &&
-        !isActionSubmitting &&
-        !isNativeFeeInsufficient;
+        !isActionSubmitting;
     const canPrepareDepositFee = canContinueDepositFlow && !isApprovalInsufficient;
 
     const onComposeError = useCallback(
@@ -283,7 +279,8 @@ export const useYieldDepositController = () => {
             onCurrencyChange: reportCurrencyToggle,
         },
         isApprovalInsufficient,
-        feeReserveAlert: getYieldFeeReserveAlert({ nativeFeeStatus, gasReserve }),
+        feeReserveTopUpAmount:
+            nativeFeeStatus === 'below-recommended' ? gasReserve.recommended : null,
         feeSection: {
             isVisible: isValid && !!amountValue && !isApprovalInsufficient,
             fees: depositFee,

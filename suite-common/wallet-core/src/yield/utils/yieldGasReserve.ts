@@ -108,9 +108,9 @@ type GetYieldNativeFeeStatusParams = {
 
 /**
  * Whether the native balance covers the deposit's fees. The wrap step is blocked unless something
- * is left to wrap above the recommended reserve. The later steps block below the minimum and,
- * for a token vault, recommend a top-up below the recommended reserve; a wrapped-native vault
- * already kept that reserve aside in the wrap step, so it gets no top-up recommendation.
+ * is left to wrap above the recommended reserve. The later steps never block, each transaction
+ * checks its own fee; a token vault gets a top-up recommendation below the recommended reserve,
+ * a wrapped-native vault already kept that reserve aside in the wrap step.
  */
 export const getYieldNativeFeeStatus = ({
     nativeBalance,
@@ -120,16 +120,8 @@ export const getYieldNativeFeeStatus = ({
 }: GetYieldNativeFeeStatusParams): YieldNativeFeeStatus => {
     const balance = new BigNumber(nativeBalance || '0');
 
-    if (!balance.isFinite()) {
-        return 'insufficient';
-    }
-
     if (isWrapStep) {
-        return balance.lte(reserve.recommended) ? 'insufficient' : 'sufficient';
-    }
-
-    if (balance.lt(reserve.minimum)) {
-        return 'insufficient';
+        return balance.gt(reserve.recommended) ? 'sufficient' : 'insufficient';
     }
 
     if (!isWrappedNativeVault && balance.lt(reserve.recommended)) {

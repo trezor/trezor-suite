@@ -247,13 +247,9 @@ describe('getYieldNativeFeeStatus', () => {
                 isWrappedNativeVault: false,
             });
 
-        it('is insufficient below the minimum reserve', () => {
-            expect(getStatus('0')).toBe('insufficient');
-            expect(getStatus('0.0019')).toBe('insufficient');
-        });
-
-        it('is below the recommendation between the minimum and recommended reserve', () => {
-            expect(getStatus('0.002')).toBe('below-recommended');
+        it('recommends a top-up below the recommended reserve without blocking', () => {
+            expect(getStatus('0')).toBe('below-recommended');
+            expect(getStatus('0.0019')).toBe('below-recommended');
             expect(getStatus('0.0049')).toBe('below-recommended');
         });
 
@@ -272,14 +268,11 @@ describe('getYieldNativeFeeStatus', () => {
                 isWrappedNativeVault: true,
             });
 
-        it('blocks below the minimum reserve', () => {
-            expect(getStatus('0.0019')).toBe('insufficient');
-        });
-
         // The wrap step already kept the recommended reserve aside, and the wrap fee then eats
-        // into it, so recommending a top-up right after would contradict the Max the flow offered.
-        it('never recommends a top-up', () => {
-            expect(getStatus('0.002')).toBe('sufficient');
+        // into it, so blocking or recommending a top-up right after would contradict the Max the
+        // flow offered.
+        it('neither blocks nor recommends a top-up', () => {
+            expect(getStatus('0.0019')).toBe('sufficient');
             expect(getStatus('0.0049')).toBe('sufficient');
             expect(getStatus('1')).toBe('sufficient');
         });

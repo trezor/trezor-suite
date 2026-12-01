@@ -205,8 +205,7 @@ describe('useYieldForm', () => {
     });
 
     it.each([
-        { balance: '0.001', expected: 'insufficient' },
-        { balance: '0.003', expected: 'below-recommended' },
+        { balance: '0.001', expected: 'below-recommended' },
         { balance: '0.2', expected: 'sufficient' },
     ] as const)(
         'reports the token vault fee status $expected for a $balance native balance',

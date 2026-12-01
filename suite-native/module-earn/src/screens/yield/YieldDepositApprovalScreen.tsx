@@ -33,7 +33,7 @@ export const YieldDepositApprovalScreen = () => {
         approvalLimitSheet,
         approvedAmountCard,
         disabledAlert,
-        feeReserveAlert,
+        feeReserveTopUpAmount,
         feeSection,
         footer,
         header,
@@ -144,7 +144,7 @@ export const YieldDepositApprovalScreen = () => {
                         )}
 
                         <YieldFeeReserveBanner
-                            alert={feeReserveAlert}
+                            amount={feeReserveTopUpAmount}
                             networkSymbol={account.symbol}
                             paddingHorizontal="sp16"
                         />

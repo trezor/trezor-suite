@@ -214,22 +214,10 @@ describe('useYieldDepositController', () => {
         const { result } = await renderDepositController();
 
         if (result.current.status !== 'ready') throw new Error('not ready');
-        expect(result.current.feeReserveAlert).toBeNull();
+        expect(result.current.feeReserveTopUpAmount).toBeNull();
     });
 
-    it('recommends a top-up between the minimum and recommended reserve', async () => {
-        useYieldFlowScreenBaseMock.mockReturnValue(
-            buildScreenBase({ yieldFlowData: buildFlowData('0.003') }),
-        );
-
-        const { result } = await renderDepositController();
-
-        if (result.current.status !== 'ready') throw new Error('not ready');
-        expect(result.current.feeReserveAlert).toEqual({ type: 'top-up', amount: '0.005' });
-        expect(result.current.footer.isDisabled).toBe(false);
-    });
-
-    it('blocks the deposit below the minimum reserve', async () => {
+    it('recommends a top-up below the recommended reserve without blocking the deposit', async () => {
         useYieldFlowScreenBaseMock.mockReturnValue(
             buildScreenBase({ yieldFlowData: buildFlowData('0.001') }),
         );
@@ -237,8 +225,8 @@ describe('useYieldDepositController', () => {
         const { result } = await renderDepositController();
 
         if (result.current.status !== 'ready') throw new Error('not ready');
-        expect(result.current.feeReserveAlert).toEqual({ type: 'insufficient', amount: '0.002' });
-        expect(result.current.footer.isDisabled).toBe(true);
+        expect(result.current.feeReserveTopUpAmount).toBe('0.005');
+        expect(result.current.footer.isDisabled).toBe(false);
     });
 
     it('disposes the session on close', async () => {
