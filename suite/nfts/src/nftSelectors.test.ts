@@ -1,9 +1,16 @@
+import {
+    DefinitionType,
+    TokenManagementAction,
+    prepareTokenDefinitionsReducer,
+    tokenDefinitionsActions,
+} from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { explorerInitialState, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import {
     NFT_ITEMS_LIMIT,
@@ -235,6 +242,39 @@ describe('the collections the section hides', () => {
         expect(selectNftCollection(state, scamOnEth, true)?.name).toBe('Claim your reward');
         expect(selectNftCollection(state, scamOnEth)?.name).toBeUndefined();
     });
+
+    it.each([
+        { contractAddress: APES, assetKey: apesOnEth, hiddenCollections: [APES] },
+        { contractAddress: SCAM_DROP, assetKey: scamOnEth, hiddenCollections: [] },
+    ])(
+        'moves collection $contractAddress from Hidden to Shown',
+        ({ contractAddress, assetKey, hiddenCollections }) => {
+            const account = mockAccount({ tokens: [erc721(contractAddress, 'Collection', ['1'])] });
+            const state = createState({ accounts: [account], hiddenCollections });
+            const reducer = prepareTokenDefinitionsReducer({
+                actionTypes: { storageLoad: mockActionType('storageLoad') },
+                reducers: { storageLoadTokenManagement: mockReducer() },
+            });
+
+            expect(selectHiddenNftCollectionKeys(state, account.key)).toEqual([assetKey]);
+
+            const updatedState = {
+                ...state,
+                tokenDefinitions: reducer(
+                    state.tokenDefinitions,
+                    tokenDefinitionsActions.setTokenStatus({
+                        symbol: ETH,
+                        contractAddress,
+                        status: TokenManagementAction.SHOW,
+                        type: DefinitionType.NFT,
+                    }),
+                ),
+            };
+
+            expect(selectHiddenNftCollectionKeys(updatedState, account.key)).toEqual([]);
+            expect(selectShownNftCollectionKeys(updatedState, account.key)).toEqual([assetKey]);
+        },
+    );
 
     it('shows what a network without NFT definitions holds, as its NFT tab does', () => {
         const state = createState({

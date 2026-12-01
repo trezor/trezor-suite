@@ -7,6 +7,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/components';
 
 import { NftList } from './NftList';
+import { type ChangeNftCollectionVisibility } from './NftRow';
 import {
     type NftState,
     selectHiddenNftCollectionCount,
@@ -24,9 +25,10 @@ export type NftsToggle = {
 type NftsProps = {
     accountKey?: AccountKey;
     onToggle?: (toggle: NftsToggle) => void;
+    onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const Nfts = ({ accountKey, onToggle }: NftsProps) => {
+export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
         isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey) : 0,
@@ -101,11 +103,16 @@ export const Nfts = ({ accountKey, onToggle }: NftsProps) => {
                                 </SubTabs.Item>
                             </SubTabs>
                             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                                <Translation id="TR_HOME_ASSET_NFT_VIEW_ONLY" />
+                                <Translation id="TR_HOME_ASSET_NFT_NOT_IN_TOTAL" />
                             </Text>
                         </Row>
 
-                        <NftList key={tab} isHidden={tab === 'hidden'} accountKey={accountKey} />
+                        <NftList
+                            key={tab}
+                            isHidden={tab === 'hidden'}
+                            accountKey={accountKey}
+                            onVisibilityChange={onVisibilityChange}
+                        />
                     </Column>
                 </Collapsible.Content>
             </Collapsible>

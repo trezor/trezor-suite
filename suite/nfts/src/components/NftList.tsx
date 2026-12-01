@@ -9,7 +9,7 @@ import { typographyStylesBase } from '@trezor/theme';
 import { exhaustive } from '@trezor/type-utils';
 
 import { NFT_ITEM_ICON_SIZE, NFT_ROW_PADDING, NftItemRow, NftMoreItemsRow } from './NftItemRow';
-import { NftRow } from './NftRow';
+import { type ChangeNftCollectionVisibility, NftRow } from './NftRow';
 import {
     type NftCollectionItems,
     type NftItem,
@@ -48,9 +48,10 @@ const NO_ITEMS: NftCollectionItems = { items: [], totalCount: 0 };
 type NftListProps = {
     isHidden: boolean;
     accountKey?: AccountKey;
+    onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const NftList = ({ isHidden, accountKey }: NftListProps) => {
+export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListProps) => {
     const assetKeys = useSelector((state: NftState) =>
         isHidden
             ? selectHiddenNftCollectionKeys(state, accountKey)
@@ -150,6 +151,7 @@ export const NftList = ({ isHidden, accountKey }: NftListProps) => {
                             accountKey={accountKey}
                             isOpen={openKeys.has(row.assetKey)}
                             onToggle={toggleCollection}
+                            onVisibilityChange={onVisibilityChange}
                         />
                     );
                 case 'item':
@@ -160,7 +162,7 @@ export const NftList = ({ isHidden, accountKey }: NftListProps) => {
                     return exhaustive(row);
             }
         },
-        [isHidden, accountKey, openKeys, toggleCollection],
+        [isHidden, accountKey, openKeys, toggleCollection, onVisibilityChange],
     );
 
     const renderItem = useCallback(
