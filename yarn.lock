@@ -12790,6 +12790,7 @@ __metadata:
   resolution: "@suite-common/logger@workspace:suite-common/logger"
   dependencies:
     "@mobily/ts-belt": "npm:^3.13.1"
+    "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/analytics-redux": "workspace:*"
     "@suite-common/device": "workspace:*"

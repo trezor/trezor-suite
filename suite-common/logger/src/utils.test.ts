@@ -16,6 +16,7 @@ import {
     redactAccount,
     redactAction,
     redactDevice,
+    redactDeviceId,
     redactDiscovery,
     redactPersistentDeviceData,
 } from './utils';
@@ -61,11 +62,30 @@ describe('logsUtils', () => {
         });
     });
 
+    describe(redactDeviceId.name, () => {
+        it('replaces the device id with a short token', () => {
+            expect(redactDeviceId('device-id')).toMatch(/^\[redacted-[0-9a-f]{8}\]$/);
+        });
+
+        it('returns the same token for the same device id', () => {
+            expect(redactDeviceId('device-id')).toBe(redactDeviceId('device-id'));
+        });
+
+        it('returns different tokens for different device ids', () => {
+            expect(redactDeviceId('device-id')).not.toBe(redactDeviceId('other-device-id'));
+        });
+
+        it('falls back to the plain placeholder without a device id', () => {
+            expect(redactDeviceId(undefined)).toBe(REDACTED_REPLACEMENT);
+            expect(redactDeviceId(null)).toBe(REDACTED_REPLACEMENT);
+        });
+    });
+
     describe('redactDevice', () => {
         it('should redact sensitive fields on device', () => {
             expect(redactDevice(device)).toEqual({
                 ...device,
-                id: REDACTED_REPLACEMENT,
+                id: redactDeviceId(device.id),
                 label: REDACTED_REPLACEMENT,
                 firmwareReleaseConfigInfo: REDACTED_REPLACEMENT,
                 state: REDACTED_REPLACEMENT,
@@ -76,7 +96,7 @@ describe('logsUtils', () => {
                 thp: { ...device.thp, credentials: REDACTED_REPLACEMENT },
                 features: {
                     ...device.features,
-                    device_id: REDACTED_REPLACEMENT,
+                    device_id: redactDeviceId(device.features?.device_id),
                     session_id: REDACTED_REPLACEMENT,
                     label: REDACTED_REPLACEMENT,
                 },
@@ -109,7 +129,7 @@ describe('logsUtils', () => {
 
         it('redacts sensitive data when requested', () => {
             expect(redactPersistentDeviceData(persistentDeviceData, true)).toMatchObject({
-                device_id: REDACTED_REPLACEMENT,
+                device_id: redactDeviceId(persistentDeviceData.device_id),
                 label: REDACTED_REPLACEMENT,
                 authenticityResult: {
                     valid: true,
