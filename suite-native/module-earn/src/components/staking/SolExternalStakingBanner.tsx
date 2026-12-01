@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import {
     type StakingRootState,
     formatStakingAmount,
@@ -9,7 +10,7 @@ import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
-import { BannerFull } from '@suite-native/atoms';
+import { BannerFull, DiscreetPlaceholder } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 
@@ -22,6 +23,8 @@ export const SolExternalStakingBanner = ({
     accountKey,
     networkSymbol,
 }: SolExternalStakingBannerProps) => {
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
+
     // Stake with other validators is the account's position that counts in no total.
     const externalPositionEntry = useSelector(
         (state: StakingRootState) =>
@@ -47,7 +50,7 @@ export const SolExternalStakingBanner = ({
                 <Translation
                     id="earn.stakingManagementScreen.outsideStakingBanner.description"
                     values={{
-                        amount: totalStakedInUnits,
+                        amount: isDiscreetMode ? <DiscreetPlaceholder /> : totalStakedInUnits,
                         symbol: <AssetSymbol networkSymbol={networkSymbol} variant="body-sm" />,
                         fiat: (
                             <CryptoToFiatAmountFormatter
@@ -55,8 +58,6 @@ export const SolExternalStakingBanner = ({
                                 symbol={networkSymbol}
                                 variant="body-sm"
                                 color="contentSecondary"
-                                // Keep the fiat equivalent readable alongside the external stake amount in this notice.
-                                discreetMode="disabled"
                                 isBalance
                             />
                         ),
