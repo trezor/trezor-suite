@@ -1,6 +1,6 @@
 ---
 name: locators
-description: 'Use when writing or reviewing Suite E2E locators. Covers reusing page objects, getByTestId, parameterized locators and naming.'
+description: 'Use every time a Suite E2E test needs to find an element on the page, or when reviewing locators. Covers reusing page objects, getByTestId, parameterized locators and naming.'
 ---
 
 # Locators Strategy - AI Instructions
