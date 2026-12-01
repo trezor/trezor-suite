@@ -1328,10 +1328,6 @@ export const messages = {
                         question: "Why don't I see my asset listed?",
                         answer: "Trezor Suite on Mobile currently supports a limited number of cryptocurrencies. If your asset isn't listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets and tokens, so check back periodically to see what's been added.",
                     },
-                    '6': {
-                        question: 'What does the graph display?',
-                        answer: "The graph displays the price history of your portfolio's synced assets over a specified period. You can adjust the time period by selecting a different range on the bottom of the graph.",
-                    },
                     '7': {
                         question: 'What is the auto-eject wallets feature?',
                         answer: "The auto-eject wallets feature automatically hides all wallets from the app when your Trezor is disconnected.\nIf disabled, you can continue viewing your balances and transaction history without connecting your Trezor. To move funds or confirm transactions, you'll always need to connect your device.",
@@ -1373,10 +1369,6 @@ export const messages = {
                 '5': {
                     question: "Why don't I see my asset listed?",
                     answer: "Trezor Suite currently supports a limited number of cryptocurrencies. If your asset is not listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets, so check back periodically to see what's been added.",
-                },
-                '6': {
-                    question: 'What does the graph display?',
-                    answer: "The graph in Trezor Suite displays the price history of your portfolio's synced assets over specified time period. You can adjust the time period by selecting a different range on the bottom of the graph.",
                 },
                 '7': {
                     question: 'What is the “Eject wallets” feature?',
