@@ -116,13 +116,12 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
         }
 
         let response: Awaited<CallMethodAnyResponse>;
+        // Edge case - if there are simultaneous calls, we only want to call `handleBeforeCall` once
+        const isFirstPendingCall = this.callPending === 0;
+        this.callPending++;
         try {
-            // Edge case - if there are simultaneous calls, we only want to call `handleBeforeCall` once
-            if (this.callPending === 0) {
-                await this.beforeCallSynchronize(async () => {
-                    this.callPending++;
-                    await this.handleBeforeCall();
-                });
+            if (isFirstPendingCall) {
+                await this.beforeCallSynchronize(() => this.handleBeforeCall());
             }
             response = await this.getTarget().call(params);
             if (!response.success && (await this.handleErrorFallback(response.error.code))) {
