@@ -15,12 +15,10 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { BackupStepDescription } from './BackupStepDescription';
 
-const canStart = (userConfirmed: ConfirmKey[], isDeviceLocked: boolean, isRunning: boolean) =>
+const hasConfirmedPrerequisites = (userConfirmed: ConfirmKey[]) =>
     (['has-enough-time', 'is-in-private', 'understands-what-seed-is'] as const).every(e =>
         userConfirmed.includes(e),
-    ) &&
-    !isDeviceLocked &&
-    !isRunning;
+    );
 
 type BackupStep1InitialProps = {
     onCancel: () => void;
@@ -31,7 +29,7 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
     const device = useSelector(selectSelectedDevice);
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const { deviceBackup } = useServices(injectDeviceBackup);
-    const isBackupRunning = useObservable(deviceBackup.run, run => run.status === 'in-progress');
+    const canStartBackup = useObservable(deviceBackup.run, () => deviceBackup.canStart());
 
     const params: BackupDeviceParams =
         device?.features?.backup_type === 'Slip39_Basic' ||
@@ -64,7 +62,9 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
                             device && deviceBackup.start({ devicePath: device.path, params })
                         }
                         isDisabled={
-                            !canStart(backup.userConfirmed, isDeviceLocked, isBackupRunning)
+                            !hasConfirmedPrerequisites(backup.userConfirmed) ||
+                            isDeviceLocked ||
+                            !canStartBackup
                         }
                     >
                         <Translation id="TR_CREATE_BACKUP" />

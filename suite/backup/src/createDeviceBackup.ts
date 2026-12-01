@@ -22,6 +22,7 @@ export type StartBackupParams = {
 /** @serviceContract */
 export type DeviceBackup = {
     run: Observable<BackupRun>;
+    canStart: () => boolean;
     start: (params: StartBackupParams) => Promise<void>;
     reset: () => void;
 };
@@ -43,7 +44,13 @@ const idleRun: BackupRun = { status: 'idle' };
 export const createDeviceBackup = (deps: DeviceBackupDeps): DeviceBackup => {
     const { state: run, update } = createObservableState(idleRun);
 
+    const canStart = () => run.getSnapshot().status !== 'in-progress';
+
     const start = async ({ devicePath, params = {}, skipSuccessToast }: StartBackupParams) => {
+        if (!canStart()) {
+            return;
+        }
+
         update({ status: 'in-progress' });
 
         const result = await deps.getTrezorConnect().backupDevice({
@@ -84,6 +91,7 @@ export const createDeviceBackup = (deps: DeviceBackupDeps): DeviceBackup => {
 
     return {
         run,
+        canStart,
         start,
         reset: () => update(idleRun),
     };
