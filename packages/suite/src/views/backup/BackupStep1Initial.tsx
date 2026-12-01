@@ -1,12 +1,5 @@
-import {
-    type BackupDeviceParams,
-    type BackupState,
-    type ConfirmKey,
-    injectDeviceBackup,
-} from '@suite/backup';
+import { injectDeviceBackup } from '@suite/backup';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceLocked } from '@suite/locks';
-import { selectSelectedDevice } from '@suite-common/device';
 import { Badge, Column, Modal, Paragraph } from '@trezor/components';
 import { useObservable, useServices } from '@trezor/dependency-injection';
 
@@ -15,30 +8,15 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { BackupStepDescription } from './BackupStepDescription';
 
-const hasConfirmedPrerequisites = (userConfirmed: ConfirmKey[]) =>
-    (['has-enough-time', 'is-in-private', 'understands-what-seed-is'] as const).every(e =>
-        userConfirmed.includes(e),
-    );
-
 type BackupStep1InitialProps = {
     onCancel: () => void;
-    backup: BackupState;
 };
 
-export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const isDeviceLocked = useSelector(selectIsDeviceLocked);
+export const BackupStep1Initial = ({ onCancel }: BackupStep1InitialProps) => {
     const { deviceBackup } = useServices(injectDeviceBackup);
-    const canStartBackup = useObservable(deviceBackup.run, () => deviceBackup.canStart());
-
-    const params: BackupDeviceParams =
-        device?.features?.backup_type === 'Slip39_Basic' ||
-        device?.features?.backup_type === 'Slip39_Basic_Extendable'
-            ? {
-                  group_threshold: 1,
-                  groups: [{ member_count: 1, member_threshold: 1 }],
-              }
-            : {};
+    // `canStart` reads both the backup run and Redux, so re-render on changes of either.
+    useObservable(deviceBackup.run, run => run.status);
+    const canStartBackup = useSelector(() => deviceBackup.canStart());
 
     return (
         <Modal
@@ -58,14 +36,8 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
                 <>
                     <Modal.Button
                         data-testid="@backup/start-button"
-                        onClick={() =>
-                            device && deviceBackup.start({ devicePath: device.path, params })
-                        }
-                        isDisabled={
-                            !hasConfirmedPrerequisites(backup.userConfirmed) ||
-                            isDeviceLocked ||
-                            !canStartBackup
-                        }
+                        onClick={() => deviceBackup.start()}
+                        isDisabled={!canStartBackup}
                     >
                         <Translation id="TR_CREATE_BACKUP" />
                     </Modal.Button>

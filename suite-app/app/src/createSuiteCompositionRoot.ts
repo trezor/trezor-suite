@@ -3,12 +3,12 @@ import { saveAs } from 'file-saver';
 import { selectFullSelectedAccount } from '@suite/account';
 import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
-import { createDeviceBackup } from '@suite/backup';
+import { createDeviceBackup, selectBackup } from '@suite/backup';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
 import { rerunFwAuthenticityChecksThunk } from '@suite/device';
-import { lockDevice } from '@suite/locks';
+import { lockDevice, selectIsDeviceLocked } from '@suite/locks';
 import { selectLabelingDataForAccount } from '@suite/metadata';
 import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migration';
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
@@ -24,7 +24,7 @@ import {
 } from '@suite-common/connect-init';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
-import { selectDeviceByStaticSessionId } from '@suite-common/device';
+import { selectDeviceByStaticSessionId, selectSelectedDevice } from '@suite-common/device';
 import {
     createStakingCompositionRoot,
     createStakingDeviceAccess,
@@ -230,6 +230,12 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             getTrezorConnect: deps.getTrezorConnect,
             dispatch: deps.dispatch,
             analytics,
+            getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
+            getBackupConfirmations: toGetter(
+                deps.getState,
+                state => selectBackup(state).userConfirmed,
+            ),
+            getIsDeviceLocked: toGetter(deps.getState, selectIsDeviceLocked),
         }),
         staking,
         queryClient,

@@ -1,18 +1,26 @@
 import { events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { asDeviceUniquePath } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
 
 import { type DeviceBackupDeps, createDeviceBackup } from './createDeviceBackup';
 
-const devicePath = asDeviceUniquePath('1');
+const selectedDevice = mockSuiteDevice({
+    connected: true,
+    type: 'acquired',
+    path: asDeviceUniquePath('1'),
+});
 
 type BackupDeviceResponse = Awaited<
     ReturnType<ReturnType<DeviceBackupDeps['getTrezorConnect']>['backupDevice']>
 >;
 
-const setup = (response: BackupDeviceResponse) => {
+const setup = (
+    response: BackupDeviceResponse,
+    device: typeof selectedDevice | undefined = selectedDevice,
+) => {
     const backupDevice = mock(() => Promise.resolve(response));
     const getFeatures = mock();
     const dispatch = mock();
@@ -21,6 +29,13 @@ const setup = (response: BackupDeviceResponse) => {
         getTrezorConnect: () => ({ backupDevice, getFeatures }),
         dispatch,
         analytics,
+        getSelectedDevice: () => device,
+        getBackupConfirmations: () => [
+            'has-enough-time',
+            'is-in-private',
+            'understands-what-seed-is',
+        ],
+        getIsDeviceLocked: () => false,
     });
 
     return { deviceBackup, dispatch, analytics };
@@ -37,7 +52,7 @@ describe(createDeviceBackup.name, () => {
     it('backup success', async () => {
         const { deviceBackup, dispatch, analytics } = setup(successResponse);
 
-        const run = deviceBackup.start({ devicePath, params: {} });
+        const run = deviceBackup.start();
 
         expect(deviceBackup.run.getSnapshot()).toEqual({ status: 'in-progress' });
         await run;
@@ -61,7 +76,7 @@ describe(createDeviceBackup.name, () => {
     it('backup success with skipSuccessToast', async () => {
         const { deviceBackup, dispatch } = setup(successResponse);
 
-        await deviceBackup.start({ devicePath, params: {}, skipSuccessToast: true });
+        await deviceBackup.start({ skipSuccessToast: true });
 
         expect(dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({
@@ -74,7 +89,7 @@ describe(createDeviceBackup.name, () => {
     it('backup error', async () => {
         const { deviceBackup, dispatch } = setup(errorResponse);
 
-        const run = deviceBackup.start({ devicePath, params: {} });
+        const run = deviceBackup.start();
 
         expect(deviceBackup.run.getSnapshot()).toEqual({ status: 'in-progress' });
         await run;
@@ -88,5 +103,21 @@ describe(createDeviceBackup.name, () => {
             status: 'failed',
             error: 'avadakedavra',
         });
+    });
+
+    it('backup without device shows error toast', async () => {
+        const { deviceBackup, dispatch } = setup(successResponse, undefined);
+
+        await deviceBackup.start();
+
+        expect(dispatch).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: notificationsActions.addToast.type,
+                payload: expect.objectContaining({
+                    type: 'error',
+                    error: 'Device not connected',
+                }),
+            }),
+        );
     });
 });

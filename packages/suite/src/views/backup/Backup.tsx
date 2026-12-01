@@ -103,7 +103,7 @@ export const Backup = ({
 
     switch (backupStatus) {
         case 'initial':
-            return <BackupStep1Initial onCancel={onCancel} backup={backup} />;
+            return <BackupStep1Initial onCancel={onCancel} />;
         case 'in-progress':
             return <BackupStep2InProgress onCancel={onCancel} />;
         case 'finished':

@@ -5,7 +5,7 @@ import { type GetTrezorConnectDep } from '@trezor/connect-common';
 import { type Observable, createObservableState } from '@trezor/dependency-injection';
 import { type DispatchDep } from '@trezor/redux-utils';
 
-import type { BackupDeviceParams } from './types';
+import type { BackupDeviceParams, ConfirmKey } from './types';
 
 export type BackupRun =
     | { status: 'idle' }
@@ -14,8 +14,6 @@ export type BackupRun =
     | { status: 'failed'; error: string };
 
 export type StartBackupParams = {
-    devicePath: TrezorDevice['path'];
-    params?: BackupDeviceParams;
     skipSuccessToast?: boolean;
 };
 
@@ -23,7 +21,7 @@ export type StartBackupParams = {
 export type DeviceBackup = {
     run: Observable<BackupRun>;
     canStart: () => boolean;
-    start: (params: StartBackupParams) => Promise<void>;
+    start: (params?: StartBackupParams) => Promise<void>;
     reset: () => void;
 };
 
@@ -37,24 +35,62 @@ export const injectDeviceBackup = (services: DeviceBackupDep): DeviceBackupDep =
 
 export type DeviceBackupDeps = GetTrezorConnectDep<'backupDevice' | 'getFeatures'> &
     DispatchDep &
-    DesktopAnalyticsDep;
+    DesktopAnalyticsDep & {
+        getSelectedDevice: () => TrezorDevice | undefined;
+        getBackupConfirmations: () => ConfirmKey[];
+        getIsDeviceLocked: () => boolean;
+    };
 
 const idleRun: BackupRun = { status: 'idle' };
+
+const requiredConfirmations = [
+    'has-enough-time',
+    'is-in-private',
+    'understands-what-seed-is',
+] as const satisfies ConfirmKey[];
+
+const getBackupDeviceParams = (device: TrezorDevice): BackupDeviceParams =>
+    device.features?.backup_type === 'Slip39_Basic' ||
+    device.features?.backup_type === 'Slip39_Basic_Extendable'
+        ? {
+              group_threshold: 1,
+              groups: [{ member_count: 1, member_threshold: 1 }],
+          }
+        : {};
 
 export const createDeviceBackup = (deps: DeviceBackupDeps): DeviceBackup => {
     const { state: run, update } = createObservableState(idleRun);
 
-    const canStart = () => run.getSnapshot().status !== 'in-progress';
+    const canStart = () => {
+        const confirmations = deps.getBackupConfirmations();
 
-    const start = async ({ devicePath, params = {}, skipSuccessToast }: StartBackupParams) => {
+        return (
+            deps.getSelectedDevice() !== undefined &&
+            requiredConfirmations.every(key => confirmations.includes(key)) &&
+            !deps.getIsDeviceLocked() &&
+            run.getSnapshot().status !== 'in-progress'
+        );
+    };
+
+    const start = async ({ skipSuccessToast }: StartBackupParams = {}) => {
+        const device = deps.getSelectedDevice();
+        if (!device) {
+            deps.dispatch(
+                notificationsActions.addToast({ type: 'error', error: 'Device not connected' }),
+            );
+
+            return;
+        }
+
         if (!canStart()) {
             return;
         }
 
+        const devicePath = device.path;
         update({ status: 'in-progress' });
 
         const result = await deps.getTrezorConnect().backupDevice({
-            ...params,
+            ...getBackupDeviceParams(device),
             device: { path: devicePath },
         });
 
