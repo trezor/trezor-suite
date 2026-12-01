@@ -18,7 +18,14 @@ class GitHubReporter extends GitHubReporterBase implements LoggingFunctions {
             const testTitle = assertionResult.title;
 
             this.log(`Processing test end for "${testTitle}"`);
-            const metadata = readMetadataForTest(testResult.testFilePath, testTitle);
+            const fullNameMetadata = readMetadataForTest(
+                testResult.testFilePath,
+                assertionResult.fullName,
+            );
+            const metadata =
+                fullNameMetadata.length > 0
+                    ? fullNameMetadata
+                    : readMetadataForTest(testResult.testFilePath, testTitle);
             const report = new TestReportProvider(testResult, assertionResult, metadata);
 
             await this.processTestResult(report);
