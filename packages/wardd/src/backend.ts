@@ -100,11 +100,50 @@ export const linkId = (link: StoredLink): string =>
         ),
     ).slice(0, 32);
 
+/**
+ * A WM attestation this host relayed, kept with the round nonce it was signed over: proof that the
+ * WM held `to` at `timestamp`. While the WM is down, `catchUp` names the newest head on the
+ * replica's chain that one of these vouches for, and the device verifies the signature itself.
+ * Hosts keep one verified proof per step and replicate it with the links, so a host that never
+ * talked to the WM can catch a device up too. WardRollback asks for them by the same step.
+ */
+export interface StoredAttestation {
+    fromCounter: number;
+    /** hex; null is the empty tree */
+    fromRoot: string | null;
+    toCounter: number;
+    /** hex; null is the empty tree */
+    toRoot: string | null;
+    /** the WM's clock, seconds: when it reached `to` */
+    timestamp: number;
+    /** the round nonce the signature covers */
+    nonce: string;
+    signature: string;
+}
+
+/**
+ * One id per step `(from, to)`, shared by every attestation of it: the WM's counter only rises, so
+ * within one register history a step is accepted once. The newest attestation of a step wins.
+ */
+export const attestationStepKey = (a: {
+    fromCounter: number;
+    fromRoot: string | null;
+    toCounter: number;
+    toRoot: string | null;
+}): string => `${a.fromCounter}:${a.fromRoot ?? ''}:${a.toCounter}:${a.toRoot ?? ''}`;
+
+export const attestationId = (a: StoredAttestation): string =>
+    toHex(sha256(new TextEncoder().encode(attestationStepKey(a)))).slice(0, 32);
+
 export interface WardBackend {
     /** Every link this replica holds, in the order they were appended where known. */
     load(): Promise<StoredLink[]>;
     /** Persist one link, atomically; resolves once it is durable locally. */
     append(link: StoredLink): Promise<void>;
+    /** Every WM attestation this replica holds. */
+    loadAttestations(): Promise<StoredAttestation[]>;
+    /** Persist a verified attestation under its step. */
+    appendAttestation(attestation: StoredAttestation): Promise<void>;
     /**
      * Whether the records reach other hosts (see replication.ts). A backend without a relay has
      * none to report.
@@ -184,6 +223,14 @@ export const loggingBackend = (inner: WardBackend, log: (line: string) => void):
             await inner.append(link);
             log(`replica: stored ${step} (durable locally)`);
         },
+        loadAttestations: () => inner.loadAttestations(),
+        async appendAttestation(attestation) {
+            log(
+                `replica: keeping the WM's attestation of #${attestation.toCounter}` +
+                    ` root=${short(attestation.toRoot)} at ${attestation.timestamp}`,
+            );
+            await inner.appendAttestation(attestation);
+        },
         ...(inner.replication ? { replication: inner.replication.bind(inner) } : {}),
         close: () => inner.close(),
     };
@@ -191,6 +238,7 @@ export const loggingBackend = (inner: WardBackend, log: (line: string) => void):
 
 export class InMemoryWardBackend implements WardBackend {
     private links = new Map<string, StoredLink>();
+    private attestations = new Map<string, StoredAttestation>();
 
     load() {
         return Promise.resolve([...this.links.values()]);
@@ -199,6 +247,16 @@ export class InMemoryWardBackend implements WardBackend {
     append(link: StoredLink) {
         // round-trip through JSON so a caller mutating its object cannot reach into the store
         this.links.set(linkId(link), JSON.parse(JSON.stringify(link)));
+
+        return Promise.resolve();
+    }
+
+    loadAttestations() {
+        return Promise.resolve([...this.attestations.values()]);
+    }
+
+    appendAttestation(attestation: StoredAttestation) {
+        this.attestations.set(attestationId(attestation), { ...attestation });
 
         return Promise.resolve();
     }

@@ -10,7 +10,7 @@ import path from 'path';
 
 import { toHex } from '@trezor/ward-core';
 
-import { type StoredLink } from '../backend';
+import { type StoredAttestation, type StoredLink } from '../backend';
 import {
     AppendFailed,
     type ErrorStore,
@@ -35,6 +35,16 @@ const link = (toCounter: number): StoredLink => ({
         },
         { entryKey: toHex(randomBytes(32)), leaf: null },
     ],
+});
+
+const attestation = (toCounter: number): StoredAttestation => ({
+    fromCounter: toCounter - 1,
+    fromRoot: null,
+    toCounter,
+    toRoot: toHex(randomBytes(32)),
+    timestamp: 1_700_000_000 + toCounter,
+    nonce: toHex(randomBytes(32)),
+    signature: toHex(randomBytes(64)),
 });
 
 describe('EvoluWardBackend', () => {
@@ -78,6 +88,32 @@ describe('EvoluWardBackend', () => {
             }
         } finally {
             await fs.rm(dataDir, { recursive: true, force: true });
+        }
+    });
+
+    it('keeps one WM attestation per step, the latest, apart from the links', async () => {
+        const backend = await EvoluWardBackend.open({
+            wardId: randomBytes(32),
+            wardOwnerSecret: toHex(randomBytes(32)),
+            dataDir: null,
+        });
+        try {
+            const one = attestation(1);
+            await backend.appendAttestation(one);
+            await backend.appendAttestation(one);
+            // the same step attested again (a restored WM re-accepting it) replaces the row
+            const again = { ...one, timestamp: one.timestamp + 5, nonce: toHex(randomBytes(32)) };
+            await backend.appendAttestation(again);
+            const other = attestation(2);
+            await backend.appendAttestation(other);
+            await backend.append(link(1));
+            expect(await backend.loadAttestations()).toHaveLength(2);
+            expect(await backend.loadAttestations()).toEqual(
+                expect.arrayContaining([again, other]),
+            );
+            expect(await backend.load()).toHaveLength(1);
+        } finally {
+            await backend.close();
         }
     });
 
