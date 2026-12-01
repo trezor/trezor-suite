@@ -279,6 +279,19 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
         expect(updateTab).not.toHaveBeenCalled();
     });
 
+    it('rejects a failed call and opens no error tab when another onCallFailed hook throws', async () => {
+        const { createTab } = installChromeMock('moz-extension://test-uuid');
+        const { connect, desktop, init } = initConnect({ isRunning: false });
+        await init;
+        desktop.onCallFailed = () => {
+            throw new Error('Hook failed');
+        };
+
+        await expect(connect.call({ method: 'getFeatures' })).rejects.toThrow('Hook failed');
+        await waitForErrorTab();
+        expect(createTab).not.toHaveBeenCalled();
+    });
+
     it('stays on Suite desktop and opens one error tab when calls overlap', async () => {
         const { createTab } = installChromeMock('moz-extension://test-uuid');
         const { connect, init } = initConnect({ isRunning: false });
