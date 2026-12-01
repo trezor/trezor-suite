@@ -10838,10 +10838,10 @@ export const messages = defineMessages({
         id: 'TR_REFERRAL_CONDITIONS',
         defaultMessage: 'Conditions',
     },
-    TR_REFERRAL_REWARDS_CONDITIONS: {
-        id: 'TR_REFERRAL_REWARDS_CONDITIONS',
+    TR_REFERRAL_VOUCHER_WAITING_PERIODS: {
+        id: 'TR_REFERRAL_VOUCHER_WAITING_PERIODS',
         defaultMessage:
-            "Vouchers are ready within {rewardWaitingPeriodDays} days of your friend's confirmed order",
+            "Vouchers are available within {cardWaitingPeriodDays} days of your friend's confirmed order if they paid by card, or {otherWaitingPeriodDays} days for other payment methods.",
     },
     TR_REFERRAL_TOTAL_EARNED: {
         id: 'TR_REFERRAL_TOTAL_EARNED',
