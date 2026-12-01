@@ -92,7 +92,6 @@ export const PageName = () => {
                 key={selectedAccount.key}
                 selectedAccount={selectedAccount}
                 isAddressShown={isAccountAddressInHeader({
-                    account: selectedAccount,
                     routeName: currentRoute,
                     isAssetFirstHome: isHomeTableActive,
                 })}

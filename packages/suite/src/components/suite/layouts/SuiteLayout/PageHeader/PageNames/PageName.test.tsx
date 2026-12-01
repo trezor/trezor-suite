@@ -33,9 +33,29 @@ const ethAccount = mockWalletAccount({
     descriptor: asAccountDescriptor('0x73d0385F4d8E00C5e6504C6030F47BF6212736A8'),
 });
 
+const mockAccountAddress = (path: string, address: string, transfers: number) => ({
+    path,
+    address,
+    transfers,
+    balance: '0',
+    sent: '0',
+    received: '0',
+});
+
 const btcAccount = mockWalletAccount({
     symbol: BTC,
     descriptor: asAccountDescriptor('zpubTestDescriptor'),
+    path: "m/84'/0'/0'",
+    addresses: {
+        change: [],
+        used: [
+            mockAccountAddress("m/84'/0'/0'/0/0", 'bc1qannfxke2tfd4l7vhepehpvt05y83v3qsf6nfkk', 1),
+        ],
+        unused: [
+            mockAccountAddress("m/84'/0'/0'/0/1", 'bc1qktmhrsmsenepnnfst8x6j27l0uqv7ggrg8x38q', 0),
+            mockAccountAddress("m/84'/0'/0'/0/2", 'bc1qhe8l2f4l0ft2h4g4vq2v3fnqqmhzqgxw5hd8vc', 0),
+        ],
+    },
 });
 
 const ASSET_FIRST_HOME = {
@@ -111,10 +131,10 @@ describe('the address in the header of an account page', () => {
         );
     });
 
-    it('is left out for a UTXO account, which is not one address', () => {
+    it('is the next fresh receive address for a UTXO account', () => {
         renderPageName({ routeName: 'wallet-index', isAssetFirstHome: true, account: btcAccount });
 
-        expect(screen.queryByTestId('@wallet/account/address')).not.toBeInTheDocument();
+        expect(screen.getByTestId('@wallet/account/address')).toHaveTextContent('bc1q...g8x38q');
     });
 
     it('is left out on the other tabs of the account', () => {
