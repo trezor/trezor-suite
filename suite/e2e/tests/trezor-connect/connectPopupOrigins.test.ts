@@ -1,6 +1,12 @@
 import { type Page } from '@playwright/test';
 
-import { CORE_CALL, CORE_CALL_CANCEL, POPUP, RESPONSE_EVENT } from '@trezor/connect-common';
+import {
+    CORE_CALL,
+    CORE_CALL_CANCEL,
+    POPUP,
+    RESPONSE_EVENT,
+    WEBEXTENSION_SUITE_WEB_CHANNEL,
+} from '@trezor/connect-common';
 import { TestStream } from '@trezor/e2e-utils';
 
 import { expect, test } from '../../support/fixtures';
@@ -13,6 +19,10 @@ const CALL_PAYLOAD = { method: 'getAddress', path: "m/44'/0'/0'/0/0", coin: 'btc
 const ESTABLISHED_ORIGIN = 'https://app.example';
 const OTHER_ESTABLISHED_ORIGIN = 'https://other.example';
 const UNESTABLISHED_ORIGINS = ['null', 'file://'];
+const WEBEXTENSION_CHANNEL = {
+    here: WEBEXTENSION_SUITE_WEB_CHANNEL.webextension,
+    peer: WEBEXTENSION_SUITE_WEB_CHANNEL.suiteWeb,
+};
 
 type PopupMessage = {
     type: string;
@@ -112,6 +122,10 @@ const cancelCall = async (page: Page, id: number) => {
     await waitForPopupMessage(page, RESPONSE_EVENT, id);
 };
 
+// What connect-web's webextension transport writes into the Suite tab: the id is the extension id.
+const webextensionHash = (extensionId: string, message: unknown) =>
+    `#extension-id=${encodeURIComponent(extensionId)}&message=${encodeURIComponent(JSON.stringify(message))}`;
+
 test.describe('TrezorConnect popup web - caller origin', { tag: ['@T3T1', '@webOnly'] }, () => {
     test.beforeEach(async ({ onboardingPage, context }) => {
         await onboardingPage.completeOnboarding();
@@ -187,6 +201,49 @@ test.describe('TrezorConnect popup web - caller origin', { tag: ['@T3T1', '@webO
                     await cancelCall(page, callId);
                 });
             }
+        },
+    );
+
+    test(
+        'a webextension link cannot claim a website origin',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Suite Web Connect (webextension): a claimed website origin in the hash cannot reach the consent UI.',
+                stream: TestStream.Connect,
+            }),
+        },
+        async ({ page, url }) => {
+            const claimedOrigin = 'https://some-dapp.example';
+
+            await page.goto(
+                `${url}${webextensionHash(claimedOrigin, {
+                    type: POPUP.HANDSHAKE,
+                    id: 1,
+                    channel: WEBEXTENSION_CHANNEL,
+                    payload: { manifest: { appName: 'Claimed Dapp' }, version: '9.0.0' },
+                })}`,
+            );
+            await page
+                .getByTestId('@suite/menu/suite-index')
+                .waitFor({ state: 'visible', timeout: 30_000 });
+
+            await page.evaluate(
+                hash => {
+                    window.location.hash = hash;
+                },
+                webextensionHash(claimedOrigin, {
+                    type: CORE_CALL,
+                    id: 2,
+                    channel: WEBEXTENSION_CHANNEL,
+                    payload: CALL_PAYLOAD,
+                }),
+            );
+
+            // Only a Chromium extension id is accepted, so the link stays idle; before that check
+            // the claimed website origin became the caller and this call showed a consent modal.
+            await page.waitForTimeout(2000);
+            await expect(page.getByTestId('@connect-permissions-modal/app-name')).toBeHidden();
         },
     );
 });
