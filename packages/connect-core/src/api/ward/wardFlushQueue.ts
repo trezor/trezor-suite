@@ -26,8 +26,12 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * refuses to publish one unnamed and says so. The caller holds the identity (in its backup) and can
  * supply it.
  *
- * THE ACK IS RETURNED WITH ITS TYPE, exactly as `wardSetEntry`: `WardFlushQueueAck` carries the
- * leaf the replica owner -- the WARD app -- must store, and `remaining`.
+ * TWO POSSIBLE ACKS, AND THE `type` SAYS WHICH -- exactly as `wardSetEntry`, and for the same
+ * reason. `WardFlushQueueAck` carries the leaf the replica owner must store -- on that build the
+ * WARD app is the replica owner; `WardFlushQueueApplied` comes from a build that serves WARD over
+ * its own channel, where the device has already published to its daemon and the caller owns no
+ * replica to store anything in. Both carry `remaining`, so the
+ * draining loop is written once either way.
  *
  * NO CONFIRMATION SCREEN, on the device's side. The user held to confirm when the change was queued,
  * and asking again would be asking about a decision already made.
@@ -63,11 +67,17 @@ export default class WardFlushQueue extends AbstractMethod<'wardFlushQueue', PRO
         const cmd = this.getDevice().getCommands();
         const response = await cmd.typedCall(
             'WardFlushQueue',
-            ['WardFlushQueueAck'],
+            ['WardFlushQueueAck', 'WardFlushQueueApplied'],
             this.params,
         );
 
-        // The type travels with the message, as in `wardSetEntry`.
+        // The type travels with the message, as in `wardSetEntry`: it is what tells a caller
+        // whether the payload is a leaf to keep or a receipt that there is nothing to keep.
+        //
+        // RETURNED WHOLE rather than rebuilt field by field: `{ type: response.type, message:
+        // response.message }` looks identical and is not -- it widens the discriminated pair into
+        // one object whose `type` is either name and whose `message` is either shape, which is
+        // exactly the "branch on the type" contract collapsing at the type level.
         return response;
     }
 }

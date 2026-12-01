@@ -61,9 +61,9 @@ const notWired =
 export const wardCommands: Record<WardCommandName, WardCommand> = {
     ward_add: {
         name: 'ward_add',
-        description: 'Insert a new WARD entry (--queue to hold it)',
+        description: 'Insert a new WARD entry (--queue to hold it, --service to publish it)',
         requiredParams: ['ident', 'value'],
-        optionalParams: ['appid', 'ward_id'],
+        optionalParams: ['appid', 'ward_id', 'service'],
         supportsQueue: true,
         run: notWired('ward_add'),
     },
@@ -90,7 +90,7 @@ export const wardCommands: Record<WardCommandName, WardCommand> = {
         // a store keyed by (app_id, identifier) cannot answer half a key. The registry used to
         // require neither, which made a missing --appid present as "nothing kept for this path".
         requiredParams: ['appid', 'ident'],
-        optionalParams: ['ward_id'],
+        optionalParams: ['ward_id', 'service'],
         supportsQueue: true,
         run: notWired('ward_display'),
     },
@@ -118,7 +118,7 @@ export const wardCommands: Record<WardCommandName, WardCommand> = {
         // one. Naming an entry is for the case the device cannot resolve itself -- a COMPACT record
         // keeps a hash of its identity, and a hash cannot be turned back into a keyed path.
         requiredParams: [],
-        optionalParams: ['appid', 'ident', 'wardd', 'batch'],
+        optionalParams: ['appid', 'ident', 'service', 'wardd', 'batch'],
         // `--queue` IS THE OPPOSITE OF THIS COMMAND. Every other command here can operate on the
         // device's own store alone; publishing is the act of leaving it, so there is no offline
         // form to ask for and the flag is rejected rather than ignored.

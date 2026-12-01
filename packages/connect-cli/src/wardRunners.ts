@@ -215,12 +215,66 @@ const wardAdd = async (context: WardCommandContext, device: Device) => {
     const { queue, params } = context;
 
     if (!queue) {
-        // Refused plainly rather than by letting the stub provider's "serveEntry is not implemented"
-        // be what the user sees: an applying write needs a host store to pull from and prove
-        // against, and no provider is wired yet.
-        throw new Error(
-            'an applying WARD write needs a registered wardProvider (host store) and a synced session; not wired yet — pass --queue to hold the change on the device',
-        );
+        // THE ONE BUILD WHERE AN APPLYING WRITE NEEDS NOTHING FROM US, and it is the same argument
+        // `ward_display` makes for reads. A firmware that serves WARD over its own interface pulls
+        // the current leaf from its daemon, publishes the mutation there and waits to hear it
+        // attested -- all of it out of this host's sight. `--service` is how the caller says that is
+        // the build in front of it, because the device does not report which transport it uses: a
+        // host that could be TOLD could be lied to about it.
+        //
+        // Without the flag this is still refused, and refused plainly rather than by letting the
+        // stub provider's "serveEntry is not implemented" be what the user sees: an applying write
+        // on an ordinary build needs a host store to pull from and prove against, and no provider is
+        // wired yet.
+        if (!params.service) {
+            throw new Error(
+                'an applying WARD write needs a registered wardProvider (host store) and a synced session; not wired yet — pass --queue to hold the change on the device, or --service if this device serves WARD over its own channel',
+            );
+        }
+
+        // `--compact` IS A PROPERTY OF A QUEUED RECORD, not of a write. It says the DEVICE should
+        // keep a hash of the identity instead of the identity, which is a choice about what sits in
+        // flash while the change waits; an applied write leaves nothing in flash to be compact
+        // about. Refused rather than ignored, because a silently dropped flag here would read as
+        // "the entry was stored compactly" and nothing would say otherwise.
+        if (params.compact) {
+            throw new Error(
+                '--compact describes how the DEVICE keeps a queued change; an applying write keeps nothing, so it means nothing here',
+            );
+        }
+
+        const online = await TrezorConnect.wardSetEntry({
+            device,
+            app_id: params.appid ?? DEFAULT_APP_ID,
+            identifier: toHex(params.ident),
+            value: toHex(params.value),
+        });
+
+        if (!online.success) {
+            throw new Error(`${online.error.code}: ${online.error.message}`);
+        }
+
+        // THE ACK'S TYPE IS THE FIRMWARE ANSWERING A QUESTION IT WAS NOT ASKED. `WardLeafAck` means
+        // WARD is served over THIS connection, so the device has handed back a leaf for a host store
+        // to keep -- and this CLI has none, so the change is in no replica anywhere. That is a
+        // failure and is reported as one: the alternative is a command that prints success for a
+        // write nobody stored, which is the one outcome `--service` must never be able to produce.
+        if (online.payload.type !== 'WardMutationApplied') {
+            throw new Error(
+                `--service was asserted, but this firmware answered ${online.payload.type}: it serves WARD over this connection and handed back a leaf for a host store to keep. This CLI has no store, so nothing was published — drop --service and use --queue`,
+            );
+        }
+
+        // WHAT THE DEVICE ACTUALLY DID, and every word of it is the device's: it derived the root,
+        // sealed the parts, published to its daemon and heard the WM attest THIS counter. `counter`
+        // is the head the device now holds, which is why it is worth printing -- a caller reading it
+        // twice sees the tree move.
+        return {
+            applied: true,
+            onDevice: true,
+            counter: online.payload.message.counter,
+            entry_key: online.payload.message.entry_key,
+        };
     }
 
     const result = await TrezorConnect.wardQueueSetEntry({
@@ -335,9 +389,33 @@ const wardDisplay = async (context: WardCommandContext, device: Device) => {
     const { queue, params } = context;
 
     if (!queue) {
-        throw new Error(
-            'an online WARD read pulls the entry from the host and needs a registered wardProvider and a synced session; not wired yet — pass --queue to show what the DEVICE holds',
-        );
+        // THE ONE BUILD WHERE AN ONLINE READ NEEDS NOTHING FROM US. A firmware that serves WARD
+        // over its own interface asks its daemon, not the app that called it, so there is no leaf
+        // for this CLI to hold and no pull for it to answer -- the call is simply forwarded and the
+        // device does the rest. `--service` is how the caller says that is the build in front of
+        // it, because the device does not report it: which transport WARD is served over is a
+        // build option, and a host that could be TOLD could be lied to about it.
+        if (!params.service) {
+            throw new Error(
+                'an online WARD read pulls the entry from the host and needs a registered wardProvider and a synced session; not wired yet — pass --queue to show what the DEVICE holds, or --service if this device serves WARD over its own channel',
+            );
+        }
+
+        const online = await TrezorConnect.wardGetEntry({
+            device,
+            app_id: params.appid,
+            identifier: toHex(params.ident),
+        });
+
+        if (!online.success) {
+            throw new Error(`${online.error.code}: ${online.error.message}`);
+        }
+
+        // `Success` and nothing else, by design: the device SHOWED the entry and kept the value.
+        // What is worth reporting is that the read completed -- which on this build means the
+        // device synced with its daemon, pulled the leaf and verified it against the root it
+        // trusts, all of it out of this host's sight.
+        return { displayed: true, onDevice: true, note: online.payload.message };
     }
 
     const result = await TrezorConnect.wardQueueGetEntry({
@@ -460,21 +538,62 @@ const wardFlush = async (context: WardCommandContext, device: Device) => {
     // THROUGH wardd, the queue is drained whole: wardd syncs, flushes, stores, publishes and syncs
     // again, round after round, on one session. Naming an entry is a single-change publish, which
     // this path does not do -- refused rather than silently draining everything instead.
-    if (params.wardd) {
+    if (params.wardd && !params.service) {
         if (params.appid !== undefined || params.ident !== undefined) {
             throw new Error(
-                'ward_flush --wardd drains the whole queue; it does not publish one named change',
+                'ward_flush --wardd drains the whole queue; publishing one named change is --service only',
             );
         }
 
-        const drained = await wardRelay(device, params, 'flush', { maxBatch: params.batch });
-
-        return drained;
+        return wardRelay(device, params, 'flush', { maxBatch: params.batch });
     }
 
-    throw new Error(
-        "publishing a queued change pulls the entry's current leaf and proves it against a synced session, which needs a host store — pass --wardd to use the local WARD service",
-    );
+    if (!params.service) {
+        throw new Error(
+            "publishing a queued change pulls the entry's current leaf and proves it against a synced session, which needs a host store — pass --wardd to use the local WARD service, or --service if this device serves WARD over its own channel",
+        );
+    }
+
+    // BOTH OR NEITHER, and the device is the one that says so: it reads a half-named request as
+    // unnamed and publishes whatever is next, which is not what a caller who typed one flag meant.
+    // Refused here, because the device cannot tell the difference and this is the only place that
+    // still can.
+    const named = params.appid !== undefined || params.ident !== undefined;
+    if (named && (params.appid === undefined || params.ident === undefined)) {
+        throw new Error(
+            'name a queued change with BOTH --appid and --ident, or neither to publish the next one',
+        );
+    }
+
+    const result = await TrezorConnect.wardFlushQueue({
+        device,
+        app_id: named ? params.appid : undefined,
+        identifier: named ? toHex(params.ident) : undefined,
+    });
+
+    if (!result.success) {
+        throw new Error(`${result.error.code}: ${result.error.message}`);
+    }
+
+    // As `ward_add`: a leaf coming back means WARD is served over THIS connection and the change was
+    // handed to a host store this CLI does not have. Nothing was published, and saying so is the
+    // point -- a success line here would describe a change that reached no replica.
+    if (result.payload.type !== 'WardFlushQueueApplied') {
+        throw new Error(
+            `--service was asserted, but this firmware answered ${result.payload.type}: it serves WARD over this connection and handed back a leaf for a host store to keep. This CLI has no store, so nothing was published`,
+        );
+    }
+
+    const { counter, remaining, entry_key } = result.payload.message;
+
+    // AN EMPTY QUEUE IS AN ANSWER, and it is told apart from a publication by the ABSENT counter
+    // rather than by `remaining` being zero: the last change in a queue also reports zero remaining,
+    // and confusing the two would make a drain look like it never published anything.
+    if (counter === undefined || counter === null) {
+        return { empty: true, remaining: 0, note: 'nothing was queued -- nothing was published' };
+    }
+
+    return { published: true, counter, entry_key, remaining: remaining ?? 0 };
 };
 
 /**
@@ -485,7 +604,7 @@ const wardFlush = async (context: WardCommandContext, device: Device) => {
  * has one party operating WARD, chosen by the user, rather than every host that ever paired. This is
  * how that choice is undone.
  *
- * THE ONLY WARD COMMAND HERE THAT NEEDS NO --queue AND NO --wardd, and the only one that works
+ * THE ONLY WARD COMMAND HERE THAT NEEDS NEITHER --queue NOR --service, and the only one that works
  * when nothing else does: the reason to run it is that the pinned app cannot ask any more. It does
  * not read the tree, so it needs no backend; it does not touch the queue, so --queue means nothing.
  *

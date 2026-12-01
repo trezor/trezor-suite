@@ -467,6 +467,22 @@ describe('a WM whose register went back', () => {
         expect(wm.record(a.wardId)?.counter).toBe(1);
     });
 
+    it('is not rolled forward on the deprecated service path', async () => {
+        const { a, host, wm } = await setup();
+        a.enqueue('one', '1');
+        await host.flush(a.call);
+        const atOne = wm.snapshot();
+        a.enqueue('two', '2');
+        await host.flush(a.call);
+        wm.restore(atOne);
+
+        const round = await host.serviceSync(
+            a.serviceSyncRequest(toHex(await wm.challenge(a.wardId))).message,
+        );
+        expect(round.response.message).toMatchObject({ to_counter: 1 });
+        expect(wm.record(a.wardId)?.counter).toBe(1);
+    });
+
     it('is not rolled forward onto a branch it is not on', async () => {
         const { keys, a, host, wm } = await setup({ rollForward: false });
         const b = new FakeDevice(keys);
@@ -822,6 +838,13 @@ describe('wardd without a WM (--without-wm, the MVP)', () => {
             expect.objectContaining({ code: 'bad_request' }),
         );
         expect(await host.storedLinks()).toHaveLength(0);
+    });
+
+    it('refuses the service channel, which needs a WM', async () => {
+        const { a, host } = await mvp();
+        await expect(
+            host.serviceSync({ ward_id: toHex(a.wardId), nonce: toHex(new Uint8Array(32)) }),
+        ).rejects.toEqual(expect.objectContaining({ code: 'bad_request' }));
     });
 
     it('cannot be given a WM as well', async () => {

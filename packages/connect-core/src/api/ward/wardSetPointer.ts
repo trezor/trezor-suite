@@ -10,7 +10,7 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  *
  * A read of the pointer returns the target's value: the device follows it one hop against the same
  * root. The target is always in the caller's own app_id and need not exist yet. Online only, and
- * the ack means what it means for `wardSetEntry`, so the result is `{ type, message }` too.
+ * the two acks mean what they mean for `wardSetEntry`, so the result is `{ type, message }` too.
  */
 export default class WardSetPointer extends AbstractMethod<'wardSetPointer', PROTO.WardSetPointer> {
     constructor(message: MethodMessage<'wardSetPointer'>) {
@@ -42,7 +42,7 @@ export default class WardSetPointer extends AbstractMethod<'wardSetPointer', PRO
 
         return await cmd.typedCall(
             'WardSetPointer',
-            ['WardLeafAck'],
+            ['WardLeafAck', 'WardMutationApplied'],
             this.params,
         );
     }

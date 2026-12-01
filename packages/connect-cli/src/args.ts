@@ -40,12 +40,12 @@ export const HELP = `@trezor/connect CLI arguments:
                                                 --method=authenticate-device
                                                 --method=nostr-get-public-key
                                                 --method=nostr-sign-event
-                                                --method=ward_add       (wired, --queue only)
+                                                --method=ward_add       (wired; --queue, or --service)
                                                 --method=ward_backup    (wired, --queue only)
                                                 --method=ward_restore   (wired, --queue only)
                                                 --method=ward_delete     (wired, --queue only)
-                                                --method=ward_display   (wired, --queue only)
-                                                --method=ward_flush     (wired, --wardd only)
+                                                --method=ward_display   (wired; --queue, or --service)
+                                                --method=ward_flush     (wired; --service, or --wardd)
                                                 --method=ward_reset_app (wired, no flags)
                                                 --method=ward_sync      (wired, --wardd only)
                                                 --method=ward_status    (wired, --wardd only)
@@ -85,8 +85,20 @@ export const HELP = `@trezor/connect CLI arguments:
                                                 restore MAC -- exporting one is ward_backup.
                                                 Without --queue the read is pulled and verified
                                                 against a synced session. That needs a host store
-                                                this CLI does not have, so it refuses rather than
-                                                guessing.
+                                                this CLI does not have -- unless the device serves
+                                                WARD over its own channel and asks a daemon, which
+                                                is what --service says. So: --queue, or --service,
+                                                and neither means it refuses rather than guessing.
+
+    --service                                 An ONLINE operation without --queue: this device serves
+                                                WARD over an interface of its OWN, so it needs no
+                                                host store -- the device asks its daemon. Which
+                                                transport a firmware uses is a build option it does
+                                                not report, so it is asserted here rather than
+                                                detected. Asserted WRONGLY it fails: a firmware that
+                                                answers with a leaf is answering a host that has
+                                                nowhere to keep it, and that is reported rather than
+                                                treated as success.
 
     --then=<ward method>                      Run a second WARD command in the same PROCESS, on the
                                                 same --appid/--ident, once the first has finished.
@@ -95,7 +107,21 @@ export const HELP = `@trezor/connect CLI arguments:
                                                 share the device's WARD sync latch -- connect opens
                                                 a new device session per method call -- so the
                                                 second operation syncs again.
-                                                --method=ward_add --queue ... --then=ward_display
+                                                --method=ward_add --service ... --then=ward_display
+
+  Publishing what the device is holding
+    --method=ward_flush --service             Publishes ONE queued change and reports how many are
+                                                left. The device re-derives the change against
+                                                current state on the way out -- a queued intent is
+                                                not applicable at a state the tree has moved past --
+                                                so this needs a backend, and --queue is refused.
+                                                Loop while remaining is non-zero; an empty queue
+                                                answers empty rather than failing.
+    --method=ward_flush --service --appid=example.com --ident=addr1
+                                              Publishes THAT queued change. The only way to publish
+                                                a --compact record, which keeps a hash of its
+                                                identity that the device cannot turn back into a
+                                                path.
 
   Who may use WARD at all
     --method=ward_reset_app                   The device PINS the first app to send it a WARD
@@ -103,7 +129,7 @@ export const HELP = `@trezor/connect CLI arguments:
                                                 other host from then on -- one app per device,
                                                 chosen by the user. This retires that pin, so the
                                                 next app to ask claims the role. Needs no --queue
-                                                and no --wardd: it reads nothing and publishes
+                                                and no --service: it reads nothing and publishes
                                                 nothing, and it is the one WARD command that still
                                                 works when the pinned app cannot ask. Discards no
                                                 entry, queued change or root.
