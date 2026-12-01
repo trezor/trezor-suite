@@ -20,8 +20,12 @@ import {
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { getNftContractExplorerUrl, getNftExplorerUrl } from '@suite-common/wallet-utils';
-import { type MultiTokenValue, type TokenInfo } from '@trezor/blockchain-link-types';
+import {
+    getHeldNftItems,
+    getNftContractExplorerUrl,
+    getNftExplorerUrl,
+} from '@suite-common/wallet-utils';
+import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -35,6 +39,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<NftState>();
 
 type NftHolding = {
     assetKey: WalletAssetKey;
+    account: Account;
     symbol: NetworkSymbol;
     contractAddress: TokenAddress;
     token: TokenInfo;
@@ -45,15 +50,18 @@ type PartitionedNftHoldings = {
     hidden: readonly NftHolding[];
 };
 
-type ToNftHoldingParams = Pick<Account, 'deviceState' | 'symbol'> & {
+type ToNftHoldingParams = {
+    account: Account;
     token: TokenInfo;
 };
 
-const toNftHolding = ({ deviceState, symbol, token }: ToNftHoldingParams): NftHolding => {
+const toNftHolding = ({ account, token }: ToNftHoldingParams): NftHolding => {
+    const { deviceState, symbol } = account;
     const contractAddress = token.contract as TokenAddress;
 
     return {
         assetKey: getWalletAssetKey({ deviceState, networkSymbol: symbol, contractAddress }),
+        account,
         symbol,
         contractAddress,
         token,
@@ -79,14 +87,15 @@ const selectNftAccounts = (state: NftState, accountKey?: AccountKey): readonly A
 const selectPartitionedNftHoldings = createMemoizedSelector(
     [selectNftAccounts, selectTokenDefinitions],
     (accounts, tokenDefinitions): PartitionedNftHoldings => {
-        const partitions = accounts.map(({ deviceState, symbol, tokens }) => {
+        const partitions = accounts.map(account => {
+            const { symbol, tokens } = account;
             const { shownWithBalance, hiddenWithBalance, unverifiedWithBalance } = getTokens({
                 tokens: tokens ?? [],
                 symbol,
                 tokenDefinitions: tokenDefinitions?.[symbol]?.nft,
                 isNft: true,
             });
-            const toHolding = (token: TokenInfo) => toNftHolding({ deviceState, symbol, token });
+            const toHolding = (token: TokenInfo) => toNftHolding({ account, token });
 
             return {
                 shown: shownWithBalance.map(toHolding),
@@ -105,6 +114,9 @@ export type NftItem = {
     id: string;
     amount: string;
     explorerUrl: string | undefined;
+    // The account holding this item: one collection can span several accounts.
+    account: Account;
+    contractAddress: TokenAddress;
 };
 
 export type NftCollectionItems = {
@@ -132,29 +144,25 @@ const getNftItems = (
     held: readonly NftHolding[],
     explorer: Explorer | undefined,
 ): NftCollectionItems => ({
-    items: held.reduce<NftItem[]>((items, { token }) => {
-        const { ids, multiTokenValues } = token;
-        const getExplorerUrl = (id: string) =>
-            explorer === undefined ? undefined : getNftExplorerUrl(explorer, token, id);
+    items: held.reduce<NftItem[]>((items, { token, account, contractAddress }) => {
         const room = NFT_ITEMS_LIMIT - items.length;
 
         if (room <= 0) {
             return items;
         }
 
-        const idItems = (ids ?? [])
+        const heldItems = getHeldNftItems(token)
             .slice(0, room)
-            .map(id => ({ id, amount: '1', explorerUrl: getExplorerUrl(id) }));
-        const multiTokenItems = (multiTokenValues ?? [])
-            .filter((value): value is MultiTokenValue & { id: string } => value.id !== undefined)
-            .slice(0, room - idItems.length)
-            .map(({ id, value }) => ({
+            .map(({ id, amount }) => ({
                 id,
-                amount: value ?? '1',
-                explorerUrl: getExplorerUrl(id),
+                amount,
+                explorerUrl:
+                    explorer === undefined ? undefined : getNftExplorerUrl(explorer, token, id),
+                account,
+                contractAddress,
             }));
 
-        return items.concat(idItems, multiTokenItems);
+        return items.concat(heldItems);
     }, []),
     totalCount: held.reduce((count, { token }) => count + countListedItems(token), 0),
 });

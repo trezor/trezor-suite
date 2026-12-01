@@ -8,7 +8,13 @@ import { Box, Column, Divider, Row, Text, VirtualizedList } from '@trezor/compon
 import { typographyStylesBase } from '@trezor/theme';
 import { exhaustive } from '@trezor/type-utils';
 
-import { NFT_ITEM_ICON_SIZE, NFT_ROW_PADDING, NftItemRow, NftMoreItemsRow } from './NftItemRow';
+import {
+    NFT_ITEM_ICON_SIZE,
+    NFT_ITEM_SEND_BUTTON_SIZE,
+    NFT_ROW_PADDING,
+    NftItemRow,
+    NftMoreItemsRow,
+} from './NftItemRow';
 import { NftRow } from './NftRow';
 import {
     type NftCollectionItems,
@@ -30,7 +36,11 @@ const NFT_COLLECTION_ROW_HEIGHT =
 
 const NFT_ITEM_ROW_HEIGHT =
     NFT_ROW_PADDING.vertical * 2 +
-    Math.max(NFT_ITEM_ICON_SIZE, typographyStylesBase['body-sm'].lineHeight);
+    Math.max(
+        NFT_ITEM_ICON_SIZE,
+        NFT_ITEM_SEND_BUTTON_SIZE,
+        typographyStylesBase['body-sm'].lineHeight,
+    );
 
 const NFT_MORE_ROW_HEIGHT =
     NFT_ROW_PADDING.vertical * 2 + typographyStylesBase['body-sm'].lineHeight;
@@ -48,9 +58,10 @@ const NO_ITEMS: NftCollectionItems = { items: [], totalCount: 0 };
 type NftListProps = {
     isHidden: boolean;
     accountKey?: AccountKey;
+    onSendItem?: (item: NftItem) => void;
 };
 
-export const NftList = ({ isHidden, accountKey }: NftListProps) => {
+export const NftList = ({ isHidden, accountKey, onSendItem }: NftListProps) => {
     const assetKeys = useSelector((state: NftState) =>
         isHidden
             ? selectHiddenNftCollectionKeys(state, accountKey)
@@ -153,14 +164,16 @@ export const NftList = ({ isHidden, accountKey }: NftListProps) => {
                         />
                     );
                 case 'item':
-                    return <NftItemRow assetKey={row.assetKey} item={row.item} />;
+                    return (
+                        <NftItemRow assetKey={row.assetKey} item={row.item} onSend={onSendItem} />
+                    );
                 case 'more':
                     return <NftMoreItemsRow count={row.count} />;
                 default:
                     return exhaustive(row);
             }
         },
-        [isHidden, accountKey, openKeys, toggleCollection],
+        [isHidden, accountKey, onSendItem, openKeys, toggleCollection],
     );
 
     const renderItem = useCallback(

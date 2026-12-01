@@ -7,6 +7,7 @@ import {
     computeBandwidthFeeLevel,
     getAccountIdentity,
     getExternalComposeOutput,
+    isNftToken,
     subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
@@ -63,6 +64,14 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
         }
 
         const { output, tokenInfo: token, decimals } = composeOutputs;
+
+        if (token && isNftToken(token)) {
+            return rejectWithValue({
+                error: 'fee-levels-compose-failed',
+                message: 'Sending NFTs is not supported on Tron.',
+            });
+        }
+
         const to =
             'address' in output && output.address
                 ? output.address
@@ -251,6 +260,13 @@ export const signTronSendFormTransactionThunk = createThunk<
             return rejectWithValue({
                 error: 'sign-transaction-failed',
                 message: 'Invalid network type.',
+            });
+        }
+
+        if (precomposedTransaction.token && isNftToken(precomposedTransaction.token)) {
+            return rejectWithValue({
+                error: 'sign-transaction-failed',
+                message: 'Sending NFTs is not supported on Tron.',
             });
         }
 

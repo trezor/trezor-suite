@@ -14,6 +14,7 @@ import {
     type TokenStandard,
     type TokenTransfer,
 } from '@trezor/blockchain-link-types';
+import { BigNumber } from '@trezor/utils';
 
 export const getContractAddressForNetworkSymbol = (
     symbol: NetworkSymbolExtended,
@@ -112,6 +113,21 @@ export const isNativeTransferMatchesSearch = (
 
     return hasNativeInternalTransfer || hasNativeAmount;
 };
+
+export type HeldNftItem = {
+    id: string;
+    amount: string;
+};
+
+export const getHeldNftItems = ({
+    ids,
+    multiTokenValues,
+}: Pick<TokenInfo, 'ids' | 'multiTokenValues'>): HeldNftItem[] => [
+    ...(ids ?? []).map(id => ({ id, amount: '1' })),
+    ...(multiTokenValues ?? []).flatMap(({ id, value = '0' }) =>
+        id !== undefined && new BigNumber(value).isGreaterThan(0) ? [{ id, amount: value }] : [],
+    ),
+];
 
 export const isNftMatchesSearch = (token: TokenInfo, search: string) =>
     token.symbol?.toLowerCase().includes(search) ||

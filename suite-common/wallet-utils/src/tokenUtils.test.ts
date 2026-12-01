@@ -4,6 +4,7 @@ import { getContractAddressForNetworkSymbolFixtures } from './__fixtures__/token
 import {
     getContractAddressForNetworkSymbol,
     getErc4626Contracts,
+    getHeldNftItems,
     isTokenTransferMatchesSearch,
     shouldUppercaseTokenSymbol,
     sortTokensByName,
@@ -106,5 +107,33 @@ describe('shouldUppercaseTokenSymbol', () => {
 
     it('uppercases a symbol without a standard', () => {
         expect(shouldUppercaseTokenSymbol({})).toBe(true);
+    });
+});
+
+describe('getHeldNftItems', () => {
+    it('lists each single-token id as one item', () => {
+        expect(getHeldNftItems({ ids: ['1', '2'] })).toEqual([
+            { id: '1', amount: '1' },
+            { id: '2', amount: '1' },
+        ]);
+    });
+
+    it('lists a multi-token id with the quantity held', () => {
+        expect(getHeldNftItems({ multiTokenValues: [{ id: '42', value: '3' }] })).toEqual([
+            { id: '42', amount: '3' },
+        ]);
+    });
+
+    it('leaves out multi-token entries without an id or without a positive quantity', () => {
+        expect(
+            getHeldNftItems({
+                multiTokenValues: [
+                    { value: '3' },
+                    { id: '1', value: '0' },
+                    { id: '2' },
+                    { id: '3', value: '2' },
+                ],
+            }),
+        ).toEqual([{ id: '3', amount: '2' }]);
     });
 });
