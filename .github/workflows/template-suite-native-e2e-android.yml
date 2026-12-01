@@ -146,6 +146,27 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # trezor-user-env downloads Python dependencies on start and exits when a download fails.
+      # Restart it once, otherwise fail fast instead of letting every test time out.
+      - name: Wait for trezor-user-env
+        timeout-minutes: 6
+        env:
+          COMPOSE_FILE: ./docker/docker-compose.suite-native-ci.yml
+        run: |
+          wait_for_tenv() {
+            timeout 120 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/9001) 2>/dev/null; do sleep 2; done'
+          }
+
+          wait_for_tenv && exit 0
+          docker compose logs trezor-user-env-unix
+          echo "::warning::trezor-user-env is not listening on port 9001, restarting it."
+          docker compose restart trezor-user-env-unix
+
+          wait_for_tenv && exit 0
+          docker compose logs trezor-user-env-unix
+          echo "::error::trezor-user-env is not listening on port 9001 after a restart."
+          exit 1
+
       - name: Run Detox E2E Android tests
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
