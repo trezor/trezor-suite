@@ -21,10 +21,12 @@
     "sideEffects": false,
     "main": "src/index.ts",
     "browser": {
-        "./src/utils/assets": "./src/utils/assets.browser.ts"
+        "./src/utils/assets": "./src/utils/assets.browser.ts",
+        "./src/ward/warddSocket": "./src/ward/warddSocket.browser.ts"
     },
     "react-native": {
-        "./src/utils/assets": "./src/utils/assets.native.ts"
+        "./src/utils/assets": "./src/utils/assets.native.ts",
+        "./src/ward/warddSocket": "./src/ward/warddSocket.native.ts"
     },
     "publishConfig": {
         "main": "./lib/index.js",
@@ -109,7 +111,8 @@
         "vite-plugin-node-polyfills": "^0.28.0",
         "vite-plugin-wasm": "^3.6.0",
         "vitest": "^5.1.0",
-        "vm-browserify": "^1.1.2"
+        "vm-browserify": "^1.1.2",
+        "ws": "^8.20.0"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"
