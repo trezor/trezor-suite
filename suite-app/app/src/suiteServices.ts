@@ -1,4 +1,5 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
+import { type DeviceBackupDep } from '@suite/backup';
 import { type BluetoothDep } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type MetadataMigrationDep } from '@suite/metadata-migration';
@@ -24,4 +25,5 @@ export type SuiteServices = CommonServices &
     TransactionRetrieverDep &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
-    RequestPopupCallDep;
+    RequestPopupCallDep &
+    DeviceBackupDep;

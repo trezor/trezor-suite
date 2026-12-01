@@ -3,6 +3,7 @@ import { saveAs } from 'file-saver';
 import { selectFullSelectedAccount } from '@suite/account';
 import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
+import { createDeviceBackup } from '@suite/backup';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
@@ -225,6 +226,11 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             dispatch: deps.dispatch,
         }),
         getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
+        deviceBackup: createDeviceBackup({
+            getTrezorConnect: deps.getTrezorConnect,
+            dispatch: deps.dispatch,
+            analytics,
+        }),
         staking,
         queryClient,
         suiteSync,

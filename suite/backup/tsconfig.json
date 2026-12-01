@@ -18,6 +18,7 @@
         { "path": "../settings" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
+        { "path": "../../packages/connect-common" },
         {
             "path": "../../packages/dependency-injection"
         },
@@ -26,11 +27,6 @@
         },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
-        { "path": "../../packages/urls" },
-        {
-            "path": "../../suite-common/test-utils"
-        },
-        { "path": "../../packages/device-utils" },
-        { "path": "../../packages/protobuf" }
+        { "path": "../../packages/urls" }
     ]
 }

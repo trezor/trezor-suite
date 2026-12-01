@@ -6,13 +6,10 @@ export const actionPrefix = '@suite/backup';
 
 export interface BackupState {
     userConfirmed: ConfirmKey[];
-    inProgress: boolean;
-    error?: string;
 }
 
 const initialState: BackupState = {
     userConfirmed: [],
-    inProgress: false,
 };
 
 export const backupSlice = createSlice({
@@ -29,13 +26,6 @@ export const backupSlice = createSlice({
                 state.userConfirmed.findIndex(r => r === payload),
                 1,
             );
-        },
-        setInProgress: (state, { payload }: PayloadAction<boolean>) => {
-            state.inProgress = payload;
-        },
-        setError: (state, { payload }: PayloadAction<string>) => {
-            state.inProgress = false;
-            state.error = payload;
         },
         resetReducer: () => initialState,
     },

@@ -1,11 +1,12 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
-import { selectBackup, selectBackupStatus } from '@suite/backup';
+import { getBackupStatus, injectDeviceBackup, selectBackup } from '@suite/backup';
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { Column, Image, Modal, Text } from '@trezor/components';
+import { useObservable, useServices } from '@trezor/dependency-injection';
 import { CheckIcon, WarningIcon } from '@trezor/icons';
 import { HELP_CENTER_RECOVERY_ISSUES_URL } from '@trezor/urls';
 
@@ -31,7 +32,12 @@ export const Backup = ({
 }: ForegroundAppProps): NonNullable<ReactNode> /* NonNullable return type is required here to prevent default return from switch-case */ => {
     const device = useSelector(selectSelectedDevice);
     const backup = useSelector(selectBackup);
-    const backupStatus = useSelector(selectBackupStatus);
+    const { deviceBackup } = useServices(injectDeviceBackup);
+    const backupRun = useObservable(deviceBackup.run, run => run);
+    const backupStatus = getBackupStatus(backupRun, device?.features?.backup_availability);
+
+    // Leaving the backup app starts the next visit from a clean run.
+    useEffect(() => () => deviceBackup.reset(), [deviceBackup]);
 
     const isDeviceUnavailable = !isDeviceAcquired(device) || !device.connected;
 
@@ -55,7 +61,7 @@ export const Backup = ({
     */
     if (
         backupStatus !== 'finished' &&
-        !backup.error &&
+        backupRun.status !== 'failed' &&
         device.features.backup_availability !== 'Required' &&
         device.features.unfinished_backup !== null
     ) {

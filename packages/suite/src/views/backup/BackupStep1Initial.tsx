@@ -2,14 +2,13 @@ import {
     type BackupDeviceParams,
     type BackupState,
     type ConfirmKey,
-    backupDeviceThunk,
+    injectDeviceBackup,
 } from '@suite/backup';
 import { Translation } from '@suite/intl';
 import { selectIsDeviceLocked } from '@suite/locks';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Badge, Column, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { PreBackupCheckboxes } from '#src/components/backup/PreBackupCheckboxes';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -29,7 +28,7 @@ type BackupStep1InitialProps = {
 export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps) => {
     const device = useSelector(selectSelectedDevice);
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
-    const { dispatch } = useServices(injectDispatch);
+    const { deviceBackup } = useServices(injectDeviceBackup);
 
     const params: BackupDeviceParams =
         device?.features?.backup_type === 'Slip39_Basic' ||
@@ -58,7 +57,9 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
                 <>
                     <Modal.Button
                         data-testid="@backup/start-button"
-                        onClick={() => dispatch(backupDeviceThunk({ params }))}
+                        onClick={() =>
+                            device && deviceBackup.start({ devicePath: device.path, params })
+                        }
                         isDisabled={!canStart(backup.userConfirmed, isDeviceLocked)}
                     >
                         <Translation id="TR_CREATE_BACKUP" />
