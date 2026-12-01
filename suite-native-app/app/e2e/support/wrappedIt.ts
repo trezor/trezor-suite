@@ -51,18 +51,25 @@ type DescribeWithMetadataFn = WrappedDescribeCallable & {
     only: WrappedDescribeCallable;
 };
 
-const describeMetadataStack: Partial<TestMetadataInput>[] = [];
+type DescribeContextEntry = {
+    title: string;
+    metadata?: Partial<TestMetadataInput>;
+};
+
+const describeStack: DescribeContextEntry[] = [];
 
 const resolveMetadata = (
     ownMetadata?: Partial<TestMetadataInput>,
 ): TestMetadataInput | undefined => {
-    if (describeMetadataStack.length === 0 && !ownMetadata) {
+    const hasInherited = describeStack.some(entry => entry.metadata !== undefined);
+
+    if (!hasInherited && !ownMetadata) {
         return undefined;
     }
 
     const merged: Partial<TestMetadataInput> = Object.assign(
         {},
-        ...describeMetadataStack,
+        ...describeStack.map(entry => entry.metadata),
         ownMetadata,
     );
 
@@ -72,6 +79,11 @@ const resolveMetadata = (
 
     return { ...merged, stream: merged.stream };
 };
+
+const resolveTestKeyTitle = (testTitle: string): string =>
+    describeStack.length > 0
+        ? `${describeStack.map(entry => entry.title).join(' ')} ${testTitle}`
+        : testTitle;
 
 const resolvePath = (obj: Record<string, unknown>, keyPath: string): unknown =>
     keyPath.split('.').reduce<unknown>((acc, key) => {
@@ -94,9 +106,11 @@ const formatEachTitle = (template: string, row: unknown, index: number): string 
         });
     }
 
-    if (/%[sidfjop%]/.test(title)) {
+    const placeholderCount = (title.match(/%(?!%)[sidfjop]/g) ?? []).length;
+
+    if (placeholderCount > 0 || title.includes('%%')) {
         const args = Array.isArray(row) ? row : [row];
-        title = format(title.replace(/%p/g, '%o'), ...args);
+        title = format(title.replace(/%p/g, '%o'), ...args.slice(0, placeholderCount));
     }
 
     return title;
@@ -117,7 +131,7 @@ const wrapItCallable =
 
         if (resolvedMetadata) {
             const testFilePath = expect.getState().testPath ?? '';
-            writeMetadata(testFilePath, name, resolvedMetadata);
+            writeMetadata(testFilePath, resolveTestKeyTitle(name), resolvedMetadata);
         }
 
         return baseIt(name, fn, timeout);
@@ -163,18 +177,16 @@ const wrapDescribeCallable =
         metaOrFn: Partial<TestMetadataInput> | jest.EmptyFunction,
         maybeFn?: jest.EmptyFunction,
     ) => {
-        if (typeof metaOrFn === 'function') {
-            return baseDescribe(name, metaOrFn);
-        }
-
-        const fn = maybeFn!;
+        const hasMetadata = typeof metaOrFn !== 'function';
+        const metadata = hasMetadata ? metaOrFn : undefined;
+        const fn = hasMetadata ? maybeFn! : metaOrFn;
 
         return baseDescribe(name, () => {
-            describeMetadataStack.push(metaOrFn);
+            describeStack.push({ title: name, metadata });
             try {
-                fn();
+                return fn();
             } finally {
-                describeMetadataStack.pop();
+                describeStack.pop();
             }
         });
     };
