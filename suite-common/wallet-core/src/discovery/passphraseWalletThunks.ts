@@ -49,10 +49,10 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
             if (action.callId !== callId) return;
             if (action.type === UI_REQUESTS.REQUEST_PASSPHRASE) {
                 const discovery = selectDiscoveryByDevicePath(getState(), device.path);
-                if (discovery?.status === 'waiting-for-passphrase') {
+                if (isDiscoveryInProgress(discovery)) {
                     dispatch(
                         updateDiscoveryThunk({
-                            status: { status: 'enter-passphrase' },
+                            status: { ...discovery, passphraseRequestId: action.requestId },
                             path: device.path,
                         }),
                     );
