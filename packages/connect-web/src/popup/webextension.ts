@@ -6,6 +6,7 @@ import { type Log } from '@trezor/logger';
 import { createDeferred } from '@trezor/utils';
 
 import { Popup } from './abstract';
+import { getPopupErrorURL } from '../bootstrap/bootstrap-errors';
 
 // Suite Web answers the extension through `externally_connectable`, which Firefox does not
 // implement for web pages (https://bugzil.la/1319168), so the handshake could never complete there.
@@ -24,15 +25,6 @@ const callExtensionAPI = <T = unknown>(call: (callback: (result: T) => void) => 
             }
         });
     });
-
-const getSuiteWebErrorTabURL = (popupSrc: string, errorCode: string) => {
-    const url = new URL(popupSrc);
-    // Suite Web redirects to the trailing slash path and drops the query.
-    if (!url.pathname.endsWith('/')) url.pathname += '/';
-    url.searchParams.set('connect-popup-err', errorCode);
-
-    return url.toString();
-};
 
 const focusWindow = (windowId: number) =>
     callExtensionAPI(callback => chrome.windows.update(windowId, { focused: true }, callback));
@@ -88,7 +80,7 @@ export class SuiteWebErrorTab {
         // browser page there.
         if (os === 'android') return;
 
-        const url = getSuiteWebErrorTabURL(popupSrc, errorCode);
+        const url = getPopupErrorURL(popupSrc, errorCode);
         const openTab = await this.findOpenTab(popupSrc);
 
         if (openTab) {

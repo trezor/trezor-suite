@@ -107,7 +107,7 @@ export class WebPopup extends Popup {
                         popupOrigin,
                     );
                 } else {
-                    navigatePopup(getPopupErrorURL(`${url}/`, message.error));
+                    navigatePopup(getPopupErrorURL(url, message.error));
                 }
 
                 // Rejects the awaited init() below, which reports the failure once.
