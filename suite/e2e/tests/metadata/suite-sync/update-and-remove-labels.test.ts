@@ -74,6 +74,7 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
         async ({ evoluClient, dashboardPage, walletPage, metadataPage }) => {
             await test.step('Enable Suite Sync and sync labels from relay', async () => {
                 await metadataPage.enableSuiteSync();
+                await metadataPage.dismissFeedbackBanner();
                 await expect
                     .soft(
                         walletPage.accountLabel({ symbol: btcSymbol, type: 'normal', atIndex: 0 }),

@@ -24,12 +24,13 @@ const expectedAddress = mnemonic12Fixtures.buildExpectedAddress({
 test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] }, () => {
     test.use({ wipeEvoluRelay: true });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, metadataPage }) => {
+    test.beforeEach(async ({ onboardingPage, settingsPage, metadataPage, dashboardPage }) => {
         await onboardingPage.completeOnboarding();
         await settingsPage.navigateTo('application');
         await settingsPage.toggleDebugModeInSettings();
         await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
         await metadataPage.enableLegacyLabeling(MetadataProvider.LOCAL);
+        await dashboardPage.closeLegacyNotification();
     });
 
     test(
@@ -97,6 +98,7 @@ test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] },
                 await expect(
                     walletPage.accountLabel({ symbol: btcSymbol, type: 'normal', atIndex: 0 }),
                 ).toHaveText(localLabel);
+                await metadataPage.dismissFeedbackBanner();
             });
 
             await test.step('Change wallet label to trigger device prompt for Suite Sync keys', async () => {

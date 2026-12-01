@@ -24,8 +24,8 @@ export class MetadataPage {
     readonly suiteSyncBannerButton: Locator;
     readonly metadataProviderButton = (provider: MetadataProvider) =>
         this.page.getByTestId(`@modal/metadata-provider/${provider}-button`);
-    readonly suiteSyncNotification: Locator;
-    readonly closeSuiteSyncNotificationButton: Locator;
+    readonly feedbackBanner: Locator;
+    readonly closeFeedbackBannerButton: Locator;
     readonly migrateLabelsButton: Locator;
     readonly migrateFromLocalFileButton: Locator;
     readonly unsupportedBanner: Locator;
@@ -50,8 +50,8 @@ export class MetadataPage {
         this.copyAddressButton = page.getByTestId('@wallet/receive/copy-address-button');
         this.suiteSyncBanner = page.getByTestId('@notification/suite-sync-keys');
         this.suiteSyncBannerButton = page.getByTestId('@notification/suite-sync-keys/button');
-        this.suiteSyncNotification = this.page.getByTestId('@notification/feedback-banner');
-        this.closeSuiteSyncNotificationButton = this.page.getByTestId(
+        this.feedbackBanner = this.page.getByTestId('@notification/feedback-banner');
+        this.closeFeedbackBannerButton = this.page.getByTestId(
             '@notification/feedback-banner/close-button',
         );
         this.migrateLabelsButton = page.getByTestId('@settings/metadata/migrate-button');
@@ -126,6 +126,12 @@ export class MetadataPage {
         await this.devicePrompt.confirmOnDevicePromptIsShown();
         await this.device.expectToContainOnDisplay('Enable labeling?');
         await this.device.pressYes();
+    }
+
+    @step()
+    async dismissFeedbackBanner() {
+        await this.closeFeedbackBannerButton.click();
+        await expect(this.feedbackBanner).toBeHidden();
     }
 
     @step()

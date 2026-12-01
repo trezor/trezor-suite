@@ -36,6 +36,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
         await settingsPage.toggleDebugModeInSettings();
         await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
         await metadataPage.enableSuiteSync();
+        await metadataPage.dismissFeedbackBanner();
     });
 
     test(

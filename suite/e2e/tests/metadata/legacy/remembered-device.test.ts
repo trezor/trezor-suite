@@ -26,7 +26,15 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
     test(
         'google provider',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ page, device, onboardingPage, settingsPage, metadataPage, walletPage }) => {
+        async ({
+            page,
+            device,
+            onboardingPage,
+            settingsPage,
+            metadataPage,
+            walletPage,
+            dashboardPage,
+        }) => {
             await test.step('Complete onboarding and open BTC account', async () => {
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
@@ -39,6 +47,7 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
 
             await test.step('Enable metadata (legacy) and initialize with Google provider', async () => {
                 await metadataPage.enableLegacyLabeling(MetadataProvider.GOOGLE);
+                await dashboardPage.closeLegacyNotification();
             });
 
             await test.step('Verify metadata loaded from provider', async () => {

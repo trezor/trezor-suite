@@ -29,12 +29,14 @@ test.describe(
                 settingsPage,
                 metadataMock,
                 walletPage,
+                dashboardPage,
             }) => {
                 await test.step('Navigate to account and verify initial state', async () => {
                     await onboardingPage.completeOnboarding();
                     await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                     await metadataMock.start(MetadataProvider.DROPBOX);
                     await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
+                    await dashboardPage.closeLegacyNotification();
                     await walletPage.openAccount();
                     await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                         defaultLabel,
