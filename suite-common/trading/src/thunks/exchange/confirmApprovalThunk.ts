@@ -126,11 +126,13 @@ export const confirmApprovalThunk = createThunk<
         }
 
         if (response.status === 'APPROVAL_REQ' || response.status === 'APPROVAL_PENDING') {
-            // Preserve approvalType and approvalSendTxHash — the API response may omit them.
+            // Preserve approval metadata — the API response may omit them.
             const normalizedResponse = {
                 ...response,
                 approvalType: response.approvalType ?? trade.approvalType,
                 approvalSendTxHash: response.approvalSendTxHash ?? trade.approvalSendTxHash,
+                preapprovedStringAmount:
+                    response.preapprovedStringAmount ?? trade.preapprovedStringAmount,
             };
 
             dispatch(tradingExchangeActions.saveSelectedQuote(normalizedResponse));
