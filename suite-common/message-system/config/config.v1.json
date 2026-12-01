@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-11-30T10:31:42+00:00",
-    "sequence": 174,
+    "timestamp": "2026-12-01T13:25:58+00:00",
+    "sequence": 175,
     "actions": [
         {
             "conditions": [
@@ -4015,11 +4015,11 @@
                 "groups": [
                     {
                         "variant": "A",
-                        "percentage": 90
+                        "percentage": 50
                     },
                     {
                         "variant": "B",
-                        "percentage": 10
+                        "percentage": 50
                     }
                 ]
             }
