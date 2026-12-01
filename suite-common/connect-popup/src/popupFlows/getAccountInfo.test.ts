@@ -17,6 +17,7 @@ jest.mock('@trezor/connect', () => ({
 jest.mock('@trezor/blockchain-core', () => ({ TrezorBlockchain: { getAccountInfo: jest.fn() } }));
 
 const PATH = "m/84'/0'/0'";
+const device = mockSuiteDevice();
 const ok = <T>(payload: T) => Promise.resolve({ success: true as const, payload });
 
 const createFlow = (payload: PopupFlowParams<'getAccountInfo'>['payload']) =>
@@ -28,7 +29,10 @@ const createFlow = (payload: PopupFlowParams<'getAccountInfo'>['payload']) =>
         },
         {
             dispatch: jest.fn(),
-            getState: () => ({ device: { selectedDevice: mockSuiteDevice() } }),
+            getState: () => ({
+                device: { devices: [device], selectedDevice: device },
+                connectPopup: { activeCall: { deviceKey: device.key } },
+            }),
             signal: new AbortController().signal,
         },
     );

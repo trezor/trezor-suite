@@ -1,10 +1,10 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type LockDeviceDep } from '@suite-common/suite-types';
+import { type DeviceRootState } from '@suite-common/device';
+import { type LockDeviceDep, type TrezorDevice } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
-    selectDeviceAccountsByNetworkSymbol,
+    selectAccountsByDeviceStateAndNetworkSymbol,
 } from '@suite-common/wallet-core';
 import {
     formatNetworkAmount,
@@ -28,7 +28,11 @@ import { createThunk } from '@trezor/redux-utils';
 import { connectPopupActions } from './connectPopupActions';
 import { answerPopupCall, getPendingPopupCall } from './connectPopupCallQueue';
 import { getPermissionDeferred } from './connectPopupPromiseManager';
-import { type ConnectPopupStateRootState, selectConnectPopupCall } from './connectPopupReducer';
+import {
+    type ConnectPopupStateRootState,
+    selectConnectPopupCall,
+    selectConnectPopupCallDevice,
+} from './connectPopupReducer';
 import {
     CALL_SOURCE_DEEPLINK,
     type ConnectCallSource,
@@ -44,6 +48,7 @@ import {
     applyResponseCompatibility,
 } from './popupFlows/utils/compatibility';
 import { type RequestPopupCallDep } from './requestPopupCallTypes';
+import { getConnectDevice, parseRequestedDevice } from './requestedDevice';
 
 const CONNECT_POPUP_MODULE = '@common/connect-popup';
 
@@ -256,9 +261,8 @@ export const connectPopupVerifyAddressThunk = createThunk<
         // Unlock device access from previous call
         extra.services.lockDevice(false);
 
-        const device = selectSelectedDevice(getState());
         const call = selectConnectPopupCall(getState());
-        if (!device || call?.state !== 'address-confirmation') return;
+        if (call?.state !== 'address-confirmation') return;
         // Device is busy with a previous verification. A second call fails with
         // Device_CallInProgress and clears the loading state of the running one.
         if (call.addresses.some(({ loading }) => loading)) return;
@@ -274,16 +278,21 @@ export const connectPopupVerifyAddressThunk = createThunk<
             }),
         );
 
+        const { device: exportedDevice, ...validatePayload } =
+            call.addresses[index]?.validatePayload ?? {};
+
         try {
+            const device = selectConnectPopupCallDevice(getState());
+            // The wallet of the call is gone, e.g. a device Suite does not remember has reconnected.
+            if (!device) throw TypedError('Device_Disconnected');
+
+            const callDevice = getConnectDevice(device, parseRequestedDevice(call.payload));
             // @ts-expect-error: method is dynamic
             const res = await TrezorConnect[call.method]({
-                device: {
-                    path: device.path,
-                    instance: device.instance,
-                    state: device.state,
-                    useEmptyPassphrase: device.useEmptyPassphrase,
-                },
-                ...call.addresses?.[index]?.validatePayload,
+                ...validatePayload,
+                // The address is shown by the wallet it was exported from. Its state is the one
+                // Connect answered the export with, also when Suite has not known it before.
+                device: { ...callDevice, state: exportedDevice?.state ?? callDevice.state },
                 showOnTrezor: true,
                 chunked: false,
                 callId: call.callId,
@@ -361,7 +370,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
         // release any device lock held by the (still pending) selectAccount call
         extra.services.lockDevice(false);
 
-        const device = selectSelectedDevice(getState());
+        const device = selectConnectPopupCallDevice(getState());
         const call = selectConnectPopupCall(getState());
         if (!device || call?.state !== 'select-account') return;
 
@@ -390,10 +399,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
         // Existing accounts are read from Redux discovery; indices without a discovered account
         // are derived on demand (sequentially — concurrent getAccountInfo calls would contend for
         // the same device).
-        async function loadAccountIndexPage(
-            activeDevice: NonNullable<ReturnType<typeof selectSelectedDevice>>,
-            includeValue: boolean,
-        ) {
+        async function loadAccountIndexPage(activeDevice: TrezorDevice, includeValue: boolean) {
             const initialCall = selectConnectPopupCall(getState());
             if (initialCall?.state !== 'select-account') return;
 
@@ -407,11 +413,18 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
 
             // Redux discovery only knows about the network's built-in types — a custom bip43Path
             // tab has no existing accounts to reuse, everything is derived fresh.
-            const existingAccounts = activeTab.accountType
-                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol).filter(
-                      a => a.backendType !== 'coinjoin' && a.accountType === activeTab.accountType,
-                  )
-                : [];
+            const existingAccounts =
+                activeTab.accountType && activeDevice.state
+                    ? selectAccountsByDeviceStateAndNetworkSymbol(
+                          getState(),
+                          activeDevice.state,
+                          symbol,
+                      ).filter(
+                          a =>
+                              a.backendType !== 'coinjoin' &&
+                              a.accountType === activeTab.accountType,
+                      )
+                    : [];
 
             const startIndex = page * SELECT_ACCOUNT_PAGE_SIZE;
             const accountIndices = Array.from(
@@ -543,7 +556,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
         // browses the previously-used addresses of the account chosen in the account phase (see
         // connectPopupSelectManualAccountThunk), instead of paging through BIP44 account indices.
         async function loadManualAddressPage(
-            activeDevice: NonNullable<ReturnType<typeof selectSelectedDevice>>,
+            activeDevice: TrezorDevice,
             manualAccountIndex: number,
         ) {
             const initialCall = selectConnectPopupCall(getState());
@@ -628,14 +641,19 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
             // list — including a wrongly-empty `used` array for an account that does have history.
             // Paint it immediately (avoids a blank page while the device round-trip below is in
             // flight) but always reconcile with a fresh, authoritative getAccountInfo call.
-            const existingAccount = activeTab.accountType
-                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol).find(
-                      a =>
-                          a.backendType !== 'coinjoin' &&
-                          a.accountType === activeTab.accountType &&
-                          a.index === manualAccountIndex,
-                  )
-                : undefined;
+            const existingAccount =
+                activeTab.accountType && activeDevice.state
+                    ? selectAccountsByDeviceStateAndNetworkSymbol(
+                          getState(),
+                          activeDevice.state,
+                          symbol,
+                      ).find(
+                          a =>
+                              a.backendType !== 'coinjoin' &&
+                              a.accountType === activeTab.accountType &&
+                              a.index === manualAccountIndex,
+                      )
+                    : undefined;
             if (existingAccount?.addresses?.used) {
                 paintPage(existingAccount.addresses.used);
             }
@@ -798,9 +816,8 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
         const isTarget = (c: SelectAccountCandidate) =>
             c.accountIndex === accountIndex && c.accountTypeKey === accountTypeKey;
 
-        const device = selectSelectedDevice(getState());
         const call = selectConnectPopupCall(getState());
-        if (!device || call?.state !== 'select-account') return;
+        if (call?.state !== 'select-account') return;
         const candidate = call.candidates.find(isTarget);
         if (!candidate?.address && !candidate?.xpub) return;
 
@@ -813,6 +830,14 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
                 }),
             );
         };
+
+        const device = selectConnectPopupCallDevice(getState());
+        if (!device) {
+            // The wallet of the call is gone, e.g. a device Suite does not remember has reconnected.
+            patchCandidate({ verifying: false, validated: 'failed' });
+
+            return;
+        }
 
         patchCandidate({ verifying: true });
 
