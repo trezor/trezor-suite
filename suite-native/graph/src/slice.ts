@@ -5,11 +5,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { filterKeysByPartialMatch } from '@suite-native/storage';
 
-import {
-    type GraphInstanceId,
-    getAccountGraphInstanceId,
-    getPortfolioGraphInstanceId,
-} from './graphInstances';
+import { type GraphInstanceId, getAccountGraphInstanceId } from './graphInstances';
 import { RefetchGraphThunkStatus } from './graphThunkTypes';
 import { refetchGraphThunk } from './graphThunks';
 import { type TimeframeHoursValue } from './types';
@@ -70,13 +66,6 @@ const graphSlice = createSlice({
         ) => {
             getOrCreateGraphInstance(state, instanceId).timeframeHours = timeframeHours;
         },
-        setPortfolioGraphTimeframe: (
-            state: GraphState,
-            { payload: { timeframeHours } }: PayloadAction<{ timeframeHours: TimeframeHoursValue }>,
-        ) => {
-            getOrCreateGraphInstance(state, getPortfolioGraphInstanceId()).timeframeHours =
-                timeframeHours;
-        },
         setAccountGraphTimeframe: (
             state: GraphState,
             {
@@ -126,10 +115,7 @@ const graphSlice = createSlice({
             .addCase(refetchGraphThunk.fulfilled, (state, action) => {
                 const graphInstance = getOrCreateGraphInstance(state, action.meta.arg.instanceId);
 
-                if (
-                    action.payload.status === RefetchGraphThunkStatus.WaitingForDiscovery ||
-                    action.payload.status === RefetchGraphThunkStatus.Interrupted
-                ) {
+                if (action.payload.status === RefetchGraphThunkStatus.Interrupted) {
                     return;
                 }
 
@@ -147,10 +133,6 @@ const graphSlice = createSlice({
     },
 });
 
-export const {
-    resetGraphRuntimeState,
-    setAccountGraphTimeframe,
-    setGraphTimeframe,
-    setPortfolioGraphTimeframe,
-} = graphSlice.actions;
+export const { resetGraphRuntimeState, setAccountGraphTimeframe, setGraphTimeframe } =
+    graphSlice.actions;
 export const graphReducer = graphSlice.reducer;

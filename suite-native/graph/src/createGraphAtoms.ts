@@ -28,8 +28,8 @@ export type GraphAtoms<TGraphPoint extends FiatGraphPoint = FiatGraphPoint> = {
  *
  * Use the atomic jotai structure for absolute minimum re-renders and maximum performance,
  * otherwise the graph would be freezing on slower devices while the point swipe gesture is active.
- * Each graph (portfolio, account detail) instantiates one module-level bundle, so its components
- * can subscribe to exactly the piece of state they display instead of receiving drilled props.
+ * Each graph instantiates one module-level bundle, so its components can subscribe to exactly
+ * the piece of state they display instead of receiving drilled props.
  */
 export const createGraphAtoms = <
     TGraphPoint extends FiatGraphPoint = FiatGraphPoint,

@@ -106,4 +106,3 @@ export { transactionDetailExploreInBlockchainEvent } from './transactionDetailEx
 export { transactionDetailInputOutputEvent } from './transactionDetailInputOutputEvent';
 export { transactionDetailParametersEvent } from './transactionDetailParametersEvent';
 export { unsupportedDeviceEvent } from './unsupportedDeviceEvent';
-export { watchPortfolioTimeframeChangeEvent } from './watchPortfolioTimeframeChangeEvent';

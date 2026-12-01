@@ -1,9 +1,11 @@
-import { getPortfolioGraphInstanceId } from './graphInstances';
+import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+
+import { getAccountGraphInstanceId } from './graphInstances';
 import { graphPersistTransform } from './graphPersistTransform';
 import { selectGraphTimeframe } from './graphSelectors';
 import { DEFAULT_GRAPH_TIMEFRAME_HOURS, type GraphSliceRootState } from './slice';
 
-const instanceId = getPortfolioGraphInstanceId();
+const instanceId = getAccountGraphInstanceId({ accountKey: mockAccountKey() });
 
 const buildState = (timeframeHours: number | null): GraphSliceRootState => ({
     graph: { graphs: { [instanceId]: { timeframeHours } } },
@@ -49,6 +51,18 @@ describe('graph "All" timeframe (null)', () => {
             expect(rehydrated.graphs[instanceId]?.timeframeHours).toBe(
                 DEFAULT_GRAPH_TIMEFRAME_HOURS,
             );
+        });
+
+        it('drops the persisted timeframe of the removed portfolio graph', () => {
+            const rehydrated = graphPersistTransform.out(
+                { graphs: { portfolio: { timeframeHours: 168 } } } as Parameters<
+                    typeof graphPersistTransform.out
+                >[0],
+                'graph',
+                {},
+            );
+
+            expect(rehydrated.graphs).toEqual({});
         });
     });
 });

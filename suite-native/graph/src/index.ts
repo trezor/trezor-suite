@@ -9,8 +9,6 @@ export * from './graphPersistTransform';
 export * from './graphSelectors';
 export * from './graphThunkTypes';
 export * from './graphThunks';
-export * from './portfolioGraphAtoms';
 export * from './slice';
 export * from './selectors';
-export * from './components/GraphBaseCurrencyBalance';
 export { type TimeframeHoursValue } from './types';
