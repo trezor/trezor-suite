@@ -23,6 +23,14 @@ The flow is:
 
 Firefox does not support `externally_connectable` for web pages, so Suite Web cannot answer your extension there. In Firefox, Connect uses only Trezor Suite desktop. When Suite desktop cannot be reached, the call fails with `Desktop_ConnectionMissing` and Connect opens Suite Web on its error screen. Later failures bring that tab back instead of opening new ones, as long as the background script stays loaded and the `host_permissions` from the setup below let it read the URL of the tab. The screen offers to open Suite desktop only when no Trezor Bridge is running; otherwise it says that the environment is not supported. Firefox for Android opens no tab, because Suite desktop does not run there. With `coreMode: 'suite-web'`, `TrezorConnect.init` fails with `Handshake_Error`.
 
+Firefox adds `upgrade-insecure-requests` to the default content security policy of Manifest V3 extensions. It turns the `ws://127.0.0.1` connection to Suite desktop into `wss://`, which fails, so Connect never reaches Suite desktop even when it runs. Set a policy without it in `manifest.json`:
+
+```json
+"content_security_policy": {
+  "extension_pages": "script-src 'self'"
+}
+```
+
 ## Setup
 
 ### 1) manifest.json
