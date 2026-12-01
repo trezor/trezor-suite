@@ -12,7 +12,9 @@ type ImplType = 'core-in-suite-desktop' | 'core-in-suite-web';
 
 export type ConnectImpl = TrezorConnectCore<ConnectImplSettings> & {
     /**
-     * Called on every implementation when a call fails after the fallback was tried.
+     * Called without awaiting, with the final error of a call that reached an implementation and
+     * failed, after the fallback if there was one. It is called on every implementation, also on
+     * those that did not handle the call. An error thrown by the hook is logged and ignored.
      */
     onCallFailed?(error: SerializedError): void;
 };
@@ -143,7 +145,15 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
 
         if (!response.success) {
             const { error } = response;
-            typedObjectValues(this.implementations).forEach(impl => impl.onCallFailed?.(error));
+            typedObjectValues(this.implementations).forEach(impl => {
+                try {
+                    impl.onCallFailed?.(error);
+                } catch (hookError) {
+                    // The hook is a side effect, so it must not turn the error payload into
+                    // a rejection.
+                    console.warn('onCallFailed failed', hookError);
+                }
+            });
         }
 
         return response;

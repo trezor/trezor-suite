@@ -279,17 +279,22 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
         expect(updateTab).not.toHaveBeenCalled();
     });
 
-    it('rejects a failed call and opens no error tab when another onCallFailed hook throws', async () => {
+    it('answers a failed call and opens the error tab when another onCallFailed hook throws', async () => {
         const { createTab } = installChromeMock('moz-extension://test-uuid');
         const { connect, desktop, init } = initConnect({ isRunning: false });
         await init;
         desktop.onCallFailed = () => {
             throw new Error('Hook failed');
         };
+        const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-        await expect(connect.call({ method: 'getFeatures' })).rejects.toThrow('Hook failed');
+        await expect(connect.call({ method: 'getFeatures' })).resolves.toMatchObject({
+            success: false,
+            error: { code: 'Desktop_ConnectionMissing' },
+        });
         await waitForErrorTab();
-        expect(createTab).not.toHaveBeenCalled();
+        expect(createTab).toHaveBeenCalledTimes(1);
+        consoleWarn.mockRestore();
     });
 
     it('stays on Suite desktop and opens one error tab when calls overlap', async () => {
