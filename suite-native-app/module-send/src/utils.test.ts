@@ -246,18 +246,13 @@ const txid = 'mockTxid';
 describe(getSendFlowExitDestination.name, () => {
     test.each([
         {
-            description: 'exits to the asset detail while the assets-first experiment is active',
-            input: { isAssetsFirstEnabled: true, networkSymbol },
+            description: 'exits to the asset detail',
+            input: { networkSymbol },
             expected: { type: 'assetDetail', networkSymbol },
         },
         {
-            description: 'exits to the account detail while the experiment is off',
-            input: { isAssetsFirstEnabled: false, networkSymbol },
-            expected: { type: 'accountDetail' },
-        },
-        {
             description: 'falls back to the account detail when the network symbol is unresolved',
-            input: { isAssetsFirstEnabled: true, networkSymbol: null },
+            input: { networkSymbol: null },
             expected: { type: 'accountDetail' },
         },
     ])('$description', ({ input, expected }) => {
@@ -314,7 +309,7 @@ describe(navigateOutOfSendFlowAction.name, () => {
             expectedRoutes: [homeRoute, accountDetailRoute, transactionDetailRoute],
         },
         {
-            description: 'focuses the asset detail when a send is abandoned in assets-first',
+            description: 'focuses the asset detail when a send is abandoned',
             input: {
                 accountKey,
                 tokenContract,

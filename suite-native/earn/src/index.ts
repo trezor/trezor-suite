@@ -1,5 +1,4 @@
 export { AssetYieldRateBadge } from './components/AssetYieldRateBadge';
-export { FiveBinariesHomeBanner } from './components/FiveBinariesHomeBanner';
 export { StakingApyBadge } from './components/StakingApyBadge';
 export { TokenSettingsBottomSheet } from './components/TokenSettingsBottomSheet';
 export { TokenYieldRateBadge } from './components/TokenYieldRateBadge';

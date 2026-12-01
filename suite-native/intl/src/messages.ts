@@ -162,8 +162,6 @@ export const messages = {
                 title: 'You only hold small balances right now.',
             },
         },
-        graphIgnoredNetworks:
-            "{networksString} and all related tokens are included in your portfolio balance, but aren't currently supported in the graph.",
         emptyState: {
             uninitializedDevice: {
                 title: 'Your Trezor is ready to set up',
@@ -271,12 +269,6 @@ export const messages = {
     },
     assets: {
         priceChangePeriod: '7d',
-        dashboard: {
-            discoveryProgress: {
-                loading: 'Loading...',
-                stillWorking: 'Loading balances...',
-            },
-        },
         rediscoveryNeeded: 'Reconnect your Trezor to load all assets.',
     },
     biometrics: {

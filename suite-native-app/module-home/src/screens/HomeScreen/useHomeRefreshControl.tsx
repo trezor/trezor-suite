@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { syncAllAccountsWithBlockchainThunk } from '@suite-native/blockchain';
@@ -6,14 +6,10 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { useNativeStyles } from '@trezor/styles-native';
 
-import { type PortfolioGraphRef } from './components/PortfolioGraph';
-
 export const useHomeRefreshControl = ({
     isDiscoveredDeviceAccountless,
-    portfolioGraphRef,
 }: {
     isDiscoveredDeviceAccountless: boolean;
-    portfolioGraphRef: RefObject<PortfolioGraphRef | null>;
 }) => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const { dispatch } = useServices(injectDispatch);
@@ -24,15 +20,12 @@ export const useHomeRefreshControl = ({
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
         try {
-            await Promise.all([
-                portfolioGraphRef.current?.refetchGraph({ forceRefetch: true }),
-                dispatch(syncAllAccountsWithBlockchainThunk()),
-            ]);
+            await dispatch(syncAllAccountsWithBlockchainThunk());
         } catch {
             // Do nothing
         }
         setIsRefreshing(false);
-    }, [dispatch, portfolioGraphRef]);
+    }, [dispatch]);
 
     const refreshControl = useMemo(() => {
         if (isDiscoveredDeviceAccountless) return undefined;

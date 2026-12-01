@@ -16,8 +16,6 @@
         "@shopify/flash-list": "2.3.2",
         "@suite-common/assets": "workspace:*",
         "@suite-common/device": "workspace:*",
-        "@suite-common/earn-staking": "workspace:*",
-        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/fiat-services": "workspace:*",
         "@suite-common/formatters": "workspace:*",
         "@suite-common/networks": "workspace:*",
@@ -32,7 +30,6 @@
         "@suite-common/wallet-utils": "workspace:*",
         "@suite-native/accounts": "workspace:*",
         "@suite-native/atoms": "workspace:*",
-        "@suite-native/discovery": "workspace:*",
         "@suite-native/earn": "workspace:*",
         "@suite-native/formatters": "workspace:*",
         "@suite-native/icons": "workspace:*",
@@ -47,7 +44,6 @@
         "date-fns": "^4.1.0",
         "react": "19.3.0",
         "react-native": "0.88.1",
-        "react-native-reanimated": "4.7.1",
         "react-redux": "9.3.1"
     },
     "devDependencies": {

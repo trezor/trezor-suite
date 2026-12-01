@@ -60,7 +60,6 @@
         {
             "path": "../../suite-native/discovery"
         },
-        { "path": "../../suite-native/earn" },
         {
             "path": "../../suite-native/experimental-features"
         },
@@ -74,7 +73,6 @@
         {
             "path": "../../suite-native/formatters"
         },
-        { "path": "../../suite-native/graph" },
         { "path": "../../suite-native/icons" },
         { "path": "../../suite-native/intl" },
         { "path": "../../suite-native/link" },

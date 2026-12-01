@@ -17,8 +17,6 @@
         "@reduxjs/toolkit": "2.13.0",
         "@shopify/flash-list": "2.3.2",
         "@suite-common/assets": "workspace:*",
-        "@suite-common/earn-staking": "workspace:*",
-        "@suite-common/message-system": "workspace:*",
         "@suite-common/token": "workspace:*",
         "@suite-common/tokens": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",

@@ -19,7 +19,6 @@ import {
     selectHasDeviceSuiteSyncError,
     selectSuiteSyncInteraction,
 } from '@suite-common/suite-sync';
-import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type DiscoveryRootState,
@@ -34,7 +33,6 @@ import {
     selectIsDeviceSetupSupported,
 } from '@suite-native/device';
 import { selectIsFirmwareUpdateFeatureEnabled } from '@suite-native/firmware';
-import { selectDeviceHistoryIgnoredNetworkSymbols } from '@suite-native/graph';
 import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -47,14 +45,6 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
         WithSuiteSyncState &
         MessageSystemRootState
 >();
-
-export const selectDeviceHistoryIgnoredNetworksString = createMemoizedSelector(
-    [selectDeviceHistoryIgnoredNetworkSymbols],
-    networkSymbols =>
-        networkSymbols.length === 0
-            ? null
-            : networkSymbols.map(networkSymbol => getNetwork(networkSymbol).name).join(', '),
-);
 
 export const selectShouldDisplayUpgradeFirmwareAlert = createMemoizedSelector(
     [
