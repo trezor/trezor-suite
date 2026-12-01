@@ -1,238 +1,316 @@
+/**
+ * The relay over a real socket: the two gates (origin, token), and a whole conversation relayed by
+ * a client loop shaped like the one every binding implements.
+ */
 import { randomBytes } from 'crypto';
-import { mkdtempSync, rmSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import { WebSocket } from 'ws';
 
 import {
     RELAY_PROOF_CLIENT,
     RELAY_PROOF_WARDD,
     RELAY_PROTOCOL_VERSION,
-    equalBytes,
+    type WarddFrame,
     relayProof,
     toBytes,
     toHex,
-    valueDigest,
-    verifyMembership,
-    verifyNonmembership,
 } from '@trezor/ward-core';
 
 import { startServer } from '../server';
+import { Wardd } from '../service';
+import { FakeDevice } from './fakeDevice';
 
 const TOKEN = 'test-token';
-const WARD_ID = 'ab'.repeat(32);
-// a sealed part as the wire carries it: 0x01 || nonce || tag || ct, hex
-const part = (body: string) => `01${'6e'.repeat(12)}${'74'.repeat(16)}${body}`;
-const key = (b: number) => toHex(new Uint8Array(32).fill(b));
-// stands in for the device's HMAC under K_auth: wardd stores it, only a device can check it
-const mac = (b: number) => toHex(new Uint8Array(32).fill(0x80 + b));
 
-class Client {
-    private nextId = 1;
-    private waiting = new Map<number, (frame: any) => void>();
+const open = async (port: number, origin?: string) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`, origin ? { origin } : {});
+    await new Promise((resolve, reject) => {
+        ws.once('open', resolve);
+        ws.once('error', reject);
+    });
 
-    private constructor(private socket: WebSocket) {
-        socket.on('message', data => {
-            const frame = JSON.parse(data.toString());
-            this.waiting.get(frame.id)?.(frame);
-        });
-    }
+    return ws;
+};
 
-    static async open(port: number) {
-        const socket = new WebSocket(`ws://127.0.0.1:${port}`);
-        await new Promise((resolve, reject) => {
-            socket.once('open', resolve);
-            socket.once('error', reject);
-        });
+/** A binding's conversation loop: answer every deviceCall from `device`, return the outcome. */
+const call = (
+    ws: WebSocket,
+    id: number,
+    method: string,
+    params: object = {},
+    device?: Pick<FakeDevice, 'call'>,
+): Promise<WarddFrame> =>
+    new Promise(resolve => {
+        const onMessage = async (data: unknown) => {
+            const frame = JSON.parse(String(data)) as WarddFrame;
+            if (frame.id !== id) return;
+            if ('deviceCall' in frame) {
+                ws.send(JSON.stringify({ id, deviceReply: await device!.call(frame.deviceCall) }));
 
-        return new Client(socket);
-    }
+                return;
+            }
+            ws.off('message', onMessage);
+            resolve(frame);
+        };
+        ws.on('message', onMessage);
+        ws.send(JSON.stringify({ id, method, params }));
+    });
 
-    call(method: string, params: Record<string, unknown> = {}): Promise<any> {
-        const id = this.nextId++;
+/** The 3.0 handshake as a binding runs it: check wardd's proof, then prove the token. */
+const handshake = async (ws: WebSocket, token = TOKEN): Promise<WarddFrame> => {
+    const clientNonce = new Uint8Array(randomBytes(32));
+    const hello = await call(ws, 1001, 'hello', {
+        version: RELAY_PROTOCOL_VERSION,
+        nonce: toHex(clientNonce),
+    });
+    if (!('result' in hello)) return hello;
+    const warddNonce = toBytes(hello.result.nonce as string);
+    expect(hello.result.proof).toBe(
+        toHex(relayProof(TOKEN, RELAY_PROOF_WARDD, clientNonce, warddNonce)),
+    );
 
-        return new Promise((resolve, reject) => {
-            this.waiting.set(id, frame =>
-                frame.error
-                    ? reject(Object.assign(new Error(frame.error.message), frame.error))
-                    : resolve(frame.result),
-            );
-            this.socket.send(JSON.stringify({ id, method, params }));
-        });
-    }
+    return call(ws, 1002, 'auth', {
+        proof: toHex(relayProof(token, RELAY_PROOF_CLIENT, clientNonce, warddNonce)),
+    });
+};
 
-    async handshake(token = TOKEN) {
-        const clientNonce = new Uint8Array(randomBytes(32));
-        const hello = await this.call('hello', {
-            version: RELAY_PROTOCOL_VERSION,
-            nonce: toHex(clientNonce),
-        });
-        const warddNonce = toBytes(hello.nonce);
-        const expected = relayProof(TOKEN, RELAY_PROOF_WARDD, clientNonce, warddNonce);
-        // wardd proves the token first: a client never answers an impostor
-        if (!equalBytes(toBytes(hello.proof), expected)) throw new Error('wardd proof mismatch');
-        await this.call('auth', {
-            proof: toHex(relayProof(token, RELAY_PROOF_CLIENT, clientNonce, warddNonce)),
-        });
-    }
-
-    close() {
-        this.socket.close();
-    }
-}
-
-describe('wardd entries', () => {
+describe('the wardd socket', () => {
     let server: Awaited<ReturnType<typeof startServer>>;
-    let dataDir: string;
 
-    beforeEach(async () => {
-        dataDir = mkdtempSync(join(tmpdir(), 'wardd-'));
-        server = await startServer({ token: TOKEN, port: 0, dataDir });
-    });
-    afterEach(() => {
-        server.close();
-        rmSync(dataDir, { recursive: true, force: true });
-    });
-
-    it('refuses every call before the handshake, and a wrong token', async () => {
-        const client = await Client.open(server.port);
-        await expect(client.call('openStore', { wardId: WARD_ID })).rejects.toMatchObject({
-            code: 'unauthorised',
+    beforeAll(async () => {
+        const wardd = await Wardd.create({ dataDir: null, memory: true });
+        server = await startServer({
+            wardd,
+            token: TOKEN,
+            port: 0,
+            allowedOrigins: ['https://suite.trezor.io'],
         });
-        await expect(client.handshake('wrong')).rejects.toMatchObject({ code: 'unauthorised' });
-        client.close();
+    });
+    afterAll(() => server.close());
+
+    it('refuses a page from an origin not on the allow-list', async () => {
+        await expect(open(server.port, 'https://evil.example')).rejects.toThrow('401');
     });
 
-    it('serves an empty store, stores a leaf, and proves it against the new root', async () => {
-        const client = await Client.open(server.port);
-        await client.handshake();
-        expect(await client.call('openStore', { wardId: WARD_ID })).toMatchObject({ counter: 0 });
+    it('admits an allowed origin, and a client that sends none', async () => {
+        (await open(server.port, 'https://suite.trezor.io')).close();
+        (await open(server.port)).close();
+    });
 
-        const absent = await client.call('serveEntry', { request: { entry_key: key(1) } });
-        expect(absent).toEqual({ proof: [] });
+    it('refuses everything before the handshake, and closes on a wrong token', async () => {
+        const ws = await open(server.port);
+        expect(await call(ws, 1, 'status')).toMatchObject({ error: { code: 'unauthorised' } });
+        const closed = new Promise(resolve => ws.once('close', resolve));
+        expect(await handshake(ws, 'nope')).toMatchObject({ error: { code: 'unauthorised' } });
+        await closed;
+    });
 
-        const content = part('6c6162656c');
-        const applied = await client.call('applyResult', {
-            entry_key: key(1),
-            sealed_identity: part('6964'),
-            sealed_content: content,
-            counter: 1,
-            auth_commit: mac(1),
+    it('proves the token without ever receiving it, and refuses a 2.x token hello', async () => {
+        const ws = await open(server.port);
+        const closed = new Promise(resolve => ws.once('close', resolve));
+        expect(await call(ws, 1, 'hello', { version: '2.0', token: TOKEN })).toMatchObject({
+            error: { code: 'version_mismatch' },
         });
-        expect(applied.counter).toBe(1);
-
-        const served = await client.call('serveEntry', { request: { entry_key: key(1) } });
-        expect(served.sealed_content).toBe(content);
+        await closed;
+        const ws2 = await open(server.port);
         expect(
-            verifyMembership(
-                toBytes(key(1)),
-                valueDigest(content),
-                served.proof.map(toBytes),
-                toBytes(applied.root),
-            ),
-        ).toBe(true);
-
-        const other = await client.call('serveEntry', { request: { entry_key: key(2) } });
-        expect(
-            verifyNonmembership(
-                toBytes(key(2)),
-                toBytes(other.witness_entry_key),
-                toBytes(other.witness_commit),
-                other.proof.map(toBytes),
-                toBytes(applied.root),
-            ),
-        ).toBe(true);
-        client.close();
+            await call(ws2, 1, 'hello', { version: RELAY_PROTOCOL_VERSION, token: TOKEN }),
+        ).toMatchObject({ error: { code: 'unauthorised' } });
+        ws2.close();
     });
 
-    it('removes a deleted leaf and refuses a write it did not see the base of', async () => {
-        const client = await Client.open(server.port);
-        await client.handshake();
-        await client.call('openStore', { wardId: WARD_ID });
-        const leaf = { sealed_identity: part('6964'), sealed_content: part('01') };
-        await client.call('applyResult', {
-            entry_key: key(1),
-            ...leaf,
-            counter: 1,
-            auth_commit: mac(1),
+    it('refuses auth without a hello, and a second hello', async () => {
+        const ws = await open(server.port);
+        expect(await call(ws, 1, 'auth', { proof: '00'.repeat(32) })).toMatchObject({
+            error: { code: 'unauthorised' },
         });
-        await expect(
-            client.call('applyResult', {
-                entry_key: key(2),
-                ...leaf,
-                counter: 3,
-                auth_commit: mac(3),
+        const ws2 = await open(server.port);
+        expect(await handshake(ws2)).toMatchObject({ result: {} });
+        expect(
+            await call(ws2, 3, 'hello', {
+                version: RELAY_PROTOCOL_VERSION,
+                nonce: '00'.repeat(32),
             }),
-        ).rejects.toMatchObject({ code: 'bad_request' });
-        // a write that is not an authorised transition is not stored
-        await expect(
-            client.call('applyResult', { entry_key: key(2), ...leaf, counter: 2 }),
-        ).rejects.toMatchObject({ code: 'bad_request' });
-        const deleted = await client.call('applyResult', {
-            entry_key: key(1),
-            counter: 2,
-            auth_commit: mac(2),
-        });
-        expect(deleted.counter).toBe(2);
-        expect(await client.call('serveEntry', { request: { entry_key: key(1) } })).toEqual({
-            proof: [],
-        });
-        client.close();
+        ).toMatchObject({ error: { code: 'unauthorised' } });
     });
 
-    it('serves the same tree after a restart, from its data directory', async () => {
-        const client = await Client.open(server.port);
-        await client.handshake();
-        await client.call('openStore', { wardId: WARD_ID });
-        const written = await client.call('applyResult', {
-            entry_key: key(7),
-            sealed_identity: part('6964'),
-            sealed_content: part('07'),
-            counter: 1,
-            auth_commit: mac(1),
+    it('refuses another major version', async () => {
+        const ws = await open(server.port);
+        expect(
+            await call(ws, 1, 'hello', { version: '1.0', nonce: '00'.repeat(32) }),
+        ).toMatchObject({
+            error: { code: 'version_mismatch' },
         });
-        client.close();
-        server.close();
-
-        server = await startServer({ token: TOKEN, port: 0, dataDir });
-        const again = await Client.open(server.port);
-        await again.handshake();
-        const opened = await again.call('openStore', { wardId: WARD_ID });
-        expect(opened).toEqual({ counter: 1, root: written.root });
-        // ...and the same chain: the link into #1 survived the restart
-        const { links } = await again.call('serveChain', { to_counter: 1, to_root: written.root });
-        expect(links).toEqual([
-            { from_counter: 0, to_counter: 1, to_root: written.root, auth_commit: mac(1) },
-        ]);
-        again.close();
+        ws.close();
     });
 
-    it('serves the recorded transitions back from a head, newest first', async () => {
-        const client = await Client.open(server.port);
-        await client.handshake();
-        await client.call('openStore', { wardId: WARD_ID });
-        const roots: string[] = [];
-        for (const n of [1, 2, 3]) {
-            const applied = await client.call('applyResult', {
-                entry_key: key(n),
-                sealed_identity: part('6964'),
-                sealed_content: part(`0${n}`),
-                counter: n,
-                auth_commit: mac(n),
+    it('wants a store before a wallet call', async () => {
+        const ws = await open(server.port);
+        await handshake(ws);
+        expect(await call(ws, 2, 'status')).toMatchObject({ error: { code: 'no_store' } });
+        ws.close();
+    });
+
+    it('accepts a WARD owner credential and rejects the legacy parent field', async () => {
+        const ws = await open(server.port);
+        const wardId = toHex(new FakeDevice().wardId);
+        await handshake(ws);
+        expect(
+            await call(ws, 2, 'openStore', { wardId, evoluNode: '00'.repeat(64) }),
+        ).toMatchObject({
+            error: { code: 'bad_request' },
+        });
+        expect(
+            await call(ws, 3, 'openStore', { wardId, wardOwnerSecret: '00'.repeat(32) }),
+        ).toMatchObject({
+            result: { counter: 0 },
+        });
+        ws.close();
+    });
+
+    it('asks the device for its own wallet when openStore names none', async () => {
+        const device = new FakeDevice();
+        const seen: string[] = [];
+        const ws = await open(server.port);
+        await handshake(ws);
+        const relayed = {
+            call: (message: Parameters<FakeDevice['call']>[0]) => {
+                seen.push(message.name);
+
+                return device.call(message);
+            },
+        };
+        expect(await call(ws, 2, 'openStore', {}, relayed)).toMatchObject({
+            result: { counter: 0 },
+        });
+        expect(seen).toEqual(['WardSync']);
+        // the store it opened is the device's: a flush through it publishes the device's head
+        device.enqueue('alice', 'bc1q-alice');
+        expect(await call(ws, 3, 'flush', { maxBatch: 8 }, device)).toMatchObject({
+            result: { counter: 1, root: toHex(device.head.root) },
+        });
+        ws.close();
+    });
+
+    it('reports a device that refuses the wallet lookup as a device failure', async () => {
+        const ws = await open(server.port);
+        await handshake(ws);
+        const refusing = {
+            call: () => Promise.resolve({ name: 'Failure', message: { message: 'WARD is off' } }),
+        };
+        expect(await call(ws, 2, 'openStore', {}, refusing)).toMatchObject({
+            error: { code: 'device_failure', message: 'WARD is off' },
+        });
+        expect(await call(ws, 3, 'status')).toMatchObject({ error: { code: 'no_store' } });
+        ws.close();
+    });
+
+    it('relays a whole flush, pulls included, through the client', async () => {
+        const device = new FakeDevice();
+        const ws = await open(server.port);
+        expect(await handshake(ws)).toMatchObject({ result: {} });
+        await call(ws, 2, 'openStore', { wardId: toHex(device.wardId) });
+        device.enqueue('alice', 'bc1q-alice');
+        device.enqueue('bob', 'bc1q-bob');
+        expect(await call(ws, 3, 'flush', { maxBatch: 8 }, device)).toMatchObject({
+            result: { counter: 2, published: 1, remaining: 0, root: toHex(device.head.root) },
+        });
+        expect(await call(ws, 4, 'status')).toMatchObject({
+            result: { counter: 2, wmCounter: 2 },
+        });
+        ws.close();
+    });
+
+    it('refuses the ADVERSARIAL TEST methods unless started with --adversarial-tests', async () => {
+        const device = new FakeDevice();
+        const ws = await open(server.port);
+        await handshake(ws);
+        await call(ws, 2, 'openStore', { wardId: toHex(device.wardId) });
+        for (const method of ['adversarialCatchUpToOlderHead', 'adversarialServeEntry']) {
+            expect(await call(ws, 3, method, { counter: 0 }, device)).toMatchObject({
+                error: {
+                    code: 'bad_request',
+                    message: expect.stringContaining('--adversarial-tests'),
+                },
             });
-            roots.push(applied.root);
         }
-        const { links } = await client.call('serveChain', { to_counter: 3, to_root: roots[2] });
-        expect(links.map((l: any) => [l.from_counter, l.to_counter, l.auth_commit])).toEqual([
-            [2, 3, mac(3)],
-            [1, 2, mac(2)],
-            [0, 1, mac(1)],
-        ]);
-        expect(links[0].from_root).toBe(roots[1]);
-        // a state the store never reached has no links
-        expect(await client.call('serveChain', { to_counter: 3, to_root: key(9) })).toEqual({
-            links: [],
-        });
-        client.close();
+        ws.close();
     });
+});
+
+describe('a wardd with --adversarial-tests', () => {
+    it('serves an older state on request, and the device refuses it', async () => {
+        const wardd = await Wardd.create({ dataDir: null, memory: true });
+        const server = await startServer({ wardd, token: TOKEN, port: 0, adversarialTests: true });
+        try {
+            const device = new FakeDevice();
+            const ws = await open(server.port);
+            await handshake(ws);
+            await call(ws, 2, 'openStore', { wardId: toHex(device.wardId) });
+            device.enqueue('alice', 'v1');
+            device.enqueue('bob', 'v2');
+            await call(ws, 3, 'flush', {}, device);
+            const head = toHex(device.head.root);
+
+            // a pull answered from the tree at #1: a proof against another root than the head's
+            const current = await call(ws, 4, 'serveEntry', {
+                request: { entry_key: toHex(device.queue[0]?.entryKey ?? new Uint8Array(32)) },
+            });
+            const older = await call(ws, 5, 'adversarialServeEntry', {
+                request: { entry_key: toHex(new Uint8Array(32)) },
+                counter: 1,
+            });
+            expect('result' in older).toBe(true);
+            expect(older).not.toEqual(current);
+
+            // an older head offered to catch up to: the device refuses
+            expect(
+                await call(ws, 6, 'adversarialCatchUpToOlderHead', { counter: 1 }, device),
+            ).toMatchObject({ error: { code: 'device_failure' } });
+            expect(toHex(device.head.root)).toBe(head);
+            ws.close();
+        } finally {
+            await server.close();
+        }
+    });
+});
+
+it('releases the wallet after a device reply deadline and lets another client finish', async () => {
+    const wardd = await Wardd.create({ dataDir: null, memory: true });
+    const server = await startServer({ wardd, token: TOKEN, port: 0, deviceReplyTimeoutMs: 250 });
+    try {
+        const device = new FakeDevice();
+        const stalled = await open(server.port);
+        const ready = await open(server.port);
+        for (const ws of [stalled, ready]) {
+            await handshake(ws);
+            await call(ws, 2, 'openStore', { wardId: toHex(device.wardId) });
+        }
+
+        let called = () => {};
+        const started = new Promise<void>(resolve => (called = resolve));
+        const closed = new Promise(resolve => stalled.once('close', resolve));
+        const interrupted = call(
+            stalled,
+            3,
+            'sync',
+            {},
+            {
+                call: () => {
+                    called();
+
+                    return new Promise(() => {});
+                },
+            },
+        );
+        await started;
+        device.enqueue('alice', 'bc1q-alice');
+        const next = call(ready, 3, 'flush', {}, device);
+        await expect(interrupted).resolves.toMatchObject({
+            error: { code: 'device_failure', message: expect.stringContaining('timed out') },
+        });
+        await closed;
+        await expect(next).resolves.toMatchObject({ result: { counter: 1, published: 1 } });
+    } finally {
+        await server.close();
+    }
 });

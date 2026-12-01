@@ -1,15 +1,31 @@
 /**
- * The relay protocol between a client (Suite/Connect, trezorlib) and `wardd`, over a WebSocket on
- * 127.0.0.1: JSON frames, bytes as hex. The client drives the device; `wardd` serves the entries
- * the device pulls (`serveEntry`) and stores the leaves it builds (`applyResult`).
+ * THE RELAY CONTRACT between `wardd` and every integration (Connect, HWI, BHWI/async-hwi, Lark).
+ * See `relay.md` for the prose. Versioned: a client and wardd that disagree on the major version
+ * refuse each other at `hello`.
  *
- * The pairing token never crosses the socket. `hello` swaps 32-byte nonces and wardd proves it
- * holds the token; only then does the client prove it in `auth`. A process squatting on the port
- * while wardd is down therefore learns neither the token nor anything sent after it.
+ * Transport: one WebSocket on 127.0.0.1, text frames, one JSON object per frame. Protobuf messages
+ * travel by NAME with a JSON body (bytes as lowercase hex), so a binding needs no WARD definitions:
+ * it maps `name` to its own message-type ID only at the frame pipe.
+ *
+ *     client -> wardd  { id, method, params }                  a call
+ *     wardd  -> client { id, deviceCall: { name, message } }   "send this to the device"
+ *     client -> wardd  { id, deviceReply: { name, message } }  the device's answer (pulls included)
+ *     wardd  -> client { id, result } | { id, error }          the call is over
+ *
+ * One call is one CONVERSATION: while it runs the client holds its device session exclusively,
+ * and every `deviceCall` for that `id` is answered with exactly one `deviceReply` before wardd
+ * sends the next. A device-initiated pull (WardEntryRequest, WardChainRequest) is simply a
+ * `deviceReply` whose name is the pull; wardd answers it with the next `deviceCall`.
  */
+
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
+/**
+ * 3.0: the pairing token never crosses the socket. `hello` swaps 32-byte nonces and wardd proves
+ * it holds the token; only then does the client prove it in `auth`. A process squatting on the
+ * port while wardd is down therefore learns neither the token nor anything sent after it.
+ */
 export const RELAY_PROTOCOL_VERSION = '3.0';
 
 /** Domain tags of the two handshake proofs: wardd's (in `hello`) and the client's (in `auth`). */
@@ -33,6 +49,12 @@ export const relayProof = (
     return hmac(sha256, enc.encode(token), msg);
 };
 
+/** A protobuf message by name, JSON body, bytes as hex. */
+export interface RelayMessage {
+    name: string;
+    message: Record<string, unknown>;
+}
+
 export type RelayMethod =
     /**
      * Handshake, first frame on every socket: `{ version, nonce }` -> `{ version, wardd, nonce,
@@ -42,21 +64,33 @@ export type RelayMethod =
     | 'hello'
     /** Handshake, second frame: `{ proof }` (`RELAY_PROOF_CLIENT`) -> `{}`. Unlocks every call. */
     | 'auth'
-    /** Open the wallet's store, `{ wardId }` (hex), the name the client keeps it under. */
+    /** Open the wallet's replica with its WARD owner secret. All byte fields are hex. */
     | 'openStore'
-    /** Answer one pull: `{ request }` (WardEntryRequest body) -> WardEntryAck body. */
+    /** Answer one pull outside a conversation: `{ request, staged? }` -> WardEntryAck body. */
     | 'serveEntry'
-    /**
-     * Store the leaf a write built and record its transition: WardLeafAck body -> `{ counter,
-     * root }`.
-     */
+    /** Apply a device result (WardLeafAck / WardFlushQueueAck body) and publish it to the WM. */
     | 'applyResult'
+    /** Conversation: sync the device's head with the WM (reconcile, or catch up via the chain). */
+    | 'sync'
     /**
-     * Answer a device's WardChainRequest: `{ to_counter, to_root?, limit? }` -> `{ links }`, the
-     * recorded transitions ending at that state, newest first (WardChainLinkAck body).
+     * Conversation, WITHOUT the WM: walk the device up to the replica's head for its session only
+     * (`WardCatchUp`). Reads stay "not proven current"; nothing is persisted on the device.
      */
-    | 'serveChain'
-    /** `{}` -> `{ counter, root }`. */
+    | 'catchUp'
+    /** Confirm and publish a revert to a locally buildable, attested { counter, root }. */
+    | 'revert'
+    /** Buildable historical targets with their manager-signed display dates. */
+    | 'recoveryTargets'
+    /**
+     * ADVERSARIAL TESTS, on a wardd started with `--adversarial-tests` only: offer the device an
+     * older head (`{ counter }`), or answer a pull from the tree at one (`{ request, counter }`).
+     * The device must refuse both.
+     */
+    | 'adversarialCatchUpToOlderHead'
+    | 'adversarialServeEntry'
+    /** Conversation: flush the offline queue, `{ maxBatch? }`, then publish and sync. */
+    | 'flush'
+    /** `{}` -> `{ counter, root, wmCounter, wmRoot }`. */
     | 'status';
 
 export interface RelayCall {
@@ -65,21 +99,44 @@ export interface RelayCall {
     params: Record<string, unknown>;
 }
 
+export interface RelayDeviceCall {
+    id: number;
+    deviceCall: RelayMessage;
+}
+
+export interface RelayDeviceReply {
+    id: number;
+    deviceReply: RelayMessage;
+}
+
 export interface RelayResult {
     id: number;
     result: Record<string, unknown>;
 }
 
 export type RelayErrorCode =
-    'bad_request' | 'unauthorised' | 'version_mismatch' | 'no_store' | 'internal';
+    | 'bad_request'
+    | 'unauthorised'
+    | 'version_mismatch'
+    | 'no_store'
+    | 'device_failure'
+    | 'wm_conflict'
+    /** The WM holds a head BELOW the device's: its register regressed. Needs a rollback. */
+    | 'wm_behind'
+    /** The device's head is off the WM's history (a fork); `sync` with `{ rejoin: true }`. */
+    | 'needs_rejoin'
+    /** The WM did not answer; the device keeps its last head and shows reads as unproven. */
+    | 'wm_unavailable'
+    | 'internal';
 
 export interface RelayError {
     id: number;
     error: { code: RelayErrorCode; message: string };
 }
 
-export type ClientFrame = RelayCall;
-export type WarddFrame = RelayResult | RelayError;
+export type ClientFrame = RelayCall | RelayDeviceReply;
+export type WarddFrame = RelayDeviceCall | RelayResult | RelayError;
 
+export const isDeviceCall = (f: WarddFrame): f is RelayDeviceCall => 'deviceCall' in f;
 export const isResult = (f: WarddFrame): f is RelayResult => 'result' in f;
 export const isError = (f: WarddFrame): f is RelayError => 'error' in f;

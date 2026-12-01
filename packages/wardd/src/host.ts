@@ -91,7 +91,7 @@ const stepKeyOf = (link: {
     return `${link.from_counter}:${root(link.from_root)}:${link.to_counter}:${root(link.to_root)}`;
 };
 
-const expectReply = (reply: RelayMessage, ...names: string[]): Json => {
+export const expectReply = (reply: RelayMessage, ...names: string[]): Json => {
     if (reply.name === 'Failure') {
         throw new RelayFailure(
             'device_failure',
