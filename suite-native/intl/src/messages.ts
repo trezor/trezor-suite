@@ -3609,9 +3609,6 @@ export const messages = {
                 approvalIncreaseRequiresRevoke: {
                     title: 'To increase your approval, you must first revoke the current allowance.',
                 },
-                insufficientFeeReserve: {
-                    title: 'You need at least {amount} {nativeSymbol} to cover the network fees.',
-                },
                 feeReserveTopUp: {
                     title: 'We recommend holding at least {amount} {nativeSymbol} to cover future network fees, including withdrawal.',
                 },

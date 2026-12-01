@@ -32,7 +32,7 @@ export const YieldDepositScreen = () => {
         amountInput,
         approvedAmountCard,
         disabledAlert,
-        feeReserveAlert,
+        feeReserveTopUpAmount,
         feeSection,
         footer,
         header,
@@ -140,7 +140,7 @@ export const YieldDepositScreen = () => {
                     )}
 
                     <YieldFeeReserveBanner
-                        alert={feeReserveAlert}
+                        amount={feeReserveTopUpAmount}
                         networkSymbol={account.symbol}
                         paddingHorizontal="sp16"
                     />
