@@ -51,9 +51,10 @@ export const AccountDetails = ({
         networkType,
     } = selectedAccount;
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
+    const isCompact = isBalanceShown || isAddressShown;
 
     const getTypographyStyle = () => {
-        if (isBalanceShown) {
+        if (isCompact) {
             return 'body-md-strong';
         } else if (isContentBelowBreakpoint) {
             return 'headline-sm';
@@ -78,7 +79,7 @@ export const AccountDetails = ({
                         accountType={accountType}
                         path={path}
                         networkType={networkType}
-                        size={isBalanceShown ? 'small' : 'medium'}
+                        size={isCompact ? 'small' : 'medium'}
                     />
                 }
                 gap={8}
@@ -95,7 +96,7 @@ export const AccountDetails = ({
             defaultLabel,
             accountType,
             networkType,
-            isBalanceShown,
+            isCompact,
             translationString,
         ],
     );
