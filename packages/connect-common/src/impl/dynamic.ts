@@ -31,7 +31,9 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
 
     private coreMode?: ConnectDynamicSettings['coreMode'];
     private implSettings?: ConnectImplSettings;
-    private callPending = 0;
+    // A set instead of a counter, because init() and dispose() empty it while calls may still be
+    // pending, and a counter would go below zero once those calls finish.
+    private readonly pendingCalls = new Set<symbol>();
     private beforeCallSynchronize = getSynchronize();
 
     public constructor({ implementations }: TrezorConnectDynamicParams) {
@@ -88,7 +90,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
         };
 
         this.currentTarget = this.getInitTarget();
-        this.callPending = 0;
+        this.pendingCalls.clear();
 
         // Initialize the target
         try {
@@ -117,8 +119,9 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
 
         let response: Awaited<CallMethodAnyResponse>;
         // Edge case - if there are simultaneous calls, we only want to call `handleBeforeCall` once
-        const isFirstPendingCall = this.callPending === 0;
-        this.callPending++;
+        const pendingCall = Symbol();
+        const isFirstPendingCall = this.pendingCalls.size === 0;
+        this.pendingCalls.add(pendingCall);
         try {
             // The other calls wait here too, so that they keep their order and none of them
             // reaches the old target while the first one is switching it.
@@ -135,7 +138,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
             // Don't throw but return error payload
             response = createErrorMessage(error);
         } finally {
-            this.callPending--;
+            this.pendingCalls.delete(pendingCall);
         }
 
         if (!response.success) {
@@ -151,7 +154,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
     }
 
     public dispose() {
-        this.callPending = 0;
+        this.pendingCalls.clear();
 
         return this.getTarget().dispose();
     }

@@ -107,4 +107,28 @@ describe('TrezorConnectDynamic', () => {
         expect(desktop.call.mock.calls).toEqual(calls.map(call => [call]));
         expect(web.call).not.toHaveBeenCalled();
     });
+
+    it('switches back to Suite desktop after a call that outlived dispose and init', async () => {
+        const { connect, web, startDesktop } = setup();
+        await connect.init(settings);
+
+        const pendingCallReached = createDeferred();
+        const pendingCallResponse = createDeferred<typeof webResponse>();
+        web.call.mockImplementationOnce(() => {
+            pendingCallReached.resolve();
+
+            return pendingCallResponse.promise;
+        });
+
+        const pendingCall = connect.call(payload);
+        await pendingCallReached.promise;
+        await connect.dispose();
+        await connect.init(settings);
+        pendingCallResponse.resolve(webResponse);
+        await pendingCall;
+
+        startDesktop();
+
+        await expect(connect.call(payload)).resolves.toEqual(desktopResponse);
+    });
 });
