@@ -50,6 +50,8 @@ export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     // Transactions with the data of a contract call, which embeds the addresses and amounts of the call.
     // The data is nested in them, so it cannot be hidden by a field of its own.
     /^Tron(SignTx|TriggerSmartContract)/,
+    // WARD entries are user secrets: messages that carry an entry's value or its sealed leaf.
+    /^Ward(SetEntry|SetPointer|QueueSetEntry|QueueGetAck|EntryAck|LeafAck|FlushQueueAck)$/,
 ];
 
 // Names hidden wherever they appear, at any depth: an exact name for a field that occurs once, a
@@ -104,6 +106,15 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'signing_path',
     'staking_path',
     'staking_key_path',
+    // The labels that key a WARD entry, the sealed parts of its leaf, and the WARD Manager's
+    // signatures and session proofs, which tie a log to one wallet's history.
+    'app_id',
+    'identifier',
+    'entry_key',
+    'sealed_identity',
+    'sealed_content',
+    'head_init_sig',
+    'session_proof',
     // Amounts whose name says what is sent. The rest are matched by a pattern.
     'send_max',
     'deposit',
@@ -128,6 +139,8 @@ export const REDACTED_FIELD_NAME_PATTERNS: readonly RegExp[] = [
     // Signatures and their parts: `signature`, `signatures`, `signature_r`. It also hides the harmless
     // `signature_index`, which is not worth a rule of its own.
     /^signatures?(_|$)/,
+    // The WARD Manager's signatures: `wm_sig`, `wm_sigs`, `wm_signature`.
+    /^wm_sig(s|nature)?$/,
     /(^|_)public_key$/,
     // Cardano hashes that make up an address: `staking_key_hash`, `script_hash`, `script_payment_hash`.
     /(^|_)(key|script)_hash$/,
