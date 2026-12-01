@@ -11,6 +11,7 @@ import { isArrayMember } from '@trezor/utils';
 import { unique } from '@trezor/utils/src/unique';
 
 import {
+    CALL_SOURCE_DEEPLINK,
     CALL_SOURCE_MCP,
     CALL_SOURCE_WALLETCONNECT,
     type ConnectCallSource,
@@ -74,11 +75,38 @@ export const permissionsAreCovered = (
         granted.some(g => g.permission === req.permission && g.coin === req.coin),
     );
 
+// Browsers send these for every sandboxed or local page, so every caller holding one would compare
+// equal to every other caller holding it.
+const UNESTABLISHED_ORIGINS: ReadonlySet<string> = new Set(['', 'null']);
+
 /**
- * Whether permissions remembered for `app` belong to the caller `source`: the same source type,
- * origin and process.
+ * Whether `origin` can name a caller: not empty, `null`, a wildcard anywhere or padded, and, unless
+ * `allowSchemeOnly` is set, not a scheme without a host (`myapp://`).
+ */
+const isSpecificOrigin = (origin: unknown, { allowSchemeOnly = false } = {}): boolean =>
+    typeof origin === 'string' &&
+    origin === origin.trim() &&
+    !UNESTABLISHED_ORIGINS.has(origin) &&
+    !origin.includes('*') &&
+    (allowSchemeOnly || !origin.endsWith('://'));
+
+/** Whether `origin` identifies a caller: a host, an extension id, or a scheme with a host. */
+export const isEstablishedOrigin = (origin: unknown): boolean => isSpecificOrigin(origin);
+
+// A deeplink callback without a host leaves only its scheme (`scheme:///connect` from Expo's
+// `Linking.createURL`): that is the whole identity its caller declares, so it stays rememberable.
+// A desktop renderer can send `file://`; an identified process does not make that origin the app's
+// own, so it is asked about every call instead.
+const isRememberableOrigin = (source: ConnectCallSource): boolean =>
+    isSpecificOrigin(source.origin, { allowSchemeOnly: source.type === CALL_SOURCE_DEEPLINK });
+
+/**
+ * Whether permissions remembered for `app` belong to the caller `source`: the same type, origin and
+ * process. Both origins must identify the caller, or a grant could be reused by another one.
  */
 export const isSameConnectApp = (app: ConnectCallSource, source: ConnectCallSource): boolean =>
+    isRememberableOrigin(app) &&
+    isRememberableOrigin(source) &&
     app.type === source.type &&
     app.origin === source.origin &&
     app.process?.fullPath === source.process?.fullPath;
@@ -95,16 +123,17 @@ export const isIdentifiedProcess = (process: ConnectProcessInfo): boolean =>
     process.fullPath !== UNKNOWN_PROCESS.fullPath;
 
 /**
- * Permissions are remembered only for a caller that can be told apart from others: not for a
- * process that could not be identified, and not for the origin `null` that browsers send for every
- * sandboxed or local page. WalletConnect is excluded too: its consent lives in its own session.
- * A source with no `process` at all (web, deeplink) is told apart by its origin alone. MCP is the
- * exception: its origin is the constant `mcp://localhost`, so every MCP caller without a resolved
- * process would share one grant — an identified process is required for it instead.
+ * Permissions are remembered only for a caller that can be told apart: an origin that identifies it
+ * (a deeplink may declare a scheme alone) and a process that is absent (web, deeplink) or
+ * identified. WalletConnect is excluded (its consent lives in its session); MCP needs an identified
+ * process, its origin being a constant.
+ *
+ * A call is still processed without one of these: it is asked about every time instead, except
+ * WalletConnect, whose consent lives in its session.
  */
 export const canRememberPermissions = (source: ConnectCallSource): boolean =>
     source.type !== CALL_SOURCE_WALLETCONNECT &&
-    source.origin !== 'null' &&
+    isRememberableOrigin(source) &&
     (source.type === CALL_SOURCE_MCP
         ? !!source.process && isIdentifiedProcess(source.process)
         : !source.process || isIdentifiedProcess(source.process));
