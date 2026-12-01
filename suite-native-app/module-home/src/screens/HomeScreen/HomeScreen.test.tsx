@@ -18,12 +18,6 @@ jest.mock('@react-navigation/native', () => ({
     useFocusEffect: () => undefined,
 }));
 
-jest.mock('@suite-common/wallet-core', () => ({
-    ...jest.requireActual('@suite-common/wallet-core'),
-    selectBaseCurrency: () => 'usd',
-    selectBitcoinAmountUnit: () => 0,
-}));
-
 jest.mock('@suite-native/bluetooth', () => ({
     selectIsBluetoothDeviceOsUnpairingRequired: () => false,
     useBluetoothAlerts: () => ({ showSystemUnpairingAlert: () => undefined }),
