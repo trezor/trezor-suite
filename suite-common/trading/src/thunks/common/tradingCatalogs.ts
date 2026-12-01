@@ -92,7 +92,7 @@ const loadCatalog = async <TData>({
     let isFetched = false;
     const catalogData = await queryClient.query({
         ...CATALOG_QUERY_OPTIONS,
-        queryKey: tradingQueryKeys.catalog(serverUrl, catalog),
+        queryKey: tradingQueryKeys.catalog(catalog),
         // Saved before the cache reports the load as finished, so its loading status never runs ahead of the store.
         queryFn: async () => {
             const fetchedCatalog = await fetchCatalog();
@@ -105,7 +105,7 @@ const loadCatalog = async <TData>({
     });
 
     /**
-     * A cache hit is saved too, because the store may hold another server's catalog.
+     * A cache hit is saved too, because a catalog query hook fills the cache without the store.
      * Saving the object it already holds leaves the state untouched.
      */
     if (!isFetched) {
@@ -162,7 +162,7 @@ export const loadTradingCatalog = (
 };
 
 /**
- * Calls back on the given events of a catalog query of any server, because a debug switch can change the server in use.
+ * Calls back on the given events of any catalog query.
  * Changes of other queries do not concern the catalog readers.
  */
 export const subscribeToTradingCatalogs = (
@@ -190,14 +190,14 @@ const toTradingCatalogStatus = lruMemoize(
 );
 
 /**
- * The loading state of catalogs of the server in use, which a debug switch can change mid-load.
+ * The loading state of the given catalogs.
  */
 export const getTradingCatalogStatus = (
     queryClient: QueryClient,
     catalogs: readonly TradingCatalog[],
 ): TradingCatalogStatus => {
     const queryStates = catalogs.map(catalog =>
-        queryClient.getQueryState(tradingQueryKeys.catalog(tradeApi.getApiServerUrl(), catalog)),
+        queryClient.getQueryState(tradingQueryKeys.catalog(catalog)),
     );
 
     return toTradingCatalogStatus(
