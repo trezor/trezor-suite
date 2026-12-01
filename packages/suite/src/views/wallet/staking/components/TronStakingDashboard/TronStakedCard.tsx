@@ -6,6 +6,7 @@ import { gotoThunk } from '@suite/router';
 import {
     formatStakingAmount,
     getStakingOperationAvailability,
+    selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
     useNetworkStakingRate,
     useStakingAccountPosition,
@@ -24,7 +25,7 @@ import {
     Tooltip,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { WarningIcon } from '@trezor/icons';
+import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
@@ -89,6 +90,8 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
         selectStakingAccountPositionDetails(state, account.key, 'tron-staking'),
     );
 
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
+
     const stake = useTronStakingOperation(productId, 'stake');
     const unstake = useTronStakingOperation(productId, 'unstake');
     const vote = useTronStakingOperation(productId, 'vote');
@@ -113,12 +116,11 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
     const isOffered = (operation: StakingOperation) =>
         getStakingOperationAvailability({ position, access, operation }) !== 'unavailable';
 
-    const remainingVotes =
-        stakingDetails === null ? '0' : formatAmount(stakingDetails.unallocatedVotingPower);
+    const hasRemainingVotes = notice?.kind === 'votes-left';
+    const remainingVotes = hasRemainingVotes ? notice.count : '0';
     const totalVotes = stakingDetails === null ? '0' : formatAmount(stakingDetails.votingPower);
-    const hasRemainingVotes = isPositiveBalance(remainingVotes);
-    const shouldShowRemainingVotes =
-        isPositiveBalance(remainingVotes) || isPositiveBalance(totalVotes);
+    const isVotingPrimary = hasRemainingVotes && isOffered('vote');
+    const shouldShowRemainingVotes = hasRemainingVotes || isPositiveBalance(totalVotes);
 
     const goToFlow = (routeName: TronFlowRoute) => {
         const flow = TRON_FLOWS[routeName];
@@ -189,8 +191,8 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                     <Row gap={8}>
                         <Tooltip content={stake.message}>
                             <Button
-                                intent="brand"
-                                priority="primary"
+                                intent={isVotingPrimary ? 'neutral' : 'brand'}
+                                priority={isVotingPrimary ? 'secondary' : 'primary'}
                                 onClick={() => goToFlow('earn-tron-stake')}
                                 isDisabled={stake.isDisabled}
                                 data-testid="@staking/tron-staked-card/stake-button"
@@ -222,8 +224,8 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                         {isOffered('vote') && (
                             <Tooltip content={vote.message}>
                                 <Button
-                                    intent="neutral"
-                                    priority="secondary"
+                                    intent={isVotingPrimary ? 'brand' : 'neutral'}
+                                    priority={isVotingPrimary ? 'primary' : 'secondary'}
                                     onClick={() => goToFlow('earn-tron-vote')}
                                     isDisabled={vote.isDisabled}
                                     data-testid="@staking/tron-staked-card/vote-button"
@@ -255,7 +257,7 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                     {hasRemainingVotes ? (
                         <Tooltip content={<Translation id="TR_EARN_TRON_ASSIGN_VOTES_TOOLTIP" />}>
                             <Row gap={4} alignItems="center">
-                                <IconCircle icon={WarningIcon} size={24} intent="warning" />
+                                <IconCircle icon={InfoIcon} size={24} intent="info" />
 
                                 <TextButton
                                     size="small"
@@ -266,7 +268,7 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                                     data-testid="@staking/tron-staked-card/votes-to-allocate-button"
                                 >
                                     <Translation
-                                        id="TR_EARN_TRON_VOTES_TO_ALLOCATE"
+                                        id="TR_EARN_TRON_VOTES_LEFT_BADGE"
                                         values={{ count: remainingVotes }}
                                     />
                                 </TextButton>

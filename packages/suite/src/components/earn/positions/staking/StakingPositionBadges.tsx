@@ -4,9 +4,7 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import {
     type StakingRootState,
-    formatStakingAmount,
-    selectHasStakingAccountWarning,
-    selectIsStakingAccountDelegatedOutside,
+    selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
 } from '@suite-common/earn-staking';
 import {
@@ -14,7 +12,6 @@ import {
     type StakingRateKind,
     getStakingEarningAmount,
 } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/networks';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Badge } from '@trezor/components';
@@ -39,20 +36,13 @@ export const StakingPositionBadges = ({
 }: StakingPositionBadgesProps) => {
     const formatApyValue = useFormatApy();
 
-    const hasOutdatedProvider = useSelector((state: StakingRootState) =>
-        selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
-    );
-
-    const isDelegatedOutside = useSelector((state: StakingRootState) =>
-        selectIsStakingAccountDelegatedOutside(state, accountKey),
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, accountKey),
     );
 
     const tronStaking = useSelector((state: StakingRootState) =>
         selectStakingAccountPositionDetails(state, accountKey, 'tron-staking'),
     );
-
-    const hasUnallocatedVotes =
-        tronStaking !== null && isPositiveBalance(tronStaking.unallocatedVotingPower);
 
     const rateBadge =
         rate !== undefined && rateKind !== undefined ? (
@@ -77,7 +67,7 @@ export const StakingPositionBadges = ({
         );
     }
 
-    if (hasOutdatedProvider) {
+    if (notice?.kind === 'outdated-provider') {
         return (
             <Badge size="small" intent="warning" iconLeft={WarningIcon}>
                 <Translation id="TR_STAKING_REWARDS_REDUCED" />
@@ -85,7 +75,7 @@ export const StakingPositionBadges = ({
         );
     }
 
-    if (isDelegatedOutside) {
+    if (notice?.kind === 'external-provider') {
         return (
             <Badge size="small" intent="info" iconLeft={InfoIcon}>
                 <Translation id="TR_STAKING_EXTERNAL_POOL" />
@@ -93,10 +83,10 @@ export const StakingPositionBadges = ({
         );
     }
 
-    if (hasUnallocatedVotes) {
-        const hasAssignedVotes = new BigNumber(tronStaking.votingPower).gt(
-            tronStaking.unallocatedVotingPower,
-        );
+    if (notice?.kind === 'votes-left') {
+        const hasAssignedVotes =
+            tronStaking !== null &&
+            new BigNumber(tronStaking.votingPower).gt(tronStaking.unallocatedVotingPower);
 
         if (!hasAssignedVotes) {
             return (
@@ -105,11 +95,6 @@ export const StakingPositionBadges = ({
                 </Badge>
             );
         }
-
-        const count = formatStakingAmount({
-            amount: tronStaking.unallocatedVotingPower,
-            networkSymbol: 'trx' as NetworkSymbol,
-        });
 
         return (
             <>
@@ -126,7 +111,10 @@ export const StakingPositionBadges = ({
 
                 <Badge size="small" intent="info" iconLeft={InfoIcon}>
                     <HiddenPlaceholder>
-                        <Translation id="TR_EARN_TRON_VOTES_LEFT_BADGE" values={{ count }} />
+                        <Translation
+                            id="TR_EARN_TRON_VOTES_LEFT_BADGE"
+                            values={{ count: notice.count }}
+                        />
                     </HiddenPlaceholder>
                 </Badge>
             </>

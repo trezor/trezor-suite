@@ -1,18 +1,20 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
     type StakingDeviceRootState,
     type StakingPositionEntry,
     selectDeviceActiveStakingPositionEntriesBySymbol,
-    selectHasStakingAccountWarning,
+    selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
 import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { CompoundRoundedIcon } from '@suite-native/atoms';
 import { type IconName, type IconSize } from '@suite-native/icons';
 import { type Color } from '@trezor/theme';
+
+import { ExternalPoolBadge } from './ExternalPoolBadge';
+import { TronUnassignedVotesBadge } from './TronUnassignedVotesBadge';
 
 type CompoundIcon = {
     name: IconName;
@@ -20,17 +22,13 @@ type CompoundIcon = {
     size?: IconSize;
 };
 
-const BASE_ICON: CompoundIcon = {
-    name: 'piggyBank',
-    color: 'contentSecondary',
-    size: 'small',
-};
-
-const WARNING_ICON: CompoundIcon = {
-    name: 'warning',
-    color: 'contentWarning',
-    size: 'small',
-};
+const STAKING_ICONS: CompoundIcon[] = [
+    { name: 'piggyBank', color: 'contentSecondary', size: 'small' },
+];
+const STAKING_WARNING_ICONS: CompoundIcon[] = [
+    ...STAKING_ICONS,
+    { name: 'warning', color: 'contentWarning', size: 'small' },
+];
 
 const hasOutdatedProvider = ({ position }: StakingPositionEntry) =>
     hasStakingPositionWarning(position, 'outdated-provider');
@@ -41,19 +39,32 @@ type StakingBadgeProps = {
 };
 
 export const StakingBadge = ({ networkSymbol, accountKey }: StakingBadgeProps) => {
-    // The badge of an account warns about that account; the badge of a network about any of its accounts.
-    const shouldShowWarningIcon = useSelector((state: StakingDeviceRootState) =>
-        accountKey === undefined
-            ? selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).some(
-                  hasOutdatedProvider,
-              )
-            : selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
+    const notice = useSelector((state: StakingDeviceRootState) =>
+        accountKey === undefined ? null : selectStakingAccountNotice(state, accountKey),
+    );
+    const hasNetworkWarning = useSelector(
+        (state: StakingDeviceRootState) =>
+            accountKey === undefined &&
+            selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).some(
+                hasOutdatedProvider,
+            ),
+    );
+    const hasWarning = hasNetworkWarning || notice?.kind === 'outdated-provider';
+
+    const stakingIcon = (
+        <CompoundRoundedIcon
+            containerSize={22}
+            compoundIcons={hasWarning ? STAKING_WARNING_ICONS : STAKING_ICONS}
+        />
     );
 
-    const compoundIcons = useMemo<CompoundIcon[]>(
-        () => [BASE_ICON, ...(shouldShowWarningIcon ? [WARNING_ICON] : [])],
-        [shouldShowWarningIcon],
-    );
+    if (hasWarning) return stakingIcon;
+    if (notice?.kind === 'external-provider' && getNetworkType(networkSymbol) === 'cardano') {
+        return <ExternalPoolBadge shouldShowStakingIcon />;
+    }
+    if (notice?.kind === 'votes-left') {
+        return <TronUnassignedVotesBadge count={notice.count} shouldShowStakingIcon />;
+    }
 
-    return <CompoundRoundedIcon containerSize={22} compoundIcons={compoundIcons} />;
+    return stakingIcon;
 };

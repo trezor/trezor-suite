@@ -1,21 +1,25 @@
 import { Translation } from '@suite/intl';
+import { type StakingPositionNotice } from '@suite-common/earn-staking';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Icon, Paragraph, Row } from '@trezor/components';
-import { WarningIcon } from '@trezor/icons';
+import { InfoIcon, WarningIcon } from '@trezor/icons';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 type EarnStakingOutdatedProviderProps = {
     apy: number | null;
+    notice: StakingPositionNotice | null;
 };
 
-export const EarnStakingOutdatedProvider = ({ apy }: EarnStakingOutdatedProviderProps) => {
+export const EarnStakingOutdatedProvider = ({ apy, notice }: EarnStakingOutdatedProviderProps) => {
     const formatApyValue = useFormatApy();
+    const hasOutdatedProvider = notice?.kind === 'outdated-provider';
+    const intent = hasOutdatedProvider ? 'warning' : 'info';
 
     return (
         <Row gap={4}>
-            <Icon as={WarningIcon} size={20} intent="warning" />
-            <Paragraph typographyStyle="body-sm" intent="warning">
+            <Icon as={hasOutdatedProvider ? WarningIcon : InfoIcon} size={20} intent={intent} />
+            <Paragraph typographyStyle="body-sm" intent={intent}>
                 {isApyAvailable(apy) ? (
                     <Translation
                         id="TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER"

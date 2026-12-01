@@ -11,6 +11,7 @@ import {
     selectIsStakingOperationPending,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingAccountAmount,
+    selectStakingAccountNotice,
     settleTronUnlocks,
     useNetworkStakingRate,
     useStakingAccess,
@@ -98,6 +99,9 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const { productId, descriptor, position, totals, access } = useStakingAccountPosition(
         account.key,
     );
+
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
+    const voteCount = notice?.kind === 'votes-left' ? notice.count : '0';
 
     const stakeableDescriptor = useSelector(state =>
         selectStakeableStakingProductDescriptorBySymbol(state, account.symbol),
@@ -438,11 +442,11 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                         {stakingStatus === 'insufficient-funds' && minStakeParagraph}
 
                         {stakingStatus === 'staking-outdated-provider' && (
-                            <EarnStakingOutdatedProvider apy={newProviderApy} />
+                            <EarnStakingOutdatedProvider apy={newProviderApy} notice={notice} />
                         )}
 
                         {stakingStatus === 'staking-remaining-votes' && (
-                            <EarnStakingRemainingVotes apr={rate} />
+                            <EarnStakingRemainingVotes count={voteCount} />
                         )}
 
                         {(stakingStatus === 'staking-active' ||
@@ -607,7 +611,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                 {stakingStatus === 'staking-outdated-provider' && (
                     <>
                         <Table.Cell colSpan={2}>
-                            <EarnStakingOutdatedProvider apy={newProviderApy} />
+                            <EarnStakingOutdatedProvider apy={newProviderApy} notice={notice} />
                         </Table.Cell>
                         <Table.Cell align="end">
                             <EarnStakingActionButtons {...actionButtonsProps} />
@@ -618,7 +622,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                 {stakingStatus === 'staking-remaining-votes' && (
                     <>
                         <Table.Cell colSpan={2}>
-                            <EarnStakingRemainingVotes apr={rate} />
+                            <EarnStakingRemainingVotes count={voteCount} />
                         </Table.Cell>
                         <Table.Cell align="end">
                             <EarnStakingActionButtons {...actionButtonsProps} />
