@@ -5445,6 +5445,8 @@ export const messages = {
             subtitle: 'Get {rewardAmount} for each friend you invite.',
             description:
                 'Your friends get {friendDiscountPercentage}% off their orders of {minimumOrderAmount} or more, and you get a {rewardAmount} voucher.',
+            redemptionLimitReached:
+                'You’ve reached the limit of {periodReferralLimit} referrals or {periodRewardAmountLimit} in rewards for the last {periodDurationMonths} months. Your link will work again on {periodResetsAt}. Until then, the {friendDiscountPercentage}% discount and rewards are paused.',
         },
         standardWalletRequired: {
             title: 'Switch to standard wallet',
