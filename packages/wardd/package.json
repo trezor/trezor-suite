@@ -12,7 +12,15 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@evolu/common": "8.10.0",
+        "@evolu/nodejs": "4.0.0",
+        "@noble/curves": "^2.0.1",
         "@noble/hashes": "^2.0.1",
-        "@trezor/ward-core": "workspace:*"
+        "@trezor/ward-core": "workspace:*",
+        "ws": "^8.20.0"
+    },
+    "devDependencies": {
+        "@types/ws": "^8.5.13",
+        "tsx": "^4.21.0"
     }
 }

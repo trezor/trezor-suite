@@ -21,6 +21,8 @@ import { sha256 } from '@noble/hashes/sha2.js';
 
 import { type WardLeaf, toBytes, toHex } from '@trezor/ward-core';
 
+import { type ReplicationStatus } from './replication';
+
 export interface StoredChange {
     /** hex */
     entryKey: string;
@@ -103,6 +105,11 @@ export interface WardBackend {
     load(): Promise<StoredLink[]>;
     /** Persist one link, atomically; resolves once it is durable locally. */
     append(link: StoredLink): Promise<void>;
+    /**
+     * Whether the records reach other hosts (see replication.ts). A backend without a relay has
+     * none to report.
+     */
+    replication?(): Promise<ReplicationStatus>;
     close(): Promise<void>;
 }
 
@@ -177,6 +184,7 @@ export const loggingBackend = (inner: WardBackend, log: (line: string) => void):
             await inner.append(link);
             log(`replica: stored ${step} (durable locally)`);
         },
+        ...(inner.replication ? { replication: inner.replication.bind(inner) } : {}),
         close: () => inner.close(),
     };
 };
