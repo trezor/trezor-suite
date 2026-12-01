@@ -299,15 +299,6 @@ export const selectDeviceAccountByDescriptorAndNetworkSymbol = createMemoizedSel
     },
 );
 
-export const selectAccountsSymbols = createMemoizedSelector([selectAccounts], accounts =>
-    pipe(
-        accounts,
-        A.map(a => a.symbol),
-        A.uniq,
-        returnStableArrayIfEmpty,
-    ),
-);
-
 export const selectIsDeviceAccountless = createMemoizedSelector(
     [selectVisibleDeviceAccounts],
     accounts => accounts.length === 0,
