@@ -4,9 +4,11 @@ import { createWeakMapSelector } from '@trezor/redux-utils';
 import { isNotNull } from '@trezor/utils';
 
 import {
+    REDEMPTION_PERIOD_DURATION_MONTHS,
     VOUCHER_WAITING_PERIOD_DAYS_CARD,
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
 } from './referAFriendConstants';
+import { type ActiveReferralAccount } from './referAFriendSchemas';
 import {
     type ReferAFriendRootState,
     type ReferAFriendState,
@@ -65,6 +67,7 @@ export const selectReferralProgramData = createMemoizedSelector(
             minimumOrderAmount: formatAmount(minimumOrderAmount),
             periodReferralLimit: redemptionLimit,
             periodRewardAmountLimit: formatAmount(redemptionLimit * rewardAmount),
+            periodDurationMonths: REDEMPTION_PERIOD_DURATION_MONTHS,
             cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
             otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
         };
@@ -125,6 +128,11 @@ export const selectReferralAccountStateByWalletDescriptor = createMemoizedSelect
 export const selectReferralAccountState = createMemoizedSelectorWithDevice(
     [selectReferAFriendAccounts, selectStandardWalletDescriptor],
     getAccountState,
+);
+
+export const selectActiveReferralAccount = createMemoizedSelectorWithDevice(
+    [selectReferralAccountState],
+    ({ account }): ActiveReferralAccount | null => (account?.status === 'active' ? account : null),
 );
 
 /**

@@ -28,6 +28,7 @@ export {
     selectReferAFriendApiUrl,
     selectReferAFriendSettings,
     selectReferAFriendWallets,
+    selectActiveReferralAccount,
     selectReferralAccountState,
     selectReferralAccountStateByWalletDescriptor,
     selectReferralAnnualRewardLimit,
@@ -46,6 +47,7 @@ export {
     leaveReferralProgramThunk,
 } from './referAFriendThunks';
 export type {
+    ActiveReferralAccount,
     ReferralAccount,
     ReferralAccountStatus,
     ReferralProgram,

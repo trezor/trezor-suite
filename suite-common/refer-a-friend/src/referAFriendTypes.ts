@@ -8,6 +8,7 @@ export type ReferralProgramData = {
     minimumOrderAmount: string;
     periodReferralLimit: number;
     periodRewardAmountLimit: string;
+    periodDurationMonths: number;
     cardWaitingPeriodDays: number;
     otherWaitingPeriodDays: number;
 };

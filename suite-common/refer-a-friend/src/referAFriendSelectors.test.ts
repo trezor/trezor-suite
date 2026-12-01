@@ -5,6 +5,7 @@ import { asWalletDescriptor } from '@trezor/device-utils';
 
 import { type ReferralProgram, type ReferralVoucher } from './referAFriendSchemas';
 import {
+    selectActiveReferralAccount,
     selectDoesReferralExistOnlyForOtherWallets,
     selectReferralAccountStateByWalletDescriptor,
     selectReferralAnnualRewardLimit,
@@ -40,6 +41,21 @@ const accountState: ReferralAccountState = {
         shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
         redemptionCount: 12,
         redemptionPeriodResetsAt: '2027-01-01',
+    },
+    vouchers: [],
+    error: null,
+    pendingAction: null,
+};
+
+const suspendedAccountState: ReferralAccountState = {
+    status: 'loaded',
+    account: {
+        status: 'suspended',
+        joinedAt: null,
+        code: null,
+        shareUrl: null,
+        redemptionCount: null,
+        redemptionPeriodResetsAt: null,
     },
     vouchers: [],
     error: null,
@@ -145,6 +161,7 @@ describe(selectReferralProgramData.name, () => {
             minimumOrderAmount: '$49',
             periodReferralLimit: 50,
             periodRewardAmountLimit: '$1,000',
+            periodDurationMonths: 12,
             cardWaitingPeriodDays: 35,
             otherWaitingPeriodDays: 30,
         });
@@ -202,6 +219,35 @@ describe(selectReferralAccountStateByWalletDescriptor.name, () => {
             selectReferralAccountStateByWalletDescriptor(state, UNKNOWN_WALLET_DESCRIPTOR).status,
         ).toBe('idle');
         expect(selectReferralAccountStateByWalletDescriptor(state, null).status).toBe('idle');
+    });
+});
+
+describe(selectActiveReferralAccount.name, () => {
+    it('returns the account of the standard wallet', () => {
+        const stateWithDevice = createStateWithDevice({
+            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
+            accounts: { [WALLET_DESCRIPTOR]: accountState },
+        });
+
+        expect(selectActiveReferralAccount(stateWithDevice)).toEqual(accountState.account);
+    });
+
+    it('returns null when account is not active', () => {
+        const stateWithDevice = createStateWithDevice({
+            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
+            accounts: { [WALLET_DESCRIPTOR]: suspendedAccountState },
+        });
+
+        expect(selectActiveReferralAccount(stateWithDevice)).toBeNull();
+    });
+
+    it('returns null when there is no account for the standard wallet', () => {
+        const stateWithDevice = createStateWithDevice({
+            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
+            accounts: {},
+        });
+
+        expect(selectActiveReferralAccount(stateWithDevice)).toBeNull();
     });
 });
 
