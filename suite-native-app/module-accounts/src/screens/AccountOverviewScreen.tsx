@@ -25,6 +25,7 @@ import { AccountEarnPromoBanner } from '../components/AccountOverview/AccountEar
 import { AccountOverviewScreenHeader } from '../components/AccountOverview/AccountOverviewScreenHeader';
 import { AccountOverviewTabBar } from '../components/AccountOverview/AccountOverviewTabBar';
 import { AccountOverviewTabContent } from '../components/AccountOverview/AccountOverviewTabContent';
+import { AccountOverviewTronResources } from '../components/AccountOverview/AccountOverviewTronResources';
 import { type AccountOverviewTab } from '../components/AccountOverview/types';
 
 type AccountOverviewScreenProps = NativeStackScreenProps<
@@ -102,6 +103,10 @@ export const AccountOverviewScreen = ({
                     flowType={flowType}
                     ListHeaderComponent={
                         <VStack spacing="sp16" marginBottom="sp16">
+                            <AccountOverviewTronResources
+                                accountKey={accountKey}
+                                flowType={flowType}
+                            />
                             <AccountEarnPromoBanner accountKey={accountKey} />
                             {areTokensSupported && (
                                 <AccountOverviewTabBar
