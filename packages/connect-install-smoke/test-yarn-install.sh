@@ -23,10 +23,7 @@ yarn --version
 run_install_smoke connect registry-yarn type-check runtime
 run_install_smoke connect-web registry-yarn type-check runtime
 run_install_smoke connect-mobile registry-yarn type-check runtime
-# @trezor/connect-webextension is skipped for registry scenarios: the published
-# v9 line ships a browser webpack bundle that references `self` at module top,
-# which throws ReferenceError under plain Node. The package is still smoke-tested
-# in the local scenario against the v10 ESM tarball built from develop.
+run_install_smoke connect-webextension registry-yarn type-check runtime
 
 echo ""
 echo "All yarn install-smoke fixtures passed."
