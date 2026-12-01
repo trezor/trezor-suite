@@ -39,6 +39,7 @@ const getSearchFields = (asset: TestAsset): TradeableAssetSearchFields => asset;
 const bitcoin = createAsset({ cryptoId: 'bitcoin' as CryptoId, name: 'Bitcoin', symbol: 'BTC' });
 const ethereum = createAsset({ cryptoId: 'ethereum' as CryptoId, name: 'Ethereum', symbol: 'ETH' });
 const solana = createAsset({ cryptoId: 'solana' as CryptoId, name: 'Solana', symbol: 'SOL' });
+const zcash = createAsset({ cryptoId: 'zcash' as CryptoId, name: 'Zcash', symbol: 'ZEC' });
 
 const createBalance = (fiatAmount: BaseCurrencyAmount | null): TradeableAssetBalance => ({
     cryptoAmount: '1',
@@ -87,10 +88,11 @@ describe('orderTradeableAssetsByOwnership', () => {
     it('puts the featured assets first in their fixed order', () => {
         const token = createAsset();
 
-        expect(orderAssets({ assets: [solana, token, ethereum, bitcoin] })).toEqual([
+        expect(orderAssets({ assets: [zcash, solana, token, ethereum, bitcoin] })).toEqual([
             bitcoin,
             ethereum,
             solana,
+            zcash,
             token,
         ]);
     });
