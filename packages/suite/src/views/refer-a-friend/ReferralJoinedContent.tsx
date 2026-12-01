@@ -37,7 +37,7 @@ export const ReferralJoinedContent = ({
     const { deriveKey } = useReferralActions();
 
     const { account, vouchers } = accountState;
-    const redemptionLimit = account?.redemptionLimit ?? program.redemptionLimit;
+    const { redemptionLimit } = program;
     const redemptionCount = account?.redemptionCount ?? 0;
     const formatAmount = (amount: number) =>
         formatNumber(amount, {
