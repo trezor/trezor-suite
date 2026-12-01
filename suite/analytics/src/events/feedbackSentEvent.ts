@@ -19,15 +19,17 @@ export const feedbackSentEvent: EventDef<Attributes, EventType.FeedbackSent> = {
 
     attributes: {
         category: {
-            description: 'Where the feedback card is shown, e.g. `trade`, `yield`, `staking`',
+            description:
+                'Where the feedback card is shown, e.g. `trade`, `yield`, `staking`, `earn`',
             changelog: [
                 { version: '26.9.0', notes: 'added' },
                 { version: '26.10.0', notes: 'added `staking` (Tron staking completion screens)' },
+                { version: '26.12.0', notes: 'added `earn` (My positions page)' },
             ],
         },
         context: {
             description:
-                'Optional label for the feedback context; for trade feedback the trade type `buy`, `sell`, or `exchange`; for Earn feedback the operation as named in that product UI, e.g. `stake`, `vote`, `deposit`, or `wrap`, so `claim` differs per product and `productId` tells them apart',
+                'Optional label for the feedback context; for trade feedback the trade type `buy`, `sell`, or `exchange`; for Earn feedback the operation as named in that product UI, e.g. `stake`, `vote`, `deposit`, or `wrap`, so `claim` differs per product and `productId` tells them apart; `positions` for the card on the My positions page',
             changelog: [
                 { version: '26.9.0', notes: 'added' },
                 { version: '26.10.0', notes: 'added the `tron-*` staking flow values' },
@@ -35,6 +37,7 @@ export const feedbackSentEvent: EventDef<Attributes, EventType.FeedbackSent> = {
                     version: '26.12.0',
                     notes: 'Dropped the `tron-` prefix, added yield claim, wrap and unwrap, and distinguished redeem from withdraw.',
                 },
+                { version: '26.12.0', notes: 'added `positions` (My positions page)' },
             ],
         },
         provider: {

@@ -19,16 +19,28 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+type GeneralEarnFeedbackContext = {
+    feature: 'earn';
+    productId?: never;
+    vaultId?: never;
+    networkSymbol?: never;
+    tokenSymbols?: never;
+};
+
 type EarnFlowFeedbackCardProps = {
     featureTitleId: TranslationKey;
     context: string;
-    feedbackContext: EarnFeedbackContext;
+    feedbackContext: EarnFeedbackContext | GeneralEarnFeedbackContext;
+    onSent?: () => void;
+    isStacked?: boolean;
 };
 
 export const EarnFlowFeedbackCard = ({
     featureTitleId,
     context,
     feedbackContext,
+    onSent,
+    isStacked,
 }: EarnFlowFeedbackCardProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
@@ -93,6 +105,8 @@ export const EarnFlowFeedbackCard = ({
                 },
             });
         }
+
+        onSent?.();
     };
 
     return (
@@ -110,6 +124,7 @@ export const EarnFlowFeedbackCard = ({
             successDescription={<Translation id="TR_FEEDBACK_CARD_SUCCESS_DESCRIPTION" />}
             onSubmit={handleSubmit}
             onRatingSelect={handleRatingSelect}
+            isStacked={isStacked}
         />
     );
 };
