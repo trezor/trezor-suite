@@ -92,13 +92,10 @@ describe('useExchangeRevokeStep', () => {
         });
     });
 
-    it('confirms again after a failed confirmation was invalidated by the quote update', async () => {
+    it('does not confirm again after a failed confirmation', async () => {
         mockConfirmApproval.mockResolvedValueOnce(undefined);
 
         await renderRevokeStepHook();
-
-        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
-
         await act(() => {
             store.dispatch(
                 tradingExchangeActions.saveSelectedQuote({
@@ -108,10 +105,7 @@ describe('useExchangeRevokeStep', () => {
             );
         });
 
-        expect(mockConfirmApproval).toHaveBeenCalledTimes(2);
-        expect(mockConfirmApproval).toHaveBeenLastCalledWith(
-            expect.objectContaining({ approvalType: 'ZERO' }),
-        );
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
     });
 
     it('does not confirm again after a successful confirmation', async () => {

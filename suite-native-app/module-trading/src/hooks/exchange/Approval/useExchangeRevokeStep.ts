@@ -70,11 +70,7 @@ export const useExchangeRevokeStep = () => {
             dispatch(tradingExchangeActions.saveSelectedQuote(quoteWithType));
         }
 
-        confirmApproval(quoteWithType).then(response => {
-            if (response === undefined) {
-                hasConfirmedRef.current = false;
-            }
-        });
+        confirmApproval(quoteWithType);
 
         reportToAnalytics('visit');
     }, [quote, isReady, dispatch, confirmApproval, reportToAnalytics]);

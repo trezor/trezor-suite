@@ -92,13 +92,10 @@ describe('useExchangeApprovalStep', () => {
         });
     });
 
-    it('confirms again after a failed confirmation was invalidated by the quote update', async () => {
+    it('does not confirm again after a failed confirmation', async () => {
         mockConfirmApproval.mockResolvedValueOnce(undefined);
 
         await renderApprovalStepHook(undefined);
-
-        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
-
         await act(() => {
             store.dispatch(
                 tradingExchangeActions.saveSelectedQuote({
@@ -108,10 +105,28 @@ describe('useExchangeApprovalStep', () => {
             );
         });
 
-        expect(mockConfirmApproval).toHaveBeenCalledTimes(2);
-        expect(mockConfirmApproval).toHaveBeenLastCalledWith(
-            expect.objectContaining({ approvalType: 'INFINITE' }),
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not override the approval type chosen after a failed confirmation', async () => {
+        mockConfirmApproval.mockResolvedValueOnce(undefined);
+
+        await renderApprovalStepHook(true);
+        await act(() => {
+            store.dispatch(
+                tradingExchangeActions.saveSelectedQuote({
+                    ...mercuryoFixedWorstQuote,
+                    approvalType: 'INFINITE',
+                }),
+            );
+        });
+
+        expect(mockConfirmApproval).not.toHaveBeenCalledWith(
+            expect.objectContaining({ approvalType: 'MINIMAL' }),
+            expect.anything(),
         );
+        expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+        expect(selectTradingExchangeSelectedQuote(store.getState())?.approvalType).toBe('INFINITE');
     });
 
     it('does not confirm again after a successful confirmation', async () => {

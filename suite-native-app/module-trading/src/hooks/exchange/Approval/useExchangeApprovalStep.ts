@@ -80,11 +80,7 @@ export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepPa
             dispatch(tradingExchangeActions.saveSelectedQuote(quoteWithType));
         }
 
-        confirmApproval(quoteWithType).then(response => {
-            if (response === undefined) {
-                hasConfirmedRef.current = false;
-            }
-        });
+        confirmApproval(quoteWithType);
 
         reportToAnalytics('visit');
     }, [quote, isReady, isRevoked, dispatch, confirmApproval, reportToAnalytics]);
