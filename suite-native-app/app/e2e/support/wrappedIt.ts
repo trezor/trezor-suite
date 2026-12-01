@@ -72,7 +72,8 @@ const wrapItCallable =
         }
 
         const fn = fnOrTimeout as jest.ProvidesCallback;
-        writeMetadata(name, metaOrFn);
+        const testFilePath = expect.getState().testPath ?? '';
+        writeMetadata(testFilePath, name, metaOrFn);
 
         return baseIt(name, fn, maybeTimeout);
     };
