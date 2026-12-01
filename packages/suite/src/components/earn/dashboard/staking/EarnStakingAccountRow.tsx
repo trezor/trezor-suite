@@ -393,9 +393,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         openTronFlow(event, 'withdraw');
     };
 
-    const apyAvailable =
-        stakingStatus !== 'staking-outdated-provider' &&
-        stakingStatus !== 'staking-remaining-votes';
+    const apyAvailable = stakingStatus !== 'staking-outdated-provider';
 
     const rateLabel =
         notice?.kind === 'no-stake-pool' || notice?.kind === 'outdated-provider' ? (
