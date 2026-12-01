@@ -434,6 +434,25 @@ describe(useConnectPopupWeb.name, () => {
 
             expect(actions).toEqual([]);
         });
+
+        it('gives the caller a full timeout from its answer', () => {
+            const { receive, actions } = renderWebLink();
+
+            act(() => {
+                jest.advanceTimersByTime(HANDSHAKE_TIMEOUT - 1000);
+            });
+            receive(handshake(CALLER_ORIGIN));
+
+            act(() => {
+                jest.advanceTimersByTime(HANDSHAKE_TIMEOUT - 1000);
+            });
+            expect(actions).toEqual([]);
+
+            act(() => {
+                jest.advanceTimersByTime(2000);
+            });
+            expect(actions).toEqual([HANDSHAKE_TIMEOUT_ACTION]);
+        });
     });
 
     it('stays idle when the popup was opened without the request id of a caller', () => {
