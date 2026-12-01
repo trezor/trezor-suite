@@ -12,11 +12,7 @@ import {
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
-import {
-    WalletAssetCardSegment,
-    WalletAssetListItem,
-    selectIsAssetListLoading,
-} from '@suite-native/assets';
+import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Box, useBottomSheetModal } from '@suite-native/atoms';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -33,6 +29,7 @@ import {
     type PortfolioAssetListEntry,
     selectPortfolioAssetListEntries,
 } from './portfolioAssetListSelectors';
+import { selectIsAssetListLoading } from '../../homescreenSelectors';
 
 const getEntryKey = (entry: PortfolioAssetListEntry) => {
     switch (entry.type) {
