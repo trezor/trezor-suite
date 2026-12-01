@@ -91,6 +91,29 @@ export const WardFlushQueueAck = Type.Object(
     { $id: 'WardFlushQueueAck' },
 );
 
+export type WardIngestAttestation = Static<typeof WardIngestAttestation>;
+export const WardIngestAttestation = Type.Object(
+    {
+        wm_signature: Type.Optional(Type.String()),
+        timestamp: Type.Optional(Type.Number()),
+        to_counter: Type.Optional(Type.Number()),
+        to_root: Type.Optional(Type.String()),
+        from_counter: Type.Optional(Type.Number()),
+        from_root: Type.Optional(Type.String()),
+    },
+    { $id: 'WardIngestAttestation' },
+);
+
+export type WardIngestAttestationAck = Static<typeof WardIngestAttestationAck>;
+export const WardIngestAttestationAck = Type.Object(
+    {
+        counter: Type.Optional(Type.Number()),
+        wm_behind: Type.Optional(Type.Boolean()),
+        stored_counter: Type.Optional(Type.Number()),
+    },
+    { $id: 'WardIngestAttestationAck' },
+);
+
 export type WardLeafAck = Static<typeof WardLeafAck>;
 export const WardLeafAck = Type.Object(
     {
@@ -103,6 +126,23 @@ export const WardLeafAck = Type.Object(
         retry: Type.Optional(WardWriteRetry),
     },
     { $id: 'WardLeafAck' },
+);
+
+export type WardReconcile = Static<typeof WardReconcile>;
+export const WardReconcile = Type.Object(
+    {
+        auth_commit: Type.Optional(Type.String()),
+    },
+    { $id: 'WardReconcile' },
+);
+
+export type WardReconcileAck = Static<typeof WardReconcileAck>;
+export const WardReconcileAck = Type.Object(
+    {
+        counter: Type.Optional(Type.Number()),
+        new_root: Type.Optional(Type.String()),
+    },
+    { $id: 'WardReconcileAck' },
 );
 
 export type WardRejoin = Static<typeof WardRejoin>;
@@ -122,6 +162,65 @@ export const WardRejoinAck = Type.Object(
         reverts_crossed: Type.Optional(Type.Number()),
     },
     { $id: 'WardRejoinAck' },
+);
+
+export type WardRollback = Static<typeof WardRollback>;
+export const WardRollback = Type.Object(
+    {
+        from_counter: Type.Optional(Type.Number()),
+        from_root: Type.Optional(Type.String()),
+        to_counter: Type.Optional(Type.Number()),
+        to_root: Type.Optional(Type.String()),
+        wm_signature: Type.Optional(Type.String()),
+        timestamp: Type.Optional(Type.Number()),
+        recovered_root: Type.Optional(Type.String()),
+        recovered_counter: Type.Optional(Type.Number()),
+        attested_target: Type.Optional(WardChainLink),
+    },
+    { $id: 'WardRollback' },
+);
+
+export type WardRollbackAck = Static<typeof WardRollbackAck>;
+export const WardRollbackAck = Type.Object(
+    {
+        counter: Type.Optional(Type.Number()),
+        new_root: Type.Optional(Type.String()),
+        auth_commit: Type.Optional(Type.String()),
+        wm_sig: Type.Optional(Type.String()),
+    },
+    { $id: 'WardRollbackAck' },
+);
+
+export type WardRollForward = Static<typeof WardRollForward>;
+export const WardRollForward = Type.Object(
+    {
+        from_counter: Type.Optional(Type.Number()),
+        from_root: Type.Optional(Type.String()),
+        to_counter: Type.Optional(Type.Number()),
+        to_root: Type.Optional(Type.String()),
+        timestamp: Type.Optional(Type.Number()),
+        wm_signature: Type.Optional(Type.String()),
+        links: Type.Array(WardChainLink),
+        final: Type.Optional(Type.Boolean()),
+    },
+    { $id: 'WardRollForward' },
+);
+
+export type WardRollForwardAck = Static<typeof WardRollForwardAck>;
+export const WardRollForwardAck = Type.Object(
+    {
+        wm_sigs: Type.Array(Type.String()),
+        last_timestamp: Type.Optional(Type.Number()),
+    },
+    { $id: 'WardRollForwardAck' },
+);
+
+export type WardSetPersistWithoutWm = Static<typeof WardSetPersistWithoutWm>;
+export const WardSetPersistWithoutWm = Type.Object(
+    {
+        allow: Type.Boolean(),
+    },
+    { $id: 'WardSetPersistWithoutWm' },
 );
 
 export type WardSync = Static<typeof WardSync>;
