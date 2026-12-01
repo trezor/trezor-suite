@@ -19,7 +19,6 @@ const activeAccount: ReferralAccount = {
     code: 'K7M2Q9WX',
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
     redemptionCount: 12,
-    redemptionLimit: 50,
     redemptionPeriodResetsAt: '2027-01-01',
 };
 
