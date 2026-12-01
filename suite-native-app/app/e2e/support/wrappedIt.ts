@@ -5,6 +5,7 @@ import { TestMetadataInput } from '@trezor/e2e-utils';
 import { writeMetadata } from './metadataIO';
 
 type BaseItFn = (name: string, fn: jest.ProvidesCallback, timeout?: number) => void;
+type BaseDescribeFn = (name: string, fn: jest.EmptyFunction) => void;
 
 type EachCallback<T> = T extends readonly unknown[]
     ? (...args: T) => void | Promise<unknown>
@@ -12,12 +13,22 @@ type EachCallback<T> = T extends readonly unknown[]
 
 type WrappedItCallable = {
     (name: string, fn: jest.ProvidesCallback, timeout?: number): void;
-    (name: string, metadata: TestMetadataInput, fn: jest.ProvidesCallback, timeout?: number): void;
+    (
+        name: string,
+        metadata: Partial<TestMetadataInput>,
+        fn: jest.ProvidesCallback,
+        timeout?: number,
+    ): void;
 };
 
 type WrappedEachFn = <T>(cases: readonly T[]) => {
     (name: string, fn: EachCallback<T>, timeout?: number): void;
-    (name: string, metadata: TestMetadataInput, fn: EachCallback<T>, timeout?: number): void;
+    (
+        name: string,
+        metadata: Partial<TestMetadataInput>,
+        fn: EachCallback<T>,
+        timeout?: number,
+    ): void;
 };
 
 type WrappedItVariant = WrappedItCallable & {
@@ -28,6 +39,38 @@ type ItWithMetadataFn = WrappedItVariant & {
     skip: WrappedItVariant;
     only: WrappedItVariant;
     concurrent: WrappedItVariant;
+};
+
+type WrappedDescribeCallable = {
+    (name: string, fn: jest.EmptyFunction): void;
+    (name: string, metadata: Partial<TestMetadataInput>, fn: jest.EmptyFunction): void;
+};
+
+type DescribeWithMetadataFn = WrappedDescribeCallable & {
+    skip: WrappedDescribeCallable;
+    only: WrappedDescribeCallable;
+};
+
+const describeMetadataStack: Partial<TestMetadataInput>[] = [];
+
+const resolveMetadata = (
+    ownMetadata?: Partial<TestMetadataInput>,
+): TestMetadataInput | undefined => {
+    if (describeMetadataStack.length === 0 && !ownMetadata) {
+        return undefined;
+    }
+
+    const merged: Partial<TestMetadataInput> = Object.assign(
+        {},
+        ...describeMetadataStack,
+        ownMetadata,
+    );
+
+    if (!merged.stream) {
+        return undefined;
+    }
+
+    return { ...merged, stream: merged.stream };
 };
 
 const resolvePath = (obj: Record<string, unknown>, keyPath: string): unknown =>
@@ -63,19 +106,21 @@ const wrapItCallable =
     (baseIt: BaseItFn): WrappedItCallable =>
     (
         name: string,
-        metaOrFn: TestMetadataInput | jest.ProvidesCallback,
+        metaOrFn: Partial<TestMetadataInput> | jest.ProvidesCallback,
         fnOrTimeout?: jest.ProvidesCallback | number,
         maybeTimeout?: number,
     ) => {
-        if (typeof metaOrFn === 'function') {
-            return baseIt(name, metaOrFn, fnOrTimeout as number | undefined);
+        const hasOwnMetadata = typeof metaOrFn !== 'function';
+        const fn = (hasOwnMetadata ? fnOrTimeout : metaOrFn) as jest.ProvidesCallback;
+        const timeout = (hasOwnMetadata ? maybeTimeout : fnOrTimeout) as number | undefined;
+        const resolvedMetadata = resolveMetadata(hasOwnMetadata ? metaOrFn : undefined);
+
+        if (resolvedMetadata) {
+            const testFilePath = expect.getState().testPath ?? '';
+            writeMetadata(testFilePath, name, resolvedMetadata);
         }
 
-        const fn = fnOrTimeout as jest.ProvidesCallback;
-        const testFilePath = expect.getState().testPath ?? '';
-        writeMetadata(testFilePath, name, metaOrFn);
-
-        return baseIt(name, fn, maybeTimeout);
+        return baseIt(name, fn, timeout);
     };
 
 const wrapEach =
@@ -83,7 +128,7 @@ const wrapEach =
     <T>(cases: readonly T[]) =>
     (
         name: string,
-        metaOrFn: TestMetadataInput | EachCallback<T>,
+        metaOrFn: Partial<TestMetadataInput> | EachCallback<T>,
         fnOrTimeout?: EachCallback<T> | number,
         maybeTimeout?: number,
     ) => {
@@ -111,9 +156,39 @@ const wrapItVariant = (baseIt: BaseItFn): WrappedItVariant => {
     return wrapped;
 };
 
+const wrapDescribeCallable =
+    (baseDescribe: BaseDescribeFn): WrappedDescribeCallable =>
+    (
+        name: string,
+        metaOrFn: Partial<TestMetadataInput> | jest.EmptyFunction,
+        maybeFn?: jest.EmptyFunction,
+    ) => {
+        if (typeof metaOrFn === 'function') {
+            return baseDescribe(name, metaOrFn);
+        }
+
+        const fn = maybeFn!;
+
+        return baseDescribe(name, () => {
+            describeMetadataStack.push(metaOrFn);
+            try {
+                fn();
+            } finally {
+                describeMetadataStack.pop();
+            }
+        });
+    };
+
 const wrappedIt = wrapItVariant(globalThis.it.bind(globalThis)) as ItWithMetadataFn;
 wrappedIt.skip = wrapItVariant(globalThis.it.skip.bind(globalThis.it));
 wrappedIt.only = wrapItVariant(globalThis.it.only.bind(globalThis.it));
 wrappedIt.concurrent = wrapItVariant(globalThis.it.concurrent.bind(globalThis.it));
 
+const wrappedDescribe = wrapDescribeCallable(
+    globalThis.describe.bind(globalThis),
+) as DescribeWithMetadataFn;
+wrappedDescribe.skip = wrapDescribeCallable(globalThis.describe.skip.bind(globalThis.describe));
+wrappedDescribe.only = wrapDescribeCallable(globalThis.describe.only.bind(globalThis.describe));
+
 export const it: ItWithMetadataFn = wrappedIt;
+export const describe: DescribeWithMetadataFn = wrappedDescribe;
