@@ -35,7 +35,6 @@ const inactiveReferralAccountSchema = z.object({
     code: z.null(),
     shareUrl: z.null(),
     redemptionCount: z.null(),
-    redemptionLimit: z.null(),
     redemptionPeriodResetsAt: z.null(),
 });
 
@@ -45,7 +44,6 @@ const activeReferralAccountSchema = z.object({
     code: z.string(),
     shareUrl: z.string(),
     redemptionCount: z.number().nonnegative(),
-    redemptionLimit: z.number().nonnegative(),
     // Expected to be defined only when the user is at their redemptions limit.
     redemptionPeriodResetsAt: z.string().nullable(),
 });

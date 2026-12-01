@@ -52,7 +52,6 @@ const activeAccount: ReferralActiveAccount = {
     code: 'K7M2Q9WX',
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
     redemptionCount: 1,
-    redemptionLimit: 50,
     redemptionPeriodResetsAt: '2027-01-01',
 };
 
@@ -62,7 +61,6 @@ const accountWithoutCode = (status: 'none' | 'left'): ReferralAccount => ({
     code: null,
     shareUrl: null,
     redemptionCount: null,
-    redemptionLimit: null,
     redemptionPeriodResetsAt: null,
 });
 

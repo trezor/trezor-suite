@@ -151,7 +151,7 @@ export const ReferAFriendPage = () => {
 
     const { fiatCurrency, rewardAmount, minimumOrderAmount, friendDiscountPercentage, termsUrl } =
         displayedProgram;
-    const annualReferralLimit = account?.redemptionLimit ?? displayedProgram.redemptionLimit;
+    const annualReferralLimit = displayedProgram.redemptionLimit;
     const translationValues = {
         rewardAmount: formatNumber(rewardAmount, {
             style: 'currency',

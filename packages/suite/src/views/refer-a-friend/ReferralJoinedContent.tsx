@@ -34,7 +34,8 @@ export const ReferralJoinedContent = ({
 
     const vouchers = wallet?.vouchers ?? null;
     const isLoading = requestState.status === 'idle' || requestState.status === 'loading';
-    const { redemptionLimit, redemptionCount } = account;
+    const { redemptionCount } = account;
+    const { redemptionLimit } = program;
     const formatAmount = (amount: number) =>
         formatNumber(amount, {
             style: 'currency',
