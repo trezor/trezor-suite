@@ -143,7 +143,9 @@
         "### Next 15 pins vulnerable postcss 8.4.31, only Next 16 moves to 8.5.x": "1.0.0",
         "postcss@npm:8.4.31": "^8.5.29",
         "### Detox pins proper-lockfile 3.x, which crashes the run with ECOMPROMISED when the event loop stalls (wix/Detox#4210); 4.x tolerates it": "1.0.0",
-        "proper-lockfile@npm:^3.0.2": "^4.1.2"
+        "proper-lockfile@npm:^3.0.2": "^4.1.2",
+        "### @opencode-ai/sdk pins vulnerable cross-spawn 7.0.6": "1.0.0",
+        "cross-spawn@npm:7.0.6": "^7.1.2"
     },
     "devDependencies": {
         "@arethetypeswrong/cli": "^0.18.5",
