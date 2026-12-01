@@ -4,11 +4,11 @@ import { motion, useAnimation } from 'framer-motion';
 import styled from 'styled-components';
 
 import { AccountTypeBadge, useAccountLabel } from '@suite/account';
-import { Address } from '@suite/address';
 import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { isUtxoBased } from '@suite-common/wallet-utils';
 import { Column, H2, Row, Text, motionEasing } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -16,6 +16,9 @@ import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchW
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
+
+import { AccountAddress } from './AccountAddress';
+import { AccountFreshAddress } from './AccountFreshAddress';
 
 const DetailsContainer = styled(motion.div)`
     -webkit-app-region: no-drag;
@@ -125,18 +128,12 @@ export const AccountDetails = ({
                     padding={8}
                 >
                     <H2 typographyStyle={getTypographyStyle()}>{accountNameElement}</H2>
-                    {isAddressShown && (
-                        <Address
-                            value={descriptor}
-                            isTruncated
-                            truncatedFormat="short"
-                            isChunked={false}
-                            typographyStyle="body-sm"
-                            intent="neutral"
-                            priority="secondary"
-                            data-testid="@wallet/account/address"
-                        />
-                    )}
+                    {isAddressShown &&
+                        (isUtxoBased(selectedAccount) ? (
+                            <AccountFreshAddress account={selectedAccount} />
+                        ) : (
+                            <AccountAddress value={descriptor} />
+                        ))}
                     {isBalanceShown && (
                         <Text
                             intent="neutral"
