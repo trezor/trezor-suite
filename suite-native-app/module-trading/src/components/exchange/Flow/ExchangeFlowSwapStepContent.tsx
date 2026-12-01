@@ -35,8 +35,9 @@ export const ExchangeFlowSwapStepContent = ({
 
     // A signed EIP-712 order or an errored quote has no transaction to pay a fee for.
     const isFeeVisible = !hasEip712SignData(quote) && !quote?.error;
+    const isFeeRowVisible = isFeeVisible && !!sendAccount;
     // The fee row shows the transaction error itself.
-    const isErrorBannerVisible = !!txnErrorString && !isFeeVisible;
+    const isErrorBannerVisible = !!txnErrorString && !isFeeRowVisible;
 
     return (
         <>
@@ -53,9 +54,8 @@ export const ExchangeFlowSwapStepContent = ({
                 tradingType="exchange"
                 verticalPadding="sp18"
             />
-            {isFeeVisible && !!sendAccount && (
+            {isFeeRowVisible && (
                 <>
-                    {/* The provider row draws its own top border, the fee row does not. */}
                     <Divider testID="@exchange-flow/swap/fee-divider" />
                     <TradeFeeInfoRow
                         trade={quote}

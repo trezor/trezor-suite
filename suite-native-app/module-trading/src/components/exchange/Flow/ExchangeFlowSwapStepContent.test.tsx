@@ -144,6 +144,15 @@ describe('ExchangeFlowSwapStepContent', () => {
         expect(screen.queryByText('Issue banner')).not.toBeOnTheScreen();
     });
 
+    it('shows a transaction error when there is no send account for the fee row', async () => {
+        store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
+
+        await renderContent({ txnErrorString: 'Insufficient funds' });
+
+        expect(screen.queryByText(FEE_ROW_TEXT)).not.toBeOnTheScreen();
+        expect(screen.getByText('Insufficient funds')).toBeOnTheScreen();
+    });
+
     it('renders no fee row and shows the error for an EIP-712 order', async () => {
         await renderContent({
             quote: oneInchFusionPlusWithEip712SignDataQuote,
