@@ -230,7 +230,7 @@ const test = suiteBaseTest.extend<Fixtures>({
         await tradingMock.stop();
     },
     tradingResponses: async ({ page }, use) => {
-        await use(observeTradingResponses(page));
+        await use(await observeTradingResponses(page));
     },
     connectSelectAccountModal: async ({ page }, use) => {
         await use(new ConnectSelectAccountModal(page));
