@@ -1,7 +1,13 @@
-import { type ReferralProgramData, type ReferralRewards } from '@suite-common/refer-a-friend';
+import { useFormatters } from '@suite-common/formatters';
+import {
+    type ActiveReferralAccount,
+    type ReferralProgramData,
+    type ReferralRewards,
+} from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
 import {
     BannerFull,
+    BannerInline,
     Box,
     Card,
     HStack,
@@ -21,7 +27,7 @@ import { RewardsCard } from './RewardsCard';
 
 type ReferAFriendContentActiveProps = {
     programData: ReferralProgramData;
-    referralLink: string;
+    activeReferralAccount: ActiveReferralAccount;
     referralRewards: ReferralRewards;
 };
 
@@ -36,10 +42,11 @@ const surfaceWrapperStyle = prepareNativeStyle(({ borders, colors }) => ({
 
 export const ReferAFriendContentActive = ({
     programData,
-    referralLink,
+    activeReferralAccount,
     referralRewards,
 }: ReferAFriendContentActiveProps) => {
     const { applyStyle, utils } = useNativeStyles();
+    const { DateFormatter } = useFormatters();
     const { showAlert } = useAlert();
 
     const showConditionsAlert = () => {
@@ -51,6 +58,8 @@ export const ReferAFriendContentActive = ({
             primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
         });
     };
+
+    const { redemptionPeriodResetsAt, shareUrl } = activeReferralAccount;
 
     return (
         <VStack marginTop="sp8" spacing="sp16">
@@ -73,9 +82,25 @@ export const ReferAFriendContentActive = ({
                         </Text>
                     </Box>
                     <Box style={applyStyle(surfaceWrapperStyle)}>
-                        <Input value={referralLink} readOnly lineBreakModeIOS="head" />
+                        {redemptionPeriodResetsAt ? (
+                            <BannerInline
+                                title={
+                                    <Translation
+                                        id="referAFriend.card.redemptionLimitReached"
+                                        values={{
+                                            ...programData,
+                                            periodResetsAt: DateFormatter.format(
+                                                new Date(redemptionPeriodResetsAt),
+                                            ),
+                                        }}
+                                    />
+                                }
+                            />
+                        ) : (
+                            <Input value={shareUrl} readOnly lineBreakModeIOS="head" />
+                        )}
                     </Box>
-                    <CopyLinkButton link={referralLink} />
+                    <CopyLinkButton activeReferralAccount={activeReferralAccount} />
                 </VStack>
             </Card>
             <VStack marginTop="sp8" spacing="sp12">

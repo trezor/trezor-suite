@@ -3,8 +3,8 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
+    selectActiveReferralAccount,
     selectIsReferralWalletDescriptorAvailable,
-    selectReferralLink,
     selectReferralProgramData,
 } from '@suite-common/refer-a-friend';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
@@ -57,7 +57,7 @@ export const ReferAFriendCard = () => {
         selectIsReferralWalletDescriptorAvailable,
     );
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const referralLink = useSelector(selectReferralLink);
+    const activeReferralAccount = useSelector(selectActiveReferralAccount);
 
     if (!isReferAFriendFeatureAvailable || !programData) {
         return null;
@@ -77,7 +77,7 @@ export const ReferAFriendCard = () => {
         }
     };
 
-    if (referralLink) {
+    if (activeReferralAccount) {
         return (
             <Card style={applyStyle(cardStyle)}>
                 <CardBackgroundSvg fillColor={utils.colors.elementFillOnDarkBoldDisabled} />
@@ -90,7 +90,7 @@ export const ReferAFriendCard = () => {
                             <Translation id="referAFriend.card.subtitle" values={programData} />
                         </Text>
                     </Box>
-                    <CopyLinkButton link={referralLink} />
+                    <CopyLinkButton activeReferralAccount={activeReferralAccount} />
                     <Button
                         intent="neutral"
                         priority="secondary"

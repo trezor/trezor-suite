@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import {
-    selectReferralLink,
+    selectActiveReferralAccount,
     selectReferralProgramData,
     selectReferralRewards,
 } from '@suite-common/refer-a-friend';
@@ -17,7 +17,7 @@ export const ReferAFriendScreen = () => {
     const { isReferAFriendFeatureAvailable } = useReferAFriend();
 
     const programData = useSelector(selectReferralProgramData);
-    const referralLink = useSelector(selectReferralLink);
+    const activeReferralAccount = useSelector(selectActiveReferralAccount);
     const referralRewards = useSelector(selectReferralRewards);
 
     if (!isReferAFriendFeatureAvailable || !programData || !referralRewards) {
@@ -26,10 +26,10 @@ export const ReferAFriendScreen = () => {
 
     return (
         <Screen header={<ScreenHeader title={<Translation id="referAFriend.title" />} />}>
-            {referralLink ? (
+            {activeReferralAccount ? (
                 <ReferAFriendContentActive
                     programData={programData}
-                    referralLink={referralLink}
+                    activeReferralAccount={activeReferralAccount}
                     referralRewards={referralRewards}
                 />
             ) : (

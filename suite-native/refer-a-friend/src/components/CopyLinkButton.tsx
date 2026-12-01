@@ -1,4 +1,5 @@
 import { events } from '@suite-common/analytics';
+import type { ActiveReferralAccount } from '@suite-common/refer-a-friend';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Button } from '@suite-native/atoms';
 import { useCopyToClipboard } from '@suite-native/clipboard';
@@ -6,12 +7,16 @@ import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 
 type CopyLinkButtonProps = {
-    link: string;
+    activeReferralAccount: ActiveReferralAccount;
 };
 
-export const CopyLinkButton = ({ link }: CopyLinkButtonProps) => {
+export const CopyLinkButton = ({ activeReferralAccount }: CopyLinkButtonProps) => {
     const copyToClipboard = useCopyToClipboard();
     const { analytics } = useServices(injectNativeAnalytics);
+
+    if (activeReferralAccount.redemptionPeriodResetsAt) {
+        return null;
+    }
 
     const copyLink = () => {
         analytics.report({
@@ -19,7 +24,7 @@ export const CopyLinkButton = ({ link }: CopyLinkButtonProps) => {
             payload: { action: 'copy-link' },
         });
 
-        return copyToClipboard(link);
+        return copyToClipboard(activeReferralAccount.shareUrl);
     };
 
     return (

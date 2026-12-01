@@ -58,7 +58,7 @@ jest.mock('@suite-common/refer-a-friend', () => ({
         periodReferralLimit: 5,
         periodRewardAmountLimit: '$50',
     }),
-    selectReferralLink: () => null,
+    selectActiveReferralAccount: () => null,
     selectIsReferralWalletDescriptorAvailable: () => false,
     fetchReferralProgramThunk: jest.fn(() => () => {}),
     fetchReferralAccountThunk: jest.fn(() => () => {}),
