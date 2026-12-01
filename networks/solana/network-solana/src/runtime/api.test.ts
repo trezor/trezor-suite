@@ -3,6 +3,7 @@ import type {
     Base64EncodedWireTransaction,
     Rpc,
     RpcTransport,
+    Signature,
     SolanaRpcApiMainnet,
 } from '@solana/kit';
 
@@ -97,12 +98,41 @@ describe(getMevRelayUrl.name, () => {
     it.each(['https://sol.example.com', 'https://sol.example.com/'])(
         'routes %s to the relay path on the same host',
         url => {
-            expect(getMevRelayUrl(url)).toBe('https://sol.example.com/mev-relay');
+            expect(getMevRelayUrl(url)).toBe('https://sol.example.com/send/mev');
         },
     );
 });
 
 describe(getMevRelayApi.name, () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('sends only the broadcast to the relay and keeps confirmation polling on the backend', async () => {
+        const urlsByMethod: Record<string, string> = {};
+        jest.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+            const { id, method } = JSON.parse(String(init?.body));
+            urlsByMethod[method] = String(url);
+
+            return Promise.resolve(
+                new Response(JSON.stringify({ jsonrpc: '2.0', id, result: null })),
+            );
+        });
+        const { rpc } = getMevRelayApi(getApi(URL, 'test'), 'test');
+
+        await rpc
+            .sendTransaction('AA==' as Base64EncodedWireTransaction, { encoding: 'base64' })
+            .send();
+        await rpc.getEpochInfo().send();
+        await rpc.getSignatureStatuses(['1'.repeat(64) as Signature]).send();
+
+        expect(urlsByMethod).toEqual({
+            sendTransaction: `${URL}/send/mev`,
+            getEpochInfo: URL,
+            getSignatureStatuses: URL,
+        });
+    });
+
     it('replaces only the RPC used for broadcasting', () => {
         const api = {
             clusterUrl: 'https://sol.example.com',
