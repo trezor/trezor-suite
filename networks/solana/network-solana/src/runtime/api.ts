@@ -11,7 +11,12 @@ import type { RpcFromTransport, RpcTransport, SolanaRpcApiFromTransport } from '
 import type { TimerId } from '@trezor/type-utils';
 
 import { RPC_COMMITMENT } from '../constants';
-import type { ClusterUrl, RpcTransportFromClusterUrl, RpcTransportMainnet } from '../types';
+import type {
+    ClusterUrl,
+    RpcTransportFromClusterUrl,
+    RpcTransportMainnet,
+    SolanaAPI,
+} from '../types';
 
 const DEFAULT_MAX_RPS = 4; // Default maximum requests per second
 const DEFAULT_INTERVAL = 1000; // Default interval in milliseconds (1 second)
@@ -158,22 +163,28 @@ export const createRpcFromTransport = <TTransport extends RpcTransport>(transpor
         transport,
     }) as RpcFromTransport<SolanaRpcApiFromTransport<TTransport>, TTransport>;
 
-export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST_TIMEOUT) => {
-    const clusterUrl = mainnet(url);
+// Blink Labs' MEV-protected relay, routed under the same backend host
+const MEV_RELAY_PATH = '/mev-relay';
+
+const createThrottledRpc = (url: string, userAgent: string, timeout: number) => {
     const transport = createDefaultRpcTransport({
-        url: clusterUrl,
+        url: mainnet(url),
         headers: { 'User-Agent': userAgent },
     });
-
     const throttledTransport = getThrottledTransport(transport, {
         ...THROTTLE_OPTIONS,
         timeout,
     }) as RpcTransportMainnet;
-    const throttledRpc = createRpcFromTransport(throttledTransport);
+
+    return createRpcFromTransport(throttledTransport);
+};
+
+export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST_TIMEOUT) => {
+    const clusterUrl = mainnet(url);
 
     const api = {
         clusterUrl,
-        rpc: throttledRpc,
+        rpc: createThrottledRpc(url, userAgent, timeout),
         rpcSubscriptions: createSolanaRpcSubscriptions(mainnet(url.replace('http', 'ws')), {
             intervalMs: 60 * 60 * 1000,
         }),
@@ -181,6 +192,19 @@ export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST
 
     return api;
 };
+
+export const getMevRelayUrl = (clusterUrl: string) =>
+    `${clusterUrl.replace(/\/+$/, '')}${MEV_RELAY_PATH}`;
+
+// Only the broadcast goes to the relay; subscriptions stay on the regular backend.
+export const getMevRelayApi = (
+    api: SolanaAPI,
+    userAgent: string,
+    timeout = DEFAULT_REQUEST_TIMEOUT,
+): SolanaAPI => ({
+    ...api,
+    rpc: createThrottledRpc(getMevRelayUrl(api.clusterUrl), userAgent, timeout),
+});
 
 export const selectSolanaConnection = (url?: string, userAgent?: string) => {
     if (!url) throw new Error('RPC URL is required');

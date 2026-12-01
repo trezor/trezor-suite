@@ -8,7 +8,13 @@ import type {
 
 import type { SolanaAPI } from '../types';
 import { serializedLegacyTx } from './__fixtures__/signing.fixture';
-import { createRpcFromTransport, getApi, selectSolanaConnection } from './api';
+import {
+    createRpcFromTransport,
+    getApi,
+    getMevRelayApi,
+    getMevRelayUrl,
+    selectSolanaConnection,
+} from './api';
 import { getFees } from './fees';
 
 const URL = 'https://solana.rpc.test';
@@ -84,5 +90,30 @@ describe('solana rpc commitment on a mock transport', () => {
         expect(Object.keys(params)).toEqual(Object.keys(rpcResults));
         // kit drops `finalized` from the request as it is the RPC server default
         expect(JSON.stringify(params)).not.toContain('commitment');
+    });
+});
+
+describe(getMevRelayUrl.name, () => {
+    it.each(['https://sol.example.com', 'https://sol.example.com/'])(
+        'routes %s to the relay path on the same host',
+        url => {
+            expect(getMevRelayUrl(url)).toBe('https://sol.example.com/mev-relay');
+        },
+    );
+});
+
+describe(getMevRelayApi.name, () => {
+    it('replaces only the RPC used for broadcasting', () => {
+        const api = {
+            clusterUrl: 'https://sol.example.com',
+            rpc: {},
+            rpcSubscriptions: {},
+        } as unknown as SolanaAPI;
+
+        const relayApi = getMevRelayApi(api, 'user-agent');
+
+        expect(relayApi.clusterUrl).toBe(api.clusterUrl);
+        expect(relayApi.rpcSubscriptions).toBe(api.rpcSubscriptions);
+        expect(relayApi.rpc).not.toBe(api.rpc);
     });
 });

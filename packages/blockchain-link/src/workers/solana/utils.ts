@@ -1,4 +1,5 @@
 import type { MessageTypes } from '@trezor/blockchain-link-types';
+import { getSuiteVersion } from '@trezor/env-utils';
 import {
     RPC_COMMITMENT,
     RPC_MAX_SUPPORTED_TRANSACTION_VERSION,
@@ -13,6 +14,8 @@ import type {
 import { type Cache, isNotNullOrUndefined } from '@trezor/utils';
 
 import type { SignatureWithSlot } from './types';
+
+export const getUserAgent = () => `Trezor Suite ${getSuiteVersion()}`;
 
 export const getAllSignatures = async (
     api: SolanaAPI,
