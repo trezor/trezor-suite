@@ -86,7 +86,6 @@ export * from './constants';
 export * from './useBannerAwareSafeAreaInsets';
 export * from './useIllustrationColors';
 export * from './utils';
-export * from './PriceChangeBadge';
 export * from './resetLetterSpacingOnAndroidStyle';
 export * from './BannerFull/BannerFull';
 export * from './BannerFull/AnimatedBannerFull';
