@@ -157,14 +157,20 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
         expect(createTab).not.toHaveBeenCalled();
     });
 
-    it('opens the Suite Web error screen when Suite desktop is not running, and brings it back for later calls', async () => {
+    it('opens the Suite Web error screen when Suite desktop stops, and brings it back for later calls', async () => {
         const { createTab, updateTab, updateWindow, loadTab } = installChromeMock(
             'moz-extension://test-uuid',
         );
-        const desktopState = { isRunning: false };
+        const desktopState = { isRunning: true };
         const { connect, init } = initConnect(desktopState);
         await init;
 
+        await expect(connect.call({ method: 'getFeatures' })).resolves.toMatchObject({
+            success: true,
+        });
+
+        // Suite desktop quit after init, so the tab opens only after the fallback to Suite Web failed.
+        desktopState.isRunning = false;
         await expect(connect.call({ method: 'getFeatures' })).resolves.toMatchObject({
             success: false,
             error: { code: 'Desktop_ConnectionMissing' },
@@ -350,6 +356,17 @@ describe('CoreInSuiteWeb in a Chrome webextension', () => {
         const { createTab } = installChromeMock('chrome-extension://test-id');
         const core = new CoreInSuiteWeb();
 
+        await expect(
+            core.init({
+                env: 'webextension',
+                version: '10.0.0',
+                manifest: {
+                    email: 'test@example.com',
+                    appName: 'test',
+                    appUrl: 'https://example.com',
+                },
+            }),
+        ).resolves.toBeUndefined();
         core.onCallFailed({ code: 'Desktop_ConnectionMissing', message: '' });
 
         await waitForErrorTab();
