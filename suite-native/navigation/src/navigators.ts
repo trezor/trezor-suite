@@ -100,7 +100,6 @@ export type AccountsStackParamList = {
 };
 
 export type AccountDetailStackParamList = {
-    [AccountDetailStackRoutes.AccountDetail]: AccountDetailParams;
     [AccountDetailStackRoutes.AccountSettings]: { accountKey: AccountKey };
 };
 

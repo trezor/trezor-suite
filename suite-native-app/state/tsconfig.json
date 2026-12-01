@@ -119,7 +119,6 @@
             "path": "../../suite-native/feature-flags"
         },
         { "path": "../../suite-native/firmware" },
-        { "path": "../../suite-native/graph" },
         { "path": "../../suite-native/intl" },
         {
             "path": "../../suite-native/message-system"

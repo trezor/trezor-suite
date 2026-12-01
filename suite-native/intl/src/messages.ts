@@ -2143,8 +2143,6 @@ export const messages = {
         },
         tokenSettings: {
             contractAddress: 'Contract address',
-            network: 'Network',
-            balance: 'Balance',
             hideToken: 'Hide token',
             showToken: 'Show token',
         },
@@ -2186,7 +2184,6 @@ export const messages = {
             },
         },
         accountDetailContentScreen: {
-            assetPrice: 'Asset price',
             coinPriceCard: {
                 changeIn7d: '7D change',
                 coinPrice: '{coinName} price',
@@ -4966,17 +4963,6 @@ export const messages = {
             egiftCard: 'Give a Trezor eGift Card',
             ts7Upgrade: 'Your next Trezor',
             button: 'Buy',
-        },
-        stellarLimitedHistoryBanner: {
-            title: 'Transaction history limited to 12 months',
-            description:
-                'This view only shows transactions from the past 12 months. For older activity, check the blockchain explorer.',
-            confirmButton: 'Got it',
-        },
-        solanaLimitedHistoryBanner: {
-            title: 'Only the most recent 100 transactions per token are shown',
-            description: 'For the full history, view on the blockchain explorer.',
-            confirmButton: 'Got it',
         },
         defiYieldPromoBanner: {
             title: 'Put your assets to work securely',

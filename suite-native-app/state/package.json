@@ -59,7 +59,6 @@
         "@suite-native/feature-feedback": "workspace:*",
         "@suite-native/feature-flags": "workspace:*",
         "@suite-native/firmware": "workspace:*",
-        "@suite-native/graph": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/message-system": "workspace:*",
         "@suite-native/send": "workspace:*",
