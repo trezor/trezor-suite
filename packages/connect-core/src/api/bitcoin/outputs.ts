@@ -73,6 +73,62 @@ export const validateTrezorOutputs = (
     return trezorOutputs;
 };
 
+// Firmware never treats PAYTOSCRIPTHASH as change and takes SPENDMULTISIG for SPENDADDRESS.
+const CHANGE_OUTPUT_INPUT_SCRIPT_TYPES: Record<
+    PROTO.ChangeOutputScriptType,
+    PROTO.InternalInputScriptType | undefined
+> = {
+    PAYTOADDRESS: 'SPENDADDRESS',
+    PAYTOSCRIPTHASH: undefined,
+    PAYTOMULTISIG: 'SPENDADDRESS',
+    PAYTOWITNESS: 'SPENDWITNESS',
+    PAYTOP2SHWITNESS: 'SPENDP2SHWITNESS',
+    PAYTOTAPROOT: 'SPENDTAPROOT',
+};
+const MAX_CHANGE_CHAIN = 1;
+const MAX_CHANGE_ADDRESS_INDEX = 1_000_000;
+
+const getAccountPath = (path: number[]) =>
+    path.length > 2 ? path.slice(0, -2).join('/') : undefined;
+
+const getCommonValue = <T>(values: T[]) => (new Set(values).size === 1 ? values[0] : undefined);
+
+/**
+ * Returns the outputs the device recognizes as change and leaves out of the total it shows.
+ * Multisig change is not recognized here, so a total based on it can exceed the device's total
+ * but never fall below it.
+ */
+export const getChangeOutputs = (inputs: PROTO.TxInputType[], outputs: PROTO.TxOutputType[]) => {
+    const internalInputs = inputs.filter(input => input.script_type !== 'EXTERNAL');
+    const accountPath = getCommonValue(
+        internalInputs.map(input => getAccountPath(input.address_n)),
+    );
+    const inputScriptType = getCommonValue(
+        internalInputs.map(input => {
+            const scriptType = input.script_type ?? 'SPENDADDRESS';
+
+            return scriptType === 'SPENDMULTISIG' ? 'SPENDADDRESS' : scriptType;
+        }),
+    );
+    if (!accountPath || !inputScriptType || internalInputs.some(input => input.multisig)) {
+        return [];
+    }
+
+    return outputs.filter(output => {
+        if (!output.address_n || output.multisig) return false;
+
+        const [chain = Infinity, index = Infinity] = output.address_n.slice(-2);
+
+        return (
+            getAccountPath(output.address_n) === accountPath &&
+            CHANGE_OUTPUT_INPUT_SCRIPT_TYPES[output.script_type ?? 'PAYTOADDRESS'] ===
+                inputScriptType &&
+            chain <= MAX_CHANGE_CHAIN &&
+            index <= MAX_CHANGE_ADDRESS_INDEX
+        );
+    });
+};
+
 /** *****
  * ComposeTransaction: validation
  ****** */

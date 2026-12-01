@@ -20,6 +20,7 @@ import {
     assertRefTransactions,
     createPendingTransaction,
     deriveOutputScript,
+    getChangeOutputs,
     signTx,
     transformRawTransactions,
     validateTrezorInputs,
@@ -222,42 +223,24 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
 
     payloadToPrecomposed() {
         try {
-            const { inputs, outputs, coinInfo, refTxs } = this.params;
-            const inputsTotal: BigNumber = inputs.reduce((bn, input) => {
-                if (typeof input.amount === 'string') {
-                    return bn.plus(input.amount);
-                } else {
-                    if (!refTxs) {
-                        throw ERRORS.TypedError(
-                            'Runtime',
-                            'refTxs are required for precomposed transaction info when input amount is not provided',
-                        );
-                    }
-                    const refTx = refTxs.find(tx => tx.hash === input.prev_hash);
-                    const refOutput =
-                        refTx?.outputs?.[input.prev_index] ??
-                        refTx?.bin_outputs?.[input.prev_index];
-                    if (refOutput) return bn.plus(refOutput.amount);
-                }
-
-                return bn;
-            }, new BigNumber(0));
-            const outputsTotal: BigNumber = outputs.reduce(
-                (bn, output) => bn.plus(typeof output.amount === 'string' ? output.amount : '0'),
+            const { inputs, outputs, coinInfo } = this.params;
+            const inputsTotal: BigNumber = inputs.reduce(
+                (bn, input) => bn.plus(input.amount),
                 new BigNumber(0),
             );
-            // Outputs given by `address_n` return to the signing wallet as change, so they are not spent.
-            const changeTotal: BigNumber = outputs.reduce(
-                (bn, output) =>
-                    output.address_n && typeof output.amount === 'string'
-                        ? bn.plus(output.amount)
-                        : bn,
+            const outputsTotal: BigNumber = outputs.reduce(
+                (bn, output) => bn.plus(output.amount),
+                new BigNumber(0),
+            );
+            const changeTotal: BigNumber = getChangeOutputs(inputs, outputs).reduce(
+                (bn, output) => bn.plus(output.amount),
                 new BigNumber(0),
             );
             const bytes = getTransactionVbytes(inputs, outputs, coinInfo);
             if (!bytes) throw ERRORS.TypedError('Runtime', 'Transaction bytes not calculated');
             const fee = inputsTotal.minus(outputsTotal);
-            if (fee.lte(0)) {
+            // An output without an amount makes the fee NaN, which `lte(0)` would let through.
+            if (!fee.gt(0)) {
                 throw ERRORS.TypedError('Runtime', 'Computed fee is non-positive');
             }
             const feePerByte = fee.dividedBy(bytes);
