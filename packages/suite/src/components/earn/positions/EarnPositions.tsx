@@ -13,6 +13,7 @@ import {
 import { Column } from '@trezor/components';
 
 import { EarnPositionsEmptyState } from './EarnPositionsEmptyState';
+import { EarnPositionsFeedback } from './EarnPositionsFeedback';
 import { StakingPositions } from './staking/StakingPositions';
 import { YieldPositions } from './yield/YieldPositions';
 
@@ -29,12 +30,8 @@ export const EarnPositions = () => {
 
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
-    const isEmpty =
-        stakingPositionsCount === 0 &&
-        yieldPositionsCount === 0 &&
-        !isLoading &&
-        !isError &&
-        !isDiscoveryRunning;
+    const hasPositions = stakingPositionsCount > 0 || yieldPositionsCount > 0;
+    const isEmpty = !hasPositions && !isLoading && !isError && !isDiscoveryRunning;
 
     return (
         <Column alignItems="center">
@@ -45,6 +42,7 @@ export const EarnPositions = () => {
                     <>
                         <StakingPositions />
                         <YieldPositions />
+                        {hasPositions && <EarnPositionsFeedback />}
                     </>
                 )}
             </Column>
