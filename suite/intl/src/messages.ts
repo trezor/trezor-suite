@@ -12461,11 +12461,11 @@ export const messages = defineMessages({
     },
     TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL',
-        defaultMessage: '{remaining} / {total} votes left',
+        defaultMessage: '{remaining} / {total} remaining votes',
     },
     TR_EARN_TRON_REMAINING_VOTES_LABEL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_LABEL',
-        defaultMessage: 'Votes left',
+        defaultMessage: 'Remaining votes',
     },
     TR_EARN_TRON_REASSIGN_VOTES: {
         id: 'TR_EARN_TRON_REASSIGN_VOTES',
