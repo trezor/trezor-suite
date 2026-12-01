@@ -38,11 +38,21 @@ export type RelayMethod =
     | 'openStore'
     /** Answer one pull outside a conversation: `{ request, staged? }` -> WardEntryAck body. */
     | 'serveEntry'
-    /** WardLeafAck body -> `{ counter, root }`. */
+    /**
+     * WardLeafAck or WardFlushQueueAck body, stored under the device's step signature; with
+     * `{ sync: true }` the device is synced to it in the same call.
+     */
     | 'applyResult'
-    /** `{ to_counter, to_root?, limit? }` -> `{ links }`, newest first. */
-    | 'serveChain'
-    /** `{}` -> `{ counter, root }`. */
+    /** Conversation: catch the device up to the replica's head along the chain. */
+    | 'sync'
+    /** Conversation: walk the device up to the replica's head (`WardCatchUp`). */
+    | 'catchUp'
+    /** Tests only (`--adversarial-tests`): serve an older state, which the device must refuse. */
+    | 'adversarialCatchUpToOlderHead'
+    | 'adversarialServeEntry'
+    /** Conversation: flush the offline queue, `{ maxBatch? }`, then publish and sync. */
+    | 'flush'
+    /** `{}` -> `{ counter, root, behind, corrupt }`. */
     | 'status';
 
 export interface RelayCall {
@@ -72,6 +82,8 @@ export type RelayErrorCode =
     | 'version_mismatch'
     | 'no_store'
     | 'device_failure'
+    /** The result was minted on a head that has since moved: sync, and flush again. */
+    | 'wm_conflict'
     | 'internal';
 
 export interface RelayError {

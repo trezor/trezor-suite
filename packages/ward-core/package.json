@@ -12,6 +12,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@noble/curves": "^2.0.1",
         "@noble/hashes": "^2.0.1"
     }
 }
