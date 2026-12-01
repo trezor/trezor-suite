@@ -1,14 +1,11 @@
 import { type Meta, type StoryObj } from '@storybook/react';
 import { useArgs } from 'storybook/preview-api';
 
-import {
-    type Option,
-    Select as SelectComponent,
-    type SelectProps,
-    allowedSelectFrameProps,
-} from './Select';
+import { Select as SelectComponent, type SelectProps, allowedSelectFrameProps } from './Select';
 import { getFramePropsStory } from '../../../utils/frameProps';
 import { inputSizes } from '../types';
+
+type Option = { label: string; value: string };
 
 const groupedValues: Record<string, Record<string, Option>> = {
     Common: {
@@ -56,7 +53,7 @@ const meta: Meta<typeof SelectComponent> = {
 };
 export default meta;
 
-export const Select: StoryObj<SelectProps> = {
+export const Select: StoryObj<SelectProps<Option>> = {
     render: ({ ...args }) => {
         // eslint-disable-next-line react-hooks/rules-of-hooks
         const [{ option }, updateArgs] = useArgs();

@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 
 import { Translation } from '@suite/intl';
 import { type UtxoSorting } from '@suite-common/wallet-types';
-import { type Option, Select } from '@trezor/components';
+import { Select } from '@trezor/components';
 
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
@@ -20,13 +20,11 @@ export const UtxoSortingSelect = () => {
 
     const selectedOption = sortingOptions.find(option => option.value === utxoSorting);
 
-    const handleChange = ({ value }: Option) => selectUtxoSorting(value);
-
     return (
         <Select
             options={sortingOptions}
             value={selectedOption}
-            onChange={handleChange}
+            onChange={({ value }) => selectUtxoSorting(value)}
             size="small"
             width={240}
             data-testid="@coin-control/utxo-sorting-select"

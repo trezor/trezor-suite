@@ -18,18 +18,7 @@ import {
     sessionProposalRejectThunk,
 } from '@suite-common/walletconnect';
 import { type PendingConnectionProposalNetwork } from '@suite-common/walletconnect/src/walletConnectTypes';
-import {
-    Badge,
-    Banner,
-    Card,
-    Column,
-    Modal,
-    type Option,
-    Row,
-    Select,
-    Text,
-    Tooltip,
-} from '@trezor/components';
+import { Badge, Banner, Card, Column, Modal, Row, Select, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ShieldCheckFilledIcon, ShieldWarningFilledIcon } from '@trezor/icons';
 import { NetworkIcon } from '@trezor/product-components';
@@ -248,10 +237,10 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
                         isMenuFullWidth
                         value={selectedDefaultAccount}
                         options={selectableAccounts}
-                        formatOptionLabel={(account: Account) => (
+                        formatOptionLabel={account => (
                             <WalletConnectAccountOption account={account} />
                         )}
-                        onChange={(option: Option) => setSelectedDefaultAccount(option)}
+                        onChange={setSelectedDefaultAccount}
                         closeMenuOnScroll={false}
                     />
                 )}
