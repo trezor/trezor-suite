@@ -17,18 +17,20 @@ type TabMock = {
 };
 type TabUpdateListener = (tabId: number, changeInfo: object, tab: TabMock) => void;
 
-const installChromeMock = (extensionOrigin: string) => {
+const installChromeMock = (extensionOrigin: string, platformOs = 'mac') => {
     const tabs = new Map<number, TabMock>();
     let lastTabId = 0;
     const runtime: {
         id: string;
         getURL: (path: string) => string;
         onMessage: { addListener: jest.Mock; removeListener: jest.Mock };
+        getPlatformInfo: (callback: (platformInfo: { os: string }) => void) => void;
         lastError?: { message: string };
     } = {
         id: 'test-extension-id',
         getURL: (path: string) => `${extensionOrigin}/${path}`,
         onMessage: { addListener: jest.fn(), removeListener: jest.fn() },
+        getPlatformInfo: callback => setTimeout(() => callback({ os: platformOs })),
     };
     const tabUpdateListeners: TabUpdateListener[] = [];
     // Like the real API, the callbacks run asynchronously. Firefox hides the URL of a new tab
@@ -294,6 +296,19 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
                 error: { code: 'Desktop_ConnectionMissing' },
             }),
         );
+        await waitForErrorTab();
+        expect(createTab).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the error tab on Android too, although Suite desktop does not run', async () => {
+        const { createTab } = installChromeMock('moz-extension://test-uuid', 'android');
+        const { connect, init } = initConnect({ isRunning: false });
+        await init;
+
+        await expect(connect.call({ method: 'getFeatures' })).resolves.toMatchObject({
+            success: false,
+            error: { code: 'Desktop_ConnectionMissing' },
+        });
         await waitForErrorTab();
         expect(createTab).toHaveBeenCalledTimes(1);
     });
