@@ -23,7 +23,7 @@ const LIST_TIMEOUT = 30_000;
 // collide with the routes the trading mock installs. Armed when the fixture is created, so no
 // test has to arm anything before the click that triggers the request.
 type FlowResponses<TTrade, TList, TProvider> = {
-    /** The live trade of this flow. Resolves once the endpoint has answered; re-readable. */
+    /** The latest live trade of this flow - read it only after the UI shows the trade you created. */
     trade(): Promise<Required<TTrade>>;
     /** The full `list` response - providers plus, for buy/sell, the geo-detected extras. */
     list(): Promise<TList>;
@@ -42,15 +42,11 @@ export type TradingResponses = {
 type ObservedResponse<T> = { get(): Promise<T> };
 
 const observeJsonResponse = <T>(page: Page, cdp: CDPSession, endpoint: string, timeout: number) => {
-    let resolveArrival!: (body: T) => void;
-    let rejectArrival!: (error: Error) => void;
-    const arrived = new Promise<T>((resolve, reject) => {
-        resolveArrival = resolve;
-        rejectArrival = reject;
+    let latest: { body: T } | { error: Error } | undefined;
+    let resolveFirstArrival!: () => void;
+    const firstArrival = new Promise<void>(resolve => {
+        resolveFirstArrival = resolve;
     });
-
-    // get() surfaces the rejection; without this it would also raise an unhandled rejection.
-    arrived.catch(() => {});
 
     let requestId: string | undefined;
     cdp.on('Network.responseReceived', event => {
@@ -70,10 +66,11 @@ const observeJsonResponse = <T>(page: Page, cdp: CDPSession, endpoint: string, t
                 throw new Error(`${response.status()} - ${body}`);
             }
 
-            resolveArrival(JSON.parse(body) as T);
+            latest = { body: JSON.parse(body) as T };
         } catch (error) {
-            rejectArrival(new Error(`Live response from ${endpoint} failed: ${error}`));
+            latest = { error: new Error(`Live response from ${endpoint} failed: ${error}`) };
         }
+        resolveFirstArrival();
     });
 
     const get = async () => {
@@ -86,10 +83,16 @@ const observeJsonResponse = <T>(page: Page, cdp: CDPSession, endpoint: string, t
         });
 
         try {
-            return await Promise.race([arrived, timedOut]);
+            await Promise.race([firstArrival, timedOut]);
         } finally {
             clearTimeout(timer!);
         }
+
+        if ('error' in latest!) {
+            throw latest.error;
+        }
+
+        return latest!.body;
     };
 
     return { get };
