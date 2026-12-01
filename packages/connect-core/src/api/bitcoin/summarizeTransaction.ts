@@ -2,6 +2,7 @@ import type { BitcoinNetworkInfo } from '@trezor/connect-common';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 
+import { getChangeOutputs } from './outputs';
 import { getTransactionVbytes } from './transactionBytes';
 
 type SummarizeTransactionParams = {
@@ -15,8 +16,11 @@ export const summarizeTransaction = ({ inputs, outputs, coinInfo }: SummarizeTra
     const sum = (prev: bigint, cur: { amount: string | number }) => prev + BigInt(cur.amount);
     const sumOfInputs = inputs.reduce(sum, BigInt(0));
     const sumOfOutputs = outputs.reduce(sum, BigInt(0));
-    // An output of the account, given by its path, returns to it.
-    const totalSpent = outputs.filter(output => !output.address_n).reduce(sum, BigInt(0));
+    // The device leaves out of its total only the outputs its change detection accepts.
+    const changeOutputs = getChangeOutputs(inputs, outputs);
+    const totalSpent = outputs
+        .filter(output => !changeOutputs.includes(output))
+        .reduce(sum, BigInt(0));
 
     const fee = sumOfInputs - sumOfOutputs;
     if (fee <= 0n) {
