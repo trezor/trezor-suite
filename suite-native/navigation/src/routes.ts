@@ -51,7 +51,7 @@ export enum RootStackRoutes {
     ReferAFriendStack = 'ReferAFriendStack',
 }
 
-// TODO: move AccountSettings to the root stack next to AccountOverview and remove this stack: https://github.com/trezor/trezor-suite/issues/35820
+// TODO: Move AccountSettings to the root stack next to AccountOverview and remove this stack (https://github.com/trezor/trezor-suite/issues/35820).
 export enum AccountDetailStackRoutes {
     AccountSettings = 'AccountSettings',
 }
