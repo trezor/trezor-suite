@@ -8,17 +8,19 @@ import { Translation } from '@suite/intl';
 import { selectIsDeviceLocked } from '@suite/locks';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Badge, Column, Modal, Paragraph } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
+import { useObservable, useServices } from '@trezor/dependency-injection';
 
 import { PreBackupCheckboxes } from '#src/components/backup/PreBackupCheckboxes';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { BackupStepDescription } from './BackupStepDescription';
 
-const canStart = (userConfirmed: ConfirmKey[], isDeviceLocked: boolean) =>
+const canStart = (userConfirmed: ConfirmKey[], isDeviceLocked: boolean, isRunning: boolean) =>
     (['has-enough-time', 'is-in-private', 'understands-what-seed-is'] as const).every(e =>
         userConfirmed.includes(e),
-    ) && !isDeviceLocked;
+    ) &&
+    !isDeviceLocked &&
+    !isRunning;
 
 type BackupStep1InitialProps = {
     onCancel: () => void;
@@ -29,6 +31,7 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
     const device = useSelector(selectSelectedDevice);
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const { deviceBackup } = useServices(injectDeviceBackup);
+    const isBackupRunning = useObservable(deviceBackup.run, run => run.status === 'in-progress');
 
     const params: BackupDeviceParams =
         device?.features?.backup_type === 'Slip39_Basic' ||
@@ -60,7 +63,9 @@ export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps
                         onClick={() =>
                             device && deviceBackup.start({ devicePath: device.path, params })
                         }
-                        isDisabled={!canStart(backup.userConfirmed, isDeviceLocked)}
+                        isDisabled={
+                            !canStart(backup.userConfirmed, isDeviceLocked, isBackupRunning)
+                        }
                     >
                         <Translation id="TR_CREATE_BACKUP" />
                     </Modal.Button>
