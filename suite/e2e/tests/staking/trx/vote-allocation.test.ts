@@ -145,6 +145,15 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
                 await page.keyboard.press('Escape');
                 await expect(tronStakingSection.voteAllocationModal).toBeHidden();
+                await expect(tronStakingSection.resourceValue('energy')).toHaveText('###/###');
+                await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText('###/###');
+                await tronStakingSection.resourceValue('energy').click();
+                await page.mouse.move(0, 0);
+                await expect(page.getByTestId('@modal/tron-resource/total')).toHaveText('###');
+                await expect(page.getByTestId('@modal/tron-resource/available')).toHaveText('###');
+                await page.keyboard.press('Escape');
+                await expect(page.getByTestId('@modal/tron-resource')).toBeHidden();
+
                 await dashboardPage.hideBalanceButton.click();
                 await tronStakingSection.remainingVotesButton.click();
             });

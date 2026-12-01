@@ -1,6 +1,5 @@
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
-import { type TronResourceType } from '@suite-common/wallet-types';
 import { Column, Divider, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -8,13 +7,9 @@ import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCa
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
+import { TronResourceAmount } from '../TronResourceAmount';
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
-
-const REDUCTION_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',
-    energy: 'TR_EARN_TRON_ENERGY_REDUCTION',
-};
 
 export const TronUnstakeSummaryCard = () => {
     const { account, actions } = useTronStakeContext();
@@ -58,7 +53,7 @@ export const TronUnstakeSummaryCard = () => {
                     typographyStyle="body-md"
                     data-testid="@staking/tron-complete/resource-reduction"
                 >
-                    <Translation id={REDUCTION_LABEL[resourceType]} values={{ count: reduction }} />
+                    <TronResourceAmount resourceType={resourceType} count={reduction} isReduction />
                 </Text>
             </TronStakeInfoRow>
         </EarnFlowStatusCard>

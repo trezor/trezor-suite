@@ -12257,6 +12257,14 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_ENERGY',
         defaultMessage: '{count, plural, =0 {Energy} one {+# energy} other {+# energy}}',
     },
+    TR_EARN_TRON_BANDWIDTH_DISCREET: {
+        id: 'TR_EARN_TRON_BANDWIDTH_DISCREET',
+        defaultMessage: '{amount} bandwidth',
+    },
+    TR_EARN_TRON_ENERGY_DISCREET: {
+        id: 'TR_EARN_TRON_ENERGY_DISCREET',
+        defaultMessage: '{amount} energy',
+    },
     TR_EARN_TRON_STAKE_TITLE: {
         id: 'TR_EARN_TRON_STAKE_TITLE',
         defaultMessage: 'Stake',

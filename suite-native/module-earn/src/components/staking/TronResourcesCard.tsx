@@ -11,7 +11,7 @@ import { type StakingAmount } from '@suite-common/earn-staking-common';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getTronResources } from '@suite-common/wallet-utils';
-import { TronUnassignedVotesBadge } from '@suite-native/accounts';
+import { TronResourceRatio, TronUnassignedVotesBadge } from '@suite-native/accounts';
 import {
     Card,
     DiscreetPlaceholder,
@@ -42,12 +42,7 @@ const TronResourceRow = ({ labelId, available, total }: TronResourceRowProps) =>
             <Text variant="body-sm" color="contentSecondary">
                 <Translation id={labelId} />
             </Text>
-            <Text variant="body-sm">
-                <Translation
-                    id="earn.tron.resources.availableOfTotal"
-                    values={{ available, total }}
-                />
-            </Text>
+            <TronResourceRatio available={available} total={total} />
         </HStack>
         <ProgressBar value={available} max={Math.max(total, 1)} />
     </VStack>
