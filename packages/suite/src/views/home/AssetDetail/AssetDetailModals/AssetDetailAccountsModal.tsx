@@ -1,7 +1,10 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { selectWalletAssetHoldings } from '@suite-common/assets';
+import {
+    selectListedWalletAssetContractAddress,
+    selectWalletAccountKeysByAssetKey,
+} from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
@@ -22,7 +25,10 @@ type AssetDetailAccountsModalProps = {
 
 export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccountsModalProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const assetAccounts = useSelector(state => selectWalletAssetHoldings(state, assetKey));
+    const accountKeys = useSelector(state => selectWalletAccountKeysByAssetKey(state, assetKey));
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     const openAccount = (account: Account) => {
         onClose();
@@ -57,10 +63,11 @@ export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccou
             data-testid="@asset-detail/accounts"
         >
             <CardList>
-                {assetAccounts.map(assetAccount => (
+                {accountKeys.map(accountKey => (
                     <AssetDetailAccountListItem
-                        key={assetAccount.assetAccountKey}
-                        assetAccount={assetAccount}
+                        key={accountKey}
+                        accountKey={accountKey}
+                        contractAddress={contractAddress}
                         onClick={openAccount}
                     />
                 ))}

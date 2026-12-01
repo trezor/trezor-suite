@@ -5,12 +5,13 @@ import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
+    selectHasWalletAsset,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetExplorerUrl,
     selectListedWalletAssetNetworkSymbol,
     selectListedWalletAssetSignVerifyAccounts,
     selectListedWalletAssetTokenInfo,
-    selectWalletAssetAccountCount,
+    selectWalletAccountsCountByAssetKey,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
 import {
@@ -66,7 +67,8 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const contractAddress = useSelector(state =>
         selectListedWalletAssetContractAddress(state, assetKey),
     );
-    const accountCount = useSelector(state => selectWalletAssetAccountCount(state, assetKey));
+    const accountCount = useSelector(state => selectWalletAccountsCountByAssetKey(state, assetKey));
+    const hasWalletAsset = useSelector(state => selectHasWalletAsset(state, assetKey));
     const tokenInfo = useSelector(state => selectListedWalletAssetTokenInfo(state, assetKey));
     const hiddenReason = useSelector(state => selectWalletAssetHiddenReason(state, assetKey));
     const signVerifyAccounts = useSelector(state =>
@@ -219,7 +221,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             icon: EyeSlashIcon,
             onClick: hideToken,
             isHidden:
-                contractAddress === undefined || hiddenReason !== undefined || accountCount === 0,
+                contractAddress === undefined || hiddenReason !== undefined || !hasWalletAsset,
             'data-testid': '@asset-detail/menu/hide-token',
         },
         {

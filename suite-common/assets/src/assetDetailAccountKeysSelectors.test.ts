@@ -4,7 +4,11 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { fiatRatesInitialState, transactionsInitialState } from '@suite-common/wallet-core';
+import {
+    fiatRatesInitialState,
+    getWalletAssetKey,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type WalletAccountTransaction,
@@ -15,9 +19,11 @@ import { type StaticSessionId } from '@trezor/device-utils';
 
 import {
     type AssetDetailState,
+    selectWalletAccountKeysByAssetKey,
     selectWalletAssetAccountKeys,
     selectWalletAssetCandidateAccountKeys,
 } from './assetDetailAccountKeysSelectors';
+import { type AssetTableState } from './homeAssetTableSelectors';
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const BOB = 'bobWallet@device:1' as StaticSessionId;
@@ -241,5 +247,48 @@ describe('selectWalletAssetCandidateAccountKeys', () => {
         });
 
         expect(selectWalletAssetCandidateAccountKeys(state, ETH)).toEqual([mockAccount().key]);
+    });
+});
+
+const createAssetTableState = (accounts: Account[]) => {
+    const state = createState({ accounts });
+
+    return {
+        ...state,
+        networks: { [ETH]: { symbol: ETH, name: 'Ethereum' } },
+        wallet: {
+            ...state.wallet,
+            settings: {
+                enabledNetworks: [ETH],
+                localCurrency: 'usd',
+                areHomeAssetSmallBalancesShown: true,
+                homeAssetsTableGrouping: 'default',
+            },
+        },
+    } as unknown as AssetDetailState & AssetTableState;
+};
+
+describe('selectWalletAccountKeysByAssetKey', () => {
+    it('takes the emptied accounts of a recognized token no account holds anymore', () => {
+        const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
+        const state = createAssetTableState([emptied, mockAccount({ index: 1 })]);
+        const usdcKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC,
+        });
+
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([emptied.key]);
+    });
+
+    it('takes no accounts for an asset the wallet does not have', () => {
+        const state = createAssetTableState([mockAccount()]);
+        const usdcKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC,
+        });
+
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([]);
     });
 });

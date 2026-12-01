@@ -8,7 +8,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetFiatValue,
     selectListedWalletAssetNetworkSymbol,
-    selectWalletAssetAccountCount,
+    selectWalletAccountsCountByAssetKey,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -63,7 +63,7 @@ export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
     );
     const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
     const fiatValue = useSelector(state => selectListedWalletAssetFiatValue(state, assetKey));
-    const accountCount = useSelector(state => selectWalletAssetAccountCount(state, assetKey));
+    const accountCount = useSelector(state => selectWalletAccountsCountByAssetKey(state, assetKey));
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
 
     if (networkSymbol === undefined || amount === undefined) {

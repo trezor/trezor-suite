@@ -38,12 +38,7 @@ import {
     type Rate,
     asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
-import {
-    getFiatRateKey,
-    hasNetworkFeatures,
-    isPositiveBalance,
-    toFiatCurrency,
-} from '@suite-common/wallet-utils';
+import { getFiatRateKey, hasNetworkFeatures, toFiatCurrency } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, type TokenInfo } from '@trezor/blockchain-link-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -84,7 +79,6 @@ type WalletAsset = {
     amount: string;
     tokenSymbol: TokenSymbol | null;
     tokenDecimals: number | undefined;
-    accountCount: number;
 };
 
 const groupWalletAssets = (
@@ -116,8 +110,6 @@ const groupWalletAssets = (
             amount: cryptoBalance.toFixed(),
             tokenSymbol: tokenInfo?.symbol === undefined ? null : toTokenSymbol(tokenInfo.symbol),
             tokenDecimals: tokenInfo?.decimals,
-            accountCount: held.filter(assetAccount => isPositiveBalance(assetAccount.cryptoBalance))
-                .length,
         });
     });
 
@@ -680,12 +672,6 @@ export const selectWalletAssetAmount = (
     isHidden?: boolean,
 ) => selectWalletAsset(state, assetKey, isHidden)?.amount;
 
-export const selectWalletAssetAccountCount = (
-    state: AssetTableState,
-    assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.accountCount ?? 0;
-
 export const selectListedWalletAssetNetworkSymbol = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
@@ -710,21 +696,6 @@ export const selectListedWalletAssetTokenDecimals = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
 ) => selectListedWalletAsset(state, assetKey)?.tokenDecimals;
-
-export const selectWalletAssetHoldings = createMemoizedSelector(
-    [
-        selectDeviceAssetAccounts,
-        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
-    ],
-    (assetAccounts, assetKey): readonly AssetAccount[] =>
-        returnStableArrayIfEmpty(
-            assetAccounts.filter(
-                assetAccount =>
-                    assetAccount.assetKey === assetKey &&
-                    isPositiveBalance(assetAccount.cryptoBalance),
-            ),
-        ),
-);
 
 const getSignVerifyAccounts = (accounts: readonly Account[], networkSymbol?: NetworkSymbol) =>
     returnStableArrayIfEmpty(

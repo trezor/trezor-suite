@@ -273,6 +273,20 @@ describe('AssetDetailMenu', () => {
         });
     });
 
+    it('offers no hiding for a token held at zero, which would leave no way to show it again', async () => {
+        const emptiedAccount = mockWalletAccount({
+            symbol: ETH,
+            formattedBalance: '2',
+            tokens: [mockAccountToken({ contract: USDC_ON_ETH, balance: '0' })],
+        });
+        renderMenu([emptiedAccount], ETH, USDC_ON_ETH);
+
+        await openMenu();
+
+        expect(screen.getByTestId('@asset-detail/menu/accounts')).toHaveTextContent('1');
+        expect(screen.queryByTestId('@asset-detail/menu/hide-token')).not.toBeInTheDocument();
+    });
+
     it('reports hiding the token', async () => {
         renderMenu([ethereumAccount], ETH, USDC_ON_ETH);
 
