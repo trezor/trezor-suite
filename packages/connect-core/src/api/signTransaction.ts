@@ -246,6 +246,14 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
                 (bn, output) => bn.plus(typeof output.amount === 'string' ? output.amount : '0'),
                 new BigNumber(0),
             );
+            // Outputs given by `address_n` return to the signing wallet as change, so they are not spent.
+            const changeTotal: BigNumber = outputs.reduce(
+                (bn, output) =>
+                    output.address_n && typeof output.amount === 'string'
+                        ? bn.plus(output.amount)
+                        : bn,
+                new BigNumber(0),
+            );
             const bytes = getTransactionVbytes(inputs, outputs, coinInfo);
             if (!bytes) throw ERRORS.TypedError('Runtime', 'Transaction bytes not calculated');
             const fee = inputsTotal.minus(outputsTotal);
@@ -259,7 +267,7 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
                 inputs,
                 outputs,
                 outputsPermutation: Array.from({ length: outputs.length }, (_, i) => i),
-                totalSpent: inputsTotal.toString(),
+                totalSpent: inputsTotal.minus(changeTotal).toString(),
                 fee: fee.toString(),
                 feePerByte: feePerByte.toString(),
                 bytes,
