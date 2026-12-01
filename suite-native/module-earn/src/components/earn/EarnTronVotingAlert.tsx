@@ -7,9 +7,9 @@ const alertStyle = prepareNativeStyle(utils => ({
     marginBottom: utils.spacings.sp12,
 }));
 
-interface EarnTronVotingAlertProps {
+type EarnTronVotingAlertProps = {
     votesRemaining: string;
-}
+};
 
 export const EarnTronVotingAlert = ({ votesRemaining }: EarnTronVotingAlertProps) => {
     const { applyStyle } = useNativeStyles();
@@ -17,9 +17,12 @@ export const EarnTronVotingAlert = ({ votesRemaining }: EarnTronVotingAlertProps
     return (
         <Box style={applyStyle(alertStyle)}>
             <BannerInline
-                intent="warning"
+                intent="info"
                 title={
-                    <Translation id="earn.tron.votesAlertText" values={{ count: votesRemaining }} />
+                    <Translation
+                        id="earn.tron.votesLeftNotice"
+                        values={{ count: votesRemaining }}
+                    />
                 }
             />
         </Box>

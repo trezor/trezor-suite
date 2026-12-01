@@ -11808,13 +11808,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER_NO_APY',
         defaultMessage: 'Switch to Everstake to start earning again',
     },
-    TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES: {
-        id: 'TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES',
-        defaultMessage: 'You only earn ~{apr}% APR on assigned votes. Assign the rest too.',
-    },
-    TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES_NO_APR: {
-        id: 'TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES_NO_APR',
-        defaultMessage: 'You only earn rewards on assigned votes. Assign your remaining votes.',
+    TR_EARN_TRON_VOTES_LEFT_NOTICE: {
+        id: 'TR_EARN_TRON_VOTES_LEFT_NOTICE',
+        defaultMessage:
+            '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
     },
     TR_STAKING_BANNER_DETAIL_TITLE: {
         id: 'TR_STAKING_BANNER_DETAIL_TITLE',
@@ -12397,10 +12394,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_ASSIGNED_VOTES_LABEL',
         defaultMessage: 'Assigned votes',
     },
-    TR_EARN_TRON_VOTES_TO_ALLOCATE: {
-        id: 'TR_EARN_TRON_VOTES_TO_ALLOCATE',
-        defaultMessage: '{count, plural, one {1 unassigned vote} other {# unassigned votes}}',
-    },
     TR_EARN_TRON_VOTES_LEFT_BADGE: {
         id: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
         defaultMessage: '{count, plural, one {# vote left} other {# votes left}}',
@@ -12459,11 +12452,11 @@ export const messages = defineMessages({
     },
     TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL',
-        defaultMessage: '{remaining} / {total} remaining votes',
+        defaultMessage: '{remaining} / {total} votes left',
     },
     TR_EARN_TRON_REMAINING_VOTES_LABEL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_LABEL',
-        defaultMessage: 'Remaining votes',
+        defaultMessage: 'Votes left',
     },
     TR_EARN_TRON_REASSIGN_VOTES: {
         id: 'TR_EARN_TRON_REASSIGN_VOTES',
