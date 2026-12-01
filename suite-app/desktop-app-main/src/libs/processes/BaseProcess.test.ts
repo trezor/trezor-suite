@@ -58,6 +58,7 @@ const createLogger = (): ILogger => ({
         memoryCap: 0,
     },
     getLog: () => [],
+    setEnabledTopicGroups: jest.fn(),
 });
 
 class TestProcess extends BaseProcess {
