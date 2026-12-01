@@ -2,7 +2,7 @@ import { type ComponentType, Suspense, lazy, useState } from 'react';
 
 import { SelectFallback } from './SelectFallback';
 import { SelectLoadFailed } from './SelectLoadFailed';
-import { type SelectInnerProps, type SelectProps } from './types';
+import { type Option, type SelectInnerProps, type SelectProps } from './types';
 import { FormCell, allowedFormCellFrameProps, pickFormCellProps } from '../FormCell/FormCell';
 
 // react-select (with its emotion runtime) loads with the first rendered Select, not with the app.
@@ -27,10 +27,10 @@ const reloadSelectInner = (failedSelectInner: typeof SelectInner) => {
 
 export const allowedSelectFrameProps = allowedFormCellFrameProps;
 
-export type { Option, SelectProps, SelectRef } from './types';
+export type { SelectProps, SelectRef } from './types';
 export { SelectOption } from './SelectOption';
 
-export const Select = (props: SelectProps) => {
+export const Select = <TOption = Option,>(props: SelectProps<TOption>) => {
     const [MountedSelectInner] = useState(() => SelectInner);
     const { size = 'large', isClean, isLoading } = props;
     const formCellProps = pickFormCellProps(props);

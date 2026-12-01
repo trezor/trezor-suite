@@ -47,7 +47,7 @@ export const SelectInner = ({
     onLoadFailed,
     ...rest
 }: SelectInnerProps) => {
-    const selectRef = useRef<SelectInstance<OptionType, boolean>>(null);
+    const selectRef = useRef<SelectInstance<OptionType, false>>(null);
     const autoInstanceId = useId();
 
     const formCellProps = pickFormCellProps(rest);
@@ -61,7 +61,7 @@ export const SelectInner = ({
 
             return props;
         },
-        {} as Omit<ReactSelectProps<OptionType>, 'onChange' | 'menuIsOpen' | 'styles'>,
+        {} as Omit<ReactSelectProps<OptionType, false>, 'onChange' | 'menuIsOpen' | 'styles'>,
     );
 
     const menuStyles = useMemo(
@@ -76,7 +76,7 @@ export const SelectInner = ({
         return !menuList.contains(e.target as Node);
     };
 
-    const handleOnChange = useCallback<Required<ReactSelectProps<OptionType>>['onChange']>(
+    const handleOnChange = useCallback<Required<ReactSelectProps<OptionType, false>>['onChange']>(
         value => {
             if (value) {
                 onChange?.(value, selectRef.current);
@@ -89,7 +89,7 @@ export const SelectInner = ({
 
     const memoizedComponents = useMemo(
         () => ({
-            Control: (controlProps: ControlProps) => (
+            Control: (controlProps: ControlProps<OptionType, false>) => (
                 <Control
                     {...controlProps}
                     hasError={hasError}
@@ -99,7 +99,7 @@ export const SelectInner = ({
                     label={label}
                 />
             ),
-            Option: (optionProps: OptionProps) => (
+            Option: (optionProps: OptionProps<OptionType, false>) => (
                 <Option {...optionProps} size={size} data-testid={dataTest} />
             ),
             Menu,
@@ -108,7 +108,7 @@ export const SelectInner = ({
             Group,
             IndicatorsContainer,
             DropdownIndicator,
-            ValueContainer: (valueContainerProps: ValueContainerProps) => (
+            ValueContainer: (valueContainerProps: ValueContainerProps<OptionType, false>) => (
                 <ValueContainer
                     {...valueContainerProps}
                     minValueWidth={minValueWidth}

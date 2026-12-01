@@ -82,15 +82,15 @@ export const SignVerifyAddressSelect = ({
             label={<Translation id="TR_ADDRESS" />}
             value={selectedAddress ? toOption(selectedAddress) : null}
             options={options}
-            onChange={(option: AddressOption | null) => {
+            onChange={option => {
                 // Before the first submit the form validates only on blur, so picking an address
                 // would otherwise keep the error of the empty picker.
                 clearErrors(['path', 'address']);
-                setValue('address', option?.label ?? '');
-                pathField.onChange(option?.value ?? '');
+                setValue('address', option.label);
+                pathField.onChange(option.value);
             }}
             onBlur={pathField.onBlur}
-            formatOptionLabel={(option: AddressOption) => (
+            formatOptionLabel={option => (
                 <Row gap={4}>
                     {!isFixed && (
                         <Box minWidth={36}>
