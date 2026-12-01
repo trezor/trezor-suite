@@ -120,9 +120,13 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
         const isFirstPendingCall = this.callPending === 0;
         this.callPending++;
         try {
-            if (isFirstPendingCall) {
-                await this.beforeCallSynchronize(() => this.handleBeforeCall());
-            }
+            // The other calls wait here too, so that they keep their order and none of them
+            // reaches the old target while the first one is switching it.
+            await this.beforeCallSynchronize(async () => {
+                if (isFirstPendingCall) {
+                    await this.handleBeforeCall();
+                }
+            });
             response = await this.getTarget().call(params);
             if (!response.success && (await this.handleErrorFallback(response.error.code))) {
                 response = await this.getTarget().call(params);
