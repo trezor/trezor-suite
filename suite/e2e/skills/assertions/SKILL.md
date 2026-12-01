@@ -1,6 +1,6 @@
 ---
 name: assertions
-description: 'Use when writing or reviewing Suite E2E assertions, including text, translation and device-display checks. Covers custom matchers and web-first assertions.'
+description: 'Use every time you write or review an expect() call or wait for a condition in Suite E2E tests. Covers custom matchers, translation validation and web-first assertions.'
 ---
 
 # Assertions Strategy - AI Instructions
