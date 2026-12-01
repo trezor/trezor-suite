@@ -16,7 +16,7 @@ import { cleanupSendFormThunk } from '@suite-native/send';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getSendFlowExitDestination, navigateOutOfSendFlowAction } from '../utils';
+import { navigateOutOfSendFlowAction } from '../utils';
 
 type NavigationProps = StackToStackCompositeNavigationProps<
     SendStackParamList,
@@ -83,9 +83,7 @@ export const useSendTransactionErrorAlert = ({
                     navigateOutOfSendFlowAction({
                         accountKey,
                         tokenContract,
-                        destination: getSendFlowExitDestination({
-                            networkSymbol: account.symbol,
-                        }),
+                        networkSymbol: account.symbol,
                     }),
                 );
             },

@@ -7,7 +7,6 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import {
-    AccountDetailStackRoutes,
     AppTabsRoutes,
     AssetsStackRoutes,
     RootStackRoutes,
@@ -20,7 +19,6 @@ import {
     constructFormDraft,
     getAmountComposeError,
     getSendFeeStatus,
-    getSendFlowExitDestination,
     getSendMaxAmount,
     navigateOutOfSendFlowAction,
 } from './utils';
@@ -243,34 +241,9 @@ const accountKey = mockAccountKey({ symbol: networkSymbol, descriptor: 'eth0' })
 const tokenContract = '0x1234567890123456789012345678901234567890' as TokenAddress;
 const txid = 'mockTxid';
 
-describe(getSendFlowExitDestination.name, () => {
-    test.each([
-        {
-            description: 'exits to the asset detail',
-            input: { networkSymbol },
-            expected: { type: 'assetDetail', networkSymbol },
-        },
-        {
-            description: 'falls back to the account detail when the network symbol is unresolved',
-            input: { networkSymbol: null },
-            expected: { type: 'accountDetail' },
-        },
-    ])('$description', ({ input, expected }) => {
-        expect(getSendFlowExitDestination(input)).toEqual(expected);
-    });
-});
-
 const homeRoute = {
     name: RootStackRoutes.AppTabs,
     params: { screen: AppTabsRoutes.HomeStack },
-};
-
-const accountDetailRoute = {
-    name: RootStackRoutes.AccountDetailStack,
-    params: {
-        screen: AccountDetailStackRoutes.AccountDetail,
-        params: { accountKey, tokenContract, closeActionType: 'back' },
-    },
 };
 
 const assetDetailRoute = {
@@ -292,43 +265,23 @@ const transactionDetailRoute = {
 describe(navigateOutOfSendFlowAction.name, () => {
     test.each([
         {
-            description: 'focuses the account detail when a send is abandoned, home behind it',
-            input: { accountKey, tokenContract, destination: { type: 'accountDetail' } as const },
-            expectedIndex: 1,
-            expectedRoutes: [homeRoute, accountDetailRoute],
-        },
-        {
-            description: 'focuses the transaction detail after a confirmed send',
-            input: {
-                accountKey,
-                tokenContract,
-                txid,
-                destination: { type: 'accountDetail' } as const,
-            },
-            expectedIndex: 1,
-            expectedRoutes: [homeRoute, accountDetailRoute, transactionDetailRoute],
-        },
-        {
-            description: 'focuses the asset detail when a send is abandoned',
-            input: {
-                accountKey,
-                tokenContract,
-                destination: { type: 'assetDetail', networkSymbol } as const,
-            },
+            description: 'focuses the asset detail when a send is abandoned, home behind it',
+            input: { accountKey, networkSymbol, tokenContract },
             expectedIndex: 1,
             expectedRoutes: [homeRoute, assetDetailRoute],
         },
         {
             description:
                 'keeps the asset detail behind the transaction detail after a confirmed send',
-            input: {
-                accountKey,
-                tokenContract,
-                txid,
-                destination: { type: 'assetDetail', networkSymbol } as const,
-            },
+            input: { accountKey, networkSymbol, tokenContract, txid },
             expectedIndex: 1,
             expectedRoutes: [homeRoute, assetDetailRoute, transactionDetailRoute],
+        },
+        {
+            description: 'falls back to home when the account no longer exists',
+            input: { accountKey, networkSymbol: undefined, tokenContract, txid },
+            expectedIndex: 0,
+            expectedRoutes: [homeRoute],
         },
     ])('$description', ({ input, expectedIndex, expectedRoutes }) => {
         expect(navigateOutOfSendFlowAction(input)).toEqual({
@@ -341,7 +294,7 @@ describe(navigateOutOfSendFlowAction.name, () => {
         expect(
             navigateOutOfSendFlowAction({
                 accountKey,
-                destination: { type: 'assetDetail', networkSymbol },
+                networkSymbol,
             }),
         ).toEqual({
             type: 'RESET',

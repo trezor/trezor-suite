@@ -12,7 +12,6 @@ import {
 } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import {
-    AccountDetailStackRoutes,
     AppTabsRoutes,
     AssetsStackRoutes,
     RootStackRoutes,
@@ -153,67 +152,40 @@ export const constructFormDraft = ({
 export const isSameUtxo = (utxo1: Utxo, utxo2: Utxo): boolean =>
     utxo1.txid === utxo2.txid && utxo1.vout === utxo2.vout;
 
-export type SendFlowExitDestination =
-    { type: 'assetDetail'; networkSymbol: NetworkSymbol } | { type: 'accountDetail' };
-
-type GetSendFlowExitDestinationParams = {
-    networkSymbol: NetworkSymbol | null | undefined;
-};
-
-/**
- * The send flow exits to the asset detail. Without a resolved network symbol there is no asset
- * detail to open, so it falls back to the account detail.
- */
-export const getSendFlowExitDestination = ({
-    networkSymbol,
-}: GetSendFlowExitDestinationParams): SendFlowExitDestination =>
-    networkSymbol ? { type: 'assetDetail', networkSymbol } : { type: 'accountDetail' };
-
 type NavigateOutOfSendFlowActionParams = {
     accountKey: AccountKey;
-    destination: SendFlowExitDestination;
+    networkSymbol: NetworkSymbol | undefined;
     tokenContract?: TokenAddress;
     txid?: string;
 };
 
 export const navigateOutOfSendFlowAction = ({
     accountKey,
-    destination,
+    networkSymbol,
     tokenContract,
     txid,
 }: NavigateOutOfSendFlowActionParams) => {
-    const detailRoute =
-        destination.type === 'assetDetail'
-            ? {
-                  name: RootStackRoutes.AssetsStack,
-                  params: {
-                      screen: AssetsStackRoutes.AssetDetail,
-                      params: {
-                          networkSymbol: destination.networkSymbol,
-                          tokenContract,
-                      },
-                  },
-              }
-            : {
-                  name: RootStackRoutes.AccountDetailStack,
-                  params: {
-                      screen: AccountDetailStackRoutes.AccountDetail,
-                      params: {
-                          accountKey,
-                          tokenContract,
-                          closeActionType: 'back',
-                      },
-                  },
-              };
+    const homeRoute = {
+        name: RootStackRoutes.AppTabs,
+        params: {
+            screen: AppTabsRoutes.HomeStack,
+        },
+    };
+
+    // The account is gone, so there is no asset or transaction detail left to open.
+    if (!networkSymbol) {
+        return CommonActions.reset({ index: 0, routes: [homeRoute] });
+    }
 
     const routes: any[] = [
+        homeRoute,
         {
-            name: RootStackRoutes.AppTabs,
+            name: RootStackRoutes.AssetsStack,
             params: {
-                screen: AppTabsRoutes.HomeStack,
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol, tokenContract },
             },
         },
-        detailRoute,
     ];
 
     if (txid) {
