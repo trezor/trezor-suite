@@ -4,10 +4,18 @@ import { shallowEqual, useSelector } from 'react-redux';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
+import { type TokenAddress } from '@suite-common/tokens';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { Badge, Box, Icon, Link, Row, Text } from '@trezor/components';
-import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon } from '@trezor/icons';
+import { Badge, Box, Icon, Link, Row, Text, TextButton } from '@trezor/components';
+import {
+    ArrowUpRightIcon,
+    CaretDownIcon,
+    CaretRightIcon,
+    EyeIcon,
+    EyeSlashIcon,
+} from '@trezor/icons';
 import { NetworkIcon } from '@trezor/product-components';
 
 import { NFT_ROW_PADDING } from './NftItemRow';
@@ -18,15 +26,31 @@ import {
     selectNftCollectionExplorerUrl,
 } from '../nftSelectors';
 
+type NftCollectionVisibility = {
+    symbol: NetworkSymbol;
+    contractAddress: TokenAddress;
+    isShown: boolean;
+};
+
+export type ChangeNftCollectionVisibility = (visibility: NftCollectionVisibility) => void;
+
 type NftRowProps = {
     assetKey: WalletAssetKey;
     isHidden: boolean;
     accountKey?: AccountKey;
     isOpen: boolean;
     onToggle: (assetKey: WalletAssetKey) => void;
+    onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const NftRow = memo(({ assetKey, isHidden, accountKey, isOpen, onToggle }: NftRowProps) => {
+const NftRowComponent = ({
+    assetKey,
+    isHidden,
+    accountKey,
+    isOpen,
+    onToggle,
+    onVisibilityChange,
+}: NftRowProps) => {
     const collection = useSelector(
         (state: NftState) => selectNftCollection(state, assetKey, isHidden, accountKey),
         shallowEqual,
@@ -102,10 +126,29 @@ export const NftRow = memo(({ assetKey, isHidden, accountKey, isOpen, onToggle }
                             />
                         </Link>
                     )}
+                    <TextButton
+                        size="small"
+                        intent="neutral"
+                        priority="secondary"
+                        iconLeft={isHidden ? EyeIcon : EyeSlashIcon}
+                        data-testid={`@dashboard/home-asset-nft/${assetKey}/${isHidden ? 'show' : 'hide'}`}
+                        onClick={event => {
+                            event.stopPropagation();
+                            onVisibilityChange({
+                                symbol,
+                                contractAddress: collection.contractAddress,
+                                isShown: isHidden,
+                            });
+                        }}
+                    >
+                        <Translation id={isHidden ? 'TR_UNHIDE' : 'TR_HIDE_COLLECTION'} />
+                    </TextButton>
                 </Row>
             </Row>
         </Box>
     );
-});
+};
+
+export const NftRow = memo(NftRowComponent);
 
 NftRow.displayName = 'NftRow';

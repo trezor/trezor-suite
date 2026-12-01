@@ -7,6 +7,7 @@ import {
 } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
 
+import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
@@ -20,6 +21,7 @@ import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/Dashboar
 
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
+    const changeCollectionVisibility = useChangeNftCollectionVisibility();
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -38,7 +40,7 @@ export const HomeAssetDashboard = memo(() => {
             <DashboardPromoBanner />
             <HomeAssetTable />
             <HomeAssetFeedback />
-            <Nfts onToggle={reportNftsToggle} />
+            <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
         </Column>
     );
 });

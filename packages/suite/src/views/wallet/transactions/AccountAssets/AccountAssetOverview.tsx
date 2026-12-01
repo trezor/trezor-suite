@@ -3,6 +3,7 @@ import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
+import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -18,11 +19,18 @@ export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) 
     const networkSymbol = useSelector(state => selectAccountByKey(state, accountKey)?.symbol);
     const reportNftsToggle = useReportNftsToggle({ from: 'account-overview', networkSymbol });
 
+    const changeCollectionVisibility = useChangeNftCollectionVisibility();
+
     return (
         <Column gap={16} alignItems="stretch" data-testid="@wallet/account-assets">
             <AccountAssetBalance accountKey={accountKey} />
             <AccountAssetTable accountKey={accountKey} />
-            <Nfts key={accountKey} accountKey={accountKey} onToggle={reportNftsToggle} />
+            <Nfts
+                key={accountKey}
+                accountKey={accountKey}
+                onToggle={reportNftsToggle}
+                onVisibilityChange={changeCollectionVisibility}
+            />
         </Column>
     );
 };

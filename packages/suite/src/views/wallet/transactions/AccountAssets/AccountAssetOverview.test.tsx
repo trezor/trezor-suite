@@ -1,5 +1,6 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type Reducer } from '@reduxjs/toolkit';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { initialState as selectedAccountInitialState } from '@suite/account';
@@ -23,8 +24,10 @@ import {
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { prepareTokenDefinitionsReducer } from '@suite-common/token-definitions';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type CurrentRate, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
@@ -33,6 +36,7 @@ import { type StaticSessionId } from '@trezor/device-utils';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { AccountAssetOverview } from './AccountAssetOverview';
+import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtraDependenciesForReducers';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
 
 global.ResizeObserver = class MockedResizeObserver {
@@ -50,6 +54,13 @@ const ADA = asNetworkSymbol('ada');
 const USDC = toTokenAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
 const ONE_INCH = toTokenAddress('0x111111111117dc0aa78b770fa6a738034120c302');
 const UNRECOGNIZED = toTokenAddress('0x00000000000000000000000000000000000000ff');
+
+const tokenDefinitionsReducer = prepareTokenDefinitionsReducer(mockExtraDependenciesForReducers);
+
+const withTokenDefinitions: Reducer<MockSuiteState> = (state = mockInitialAppState, action) => ({
+    ...state,
+    tokenDefinitions: tokenDefinitionsReducer(state.tokenDefinitions, action),
+});
 
 const mockRate = (rate: number) => ({ rate, usdRate: rate }) as CurrentRate;
 
@@ -203,6 +214,7 @@ const renderOverview = (
         MockSuiteState
     >({
         preloadedState: getState(accounts, { rates, ...options }),
+        reducer: withTokenDefinitions,
         services: () => ({ analytics, suiteRouterHistory, staking: mockStakingServices() }),
     });
     const queryClient = mockStakingQueryClient({
@@ -225,6 +237,10 @@ const rowTestIds = () =>
     screen.getAllByTestId(/^@wallet\/account-asset\//).map(row => row.getAttribute('data-testid'));
 
 describe('the account overview with the asset-first Home', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it('lists the coin, its stake on a row of its own, and its tokens, the most valuable first', () => {
         renderOverview([ethAccount, otherEthAccount]);
 
@@ -442,6 +458,49 @@ describe('the account overview with the asset-first Home', () => {
         expect(screen.getByTestId('@dashboard/home-asset/hidden-tokens')).toHaveTextContent(
             messages.TR_HIDDEN_TOKENS.defaultMessage,
         );
+    });
+
+    it('brings a hidden NFT collection back to the shown ones, and hides it again', () => {
+        const withNft = {
+            ...ethAccount,
+            tokens: [
+                mockAccountToken({
+                    standard: 'ERC721',
+                    contract: UNRECOGNIZED,
+                    balance: '1',
+                    ids: ['1'],
+                }),
+            ],
+        };
+        const collection = `@dashboard/home-asset-nft/${getWalletAssetKey({
+            deviceState: DEVICE_STATE,
+            networkSymbol: ETH,
+            contractAddress: UNRECOGNIZED,
+        })}`;
+
+        // jsdom performs no layout, and the list renders only the rows it has room for.
+        jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400);
+        jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
+
+        renderOverview([withNft], { isNftSectionEnabled: true });
+        fireEvent.click(screen.getByTestId('@dashboard/home-asset-nfts/toggle'));
+
+        expect(screen.getByTestId('@dashboard/home-asset-nfts/hidden')).toHaveTextContent('1');
+        expect(screen.getByTestId('@dashboard/home-asset-nfts')).toHaveTextContent(
+            'Not included in total',
+        );
+
+        fireEvent.click(screen.getByTestId(`${collection}/show`));
+
+        expect(screen.getByTestId(collection)).toBeInTheDocument();
+        expect(screen.queryByTestId(`${collection}/show`)).not.toBeInTheDocument();
+        expect(screen.getByTestId('@dashboard/home-asset-nfts/shown')).toHaveTextContent('1');
+        expect(screen.getByTestId('@dashboard/home-asset-nfts/hidden')).not.toHaveTextContent('1');
+
+        fireEvent.click(screen.getByTestId(`${collection}/hide`));
+
+        expect(screen.getByTestId('@dashboard/home-asset-nfts/hidden')).toHaveTextContent('1');
+        expect(screen.getByTestId('@dashboard/home-asset-nfts/shown')).not.toHaveTextContent('1');
     });
 
     it('leaves an unused account to the page, which offers the ways to fund it', () => {

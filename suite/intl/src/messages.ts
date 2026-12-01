@@ -2002,9 +2002,9 @@ export const messages = defineMessages({
             '{collections, plural, one {# collection} other {# collections}}{hidden, plural, =0 {} other { · # hidden}}',
         id: 'TR_HOME_ASSET_NFT_SUMMARY',
     },
-    TR_HOME_ASSET_NFT_VIEW_ONLY: {
-        defaultMessage: 'View-only. Not included in total',
-        id: 'TR_HOME_ASSET_NFT_VIEW_ONLY',
+    TR_HOME_ASSET_NFT_NOT_IN_TOTAL: {
+        id: 'TR_HOME_ASSET_NFT_NOT_IN_TOTAL',
+        defaultMessage: 'Not included in total',
     },
     TR_HOME_ASSET_NFT_ITEMS: {
         defaultMessage: '{count, plural, one {# item} other {# items}}',
