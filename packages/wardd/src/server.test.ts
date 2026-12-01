@@ -229,7 +229,9 @@ describe('the wardd socket', () => {
         expect(await call(ws, 3, 'flush', { maxBatch: 8 }, device)).toMatchObject({
             result: { counter: 2, published: 1, remaining: 0, root: toHex(device.head.root) },
         });
-        expect(await call(ws, 4, 'status')).toMatchObject({ result: { counter: 2 } });
+        expect(await call(ws, 4, 'status')).toMatchObject({
+            result: { counter: 2, wmCounter: 2 },
+        });
         ws.close();
     });
 
