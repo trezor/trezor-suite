@@ -6,6 +6,7 @@
     "sideEffects": false,
     "main": "src/index",
     "scripts": {
+        "start": "node --import tsx ./src/cli.ts",
         "test:unit": "yarn g:jest",
         "depcheck": "yarn g:depcheck",
         "type-check": "yarn g:tsc --build",

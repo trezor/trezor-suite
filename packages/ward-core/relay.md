@@ -1,0 +1,33 @@
+# WARD relay
+
+Connect (in a native app), HWI, BHWI and async-hwi can use one local WARD service. The wallet
+integration relays each conversation on the same unlocked device session.
+
+## Connection and authority
+
+The service listens on a unix domain socket, by default `~/.trezor-ward/wardd.sock` in a
+directory only the user can enter (on Windows the named pipe `\\.\pipe\trezor-wardd-<user>`).
+No web page can reach it, and other users cannot connect. Frames are JSON objects, one per line.
+
+The service also requires an installation pairing token and a compatible major relay version
+(4.x). The token never crosses the socket: `hello` exchanges two 32-byte nonces and the service
+answers with `HMAC-SHA256(token, "WARD RELAY v3 wardd" ‖ client nonce ‖ service nonce)`. The client
+checks it before sending anything else, then proves the token in `auth` with the tag
+`"WARD RELAY v3 client"`. A process holding the socket path while the service is down learns
+neither the token nor the store credential. A separate WARD credential derived from the wallet's Evolu
+credential opens the local Evolu store. Authenticated clients can reuse a store already open in
+the daemon, with the same credential only.
+
+Connect lets the caller select the endpoint that receives the store credential. It can also
+forward device requests beyond the selected WARD operation. The integration therefore trusts that
+endpoint with both store access and device requests.
+
+## Operations
+
+| Operation | Result                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Open      | The service opens the wallet's store: the one the client names, or the device's own, which it asks the device for (`WardSync`). |
+| Read      | The device checks the supplied entry or proof of absence against its selected root.                                             |
+| Publish   | The service stores the leaf an authorized write built and records its transition, refusing one that does not follow its head.   |
+| Chain     | The service answers the device's chain requests with the recorded transitions, newest first.                                    |
+| Status    | The service reports its head.                                                                                                   |
