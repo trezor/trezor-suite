@@ -612,7 +612,6 @@
   "TR_DASHBOARD_ASSET_FAILED": "A pénzügyi eszköz nem lett helyesen betöltve",
   "TR_DASHBOARD_DISCOVERY_ERROR": "Felderítési hiba",
   "TR_DASHBOARD_DISCOVERY_ERROR_PARTIAL_DESC": "A pénzeszközök betöltése nem sikerült. Ha VPN-t használsz, kapcsold ki és próbálkozz újra. {details}",
-  "TR_DASHBOARD_REFERRAL_BUTTON": "Keress 20$-t ajánlásonként",
   "TR_DATA": "Adat",
   "TR_DATABASE_CORRUPTED": "Az adatbázis megsérült",
   "TR_DATABASE_UPGRADE_BLOCKED": "Az adatbázisfrissítést az alkalmazás egy másik futó példánya megakadályozta",
