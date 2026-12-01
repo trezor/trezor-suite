@@ -1,18 +1,14 @@
 import { useWatch } from 'react-hook-form';
 
-import { Translation, type TranslationKey } from '@suite/intl';
+import { HiddenNumericalValue } from '@suite/discreet-mode';
+import { Translation } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
-import { type TronResourceType } from '@suite-common/wallet-types';
 import { Column, Row, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
+import { TronResourceAmount } from '../TronResourceAmount';
 import { useTronStakeContext } from '../TronStakeContext';
 import { getCurrentResource } from './unstakeUtils';
-
-const REDUCTION_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',
-    energy: 'TR_EARN_TRON_ENERGY_REDUCTION',
-};
 
 export const TronUnstakeResourceReduction = () => {
     const { account, form } = useTronStakeContext();
@@ -45,7 +41,7 @@ export const TronUnstakeResourceReduction = () => {
                     typographyStyle="body-md"
                     data-testid="@staking/tron-unstake/resource-reduction"
                 >
-                    <Translation id={REDUCTION_LABEL[resourceType]} values={{ count: reduction }} />
+                    <TronResourceAmount resourceType={resourceType} count={reduction} isReduction />
                 </Text>
                 <Text
                     typographyStyle="body-sm"
@@ -53,7 +49,7 @@ export const TronUnstakeResourceReduction = () => {
                     priority="secondary"
                     data-testid="@staking/tron-unstake/resource-change"
                 >
-                    {currentResource} → {newResource}
+                    <HiddenNumericalValue value={`${currentResource} → ${newResource}`} />
                 </Text>
             </Column>
         </Row>

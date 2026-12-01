@@ -1,3 +1,4 @@
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { Box, ProgressBar, Row, Text, TextButton, Tooltip } from '@trezor/components';
 
@@ -33,7 +34,7 @@ export const TronResourceRow = ({
                 onClick={onClick}
                 data-testid={dataTestId}
             >
-                {available}/{total}
+                <HiddenNumericalValue value={`${available}/${total}`} />
             </TextButton>
             <Box width={120}>
                 <ProgressBar value={available} max={Math.max(total, 1)} />

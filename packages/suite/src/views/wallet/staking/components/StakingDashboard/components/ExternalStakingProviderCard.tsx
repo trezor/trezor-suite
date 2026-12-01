@@ -1,4 +1,5 @@
 import { AssetSymbol } from '@suite/assets';
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
@@ -34,7 +35,7 @@ export const ExternalStakingProviderCard = ({
                     <Translation
                         id="TR_OUTSIDE_STAKING_CARD_TEXT"
                         values={{
-                            amount: totalStakedInUnits,
+                            amount: <HiddenNumericalValue value={totalStakedInUnits} />,
                             displaySymbol,
                             fiat: <BaseCurrencyValue amount={totalStakedInUnits} symbol={symbol} />,
                         }}

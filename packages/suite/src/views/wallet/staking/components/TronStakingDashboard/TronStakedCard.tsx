@@ -29,7 +29,9 @@ import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
+import { TronUnassignedVotes } from '#src/components/earn/staking/tron/vote/TronUnassignedVotes';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
@@ -267,10 +269,7 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                                     onClick={() => setIsVoteAllocationOpen(true)}
                                     data-testid="@staking/tron-staked-card/votes-to-allocate-button"
                                 >
-                                    <Translation
-                                        id="TR_EARN_TRON_VOTES_LEFT_BADGE"
-                                        values={{ count: remainingVotes }}
-                                    />
+                                    <TronUnassignedVotes count={remainingVotes} />
                                 </TextButton>
                             </Row>
                         </Tooltip>
@@ -285,8 +284,9 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
                                     onClick={() => setIsVoteAllocationOpen(true)}
                                     data-testid="@staking/tron-staked-card/remaining-votes-button"
                                 >
-                                    <Translation
+                                    <DiscreetTranslation
                                         id="TR_EARN_TRON_REMAINING_VOTES"
+                                        discreetId="TR_EARN_TRON_REMAINING_VOTES_DISCREET"
                                         values={{ remaining: remainingVotes, total: totalVotes }}
                                     />
                                 </TextButton>

@@ -3937,13 +3937,16 @@ export const messages = {
         tron: {
             votes: 'Votes',
             allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
+            allVotesAssignedDiscreet: 'All votes assigned ({count})',
             votesLeftBadge: '{count, plural, one {# vote left} other {# votes left}}',
+            votesLeftBadgeDiscreet: 'Votes left: {count}',
             votesBottomSheet: {
                 title: 'Assign all votes to earn more rewards.',
                 description: 'Staking can currently be managed only in Trezor Suite for desktop.',
             },
             votesLeftNotice:
                 '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
+            votesLeftNoticeDiscreet: 'Votes left: {count}. Vote to earn rewards.',
             readyToWithdrawAlert: '{amount} {displaySymbol} unstaked and ready to withdraw.',
             resources: {
                 title: 'Resources',

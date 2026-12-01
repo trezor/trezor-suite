@@ -1,4 +1,5 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
@@ -196,7 +197,7 @@ export const TronResourceModal = ({ account, resourceType, onClose }: TronResour
                                         typographyStyle="body-md-strong"
                                         data-testid="@modal/tron-resource/total"
                                     >
-                                        {total}
+                                        <HiddenNumericalValue value={total} />
                                     </Text>
                                 </Row>
 
@@ -215,7 +216,7 @@ export const TronResourceModal = ({ account, resourceType, onClose }: TronResour
                                         priority="secondary"
                                         data-testid="@modal/tron-resource/available"
                                     >
-                                        {available}
+                                        <HiddenNumericalValue value={available} />
                                     </Text>
                                 </Row>
                             </Column>

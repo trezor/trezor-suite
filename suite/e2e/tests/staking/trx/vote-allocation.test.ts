@@ -78,6 +78,8 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
         async ({
             device,
             devicePrompt,
+            dashboardPage,
+            page,
             walletPage,
             stakingSection,
             tronStakingSection,
@@ -123,6 +125,37 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     tronStakingSection.voteAllocationRowApr(TRON_LUGANODES_ADDRESS),
                 ).toHaveText(`${luganodes?.apr}%`);
                 await expect(tronStakingSection.voteAllocationRow(TRON_P2P_ADDRESS)).toBeHidden();
+            });
+
+            await test.step('Hide the vote counts in discreet mode', async () => {
+                await page.keyboard.press('Escape');
+                await expect(tronStakingSection.voteAllocationModal).toBeHidden();
+                await dashboardPage.hideBalanceButton.click();
+                await expect(tronStakingSection.remainingVotesButton).toHaveTranslation(
+                    'TR_EARN_TRON_REMAINING_VOTES_DISCREET',
+                    { values: { total: '###' } },
+                );
+
+                await tronStakingSection.remainingVotesButton.click();
+                await page.mouse.move(0, 0);
+                await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText('###/###');
+                await expect(
+                    tronStakingSection.voteAllocationRowVotes(TRON_LUGANODES_ADDRESS),
+                ).toHaveText('###');
+
+                await page.keyboard.press('Escape');
+                await expect(tronStakingSection.voteAllocationModal).toBeHidden();
+                await expect(tronStakingSection.resourceValue('energy')).toHaveText('###/###');
+                await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText('###/###');
+                await tronStakingSection.resourceValue('energy').click();
+                await page.mouse.move(0, 0);
+                await expect(page.getByTestId('@modal/tron-resource/total')).toHaveText('###');
+                await expect(page.getByTestId('@modal/tron-resource/available')).toHaveText('###');
+                await page.keyboard.press('Escape');
+                await expect(page.getByTestId('@modal/tron-resource')).toBeHidden();
+
+                await dashboardPage.hideBalanceButton.click();
+                await tronStakingSection.remainingVotesButton.click();
             });
 
             await test.step('Open the vote flow from the allocation modal', async () => {

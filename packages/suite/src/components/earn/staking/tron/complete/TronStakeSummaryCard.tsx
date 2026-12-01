@@ -1,6 +1,6 @@
-import { Translation, type TranslationKey } from '@suite/intl';
+import { HiddenNumericalValue } from '@suite/discreet-mode';
+import { Translation, useTranslation } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
-import { type TronResourceType } from '@suite-common/wallet-types';
 import { Column, Divider, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -8,15 +8,11 @@ import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCa
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
+import { TronResourceAmount } from '../TronResourceAmount';
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
 import { getRepresentativeName, parseVoteCount } from '../utils/voteUtils';
 import { TronRepresentativeApr } from '../vote/TronRepresentativeApr';
-
-const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH',
-    energy: 'TR_EARN_TRON_ENERGY',
-};
 
 export const TronStakeSummaryCard = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
@@ -24,6 +20,7 @@ export const TronStakeSummaryCard = () => {
     // `useWatch` or out of render.
     'use no memo';
 
+    const { translationString } = useTranslation();
     const { account, form, representatives, actions } = useTronStakeContext();
     const { freeze } = actions;
 
@@ -75,9 +72,9 @@ export const TronStakeSummaryCard = () => {
                                     typographyStyle="body-md-strong"
                                     data-testid="@staking/tron-complete/earned-resource"
                                 >
-                                    <Translation
-                                        id={RESOURCE_LABEL[freeze.resourceType]}
-                                        values={{ count: gain !== null ? Math.round(gain) : 0 }}
+                                    <TronResourceAmount
+                                        resourceType={freeze.resourceType}
+                                        count={gain !== null ? Math.round(gain) : 0}
                                     />
                                 </Text>
                             </TronStakeInfoRow>
@@ -125,9 +122,11 @@ export const TronStakeSummaryCard = () => {
                                                     priority="secondary"
                                                     data-testid="@staking/tron-vote/allocation-row-votes"
                                                 >
-                                                    <Translation
-                                                        id="TR_TRON_TX_VOTED_VOTES"
-                                                        values={{ votes: Number(votes) }}
+                                                    <HiddenNumericalValue
+                                                        value={translationString(
+                                                            'TR_TRON_TX_VOTED_VOTES',
+                                                            { votes: Number(votes) },
+                                                        )}
                                                     />
                                                 </Text>
                                             </Column>

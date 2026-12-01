@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
+import { redactNumericalSubstring, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import {
     type StakingPositionNotice,
     type StakingRootState,
@@ -9,6 +10,8 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { type IconComponent, TOOLTIP_DELAY_NORMAL, Tooltip } from '@trezor/components';
 import { InfoIcon, PiggyBankIcon, WarningIcon } from '@trezor/icons';
+
+import { TronUnassignedVotes } from '#src/components/earn/staking/tron/vote/TronUnassignedVotes';
 
 import { AccountItemBadge } from './AccountItemBadge';
 
@@ -67,7 +70,6 @@ const getStakingBadgeContent = (
     if (notice?.kind === 'votes-left') {
         return {
             tooltipId: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
-            labelId: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
             intent: 'info',
             voteCount: notice.count,
         };
@@ -78,6 +80,7 @@ const getStakingBadgeContent = (
 
 export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeProps) => {
     const { translationString } = useTranslation();
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
@@ -86,7 +89,14 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
         account,
     );
     const values = voteCount === undefined ? undefined : { count: voteCount };
-    const tooltipLabel = translationString(tooltipId, values);
+    const tooltipText = translationString(tooltipId, values);
+    const tooltipLabel = isDiscreetMode ? redactNumericalSubstring(tooltipText) : tooltipText;
+    const badgeLabel =
+        voteCount !== undefined ? (
+            <TronUnassignedVotes count={voteCount} />
+        ) : (
+            labelId && translationString(labelId)
+        );
     const tooltipProps = isFocused
         ? { isOpen: true }
         : ({ delayShow: TOOLTIP_DELAY_NORMAL } as const);
@@ -104,7 +114,7 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
                     additionalIcon={additionalIcon}
                     intent={intent}
                 >
-                    {labelId && translationString(labelId, values)}
+                    {badgeLabel}
                 </AccountItemBadge>
             </div>
         </Tooltip>

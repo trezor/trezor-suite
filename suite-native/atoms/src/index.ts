@@ -29,6 +29,7 @@ export * from './Input/Input';
 export * from './CheckBox';
 export * from './Switch';
 export * from './Discreet/Discreet';
+export { DiscreetPlaceholder } from './Discreet/DiscreetPlaceholder';
 export { Blur } from './Blur/Blur';
 export { type BlurProps } from './Blur/Blur';
 export { BlurText, type BlurTextProps } from './BlurText/BlurText';

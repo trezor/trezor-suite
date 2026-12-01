@@ -11813,6 +11813,10 @@ export const messages = defineMessages({
         defaultMessage:
             '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
     },
+    TR_EARN_TRON_VOTES_LEFT_NOTICE_DISCREET: {
+        id: 'TR_EARN_TRON_VOTES_LEFT_NOTICE_DISCREET',
+        defaultMessage: 'Votes left: {count}. Vote to earn rewards.',
+    },
     TR_STAKING_BANNER_DETAIL_TITLE: {
         id: 'TR_STAKING_BANNER_DETAIL_TITLE',
         defaultMessage: 'Earn ~{apy}% APY by staking your {displaySymbol}',
@@ -12253,6 +12257,14 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_ENERGY',
         defaultMessage: '{count, plural, =0 {Energy} one {+# energy} other {+# energy}}',
     },
+    TR_EARN_TRON_BANDWIDTH_DISCREET: {
+        id: 'TR_EARN_TRON_BANDWIDTH_DISCREET',
+        defaultMessage: '{amount} bandwidth',
+    },
+    TR_EARN_TRON_ENERGY_DISCREET: {
+        id: 'TR_EARN_TRON_ENERGY_DISCREET',
+        defaultMessage: '{amount} energy',
+    },
     TR_EARN_TRON_STAKE_TITLE: {
         id: 'TR_EARN_TRON_STAKE_TITLE',
         defaultMessage: 'Stake',
@@ -12399,6 +12411,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_REMAINING_VOTES',
         defaultMessage: '{total, plural, one {# vote assigned} other {All # votes assigned}}',
     },
+    TR_EARN_TRON_REMAINING_VOTES_DISCREET: {
+        id: 'TR_EARN_TRON_REMAINING_VOTES_DISCREET',
+        defaultMessage: 'All votes assigned ({total})',
+    },
     TR_EARN_TRON_ASSIGNED_VOTES_LABEL: {
         id: 'TR_EARN_TRON_ASSIGNED_VOTES_LABEL',
         defaultMessage: 'Assigned votes',
@@ -12406,6 +12422,10 @@ export const messages = defineMessages({
     TR_EARN_TRON_VOTES_LEFT_BADGE: {
         id: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
         defaultMessage: '{count, plural, one {# vote left} other {# votes left}}',
+    },
+    TR_EARN_TRON_VOTES_LEFT_BADGE_DISCREET: {
+        id: 'TR_EARN_TRON_VOTES_LEFT_BADGE_DISCREET',
+        defaultMessage: 'Votes left: {count}',
     },
     TR_EARN_READY_TO_WITHDRAW: {
         id: 'TR_EARN_READY_TO_WITHDRAW',

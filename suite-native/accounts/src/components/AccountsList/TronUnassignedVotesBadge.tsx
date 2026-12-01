@@ -1,4 +1,7 @@
-import { Badge } from '@suite-native/atoms';
+import { useSelector } from 'react-redux';
+
+import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
+import { Badge, DiscreetPlaceholder } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 type TronUnassignedVotesBadgeProps = {
@@ -9,11 +12,26 @@ type TronUnassignedVotesBadgeProps = {
 export const TronUnassignedVotesBadge = ({
     count,
     shouldShowStakingIcon,
-}: TronUnassignedVotesBadgeProps) => (
-    <Badge
-        intent="info"
-        icon={shouldShowStakingIcon ? 'piggyBank' : 'info'}
-        size="small"
-        label={<Translation id="earn.tron.votesLeftBadge" values={{ count }} />}
-    />
-);
+}: TronUnassignedVotesBadgeProps) => {
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
+
+    return (
+        <Badge
+            intent="info"
+            icon={shouldShowStakingIcon ? 'piggyBank' : 'info'}
+            size="small"
+            label={
+                isDiscreetMode ? (
+                    <Translation
+                        id="earn.tron.votesLeftBadgeDiscreet"
+                        values={{
+                            count: <DiscreetPlaceholder color="contentInfo" variant="body-xs" />,
+                        }}
+                    />
+                ) : (
+                    <Translation id="earn.tron.votesLeftBadge" values={{ count }} />
+                )
+            }
+        />
+    );
+};

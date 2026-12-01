@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { type TrxStats } from '@suite-common/earn-staking-api';
 import { Banner, Card, Column, Input, Modal, Table, Text } from '@trezor/components';
@@ -7,6 +8,7 @@ import { Banner, Card, Column, Input, Modal, Table, Text } from '@trezor/compone
 import { TronRepresentativeApr } from './TronRepresentativeApr';
 import { TronRepresentativeCell } from './TronRepresentativeCell';
 import { TronVoteAprLabel } from './TronVoteAprLabel';
+import { TronVoteLimit } from './TronVoteLimit';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
 import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
 import { getRemainingVotes, parseVoteCount } from '../utils/voteUtils';
@@ -86,7 +88,9 @@ export const TronReassignVotesModal = ({
                             typographyStyle="body-md-strong"
                             data-testid="@staking/tron-reassign-votes/remaining-votes"
                         >
-                            {Math.max(remainingVotes, 0)} / {totalVotes}
+                            <HiddenNumericalValue
+                                value={`${Math.max(remainingVotes, 0)} / ${totalVotes}`}
+                            />
                         </Text>
                     </TronStakeInfoRow>
                 </Card>
@@ -95,12 +99,7 @@ export const TronReassignVotesModal = ({
                     <Banner
                         intent="warning"
                         data-testid="@staking/tron-reassign-votes/votes-exceed-banner"
-                        description={
-                            <Translation
-                                id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
-                                values={{ total: totalVotes }}
-                            />
-                        }
+                        description={<TronVoteLimit totalVotes={totalVotes} />}
                     />
                 )}
 

@@ -1,3 +1,4 @@
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { type TrxStats } from '@suite-common/earn-staking-api';
 import { Table, Text, TextButton } from '@trezor/components';
@@ -55,14 +56,14 @@ export const TronVoteAllocationTable = ({
                                 onClick={onEditVotes}
                                 data-testid="@staking/tron-vote/allocation-row-votes-button"
                             >
-                                {votes}
+                                <HiddenNumericalValue value={votes} />
                             </TextButton>
                         ) : (
                             <Text
                                 typographyStyle="body-md-strong"
                                 data-testid="@staking/tron-vote/allocation-row-votes"
                             >
-                                {votes}
+                                <HiddenNumericalValue value={votes} />
                             </Text>
                         )}
                     </Table.Cell>
