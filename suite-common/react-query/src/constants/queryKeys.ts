@@ -103,12 +103,8 @@ export const desktopQueryKeys = {
 } as const satisfies Record<string, AllowedQueryKey>;
 
 export const tradingQueryKeys = {
+    all: () => ['trading'],
     otcData: () => ['trading', 'otc-data'],
     catalogs: () => ['trading', 'catalog'],
-    // Keyed by server, so switching the trade API server never serves another server's catalog.
-    catalog: (serverUrl: string, catalog: string): string[] => [
-        ...tradingQueryKeys.catalogs(),
-        serverUrl,
-        catalog,
-    ],
+    catalog: (catalog: string): string[] => [...tradingQueryKeys.catalogs(), catalog],
 } as const satisfies Record<string, AllowedQueryKey>;

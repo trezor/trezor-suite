@@ -2,9 +2,6 @@ import { tradingQueryKeys } from '@suite-common/react-query';
 
 import { getTradingCatalogStatus, subscribeToTradingCatalogs } from './tradingCatalogs';
 import { mockTradingQueryClient } from '../../../mocks';
-import { tradeApi } from '../../tradeApi';
-
-const SERVER_URL = 'http://localhost:3330';
 
 describe('subscribeToTradingCatalogs', () => {
     it('calls back only for the given events of catalog queries', () => {
@@ -16,7 +13,7 @@ describe('subscribeToTradingCatalogs', () => {
             onCatalogChange,
         );
 
-        queryClient.setQueryData(tradingQueryKeys.catalog(SERVER_URL, 'info'), null);
+        queryClient.setQueryData(tradingQueryKeys.catalog('info'), null);
         queryClient.setQueryData(['other'], null);
         queryClient.removeQueries({ queryKey: ['other'] });
         queryClient.removeQueries({ queryKey: tradingQueryKeys.catalogs() });
@@ -31,10 +28,7 @@ describe('getTradingCatalogStatus', () => {
         const queryClient = mockTradingQueryClient();
         const initialStatus = getTradingCatalogStatus(queryClient, ['info']);
 
-        queryClient.setQueryData(
-            tradingQueryKeys.catalog(tradeApi.getApiServerUrl(), 'info'),
-            null,
-        );
+        queryClient.setQueryData(tradingQueryKeys.catalog('info'), null);
         const loadedStatus = getTradingCatalogStatus(queryClient, ['info']);
 
         expect(getTradingCatalogStatus(queryClient, ['info'])).toBe(loadedStatus);
