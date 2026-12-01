@@ -10,7 +10,7 @@ import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
-import { useNavigateToAccountRoute } from './useNavigateToAccountRoute';
+import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
 
 type WrappedNativeFlowCompleteProps = {
     account: Account;
@@ -30,7 +30,7 @@ export const WrappedNativeFlowComplete = ({
     children,
 }: WrappedNativeFlowCompleteProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const navigateToOverview = useNavigateToAccountRoute(account, 'wallet-tokens');
+    const navigateToOverview = useNavigateToAccountTokens(account);
 
     const handleBackToOverview = () => {
         analytics.report({

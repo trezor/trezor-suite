@@ -8,7 +8,7 @@ import { TokenIcon } from '@trezor/product-components';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
 
-import { useNavigateToAccountRoute } from './useNavigateToAccountRoute';
+import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
 
 type WrappedNativePageHeaderProps = {
     titleId: TranslationKey;
@@ -27,7 +27,7 @@ export const WrappedNativePageHeader = ({
     isFlowComplete = false,
 }: WrappedNativePageHeaderProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const navigateToTokenOverview = useNavigateToAccountRoute(account, 'wallet-tokens');
+    const navigateToTokenOverview = useNavigateToAccountTokens(account);
 
     const handleBack = () => {
         analytics.report({

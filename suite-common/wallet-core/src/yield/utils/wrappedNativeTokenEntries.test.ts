@@ -1,7 +1,7 @@
 import { toTokenAddress } from '@suite-common/tokens';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 
-import { getWrappedNativeTokenEntries } from './wrappedNativeTokenEntryUtils';
+import { getWrappedNativeTokenEntries } from './wrappedNativeTokenEntries';
 
 type Params = Parameters<typeof getWrappedNativeTokenEntries>[0];
 type EntryTestCase = [
@@ -13,12 +13,14 @@ type EntryTestCase = [
 const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
 const solSymbol = asNetworkSymbol('sol');
+const arcSymbol = asNetworkSymbol('arc');
 
 const wethContract = toTokenAddress('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2');
 const otherTokenContract = toTokenAddress('0x0000000000000000000000000000000000000001');
+const arcTokenContract = toTokenAddress('0x3600000000000000000000000000000000000000');
 
 const baseParams: Params = {
-    isDevUtilsEnabled: true,
+    isDebugModeActive: true,
     isPortfolioTrackerDevice: false,
     isUnwrapDisabled: false,
     isWrapDisabled: false,
@@ -37,8 +39,8 @@ describe('getWrappedNativeTokenEntries', () => {
         it.each([
             ['is displayed and enabled by default', {}, { isDisplayed: true, isDisabled: false }],
             [
-                'is hidden when dev utils are not enabled',
-                { isDevUtilsEnabled: false },
+                'is hidden outside debug mode',
+                { isDebugModeActive: false },
                 { isDisplayed: false, isDisabled: false },
             ],
             [
@@ -54,6 +56,11 @@ describe('getWrappedNativeTokenEntries', () => {
             [
                 'is hidden for a network without a wrapped-native address',
                 { symbol: solSymbol },
+                { isDisplayed: false, isDisabled: false },
+            ],
+            [
+                'is hidden where the coin already is its own token, so there is nothing to wrap',
+                { symbol: arcSymbol },
                 { isDisplayed: false, isDisabled: false },
             ],
             [
@@ -101,13 +108,18 @@ describe('getWrappedNativeTokenEntries', () => {
                 { isDisplayed: false, isDisabled: false },
             ],
             [
+                'is hidden where the coin already is its own token, so there is nothing to unwrap',
+                { symbol: arcSymbol, tokenContract: arcTokenContract },
+                { isDisplayed: false, isDisabled: false },
+            ],
+            [
                 'stays displayed but becomes disabled when the remote config disables unwrap',
                 { tokenContract: wethContract, isUnwrapDisabled: true },
                 { isDisplayed: true, isDisabled: true },
             ],
             [
-                'is unaffected by isDevUtilsEnabled',
-                { tokenContract: wethContract, isDevUtilsEnabled: false },
+                'is unaffected by isDebugModeActive',
+                { tokenContract: wethContract, isDebugModeActive: false },
                 { isDisplayed: true, isDisabled: false },
             ],
             [

@@ -5,13 +5,12 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export type AccountOverviewRoute = 'wallet-index' | 'wallet-tokens';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
-export const useNavigateToAccountRoute = (
-    account: Account | undefined,
-    routeName: AccountOverviewRoute,
-) => {
+/** Where the account lists its tokens: the Tokens tab, or the account overview of the asset-first Home. */
+export const useNavigateToAccountTokens = (account: Account | undefined) => {
     const { dispatch } = useServices(injectDispatch);
+    const isAssetFirstHome = useIsAssetFirstHome();
 
     return useCallback(() => {
         if (!account) {
@@ -20,7 +19,7 @@ export const useNavigateToAccountRoute = (
 
         dispatch(
             gotoThunk({
-                routeName,
+                routeName: isAssetFirstHome ? 'wallet-index' : 'wallet-tokens',
                 params: {
                     symbol: account.symbol,
                     accountIndex: account.index,
@@ -28,5 +27,5 @@ export const useNavigateToAccountRoute = (
                 },
             }),
         );
-    }, [account, dispatch, routeName]);
+    }, [account, dispatch, isAssetFirstHome]);
 };

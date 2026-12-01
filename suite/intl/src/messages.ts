@@ -11384,6 +11384,10 @@ export const messages = defineMessages({
         defaultMessage:
             "You can also unwrap {tokenSymbol} anytime in your {networkName} account's token list.",
     },
+    TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION: {
+        id: 'TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION',
+        defaultMessage: 'You can always unwrap {tokenSymbol} later from its asset detail page.',
+    },
     TR_EARN_YIELD_UNWRAP_AMOUNT: {
         id: 'TR_EARN_YIELD_UNWRAP_AMOUNT',
         defaultMessage: 'Amount to unwrap',

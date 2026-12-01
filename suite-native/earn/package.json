@@ -43,7 +43,6 @@
         "@suite-native/tokens": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
-        "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/type-utils": "workspace:*",

@@ -1,7 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
 import { type Reducer } from '@reduxjs/toolkit';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { initialState as selectedAccountInitialState } from '@suite/account';
@@ -10,6 +10,7 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { openModal } from '@suite/modal';
 import { type GotoThunkDeps, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { events as sharedEvents } from '@suite-common/analytics';
 import { selectWalletAssetKey } from '@suite-common/assets';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -17,7 +18,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { prepareTokenDefinitionsReducer } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { type WithServices } from '@trezor/redux-utils';
@@ -57,6 +58,32 @@ const ethereumAccount = mockWalletAccount({
     ],
 });
 
+const WETH_ON_ETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as TokenAddress;
+
+const wrappedEther = mockAccountToken({
+    name: 'Wrapped Ether',
+    symbol: 'WETH',
+    contract: WETH_ON_ETH,
+    balance: '1.5',
+});
+
+const wrappedEtherAccount = mockWalletAccount({
+    symbol: ETH,
+    formattedBalance: '2',
+    tokens: [wrappedEther],
+});
+
+const otherWrappedEtherAccount = mockWalletAccount({
+    symbol: ETH,
+    index: 1,
+    descriptor: asAccountDescriptor('otherWrappedEtherHolder'),
+    formattedBalance: '1',
+    tokens: [wrappedEther],
+});
+
+const UNWRAP_FIRMWARE = { major_version: 2, minor_version: 12, patch_version: 4 };
+const FIRMWARE_BEFORE_UNWRAP = { major_version: 2, minor_version: 12, patch_version: 3 };
+
 const UNKNOWN_TOKEN = '0x1111111111111111111111111111111111111111' as TokenAddress;
 
 const unrecognizedTokenAccount = mockWalletAccount({
@@ -82,16 +109,36 @@ const cardanoAccount = mockWalletAccount({
     ],
 });
 
-const getInitialState = (accounts: Account[]): MockSuiteState => ({
+type MenuOptions = {
+    firmware?: typeof UNWRAP_FIRMWARE;
+    isDebugModeActive?: boolean;
+};
+
+const getInitialState = (
+    accounts: Account[],
+    { firmware = UNWRAP_FIRMWARE, isDebugModeActive = false }: MenuOptions = {},
+): MockSuiteState => ({
     ...mockInitialAppState,
+    debug: { ...mockInitialAppState.debug, showDebugMenu: isDebugModeActive },
     networks: mockNetworksState([BTC, ETH, XRP, ADA]),
+    metadata: {
+        ...mockInitialAppState.metadata,
+        providers: [],
+        selectedProvider: { labels: '', passwords: '' },
+    },
     device: {
         ...mockInitialAppState.device,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }, firmware),
     },
     tokenDefinitions: {
         [ETH]: {
-            coin: { data: [USDC_ON_ETH], error: false, isLoading: false, hide: [], show: [] },
+            coin: {
+                data: [USDC_ON_ETH, WETH_ON_ETH],
+                error: false,
+                isLoading: false,
+                hide: [],
+                show: [],
+            },
         },
         [ADA]: {
             coin: { data: [HOSKY_POLICY_ID], error: false, isLoading: false, hide: [], show: [] },
@@ -110,8 +157,13 @@ const getInitialState = (accounts: Account[]): MockSuiteState => ({
 
 const mockReport = jest.fn();
 
-const renderMenu = (accounts: Account[], symbol: NetworkSymbol, contractAddress?: TokenAddress) => {
-    const initialState = getInitialState(accounts);
+const renderMenu = (
+    accounts: Account[],
+    symbol: NetworkSymbol,
+    contractAddress?: TokenAddress,
+    options?: MenuOptions,
+) => {
+    const initialState = getInitialState(accounts, options);
     const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
         ...state,
         router: routerReducer(state.router, action),
@@ -336,5 +388,150 @@ describe('AssetDetailMenu', () => {
             accountIndex: ethereumAccount.index,
             accountType: ethereumAccount.accountType,
         });
+    });
+    it('asks which account to unwrap from, even when only one holds wrapped ether', async () => {
+        const services = renderMenu([wrappedEtherAccount], ETH, WETH_ON_ETH);
+        const routeBefore = services.store.getState().router.route;
+
+        await openMenu();
+        await userEvent.click(screen.getByTestId('@asset-detail/menu/unwrap'));
+
+        const account = await screen.findByTestId(
+            `@asset-detail/unwrap/${wrappedEtherAccount.accountType}/${wrappedEtherAccount.index}`,
+        );
+
+        expect(services.store.getState().router.route).toBe(routeBefore);
+        await userEvent.click(account);
+
+        await waitFor(() => {
+            expect(services.store.getState().router.route?.name).toBe('earn-yield-unwrap');
+        });
+        expect(services.store.getState().router.params).toMatchObject({
+            symbol: ETH,
+            accountIndex: wrappedEtherAccount.index,
+            accountType: wrappedEtherAccount.accountType,
+        });
+        expect(mockReport).toHaveBeenLastCalledWith({
+            type: sharedEvents.yieldNavigateEvent.name,
+            payload: {
+                action: 'continue',
+                from: 'asset-detail-menu',
+                to: 'unwrap-form',
+                networkSymbol: ETH,
+            },
+        });
+    });
+
+    it('unwraps from the account chosen among those holding wrapped ether', async () => {
+        const services = renderMenu(
+            [wrappedEtherAccount, otherWrappedEtherAccount],
+            ETH,
+            WETH_ON_ETH,
+        );
+
+        await openMenu();
+        await userEvent.click(screen.getByTestId('@asset-detail/menu/unwrap'));
+        await userEvent.click(
+            await screen.findByTestId(
+                `@asset-detail/unwrap/${otherWrappedEtherAccount.accountType}/${otherWrappedEtherAccount.index}`,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(services.store.getState().router.route?.name).toBe('earn-yield-unwrap');
+        });
+        expect(services.store.getState().router.params).toMatchObject({
+            accountIndex: otherWrappedEtherAccount.index,
+        });
+    });
+
+    it('does not start unwrapping on firmware too old to sign it', async () => {
+        const services = renderMenu([wrappedEtherAccount], ETH, WETH_ON_ETH, {
+            firmware: FIRMWARE_BEFORE_UNWRAP,
+        });
+        const routeBefore = services.store.getState().router.route;
+
+        await openMenu();
+        await userEvent.click(screen.getByTestId('@asset-detail/menu/unwrap'));
+
+        expect(services.store.getState().router.route).toBe(routeBefore);
+        expect(mockReport).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: sharedEvents.yieldNavigateEvent.name }),
+        );
+    });
+
+    it('offers no unwrapping for a token that is not the wrapped coin', async () => {
+        renderMenu([ethereumAccount], ETH, USDC_ON_ETH);
+
+        await openMenu();
+
+        expect(screen.queryByTestId('@asset-detail/menu/unwrap')).not.toBeInTheDocument();
+    });
+
+    it('offers wrapping the coin in debug mode only, and marks it so', async () => {
+        renderMenu([ethereumAccount], ETH);
+
+        await openMenu();
+
+        expect(screen.queryByTestId('@asset-detail/menu/wrap')).not.toBeInTheDocument();
+
+        cleanup();
+        renderMenu([ethereumAccount], ETH, undefined, { isDebugModeActive: true });
+
+        await openMenu();
+
+        expect(screen.getByTestId('@asset-detail/menu/wrap')).toHaveTextContent('Debug only');
+        expect(screen.queryByTestId('@asset-detail/menu/unwrap')).not.toBeInTheDocument();
+    });
+
+    it('wraps on the account chosen among those of the coin', async () => {
+        const services = renderMenu(
+            [wrappedEtherAccount, otherWrappedEtherAccount],
+            ETH,
+            undefined,
+            {
+                isDebugModeActive: true,
+            },
+        );
+
+        await openMenu();
+        await userEvent.click(screen.getByTestId('@asset-detail/menu/wrap'));
+        await userEvent.click(
+            await screen.findByTestId(
+                `@asset-detail/wrap/${otherWrappedEtherAccount.accountType}/${otherWrappedEtherAccount.index}`,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(services.store.getState().router.route?.name).toBe('earn-yield-wrap');
+        });
+        expect(services.store.getState().router.params).toMatchObject({
+            symbol: ETH,
+            accountIndex: otherWrappedEtherAccount.index,
+        });
+        expect(mockReport).toHaveBeenLastCalledWith({
+            type: sharedEvents.yieldNavigateEvent.name,
+            payload: {
+                action: 'continue',
+                from: 'asset-detail-menu',
+                to: 'wrap-form',
+                networkSymbol: ETH,
+            },
+        });
+    });
+
+    it('offers no wrapping for the wrapped token itself, nor for a coin that cannot be wrapped', async () => {
+        renderMenu([wrappedEtherAccount], ETH, WETH_ON_ETH, { isDebugModeActive: true });
+
+        await openMenu();
+
+        expect(screen.queryByTestId('@asset-detail/menu/wrap')).not.toBeInTheDocument();
+
+        cleanup();
+        renderMenu([bitcoinAccount], BTC, undefined, { isDebugModeActive: true });
+
+        await openMenu();
+
+        expect(screen.queryByTestId('@asset-detail/menu/wrap')).not.toBeInTheDocument();
     });
 });

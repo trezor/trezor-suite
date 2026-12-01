@@ -15,12 +15,14 @@ type AssetDetailAccountListItemProps = {
     accountKey: AccountKey;
     contractAddress: TokenAddress | undefined;
     onClick: (account: Account) => void;
+    'data-testid': string;
 };
 
 export const AssetDetailAccountListItem = ({
     accountKey,
     contractAddress,
     onClick,
+    'data-testid': dataTestId,
 }: AssetDetailAccountListItemProps) => {
     const account = useSelector(state => selectAccountByKey(state, accountKey));
     const cryptoBalance = useSelector(state =>
@@ -35,7 +37,7 @@ export const AssetDetailAccountListItem = ({
         <CardList.Item onClick={() => onClick(account)}>
             <AssetDetailAccountIdentity
                 account={account}
-                data-testid={`@asset-detail/accounts/${account.accountType}/${account.index}`}
+                data-testid={`${dataTestId}/${account.accountType}/${account.index}`}
             />
             <Column alignItems="flex-end" gap={ASSET_TABLE_LINE_GAP}>
                 <BaseCurrencyValue
