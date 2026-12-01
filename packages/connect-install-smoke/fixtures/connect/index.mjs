@@ -1,11 +1,13 @@
 import assert from 'node:assert';
 import TrezorConnect from '@trezor/connect';
 
-// Runtime smoke: load + default-export truthy. API-surface assertions live
-// in type-check.ts (local scenario only); the registry scenarios import
-// the published v9 line which is CJS, and `import X from 'cjs-pkg'` under
-// ESM returns module.exports as a wrapper instead of the TrezorConnect
-// instance itself — `.init` would be undefined and fail spuriously.
+// type-check.ts never loads the .js, so a build whose default import is a module
+// wrapper instead of the TrezorConnect instance would pass it.
 assert.ok(TrezorConnect, 'TrezorConnect default export should be defined');
+assert.strictEqual(
+    typeof TrezorConnect.init,
+    'function',
+    'TrezorConnect.init should be a function',
+);
 
 console.log('@trezor/connect ESM runtime: OK (typeof =', typeof TrezorConnect, ')');
