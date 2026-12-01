@@ -19,7 +19,7 @@ export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) 
     const networkSymbol = useSelector(state => selectAccountByKey(state, accountKey)?.symbol);
     const reportNftsToggle = useReportNftsToggle({ from: 'account-overview', networkSymbol });
 
-    const changeCollectionVisibility = useChangeNftCollectionVisibility();
+    const changeCollectionVisibility = useChangeNftCollectionVisibility('account-overview');
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@wallet/account-assets">

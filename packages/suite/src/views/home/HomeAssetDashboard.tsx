@@ -21,7 +21,7 @@ import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/Dashboar
 
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
-    const changeCollectionVisibility = useChangeNftCollectionVisibility();
+    const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
