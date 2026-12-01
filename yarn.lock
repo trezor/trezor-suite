@@ -19685,11 +19685,13 @@ __metadata:
   dependencies:
     "@trezor/blockchain-core": "workspace:*"
     "@trezor/connect": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
     "@trezor/protobuf": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/transport": "workspace:*"
     "@trezor/transport-bluetooth": "workspace:*"
     "@trezor/transport-common": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
     tsx: "npm:^4.21.0"
   languageName: unknown
   linkType: soft
@@ -19767,6 +19769,7 @@ __metadata:
     vite-plugin-wasm: "npm:^3.6.0"
     vitest: "npm:^4.1.10"
     vm-browserify: "npm:^1.1.2"
+    ws: "npm:^8.20.0"
   peerDependencies:
     tslib: ^2.6.2
   languageName: unknown
@@ -21467,6 +21470,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/wardd@workspace:packages/wardd"
   dependencies:
+    "@evolu/common": "npm:8.10.0"
+    "@evolu/nodejs": "npm:4.0.0"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
+    "@trezor/schema-utils": "workspace:*"
     "@trezor/ward-core": "workspace:*"
     "@types/ws": "npm:^8.5.13"
     tsx: "npm:^4.21.0"
