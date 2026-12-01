@@ -4,7 +4,7 @@ import { type EncryptedHex } from '@suite-common/platform-encryption';
 import { type WalletDescriptor } from '@trezor/device-utils';
 
 import {
-    type ReferralAccount,
+    type ReferralActiveAccount,
     type ReferralProgram,
     type ReferralVoucher,
 } from './referAFriendSchemas';
@@ -21,78 +21,85 @@ import { type ReferralKey } from './referralKey';
  * Since the identity comes from HD wallet, it follows the user across devices that share the same seed.
  * If a passphrase wallet is selected, the standard one must be available (discovered) in order to access the referral.
  *
+ * The record is persisted for every standard wallet, even if the wallet is not remembered.
+ * TODO: Tie the record to the lifecycle of the standard wallet: forget it when the wallet is ejected.
+ *
  * Edge case: With `passphrase_always_on_device`, all wallets look like passhprase; Suite cannot find the standard one.
  * This case is intentionally handled same as if there was no standard wallet available.
  */
-export type ReferralWalletRecord = {
+export type ReferralWallet = {
     // Null when the platform encryption is unavailable, the key then lives only in memory.
     encryptedKey: EncryptedHex<ReferralKey> | null;
-    // Account identifiers kept for offline display. If the share link exists, it indicates that the account exists.
-    code: string | null;
-    shareUrl: string | null;
-};
-
-export type ReferralProgramState = {
-    status: ReferralRequestStatus;
-    data: ReferralProgram | null;
-    error: ReferralError | null;
+    // Last known account, kept for offline display. It is set only once the account is active (joined).
+    account: ReferralActiveAccount | null;
+    // Last known vouchers, kept for offline display.
+    vouchers: ReferralVoucher[] | null;
 };
 
 export type ReferralPendingAction = 'join' | 'deriveKey' | 'leave';
 
-/**
- * Data from the backend, kept in memory only. Voucher codes have value and must not be persisted.
- */
-export type ReferralAccountState = {
+export type ReferralWalletRequestState = {
     status: ReferralAccountLoadStatus;
-    account: ReferralAccount | null;
-    vouchers: ReferralVoucher[] | null;
     error: ReferralError | null;
     pendingAction: ReferralPendingAction | null;
+};
+
+export type ReferralProgramRequestState = {
+    status: ReferralRequestStatus;
+    error: ReferralError | null;
 };
 
 export type ReferAFriendState = {
     settings: {
         baseUrl: string | null;
     };
-    wallets: Record<WalletDescriptor, ReferralWalletRecord>;
-    program: ReferralProgramState;
-    accounts: Record<WalletDescriptor, ReferralAccountState>;
+    // Last known program, persisted (it is public), so that the cached account can be displayed.
+    program: ReferralProgram | null;
+    wallets: Record<WalletDescriptor, ReferralWallet>;
+    programRequest: ReferralProgramRequestState; // API request lifecycle, kept in memory only.
+    walletRequests: Record<WalletDescriptor, ReferralWalletRequestState>; // API request lifecycle, kept in memory only.
 };
 
 export type ReferAFriendRootState = {
     referAFriend: ReferAFriendState;
 };
 
-export const referAFriendPersistedKeys = ['settings', 'wallets'] as const satisfies Array<
-    keyof ReferAFriendState
+export const referAFriendPersistedKeys = [
+    'settings',
+    'program',
+    'wallets',
+] as const satisfies Array<keyof ReferAFriendState>;
+
+export type ReferAFriendPersistedState = Pick<
+    ReferAFriendState,
+    (typeof referAFriendPersistedKeys)[number]
 >;
+
+const initialProgramRequestState: ReferralProgramRequestState = {
+    status: 'idle',
+    error: null,
+};
 
 export const referAFriendInitialState: ReferAFriendState = {
     settings: {
         baseUrl: null,
     },
+    program: null,
+    programRequest: initialProgramRequestState,
     wallets: {},
-    program: {
-        status: 'idle',
-        data: null,
-        error: null,
-    },
-    accounts: {},
+    walletRequests: {},
 };
 
-export const initialAccountState: ReferralAccountState = {
+export const initialWalletRequestState: ReferralWalletRequestState = {
     status: 'idle',
-    account: null,
-    vouchers: null,
     error: null,
     pendingAction: null,
 };
 
-const emptyWalletRecord: ReferralWalletRecord = {
+const emptyWallet: ReferralWallet = {
     encryptedKey: null,
-    code: null,
-    shareUrl: null,
+    account: null,
+    vouchers: null,
 };
 
 type WalletDescriptorPayload = {
@@ -103,14 +110,12 @@ type SetEncryptedKeyPayload = WalletDescriptorPayload & {
     encryptedKey: EncryptedHex<ReferralKey> | null;
 };
 
-type SetReferralLinkPayload = WalletDescriptorPayload & {
-    code: string | null;
-    shareUrl: string | null;
+type AccountLoadedPayload = WalletDescriptorPayload & {
+    account: ReferralActiveAccount;
 };
 
-type AccountLoadedPayload = WalletDescriptorPayload & {
-    account: ReferralAccount;
-    vouchers: ReferralVoucher[] | null;
+type VouchersLoadedPayload = WalletDescriptorPayload & {
+    vouchers: ReferralVoucher[];
 };
 
 type AccountFailedPayload = WalletDescriptorPayload & {
@@ -121,10 +126,16 @@ type PendingActionStartedPayload = WalletDescriptorPayload & {
     pendingAction: ReferralPendingAction;
 };
 
-const getAccountState = (state: ReferAFriendState, walletDescriptor: WalletDescriptor) => {
-    state.accounts[walletDescriptor] ??= { ...initialAccountState };
+const getWallet = (state: ReferAFriendState, walletDescriptor: WalletDescriptor) => {
+    state.wallets[walletDescriptor] ??= { ...emptyWallet };
 
-    return state.accounts[walletDescriptor];
+    return state.wallets[walletDescriptor];
+};
+
+const getWalletRequestState = (state: ReferAFriendState, walletDescriptor: WalletDescriptor) => {
+    state.walletRequests[walletDescriptor] ??= { ...initialWalletRequestState };
+
+    return state.walletRequests[walletDescriptor];
 };
 
 const referAFriendSlice = createSlice({
@@ -136,86 +147,94 @@ const referAFriendSlice = createSlice({
             action: PayloadAction<{ baseUrl: string | null }>,
         ) {
             state.settings.baseUrl = action.payload.baseUrl;
-            // When you switch backend, data from the previous one are no longer valid, so clear them.
-            state.program = referAFriendInitialState.program;
-            state.accounts = {};
+            // When you switch backend, the vouchers & accounts data from the previous one are no longer valid, so clear them.
+            // The keys are kept, they are not bound to the backend.
+            state.program = null;
+            state.programRequest = initialProgramRequestState;
+            state.walletRequests = {};
+            Object.values(state.wallets).forEach(wallet => {
+                wallet.account = null;
+                wallet.vouchers = null;
+            });
         },
         setEncryptedReferralKey(
             state: ReferAFriendState,
             action: PayloadAction<SetEncryptedKeyPayload>,
         ) {
             const { walletDescriptor, encryptedKey } = action.payload;
-            state.wallets[walletDescriptor] = {
-                ...emptyWalletRecord,
-                ...state.wallets[walletDescriptor],
-                encryptedKey,
-            };
-        },
-        setReferralLink(state: ReferAFriendState, action: PayloadAction<SetReferralLinkPayload>) {
-            const { walletDescriptor, code, shareUrl } = action.payload;
-            state.wallets[walletDescriptor] = {
-                ...emptyWalletRecord,
-                ...state.wallets[walletDescriptor],
-                code,
-                shareUrl,
-            };
+            getWallet(state, walletDescriptor).encryptedKey = encryptedKey;
         },
         removeReferralWallet(
             state: ReferAFriendState,
             action: PayloadAction<WalletDescriptorPayload>,
         ) {
             delete state.wallets[action.payload.walletDescriptor];
-            delete state.accounts[action.payload.walletDescriptor];
+            delete state.walletRequests[action.payload.walletDescriptor];
         },
         programRequested(state: ReferAFriendState) {
-            state.program.status = 'loading';
-            state.program.error = null;
+            state.programRequest = { status: 'loading', error: null };
         },
         programLoaded(state: ReferAFriendState, action: PayloadAction<ReferralProgram>) {
-            state.program = { status: 'loaded', data: action.payload, error: null };
+            state.program = action.payload;
+            state.programRequest = { status: 'loaded', error: null };
         },
+        // The last known data are kept for display.
         programFailed(state: ReferAFriendState, action: PayloadAction<ReferralError>) {
-            state.program.status = 'error';
-            state.program.error = action.payload;
+            state.programRequest = { status: 'error', error: action.payload };
         },
         accountRequested(state: ReferAFriendState, action: PayloadAction<WalletDescriptorPayload>) {
-            const accountState = getAccountState(state, action.payload.walletDescriptor);
-            accountState.status = 'loading';
-            accountState.error = null;
+            const requestState = getWalletRequestState(state, action.payload.walletDescriptor);
+            requestState.status = 'loading';
+            requestState.error = null;
         },
+        // The account is loaded first, the vouchers follow in a separate request.
         accountLoaded(state: ReferAFriendState, action: PayloadAction<AccountLoadedPayload>) {
-            const accountState = getAccountState(state, action.payload.walletDescriptor);
-            accountState.status = 'loaded';
-            accountState.account = action.payload.account;
-            accountState.vouchers = action.payload.vouchers;
-            accountState.error = null;
+            getWallet(state, action.payload.walletDescriptor).account = action.payload.account;
+        },
+        vouchersLoaded(state: ReferAFriendState, action: PayloadAction<VouchersLoadedPayload>) {
+            const { walletDescriptor, vouchers } = action.payload;
+            getWallet(state, walletDescriptor).vouchers = vouchers;
+            const requestState = getWalletRequestState(state, walletDescriptor);
+            requestState.status = 'loaded';
+            requestState.error = null;
+        },
+        // The backend does not know the account, joining is offered again with the same key.
+        accountNotFound(state: ReferAFriendState, action: PayloadAction<WalletDescriptorPayload>) {
+            const { walletDescriptor } = action.payload;
+            const wallet = getWallet(state, walletDescriptor);
+            wallet.account = null;
+            wallet.vouchers = null;
+            const requestState = getWalletRequestState(state, walletDescriptor);
+            requestState.status = 'loaded';
+            requestState.error = null;
         },
         accountKeyMissing(
             state: ReferAFriendState,
             action: PayloadAction<WalletDescriptorPayload>,
         ) {
-            const accountState = getAccountState(state, action.payload.walletDescriptor);
-            accountState.status = 'keyMissing';
-            accountState.error = null;
+            const requestState = getWalletRequestState(state, action.payload.walletDescriptor);
+            requestState.status = 'keyMissing';
+            requestState.error = null;
         },
+        // The last known data are kept for display.
         accountFailed(state: ReferAFriendState, action: PayloadAction<AccountFailedPayload>) {
-            const accountState = getAccountState(state, action.payload.walletDescriptor);
-            accountState.status = 'error';
-            accountState.error = action.payload.error;
+            const requestState = getWalletRequestState(state, action.payload.walletDescriptor);
+            requestState.status = 'error';
+            requestState.error = action.payload.error;
         },
         pendingActionStarted(
             state: ReferAFriendState,
             action: PayloadAction<PendingActionStartedPayload>,
         ) {
-            const accountState = getAccountState(state, action.payload.walletDescriptor);
-            accountState.pendingAction = action.payload.pendingAction;
-            accountState.error = null;
+            const requestState = getWalletRequestState(state, action.payload.walletDescriptor);
+            requestState.pendingAction = action.payload.pendingAction;
+            requestState.error = null;
         },
         pendingActionFinished(
             state: ReferAFriendState,
             action: PayloadAction<WalletDescriptorPayload>,
         ) {
-            getAccountState(state, action.payload.walletDescriptor).pendingAction = null;
+            getWalletRequestState(state, action.payload.walletDescriptor).pendingAction = null;
         },
     },
 });

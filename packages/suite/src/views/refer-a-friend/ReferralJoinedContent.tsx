@@ -2,43 +2,40 @@ import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 
 import {
+    type ReferralActiveAccount,
     type ReferralProgram,
-    fetchReferralAccountThunk,
     getReferralRewardsSummary,
-    selectReferralAccountState,
+    selectReferralWallet,
+    selectReferralWalletRequestState,
 } from '@suite-common/refer-a-friend';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { ReferralError } from './ReferralError';
 import { ReferralLinkCard } from './ReferralLinkCard';
 import { ReferralLoading } from './ReferralLoading';
 import { ReferralRewards } from './ReferralRewards';
-import { ReferralRewardsKeyMissing } from './ReferralRewardsKeyMissing';
-import { useReferralActions } from './useReferralActions';
+import { ReferralStaleDataBanner } from './ReferralStaleDataBanner';
 
 type ReferralJoinedContentProps = {
     deviceId: string;
-    shareUrl: string;
+    account: ReferralActiveAccount;
     program: ReferralProgram;
     annualRewardLimit: number;
 };
 
 export const ReferralJoinedContent = ({
     deviceId,
-    shareUrl,
+    account,
     program,
     annualRewardLimit,
 }: ReferralJoinedContentProps) => {
-    const accountState = useSelector(selectReferralAccountState);
+    const wallet = useSelector(selectReferralWallet);
+    const requestState = useSelector(selectReferralWalletRequestState);
 
-    const { dispatch } = useServices(injectDispatch);
     const { formatNumber, formatDate } = useIntl();
-    const { deriveKey } = useReferralActions();
 
-    const { account, vouchers } = accountState;
-    const redemptionLimit = account?.redemptionLimit ?? program.redemptionLimit;
-    const redemptionCount = account?.redemptionCount ?? 0;
+    const vouchers = wallet?.vouchers ?? null;
+    const isLoading = requestState.status === 'idle' || requestState.status === 'loading';
+    const { redemptionCount } = account;
+    const { redemptionLimit } = program;
     const formatAmount = (amount: number) =>
         formatNumber(amount, {
             style: 'currency',
@@ -47,45 +44,34 @@ export const ReferralJoinedContent = ({
         });
     const { totalEarned } = getReferralRewardsSummary(vouchers ?? []);
     const isLimitReached = totalEarned >= annualRewardLimit || redemptionCount >= redemptionLimit;
-    const nextResetDate = account?.redemptionPeriodResetsAt
+    const nextResetDate = account.redemptionPeriodResetsAt
         ? formatDate(account.redemptionPeriodResetsAt, { dateStyle: 'long', timeZone: 'UTC' })
         : // TODO: The backend may not reset the limit, the copy needs a variant without the date.
           '-';
 
     return (
         <>
+            <ReferralStaleDataBanner deviceId={deviceId} />
             <ReferralLinkCard
-                referralLink={shareUrl}
+                referralLink={account.shareUrl}
                 rewardAmount={formatAmount(program.rewardAmount)}
                 minimumOrderAmount={formatAmount(program.minimumOrderAmount)}
                 friendDiscountPercentage={program.friendDiscountPercentage}
                 annualReferralLimit={redemptionLimit}
                 annualRewardLimit={formatAmount(annualRewardLimit)}
                 nextResetDate={nextResetDate}
-                isLimitReached={accountState.status === 'loaded' && isLimitReached}
+                isLimitReached={vouchers !== null && isLimitReached}
             />
-            {accountState.status === 'loaded' && vouchers !== null && (
+            {vouchers === null ? (
+                // Otherwise the banner above explains why the vouchers are not there.
+                isLoading && <ReferralLoading />
+            ) : (
                 <ReferralRewards
                     vouchers={vouchers}
                     redemptionCount={redemptionCount}
                     fiatCurrency={program.fiatCurrency}
                     annualRewardLimit={annualRewardLimit}
                     annualReferralLimit={redemptionLimit}
-                />
-            )}
-            {(accountState.status === 'idle' || accountState.status === 'loading') && (
-                <ReferralLoading />
-            )}
-            {accountState.status === 'keyMissing' && (
-                <ReferralRewardsKeyMissing
-                    isDerivingKey={accountState.pendingAction === 'deriveKey'}
-                    onDeriveKey={deriveKey}
-                />
-            )}
-            {accountState.status === 'error' && (
-                <ReferralError
-                    title="TR_REFERRAL_ERROR_REWARDS"
-                    onRetry={() => dispatch(fetchReferralAccountThunk({ deviceId }))}
                 />
             )}
         </>

@@ -1,58 +1,44 @@
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
 import { asEncryptedHex } from '@suite-common/platform-encryption';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asWalletDescriptor } from '@trezor/device-utils';
+import { type WalletDescriptor, asWalletDescriptor } from '@trezor/device-utils';
 
-import { type ReferralProgram, type ReferralVoucher } from './referAFriendSchemas';
 import {
+    type ReferralActiveAccount,
+    type ReferralProgram,
+    type ReferralVoucher,
+} from './referAFriendSchemas';
+import {
+    selectDisplayedReferralProgram,
     selectDoesReferralExistOnlyForOtherWallets,
-    selectReferralAccountStateByWalletDescriptor,
     selectReferralAnnualRewardLimit,
     selectReferralLink,
     selectReferralProgramData,
     selectReferralRewards,
-    selectReferralWalletRecordByWalletDescriptor,
+    selectReferralStaleDataReason,
+    selectReferralWalletRequestStateByWalletDescriptor,
 } from './referAFriendSelectors';
 import {
     type ReferAFriendRootState,
-    type ReferralAccountState,
-    type ReferralProgramState,
-    type ReferralWalletRecord,
+    type ReferAFriendState,
+    type ReferralWallet,
+    type ReferralWalletRequestState,
     referAFriendInitialState,
 } from './referAFriendSlice';
 import { type ReferralKey } from './referralKey';
 
 const WALLET_DESCRIPTOR = asWalletDescriptor('standard');
+const OTHER_WALLET_DESCRIPTOR = asWalletDescriptor('other');
 const UNKNOWN_WALLET_DESCRIPTOR = asWalletDescriptor('unknown');
 
-const walletRecord: ReferralWalletRecord = {
-    encryptedKey: asEncryptedHex<ReferralKey>('encrypted'),
+const account: ReferralActiveAccount = {
+    status: 'active',
+    joinedAt: '2026-09-02T10:00:00Z',
     code: 'K7M2Q9WX',
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
-};
-
-const accountState: ReferralAccountState = {
-    status: 'loaded',
-    account: {
-        status: 'active',
-        joinedAt: '2026-09-02T10:00:00Z',
-        code: 'K7M2Q9WX',
-        shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
-        redemptionCount: 12,
-        redemptionLimit: 50,
-        redemptionPeriodResetsAt: '2027-01-01',
-    },
-    vouchers: [],
-    error: null,
-    pendingAction: null,
-};
-
-const state: ReferAFriendRootState = {
-    referAFriend: {
-        ...referAFriendInitialState,
-        wallets: { [WALLET_DESCRIPTOR]: walletRecord },
-        accounts: { [WALLET_DESCRIPTOR]: accountState },
-    },
+    redemptionCount: 12,
+    redemptionPeriodResetsAt: '2027-01-01',
 };
 
 const program: ReferralProgram = {
@@ -75,72 +61,77 @@ const availableVoucher: ReferralVoucher = {
     usedAt: null,
 };
 
-const standardWalletDevice = mockSuiteDevice({
-    instance: 1,
-    state: { staticSessionId: `${WALLET_DESCRIPTOR}@device-id:1` },
-});
-
-type CreateStateWithDeviceParams = {
-    wallets: ReferAFriendRootState['referAFriend']['wallets'];
-    accounts?: ReferAFriendRootState['referAFriend']['accounts'];
-    program?: ReferralProgramState;
-    isStandardWalletAvailable?: boolean;
+const joinedWallet: ReferralWallet = {
+    encryptedKey: asEncryptedHex<ReferralKey>('encrypted'),
+    account,
+    vouchers: [availableVoucher],
 };
 
-const createStateWithDevice = ({
-    wallets,
-    accounts,
-    program: programState,
-    isStandardWalletAvailable = true,
-}: CreateStateWithDeviceParams): ReferAFriendRootState & DeviceRootState => ({
-    referAFriend: {
-        ...referAFriendInitialState,
-        wallets,
-        accounts: accounts ?? {},
-        program: programState ?? referAFriendInitialState.program,
-    },
-    device: {
-        ...deviceInitialState,
-        devices: isStandardWalletAvailable ? [standardWalletDevice] : [],
-        selectedDevice: standardWalletDevice,
-    },
+const notJoinedWallet: ReferralWallet = { ...joinedWallet, account: null, vouchers: null };
+
+const loadedProgram: Pick<ReferAFriendState, 'program' | 'programRequest'> = {
+    program,
+    programRequest: { status: 'loaded', error: null },
+};
+
+const mockWallet = (walletDescriptor: WalletDescriptor, overrides: Partial<TrezorDevice> = {}) =>
+    mockSuiteDevice({
+        instance: 1,
+        state: { staticSessionId: `${walletDescriptor}@device-id:1` },
+        ...overrides,
+    });
+
+const standardWallet = mockWallet(WALLET_DESCRIPTOR);
+
+type CreateStateParams = Partial<ReferAFriendState> & {
+    devices?: TrezorDevice[];
+};
+
+const createState = ({
+    devices = [standardWallet],
+    ...referAFriend
+}: CreateStateParams = {}): ReferAFriendRootState & DeviceRootState => ({
+    referAFriend: { ...referAFriendInitialState, ...referAFriend },
+    device: { ...deviceInitialState, devices, selectedDevice: standardWallet },
+});
+
+describe(selectDisplayedReferralProgram.name, () => {
+    it('returns a loaded program', () => {
+        expect(selectDisplayedReferralProgram(createState(loadedProgram))).toBe(program);
+    });
+
+    it.each(['idle', 'loading', 'error'] as const)(
+        'returns a cached program in status %s only for a joined wallet',
+        status => {
+            const cachedProgram = { program, programRequest: { status, error: null } };
+
+            expect(
+                selectDisplayedReferralProgram(
+                    createState({
+                        ...cachedProgram,
+                        wallets: { [WALLET_DESCRIPTOR]: joinedWallet },
+                    }),
+                ),
+            ).toBe(program);
+            expect(
+                selectDisplayedReferralProgram(
+                    createState({
+                        ...cachedProgram,
+                        wallets: { [WALLET_DESCRIPTOR]: notJoinedWallet },
+                    }),
+                ),
+            ).toBeNull();
+        },
+    );
 });
 
 describe(selectReferralProgramData.name, () => {
     it('returns null when the program data is not loaded', () => {
-        expect(selectReferralProgramData(state)).toBeNull();
-    });
-
-    it('returns null when the program failed', () => {
-        const stateWithError = {
-            ...state,
-            referAFriend: {
-                ...state.referAFriend,
-                program: {
-                    ...referAFriendInitialState.program,
-                    status: 'error' as const,
-                    data: null,
-                },
-            },
-        };
-
-        expect(selectReferralProgramData(stateWithError)).toBeNull();
+        expect(selectReferralProgramData(createState())).toBeNull();
     });
 
     it('returns formatted program data', () => {
-        const stateWithProgram = {
-            ...state,
-            referAFriend: {
-                ...state.referAFriend,
-                program: {
-                    ...referAFriendInitialState.program,
-                    status: 'loaded' as const,
-                    data: program,
-                },
-            },
-        };
-
-        expect(selectReferralProgramData(stateWithProgram)).toEqual({
+        expect(selectReferralProgramData(createState(loadedProgram))).toEqual({
             rewardAmount: '$20',
             friendDiscountPercentage: 10,
             minimumOrderAmount: '$49',
@@ -152,173 +143,171 @@ describe(selectReferralProgramData.name, () => {
     });
 });
 
-describe(selectReferralWalletRecordByWalletDescriptor.name, () => {
-    it('returns the wallet record of the given wallet', () => {
-        expect(selectReferralWalletRecordByWalletDescriptor(state, WALLET_DESCRIPTOR)).toEqual(
-            walletRecord,
-        );
+describe(selectReferralAnnualRewardLimit.name, () => {
+    it('multiplies the reward amount by the redemption limit', () => {
+        expect(selectReferralAnnualRewardLimit(createState(loadedProgram))).toBe(1000);
     });
 
-    it('returns null for an unknown or missing wallet', () => {
-        expect(
-            selectReferralWalletRecordByWalletDescriptor(state, UNKNOWN_WALLET_DESCRIPTOR),
-        ).toBeNull();
-        expect(selectReferralWalletRecordByWalletDescriptor(state, null)).toBeNull();
+    it('returns null when the program is not loaded', () => {
+        expect(selectReferralAnnualRewardLimit(createState())).toBeNull();
+    });
+
+    it('returns null when the result would be NaN', () => {
+        const nanProgram = { ...loadedProgram, program: { ...program, rewardAmount: Number.NaN } };
+
+        expect(selectReferralAnnualRewardLimit(createState(nanProgram))).toBeNull();
     });
 });
 
 describe(selectReferralLink.name, () => {
-    it('returns the share URL of the standard wallet record', () => {
-        const stateWithDevice = createStateWithDevice({
-            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
-        });
-
-        expect(selectReferralLink(stateWithDevice)).toBe('https://trezor.io/ref/K7M2Q9WX');
+    it('returns the share URL of the joined standard wallet', () => {
+        expect(
+            selectReferralLink(createState({ wallets: { [WALLET_DESCRIPTOR]: joinedWallet } })),
+        ).toBe(account.shareUrl);
     });
 
-    it('returns null when the standard wallet record has no share URL', () => {
-        const stateWithDevice = createStateWithDevice({
-            wallets: { [WALLET_DESCRIPTOR]: { ...walletRecord, shareUrl: null } },
-        });
-
-        expect(selectReferralLink(stateWithDevice)).toBeNull();
-    });
-
-    it('returns undefined when there is no wallet record for the standard wallet', () => {
-        const stateWithDevice = createStateWithDevice({ wallets: {} });
-
-        expect(selectReferralLink(stateWithDevice)).toBeUndefined();
+    it('returns null when the standard wallet has not joined', () => {
+        expect(
+            selectReferralLink(createState({ wallets: { [WALLET_DESCRIPTOR]: notJoinedWallet } })),
+        ).toBeNull();
+        expect(selectReferralLink(createState())).toBeNull();
     });
 });
 
-describe(selectReferralAccountStateByWalletDescriptor.name, () => {
-    it('returns the account state of the given wallet', () => {
-        expect(selectReferralAccountStateByWalletDescriptor(state, WALLET_DESCRIPTOR)).toEqual(
-            accountState,
+describe(selectReferralWalletRequestStateByWalletDescriptor.name, () => {
+    const requestState: ReferralWalletRequestState = {
+        status: 'error',
+        error: { message: 'offline' },
+        pendingAction: null,
+    };
+    const state = createState({ walletRequests: { [WALLET_DESCRIPTOR]: requestState } });
+
+    it('returns the request state of the given wallet', () => {
+        expect(selectReferralWalletRequestStateByWalletDescriptor(state, WALLET_DESCRIPTOR)).toBe(
+            requestState,
         );
     });
 
-    it('returns an idle account state for an unknown or missing wallet', () => {
+    it('returns an idle request state for an unknown or missing wallet', () => {
         expect(
-            selectReferralAccountStateByWalletDescriptor(state, UNKNOWN_WALLET_DESCRIPTOR).status,
+            selectReferralWalletRequestStateByWalletDescriptor(state, UNKNOWN_WALLET_DESCRIPTOR)
+                .status,
         ).toBe('idle');
-        expect(selectReferralAccountStateByWalletDescriptor(state, null).status).toBe('idle');
+        expect(selectReferralWalletRequestStateByWalletDescriptor(state, null).status).toBe('idle');
     });
 });
 
-describe(selectReferralAnnualRewardLimit.name, () => {
-    const createState = (data: ReferralProgram | null): ReferAFriendRootState => ({
-        referAFriend: {
-            ...referAFriendInitialState,
-            program: { status: data === null ? 'idle' : 'loaded', data, error: null },
-        },
+describe(selectReferralStaleDataReason.name, () => {
+    const createRequestState = (
+        status: ReferralWalletRequestState['status'],
+    ): ReferAFriendState['walletRequests'] => ({
+        [WALLET_DESCRIPTOR]: { status, error: null, pendingAction: null },
     });
 
-    it('multiplies the reward amount by the redemption limit', () => {
-        expect(selectReferralAnnualRewardLimit(createState(program))).toBe(1000);
+    it('returns apiError when the account request failed', () => {
+        const state = createState({
+            ...loadedProgram,
+            wallets: { [WALLET_DESCRIPTOR]: joinedWallet },
+            walletRequests: createRequestState('error'),
+        });
+
+        expect(selectReferralStaleDataReason(state)).toBe('apiError');
     });
 
-    it('returns null when the program is not loaded', () => {
-        expect(selectReferralAnnualRewardLimit(createState(null))).toBeNull();
+    it('returns apiError when the program request failed, even with the key missing', () => {
+        const state = createState({
+            program,
+            programRequest: { status: 'error', error: null },
+            wallets: { [WALLET_DESCRIPTOR]: joinedWallet },
+            walletRequests: createRequestState('keyMissing'),
+        });
+
+        expect(selectReferralStaleDataReason(state)).toBe('apiError');
     });
 
-    it('returns null when the result would be NaN', () => {
-        expect(
-            selectReferralAnnualRewardLimit(createState({ ...program, rewardAmount: Number.NaN })),
-        ).toBeNull();
+    it('returns keyMissing when the key is missing', () => {
+        const state = createState({
+            ...loadedProgram,
+            wallets: { [WALLET_DESCRIPTOR]: joinedWallet },
+            walletRequests: createRequestState('keyMissing'),
+        });
+
+        expect(selectReferralStaleDataReason(state)).toBe('keyMissing');
+    });
+
+    it.each(['idle', 'loading', 'loaded'] as const)('returns null in status %s', status => {
+        const state = createState({
+            ...loadedProgram,
+            wallets: { [WALLET_DESCRIPTOR]: joinedWallet },
+            walletRequests: createRequestState(status),
+        });
+
+        expect(selectReferralStaleDataReason(state)).toBeNull();
+    });
+
+    it('returns null for a wallet that has not joined, there is no data to be stale', () => {
+        const state = createState({
+            program,
+            programRequest: { status: 'error', error: null },
+            wallets: { [WALLET_DESCRIPTOR]: notJoinedWallet },
+            walletRequests: createRequestState('error'),
+        });
+
+        expect(selectReferralStaleDataReason(state)).toBeNull();
     });
 });
 
 describe(selectDoesReferralExistOnlyForOtherWallets.name, () => {
-    const OTHER_WALLET_DESCRIPTOR = asWalletDescriptor('other');
-
-    const standardWallet = mockSuiteDevice({
-        instance: 1,
-        state: { staticSessionId: `${WALLET_DESCRIPTOR}@device-id:1` },
-    });
-
-    const joinedRecord: ReferralWalletRecord = walletRecord;
-    const notJoinedRecord: ReferralWalletRecord = { ...walletRecord, code: null, shareUrl: null };
-
-    type CreateStateParams = {
-        wallets: ReferAFriendRootState['referAFriend']['wallets'];
-        isStandardWalletAvailable?: boolean;
-    };
-
-    const createState = ({
-        wallets,
-        isStandardWalletAvailable = true,
-    }: CreateStateParams): ReferAFriendRootState & DeviceRootState => ({
-        referAFriend: { ...referAFriendInitialState, wallets },
-        device: {
-            ...deviceInitialState,
-            devices: isStandardWalletAvailable ? [standardWallet] : [],
-            selectedDevice: standardWallet,
-        },
-    });
-
     it('returns true when another wallet descriptor has joined', () => {
-        const stateWithDevice = createState({
-            wallets: { [OTHER_WALLET_DESCRIPTOR]: joinedRecord },
-        });
+        const state = createState({ wallets: { [OTHER_WALLET_DESCRIPTOR]: joinedWallet } });
 
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(true);
+        expect(selectDoesReferralExistOnlyForOtherWallets(state)).toBe(true);
     });
 
-    it('returns true when another wallet descriptor has joined and the standard one has a record but has not joined', () => {
-        const stateWithDevice = createState({
+    it('returns true when another wallet descriptor has joined and the standard one has a key but has not joined', () => {
+        const state = createState({
             wallets: {
-                [WALLET_DESCRIPTOR]: notJoinedRecord,
-                [OTHER_WALLET_DESCRIPTOR]: joinedRecord,
+                [WALLET_DESCRIPTOR]: notJoinedWallet,
+                [OTHER_WALLET_DESCRIPTOR]: joinedWallet,
             },
         });
 
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(true);
+        expect(selectDoesReferralExistOnlyForOtherWallets(state)).toBe(true);
     });
 
     it('returns false when both the standard and another wallet descriptor have joined', () => {
-        const stateWithDevice = createState({
+        const state = createState({
             wallets: {
-                [WALLET_DESCRIPTOR]: joinedRecord,
-                [OTHER_WALLET_DESCRIPTOR]: joinedRecord,
+                [WALLET_DESCRIPTOR]: joinedWallet,
+                [OTHER_WALLET_DESCRIPTOR]: joinedWallet,
             },
         });
 
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(false);
+        expect(selectDoesReferralExistOnlyForOtherWallets(state)).toBe(false);
     });
 
-    it('returns false when only the standard wallet descriptor has joined', () => {
-        const stateWithDevice = createState({ wallets: { [WALLET_DESCRIPTOR]: joinedRecord } });
+    it('returns false when another wallet descriptor has a key but has not joined', () => {
+        const state = createState({ wallets: { [OTHER_WALLET_DESCRIPTOR]: notJoinedWallet } });
 
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(false);
+        expect(selectDoesReferralExistOnlyForOtherWallets(state)).toBe(false);
     });
 
-    it('returns false when another wallet descriptor has a record but has not joined', () => {
-        const stateWithDevice = createState({
-            wallets: { [OTHER_WALLET_DESCRIPTOR]: notJoinedRecord },
-        });
-
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(false);
-    });
-
-    it('returns false when there are no records', () => {
-        const stateWithDevice = createState({ wallets: {} });
-
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(false);
+    it('returns false when there are no wallets', () => {
+        expect(selectDoesReferralExistOnlyForOtherWallets(createState())).toBe(false);
     });
 
     it('returns false when the standard wallet descriptor is not available', () => {
-        const stateWithDevice = createState({
-            wallets: { [OTHER_WALLET_DESCRIPTOR]: joinedRecord },
-            isStandardWalletAvailable: false,
+        const state = createState({
+            wallets: { [OTHER_WALLET_DESCRIPTOR]: joinedWallet },
+            devices: [],
         });
 
-        expect(selectDoesReferralExistOnlyForOtherWallets(stateWithDevice)).toBe(false);
+        expect(selectDoesReferralExistOnlyForOtherWallets(state)).toBe(false);
     });
 });
 
 describe(selectReferralRewards.name, () => {
-    it('returns rewards computed from program and account state', () => {
+    it('returns rewards computed from the program and the stored vouchers', () => {
         const vouchers: ReferralVoucher[] = [
             { ...availableVoucher, status: 'available', amount: 20 },
             { ...availableVoucher, status: 'used', usedAt: '2026-10-20T00:00:00Z', amount: 30 },
@@ -326,21 +315,16 @@ describe(selectReferralRewards.name, () => {
             { ...availableVoucher, status: 'pending', code: null, expiresAt: null, amount: 15 },
             { ...availableVoucher, status: 'canceled', amount: 5 },
         ];
-
-        const accountStateWithVouchers: ReferralAccountState = {
-            ...accountState,
-            status: 'loaded',
-            vouchers,
-        };
-
-        const stateWithDevice = createStateWithDevice({
-            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
-            accounts: { [WALLET_DESCRIPTOR]: accountStateWithVouchers },
-            program: { ...referAFriendInitialState.program, status: 'loaded', data: program },
+        const state = createState({
+            ...loadedProgram,
+            wallets: { [WALLET_DESCRIPTOR]: { ...joinedWallet, vouchers } },
+            walletRequests: {
+                [WALLET_DESCRIPTOR]: { status: 'error', error: null, pendingAction: null },
+            },
         });
 
-        expect(selectReferralRewards(stateWithDevice)).toEqual({
-            status: 'loaded',
+        expect(selectReferralRewards(state)).toEqual({
+            status: 'error',
             fiatCurrency: 'USD',
             totalEarnedAmount: 60,
             availableVoucherCount: 1,
@@ -348,14 +332,8 @@ describe(selectReferralRewards.name, () => {
         });
     });
 
-    it('returns an idle account state when there is no account for the standard wallet', () => {
-        const stateWithDevice = createStateWithDevice({
-            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
-            accounts: {},
-            program: { ...referAFriendInitialState.program, status: 'loaded', data: program },
-        });
-
-        expect(selectReferralRewards(stateWithDevice)).toEqual({
+    it('returns no vouchers and an idle status when there is nothing stored', () => {
+        expect(selectReferralRewards(createState(loadedProgram))).toEqual({
             status: 'idle',
             fiatCurrency: 'USD',
             totalEarnedAmount: 0,
@@ -365,11 +343,8 @@ describe(selectReferralRewards.name, () => {
     });
 
     it('returns null when the program has no data', () => {
-        const stateWithDevice = createStateWithDevice({
-            wallets: { [WALLET_DESCRIPTOR]: walletRecord },
-            accounts: { [WALLET_DESCRIPTOR]: accountState },
-        });
-
-        expect(selectReferralRewards(stateWithDevice)).toBeNull();
+        expect(
+            selectReferralRewards(createState({ wallets: { [WALLET_DESCRIPTOR]: joinedWallet } })),
+        ).toBeNull();
     });
 });

@@ -5429,6 +5429,8 @@ export const messages = {
         buttons: {
             joinProgram: 'Join program',
             leaveProgram: 'Leave program',
+            loadRewards: 'Load rewards',
+            connect: 'Connect',
             viewDetails: 'View details',
             copyLink: 'Copy link',
             copyVoucherCode: 'Copy voucher code',
@@ -5437,6 +5439,12 @@ export const messages = {
             updateFailed: {
                 title: "We couldn't update your rewards.",
                 description: 'Showing your last saved details.',
+            },
+            keyMissing: {
+                connectDevice:
+                    'Showing your last saved details. Connect {deviceName} to update your rewards.',
+                confirmOnDevice:
+                    'Showing your last saved details. Confirm on {deviceName} to update your rewards.',
             },
         },
         card: {
@@ -5562,6 +5570,7 @@ export const messages = {
             description:
                 "Your referral link will stop working and you'll lose any pending rewards. Your existing vouchers will still work at checkout until they expire, but they won't appear in Trezor Suite.",
             warning: 'Make a copy of your voucher codes before you leave.',
+            connectDevice: 'Connect {deviceName} to leave the program.',
         },
     },
 };

@@ -3,18 +3,19 @@ import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectSelectedDevice, selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import {
     VOUCHER_WAITING_PERIOD_DAYS_CARD,
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
     fetchReferralAccountThunk,
     fetchReferralProgramThunk,
+    selectDisplayedReferralProgram,
     selectDoesReferralExistOnlyForOtherWallets,
     selectIsReferralWalletDescriptorAvailable,
-    selectReferralAccountState,
     selectReferralAnnualRewardLimit,
-    selectReferralProgram,
-    selectReferralWalletRecord,
+    selectReferralProgramRequest,
+    selectReferralWallet,
+    selectReferralWalletRequestState,
 } from '@suite-common/refer-a-friend';
 import {
     Box,
@@ -26,6 +27,7 @@ import {
     StepList,
     Text,
     TextButton,
+    Tooltip,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretDownIcon, CaretUpDownIcon } from '@trezor/icons';
@@ -62,7 +64,9 @@ type ReferralFAQ = {
 export const ReferAFriendPage = () => {
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id ?? undefined;
-    const program = useSelector(selectReferralProgram);
+    const programRequest = useSelector(selectReferralProgramRequest);
+    // The cached program is displayed only for a joined wallet.
+    const displayedProgram = useSelector(selectDisplayedReferralProgram);
     const annualRewardLimit = useSelector(selectReferralAnnualRewardLimit);
     const isReferralWalletDescriptorAvailable = useSelector(
         selectIsReferralWalletDescriptorAvailable,
@@ -73,8 +77,9 @@ export const ReferAFriendPage = () => {
     const isReferralAvailable =
         isReferralWalletDescriptorAvailable && !isReferralDisabledByMessageSystem;
 
-    const walletRecord = useSelector(selectReferralWalletRecord);
-    const accountState = useSelector(selectReferralAccountState);
+    const wallet = useSelector(selectReferralWallet);
+    const requestState = useSelector(selectReferralWalletRequestState);
+    const deviceName = useSelector(selectSelectedDeviceLabelOrName);
     const doesReferralAccountExistOnlyForOtherWalletDescriptors = useSelector(
         selectDoesReferralExistOnlyForOtherWallets,
     );
@@ -85,8 +90,10 @@ export const ReferAFriendPage = () => {
     const { join, leave } = useReferralActions();
 
     const isDeviceConnected = !!device?.connected;
-    const shareUrl = walletRecord?.shareUrl ?? null;
-    const isJoined = shareUrl !== null;
+    const account = wallet?.account ?? null;
+    const isJoined = account !== null;
+    // Leaving needs the key, without it the device has to derive it.
+    const isLeaveDisabled = requestState.status === 'keyMissing' && !isDeviceConnected;
     const closeLeaveModal = leaveModal.closeModal;
 
     useLayout('Refer-A-Friend', <PageHeader />);
@@ -118,7 +125,7 @@ export const ReferAFriendPage = () => {
         return <ReferralUnavailable description="TR_REFERRAL_DISCOVER_STANDARD_WALLET" />;
     }
 
-    if (program.status === 'error') {
+    if (displayedProgram === null && programRequest.status === 'error') {
         return (
             <Column width="100%" maxWidth={760} margin={{ horizontal: 'auto' }}>
                 <ReferralError
@@ -129,8 +136,8 @@ export const ReferAFriendPage = () => {
         );
     }
 
-    // annualRewardLimit is guaranteed to be defined if program.data is valid, see fetchReferralProgramThunk.
-    if (program.data === null || annualRewardLimit === null) {
+    // annualRewardLimit is guaranteed to be defined if the program is valid, see fetchReferralProgramThunk.
+    if (displayedProgram === null || annualRewardLimit === null) {
         return <ReferralLoading />;
     }
 
@@ -143,9 +150,8 @@ export const ReferAFriendPage = () => {
     }
 
     const { fiatCurrency, rewardAmount, minimumOrderAmount, friendDiscountPercentage, termsUrl } =
-        program.data;
-    const annualReferralLimit =
-        accountState.account?.redemptionLimit ?? program.data.redemptionLimit;
+        displayedProgram;
+    const annualReferralLimit = displayedProgram.redemptionLimit;
     const translationValues = {
         rewardAmount: formatNumber(rewardAmount, {
             style: 'currency',
@@ -259,15 +265,27 @@ export const ReferAFriendPage = () => {
                     id="TR_REFERRAL_FAQ_LEAVE_ANSWER"
                     values={{
                         leaveProgram: chunks => (
-                            <TextButton
-                                isUnderlined
-                                intent="neutral"
-                                size="small"
-                                data-testid="@referral/leave"
-                                onClick={leaveModal.openModal}
+                            <Tooltip
+                                content={
+                                    isLeaveDisabled && (
+                                        <Translation
+                                            id="TR_REFERRAL_LEAVE_CONNECT_DEVICE"
+                                            values={{ deviceName }}
+                                        />
+                                    )
+                                }
                             >
-                                {chunks}
-                            </TextButton>
+                                <TextButton
+                                    isUnderlined
+                                    intent="neutral"
+                                    size="small"
+                                    isDisabled={isLeaveDisabled}
+                                    data-testid="@referral/leave"
+                                    onClick={leaveModal.openModal}
+                                >
+                                    {chunks}
+                                </TextButton>
+                            </Tooltip>
                         ),
                     }}
                 />
@@ -290,8 +308,8 @@ export const ReferAFriendPage = () => {
             {isJoined && deviceId !== undefined ? (
                 <ReferralJoinedContent
                     deviceId={deviceId}
-                    shareUrl={shareUrl}
-                    program={program.data}
+                    account={account}
+                    program={displayedProgram}
                     annualRewardLimit={annualRewardLimit}
                 />
             ) : (
@@ -301,7 +319,7 @@ export const ReferAFriendPage = () => {
                         minimumOrderAmount={translationValues.minimumOrderAmount}
                         friendDiscountPercentage={friendDiscountPercentage}
                         termsUrl={termsUrl}
-                        isJoining={accountState.pendingAction === 'join'}
+                        isJoining={requestState.pendingAction === 'join'}
                         onJoin={join}
                     />
                     {doesReferralAccountExistOnlyForOtherWalletDescriptors && (

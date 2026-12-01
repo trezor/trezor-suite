@@ -76,7 +76,10 @@ It is deterministic too, so a re-derived key opens the same account (e.g. when y
 
 - It is stored only encrypted with `PlatformEncryption` (desktop safeStorage/keyring, mobile secure storage).
 - When encryption is unavailable (web, Linux without a keyring), it is kept in memory for the session only.
-- Only derived, non-secret data go to the persisted Redux state in plain text.
+  The last saved account and vouchers are still displayed, but they cannot be updated until the key is derived again.
+- The last known program, account and vouchers (including voucher codes) are persisted in plain text, like other wallet data.
+  They are persisted for every standard wallet, even if the wallet is not remembered.
+  TODO: Tie the referral data to the lifecycle of the standard wallet: forget them when the wallet is ejected.
 
 ## 3. Signing requests (`getReferralAuthorizationHeader`)
 

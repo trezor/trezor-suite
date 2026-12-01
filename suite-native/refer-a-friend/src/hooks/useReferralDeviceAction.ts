@@ -3,7 +3,10 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { selectDeviceId } from '@suite-common/device';
-import { joinReferralProgramThunk } from '@suite-common/refer-a-friend';
+import {
+    type deriveReferralKeyThunk,
+    type joinReferralProgramThunk,
+} from '@suite-common/refer-a-friend';
 import { useDeviceReadyEvents } from '@suite-native/device-authorization';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import {
@@ -17,14 +20,20 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-export const useJoinReferAFriendProgram = () => {
+type ReferralDeviceThunk = typeof joinReferralProgramThunk | typeof deriveReferralKeyThunk;
+
+/**
+ * Runs a referral action that derives the key on the device: waits for the device and continues on Trezor.
+ * Wraps one of the referAFriendThunks (supplied by caller).
+ */
+export const useReferralDeviceAction = () => {
     const navigation = useNavigation<NavigationProps>();
     const { waitForDevice } = useDeviceReadyEvents();
     const { dispatch } = useServices(injectDispatch);
 
     const deviceId = useSelector(selectDeviceId);
 
-    return async () => {
+    return async (thunk: ReferralDeviceThunk) => {
         if (!deviceId) {
             return;
         }
@@ -38,9 +47,7 @@ export const useJoinReferAFriendProgram = () => {
             return false;
         }
 
-        await requestPrioritizedDeviceAccess(() =>
-            dispatch(joinReferralProgramThunk({ deviceId })),
-        );
+        await requestPrioritizedDeviceAccess(() => dispatch(thunk({ deviceId })));
 
         navigation.goBack();
     };

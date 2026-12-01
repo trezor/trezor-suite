@@ -53,6 +53,7 @@ import {
     type ReferAFriendRootState,
     selectReferAFriendSettings,
     selectReferAFriendWallets,
+    selectReferralProgram,
 } from '@suite-common/refer-a-friend';
 import { selectIsSuiteSyncDebugEnabled } from '@suite-common/suite-sync';
 import {
@@ -969,6 +970,7 @@ export const saveReferAFriendThunk =
             'referAFriend',
             {
                 settings: selectReferAFriendSettings(getState()),
+                program: selectReferralProgram(getState()),
                 wallets: selectReferAFriendWallets(getState()),
             },
             'referAFriend',

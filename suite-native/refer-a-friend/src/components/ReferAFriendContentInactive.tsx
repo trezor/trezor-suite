@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import {
     type ReferralProgramData,
+    joinReferralProgramThunk,
     selectDoesReferralExistOnlyForOtherWallets,
 } from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
@@ -15,7 +16,7 @@ import { DATA_PRIVACY_URL, TREZOR_TOS_REFER_A_FRIEND_URL, TREZOR_TOS_URL } from 
 import { FaqCollapsibleCard } from './FaqCollapsibleCard';
 import { HowItWorksCollapsibleCard } from './HowItWorksCollapsibleCard';
 import { VoucherCard } from './VoucherCard';
-import { useJoinReferAFriendProgram } from '../hooks/useJoinReferAFriendProgram';
+import { useReferralDeviceAction } from '../hooks/useReferralDeviceAction';
 
 type ReferAFriendContentInactiveProps = {
     programData: ReferralProgramData;
@@ -46,7 +47,7 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
         selectDoesReferralExistOnlyForOtherWallets,
     );
 
-    const joinReferAFriendProgram = useJoinReferAFriendProgram();
+    const runReferralDeviceAction = useReferralDeviceAction();
 
     const showTheyGetAlert = () => {
         showAlert({
@@ -100,7 +101,7 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
                 </VoucherCard>
             </Box>
             <VStack marginBottom="sp8" spacing="sp16">
-                <Button onPress={joinReferAFriendProgram}>
+                <Button onPress={() => runReferralDeviceAction(joinReferralProgramThunk)}>
                     <Translation id="referAFriend.buttons.joinProgram" />
                 </Button>
                 <Box marginHorizontal="sp8">
