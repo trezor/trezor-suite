@@ -605,7 +605,6 @@
   "TR_DASHBOARD_ASSET_FAILED": "Gli asset non sono stati caricati correttamente",
   "TR_DASHBOARD_DISCOVERY_ERROR": "Errore di individuazione",
   "TR_DASHBOARD_DISCOVERY_ERROR_PARTIAL_DESC": "Impossibile caricare gli asset. Se utilizzi una VPN, disattivala e riprova. {details}",
-  "TR_DASHBOARD_REFERRAL_BUTTON": "Guadagna $20 per invito",
   "TR_DATA": "Dati",
   "TR_DATABASE_CORRUPTED": "Il Database è danneggiato",
   "TR_DATABASE_UPGRADE_BLOCKED": "Aggiornamento del database bloccato da un'altra istanza dell'app",

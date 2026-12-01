@@ -599,7 +599,6 @@
   "TR_DASHBOARD_ASSET_FAILED": "Varlıklar düzgün yüklenmedi",
   "TR_DASHBOARD_DISCOVERY_ERROR": "Bulma hatası",
   "TR_DASHBOARD_DISCOVERY_ERROR_PARTIAL_DESC": "Varlıklar yüklenemedi. VPN kullanıyorsanız devre dışı bırakın ve tekrar deneyin. {details}",
-  "TR_DASHBOARD_REFERRAL_BUTTON": "Her referans için 20 $ kazanın",
   "TR_DATA": "Veri",
   "TR_DATABASE_UPGRADE_BLOCKED": "Veri tabanı yükseltmesi başka bir uygulama örneği tarafından engellendi",
   "TR_DATE_DAY_LONG": "1 gün",

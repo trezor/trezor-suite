@@ -675,7 +675,6 @@
   "TR_DASHBOARD_ASSET_FAILED": "資產沒有正常載入",
   "TR_DASHBOARD_DISCOVERY_ERROR": "探索時發生錯誤",
   "TR_DASHBOARD_DISCOVERY_ERROR_PARTIAL_DESC": "無法載入資產資料。如果你正在使用VPN，請關掉再試看看。{details}",
-  "TR_DASHBOARD_REFERRAL_BUTTON": "每次推薦都可賺到 $20",
   "TR_DATA": "資料",
   "TR_DATABASE_CORRUPTED": "資料庫毀損了",
   "TR_DATABASE_UPGRADE_BLOCKED": "有另一個應用程式程序在執行，因而無法升級資料庫",

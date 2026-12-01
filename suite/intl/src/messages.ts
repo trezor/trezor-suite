@@ -4404,12 +4404,12 @@ export const messages = defineMessages({
     },
     TR_FACTORY_RESET_DESCRIPTION: {
         defaultMessage:
-            "Performing a factory reset in bootloader mode erases all device data, including your wallet backup, PIN, and firmware. Without a wallet backup, any funds on the device will be irrecoverable. Make sure you have your wallet backup before performing a factory reset, as it's essential for restoring access to your funds. Proceed with caution.",
+            "A factory reset in bootloader mode erases all data on your Trezor, including your private keys, PIN, and firmware. Make sure you have your wallet backup first. Without it, you can't restore access to your funds.",
         id: 'TR_FACTORY_RESET_DESCRIPTION',
     },
     TR_WIPE_DEVICE_DESCRIPTION: {
         defaultMessage:
-            "Permanently erase all stored data on your Trezor, including your wallet backup and PIN. Make sure you have your wallet backup before wiping the device, as it's essential for restoring access to your funds. Proceed with caution.",
+            'Permanently erase all data on your Trezor, including your private keys and PIN. You can only restore access to your funds with your wallet backup, so make sure you have it before you continue.',
         id: 'TR_WIPE_DEVICE_DESCRIPTION',
     },
     TR_WORDS: {
@@ -5523,7 +5523,7 @@ export const messages = defineMessages({
     },
     TR_FORGET_DEVICE_MODAL_BULLET_NOT_WIPE: {
         id: 'TR_FORGET_DEVICE_MODAL_BULLET_NOT_WIPE',
-        defaultMessage: "Your wallet backup and funds stay intact—they won't be erased.",
+        defaultMessage: "Nothing on your Trezor is erased, and your funds aren't affected.",
     },
     TR_FORGET_DEVICE_MODAL_CONFIRM: {
         id: 'TR_FORGET_DEVICE_MODAL_CONFIRM',
@@ -10637,7 +10637,7 @@ export const messages = defineMessages({
     },
     TR_REFERRAL_DISCOVER_STANDARD_WALLET: {
         id: 'TR_REFERRAL_DISCOVER_STANDARD_WALLET',
-        defaultMessage: 'Discover your standard wallet to use Refer a Friend.',
+        defaultMessage: 'Open your standard wallet to use Refer-A-Friend.',
     },
     TR_REFERRAL_UNAVAILABLE: {
         id: 'TR_REFERRAL_UNAVAILABLE',
@@ -10694,7 +10694,7 @@ export const messages = defineMessages({
     TR_REFERRAL_OTHER_WALLET_DESCRIPTION: {
         id: 'TR_REFERRAL_OTHER_WALLET_DESCRIPTION',
         defaultMessage:
-            'This Trezor uses a different wallet backup. Joining here creates a separate link with its own rewards.',
+            'This Trezor is setup with a different wallet. Joining here creates a separate link with its own rewards.',
     },
     TR_REFERRAL_CARD_YOU_GET: {
         id: 'TR_REFERRAL_CARD_YOU_GET',
@@ -10923,7 +10923,7 @@ export const messages = defineMessages({
     TR_REFERRAL_FAQ_REDEEM_ANSWER: {
         id: 'TR_REFERRAL_FAQ_REDEEM_ANSWER',
         defaultMessage:
-            'When your reward is available, find the voucher in Refer-A-Friend in Trezor Suite. Copy the voucher code and enter it in your cart at trezor.io. You can use multiple reward vouchers on the same order.',
+            'Your rewards appear here in Suite. When a reward is ready, use its voucher code at checkout on the Trezor Shop.',
     },
     TR_REFERRAL_FAQ_COMBINE: {
         id: 'TR_REFERRAL_FAQ_COMBINE',
