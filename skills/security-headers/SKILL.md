@@ -1,6 +1,6 @@
 ---
 name: security-headers
-description: 'Use when code uses eval, WebAssembly, iframes, popups or navigator APIs, when changing or deploying Trezor Suite web security headers (including connect-popup/bootstrap.html), or when investigating CSP violations in Sentry. Covers production-header preview, deployment and release tracking.'
+description: 'Use when adding code or a dependency that evaluates strings (eval, new Function) or uses WebAssembly, iframes, popups or permission-gated navigator APIs, when changing or deploying Trezor Suite web security headers (including connect-popup/bootstrap.html), or when diagnosing CSP/Permissions-Policy blocking or Sentry CSP violations. Covers production-header preview, deployment and release tracking.'
 ---
 
 # Web Security headers
@@ -8,6 +8,12 @@ description: 'Use when code uses eval, WebAssembly, iframes, popups or navigator
 ## Overview
 
 `suite-app/web-app/constants/webSecurityHeaders.ts` holds the target headers. The local preview serves them, but development, staging and production get them only when they are deployed by hand in the AWS console, by the process below. Until then an environment can send different values, so check what it sends with `curl -sI <url>` and never copy deployed values back into the file.
+
+## Rules
+
+- Code must run under the production CSP: no `eval`, `new Function` or string timers, including in new dependencies.
+- A new permission-gated browser API needs its Permissions-Policy directive enabled in `webSecurityHeaders.ts` and a rationale entry below.
+- Verify with the production-header preview, not the dev server.
 
 ## Header sets
 
