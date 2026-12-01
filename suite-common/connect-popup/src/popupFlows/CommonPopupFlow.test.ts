@@ -4,6 +4,8 @@ import TrezorConnect, { type MethodInfo, type PermissionRequest } from '@trezor/
 
 import { CommonPopupFlow, type PopupFlowAnswer } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
+import { getPermissionDeferred } from '../connectPopupPromiseManager';
+import { type AppRememberedPermission, type ConnectCallSource } from '../connectPopupTypes';
 
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
@@ -22,12 +24,14 @@ class PopupOnlyFlow extends CommonPopupFlow<'selectAccount'> {
         appName = 'dapp',
         // Cancels the call while it is prepared, before the device is asked.
         private readonly abortController = new AbortController(),
+        source?: ConnectCallSource,
+        permissions: AppRememberedPermission[] = [],
     ) {
         super(
             {
                 method: 'selectAccount',
                 payload: { coin: 'btc' },
-                source: {
+                source: source ?? {
                     type: 'walletconnect',
                     origin: 'https://dapp.example',
                     manifest: { appName },
@@ -36,7 +40,7 @@ class PopupOnlyFlow extends CommonPopupFlow<'selectAccount'> {
             {
                 dispatch: jest.fn(),
                 getState: () => ({
-                    connectPopup: { permissions: [] },
+                    connectPopup: { permissions },
                     device: { selectedDevice: mockSuiteDevice({ connected: true }) },
                 }),
                 signal: abortController.signal,
@@ -68,6 +72,33 @@ describe('CommonPopupFlow', () => {
         await expect(flow.run()).resolves.toBe(answer);
         expect(TrezorConnect.call).not.toHaveBeenCalled();
         expect(flow['dispatch']).toHaveBeenCalledWith(connectPopupActions.finishCall());
+    });
+
+    // A desktop caller whose Origin is `file://` is processed; a grant for the same origin and
+    // process must not match it, so the consent is requested on every call.
+    it('asks a caller with an unestablished origin instead of matching its grant', async () => {
+        const grant: AppRememberedPermission = {
+            type: 'desktop-ws',
+            origin: 'file://',
+            process: { name: 'App', fullPath: '/usr/bin/app', warning: false },
+            manifest: { appName: 'App' },
+            allowedPermissions: [{ permission: 'read_xpub' }],
+        };
+        const flow = new PopupOnlyFlow(
+            [{ permission: 'read_xpub' }],
+            'App',
+            new AbortController(),
+            grant,
+            [grant],
+        );
+        (flow['dispatch'] as jest.Mock).mockImplementation((action: { type: string }) => {
+            if (action.type === connectPopupActions.requestPermissions.type) {
+                getPermissionDeferred()?.resolve();
+            }
+        });
+
+        await expect(flow.run()).resolves.toBe(answer);
+        expect(flow['dispatch']).toHaveBeenCalledWith(connectPopupActions.requestPermissions());
     });
 
     it('names the origin in the success toast of a caller without a name', async () => {
