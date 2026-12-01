@@ -121,6 +121,13 @@ export class BackendManager {
         return !!info;
     }
 
+    // Resetting to the default stores the coins.json backend as custom, so compare the URLs.
+    isCustom(coinInfo: BackendCoinInfo) {
+        const defaultUrls = coinInfo.blockchainLink?.url ?? [];
+
+        return !!this.custom[coinInfo.shortcut]?.url.some(url => !defaultUrls.includes(url));
+    }
+
     setCustom(shortcut: CoinShortcut, blockchainLink?: BlockchainLinkSettings) {
         this.setPreferred(shortcut, undefined);
         if (blockchainLink) {

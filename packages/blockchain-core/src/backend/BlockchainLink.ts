@@ -23,6 +23,8 @@ export const setCustomBackend = (
         blockchainLink?.url.length ? blockchainLink : coinInfo.blockchainLink,
     );
 
+export const isCustomBackend = (coinInfo: BackendCoinInfo) => backends.isCustom(coinInfo);
+
 export const assertBackendSupported = (coinInfo: BackendCoinInfo) => {
     if (!backends.isSupported(coinInfo)) {
         throw ERRORS.TypedError('Backend_NotSupported');
