@@ -3,7 +3,11 @@ import { IntlMessageFormat } from 'intl-messageformat';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { formatCompactCryptoAmount, isMoneyLikeToken } from '@suite-common/formatters';
+import {
+    formatCompactCryptoAmount,
+    isMoneyLikeToken,
+    truncateCryptoAmount,
+} from '@suite-common/formatters';
 import { validJws } from '@suite-common/message-system/src/__fixtures__/messageSystemActions';
 import { getAccountDecimals } from '@suite-common/wallet-utils';
 import { BigNumber, localizeNumber, splitStringEveryNCharacters } from '@trezor/utils';
@@ -134,6 +138,14 @@ export const toCompactAmount = (value: string, { tokenDecimals }: CompactAmountO
         locale: 'en-US',
         isMoneyLike: isMoneyLikeToken(tokenDecimals),
     });
+};
+
+export const toExactAmount = (value: string, decimals: number) => {
+    const amount = new BigNumber(value.replace(/,/g, ''));
+    const truncatedAmount = truncateCryptoAmount(amount, decimals);
+    const formattedAmount = localizeNumber(truncatedAmount, 'en-US', 0, decimals);
+
+    return amount.isEqualTo(truncatedAmount) ? formattedAmount : `${formattedAmount}…`;
 };
 
 /**
