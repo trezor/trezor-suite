@@ -9,6 +9,7 @@ import {
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -17,7 +18,6 @@ import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import { buildApprovalTransactionData } from './allowanceUtils';
-import { getPrecomposedTxWithAccountToken } from './ethUtils';
 import {
     constructTransactionReviewOutputs,
     getIsClearSignedEvmClaimFlow,
@@ -758,25 +758,20 @@ describe('constructTransactionReviewOutputs', () => {
         )
             .toString(16)
             .padStart(64, '0')}`;
-        const precomposedTx = getPrecomposedTxWithAccountToken({
-            precomposedTx: {
-                type: 'final',
-                inputs: [],
-                outputsPermutation: [0],
-                outputs: [
-                    { address: usdcToken.contract, amount: '0', script_type: 'PAYTOADDRESS' },
-                ],
-                totalSpent: '42000',
-                fee: '42000',
-                feePerByte: '20',
-                bytes: 0,
-                max: undefined,
-                isTokenKnown: false,
-            },
-            contract: usdcToken.contract,
-            data: transactionData,
-            accountTokens: [usdcToken],
-        });
+        // As connect describes it with the account tokens.
+        const precomposedTx: PrecomposedTransactionFinal = {
+            type: 'final',
+            inputs: [],
+            outputsPermutation: [0],
+            outputs: [{ address: recipient, amount: transferAmount, script_type: 'PAYTOADDRESS' }],
+            totalSpent: transferAmount,
+            fee: '42000',
+            feePerByte: '20',
+            bytes: 0,
+            max: undefined,
+            token: usdcToken,
+            isTokenKnown: false,
+        };
 
         it('renders it like an unknown-token send', () => {
             const outputs = constructTransactionReviewOutputs({

@@ -94,23 +94,24 @@ const runSimulationPreCall = (chainId: number) => {
     return { run, dispatch };
 };
 
-// The shape connect returns for a transfer of a token without a firmware definition.
-const contractCallPrecomposedTx: PrecomposedTransactionFinal = {
+// The shape connect returns for a transfer of an account token without a firmware definition.
+const tokenTransferPrecomposedTx: PrecomposedTransactionFinal = {
     type: 'final',
     inputs: [],
     outputsPermutation: [0],
-    outputs: [{ address: TOKEN_CONTRACT, amount: '0', script_type: 'PAYTOADDRESS' }],
-    totalSpent: '42000',
+    outputs: [{ address: RECIPIENT, amount: '1500000', script_type: 'PAYTOADDRESS' }],
+    totalSpent: '1500000',
     fee: '42000',
     feePerByte: '20',
     bytes: 0,
     max: undefined,
+    token: accountToken,
     isTokenKnown: false,
 };
 
 const runTokenTransferPreCall = async () => {
     const dispatch = jest.fn(action => action);
-    mockedDescribe.mockResolvedValueOnce({ success: true, payload: contractCallPrecomposedTx });
+    mockedDescribe.mockResolvedValueOnce({ success: true, payload: tokenTransferPrecomposedTx });
 
     await runPreCall({
         payload: {
@@ -176,9 +177,12 @@ describe('EthereumSignTransaction.preCall', () => {
         );
     });
 
-    it('stores a token transfer connect could not decode with the account token', async () => {
+    it('stores a token transfer connect decoded with the account token', async () => {
         const storeAction = await runTokenTransferPreCall();
 
+        expect(mockedDescribe).toHaveBeenCalledWith(
+            expect.objectContaining({ tokens: [accountToken] }),
+        );
         expect(storeAction?.payload.precomposedTransaction).toMatchObject({
             outputs: [{ address: RECIPIENT, amount: '1500000' }],
             token: accountToken,

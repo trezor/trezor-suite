@@ -1,3 +1,4 @@
+import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import type { Static } from '@trezor/schema-utils';
 import { Type } from '@trezor/schema-utils';
@@ -78,6 +79,19 @@ export const EthereumSignTransaction = Type.Object({
     path: DerivationPath,
     transaction: Type.Union([EthereumTransaction, EthereumTransactionEIP1559]),
     chunkify: Type.Optional(Type.Boolean()),
+});
+
+// ethereumDescribeTransaction
+
+const EthereumToken = Type.Unsafe<TokenInfo>(Type.Object({ contract: Type.String() }));
+
+// Describes a transaction given as to ethereumSignTransaction.
+export type EthereumDescribeTransaction = Static<typeof EthereumDescribeTransaction>;
+export const EthereumDescribeTransaction = Type.Object({
+    path: DerivationPath,
+    transaction: Type.Union([EthereumTransaction, EthereumTransactionEIP1559]),
+    // The tokens of the account, which name a transferred token without a definition.
+    tokens: Type.Optional(Type.Array(EthereumToken)),
 });
 
 /**

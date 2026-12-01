@@ -1,11 +1,12 @@
 import type { PermissionRequest, TokenInfo } from '@trezor/connect-common';
-import { EthereumSignTransaction as EthereumSignTransactionSchema } from '@trezor/connect-common';
+import { EthereumDescribeTransaction as EthereumDescribeTransactionSchema } from '@trezor/connect-common';
 import { Assert } from '@trezor/schema-utils';
 import { BigNumber } from '@trezor/utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
+import { stripHexPrefix } from '../../../utils/formatUtils';
 import { validatePath } from '../../../utils/pathUtils';
 import {
     decodeEthereumDefinition,
@@ -13,7 +14,9 @@ import {
     getEthereumTransactionDefinitions,
 } from '../ethereumDefinitions';
 
-type Params = Pick<EthereumSignTransactionSchema, 'transaction'> & { path: number[] };
+type Params = Pick<EthereumDescribeTransactionSchema, 'transaction' | 'tokens'> & {
+    path: number[];
+};
 
 export default class EthereumDescribeTransaction extends AbstractMethod<
     'ethereumDescribeTransaction',
@@ -22,9 +25,13 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
     constructor(message: MethodMessage<'ethereumDescribeTransaction'>) {
         const { payload } = message;
 
-        Assert(EthereumSignTransactionSchema, payload);
+        Assert(EthereumDescribeTransactionSchema, payload);
 
-        super(message, { path: validatePath(payload.path, 3), transaction: payload.transaction });
+        super(message, {
+            path: validatePath(payload.path, 3),
+            transaction: payload.transaction,
+            tokens: payload.tokens,
+        });
         this.useDevice = false;
     }
 
@@ -33,7 +40,7 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
     }
 
     async run() {
-        const { path, transaction } = this.params;
+        const { path, transaction, tokens } = this.params;
         // The definitions name the network of the chain and the token of an ERC-20 transfer.
         const definitions = await getEthereumTransactionDefinitions({ path, transaction });
         const decoded = definitions && decodeEthereumDefinition(definitions);
@@ -43,23 +50,22 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
 
         const feePerByte = new BigNumber(transaction.gasPrice || transaction.maxFeePerGas!);
         const fee = feePerByte.multipliedBy(transaction.gasLimit);
-        const { data } = transaction;
+        const data = transaction.data && stripHexPrefix(transaction.data);
         let recipient = transaction.to!;
         let amount = new BigNumber(transaction.value);
         let totalSpent = amount.plus(fee);
         let token: TokenInfo | undefined;
 
-        // ERC-20 transfer
+        // ERC-20 transfer of a token with a definition, or else of a token of the account
         // TODO: consider refactoring to shared util package together with `suite-common/wallet-constants/src/sendForm.ts`
-        if (transaction.to && data?.startsWith('a9059cbb') && amount.eq(0) && decoded?.token) {
+        const transferredToken: TokenInfo | undefined = decoded?.token
+            ? { ...decoded.token, standard: 'ERC20', contract: decoded.token.address }
+            : tokens?.find(t => t.contract.toLowerCase() === transaction.to?.toLowerCase());
+        if (transaction.to && data?.startsWith('a9059cbb') && amount.eq(0) && transferredToken) {
             recipient = '0x' + data.slice(32, 72);
             amount = new BigNumber(data.slice(72, 136), 16);
             totalSpent = amount;
-            token = {
-                ...decoded.token,
-                standard: 'ERC20',
-                contract: decoded.token.address,
-            };
+            token = transferredToken;
         }
 
         return {
@@ -91,7 +97,7 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
             feeLimit: new BigNumber(transaction.gasLimit).toString(),
             bytes: 0,
             max: undefined,
-            isTokenKnown: !!token,
+            isTokenKnown: !!token && !!decoded?.token,
             token,
             nativeToken: network
                 ? {

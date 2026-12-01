@@ -1,7 +1,6 @@
 import { isEvmTxSimulationSupported } from '@suite-common/tx-simulation';
 import { asNetworkSymbol, getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import { type Account, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
-import { getPrecomposedTxWithAccountToken } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
@@ -20,9 +19,13 @@ export class EthereumSignTransaction extends AbstractSignTransactionFlow<'ethere
             },
         );
 
-        const precomposed = await TrezorConnect.ethereumDescribeTransaction(this.payload);
+        const precomposed = await TrezorConnect.ethereumDescribeTransaction({
+            path,
+            transaction,
+            tokens: account.tokens,
+        });
         if (precomposed.success) {
-            this.storeEthereumPrecomposedTransaction(precomposed.payload, account);
+            this.storeEthereumPrecomposedTransaction(precomposed.payload);
         }
 
         // The simulation modal has nothing to render for a chain Blockaid can't scan, so opening it
@@ -57,37 +60,30 @@ export class EthereumSignTransaction extends AbstractSignTransactionFlow<'ethere
         };
 
         // Update precomposed transaction
-        const precomposed = await TrezorConnect.ethereumDescribeTransaction(modifiedPayload);
+        const precomposed = await TrezorConnect.ethereumDescribeTransaction({
+            path: modifiedPayload.path,
+            transaction: modifiedPayload.transaction,
+            tokens: account.tokens,
+        });
         if (!precomposed.success) {
             throw precomposed.error;
         }
-        this.storeEthereumPrecomposedTransaction(precomposed.payload, account);
+        this.storeEthereumPrecomposedTransaction(precomposed.payload);
 
         return modifiedPayload;
     }
 
-    private storeEthereumPrecomposedTransaction(
-        precomposedTx: PrecomposedTransactionFinal,
-        account: Account,
-    ) {
+    private storeEthereumPrecomposedTransaction(precomposedTx: PrecomposedTransactionFinal) {
         const { transaction } = this.payload;
 
-        this.storePrecomposedTransaction(
-            getPrecomposedTxWithAccountToken({
-                precomposedTx,
-                contract: transaction.to,
-                data: transaction.data,
-                accountTokens: account.tokens,
-            }),
-            {
-                options: ['ethereumNonce', 'transactionData'],
-                transactionData: transaction.data?.replace(/^0x/, ''),
-                // The signing payload carries the nonce in hex; show it as a decimal string in the
-                // review modal to match the Send flow (otherwise it renders e.g. "0x5").
-                ethereumNonce: transaction.nonce
-                    ? parseInt(transaction.nonce, 16).toString()
-                    : transaction.nonce,
-            },
-        );
+        this.storePrecomposedTransaction(precomposedTx, {
+            options: ['ethereumNonce', 'transactionData'],
+            transactionData: transaction.data?.replace(/^0x/, ''),
+            // The signing payload carries the nonce in hex; show it as a decimal string in the
+            // review modal to match the Send flow (otherwise it renders e.g. "0x5").
+            ethereumNonce: transaction.nonce
+                ? parseInt(transaction.nonce, 16).toString()
+                : transaction.nonce,
+        });
     }
 }
