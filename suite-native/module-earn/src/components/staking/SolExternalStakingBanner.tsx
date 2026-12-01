@@ -9,7 +9,7 @@ import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
 import { BannerFull } from '@suite-native/atoms';
-import { CryptoToFiatAmountFormatter } from '@suite-native/formatters';
+import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -47,16 +47,23 @@ export const SolExternalStakingBanner = ({
                 <Translation
                     id="earn.stakingManagementScreen.outsideStakingBanner.description"
                     values={{
-                        amount: totalStakedInUnits,
+                        amount: (
+                            <ExactCryptoAmountFormatter
+                                discreetMode="inline"
+                                value={totalStakedInUnits}
+                                symbol={networkSymbol}
+                                withSymbol={false}
+                                color="contentPrimary"
+                            />
+                        ),
                         symbol: <AssetSymbol networkSymbol={networkSymbol} variant="body-sm" />,
                         fiat: (
                             <CryptoToFiatAmountFormatter
+                                discreetMode="inline"
                                 value={totalStakedInUnits}
                                 symbol={networkSymbol}
                                 variant="body-sm"
                                 color="contentSecondary"
-                                // Keep the fiat equivalent readable alongside the external stake amount in this notice.
-                                discreetMode="disabled"
                                 isBalance
                             />
                         ),

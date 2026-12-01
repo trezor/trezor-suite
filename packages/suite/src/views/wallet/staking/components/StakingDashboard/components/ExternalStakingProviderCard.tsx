@@ -1,5 +1,6 @@
 import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
@@ -34,7 +35,7 @@ export const ExternalStakingProviderCard = ({
                     <Translation
                         id="TR_OUTSIDE_STAKING_CARD_TEXT"
                         values={{
-                            amount: totalStakedInUnits,
+                            amount: <HiddenPlaceholder value={totalStakedInUnits} />,
                             displaySymbol,
                             fiat: <BaseCurrencyValue amount={totalStakedInUnits} symbol={symbol} />,
                         }}
