@@ -1,15 +1,9 @@
 import { type ReactNode } from 'react';
-import {
-    type Control,
-    type FieldPathByValue,
-    type FieldValues,
-    type UseFormReturn,
-    useController,
-    useFormState,
-} from 'react-hook-form';
 
 import { Translation } from '@suite/intl';
 import { Box, Row, SelectBar, Text, Tooltip } from '@trezor/components';
+
+import { type SignVerifyFieldProps } from './types';
 
 const FORMAT_SWITCH_WIDTH = 360;
 
@@ -18,24 +12,22 @@ type SignVerifyFormatOption<TFormat extends string> = {
     label: ReactNode;
 };
 
-type SignVerifyFormatProps<TValues extends FieldValues, TFormat extends string> = {
-    form: UseFormReturn<TValues, unknown, FieldValues>;
-    name: FieldPathByValue<TValues, TFormat>;
+type SignVerifyFormatProps<TFormat extends string> = Pick<
+    SignVerifyFieldProps<TFormat>,
+    'value' | 'onChange'
+> & {
     options: SignVerifyFormatOption<TFormat>[];
     tooltip?: ReactNode;
+    isCompleted: boolean;
 };
 
-export const SignVerifyFormat = <TValues extends FieldValues, TFormat extends string>({
-    form,
-    name,
+export const SignVerifyFormat = <TFormat extends string>({
+    value,
+    onChange,
     options,
     tooltip,
-}: SignVerifyFormatProps<TValues, TFormat>) => {
-    // The name is checked against the form's values above, so the field can be read untyped.
-    const control = form.control as Control<FieldValues>;
-    const { field } = useController({ control, name });
-    const { isSubmitSuccessful } = useFormState({ control });
-
+    isCompleted,
+}: SignVerifyFormatProps<TFormat>) => {
     const label = (
         <Text case="capitalize" intent="neutral" priority="secondary" typographyStyle="body-md">
             <Translation id="TR_FORMAT" />
@@ -54,10 +46,10 @@ export const SignVerifyFormat = <TValues extends FieldValues, TFormat extends st
             <Box width={FORMAT_SWITCH_WIDTH}>
                 <SelectBar
                     isFullWidth
-                    isDisabled={isSubmitSuccessful}
+                    isDisabled={isCompleted}
                     options={options}
-                    selectedOption={field.value}
-                    onChange={field.onChange}
+                    selectedOption={value}
+                    onChange={onChange}
                     data-testid="@sign-verify/format"
                 />
             </Box>

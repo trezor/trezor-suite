@@ -1,5 +1,5 @@
 import { type FunctionComponent, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,11 +7,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
+    SignVerifyForm,
     SignVerifyFormat,
     SignVerifyMessage,
     type SignVerifyMessageValue,
     type SignVerifyPage,
-    SignVerifySignForm,
     SignVerifySignature,
     messageSchema,
 } from '@suite/sign-verify';
@@ -23,6 +23,7 @@ import {
     getReadyDevice,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
@@ -48,7 +49,6 @@ const FORMAT_LABELS: Record<BitcoinSignatureFormat, TranslationKey> = {
 type BitcoinSignValues = {
     // Empty until an address is picked.
     path: BitcoinLikeDerivationPath | '';
-    address: BitcoinLikeAddress | '';
     message: SignVerifyMessageValue;
     signature: string;
     format: BitcoinSignatureFormat;
@@ -56,7 +56,6 @@ type BitcoinSignValues = {
 
 const DEFAULT_VALUES: BitcoinSignValues = {
     path: '',
-    address: '',
     message: { text: '', hex: false },
     signature: '',
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
@@ -68,8 +67,6 @@ const bitcoinSignSchema = z.object({
         isBitcoinLikeDerivationPath,
         'TR_REQUIRED_FIELD' satisfies TranslationKey,
     ),
-    // Filled together with the path, there is nothing to check on its own.
-    address: z.custom<BitcoinLikeAddress | ''>(value => typeof value === 'string'),
     message: messageSchema,
     signature: z.string(),
     format: z.enum(BITCOIN_SIGNATURE_FORMATS),
@@ -121,65 +118,135 @@ export const createBitcoinSignComponent =
             defaultValues: DEFAULT_VALUES,
         });
 
+        const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
+
+        const sign = async (
+            { path, message: { text: message, hex }, format }: BitcoinSignOutput,
+            device: TrezorDevice | undefined,
+        ) => {
+            const readyDevice = getReadyDevice(device, 'signMessage');
+            const result = readyDevice.success
+                ? await deps.signBitcoinMessage(networkSymbol, {
+                      device: readyDevice.payload,
+                      path,
+                      message,
+                      hex,
+                      format,
+                  })
+                : readyDevice;
+            deps.signVerifyReporter.reportSign(
+                {
+                    symbol: networkSymbol,
+                    hex,
+                    // Only an account offering the choice reports the picked format.
+                    signatureFormat: formats.length > 1 ? format : undefined,
+                },
+                result,
+            );
+
+            if (!result.success) {
+                // The root error keeps the cancelled or failed signing from counting as a
+                // successful submit.
+                form.setError('root', { type: result.error.type });
+
+                return;
+            }
+            form.setValue('signature', result.payload.signature);
+        };
+
+        // A typed message is checked right away, so its length and hex validity show while typing.
+        const checkTypedMessage = (text: string) => {
+            if (text !== '') {
+                form.trigger('message');
+            } else if (!isSubmitted) {
+                // Deleting the message drops its error; the empty field is reported on blur or submit.
+                form.clearErrors('message');
+            }
+        };
+
         return (
-            <SignVerifySignForm
-                form={form}
+            <SignVerifyForm
+                page="sign"
                 onPageChange={onPageChange}
-                sign={async ({ path, message: { text: message, hex }, format }, device) => {
-                    const readyDevice = getReadyDevice(device, 'signMessage');
-                    const result = readyDevice.success
-                        ? await deps.signBitcoinMessage(networkSymbol, {
-                              device: readyDevice.payload,
-                              path,
-                              message,
-                              hex,
-                              format,
-                          })
-                        : readyDevice;
-                    deps.signVerifyReporter.reportSign(
-                        {
-                            symbol: networkSymbol,
-                            hex,
-                            // Only an account offering the choice reports the picked format.
-                            signatureFormat: formats.length > 1 ? format : undefined,
-                        },
-                        result,
-                    );
-
-                    if (result.success) {
-                        form.setValue('signature', result.payload.signature);
-                    }
-
-                    return result;
-                }}
+                isCompleted={isSubmitSuccessful}
+                isSubmitting={isSubmitting}
+                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onClear={() => form.reset()}
             >
                 {formats.length > 1 && (
-                    <SignVerifyFormat
-                        form={form}
+                    <Controller
+                        control={form.control}
                         name="format"
-                        options={formats.map(value => ({
-                            value,
-                            label: <Translation id={FORMAT_LABELS[value]} />,
-                        }))}
-                        tooltip={
-                            <Translation
-                                id="TR_FORMAT_TOOLTIP"
-                                values={{
-                                    FormatDescription: chunks => <p>{chunks}</p>,
-                                    span: chunks => <strong>{chunks}</strong>,
-                                }}
+                        render={({ field }) => (
+                            <SignVerifyFormat
+                                value={field.value}
+                                onChange={field.onChange}
+                                options={formats.map(value => ({
+                                    value,
+                                    label: <Translation id={FORMAT_LABELS[value]} />,
+                                }))}
+                                tooltip={
+                                    <Translation
+                                        id="TR_FORMAT_TOOLTIP"
+                                        values={{
+                                            FormatDescription: chunks => <p>{chunks}</p>,
+                                            span: chunks => <strong>{chunks}</strong>,
+                                        }}
+                                    />
+                                }
+                                isCompleted={isSubmitSuccessful}
                             />
-                        }
+                        )}
                     />
                 )}
-                <SignVerifyAddressSelect
-                    form={form}
-                    pathName="path"
-                    addressName="address"
-                    addressGroups={addressGroups}
+                <Controller
+                    control={form.control}
+                    name="path"
+                    render={({ field, fieldState }) => (
+                        <SignVerifyAddressSelect
+                            value={field.value}
+                            onChange={path => {
+                                // Before the first submit the form validates only on blur, so
+                                // picking an address would otherwise keep the empty picker's error.
+                                form.clearErrors('path');
+                                field.onChange(path);
+                            }}
+                            onBlur={field.onBlur}
+                            error={fieldState.error?.message}
+                            addressGroups={addressGroups}
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
                 />
-                <SignVerifyMessage form={form} name="message" />
-                <SignVerifySignature form={form} name="signature" page="sign" />
-            </SignVerifySignForm>
+                <Controller
+                    control={form.control}
+                    name="message"
+                    render={({ field, fieldState }) => (
+                        <SignVerifyMessage
+                            value={field.value}
+                            onChange={message => {
+                                field.onChange(message);
+                                checkTypedMessage(message.text);
+                            }}
+                            onBlur={field.onBlur}
+                            error={fieldState.error?.message}
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
+                />
+                <Controller
+                    control={form.control}
+                    name="signature"
+                    render={({ field }) => (
+                        <SignVerifySignature
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            page="sign"
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
+                />
+            </SignVerifyForm>
         );
     };

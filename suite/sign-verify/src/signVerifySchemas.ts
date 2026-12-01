@@ -10,19 +10,15 @@ const REQUIRED: TranslationKey = 'TR_REQUIRED_FIELD';
 
 export const requiredStringSchema = z.string().min(1, REQUIRED);
 
-/** The message text together with its Hex switch, so the hex check is the field's own rule. */
+/** The message text together with its Hex switch; its errors belong to the message field. */
 export const messageSchema = z
-    .object({
-        text: z
-            .string()
-            .min(1, REQUIRED)
-            .max(MAX_LENGTH_MESSAGE, 'TR_TOO_LONG' satisfies TranslationKey),
-        hex: z.boolean(),
-    })
+    .object({ text: z.string(), hex: z.boolean() })
+    .refine(({ text }) => text !== '', REQUIRED)
+    .refine(({ text }) => text.length <= MAX_LENGTH_MESSAGE, 'TR_TOO_LONG' satisfies TranslationKey)
     .refine(
         ({ text, hex }) =>
             !hex || text === '' || isHex(text, { prefix: 'optional', allowEmpty: false }),
-        { message: 'DATA_NOT_VALID_HEX' satisfies TranslationKey, path: ['text'] },
+        'DATA_NOT_VALID_HEX' satisfies TranslationKey,
     );
 
 export type SignVerifyMessageValue = z.infer<typeof messageSchema>;

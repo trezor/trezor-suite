@@ -1,5 +1,4 @@
-import { type MouseEvent, type ReactNode } from 'react';
-import { type FieldValues, type UseFormReturn } from 'react-hook-form';
+import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
@@ -7,7 +6,6 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { Button, Card, Column } from '@trezor/components';
 
 import { SignVerifyTabs } from './SignVerifyTabs';
-import { VERIFICATION_FAILED } from './signVerifyErrors';
 import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 type OutcomeParams = {
@@ -28,37 +26,37 @@ const getOutcome = ({
     return hasFailedVerification ? 'failed' : 'idle';
 };
 
-type SignVerifyFormProps<TValues extends FieldValues, TOutput extends FieldValues> = {
+type SignVerifyFormProps = {
     page: SignVerifyPage;
+    // Without it the open page is the only one, as when the network cannot verify.
     onPageChange?: (page: SignVerifyPage) => void;
-    // The submitted values may differ from the typed ones, e.g. strings validated into branded types.
-    form: UseFormReturn<TValues, unknown, TOutput>;
-    submit: (values: TOutput, device: TrezorDevice | undefined) => Promise<void>;
+    // Signed or verified: the fields turn read-only and offer copying.
+    isCompleted: boolean;
+    hasFailedVerification?: boolean;
+    isSubmitting: boolean;
+    getSubmitHandler: (device: TrezorDevice | undefined) => FormEventHandler<HTMLFormElement>;
+    onClear: () => void;
     children: ReactNode;
 };
 
-export const SignVerifyForm = <TValues extends FieldValues, TOutput extends FieldValues>({
+export const SignVerifyForm = ({
     page,
     onPageChange,
-    form,
-    submit,
+    isCompleted,
+    hasFailedVerification = false,
+    isSubmitting,
+    getSubmitHandler,
+    onClear,
     children,
-}: SignVerifyFormProps<TValues, TOutput>) => {
+}: SignVerifyFormProps) => {
     const { device, isLocked } = useDevice();
-
-    const { isSubmitSuccessful, isSubmitting, errors } = form.formState;
 
     // The same <button> becomes the submit button during the Clear click, so the click has to be
     // cancelled, otherwise the browser submits the cleared form.
     const clear = (event: MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        form.reset();
+        onClear();
     };
-
-    // A failed verification comes with no Clear button, editing the values is the way out. The
-    // form's change event covers the text fields; the Hex switch in SignVerifyMessage clears it
-    // itself.
-    const leaveFailedVerification = () => form.clearErrors('root');
 
     return (
         <Card>
@@ -66,19 +64,16 @@ export const SignVerifyForm = <TValues extends FieldValues, TOutput extends Fiel
                 page={page}
                 outcome={getOutcome({
                     isSignPage: page === 'sign',
-                    isCompleted: isSubmitSuccessful,
-                    hasFailedVerification: errors.root?.type === VERIFICATION_FAILED,
+                    isCompleted,
+                    hasFailedVerification,
                 })}
                 onPageChange={onPageChange}
             />
-            <form
-                onSubmit={form.handleSubmit(values => submit(values, device))}
-                onChange={leaveFailedVerification}
-            >
+            <form onSubmit={getSubmitHandler(device)}>
                 <Column gap={16} margin={{ bottom: 32 }}>
                     {children}
                 </Column>
-                {isSubmitSuccessful ? (
+                {isCompleted ? (
                     <Button
                         type="button"
                         intent="neutral"
