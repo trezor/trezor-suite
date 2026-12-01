@@ -109,14 +109,13 @@ export const createEthereumSignComponent =
                     name="path"
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
-                            value={field.value}
+                            {...field}
                             onChange={path => {
                                 // Before the first submit the form validates only on blur, so
                                 // picking an address would otherwise keep the empty picker's error.
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             addressGroups={addressGroups}
                             isFixed
@@ -129,12 +128,11 @@ export const createEthereumSignComponent =
                     name="message"
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
-                            value={field.value}
+                            {...field}
                             onChange={message => {
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            onBlur={field.onBlur}
                             error={fieldState.error?.message}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -145,9 +143,7 @@ export const createEthereumSignComponent =
                     name="signature"
                     render={({ field }) => (
                         <SignVerifySignature
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
+                            {...field}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

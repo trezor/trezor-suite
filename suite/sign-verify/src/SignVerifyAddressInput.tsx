@@ -1,7 +1,6 @@
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { Input } from '@trezor/components';
 
-import { SignVerifyFieldError } from './SignVerifyFieldError';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { type SignVerifyFieldProps } from './types';
 
@@ -28,7 +27,7 @@ export const SignVerifyAddressInput = ({
             onChange={event => onChange(event.target.value)}
             onBlur={onBlur}
             hasError={error !== undefined || hasFailedVerification}
-            bottomText={<SignVerifyFieldError error={error} />}
+            bottomText={error && <Translation id={error as TranslationKey} />}
             data-testid="@sign-verify/select-address"
         />
     );
