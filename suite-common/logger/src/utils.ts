@@ -26,7 +26,7 @@ import {
     getWindowWidth,
     isCodesignBuild,
 } from '@trezor/env-utils';
-import { type DeepPartial } from '@trezor/type-utils';
+import { type DeepPartial, type KeysOfUnion } from '@trezor/type-utils';
 
 import { type LogEntry } from './types';
 
@@ -67,6 +67,7 @@ type RedactedAccount = Omit<
     | 'metadata'
     | 'key'
     | 'misc'
+    | 'accountLabel'
 > & {
     descriptor: string;
     deviceState: string;
@@ -75,12 +76,42 @@ type RedactedAccount = Omit<
     availableBalance: string;
     formattedBalance: string;
     history: string;
-    tokens: object[] | undefined;
+    tokens: (object | undefined)[] | undefined;
     utxo: string;
     metadata: string;
     key: string;
     misc: object | undefined;
+    accountLabel: string | undefined;
 };
+
+type AccountToken = NonNullable<Account['tokens']>[number];
+
+const redactedTokenKeys = new Set<keyof AccountToken>([
+    'balance',
+    'totalReceived',
+    'totalSent',
+    'accounts',
+    'multiTokenValues',
+    'ids',
+]);
+
+// Balances and addresses that some networks keep in `misc`.
+const redactedAccountMiscKeys = new Set<KeysOfUnion<NonNullable<Account['misc']>>>([
+    'stakingPools',
+    'addressAliases',
+    'tronResources',
+    'solStakingAccounts',
+    'solExternalStakingAccounts',
+]);
+
+// Values that are not set stay as they are, so the log still shows which fields were present.
+const redactPresentValues = (source: object, redactedKeys: ReadonlySet<string>): object =>
+    Object.fromEntries(
+        Object.entries(source).map(([key, value]) => [
+            key,
+            redactedKeys.has(key) && value != null ? REDACTED_REPLACEMENT : value,
+        ]),
+    );
 
 export const redactAccount = (
     account: DeepPartial<Account> | undefined,
@@ -96,16 +127,16 @@ export const redactAccount = (
         availableBalance: REDACTED_REPLACEMENT,
         formattedBalance: REDACTED_REPLACEMENT,
         history: REDACTED_REPLACEMENT,
-        tokens: account?.tokens?.map(t => ({
-            ...t,
-            balance: REDACTED_REPLACEMENT,
-        })),
+        tokens: account.tokens?.map(token =>
+            token ? redactPresentValues(token, redactedTokenKeys) : token,
+        ),
         utxo: REDACTED_REPLACEMENT,
         metadata: REDACTED_REPLACEMENT,
         key: REDACTED_REPLACEMENT,
+        accountLabel: account.accountLabel ? REDACTED_REPLACEMENT : undefined,
         misc: account.misc
             ? {
-                  ...account.misc,
+                  ...redactPresentValues(account.misc, redactedAccountMiscKeys),
                   staking:
                       'staking' in account.misc
                           ? {
