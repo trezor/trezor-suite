@@ -46,7 +46,7 @@ export const ReferralRewards = ({
                     <Tooltip
                         content={
                             <Translation
-                                id="TR_REFERRAL_REWARDS_CONDITIONS"
+                                id="TR_REFERRAL_VOUCHER_WAITING_PERIODS"
                                 values={{
                                     cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
                                     otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
