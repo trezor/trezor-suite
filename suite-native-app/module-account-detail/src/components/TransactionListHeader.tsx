@@ -15,6 +15,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import {
     AccountDiscoveryFailedBanner,
     type NativeAccountsRootState,
+    TronResources,
     selectIsAccountDiscoveryFailed,
 } from '@suite-native/accounts';
 import { Box, Text, VStack } from '@suite-native/atoms';
@@ -32,7 +33,6 @@ import { AccountDetailActionButtons } from './AccountDetailActionButtons';
 import { AccountDetailGraph } from './AccountDetailGraph';
 import { AssetPriceCard } from './AssetPriceCard';
 import { StellarTokenActions } from './StellarTokenActions';
-import { TronResources } from './TronResources';
 import { YieldVaultBanner } from './YieldVaultBanner';
 import { YourPositionCard } from './YourPositionCard';
 
@@ -143,7 +143,11 @@ export const TransactionListHeader = memo(
                     {account.networkType === 'solana' && <SolanaLimitedHistoryBanner />}
                     {account.networkType === 'tron' &&
                         !tokenContract &&
-                        hasSelectedAssetTransactions && <TronResources accountKey={accountKey} />}
+                        hasSelectedAssetTransactions && (
+                            <Box paddingHorizontal="sp16">
+                                <TronResources accountKey={accountKey} />
+                            </Box>
+                        )}
                 </VStack>
 
                 {hasSelectedAssetTransactions && (
