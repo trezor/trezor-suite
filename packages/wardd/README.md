@@ -1,9 +1,9 @@
-# @trezor/wardd
+# The local WARD service
 
-The local WARD service. Wallet integrations (Connect in a native app, HWI, BHWI, async-hwi) reach
-it over a local socket to keep a wallet's WARD store: wardd serves the device the entries and proofs
-it asks for and stores what the device writes. The contract it keeps is ward-core's
-[`relay.md`](../ward-core/relay.md).
+wardd runs separately from Suite desktop on the machine connected to the Trezor. It stores encrypted
+changes in its local Evolu database, which Evolu synchronizes between hosts, and rebuilds the wallet
+tree from the records its host has received to serve proofs. Wallet integrations reach
+it through the [WARD relay](../ward-core/relay.md).
 
 ```sh
 yarn workspace @trezor/wardd start --data-dir ~/.trezor-ward
@@ -32,3 +32,37 @@ under the call's id and waits for each reply, with a deadline per reply and per 
 
 Each wallet has one store, opened per WARD credential, and its calls run one at a time, so a write
 always lands on the head it was read at.
+
+## Publication
+
+With a manager, wardd stores the encrypted change and submits it for acceptance. Saving the
+manager's receipt is a separate step that can fail after the change lands. A client relaying the
+device can request an immediate sync to verify the accepted head. A missing receipt can limit later
+recovery.
+
+In the manager-free MVP, wardd verifies the wallet's publication signature and stores the change.
+Concurrent writers can produce different valid histories.
+
+## Storage on Suite Sync
+
+The production Suite Sync relay admits an Evolu owner only while the Quota Manager holds storage for
+it, and refuses writes beyond that storage. wardd's records live under a WARD owner of their own,
+derived from the wallet's Evolu node, so that owner needs storage too. The wallet integration funds
+it with Suite Sync's own Quota Manager client, as Suite funds its own owner; wardd never holds the
+device's delegated Suite Sync key.
+
+wardd reports in its status whether its records reach other hosts. When they do not, it says why
+(no storage, storage used up, relay unreachable), how many local records wait, and how many bytes
+the owner needs. A refused write is never a failed write: the record stays stored here and is
+published, and the waiting records go out once the owner has storage again. wardd synchronizes an
+owner only after the Quota Manager reports storage for it, and resynchronizes when the storage
+grows.
+
+## Deployment
+
+wardd can use a local development manager or contact a separate manager. Debug devices and emulators
+trust the development key. Release devices currently reject manager attestations. After a manager
+restore, a compatible wallet-channel client can coordinate recovery with a Trezor that remembers a
+later head. The deprecated dedicated interface lacks that recovery path.
+
+See the [operations guide](OPERATIONS.md) for configuration.

@@ -14,7 +14,7 @@ import path from 'path';
 
 import { toHex } from '@trezor/ward-core';
 
-import { type StoredLink, linkId } from './backend';
+import { type StoredAttestation, type StoredLink, linkId } from './backend';
 import {
     AppendFailed,
     EvoluWardBackend,
@@ -43,6 +43,16 @@ const link = (toCounter: number): StoredLink => ({
         },
         { entryKey: toHex(randomBytes(32)), leaf: null },
     ],
+});
+
+const attestation = (toCounter: number): StoredAttestation => ({
+    fromCounter: toCounter - 1,
+    fromRoot: null,
+    toCounter,
+    toRoot: toHex(randomBytes(32)),
+    timestamp: 1_700_000_000 + toCounter,
+    nonce: toHex(randomBytes(32)),
+    signature: toHex(randomBytes(64)),
 });
 
 describe('EvoluWardBackend', () => {
@@ -100,6 +110,33 @@ describe('EvoluWardBackend', () => {
             expect(bytes.subarray(0, 15).toString()).not.toBe('SQLite format 3');
         } finally {
             await fs.rm(dataDir, { recursive: true, force: true });
+        }
+    });
+
+    it('keeps every WM attestation written for a step, apart from the links', async () => {
+        const backend = await EvoluWardBackend.open({
+            wardId: randomBytes(32),
+            wardOwnerSecret: toHex(randomBytes(32)),
+            dataDir: null,
+        });
+        try {
+            const one = attestation(1);
+            await backend.appendAttestation(one);
+            await backend.appendAttestation(one);
+            // the same step attested again (a restored WM re-accepting it) replaces the row's
+            // value; the one before stays offered, and readers take the newest that verifies
+            const again = { ...one, timestamp: one.timestamp + 5, nonce: toHex(randomBytes(32)) };
+            await backend.appendAttestation(again);
+            const other = attestation(2);
+            await backend.appendAttestation(other);
+            await backend.append(link(1));
+            expect(await backend.loadAttestations()).toHaveLength(3);
+            expect(await backend.loadAttestations()).toEqual(
+                expect.arrayContaining([one, again, other]),
+            );
+            expect(await backend.load()).toHaveLength(1);
+        } finally {
+            await backend.close();
         }
     });
 
@@ -260,6 +297,8 @@ describe('RecoveringWardBackend', () => {
             closed: false,
             appended: [] as StoredLink[],
             load: () => Promise.resolve(store.appended),
+            loadAttestations: () => Promise.resolve([]),
+            appendAttestation: () => Promise.resolve(),
             append: (stored: StoredLink) => {
                 const outcome = outcomes.shift() ?? 'ok';
                 if (outcome === 'failed') return Promise.reject(new AppendFailed('wedged'));
