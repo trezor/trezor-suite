@@ -41,10 +41,6 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('@suite-native/send', () => ({
     signTransactionNativeThunk: jest.fn(() => mockSigningThunk),
 }));
-jest.mock('@suite-common/message-system', () => ({
-    ...jest.requireActual('@suite-common/message-system'),
-    useIsExperimentVariantActive: () => false,
-}));
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     composeSendFormTransactionFeeLevelsThunk: jest.fn(),
@@ -87,7 +83,6 @@ const finalTransaction: GeneralPrecomposedTransactionFinal = {
 const renderUseSendForm = async () => {
     const store = createStoreFromPreloadedState({
         analytics: { instanceId: undefined },
-        messageSystem: { config: null, validExperiments: [], experimentInclusionOverrides: {} },
         device: { devices: [], selectedDevice: undefined },
         wallet: {
             accounts: [account],
