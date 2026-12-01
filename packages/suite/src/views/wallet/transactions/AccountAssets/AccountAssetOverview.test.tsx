@@ -482,7 +482,7 @@ describe('the account overview with the asset-first Home', () => {
         jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400);
         jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
 
-        renderOverview([withNft], { isNftSectionEnabled: true });
+        const { analytics } = renderOverview([withNft], { isNftSectionEnabled: true });
         fireEvent.click(screen.getByTestId('@dashboard/home-asset-nfts/toggle'));
 
         expect(screen.getByTestId('@dashboard/home-asset-nfts/hidden')).toHaveTextContent('1');
@@ -501,6 +501,15 @@ describe('the account overview with the asset-first Home', () => {
 
         expect(screen.getByTestId('@dashboard/home-asset-nfts/hidden')).toHaveTextContent('1');
         expect(screen.getByTestId('@dashboard/home-asset-nfts/shown')).not.toHaveTextContent('1');
+
+        const visibilityEvent = (action: 'show-collection' | 'hide-collection') => ({
+            type: events.dashboardNftsEvent.name,
+            payload: { action, from: 'account-overview', networkSymbol: 'eth' },
+        });
+
+        expect(analytics.report).toHaveBeenNthCalledWith(2, visibilityEvent('show-collection'));
+        expect(analytics.report).toHaveBeenNthCalledWith(3, visibilityEvent('hide-collection'));
+        expect(analytics.report).toHaveBeenCalledTimes(3);
     });
 
     it('leaves an unused account to the page, which offers the ways to fund it', () => {
