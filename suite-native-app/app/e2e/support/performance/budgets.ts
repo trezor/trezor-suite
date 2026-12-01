@@ -35,11 +35,6 @@ export const LIMITS: Limits = {
         [metric.timeToInteractive]: 1500,
         [metric.firstInputDelay]: 150,
     },
-    'account-detail': {
-        [metric.timeToFirstFrame]: 800,
-        [metric.timeToInteractive]: 1500,
-        [metric.firstInputDelay]: 150,
-    },
     send: {
         [metric.timeToFirstFrame]: 800,
         [metric.timeToInteractive]: 1500,

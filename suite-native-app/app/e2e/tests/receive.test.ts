@@ -3,12 +3,13 @@ import { Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { regtestDiscoveryFinishedStateT3T1 } from '../fixtures/regtestDiscoveryFinishedStateT3T1';
 import { regtestDiscoveryFinishedStateT3W1 } from '../fixtures/regtestDiscoveryFinishedStateT3W1';
-import { onAccountDetail } from '../pageObjects/accountDetailActions';
+import { onAccountOverview } from '../pageObjects/accountOverviewActions';
 import { onAccountReceive } from '../pageObjects/accountReceiveActions';
+import { onAccounts } from '../pageObjects/accountsActions';
+import { onAssetDetail } from '../pageObjects/assetDetailActions';
 import { onDeviceManager } from '../pageObjects/deviceManagerActions';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onHome } from '../pageObjects/homeActions';
-import { onMyAssets } from '../pageObjects/myAssetsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
 import { getModelFromEnv } from '../support/utils';
@@ -37,11 +38,11 @@ describe('Receive [@androidOnly @T3T1 @T3W1]', () => {
 
     it('Displays the receive address without device confirmation.', async () => {
         await onHome.waitForScreen();
-        await onTabBar.navigateToMyAssets();
+        await onTabBar.navigateToAccounts();
 
-        await onMyAssets.openAccountDetail({ accountName: 'Bitcoin Regtest #1' });
-
-        await onAccountDetail.openReceive();
+        await onAccounts.openAccountOverview({ accountName: 'Bitcoin Regtest #1' });
+        await onAccountOverview.openNativeAsset();
+        await onAssetDetail.openReceive();
         await onAccountReceive.waitForScreen();
 
         await onAccountReceive.verifyReceiveAddress(expectedReceiveAddress);

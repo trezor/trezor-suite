@@ -3,13 +3,13 @@ import { expect as detoxExpect } from 'detox';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { xpubs } from '../fixtures/xpubs';
 import { onAccountImport } from '../pageObjects/accountImportActions';
-import { onMyAssets } from '../pageObjects/myAssetsActions';
+import { onAccounts } from '../pageObjects/accountsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { openApp, preparePreloadedReduxState } from '../support/setup';
 
 const goToBtcImportXpubScreen = async () => {
-    await onTabBar.navigateToMyAssets();
-    await onMyAssets.addAccount();
+    await onTabBar.navigateToAccounts();
+    await onAccounts.addAccount();
     await onAccountImport.selectCoin({ networkSymbol: 'btc' });
 };
 

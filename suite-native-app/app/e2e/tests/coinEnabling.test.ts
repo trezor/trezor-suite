@@ -30,8 +30,8 @@ describe('Coin enabling [@androidOnly @T3T1 @T3W1]', () => {
         await onDeviceConnecting.waitForDeviceConnectingScreen();
         await onHome.waitForScreen();
         await onHome.waitForDiscoveryComplete();
-        await onHome.scrollScreenToBottom();
-        await waitForVisible(by.text('Bitcoin'));
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Bitcoin #1'));
 
         await onTabBar.navigateToSettings();
         await onSettings.openSection('coin-enabling');
@@ -41,15 +41,16 @@ describe('Coin enabling [@androidOnly @T3T1 @T3W1]', () => {
         await onTabBar.navigateToHome();
 
         await onHome.waitForDiscoveryComplete();
-        await onHome.scrollScreenToBottom();
-        await waitForVisible(by.text('Ethereum'));
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Ethereum #1'));
 
         await onTabBar.navigateToSettings();
         await onSettings.openSection('coin-enabling');
         await onCoinEnabling.toggleNetwork('eth');
         await device.pressBack();
         await onTabBar.navigateToHome();
-
-        await detoxExpect(element(by.text('Ethereum'))).not.toExist();
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Bitcoin #1'));
+        await detoxExpect(element(by.text('Ethereum #1'))).not.toExist();
     });
 });

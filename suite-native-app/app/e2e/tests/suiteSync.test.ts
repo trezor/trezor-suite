@@ -1,5 +1,4 @@
 import { expect as jestExpect } from '@jest/globals';
-import { expect as detoxExpect } from 'detox';
 import { diff } from 'jest-diff';
 import { isEqual, omit } from 'lodash';
 
@@ -18,21 +17,17 @@ import { btcDiscoveryFinishedStateT3T1 } from '../fixtures/btcDiscoveryFinishedS
 import { btcDiscoveryFinishedStateT3W1 } from '../fixtures/btcDiscoveryFinishedStateT3W1';
 import { deviceChecksDisabledState } from '../fixtures/deviceChecksDisabledState';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
-import { onAccountDetail } from '../pageObjects/accountDetailActions';
 import { onAccountDetailSettings } from '../pageObjects/accountDetailSettingsActions';
+import { onAccountOverview } from '../pageObjects/accountOverviewActions';
 import { onAccountReceive } from '../pageObjects/accountReceiveActions';
+import { onAccounts } from '../pageObjects/accountsActions';
+import { onAssetDetail } from '../pageObjects/assetDetailActions';
 import { onDeviceManager } from '../pageObjects/deviceManagerActions';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
-import { onMyAssets } from '../pageObjects/myAssetsActions';
 import { onSettings } from '../pageObjects/settingsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
-import {
-    getModelFromEnv,
-    scrollUntilVisible,
-    waitForVisible,
-    waitToHaveText,
-} from '../support/utils';
+import { getModelFromEnv, waitForVisible, waitToHaveText } from '../support/utils';
 
 type TableName = Parameters<BaseEvoluClient['readFrom']>[0];
 
@@ -117,19 +112,15 @@ describe.skip('Suite Sync - Labelling [@androidOnly @T3T1]', () => {
         await onTabBar.tapBackButton();
 
         // Change account label
-        await onTabBar.navigateToMyAssets();
-        await onMyAssets.openAccountDetail({ accountName: 'Bitcoin #1' });
-        const firstBtcAccountLabel = element(by.text('Bitcoin #1')).atIndex(0);
-        await waitForVisible(firstBtcAccountLabel);
-        await firstBtcAccountLabel.tap();
-        await detoxExpect(element(by.id('@screen/AccountDetail'))).toBeVisible();
-
-        await onAccountDetail.openSettings();
+        await onTabBar.navigateToAccounts();
+        await onAccounts.openAccountOverview({ accountName: 'Bitcoin #1' });
+        await onAccountOverview.openSettings();
         await onAccountDetailSettings.renameAccount({ newAccountName: ACCOUNT_LABEL });
         await onTabBar.tapBackButton();
 
         // Change address label
-        await onAccountDetail.openReceive();
+        await onAccountOverview.openNativeAsset();
+        await onAssetDetail.openReceive();
 
         const receiveAddressLabel = element(by.id('@receive/address-label/button'));
         await waitForVisible(receiveAddressLabel);
@@ -140,7 +131,7 @@ describe.skip('Suite Sync - Labelling [@androidOnly @T3T1]', () => {
         // Navigate to transaction with outputs
         await onTabBar.tapBackButton();
         const transaction = element(by.id(`@transactions/item/${immuneFixtures.defaultTxId}`));
-        await scrollUntilVisible(transaction, { startPositionY: 0.8 });
+        await onAssetDetail.scrollToElement(transaction);
         await transaction.tap();
 
         // Change output label
@@ -175,7 +166,7 @@ describe.skip('Suite Sync - Labelling [@androidOnly @T3T1]', () => {
         await onTabBar.tapBackButton();
 
         // Wait for account label to sync and appear in the account list
-        await onTabBar.navigateToMyAssets();
+        await onTabBar.navigateToAccounts();
         const firstAccountTitle = element(by.id('@accountList/item/title')).atIndex(0);
         await waitToHaveText(firstAccountTitle, immuneFixtures.accountSeed.label, {
             timeout: 30_000,
@@ -187,18 +178,18 @@ describe.skip('Suite Sync - Labelling [@androidOnly @T3T1]', () => {
         await element(by.id('@wallet/label')).tap();
 
         // Verify address label synced
-        await onMyAssets.openAccountDetail({ accountName: immuneFixtures.accountSeed.label });
-        await onAccountDetail.openReceive();
+        await onAccounts.openAccountOverview({ accountName: immuneFixtures.accountSeed.label });
+        await onAccountOverview.openNativeAsset();
+        await onAssetDetail.openReceive();
         await onAccountReceive.verifyReceiveAddressLabel(
             immuneFixtures.createAddressSeed(FIRST_BTC_RECEIVE_ADDRESS).label ?? '',
         );
 
         // Verify output label synced
         await onTabBar.tapBackButton();
-        await onAccountDetail.waitForScreen();
+        await onAssetDetail.waitForScreen();
         const transaction = element(by.id(`@transactions/item/${outputSeed.txId}`));
-        // Detail page has area that cannot be dragged
-        await scrollUntilVisible(transaction, { startPositionY: 0.8 });
+        await onAssetDetail.scrollToElement(transaction);
         await transaction.tap();
         const outputLabel = element(by.id(`@transactions/output-label/${outputSeed.txId}/0/text`));
         await waitToHaveText(outputLabel, outputSeed.label);

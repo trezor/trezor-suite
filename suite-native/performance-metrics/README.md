@@ -9,7 +9,7 @@ line per measured screen to the device log, which is the only app-to-test channe
 ```ts
 const PERFORMANCE_LOG_PREFIX = '__TREZOR_PERF__';
 
-type PerformanceScreen = 'home' | 'accounts' | 'account-detail' | 'send' | 'receive';
+type PerformanceScreen = 'home' | 'accounts' | 'send' | 'receive';
 
 type PerformanceSample = {
     screen: PerformanceScreen;
@@ -67,17 +67,16 @@ its report timer inside `markInteractive()`.
 
 ## What is instrumented today
 
-| Screen id        | Component                                          | Ready when                                       | Readiness owner            |
-| ---------------- | -------------------------------------------------- | ------------------------------------------------ | -------------------------- |
-| `home`           | `module-home` `HomeScreen`                         | discovery completed (portfolio tracker: at once) | `useIsHomeScreenReady`     |
-| `accounts`       | `module-accounts-management` `AccountsScreen`      | the device has an account row to tap             | `useIsAccountsScreenReady` |
-| `account-detail` | `module-accounts-management` `AccountDetailScreen` | the account resolved (loader replaced)           | the screen                 |
-| `send`           | `module-send` `SendOutputsScreen`                  | the form renders                                 | the screen                 |
-| `receive`        | `module-receive` `ReceiveFreshAddressScreen`       | the fresh address is available                   | `useIsReceiveScreenReady`  |
+| Screen id  | Component                                     | Ready when                                       | Readiness owner            |
+| ---------- | --------------------------------------------- | ------------------------------------------------ | -------------------------- |
+| `home`     | `module-home` `HomeScreen`                    | discovery completed (portfolio tracker: at once) | `useIsHomeScreenReady`     |
+| `accounts` | `module-accounts-management` `AccountsScreen` | the device has an account row to tap             | `useIsAccountsScreenReady` |
+| `send`     | `module-send` `SendOutputsScreen`             | the form renders                                 | the screen                 |
+| `receive`  | `module-receive` `ReceiveFreshAddressScreen`  | the fresh address is available                   | `useIsReceiveScreenReady`  |
 
-`send` and `account-detail` read data that discovery and app start already loaded, so in the E2E
-flows they are interactive on their first frame and their TTI is close to their TTFF. That is the
-true value today; a regression that makes them wait for something shows up as a gap.
+`send` reads data that discovery and app start already loaded, so in the E2E flows it is
+interactive on its first frame and its TTI is close to its TTFF. That is the true value today; a
+regression that makes it wait for something shows up as a gap.
 
 ## Gating
 

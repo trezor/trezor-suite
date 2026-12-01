@@ -9,7 +9,7 @@ describe.skip('Manual', () => {
             testCase: 'Rename account',
             prerequisites: ['An app with an account already imported'],
             steps: [
-                'Navigate to a random bitcoin account in My Assets with transaction history',
+                'Navigate to a random bitcoin account in Accounts with transaction history',
                 'Press settings (⚙️) in top-right and select edit (✏️)',
                 'Rename account and verify name changed after navigating back',
             ],
