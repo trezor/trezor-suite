@@ -56,10 +56,12 @@ export const TronFeeSummaryRow = ({
                             trxBurned={trxBurned}
                             areFeesLoading={areFeesLoading}
                             resourceParts={resourceParts}
-                        symbol={symbol}
-                        baseValueOnly={baseValueOnly}
-                    />
-                    {trxBurned !== null && hasResourceCoverage && !areFeesLoading &&
+                            symbol={symbol}
+                            baseValueOnly={baseValueOnly}
+                        />
+                        {trxBurned !== null &&
+                            hasResourceCoverage &&
+                            !areFeesLoading &&
                             resourceParts.map(part => (
                                 <Text key={part} variant="body-sm" color="contentSecondary">
                                     {`+ ${part}`}
