@@ -1,13 +1,15 @@
+import { useSelector } from 'react-redux';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouterParams } from '@suite/router';
 import { type WalletParams } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
-import { selectIsStakingSupportedSymbol } from '@suite-common/earn-staking';
+import { type StakingRootState, selectIsStakingSupportedSymbol } from '@suite-common/earn-staking';
 import { getNetworkOptional } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { hasNetworkFeatures } from '@suite-common/wallet-utils';
+import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -16,7 +18,6 @@ import {
     type NavigationItem,
     SubpageNavigation,
 } from '#src/components/suite/layouts/SuiteLayout/SubpageNavigation';
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 type AccountNavigationProps = {
@@ -31,7 +32,8 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const isAssetFirstHome = useIsAssetFirstHome();
 
     const isStakingSupported = useSelector(
-        state => account !== undefined && selectIsStakingSupportedSymbol(state, account.symbol),
+        (state: StakingRootState) =>
+            account !== undefined && selectIsStakingSupportedSymbol(state, account.symbol),
     );
 
     const network = getNetworkOptional(routerParams?.symbol);
@@ -121,7 +123,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                     <Translation id="TR_NAV_TRADE" />
                 </DebugOnlyBadge>
             ),
-            isHidden: !isDebugModeActive,
+            isHidden: !isDebugModeActive || (!!account && isTestnet(account.symbol)),
             'data-testid': '@wallet/menu/wallet-trade',
         },
     ];

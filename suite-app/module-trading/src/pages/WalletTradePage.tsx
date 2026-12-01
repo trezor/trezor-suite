@@ -8,6 +8,7 @@ import {
     getTradingPrefilledFromAccountData,
     tradingActions,
 } from '@suite-common/trading';
+import { type AccountsRootState, selectIsTestnetAccount } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { TradingFormEmbed, WalletLayout } from '@trezor/suite';
@@ -18,7 +19,11 @@ export const WalletTradePage = () => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const [type, setType] = useState<TradingType>('exchange');
-    const account = selectedAccount.status === 'loaded' ? selectedAccount.account : undefined;
+    const loadedAccount = selectedAccount.status === 'loaded' ? selectedAccount.account : undefined;
+    const isTestnetAccount = useSelector((state: AccountsRootState) =>
+        selectIsTestnetAccount(state, loadedAccount?.key),
+    );
+    const account = isTestnetAccount ? undefined : loadedAccount;
 
     useEffect(() => {
         if (!isDebugModeActive || !account) {
