@@ -18,10 +18,12 @@
     "dependencies": {
         "@trezor/blockchain-core": "workspace:*",
         "@trezor/connect": "workspace:*",
+        "@trezor/connect-core": "workspace:*",
         "@trezor/protobuf": "workspace:*",
         "@trezor/transport": "workspace:*",
         "@trezor/transport-bluetooth": "workspace:*",
-        "@trezor/transport-common": "workspace:*"
+        "@trezor/transport-common": "workspace:*",
+        "@trezor/ward-core": "workspace:*"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*",
