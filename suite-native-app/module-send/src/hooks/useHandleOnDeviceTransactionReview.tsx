@@ -17,8 +17,9 @@ import {
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
+    AppTabsRoutes,
     AssetsStackRoutes,
+    HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
     type SendStackParamList,
@@ -122,22 +123,18 @@ export const useHandleOnDeviceTransactionReview = ({
                 return;
             }
 
-            if (networkSymbol) {
-                navigation.navigate(RootStackRoutes.AssetsStack, {
-                    screen: AssetsStackRoutes.AssetDetail,
-                    params: { networkSymbol, tokenContract },
+            if (!networkSymbol) {
+                navigation.popTo(RootStackRoutes.AppTabs, {
+                    screen: AppTabsRoutes.HomeStack,
+                    params: { screen: HomeStackRoutes.Home },
                 });
 
                 return;
             }
 
-            navigation.navigate(RootStackRoutes.AccountDetailStack, {
-                screen: AccountDetailStackRoutes.AccountDetail,
-                params: {
-                    accountKey,
-                    tokenContract,
-                    closeActionType: 'back',
-                },
+            navigation.navigate(RootStackRoutes.AssetsStack, {
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol, tokenContract },
             });
         }
     }, [

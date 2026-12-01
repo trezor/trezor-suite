@@ -28,7 +28,7 @@ import { wasAppLeftDuringReviewAtom } from '../atoms/wasAppLeftDuringReviewAtom'
 import { useSendTransactionErrorAlert } from '../hooks/useSendTransactionErrorAlert';
 import { useTxValidityFlow } from '../hooks/useTxValidityFlow';
 import { useUtxoSelection } from '../hooks/useUtxoSelection';
-import { getSendFlowExitDestination, navigateOutOfSendFlowAction } from '../utils';
+import { navigateOutOfSendFlowAction } from '../utils';
 
 type SendOutputsReviewScreenProps = StackProps<
     SendStackParamList,
@@ -114,9 +114,9 @@ export const SendOutputsReviewScreen = ({ route }: SendOutputsReviewScreenProps)
         navigation.dispatch(
             navigateOutOfSendFlowAction({
                 accountKey,
+                networkSymbol: account?.symbol,
                 tokenContract,
                 txid,
-                destination: getSendFlowExitDestination({ networkSymbol: account?.symbol }),
             }),
         );
 

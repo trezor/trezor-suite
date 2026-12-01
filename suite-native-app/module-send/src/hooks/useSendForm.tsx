@@ -43,9 +43,10 @@ import { useAlert } from '@suite-native/alerts';
 import { type UseFormReturn, useForm } from '@suite-native/forms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
+    AppTabsRoutes,
     AssetsStackRoutes,
     AuthorizeDeviceStackRoutes,
+    HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
     type SendStackParamList,
@@ -568,21 +569,19 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             }
 
             dispatch(sendFormActions.discardTransaction());
-            if (account) {
-                navigation.navigate(RootStackRoutes.AssetsStack, {
-                    screen: AssetsStackRoutes.AssetDetail,
-                    params: { networkSymbol: account.symbol, tokenContract },
+            if (!account) {
+                navigation.popTo(RootStackRoutes.AppTabs, {
+                    screen: AppTabsRoutes.HomeStack,
+                    params: { screen: HomeStackRoutes.Home },
                 });
-            } else {
-                navigation.navigate(RootStackRoutes.AccountDetailStack, {
-                    screen: AccountDetailStackRoutes.AccountDetail,
-                    params: {
-                        accountKey,
-                        tokenContract,
-                        closeActionType: 'back',
-                    },
-                });
+
+                return;
             }
+
+            navigation.navigate(RootStackRoutes.AssetsStack, {
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol: account.symbol, tokenContract },
+            });
         },
         [
             dispatch,
