@@ -70,23 +70,30 @@ export type RelayMethod =
     | 'auth'
     /**
      * Open the wallet's store, `{ wardId?, wardOwnerSecret? }` (hex). Without `wardId` the store is
-     * the device's own wallet, which wardd asks the device for (`WardSync`): the first
-     * conversation.
+     * the device's own wallet, which wardd asks the device for (`WardSync`).
      */
     | 'openStore'
     /** Answer one pull outside a conversation: `{ request, staged? }` -> WardEntryAck body. */
     | 'serveEntry'
     /**
-     * Store the leaf a write built and record its transition: WardLeafAck body -> `{ counter,
-     * root }`.
+     * Store a device result (WardLeafAck / WardFlushQueueAck body) under the device's step
+     * signature; with `{ sync: true }`, sync the device to it in the same call.
      */
     | 'applyResult'
+    /** Conversation: catch the device up to the replica's head along the chain; it persists it. */
+    | 'sync'
+    /** Conversation: walk the device up to the replica's head (`WardCatchUp`), which it persists. */
+    | 'catchUp'
     /**
-     * Answer a device's WardChainRequest: `{ to_counter, to_root?, limit? }` -> `{ links }`, the
-     * recorded transitions ending at that state, newest first (WardChainLinkAck body).
+     * ADVERSARIAL TESTS, on a wardd started with `--adversarial-tests` only: offer the device an
+     * older head (`{ counter }`), or answer a pull from the tree at one (`{ request, counter }`).
+     * The device must refuse both.
      */
-    | 'serveChain'
-    /** `{}` -> `{ counter, root }`. */
+    | 'adversarialCatchUpToOlderHead'
+    | 'adversarialServeEntry'
+    /** Conversation: flush the offline queue, `{ maxBatch? }`, then publish and sync. */
+    | 'flush'
+    /** `{}` -> `{ counter, root, behind, corrupt }`. */
     | 'status';
 
 export interface RelayCall {
@@ -116,6 +123,8 @@ export type RelayErrorCode =
     | 'version_mismatch'
     | 'no_store'
     | 'device_failure'
+    /** The result was minted on a head that has since moved: sync, and flush again. */
+    | 'wm_conflict'
     | 'internal';
 
 export interface RelayError {

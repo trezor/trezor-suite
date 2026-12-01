@@ -27,7 +27,13 @@ import {
     toHex,
 } from '@trezor/ward-core';
 
-import { type Device, RelayFailure, type WardStore, type Wardd, expectReply } from './service';
+import {
+    adversarialCatchUpToOlderHead,
+    adversarialServeEntry,
+    isAdversarialMethod,
+} from './adversarial';
+import { type Device, RelayFailure, type WardHost, expectReply } from './host';
+import { type Wardd } from './service';
 
 const DEVICE_REPLY_TIMEOUT_MS = 120_000;
 const CONVERSATION_TIMEOUT_MS = 900_000;
@@ -83,6 +89,11 @@ export interface ServerOptions {
      * values and the token are never logged; keys and roots are shortened.
      */
     log?: (line: string) => void;
+    /**
+     * Allow the ADVERSARIAL TEST methods (`adversarial*`): a hostile host serving the device an
+     * older state, which the device must refuse. Never on in normal use (`--adversarial-tests`).
+     */
+    adversarialTests?: boolean;
 }
 
 const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0, 12)}…` : '-');
@@ -109,7 +120,7 @@ const outcome = (method: string, result: Record<string, unknown>): string => {
     const parts = [];
     if ('counter' in result) parts.push(`counter=${String(result.counter)}`);
     if ('root' in result) parts.push(`root=${short(result.root)}`);
-    if ('links' in result) parts.push(`links=${String((result.links as unknown[]).length)}`);
+    if ('remaining' in result) parts.push(`remaining=${String(result.remaining)}`);
 
     return parts.join(' ') || 'ok';
 };
@@ -154,7 +165,7 @@ export const startServer = async (opts: ServerOptions) => {
         let authed = false;
         // set by `hello`: what the client's `auth` proof must equal
         let expectedClientProof: Uint8Array | null = null;
-        let store: WardStore | null = null;
+        let host: WardHost | null = null;
         const pending = new Map<
             number,
             {
@@ -303,34 +314,55 @@ export const startServer = async (opts: ServerOptions) => {
                 // Without a wardId the wallet is the device's own: wardd asks the device, as it
                 // does every other device message, through the client.
                 const wardId = p.wardId ?? (await askWardId(device));
-                store = await opts.wardd.openStore({
+                host = await opts.wardd.openStore({
                     wardId,
                     wardOwnerSecret: p.wardOwnerSecret,
                 });
+                const { counter, root } = await host.status();
 
-                return { ...(await store.status()) };
+                return { counter, root };
             }
-            if (!store) throw new RelayFailure('no_store', 'openStore first');
+            if (!host) throw new RelayFailure('no_store', 'openStore first');
+            // ===================================================================================
+            //   ADVERSARIAL TESTS -- a hostile host, on purpose; see adversarial.ts. Refused
+            //   unless this wardd was started with `--adversarial-tests`.
+            // ===================================================================================
+            if (isAdversarialMethod(call.method)) {
+                if (!opts.adversarialTests) {
+                    throw new RelayFailure(
+                        'bad_request',
+                        'adversarial tests are off; start wardd with --adversarial-tests',
+                    );
+                }
+                const counter = Number(p.counter);
+                if (call.method === 'adversarialCatchUpToOlderHead') {
+                    return { ...(await adversarialCatchUpToOlderHead(host, device, counter, log)) };
+                }
+
+                return { ...(await adversarialServeEntry(host, p.request ?? {}, counter, log)) };
+            }
 
             switch (call.method) {
                 case 'serveEntry':
-                    return { ...(await store.serveEntry(p.request ?? {}, p.staged ?? [])) };
-                case 'applyResult':
-                    return { ...(await store.applyResult(p)) };
-                case 'serveChain':
-                    if (!Number.isInteger(p.to_counter) || p.to_counter < 0) {
-                        throw new RelayFailure('bad_request', 'serveChain names to_counter');
-                    }
+                    return { ...(await host.serveEntry(p.request ?? {}, p.staged ?? [])) };
+                case 'applyResult': {
+                    // `sync`: the caller relays the device, so sync it at once. The device signed
+                    // a step this host has now stored, and it moves its head only when a sync
+                    // adopts it; syncing here closes that window in normal use.
+                    const { sync, ...result } = p;
+                    const applied = await host.applyResult(result);
+                    if (!sync || !applied.published) return applied;
 
-                    return {
-                        links: await store.serveChain(
-                            p.to_counter,
-                            p.to_root ?? null,
-                            Math.min(Number(p.limit ?? 64), 64),
-                        ),
-                    };
+                    return { ...applied, synced: { ...(await host.sync(device)) } };
+                }
+                case 'sync':
+                    return { ...(await host.sync(device)) };
+                case 'catchUp':
+                    return { ...(await host.catchUp(device)) };
+                case 'flush':
+                    return { ...(await host.flush(device, { maxBatch: p.maxBatch })) };
                 case 'status':
-                    return store.status();
+                    return host.status();
                 default:
                     throw new RelayFailure('bad_request', `unknown method ${String(call.method)}`);
             }
