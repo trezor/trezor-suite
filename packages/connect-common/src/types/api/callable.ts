@@ -11,6 +11,7 @@ import type { TrezorConnectRipple } from './ripple';
 import type { TrezorConnectSolana } from './solana';
 import type { TrezorConnectStellar } from './stellar';
 import type { TrezorConnectTron } from './tron';
+import type { TrezorConnectWard } from './ward';
 
 // The explicit intersection prevents TypeScript from expanding the entire callable API in the
 // generated declaration. Evolu operations are part of `TrezorConnectManagement` (privileged tier).
@@ -26,4 +27,5 @@ export type TrezorConnectCallable = TrezorConnectManagement &
     TrezorConnectSolana &
     TrezorConnectStellar &
     TrezorConnectTron &
-    TrezorConnectNostr;
+    TrezorConnectNostr &
+    TrezorConnectWard;
