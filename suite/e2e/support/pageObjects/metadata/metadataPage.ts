@@ -136,6 +136,12 @@ export class MetadataPage {
     }
 
     @step()
+    async closeSuiteSyncNotification() {
+        await expect(this.suiteSyncNotification).toBeVisible();
+        await this.closeSuiteSyncNotificationButton.click();
+    }
+
+    @step()
     async setupQuotaManager() {
         await this.settingsPage.navigateTo('debug');
         await this.settingsPage.debugTab.quotaManagerEnforceCheckbox.check();

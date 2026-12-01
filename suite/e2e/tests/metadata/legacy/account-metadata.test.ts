@@ -24,6 +24,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
             await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
+            await dashboardPage.closeLegacyNotification();
 
             await test.step('Open account and initialize metadata flow', async () => {
                 await walletPage

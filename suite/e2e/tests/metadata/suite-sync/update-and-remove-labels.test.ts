@@ -116,6 +116,7 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
                 await expect
                     .soft(metadataPage.address.label(addressSeed.address))
                     .toHaveText(updatedAddressLabel);
+                await metadataPage.closeSuiteSyncNotification();
             });
 
             await test.step('Update output label', async () => {
