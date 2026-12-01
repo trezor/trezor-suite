@@ -39,7 +39,7 @@ export OVERRIDES_FILE
 run_install_smoke connect local type-check runtime
 run_install_smoke connect-web local type-check runtime
 run_install_smoke connect-mobile local type-check runtime
-run_install_smoke connect-webextension local runtime
+run_install_smoke connect-webextension local type-check runtime
 
 echo ""
 echo "All local install-smoke fixtures passed."
