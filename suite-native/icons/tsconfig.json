@@ -9,7 +9,6 @@
             "path": "../../suite-common/wallet-config"
         },
         { "path": "../intl" },
-        { "path": "../theme" },
         { "path": "../../packages/asset-utils" },
         {
             "path": "../../packages/dependency-injection"

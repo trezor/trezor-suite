@@ -15,13 +15,12 @@ import {
     selectAccountTransactions,
     selectAccountYieldVaultTransactions,
     selectAccounts,
-    selectVisibleDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
 import {
     type AccountKey,
     type WalletAccountTransaction as CommonWalletAccountTransaction,
 } from '@suite-common/wallet-types';
-import { isNftToken, shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
+import { shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -133,19 +132,6 @@ export const selectAccountYieldVaultTransactionsWithTokenTransfers = (
     asTransactionsWithTypedTokenTransfers(
         selectAccountYieldVaultTransactions(state, accountKey, vaultContract),
     );
-
-export const selectHasDeviceAnyTokensForNetwork = (
-    state: TokensRootState,
-    symbol: NetworkSymbol,
-) => {
-    if (!isNetworkWithTokens(symbol)) {
-        return false;
-    }
-
-    const accounts = selectVisibleDeviceAccountsByNetworkSymbol(state, symbol);
-
-    return A.any(accounts, account => (account.tokens ?? []).some(token => !isNftToken(token)));
-};
 
 export const selectNetworkSymbolsOfAccountsWithTokensAllowed = createMemoizedSelector(
     [selectAccounts],
