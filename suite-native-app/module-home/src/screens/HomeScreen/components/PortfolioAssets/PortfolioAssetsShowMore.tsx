@@ -5,10 +5,11 @@ import {
     type AssetTableState,
     selectIsHomeAssetTableFoldable,
 } from '@suite-common/assets';
-import { WalletAssetCardSegment, selectIsAssetListLoading } from '@suite-native/assets';
+import { WalletAssetCardSegment } from '@suite-native/assets';
 import { Divider } from '@suite-native/atoms';
 
 import { PortfolioAssetsShowMoreButton } from './PortfolioAssetsShowMoreButton';
+import { selectIsAssetListLoading } from '../../homescreenSelectors';
 
 type PortfolioAssetsShowMoreProps = {
     isExpanded: boolean;

@@ -98,6 +98,9 @@ export const selectAreTransferButtonsVisible = (
     state: DeviceRootState & DiscoveryRootState,
 ): boolean => selectIsDeviceAuthorized(state) && !selectHasRunningDiscovery(state);
 
+export const selectIsAssetListLoading = (state: DeviceRootState & DiscoveryRootState): boolean =>
+    selectHasRunningDiscovery(state) || !selectIsDeviceAuthorized(state);
+
 export const selectHomeScreenState = (state: NativeDeviceRootState): HomeScreenState => {
     const isDeviceConnected = selectIsDeviceConnected(state);
     const isDeviceUnlocked = selectIsDeviceUnlocked(state);
