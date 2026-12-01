@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import {
     type StakingRootState,
     formatStakingAmount,
@@ -13,6 +14,7 @@ import { getTronResources } from '@suite-common/wallet-utils';
 import { TronUnassignedVotesBadge } from '@suite-native/accounts';
 import {
     Card,
+    DiscreetPlaceholder,
     HStack,
     PressableOpacity,
     ProgressBar,
@@ -53,6 +55,7 @@ const TronResourceRow = ({ labelId, available, total }: TronResourceRowProps) =>
 
 export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
     const votesModal = useBottomSheetModal();
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
@@ -107,10 +110,17 @@ export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
                             </PressableOpacity>
                         ) : (
                             <Text variant="body-sm">
-                                <Translation
-                                    id="earn.tron.allVotesAssigned"
-                                    values={{ count: votingPower }}
-                                />
+                                {isDiscreetMode ? (
+                                    <Translation
+                                        id="earn.tron.allVotesAssignedDiscreet"
+                                        values={{ count: <DiscreetPlaceholder /> }}
+                                    />
+                                ) : (
+                                    <Translation
+                                        id="earn.tron.allVotesAssigned"
+                                        values={{ count: votingPower }}
+                                    />
+                                )}
                             </Text>
                         )}
                     </HStack>

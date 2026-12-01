@@ -1,4 +1,5 @@
-import { Translation, type TranslationKey } from '@suite/intl';
+import { HiddenNumericalValue } from '@suite/discreet-mode';
+import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
 import { type TronResourceType } from '@suite-common/wallet-types';
 import { Column, Divider, Row, Text } from '@trezor/components';
@@ -24,6 +25,7 @@ export const TronStakeSummaryCard = () => {
     // `useWatch` or out of render.
     'use no memo';
 
+    const { translationString } = useTranslation();
     const { account, form, representatives, actions } = useTronStakeContext();
     const { freeze } = actions;
 
@@ -125,9 +127,11 @@ export const TronStakeSummaryCard = () => {
                                                     priority="secondary"
                                                     data-testid="@staking/tron-vote/allocation-row-votes"
                                                 >
-                                                    <Translation
-                                                        id="TR_TRON_TX_VOTED_VOTES"
-                                                        values={{ votes: Number(votes) }}
+                                                    <HiddenNumericalValue
+                                                        value={translationString(
+                                                            'TR_TRON_TX_VOTED_VOTES',
+                                                            { votes: Number(votes) },
+                                                        )}
                                                     />
                                                 </Text>
                                             </Column>

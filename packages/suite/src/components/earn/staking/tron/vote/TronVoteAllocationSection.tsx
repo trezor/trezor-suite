@@ -7,7 +7,9 @@ import { Banner, Button, Card, Column, Row } from '@trezor/components';
 
 import { TronReassignVotesModal } from './TronReassignVotesModal';
 import { TronSelectRepresentativesModal } from './TronSelectRepresentativesModal';
+import { TronUnassignedVotes } from './TronUnassignedVotes';
 import { TronVoteAllocationTable } from './TronVoteAllocationTable';
+import { TronVoteLimit } from './TronVoteLimit';
 import { useTronStakeContext } from '../TronStakeContext';
 import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
 import {
@@ -95,12 +97,7 @@ export const TronVoteAllocationSection = () => {
                             intent="info"
                             icon
                             data-testid="@staking/tron-vote/votes-to-allocate-banner"
-                            description={
-                                <Translation
-                                    id="TR_EARN_TRON_VOTES_LEFT_BADGE"
-                                    values={{ count: remainingVotes }}
-                                />
-                            }
+                            description={<TronUnassignedVotes count={remainingVotes} />}
                         />
                     )}
 
@@ -108,12 +105,7 @@ export const TronVoteAllocationSection = () => {
                         <Banner
                             intent="warning"
                             data-testid="@staking/tron-vote/votes-exceed-banner"
-                            description={
-                                <Translation
-                                    id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
-                                    values={{ total: totalVotes }}
-                                />
-                            }
+                            description={<TronVoteLimit totalVotes={totalVotes} />}
                         />
                     )}
                 </>

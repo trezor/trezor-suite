@@ -78,7 +78,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 stream: TestStream.Earn,
             }),
         },
-        async ({ yieldSection, earnStakingDashboardSection }) => {
+        async ({ yieldSection, earnStakingDashboardSection, dashboardPage, walletPage }) => {
             await test.step('Open the Earn dashboard', async () => {
                 await yieldSection.earnMenuButton.click();
             });
@@ -99,6 +99,28 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
                     'TR_EARN_TRON_VOTE',
                 );
+            });
+
+            await test.step('Discreet mode masks Tron votes while keeping the Vote action', async () => {
+                const row = earnStakingDashboardSection.accountRow(trxSymbol);
+                const notice = row.getByTestId('@earn/dashboard/staking/votes-left-notice');
+                const badge = walletPage
+                    .accountButton({ symbol: trxSymbol })
+                    .getByTestId('@account-menu/staking/badge');
+
+                await expect(notice).toHaveTranslation('TR_EARN_TRON_VOTES_LEFT_NOTICE', {
+                    values: { count: Number(TRX_STAKE_AMOUNT) },
+                });
+
+                await dashboardPage.hideBalanceButton.click();
+                await expect(notice).toHaveTranslation('TR_EARN_TRON_VOTES_LEFT_NOTICE_DISCREET', {
+                    values: { count: '###' },
+                });
+                await expect(badge).toHaveAccessibleName(/###/);
+                await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
+                    'TR_EARN_TRON_VOTE',
+                );
+                await dashboardPage.hideBalanceButton.click();
             });
 
             await test.step('The networks without an account can be activated', async () => {

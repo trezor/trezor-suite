@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
+import { HiddenNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { getTotalVotes } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
@@ -24,7 +25,10 @@ export const TronVoteRemainingVotes = () => {
         >
             <Translation
                 id="TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL"
-                values={{ remaining: remainingVotes, total: totalVotes }}
+                values={{
+                    remaining: <HiddenNumericalValue value={remainingVotes} />,
+                    total: <HiddenNumericalValue value={totalVotes} />,
+                }}
             />
         </Text>
     );

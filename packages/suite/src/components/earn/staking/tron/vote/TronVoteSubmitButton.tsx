@@ -17,6 +17,7 @@ import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgr
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { TronVoteLimit } from './TronVoteLimit';
 import { useTronStakeContext } from '../TronStakeContext';
 import {
     getRemainingVotes,
@@ -57,9 +58,7 @@ export const TronVoteSubmitButton = () => {
         }
 
         if (isOverAllocated) {
-            return (
-                <Translation id="TR_EARN_TRON_VOTES_EXCEED_TOTAL" values={{ total: totalVotes }} />
-            );
+            return <TronVoteLimit totalVotes={totalVotes} />;
         }
 
         return undefined;

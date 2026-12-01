@@ -1,4 +1,7 @@
-import { BannerInline, Box } from '@suite-native/atoms';
+import { useSelector } from 'react-redux';
+
+import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
+import { BannerInline, Box, DiscreetPlaceholder } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -13,16 +16,24 @@ type EarnTronVotingAlertProps = {
 
 export const EarnTronVotingAlert = ({ votesRemaining }: EarnTronVotingAlertProps) => {
     const { applyStyle } = useNativeStyles();
+    const isDiscreetMode = useSelector(selectIsDiscreteModeActive);
 
     return (
         <Box style={applyStyle(alertStyle)}>
             <BannerInline
                 intent="info"
                 title={
-                    <Translation
-                        id="earn.tron.votesLeftNotice"
-                        values={{ count: votesRemaining }}
-                    />
+                    isDiscreetMode ? (
+                        <Translation
+                            id="earn.tron.votesLeftNoticeDiscreet"
+                            values={{ count: <DiscreetPlaceholder color="contentInfo" /> }}
+                        />
+                    ) : (
+                        <Translation
+                            id="earn.tron.votesLeftNotice"
+                            values={{ count: votesRemaining }}
+                        />
+                    )
                 }
             />
         </Box>

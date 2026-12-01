@@ -20,6 +20,7 @@
         "@suite-common/address": "workspace:*",
         "@suite-common/assets": "workspace:*",
         "@suite-common/device": "workspace:*",
+        "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/earn-staking": "workspace:*",
         "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/formatters": "workspace:*",
