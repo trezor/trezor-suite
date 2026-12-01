@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
-import { AccountDetailScreenHeaderContent } from '@suite-native/accounts';
+import { AccountScreenHeaderContent } from '@suite-native/accounts';
 import {
     type RootStackParamList,
     type RootStackRoutes,
@@ -29,7 +29,7 @@ export const SignVerifyScreen = ({
             header={
                 <ScreenHeader
                     closeActionType="close"
-                    customContent={<AccountDetailScreenHeaderContent account={account} />}
+                    customContent={<AccountScreenHeaderContent account={account} />}
                 />
             }
         >

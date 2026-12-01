@@ -7,13 +7,11 @@ import { TokenIcon } from '@suite-native/icons';
 
 import { AccountLabel } from './AccountLabel';
 
-type AccountDetailScreenHeaderContentProps = {
+type AccountScreenHeaderContentProps = {
     account: Account;
 };
 
-export const AccountDetailScreenHeaderContent = ({
-    account,
-}: AccountDetailScreenHeaderContentProps) => {
+export const AccountScreenHeaderContent = ({ account }: AccountScreenHeaderContentProps) => {
     const nativeTokenName = useSelector((state: NetworksRootState) =>
         selectNativeTokenName(state, account.symbol),
     );
