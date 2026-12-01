@@ -78,6 +78,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect
                     .soft(metadataPage.address.label(expectedAddress.address))
                     .toHaveText(expectedAddress.label);
+                await metadataPage.closeSuiteSyncNotification();
             });
 
             await test.step('Change output label', async () => {
@@ -165,6 +166,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(metadataPage.address.label(expectedAddress.address)).toHaveText(
                     'Changed address label',
                 );
+                await metadataPage.closeSuiteSyncNotification();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: expectedOutput.txId,
