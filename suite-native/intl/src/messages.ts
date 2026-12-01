@@ -3959,6 +3959,10 @@ export const messages = {
                 readyInHours: 'In ~{hours, plural, one {# hour} other {# hours}}',
             },
             unstakingCardTitle: 'Unstaking (~{days} days)',
+            votesRemaining:
+                '{count, plural, one {1 unassigned vote} other {{count} unassigned votes}}',
+            votesAlertText:
+                '{count, plural, one {You have 1 unassigned vote. Assign it to earn more rewards.} other {You have {count} unassigned votes. Assign them to earn more rewards.}}',
         },
         notAvailable: 'Not available',
         apyNotAvailable: 'APY not available',
