@@ -5,6 +5,7 @@ import { ServiceWorkerWindowExtConnectableChannel } from '@trezor/connect-common
 import { type Deferred, createDeferred } from '@trezor/utils';
 
 import { Popup } from './abstract';
+import { getPopupErrorURL } from '../bootstrap/bootstrap-errors';
 
 // Suite Web answers the extension through `externally_connectable`, which Firefox does not
 // implement for web pages (https://bugzil.la/1319168), so the handshake could never complete there.
@@ -12,11 +13,7 @@ export const canSuiteWebReplyToExtension = () =>
     !chrome.runtime.getURL('').startsWith('moz-extension://');
 
 export const openSuiteWebErrorTab = (popupSrc: string, errorCode: string) => {
-    const url = new URL(popupSrc);
-    // Suite Web redirects to the trailing slash path and drops the query.
-    if (!url.pathname.endsWith('/')) url.pathname += '/';
-    url.searchParams.set('connect-popup-err', errorCode);
-    chrome.tabs.create({ url: url.toString() });
+    chrome.tabs.create({ url: getPopupErrorURL(popupSrc, errorCode) });
 };
 
 export class WebExtensionPopup extends Popup {
