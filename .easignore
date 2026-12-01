@@ -118,7 +118,6 @@
 !/suite-common/flags
 !/suite-common/formatters
 !/suite-common/geolocation
-!/suite-common/graph
 !/suite-common/http-client
 !/suite-common/icons
 !/suite-common/legacy-network-config

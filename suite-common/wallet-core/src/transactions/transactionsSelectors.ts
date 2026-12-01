@@ -369,20 +369,6 @@ export const selectIsPageAlreadyFetched = createMemoizedSelector(
     },
 );
 
-export const selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp = createMemoizedSelector(
-    [
-        selectAreAllAccountTransactionsLoaded,
-        selectAccountTransactions,
-        (_state, _accountKey: AccountKey, timestamp: number) => timestamp,
-    ],
-    (areAllTransactionsLoaded, transactions, timestamp) => {
-        if (areAllTransactionsLoaded) return true;
-        const lastTransaction = transactions[transactions.length - 1];
-
-        return lastTransaction?.blockTime && lastTransaction.blockTime < timestamp;
-    },
-);
-
 export const selectHistoryCoveredSince = createMemoizedSelector(
     [selectAccountByKey, selectAccountTransactions],
     (account, transactions) => {
@@ -422,14 +408,6 @@ export const selectIsAccountTransactionListShown = (
         (isDirectRpcHistoryUnscanned(account) || getOlderHistoryFrom(account) !== undefined)
     );
 };
-
-export const selectAccountTransactionsFromNowUntilTimestamp = createMemoizedSelector(
-    [selectAccountTransactions, (_state, _accountKey: AccountKey, timestamp: number) => timestamp],
-    (transactions, timestamp) =>
-        returnStableArrayIfEmpty(
-            transactions.filter(tx => tx.blockTime && tx.blockTime >= timestamp),
-        ),
-);
 
 export const selectTransactionsWithMissingRates = (
     state: FiatRatesRootState & TransactionsRootState & AccountsRootState,
