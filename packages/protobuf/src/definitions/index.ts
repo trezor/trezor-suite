@@ -339,6 +339,21 @@ import {
     WardVerifyChain,
     WardVerifyChainAck,
 } from './messages-ward-connect';
+import {
+    WardFlushQueueApplied,
+    WardMutationApplied,
+    WardPublish,
+    WardPublishAck,
+    WardPublishConflict,
+    WardResetService,
+    WardResetServiceAck,
+    WardServiceFetch,
+    WardServiceOpen,
+    WardServiceOpenAck,
+    WardSyncRequest,
+    WardSyncRequired,
+    WardSyncResponse,
+} from './messages-ward-service';
 
 export * from './messages-common';
 export * from './messages-bitcoin';
@@ -363,6 +378,7 @@ export * from './messages-thp';
 export * from './messages-tron';
 export * from './messages-ward';
 export * from './messages-ward-connect';
+export * from './messages-ward-service';
 
 export type MessageType = Static<typeof MessageType>;
 export const MessageType = Type.Object(
@@ -682,6 +698,19 @@ export const MessageType = Type.Object(
         WardReconcileAck,
         WardRollback,
         WardRollbackAck,
+        WardServiceOpen,
+        WardServiceOpenAck,
+        WardSyncRequest,
+        WardSyncResponse,
+        WardServiceFetch,
+        WardSyncRequired,
+        WardPublish,
+        WardPublishAck,
+        WardPublishConflict,
+        WardMutationApplied,
+        WardFlushQueueApplied,
+        WardResetService,
+        WardResetServiceAck,
     },
     { $id: 'MessageType' },
 );
@@ -881,6 +910,12 @@ export type WireInMessage =
     | 'WardIngestAttestation'
     | 'WardReconcile'
     | 'WardRollback'
+    | 'WardServiceOpen'
+    | 'WardSyncResponse'
+    | 'WardSyncRequired'
+    | 'WardPublishAck'
+    | 'WardPublishConflict'
+    | 'WardResetService'
     | 'WardSetPointer'
     | 'WardCatchUp'
     | 'WardSetPersistWithoutWm'
@@ -1003,7 +1038,14 @@ export type WireOutMessage =
     | 'WardSyncAck'
     | 'WardIngestAttestationAck'
     | 'WardReconcileAck'
-    | 'WardRollbackAck';
+    | 'WardRollbackAck'
+    | 'WardServiceOpenAck'
+    | 'WardSyncRequest'
+    | 'WardServiceFetch'
+    | 'WardPublish'
+    | 'WardMutationApplied'
+    | 'WardFlushQueueApplied'
+    | 'WardResetServiceAck';
 
 export type MessageKey = keyof MessageType;
 
