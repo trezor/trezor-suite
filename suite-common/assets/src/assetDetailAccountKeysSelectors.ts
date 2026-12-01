@@ -7,6 +7,7 @@ import {
     type FiatRatesRootState,
     type PhishingRootState,
     type TransactionsRootState,
+    type WalletAssetKey,
     selectIsAccountTransactionPhishing,
     selectTransactions,
     selectVisibleDeviceAccountsByNetworkSymbol,
@@ -17,6 +18,11 @@ import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-u
 import { isNotNullOrUndefined } from '@trezor/utils';
 
 import { type AssetAccountsRootState, selectDeviceAssetAccounts } from './assetAccountsSelectors';
+import {
+    type AssetTableState,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+} from './homeAssetTableSelectors';
 
 export type AssetDetailState = AssetAccountsRootState &
     TransactionsRootState &
@@ -132,3 +138,23 @@ export const selectWalletAssetAccountKeysCount = (
     networkSymbol: NetworkSymbol,
     tokenContract?: TokenAddress,
 ) => selectWalletAssetAccountKeys(state, networkSymbol, tokenContract).length;
+
+export const selectWalletAccountKeysByAssetKey = (
+    state: AssetDetailState & AssetTableState,
+    assetKey: WalletAssetKey,
+): readonly AccountKey[] => {
+    const networkSymbol = selectListedWalletAssetNetworkSymbol(state, assetKey);
+
+    return networkSymbol === undefined
+        ? returnStableArrayIfEmpty([])
+        : selectWalletAssetAccountKeys(
+              state,
+              networkSymbol,
+              selectListedWalletAssetContractAddress(state, assetKey),
+          );
+};
+
+export const selectWalletAccountsCountByAssetKey = (
+    state: AssetDetailState & AssetTableState,
+    assetKey: WalletAssetKey,
+) => selectWalletAccountKeysByAssetKey(state, assetKey).length;

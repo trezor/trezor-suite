@@ -41,13 +41,11 @@ import {
     selectNetworkFiatValue,
     selectShownWalletAssetKeys,
     selectSmallBalanceSummary,
-    selectWalletAssetAccountCount,
     selectWalletAssetAmount,
     selectWalletAssetAvailableAmount,
     selectWalletAssetContractAddress,
     selectWalletAssetFiatValue,
     selectWalletAssetHiddenReason,
-    selectWalletAssetHoldings,
     selectWalletAssetNetworkSymbol,
     selectWalletAssetSignVerifyAccounts,
     selectWalletAssetStakingAmount,
@@ -557,62 +555,6 @@ describe('the total over the wallet', () => {
         expect(selectWalletAssetFiatValue(state, bitcoinKey)?.toFixed()).toBe('50000');
     });
 
-    it('counts only the accounts that hold the selected asset', () => {
-        const tokenKey = getWalletAssetKey({
-            deviceState: ALICE,
-            networkSymbol: ETH,
-            contractAddress: USDC_ON_ETH,
-        });
-        const stateWithThreeEthereumAccounts = createState({
-            accounts: [
-                mockAccount({
-                    symbol: ETH,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '1', symbol: 'USDC' }],
-                }),
-                mockAccount({ symbol: ETH, index: 1 }),
-                mockAccount({ symbol: ETH, index: 2 }),
-            ],
-        });
-
-        expect(selectWalletAssetAccountCount(stateWithThreeEthereumAccounts, tokenKey)).toBe(1);
-        expect(selectWalletAssetAccountCount(stateWithThreeEthereumAccounts, ethereumKey)).toBe(3);
-    });
-
-    it('lists the accounts that hold the selected asset, each with what it holds of it', () => {
-        const tokenKey = getWalletAssetKey({
-            deviceState: ALICE,
-            networkSymbol: ETH,
-            contractAddress: USDC_ON_ETH,
-        });
-        const stateWithTwoHolders = createState({
-            accounts: [
-                mockAccount({
-                    symbol: ETH,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '1', symbol: 'USDC' }],
-                }),
-                mockAccount({
-                    symbol: ETH,
-                    index: 1,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '0', symbol: 'USDC' }],
-                }),
-                mockAccount({
-                    symbol: ETH,
-                    index: 2,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '5', symbol: 'USDC' }],
-                }),
-            ],
-        });
-
-        expect(
-            selectWalletAssetHoldings(stateWithTwoHolders, tokenKey).map(
-                ({ cryptoBalance }) => cryptoBalance,
-            ),
-        ).toEqual(['1', '5']);
-        expect(selectWalletAssetHoldings(stateWithTwoHolders, tokenKey)).toHaveLength(
-            selectWalletAssetAccountCount(stateWithTwoHolders, tokenKey),
-        );
-    });
-
     it('lists the accounts of the asset network that can sign and verify messages', () => {
         const tokenKey = getWalletAssetKey({
             deviceState: ALICE,
@@ -965,7 +907,6 @@ describe('the tokens the table leaves out', () => {
         expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
         expect(selectListedWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
         expect(selectListedWalletAssetAmount(state, assetKey)).toBe('0');
-        expect(selectWalletAssetAccountCount(state, assetKey)).toBe(0);
         expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
         expect(selectHomeAssetRowKeys(state)).not.toContain(assetKey);
         expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);

@@ -1,6 +1,7 @@
 import { type DeviceRootState } from '@suite-common/device';
 import {
     type StakingRootState,
+    selectAccountCryptoBalanceWithStaking,
     selectStakingAmountsOutsideBalance,
 } from '@suite-common/earn-staking';
 import { type StakingAmount, ZERO_STAKING_AMOUNT } from '@suite-common/earn-staking-common';
@@ -17,11 +18,12 @@ import {
     getAssetAccountKey,
     getTokens,
     getWalletAssetKey,
+    selectAccountByKey,
     selectAccounts,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { getAccountBalanceWithStaking, isNftToken } from '@suite-common/wallet-utils';
+import { findToken, getAccountBalanceWithStaking, isNftToken } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type StaticSessionId } from '@trezor/device-utils';
 import {
@@ -284,3 +286,13 @@ export const selectHiddenAssetAccountKeySet = createMemoizedSelector(
     [selectHiddenAssetAccountKeys],
     (keys): ReadonlySet<AssetAccountKey> => new Set(keys),
 );
+
+export const selectAccountAssetCryptoBalance = (
+    state: AssetAccountsRootState,
+    accountKey: AccountKey,
+    contractAddress: TokenAddress | undefined,
+) =>
+    contractAddress === undefined
+        ? selectAccountCryptoBalanceWithStaking(state, accountKey)
+        : (findToken(selectAccountByKey(state, accountKey)?.tokens, contractAddress)?.balance ??
+          '0');

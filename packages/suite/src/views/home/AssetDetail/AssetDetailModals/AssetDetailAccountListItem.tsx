@@ -1,7 +1,8 @@
 import { ASSET_TABLE_LINE_GAP } from '@suite/assets';
-import { type AssetAccount } from '@suite-common/assets';
+import { selectAccountAssetCryptoBalance } from '@suite-common/assets';
+import { type TokenAddress } from '@suite-common/tokens';
 import { selectAccountByKey } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { CardList, Column, Text } from '@trezor/components';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
@@ -11,16 +12,20 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { AssetDetailAccountIdentity } from './AssetDetailAccountIdentity';
 
 type AssetDetailAccountListItemProps = {
-    assetAccount: AssetAccount;
+    accountKey: AccountKey;
+    contractAddress: TokenAddress | undefined;
     onClick: (account: Account) => void;
 };
 
 export const AssetDetailAccountListItem = ({
-    assetAccount,
+    accountKey,
+    contractAddress,
     onClick,
 }: AssetDetailAccountListItemProps) => {
-    const { accountKey, networkSymbol, contractAddress, cryptoBalance } = assetAccount;
     const account = useSelector(state => selectAccountByKey(state, accountKey));
+    const cryptoBalance = useSelector(state =>
+        selectAccountAssetCryptoBalance(state, accountKey, contractAddress),
+    );
 
     if (account === null) {
         return null;
@@ -35,13 +40,13 @@ export const AssetDetailAccountListItem = ({
             <Column alignItems="flex-end" gap={ASSET_TABLE_LINE_GAP}>
                 <BaseCurrencyValue
                     amount={cryptoBalance}
-                    symbol={networkSymbol}
+                    symbol={account.symbol}
                     tokenAddress={contractAddress}
                 />
                 <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
                     <FormattedCryptoAmount
                         value={cryptoBalance}
-                        networkSymbol={networkSymbol}
+                        networkSymbol={account.symbol}
                         contractAddress={contractAddress}
                         isCompact
                     />
