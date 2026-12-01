@@ -3,11 +3,7 @@ import { createTransform } from 'redux-persist';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { filterKeysByPartialMatch, selectDeviceStatesNotRemembered } from '@suite-native/storage';
 
-import {
-    type GraphInstanceId,
-    getAccountGraphInstanceId,
-    getPortfolioGraphInstanceId,
-} from './graphInstances';
+import { type GraphInstanceId, getAccountGraphInstanceId } from './graphInstances';
 import { type GraphInstanceState, type GraphState, getGraphTimeframeOrDefault } from './slice';
 import { type TimeframeHoursValue } from './types';
 
@@ -16,7 +12,6 @@ type PersistedGraphInstanceState = Pick<GraphInstanceState, 'timeframeHours'>;
 type PersistedGraphs = Partial<Record<GraphInstanceId, PersistedGraphInstanceState>>;
 type PersistedGraphState = Partial<{
     graphs: PersistedGraphs;
-    portfolioGraphTimeframe: TimeframeHoursValue;
     accountToGraphTimeframeMap: Record<AccountKey, TimeframeHoursValue>;
 }>;
 
@@ -33,18 +28,13 @@ const rehydrateGraphState = (persistedState: PersistedGraphState | undefined): G
     const graphs: Graphs = {};
 
     Object.entries(persistedState?.graphs ?? {}).forEach(([instanceId, persistedGraph]) => {
-        if (persistedGraph) {
+        // Drops graphs the app no longer has, such as the removed portfolio graph.
+        if (persistedGraph && instanceId.startsWith('account:')) {
             graphs[instanceId as GraphInstanceId] = {
                 timeframeHours: getGraphTimeframeOrDefault(persistedGraph.timeframeHours),
             };
         }
     });
-
-    if (persistedState?.portfolioGraphTimeframe !== undefined) {
-        graphs[getPortfolioGraphInstanceId()] = {
-            timeframeHours: persistedState.portfolioGraphTimeframe,
-        };
-    }
 
     Object.entries(persistedState?.accountToGraphTimeframeMap ?? {}).forEach(
         ([accountKey, timeframeHours]) => {

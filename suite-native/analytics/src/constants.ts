@@ -158,6 +158,4 @@ export enum EventType {
     TransactionDetailParameters = 'transaction_detail/parameters',
     // eslint-disable-next-line local-rules/analytics-event-name
     UnsupportedDevice = 'unsupported_device',
-    // eslint-disable-next-line local-rules/analytics-event-name
-    WatchPortfolioTimeframeChange = 'watch_portfolio/timeframe_change',
 }

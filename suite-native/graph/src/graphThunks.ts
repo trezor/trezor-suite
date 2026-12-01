@@ -4,7 +4,6 @@ import { getDefaultStore } from 'jotai';
 import {
     type AccountItem,
     type FetchGraphDataParams,
-    type FiatGraphPoint,
     type FiatGraphPointWithCryptoBalance,
     fetchGraphData,
     getTimeFrameForHistoryHours,
@@ -14,13 +13,11 @@ import { type Dispatch } from '@trezor/redux-utils';
 import { createThunk } from '@trezor/redux-utils';
 
 import { accountDetailGraphAtoms } from './accountDetailGraphAtoms';
-import { type GraphInstanceId, isPortfolioGraphInstanceId } from './graphInstances';
 import {
     type RefetchGraphThunkParams,
     type RefetchGraphThunkResult,
     RefetchGraphThunkStatus,
 } from './graphThunkTypes';
-import { portfolioGraphAtoms } from './portfolioGraphAtoms';
 import { type TimeframeHoursValue } from './types';
 import { checkAndReportGraphError, omitErrorMessageSensitiveData } from './utils';
 
@@ -31,12 +28,11 @@ const GRAPH_NOT_AVAILABLE_ERROR_MESSAGE = 'Graph is not available for testnet co
 // and it is safe to write them from outside of React. Do not add a jotai Provider.
 const jotaiStore = getDefaultStore();
 
-// Timestamp of the last started fetch per atom bundle, so a finished fetch can detect
-// that it was interrupted by a newer one and its result should be thrown away.
-const lastFetchTimestamps = new WeakMap<object, number>();
+// Timestamp of the last started fetch, so a finished fetch can detect that it was
+// interrupted by a newer one and its result should be thrown away.
+let lastFetchTimestamp: number | undefined;
 
 type FetchGraphDataToAtomsParams = {
-    instanceId: GraphInstanceId;
     accounts: AccountItem[];
     eventsAccount?: AccountItem;
     timeframeHours: TimeframeHoursValue;
@@ -44,31 +40,6 @@ type FetchGraphDataToAtomsParams = {
     baseCurrencyCode: FetchGraphDataParams['baseCurrencyCode'];
     forceRefetch?: boolean;
     dispatch: Dispatch;
-};
-
-const getGraphAtomsForInstanceId = (instanceId: GraphInstanceId) => {
-    if (isPortfolioGraphInstanceId(instanceId)) {
-        return portfolioGraphAtoms;
-    }
-
-    return accountDetailGraphAtoms;
-};
-
-const setGraphPointsForInstanceId = (
-    instanceId: GraphInstanceId,
-    points: FiatGraphPoint[] | FiatGraphPointWithCryptoBalance[],
-) => {
-    // FIXME: Remove this atom-specific branch once graph points/events are stored in Redux graph instances.
-    if (isPortfolioGraphInstanceId(instanceId)) {
-        jotaiStore.set(portfolioGraphAtoms.graphPointsAtom, points as FiatGraphPoint[]);
-
-        return;
-    }
-
-    jotaiStore.set(
-        accountDetailGraphAtoms.graphPointsAtom,
-        points as FiatGraphPointWithCryptoBalance[],
-    );
 };
 
 const getGraphError = (error: unknown): Error => {
@@ -80,7 +51,6 @@ const getGraphError = (error: unknown): Error => {
 };
 
 const fetchGraphDataToAtoms = async ({
-    instanceId,
     accounts,
     eventsAccount,
     timeframeHours,
@@ -89,9 +59,8 @@ const fetchGraphDataToAtoms = async ({
     forceRefetch,
     dispatch,
 }: FetchGraphDataToAtomsParams): Promise<RefetchGraphThunkResult> => {
-    const atoms = getGraphAtomsForInstanceId(instanceId);
     const fetchTimestamp = Date.now();
-    lastFetchTimestamps.set(atoms, fetchTimestamp);
+    lastFetchTimestamp = fetchTimestamp;
 
     const { startOfTimeFrameDate, endOfTimeFrameDate } =
         getTimeFrameForHistoryHours(timeframeHours);
@@ -110,15 +79,18 @@ const fetchGraphDataToAtoms = async ({
     if (events) {
         // We need to set events after graph points, othewise it will mess up events randomly
         // because of strange useEffect in AnimatedLineGraph component.
-        jotaiStore.set(atoms.graphEventsAtom, events);
+        jotaiStore.set(accountDetailGraphAtoms.graphEventsAtom, events);
     }
 
-    if (lastFetchTimestamps.get(atoms) !== fetchTimestamp) {
+    if (lastFetchTimestamp !== fetchTimestamp) {
         return { status: RefetchGraphThunkStatus.Interrupted };
     }
 
-    // The point type is determined by the accounts of the graph the bundle belongs to.
-    setGraphPointsForInstanceId(instanceId, points);
+    // The account detail graph has a single account, so its points carry the crypto balance.
+    jotaiStore.set(
+        accountDetailGraphAtoms.graphPointsAtom,
+        points as FiatGraphPointWithCryptoBalance[],
+    );
 
     return { status: RefetchGraphThunkStatus.Fetched };
 };
@@ -131,21 +103,13 @@ export const refetchGraphThunk = createThunk<
     { rejectValue: string; state: RefetchGraphThunkState }
 >(`${GRAPH_MODULE_PREFIX}/refetchGraph`, async (params, { dispatch, rejectWithValue }) => {
     const {
-        instanceId,
         accounts,
         eventsAccount,
-        isDiscoveryRunning,
         timeframeHours,
         isElectrumBackend,
         baseCurrencyCode,
         forceRefetch,
     } = params;
-
-    // The account list is not final while discovery is running, so the graph just
-    // keeps loading and waits for it to finish before starting to fetch values.
-    if (isDiscoveryRunning) {
-        return { status: RefetchGraphThunkStatus.WaitingForDiscovery };
-    }
 
     if (A.isEmpty(accounts)) {
         return rejectWithValue(GRAPH_NOT_AVAILABLE_ERROR_MESSAGE);
@@ -153,7 +117,6 @@ export const refetchGraphThunk = createThunk<
 
     try {
         return await fetchGraphDataToAtoms({
-            instanceId,
             accounts,
             eventsAccount,
             timeframeHours,

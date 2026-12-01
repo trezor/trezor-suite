@@ -6,7 +6,6 @@ import { type TimeframeHoursValue } from './types';
 export enum RefetchGraphThunkStatus {
     Fetched = 'fetched',
     Interrupted = 'interrupted',
-    WaitingForDiscovery = 'waitingForDiscovery',
 }
 
 export type RefetchGraphThunkResult = {
@@ -17,7 +16,6 @@ export type RefetchGraphThunkParams = {
     instanceId: GraphInstanceId;
     accounts: AccountItem[];
     eventsAccount?: AccountItem;
-    isDiscoveryRunning?: boolean;
     timeframeHours: TimeframeHoursValue;
     isElectrumBackend: boolean;
     baseCurrencyCode: FetchGraphDataParams['baseCurrencyCode'];
