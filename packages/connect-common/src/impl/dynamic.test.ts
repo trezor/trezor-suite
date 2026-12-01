@@ -92,4 +92,19 @@ describe('TrezorConnectDynamic', () => {
 
         expect(desktop.init).toHaveBeenCalledTimes(1);
     });
+
+    it('sends simultaneous calls to Suite desktop in their order after it starts again', async () => {
+        const { connect, desktop, web, startDesktop } = setup();
+        await connect.init(settings);
+        startDesktop();
+
+        const calls: CallMethodPayload[] = [
+            { method: 'getFeatures' },
+            { method: 'getDeviceState' },
+        ];
+        await Promise.all(calls.map(call => connect.call(call)));
+
+        expect(desktop.call.mock.calls).toEqual(calls.map(call => [call]));
+        expect(web.call).not.toHaveBeenCalled();
+    });
 });
