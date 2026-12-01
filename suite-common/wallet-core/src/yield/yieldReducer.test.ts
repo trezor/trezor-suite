@@ -81,12 +81,11 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.002', recommended: '0.005' },
+                    gasReserve: { recommended: '0.005' },
                 }),
             );
 
             expect(getSession(frozen, 'deposit')?.gasReserve).toEqual({
-                minimum: '0.002',
                 recommended: '0.005',
             });
 
@@ -95,12 +94,11 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.01', recommended: '0.02' },
+                    gasReserve: { recommended: '0.02' },
                 }),
             );
 
             expect(getSession(refrozen, 'deposit')?.gasReserve).toEqual({
-                minimum: '0.002',
                 recommended: '0.005',
             });
         });
@@ -111,7 +109,7 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.002', recommended: '0.005' },
+                    gasReserve: { recommended: '0.005' },
                 }),
             );
 
@@ -125,7 +123,7 @@ describe('yieldReducer', () => {
                     yieldActions.freezeGasReserve({
                         flowType: 'deposit',
                         flowKey: FLOW_KEY,
-                        gasReserve: { minimum: '0.002', recommended: '0.005' },
+                        gasReserve: { recommended: '0.005' },
                     }),
                 ),
                 yieldActions.resetSession({

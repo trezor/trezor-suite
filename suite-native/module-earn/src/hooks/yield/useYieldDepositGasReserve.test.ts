@@ -15,7 +15,7 @@ const useFetchFeesOnceMock = jest.mocked(useFetchFeesOnce);
 const useYieldGasReserveMock = jest.mocked(useYieldGasReserve);
 
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
-const gasReserve = { minimum: '0.002', recommended: '0.005' };
+const gasReserve = { recommended: '0.005' };
 
 describe('useYieldDepositGasReserve', () => {
     beforeEach(() => {

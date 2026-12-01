@@ -40,9 +40,7 @@ export type YieldFlowResolvedData = {
 };
 
 export type YieldGasReserve = {
-    /** Covers the entry transactions (wrap, approve, deposit). */
-    minimum: string;
-    /** Also covers the exit transactions (withdraw, unwrap) at a safety margin. */
+    /** Covers the entry (wrap, approve, deposit) and exit (withdraw, unwrap) transactions. */
     recommended: string;
 };
 

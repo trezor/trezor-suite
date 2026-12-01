@@ -42,7 +42,7 @@ const useMessageSystemYieldMock = jest.mocked(useMessageSystemYield);
 const useYieldDepositGasReserveMock = jest.mocked(useYieldDepositGasReserve);
 const useMessageSystemWrappedNativeMock = jest.mocked(useMessageSystemWrappedNative);
 
-const GAS_RESERVE = { minimum: '0.002', recommended: '0.005' };
+const GAS_RESERVE = { recommended: '0.005' };
 
 const buildFlowData = (formattedBalance: string) =>
     mockResolvedYieldFlowData({
