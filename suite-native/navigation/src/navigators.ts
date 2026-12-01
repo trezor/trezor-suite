@@ -84,7 +84,7 @@ type DeviceCompromisedModalFailedCheck =
     | 'entropy-discovery'
     | 'firmware-authenticity';
 
-type AccountDetailParams = {
+type ReceiveAddressParams = {
     accountKey?: AccountKey;
     tokenContract?: TokenAddress;
     closeActionType: CloseActionType;
@@ -254,7 +254,7 @@ export type ReceiveStackParamList = {
         asset: TradingAssetOption;
         closeActionType: CloseActionType;
     };
-    [ReceiveStackRoutes.ReceiveAddress]: AccountDetailParams;
+    [ReceiveStackRoutes.ReceiveAddress]: ReceiveAddressParams;
     [ReceiveStackRoutes.ReceiveAddressVerification]: {
         accountKey: AccountKey;
         addressPath: string;
