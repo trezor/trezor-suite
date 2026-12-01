@@ -19,9 +19,8 @@ const LIST_TIMEOUT = 30_000;
 
 // Live responses of the trading API, one group per flow, read off the wire rather than from
 // checked-in fixtures - live values differ between runs, and a stale provider list fails hard on
-// whichever provider happens to win an offer. Only observes - it never routes, so it cannot
-// collide with the routes the trading mock installs. Armed when the fixture is created, so no
-// test has to arm anything before the click that triggers the request.
+// whichever provider happens to win an offer. Armed when the fixture is created, so no test has to
+// arm anything before the click that triggers the request.
 type FlowResponses<TTrade, TList, TProvider> = {
     /** The live trade of this flow. Resolves once the endpoint has answered; re-readable. */
     trade(): Promise<Required<TTrade>>;
@@ -41,7 +40,21 @@ export type TradingResponses = {
 
 type ObservedResponse<T> = { get(): Promise<T> };
 
-const observeJsonResponse = <T>(page: Page, endpoint: string, timeout: number) => {
+type ResponsePayload = { isOk: boolean; status: number; body: string };
+
+const withTimeout = <T>(arrived: Promise<T>, endpoint: string, timeout: number) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const timedOut = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+            () => reject(new Error(`No response from ${endpoint} within ${timeout}ms`)),
+            timeout,
+        );
+    });
+
+    return Promise.race([arrived, timedOut]).finally(() => clearTimeout(timer!));
+};
+
+const createPendingResponse = <T>(endpoint: string, timeout: number) => {
     let resolveArrival!: (body: T) => void;
     let rejectArrival!: (error: Error) => void;
     const arrived = new Promise<T>((resolve, reject) => {
@@ -52,42 +65,64 @@ const observeJsonResponse = <T>(page: Page, endpoint: string, timeout: number) =
     // get() surfaces the rejection; without this it would also raise an unhandled rejection.
     arrived.catch(() => {});
 
+    const fail = (error: unknown) =>
+        rejectArrival(new Error(`Live response from ${endpoint} failed: ${error}`));
+
+    const accept = ({ isOk, status, body }: ResponsePayload) => {
+        try {
+            if (!isOk) {
+                throw new Error(`${status} - ${body}`);
+            }
+
+            resolveArrival(JSON.parse(body) as T);
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    return { accept, fail, get: () => withTimeout(arrived, endpoint, timeout) };
+};
+
+// Reads the body from the inspector cache, which a navigation evicts. Only safe for an endpoint the
+// trading mock already routes - routing it here as well would shadow that route.
+const observeJsonResponse = <T>(page: Page, endpoint: string, timeout: number) => {
+    const pending = createPendingResponse<T>(endpoint, timeout);
+
     page.on('response', async response => {
         if (response.url() !== endpoint) return;
 
         try {
             const body = await response.text();
-
-            if (!response.ok()) {
-                throw new Error(`${response.status()} - ${body}`);
-            }
-
-            resolveArrival(JSON.parse(body) as T);
+            pending.accept({ isOk: response.ok(), status: response.status(), body });
         } catch (error) {
-            rejectArrival(new Error(`Live response from ${endpoint} failed: ${error}`));
+            pending.fail(error);
         }
     });
 
-    const get = async () => {
-        let timer: ReturnType<typeof setTimeout>;
-        const timedOut = new Promise<never>((_, reject) => {
-            timer = setTimeout(
-                () => reject(new Error(`No response from ${endpoint} within ${timeout}ms`)),
-                timeout,
-            );
-        });
-
-        try {
-            return await Promise.race([arrived, timedOut]);
-        } finally {
-            clearTimeout(timer!);
-        }
-    };
-
-    return { get };
+    return { get: pending.get };
 };
 
-const createFlowResponses = <
+// Buffers the body as the request is fetched, so the swap flow's navigations cannot evict it before
+// the test asks for it. The mock routes no `list` endpoint, so this route stands alone.
+const routeJsonResponse = async <T>(page: Page, endpoint: string, timeout: number) => {
+    const pending = createPendingResponse<T>(endpoint, timeout);
+
+    await page.route(endpoint, async route => {
+        try {
+            const response = await route.fetch();
+            const body = await response.text();
+            pending.accept({ isOk: response.ok(), status: response.status(), body });
+            await route.fulfill({ response });
+        } catch (error) {
+            pending.fail(error);
+            await route.continue();
+        }
+    });
+
+    return { get: pending.get };
+};
+
+const createFlowResponses = async <
     TTrade,
     TList,
     TProvider extends { name: string; companyName: string },
@@ -96,13 +131,13 @@ const createFlowResponses = <
     endpoints: { trade: string; list: string },
     unwrapTrade: (body: unknown) => Required<TTrade>,
     selectProviders: (list: TList) => TProvider[],
-): FlowResponses<TTrade, TList, TProvider> => {
+): Promise<FlowResponses<TTrade, TList, TProvider>> => {
     const tradeResponse: ObservedResponse<unknown> = observeJsonResponse(
         page,
         endpoints.trade,
         TRADE_TIMEOUT,
     );
-    const listResponse: ObservedResponse<TList> = observeJsonResponse(
+    const listResponse: ObservedResponse<TList> = await routeJsonResponse(
         page,
         endpoints.list,
         LIST_TIMEOUT,
@@ -135,23 +170,27 @@ const createFlowResponses = <
 const unwrapBareTrade = <T>(body: unknown) => body as Required<T>;
 const unwrapTradeEnvelope = <T>(body: unknown) => (body as { trade: Required<T> }).trade;
 
-export const observeTradingResponses = (page: Page): TradingResponses => ({
-    buy: createFlowResponses(
-        page,
-        { trade: tradeEndpoint.buyTrade, list: tradeEndpoint.buyList },
-        unwrapTradeEnvelope<BuyTrade>,
-        (list: BuyListResponse) => list.providers,
-    ),
-    sell: createFlowResponses(
-        page,
-        { trade: tradeEndpoint.sellTrade, list: tradeEndpoint.sellList },
-        unwrapTradeEnvelope<SellFiatTrade>,
-        (list: SellListResponse) => list.providers,
-    ),
-    swap: createFlowResponses(
-        page,
-        { trade: tradeEndpoint.swapTrade, list: tradeEndpoint.swapList },
-        unwrapBareTrade<ExchangeTrade>,
-        (list: ExchangeListResponse) => list,
-    ),
-});
+export const observeTradingResponses = async (page: Page): Promise<TradingResponses> => {
+    const [buy, sell, swap] = await Promise.all([
+        createFlowResponses(
+            page,
+            { trade: tradeEndpoint.buyTrade, list: tradeEndpoint.buyList },
+            unwrapTradeEnvelope<BuyTrade>,
+            (list: BuyListResponse) => list.providers,
+        ),
+        createFlowResponses(
+            page,
+            { trade: tradeEndpoint.sellTrade, list: tradeEndpoint.sellList },
+            unwrapTradeEnvelope<SellFiatTrade>,
+            (list: SellListResponse) => list.providers,
+        ),
+        createFlowResponses(
+            page,
+            { trade: tradeEndpoint.swapTrade, list: tradeEndpoint.swapList },
+            unwrapBareTrade<ExchangeTrade>,
+            (list: ExchangeListResponse) => list,
+        ),
+    ]);
+
+    return { buy, sell, swap };
+};
