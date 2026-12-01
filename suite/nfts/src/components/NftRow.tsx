@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
@@ -43,7 +42,7 @@ type NftRowProps = {
     onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-const NftRowComponent = ({
+export const NftRow = ({
     assetKey,
     isHidden,
     accountKey,
@@ -148,7 +147,3 @@ const NftRowComponent = ({
         </Box>
     );
 };
-
-export const NftRow = memo(NftRowComponent);
-
-NftRow.displayName = 'NftRow';
