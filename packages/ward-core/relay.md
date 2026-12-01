@@ -15,8 +15,8 @@ answers with `HMAC-SHA256(token, "WARD RELAY v3 wardd" ‖ client nonce ‖ serv
 checks it before sending anything else, then proves the token in `auth` with the tag
 `"WARD RELAY v3 client"`. A process holding the socket path while the service is down learns
 neither the token nor the store credential. A separate WARD credential derived from the wallet's Evolu
-credential opens the wallet's store. Authenticated clients can reuse a store already open in the
-daemon, with the same credential only.
+credential opens the local Evolu store. Authenticated clients can reuse a store already open in
+the daemon.
 
 Connect lets the caller select the endpoint that receives the store credential. It can also
 forward device requests beyond the selected WARD operation. The integration therefore trusts that
@@ -24,10 +24,15 @@ endpoint with both store access and device requests.
 
 ## Operations
 
-| Operation        | Result                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Open             | The service opens the wallet's store: the one the client names, or the device's own, which it asks the device for (`WardSync`). |
-| Read             | The device checks the supplied entry or proof of absence against its selected root.                                             |
-| Publish or flush | The service stores an authorized write or queued changes under the device's step signature. A flush syncs the device after it.  |
-| Sync             | The device verifies and persists a chain from its own head to the service's head.                                               |
-| Status           | The service reports its locally buildable head.                                                                                 |
+| Operation                       | Result                                                                                                                                    |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Open                            | The service opens the wallet's store: the one the client names, or the device's own, which it asks the device for (`WardSync`).           |
+| Read                            | The device checks the supplied entry or proof of absence against its selected root.                                                       |
+| Publish or flush                | The service coordinates publication of an authorized write or queued changes. A flush syncs the device after publication.                 |
+| Sync                            | With a manager, the device verifies a live attestation and wallet history. In the MVP it verifies and persists a chain from its own head. |
+| Catch up without a live manager | A manager-backed device requires cached manager evidence for the proposed head.                                                           |
+| Revert                          | The user approves a saved head on the device. The service publishes it at the next counter and rebuilds from the target records.          |
+| Status                          | The service reports its locally buildable head and, when available, the manager's position.                                               |
+
+A reply timeout can occur after a write lands. A successful sync establishes the accepted head.
+See [the local service](../wardd/README.md#publication) for publication and receipt handling.

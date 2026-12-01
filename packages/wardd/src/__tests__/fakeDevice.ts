@@ -1,8 +1,8 @@
 /**
  * A FAKE DEVICE: just enough of the firmware's host-facing rules to drive every wardd conversation
- * without an emulator -- a firmware built without a WARD Manager (the MVP). It is strict where
- * wardd could get things wrong -- it verifies every link's auth_commit and every proof against its
- * running root -- and models nothing a host cannot see (screens, sealing, storage).
+ * without an emulator. It is strict where wardd could get things wrong -- it verifies the WM's
+ * attestation, every link's auth_commit, every proof against its running root -- and models
+ * nothing a host cannot see (screens, sealing, storage).
  *
  * A request that pulls starts a WORKFLOW, a generator that yields what the device sends and
  * receives the host's answer, as the firmware's workflows await pulls; the rest answer outright.
@@ -14,16 +14,23 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 
 import {
+    DevWm,
     EMPTY_ROOT,
     MAX_BATCH,
     type RelayMessage,
     TAG_COMMIT,
     TAG_REVERT,
     TAG_STEP,
+    TAG_WM_HEAD,
+    TAG_WM_INIT,
+    TAG_WM_REVERT,
     type WardLeaf,
+    attestationPreimage,
+    concatBytes,
     deleteRoot,
     equalBytes,
     insertRoot,
+    sessionOpenPreimage,
     toBytes,
     toHex,
     transitionPreimage,
@@ -61,13 +68,29 @@ export const newWallet = (): WalletKeys => ({ kAuth: randomBytes(32), kSig: rand
 export class FakeDevice {
     readonly wardId: Uint8Array;
     head: Head = { counter: 0, root: EMPTY_ROOT };
-    /** whether a catch-up has stored a head yet (genesis included), as writes need */
+    online = false;
+    /** without a WM: whether a catch-up has stored a head yet (genesis included), as writes need */
     stored = false;
+    /** the WM's timestamp for `head`, as the firmware persists it beside the head */
+    headTime: number | null = null;
+    /** the head `WardCatchUp` reached, for this session only; never `head` */
+    provisional: (Head & { timestamp: number }) | null = null;
     queue: { entryKey: Uint8Array; leaf: WardLeaf | null }[] = [];
+    private nonce: Uint8Array | null = null;
+    /** the round nonce of the latest attestation this device verified: its WM session */
+    private session: Uint8Array | null = null;
+    /** a restored WM detected by ingest in the round `nonce`; the roll-forward stands at `cursor` */
+    private rolling: { nonce: Uint8Array; cursor: Head } | null = null;
+    private att: (Json & { from: Head; to: Head }) | null = null;
     private inflight: { to: Head; count: number } | null = null;
     private wf: Workflow | null = null;
+    private readonly wmPubkey = new DevWm().pubkey;
 
-    constructor(private readonly keys: WalletKeys = newWallet()) {
+    constructor(
+        private readonly keys: WalletKeys = newWallet(),
+        /** `wm: false` is a firmware built without a WM (the MVP): catch-up needs no attestation and persists */
+        private readonly opts: { wm?: boolean } = {},
+    ) {
         this.wardId = ed25519.getPublicKey(keys.kSig);
     }
 
@@ -120,6 +143,19 @@ export class FakeDevice {
         );
     }
 
+    /** The WM authorisation, bound to this device's session: the nonce of its latest sync. */
+    private wmSig(from: Head, to: Head, tag = TAG_WM_HEAD) {
+        if (!this.session) throw new Error('WARD: no WM session; sync first');
+
+        return ed25519.sign(
+            concatBytes(
+                transitionPreimage(tag, this.wardId, from.counter, from.root, to.counter, to.root),
+                this.session,
+            ),
+            this.keys.kSig,
+        );
+    }
+
     private checkLink(from: Head, to: Head, ac: Uint8Array) {
         if (
             !equalBytes(ac, this.authCommit(from, to)) &&
@@ -127,6 +163,16 @@ export class FakeDevice {
         ) {
             throw new Error('link is not authorised by this wallet');
         }
+    }
+
+    private adopt(to: Head) {
+        this.head = to;
+        this.headTime = this.att!.timestamp ?? 0;
+        this.online = true;
+        // the in-flight change took effect only if THIS head is the one it made
+        if (this.inflight && same(this.inflight.to, to)) this.queue.splice(0, this.inflight.count);
+        this.inflight = null;
+        this.att = null;
     }
 
     /** Walk back from `start` to `stop`'s counter through host-served links; returns where it lands. */
@@ -152,14 +198,201 @@ export class FakeDevice {
         return cursor;
     }
 
-    /** Without a WM a sync opens no round: the device names its wallet and its counter. */
-    onWardSync(): RelayMessage {
-        return msg('WardSyncAck', { ward_id: toHex(this.wardId), counter: this.head.counter });
+    private sessionProof(challenge: string, nonce: Uint8Array) {
+        return toHex(
+            ed25519.sign(
+                sessionOpenPreimage(this.wardId, toBytes(challenge), nonce),
+                this.keys.kSig,
+            ),
+        );
+    }
+
+    onWardSync(m: Json = {}): RelayMessage {
+        if (this.opts.wm === false) {
+            throw new Error('WARD: this firmware has no WARD Manager; catch up with WardCatchUp');
+        }
+        this.nonce = randomBytes(32);
+        const { counter, root } = this.head;
+
+        return msg('WardSyncAck', {
+            nonce: toHex(this.nonce),
+            ...(m.wm_challenge
+                ? { session_proof: this.sessionProof(m.wm_challenge, this.nonce) }
+                : {}),
+            ward_id: toHex(this.wardId),
+            counter,
+            // as the firmware: the root only at genesis (apps/ward/sync.py)
+            ...(counter === 0 ? wireRoot('root', root) : {}),
+            head_init_sig: toHex(
+                ed25519.sign(
+                    transitionPreimage(TAG_WM_INIT, this.wardId, counter, root, counter, root),
+                    this.keys.kSig,
+                ),
+            ),
+        });
     }
 
     /**
-     * WardCatchUp, as the firmware without a WM: the walk back from the named head must land on
-     * the stored head, and the head is then persisted.
+     * WardRollForward, as `apps/ward/roll_forward.py`: verify the WM's live attestation against the
+     * open round (which stays open, and becomes the session), then sign each accepted transition
+     * again for it -- after checking the chain from the attested head, this wallet's own
+     * `auth_commit`, the WM's record of exactly that step, and agreement with the stored head.
+     */
+    onWardRollForward(m: Json): RelayMessage {
+        if (this.opts.wm === false) {
+            throw new Error('WARD: this firmware has no WARD Manager to roll forward');
+        }
+        if (!this.nonce) throw new Error('no sync round is open');
+        if (!this.rolling || !equalBytes(this.rolling.nonce, this.nonce)) {
+            throw new Error('WARD: no restored WM detected in this round; sync first');
+        }
+        const links = (m.links ?? []) as Json[];
+        if (!links.length) throw new Error('WARD: no transitions to roll forward');
+        if (links.length > 16) throw new Error('WARD: too many transitions in one roll-forward');
+        const body = {
+            fromCounter: m.from_counter,
+            fromRoot: fromWire(m.from_root),
+            toCounter: m.to_counter,
+            toRoot: fromWire(m.to_root),
+            timestamp: m.timestamp ?? 0,
+        };
+        const live = attestationPreimage(this.nonce, this.wardId, body);
+        if (!ed25519.verify(toBytes(m.wm_signature), live, this.wmPubkey)) {
+            throw new Error('attestation does not verify');
+        }
+        this.session = this.nonce;
+        let cursor: Head = { counter: body.toCounter, root: body.toRoot };
+        if (!same(cursor, this.rolling.cursor)) {
+            throw new Error('WARD: the WM head is not where the roll-forward stands');
+        }
+        const sigs: string[] = [];
+        let lastTimestamp = 0;
+        for (const l of links) {
+            const from: Head = { counter: l.from_counter, root: fromWire(l.from_root) };
+            const to: Head = { counter: l.to_counter, root: fromWire(l.to_root) };
+            if (!same(from, cursor)) throw new Error('WARD: chain link does not follow the head');
+            const span = to.counter - from.counter;
+            if (!(span >= 1 && span <= MAX_BATCH)) {
+                throw new Error('WARD: chain link must advance the counter by 1 to MAX_BATCH');
+            }
+            const ac = toBytes(l.auth_commit);
+            const revert = equalBytes(ac, this.authCommit(from, to, TAG_REVERT));
+            if (!revert && !equalBytes(ac, this.authCommit(from, to))) {
+                throw new Error('link is not authorised by this wallet');
+            }
+            const a = l.acceptance as Json | undefined;
+            const record = a && {
+                fromCounter: from.counter,
+                fromRoot: from.root,
+                toCounter: to.counter,
+                toRoot: to.root,
+                timestamp: a.timestamp ?? 0,
+            };
+            if (
+                !a?.nonce ||
+                !a.wm_signature ||
+                a.timestamp === undefined ||
+                !ed25519.verify(
+                    toBytes(a.wm_signature),
+                    attestationPreimage(toBytes(a.nonce), this.wardId, record!),
+                    this.wmPubkey,
+                )
+            ) {
+                throw new Error('WARD: no WM record that this transition was accepted');
+            }
+            const stored = this.head;
+            if (
+                (from.counter < stored.counter && stored.counter < to.counter) ||
+                (from.counter === stored.counter && !equalBytes(from.root, stored.root)) ||
+                (to.counter === stored.counter && !equalBytes(to.root, stored.root))
+            ) {
+                throw new Error("WARD: the transitions are not on this device's history");
+            }
+            sigs.push(toHex(this.wmSig(from, to, revert ? TAG_WM_REVERT : TAG_WM_HEAD)));
+            cursor = to;
+            lastTimestamp = a.timestamp;
+        }
+        // approval is implicit here; the firmware asks on the first page
+        this.rolling = m.final ? null : { nonce: this.nonce, cursor };
+
+        return msg('WardRollForwardAck', { wm_sigs: sigs, last_timestamp: lastTimestamp });
+    }
+
+    onWardIngestAttestation(m: Json): RelayMessage {
+        if (!this.nonce) throw new Error('no sync round is open');
+        const body = {
+            fromCounter: m.from_counter,
+            fromRoot: fromWire(m.from_root),
+            toCounter: m.to_counter,
+            toRoot: fromWire(m.to_root),
+            timestamp: m.timestamp ?? 0,
+        };
+        const preimage = attestationPreimage(this.nonce, this.wardId, body);
+        if (!ed25519.verify(toBytes(m.wm_signature), preimage, this.wmPubkey)) {
+            throw new Error('attestation does not verify');
+        }
+        this.session = this.nonce;
+        // A HEAD BELOW THIS DEVICE'S: the WM's register went back. Not adopted, not refused: the
+        // round stays open for WardRollForward, as `apps/ward/ingest.py`.
+        if (body.toCounter < this.head.counter) {
+            this.rolling = {
+                nonce: this.nonce,
+                cursor: { counter: body.toCounter, root: body.toRoot },
+            };
+            this.att = null;
+
+            return msg('WardIngestAttestationAck', {
+                counter: body.toCounter,
+                wm_behind: true,
+                stored_counter: this.head.counter,
+            });
+        }
+        this.nonce = null;
+        this.att = {
+            ...m,
+            from: { counter: body.fromCounter, root: body.fromRoot },
+            to: { counter: body.toCounter, root: body.toRoot },
+        };
+
+        return msg('WardIngestAttestationAck', { counter: this.head.counter });
+    }
+
+    onWardReconcile(m: Json): RelayMessage {
+        const { att } = this;
+        if (!att) throw new Error('no attestation');
+        if (att.to.counter !== 0) {
+            if (!m.auth_commit) throw new Error('reconcile needs the link into the head');
+            this.checkLink(att.from, att.to, toBytes(m.auth_commit));
+        }
+        if (!same(this.head, att.to) && !same(this.head, att.from)) {
+            throw new Error('reconcile moves one step only');
+        }
+        this.adopt(att.to);
+
+        return msg('WardReconcileAck', {
+            counter: this.head.counter,
+            ...wireRoot('new_root', this.head.root),
+        });
+    }
+
+    *onWardVerifyChain(): Workflow {
+        const { att } = this;
+        if (!att) throw new Error('no attestation');
+        const landed = yield* this.walk(att.to, this.head.counter);
+        if (!same(landed, this.head)) throw new Error('the attested head does not descend');
+        this.adopt(att.to);
+
+        return msg('WardVerifyChainAck', {
+            counter: this.head.counter,
+            ...wireRoot('new_root', this.head.root),
+            reverts_crossed: 0,
+        });
+    }
+
+    /**
+     * WardCatchUp: like the firmware, the named head must carry a cached WM attestation (verified
+     * over the nonce the host supplies), and the walk back from
+     * it must land on the stored head. The fake keeps the head it reads from apart.
      */
     *onWardCatchUp(m: Json): Workflow {
         const to = { counter: m.to_counter as number, root: fromWire(m.to_root) };
@@ -168,25 +401,69 @@ export class FakeDevice {
                 `the host offered head #${to.counter}, older than #${this.head.counter}`,
             );
         }
+        if (this.opts.wm === false) {
+            const landed = yield* this.walk(to, this.head.counter);
+            if (!same(landed, this.head)) throw new Error('that head does not descend');
+            this.head = to;
+            this.headTime = null;
+            this.stored = true;
+            // as `adopt`: the in-flight change took effect only if THIS head is the one it made
+            if (this.inflight && same(this.inflight.to, to)) {
+                this.queue.splice(0, this.inflight.count);
+            }
+            this.inflight = null;
+
+            return msg('WardCatchUpAck', {
+                counter: to.counter,
+                reverts_crossed: 0,
+                persisted: true,
+            });
+        }
+        if (!m.nonce || !m.wm_signature || m.timestamp === undefined) {
+            throw new Error("catch-up needs the WM's attestation of the named head");
+        }
+        const body = {
+            fromCounter: m.from_counter,
+            fromRoot: fromWire(m.from_root),
+            toCounter: to.counter,
+            toRoot: to.root,
+            timestamp: m.timestamp,
+        };
+        const preimage = attestationPreimage(toBytes(m.nonce), this.wardId, body);
+        if (!ed25519.verify(toBytes(m.wm_signature), preimage, this.wmPubkey)) {
+            throw new Error('the WM never attested that head');
+        }
         const landed = yield* this.walk(to, this.head.counter);
         if (!same(landed, this.head)) throw new Error('that head does not descend');
-        this.head = to;
-        this.stored = true;
-        // the in-flight change took effect only if THIS head is the one it made
-        if (this.inflight && same(this.inflight.to, to)) {
-            this.queue.splice(0, this.inflight.count);
-        }
-        this.inflight = null;
+        this.provisional = { ...to, timestamp: m.timestamp };
 
-        return msg('WardCatchUpAck', {
-            counter: to.counter,
+        return msg('WardCatchUpAck', { counter: to.counter, reverts_crossed: 0 });
+    }
+
+    *onWardRejoin(m: Json): Workflow {
+        const { att } = this;
+        if (!att) throw new Error('no attestation');
+        const fork = m.fork_counter as number;
+        const theirs = yield* this.walk(att.to, fork);
+        const mine = yield* this.walk(this.head, fork);
+        if (theirs.counter !== fork || !same(theirs, mine)) {
+            throw new Error('the branches do not meet at the fork');
+        }
+        const discarded = this.head.counter - fork;
+        this.adopt(att.to);
+
+        return msg('WardRejoinAck', {
+            counter: this.head.counter,
+            ...wireRoot('new_root', this.head.root),
+            discarded,
             reverts_crossed: 0,
-            persisted: true,
         });
     }
 
     *onWardFlushQueue(m: Json): Workflow {
-        if (!this.stored) throw new Error('flush needs a synced session');
+        if (this.opts.wm === false ? !this.stored : !this.online) {
+            throw new Error('flush needs a synced session');
+        }
         const batched = (m.max_batch ?? 1) > 1;
         const n = Math.min(m.max_batch ?? 1, MAX_BATCH, this.queue.length);
         if (!n) return msg('WardFlushQueueAck', { remaining: 0 });
@@ -238,17 +515,19 @@ export class FakeDevice {
             auth_commit: toHex(this.authCommit(this.head, to)),
             // without a WM the step is signed for the HOST, under TAG_STEP
             wm_sig: toHex(
-                ed25519.sign(
-                    transitionPreimage(
-                        TAG_STEP,
-                        this.wardId,
-                        this.head.counter,
-                        this.head.root,
-                        to.counter,
-                        to.root,
-                    ),
-                    this.keys.kSig,
-                ),
+                this.opts.wm === false
+                    ? ed25519.sign(
+                          transitionPreimage(
+                              TAG_STEP,
+                              this.wardId,
+                              this.head.counter,
+                              this.head.root,
+                              to.counter,
+                              to.root,
+                          ),
+                          this.keys.kSig,
+                      )
+                    : this.wmSig(this.head, to),
             ),
             remaining: this.queue.length - n,
         };

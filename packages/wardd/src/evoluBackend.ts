@@ -52,7 +52,14 @@ import { WebSocket } from 'ws';
 
 import { askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
 
-import { type StoredLink, type WardBackend, isStoredLink, linkId } from './backend';
+import {
+    type StoredAttestation,
+    type StoredLink,
+    type WardBackend,
+    attestationId,
+    isStoredLink,
+    linkId,
+} from './backend';
 import { RelayLink, type ReplicationStatus } from './replication';
 
 /** The Evolu owner for a WARD secret, derived the way Suite derives its own from a Trezor node. */
@@ -76,11 +83,20 @@ export const wardOwner = (secretBytes: Uint8Array): AppOwner => {
 };
 
 const WardLinkId = id('WardLinkId');
+const WardAttestationId = id('WardAttestationId');
 
-/** One row per transition. Each body is written whole. */
+/**
+ * One row per transition and one cached proof per WM head occurrence. Each body is written whole.
+ */
 export const WardSchema = {
     wardLink: {
         id: WardLinkId,
+        wardId: EvoluString,
+        toCounter: NonNegativeInt,
+        body: EvoluString,
+    },
+    wardAttestation: {
+        id: WardAttestationId,
         wardId: EvoluString,
         toCounter: NonNegativeInt,
         body: EvoluString,
@@ -299,6 +315,7 @@ export class EvoluWardBackend implements WardBackend {
         private readonly evolu: Evolu<typeof WardSchema>,
         private readonly wardId: string,
         private readonly query: ReturnType<typeof createQuery>,
+        private readonly attestationQuery: ReturnType<typeof createQuery>,
         private readonly unsubscribe: () => void,
         private readonly run: ReturnType<typeof createNodeRun>['run'],
         private readonly errors: ErrorStore,
@@ -350,20 +367,23 @@ export class EvoluWardBackend implements WardBackend {
         const query = createQuery(db =>
             db.selectFrom('wardLink').selectAll().where('wardId', '=', wardId),
         );
+        const attestationQuery = createQuery(db =>
+            db.selectFrom('wardAttestation').selectAll().where('wardId', '=', wardId),
+        );
         // SUBSCRIBED, so rows another host replicates in are in `getQueryRows` without a reload,
         // and a local append's rows are there by the time its `onComplete` fires.
         const unsubscribeLinks = evolu.subscribeQuery(query)(() => {});
+        const unsubscribeAttestations = evolu.subscribeQuery(attestationQuery)(() => {});
         await evolu.loadQuery(query);
+        await evolu.loadQuery(attestationQuery);
         storedBytes = () =>
-            evolu
-                .getQueryRows(query)
-                .reduce(
-                    (sum, row) =>
-                        sum +
-                        (typeof row.body === 'string' ? row.body.length : 0) +
-                        RECORD_OVERHEAD_BYTES,
-                    0,
-                );
+            [...evolu.getQueryRows(query), ...evolu.getQueryRows(attestationQuery)].reduce(
+                (sum, row) =>
+                    sum +
+                    (typeof row.body === 'string' ? row.body.length : 0) +
+                    RECORD_OVERHEAD_BYTES,
+                0,
+            );
         let stopSync = () => {};
         if (opts.relayUrl) {
             const transport = createOwnerWebSocketTransport({
@@ -384,8 +404,10 @@ export class EvoluWardBackend implements WardBackend {
             evolu,
             wardId,
             query,
+            attestationQuery,
             () => {
                 unsubscribeLinks();
+                unsubscribeAttestations();
                 unsubscribeErrors();
             },
             run,
@@ -419,19 +441,46 @@ export class EvoluWardBackend implements WardBackend {
         return this.appendRow('wardLink', linkId(link), link.toCounter, JSON.stringify(link));
     }
 
+    loadAttestations(): Promise<StoredAttestation[]> {
+        return Promise.resolve(
+            this.evolu
+                .getQueryRows(this.attestationQuery)
+                .filter(row => !row.isDeleted && typeof row.body === 'string')
+                .flatMap(row => {
+                    try {
+                        return [JSON.parse(row.body as string) as StoredAttestation];
+                    } catch {
+                        return [];
+                    }
+                }),
+        );
+    }
+
+    appendAttestation(attestation: StoredAttestation): Promise<void> {
+        return this.appendRow(
+            'wardAttestation',
+            attestationId(attestation),
+            attestation.toCounter,
+            JSON.stringify(attestation),
+        );
+    }
+
     private appendRow(
-        table: 'wardLink',
+        table: 'wardLink' | 'wardAttestation',
         rowKey: string,
         toCounter: number,
         body: string,
     ): Promise<void> {
-        const rowId = createIdFromString<'WardLinkId'>(rowKey);
+        const rowId =
+            table === 'wardLink'
+                ? createIdFromString<'WardLinkId'>(rowKey)
+                : createIdFromString<'WardAttestationId'>(rowKey);
         const key = `${table}/${rowId}`;
         const previous = this.pending.get(key);
         if (previous?.body === body) return previous.done;
 
         const write = () => {
-            const { query } = this;
+            const query = table === 'wardLink' ? this.query : this.attestationQuery;
             // Evolu records a new history entry for every upsert. Compare the whole row so an
             // identical append is free and a changed body can repair a damaged row.
             const held = this.evolu.getQueryRows(query).find(row => row.id === rowId);

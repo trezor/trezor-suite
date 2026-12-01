@@ -98,6 +98,55 @@ export interface ServerOptions {
 
 const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0, 12)}…` : '-');
 
+/** The replies that report the device's stored head, and the field that holds its root: as a
+ * sync starts (`WardSyncAck`), and after an adoption. Other counters (the WM's in
+ * `WardIngestAttestationAck`, a step not yet adopted in `WardLeafAck`, a session-only catch-up)
+ * are not the stored head. */
+const HEAD_REPLIES: Record<string, string> = {
+    WardSyncAck: 'root',
+    WardReconcileAck: 'new_root',
+    WardVerifyChainAck: 'new_root',
+    WardRejoinAck: 'new_root',
+};
+
+/** The device's stored head a reply reports, for the log; empty for every other reply. A
+ * `WardSyncAck` names its root only at genesis -- above it an absent root is "not said", not the
+ * empty tree (see `WardHost.sync`) -- so only its counter is logged there. */
+const headOf = (reply: RelayMessage): string => {
+    const rootField = HEAD_REPLIES[reply.name];
+    if (!rootField) return '';
+    const m = (reply.message ?? {}) as Record<string, unknown>;
+    const counter = Number(m.counter ?? 0);
+    const unsaid = reply.name === 'WardSyncAck' && counter > 0 && m[rootField] === undefined;
+    // and the round's freshness: the nonce the device minted, signed with the WM's challenge in
+    // its session proof -- what the WM verifies before it opens the session
+    const round =
+        reply.name === 'WardSyncAck'
+            ? `${m.nonce ? ` nonce=${short(m.nonce)}` : ''}${m.session_proof ? ' +session_proof' : ''}`
+            : '';
+
+    return ` counter=${counter}${unsaid ? '' : ` root=${short(m[rootField])}`}${round}`;
+};
+
+/** What a request to the device carries, for the log, where it says more than its name: the
+ * WM's challenge a `WardSync` passes on, and the WM attestation a `WardIngestAttestation`
+ * delivers. */
+const carriedBy = (message: RelayMessage): string => {
+    const m = (message.message ?? {}) as Record<string, unknown>;
+    if (message.name === 'WardSync') {
+        return m.wm_challenge ? ` challenge=${short(m.wm_challenge)}` : '';
+    }
+    if (message.name !== 'WardIngestAttestation') return '';
+    // a uint64: a number or a decimal string, depending on the client's encoder
+    const seconds = Number(m.timestamp);
+    const at =
+        Number.isFinite(seconds) && seconds > 0
+            ? ` at ${new Date(seconds * 1000).toISOString().replace('.000Z', 'Z')}`
+            : '';
+
+    return ` #${Number(m.from_counter ?? 0)} -> #${Number(m.to_counter ?? 0)} root=${short(m.to_root)}${at}`;
+};
+
 /** What a call is about, in a few words: the path for a pull, the wallet for a store. */
 const describeCall = (call: RelayCall): string => {
     const p = (call.params ?? {}) as Record<string, any>;
@@ -121,6 +170,7 @@ const outcome = (method: string, result: Record<string, unknown>): string => {
     if ('counter' in result) parts.push(`counter=${String(result.counter)}`);
     if ('root' in result) parts.push(`root=${short(result.root)}`);
     if ('remaining' in result) parts.push(`remaining=${String(result.remaining)}`);
+    if (result.wmAvailable === false) parts.push('(WM unavailable)');
 
     return parts.join(' ') || 'ok';
 };
@@ -285,13 +335,13 @@ export const startServer = async (opts: ServerOptions) => {
                     }
                     pending.set(call.id, {
                         resolve: reply => {
-                            log(`[${conn}] #${call.id}   <- ${reply.name}`);
+                            log(`[${conn}] #${call.id}   <- ${reply.name}${headOf(reply)}`);
                             resolve(reply);
                         },
                         reject,
                         timer: setTimeout(expire, timeout),
                     });
-                    log(`[${conn}] #${call.id}   -> ${message.name}`);
+                    log(`[${conn}] #${call.id}   -> ${message.name}${carriedBy(message)}`);
                     send({ id: call.id, deviceCall: message });
                 });
             if (call.method === 'openStore') {
@@ -318,9 +368,9 @@ export const startServer = async (opts: ServerOptions) => {
                     wardId,
                     wardOwnerSecret: p.wardOwnerSecret,
                 });
-                const { counter, root } = await host.status();
+                const { counter, root, wmAvailable } = await host.status();
 
-                return { counter, root };
+                return { counter, root, wmAvailable };
             }
             if (!host) throw new RelayFailure('no_store', 'openStore first');
             // ===================================================================================
@@ -347,8 +397,8 @@ export const startServer = async (opts: ServerOptions) => {
                     return { ...(await host.serveEntry(p.request ?? {}, p.staged ?? [])) };
                 case 'applyResult': {
                     // `sync`: the caller relays the device, so sync it at once. The device signed
-                    // a step this host has now stored, and it moves its head only when a sync
-                    // adopts it; syncing here closes that window in normal use.
+                    // a step the WM has now accepted, and it treats its head as unconfirmed until a
+                    // sync adopts it; syncing here closes that window in normal use.
                     const { sync, ...result } = p;
                     const applied = await host.applyResult(result);
                     if (!sync || !applied.published) return applied;
@@ -356,7 +406,18 @@ export const startServer = async (opts: ServerOptions) => {
                     return { ...applied, synced: { ...(await host.sync(device)) } };
                 }
                 case 'sync':
-                    return { ...(await host.sync(device)) };
+                    return { ...(await host.sync(device, { rejoin: !!p.rejoin })) };
+                case 'recoveryTargets':
+                    return { targets: await host.recoveryTargets() };
+                case 'revert':
+                    if (
+                        typeof p.counter !== 'number' ||
+                        (p.root !== null && typeof p.root !== 'string')
+                    ) {
+                        throw new RelayFailure('bad_request', 'supply the target counter and root');
+                    }
+
+                    return { ...(await host.revert(device, p.counter, p.root)) };
                 case 'catchUp':
                     return { ...(await host.catchUp(device)) };
                 case 'flush':

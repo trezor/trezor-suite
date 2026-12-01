@@ -12,8 +12,15 @@
  *       [--adversarial-tests]
  *                     allow the ADVERSARIAL TEST methods: serving a device an older state on
  *                     purpose, which it must refuse. For test stacks only.
- *
- * Without a WARD Manager: a sync is a catch-up the device persists.
+ *       [--wm URL]    the WARD Manager to use (`wm` process, see wmCli.ts); without it, an
+ *                     in-process development WM persisted in the data dir
+ *       [--without-wm]
+ *                     NO WARD Manager at all, for firmware built `--ward-without-wm` (the MVP):
+ *                     a sync is a catch-up the device persists, a write is stored without a WM's
+ *                     say. Cannot be combined with --wm.
+ *       [--no-roll-forward]
+ *                     do not have the device sign accepted transitions again for a WM whose register
+ *                     went back (a restored backup); models a host that does not hold them.
  *
  * With no --token-file, a token is generated into `<data-dir>/token` (mode 0600) and reused.
  */
@@ -22,7 +29,7 @@ import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { SUITE_SYNC_ENDPOINTS, type SuiteSyncEnvironment } from '@trezor/ward-core';
+import { HttpWm, SUITE_SYNC_ENDPOINTS, type SuiteSyncEnvironment } from '@trezor/ward-core';
 
 import { defaultSocketPath, startServer } from './server';
 import { Wardd } from './service';
@@ -53,6 +60,11 @@ const main = async () => {
     const dataDir = value('data-dir') ?? path.join(os.homedir(), '.trezor-ward');
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const verbose = flag('verbose');
+    const withoutWm = flag('without-wm');
+    if (withoutWm && value('wm')) {
+        console.error('--without-wm and --wm cannot be combined');
+        process.exit(2);
+    }
     // Suite Sync names its relay and Quota Manager together, so a production wardd never pairs
     // the production Quota Manager with a relay that admits any owner, or the other way round.
     const suiteSync = value('suite-sync');
@@ -80,8 +92,15 @@ const main = async () => {
         memory,
         relayUrl: endpoints.relayUrl,
         quotaManagerUrl: endpoints.quotaManagerUrl,
+        wm: value('wm') ? new HttpWm(value('wm')!) : undefined,
+        withoutWm,
         log: verbose ? log : undefined,
+        rollForward: !flag('no-roll-forward'),
     });
+    if (value('port') !== undefined || value('origin') !== undefined) {
+        console.error('wardd listens on a unix socket now: use --socket PATH, not --port/--origin');
+        process.exit(2);
+    }
     const server = await startServer({
         log: verbose ? log : undefined,
         wardd,
@@ -96,7 +115,7 @@ const main = async () => {
         `wardd listening on ${server.socketPath} (data: ${memory ? 'memory' : dataDir}` +
             `${endpoints.relayUrl ? `, relay: ${endpoints.relayUrl}` : ''}` +
             `${endpoints.quotaManagerUrl ? `, quota manager: ${endpoints.quotaManagerUrl}` : ''}` +
-            ', WM: none (MVP))',
+            `, WM: ${withoutWm ? 'none (MVP)' : (value('wm') ?? 'in-process')})`,
     );
     const stop = async () => {
         await server.close();
