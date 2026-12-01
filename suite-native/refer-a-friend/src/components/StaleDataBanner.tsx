@@ -1,12 +1,15 @@
 import { useSelector } from 'react-redux';
 
+import { events } from '@suite-common/analytics';
 import { selectIsDeviceConnected, selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import {
     deriveReferralKeyThunk,
     selectReferralStaleDataReason,
 } from '@suite-common/refer-a-friend';
+import { injectNativeAnalytics } from '@suite-native/analytics';
 import { BannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { useServices } from '@trezor/dependency-injection';
 
 import { useReferralDeviceAction } from '../hooks/useReferralDeviceAction';
 
@@ -19,10 +22,20 @@ export const StaleDataBanner = () => {
     const deviceName = useSelector(selectSelectedDeviceLabelOrName);
 
     const runReferralDeviceAction = useReferralDeviceAction();
+    const { analytics } = useServices(injectNativeAnalytics);
 
     if (staleDataReason === null) {
         return null;
     }
+
+    // Both button labels load the rewards, the device connection is part of the flow.
+    const loadRewards = () => {
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'load-rewards' },
+        });
+        runReferralDeviceAction(deriveReferralKeyThunk);
+    };
 
     if (staleDataReason === 'apiError') {
         return (
@@ -57,7 +70,7 @@ export const StaleDataBanner = () => {
                     }
                 />
             }
-            onPressPrimaryButton={() => runReferralDeviceAction(deriveReferralKeyThunk)}
+            onPressPrimaryButton={loadRewards}
             intent="warning"
         />
     );
