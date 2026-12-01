@@ -3,8 +3,10 @@ import { useIntl } from 'react-intl';
 import { selectSelectedAccount } from '@suite/account';
 import { messages } from '@suite/intl';
 import { type MODAL_CONTEXT_DEVICE } from '@suite/modal';
-import { selectConnectPopupCall } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    selectConnectPopupCall,
+    selectConnectPopupPromptDevice,
+} from '@suite-common/connect-popup';
 import TrezorConnect, { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 import { lazyComponentByName } from '@trezor/lazy-loading';
 
@@ -48,7 +50,7 @@ export const DeviceContextModal = ({
     windowType,
     data,
 }: ReduxModalProps<typeof MODAL_CONTEXT_DEVICE>) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector(selectConnectPopupPromptDevice);
     const intl = useIntl();
     const selectedAccount = useSelector(selectSelectedAccount);
     const popupCallState = useSelector(state => selectConnectPopupCall(state)?.state);
