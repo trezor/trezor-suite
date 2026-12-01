@@ -147,7 +147,7 @@ export const selectSelectedDeviceTotalFiatBalance = createMemoizedSelector(
         selectHasRunningDiscovery,
     ],
     (deviceAccounts, rates, baseCurrencyCode, stakingBalances, hasRunningDiscovery) =>
-        // do not return any value before discovery is finished to prevent unnecessary rerenders of portfolio graph.
+        // Return no value until discovery finishes, so consumers don't rerender on every discovered account.
         hasRunningDiscovery
             ? undefined
             : asBaseCurrencyAmount(
