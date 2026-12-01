@@ -56,7 +56,9 @@ export const ExchangeFlowSwapStepBanners = ({
             testID="@exchange-flow/swap/banners"
         >
             <GeneralAlert text={lastErrorMessage} />
-            {isErrorBannerVisible && <BannerInline intent="critical" title={txnErrorString} />}
+            {isErrorBannerVisible && !!txnErrorString && (
+                <BannerInline intent="critical" title={txnErrorString} />
+            )}
             {isIssueBannerVisible && (
                 <ExchangePreviewIssueBanner
                     onSignTransactionNavigation={onSignTransactionNavigation}
