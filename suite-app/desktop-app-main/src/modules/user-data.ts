@@ -16,6 +16,9 @@ const WIPE_CONFIRMATION: MessageBoxOptions = {
     cancelId: 0,
 };
 
+// The renderer opens only the user data root and its logs.
+const OPENABLE_DIRECTORIES = ['', '/logs'];
+
 export const init: ModuleInit = ({ mainWindowProxy, logger }) => {
     ipcMain.handle('user-data/clear', async () => {
         const mainWindow = mainWindowProxy.getInstance();
@@ -33,6 +36,9 @@ export const init: ModuleInit = ({ mainWindowProxy, logger }) => {
     });
 
     ipcMain.handle('user-data/open', (_, directory = '') => {
+        if (!OPENABLE_DIRECTORIES.includes(directory)) {
+            return { success: false, error: `Opening user-data${directory} is not allowed` };
+        }
         logger.info(SERVICE_NAME, `Opening user-data${directory} folder.`);
 
         return userData.open({ directory, logger });
