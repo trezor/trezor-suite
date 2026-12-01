@@ -53,6 +53,7 @@ export const referralAccountSchema = z.discriminatedUnion('status', [
     activeReferralAccountSchema,
 ]);
 
+export type ActiveReferralAccount = z.infer<typeof activeReferralAccountSchema>;
 export type ReferralAccount = z.infer<typeof referralAccountSchema>;
 export type ReferralAccountStatus = ReferralAccount['status'];
 
