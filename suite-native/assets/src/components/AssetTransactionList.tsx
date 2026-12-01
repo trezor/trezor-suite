@@ -102,6 +102,7 @@ export const AssetTransactionList = ({
             <Box flex={1}>
                 {scrollDivider}
                 <FlashList<AssetTransactionListItem>
+                    testID="@assets/asset-detail/transactions"
                     data={items}
                     renderItem={renderItem}
                     getItemType={getItemType}

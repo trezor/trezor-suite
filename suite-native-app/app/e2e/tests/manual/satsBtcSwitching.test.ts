@@ -11,7 +11,7 @@ describe.skip('Manual', () => {
             steps: [
                 'On bottom bar click Settings gear icon and navigate to Localisation',
                 'Click Bitcoin Amount Units and change from Bitcoin to Satoshis',
-                'Navigate to My assets and open a random bitcoin account',
+                'Navigate to Accounts and open a random bitcoin account',
                 'Verify Bitcoin values are rendered in Satoshis',
             ],
             category: TestCategory.Settings,

@@ -77,7 +77,7 @@ describe('createPerformanceSample', () => {
 
         expect(
             createPerformanceSample({
-                screen: 'account-detail',
+                screen: 'send',
                 metrics: { timeToFirstFrameMs: 1 },
                 score: null,
             }).timestamp,

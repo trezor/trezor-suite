@@ -15,7 +15,7 @@ const preloadedState = preparePreloadedReduxState(
 describe('Trade Buy [@noDevice]', () => {
     beforeEach(async () => {
         await openApp({ args: { preloadedState } });
-        await onHome.assertIsPortfolioGraphVisible();
+        await onHome.assertPortfolioVisible();
         await onTabBar.navigateToTrade();
         await tradingBuyActions.tapTradingSectionHeaderTab();
         await tradingBuyActions.waitForTradeDataToLoad();
