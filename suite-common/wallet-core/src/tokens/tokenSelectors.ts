@@ -36,27 +36,6 @@ export const selectAccountTokens = createMemoizedSelector(
     },
 );
 
-export const selectAccountHiddenTokens = createMemoizedSelector(
-    [selectAccountTokens],
-    (tokenCategories): TokenInfoBranded[] => {
-        if (!tokenCategories) return [];
-
-        const {
-            hiddenWithBalance,
-            hiddenWithoutBalance,
-            unverifiedWithBalance,
-            unverifiedWithoutBalance,
-        } = tokenCategories;
-
-        return [
-            ...hiddenWithBalance,
-            ...hiddenWithoutBalance,
-            ...unverifiedWithBalance,
-            ...unverifiedWithoutBalance,
-        ] as TokenInfoBranded[];
-    },
-);
-
 export const selectAccountManuallyHiddenTokens = createMemoizedSelector(
     [selectAccountTokens],
     (tokenCategories): TokenInfoBranded[] => {
