@@ -43,8 +43,8 @@ const createFeeInfo = (feePerUnitWei: string): FeeInfo => ({
 
 const ONE_GWEI = '1000000000';
 const TEN_GWEI = '10000000000';
-const ONE_GWEI_RESERVE = { minimum: '0.001', recommended: '0.005' };
-const TEN_GWEI_RESERVE = { minimum: '0.01', recommended: '0.05' };
+const ONE_GWEI_RESERVE = { recommended: '0.005' };
+const TEN_GWEI_RESERVE = { recommended: '0.05' };
 
 const createRoot = () =>
     createTestCompositionRoot<void, RootState>({

@@ -56,7 +56,7 @@ jest.mock('./useYieldDepositContext', () => ({
         token: { networkSymbol: 'eth', symbol: 'USDC', balance: '10', decimals: 6 },
         receiptToken: { symbol: 'vaultUSDC' },
         amountIssues: [],
-        gasReserve: { recommended: '0', minimum: '0' },
+        gasReserve: { recommended: '0' },
         nativeFeeStatus: 'sufficient',
         flow: { currentStep: 'approve', isWrappedNativeVault: false },
         allowanceAmount: '10',

@@ -181,7 +181,7 @@ describe('useYieldForm', () => {
     it('keeps the dynamic reserve aside from the wrap max amount', () => {
         mockSession.step = 'wrap';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.01', recommended: '0.05' },
+            gasReserve: { recommended: '0.05' },
         });
 
         expect(result.current.maxAmount).toBe('0.15');
@@ -190,7 +190,7 @@ describe('useYieldForm', () => {
     it('offers nothing to wrap and reports insufficient fees within the reserve', () => {
         mockSession.step = 'wrap';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.1', recommended: '0.2' },
+            gasReserve: { recommended: '0.2' },
         });
 
         expect(result.current.maxAmount).toBe('0');
@@ -228,7 +228,7 @@ describe('useYieldForm', () => {
                         vault,
                         flowKey: FLOW_KEY,
                         session: mockSession,
-                        gasReserve: { minimum: '0.002', recommended: '0.005' },
+                        gasReserve: { recommended: '0.005' },
                     }),
                 { services: createTestServices() },
             );
@@ -240,7 +240,7 @@ describe('useYieldForm', () => {
     it('does not recommend a top-up after the wrap step of a wrapped-native vault', () => {
         mockSession.step = 'approve';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.1', recommended: '0.5' },
+            gasReserve: { recommended: '0.5' },
         });
 
         expect(result.current.nativeFeeStatus).toBe('sufficient');
@@ -250,7 +250,7 @@ describe('useYieldForm', () => {
         mockSession.step = 'action';
         const { result } = renderYieldForm({
             flowType: 'withdraw',
-            gasReserve: { minimum: '1', recommended: '2' },
+            gasReserve: { recommended: '2' },
         });
 
         expect(result.current.nativeFeeStatus).toBe('sufficient');

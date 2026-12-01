@@ -98,7 +98,6 @@ describe('selectYieldGasReserve', () => {
 
     it('sizes the reserve from the normal fee level', () => {
         expect(selectYieldGasReserve(loadedFees, ethSymbol, true, WETH_ADDRESS)).toEqual({
-            minimum: '0.001',
             recommended: '0.005',
         });
     });

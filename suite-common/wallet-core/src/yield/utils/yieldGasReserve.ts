@@ -20,7 +20,6 @@ const AMOUNT_LADDER_STEPS = [1, 2, 5, 10];
 const GWEI_DECIMALS = 9;
 
 export const FALLBACK_YIELD_GAS_RESERVE: YieldGasReserve = {
-    minimum: YIELD_GAS_RESERVE_FALLBACK.toFixed(),
     recommended: YIELD_GAS_RESERVE_FALLBACK.toFixed(),
 };
 
@@ -60,10 +59,9 @@ type GetYieldGasReserveParams = {
 };
 
 /**
- * Native coin to keep aside for the fees of a yield deposit: `minimum` covers the entry
- * transactions (wrap for a wrapped-native vault, approve, deposit), `recommended` also the exit
- * ones (withdraw, unwrap) at a larger margin since they happen at an unknown future fee.
- * `null` when no usable fee estimate is available.
+ * Native coin to keep aside for the fees of a yield deposit: the entry transactions (wrap for a
+ * wrapped-native vault, approve, deposit) and the exit ones (withdraw, unwrap) at a larger margin
+ * since they happen at an unknown future fee. `null` when no usable fee estimate is available.
  */
 export const getYieldGasReserve = ({
     feeLevel,
@@ -93,7 +91,6 @@ export const getYieldGasReserve = ({
     const exitGasCost = new BigNumber(exitGas).times(YIELD_GAS_RESERVE_EXIT_MULTIPLIER);
 
     return {
-        minimum: getBoundedReserve(entryGasCost, feePerGasGwei),
         recommended: getBoundedReserve(entryGasCost.plus(exitGasCost), feePerGasGwei),
     };
 };
