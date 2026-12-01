@@ -300,7 +300,7 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
         expect(createTab).toHaveBeenCalledTimes(1);
     });
 
-    it('opens the error tab on Android too, although Suite desktop does not run', async () => {
+    it('opens no error tab on Android, where Suite desktop does not run', async () => {
         const { createTab } = installChromeMock('moz-extension://test-uuid', 'android');
         const { connect, init } = initConnect({ isRunning: false });
         await init;
@@ -310,7 +310,7 @@ describe('CoreInSuiteWeb in a Firefox webextension', () => {
             error: { code: 'Desktop_ConnectionMissing' },
         });
         await waitForErrorTab();
-        expect(createTab).toHaveBeenCalledTimes(1);
+        expect(createTab).not.toHaveBeenCalled();
     });
 
     it('keeps the Suite desktop connection and its error when it does not know the method', async () => {
