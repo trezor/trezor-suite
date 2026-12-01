@@ -1,4 +1,5 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
@@ -117,7 +118,7 @@ export const TronVoteAllocationModal = ({ account, onClose }: TronVoteAllocation
                                 typographyStyle="body-md-strong"
                                 data-testid="@modal/tron-vote-allocation/assigned-votes"
                             >
-                                {assignedVotes}/{totalVotes}
+                                <HiddenPlaceholder value={`${assignedVotes}/${totalVotes}`} />
                             </Text>
                         </TronStakeInfoRow>
                     </Card>

@@ -4,7 +4,8 @@ import {
     discreetModeReducer,
 } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
-import { Discreet } from '@suite-native/atoms';
+import { Discreet, Text } from '@suite-native/atoms';
+import { getTranslation } from '@suite-native/intl';
 import {
     act,
     createLightStore,
@@ -16,11 +17,18 @@ import {
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DiscreetAmountText } from './DiscreetAmountText';
+import { DiscreetTranslation } from './DiscreetTranslation';
 
 const ethSymbol = asNetworkSymbol('eth');
 
-describe('DiscreetAmountText', () => {
-    it('updates the rendered amount when discreet mode changes', async () => {
+describe('Discreet mode formatters', () => {
+    it('updates amounts and translated vote counts when discreet mode changes', async () => {
+        const voteLabelId = 'earn.tron.votesLeftBadge';
+        const count = '2';
+        const voteLabel = getTranslation(voteLabelId, { count });
+        const maskedVoteLabel = voteLabel.replace(count, DISCREET_PLACEHOLDER);
+        // Inline native text can contain a zero-width space for line height.
+        const normalizer = (text: string) => text.replaceAll('\u200b', '');
         const { result } = await renderHookWithStoreProvider(useFormatters);
         const { CryptoAmountFormatter } = result.current;
         const defaultState = createStoreFromPreloadedState().getState();
@@ -32,18 +40,29 @@ describe('DiscreetAmountText', () => {
             },
         });
         const { getByText, queryByText } = await renderWithStoreProvider(
-            <DiscreetAmountText
-                value={<CryptoAmountFormatter value="1234567.89" symbol={ethSymbol} isBalance />}
-            />,
+            <>
+                <DiscreetAmountText
+                    value={
+                        <CryptoAmountFormatter value="1234567.89" symbol={ethSymbol} isBalance />
+                    }
+                />
+                <Text>
+                    <DiscreetTranslation id={voteLabelId} values={{ count }} />
+                </Text>
+            </>,
             { services: { store } },
         );
 
         expect(getByText('1,234,567.89 ETH')).toBeVisible();
+        expect(getByText(voteLabel)).toBeVisible();
 
         await act(() => {
             store.dispatch(discreetModeActions.setDiscreetMode(true));
         });
 
+        expect(getByText(maskedVoteLabel, { normalizer })).toBeVisible();
+        expect(getByText(DISCREET_PLACEHOLDER, { includeHiddenElements: true })).not.toBeVisible();
+        expect(queryByText(voteLabel, { includeHiddenElements: true, normalizer })).toBeNull();
         expect(queryByText('1,234,567.89 ETH', { includeHiddenElements: true })).toBeNull();
         expect(
             getByText(`${DISCREET_PLACEHOLDER} ETH`, { includeHiddenElements: true }),
@@ -54,6 +73,7 @@ describe('DiscreetAmountText', () => {
         });
 
         expect(getByText('1,234,567.89 ETH')).toBeVisible();
+        expect(getByText(voteLabel)).toBeVisible();
     });
 
     it.each([

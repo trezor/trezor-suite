@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
 import { type TronResourceType } from '@suite-common/wallet-types';
@@ -53,7 +54,7 @@ export const TronUnstakeResourceReduction = () => {
                     priority="secondary"
                     data-testid="@staking/tron-unstake/resource-change"
                 >
-                    {currentResource} → {newResource}
+                    <HiddenPlaceholder value={`${currentResource} → ${newResource}`} />
                 </Text>
             </Column>
         </Row>

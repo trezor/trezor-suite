@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Card, Column, ProgressBar, Row, Text, Tooltip } from '@trezor/components';
 
 export type ResourceProps = {
@@ -17,7 +18,7 @@ export const Resource = ({ label, tooltip, available, total }: ResourceProps) =>
                     <Text>{label}</Text>
                 </Tooltip>
                 <Text>
-                    {available} / {total}
+                    <HiddenPlaceholder value={`${available} / ${total}`} />
                 </Text>
             </Row>
             <ProgressBar value={available} max={total} />

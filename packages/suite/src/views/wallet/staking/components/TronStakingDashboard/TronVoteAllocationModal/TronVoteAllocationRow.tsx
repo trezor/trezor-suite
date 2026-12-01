@@ -1,3 +1,4 @@
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { formatStakingAmount } from '@suite-common/earn-staking';
 import { type StakingPositionTarget } from '@suite-common/earn-staking-common';
 import { Table } from '@trezor/components';
@@ -21,7 +22,9 @@ export const TronVoteAllocationRow = ({ target, rate, symbol }: TronVoteAllocati
             </Table.Cell>
 
             <Table.Cell data-testid="@modal/tron-vote-allocation/row-votes">
-                {formatStakingAmount({ amount: target.amount, networkSymbol: symbol })}
+                <HiddenPlaceholder
+                    value={formatStakingAmount({ amount: target.amount, networkSymbol: symbol })}
+                />
             </Table.Cell>
 
             <Table.Cell data-testid="@modal/tron-vote-allocation/row-apr">

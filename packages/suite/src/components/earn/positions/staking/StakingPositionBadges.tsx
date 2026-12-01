@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import {
     type StakingRootState,
@@ -19,6 +18,7 @@ import { InfoIcon, WarningIcon } from '@trezor/icons';
 import { BigNumber } from '@trezor/utils';
 
 import { EarnRateBadge } from '#src/components/earn/positions/EarnRateBadge';
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 type StakingPositionBadgesProps = {
@@ -118,12 +118,10 @@ export const StakingPositionBadges = ({
                 )}
 
                 <Badge size="small" intent="info" iconLeft={InfoIcon}>
-                    <HiddenPlaceholder>
-                        <Translation
-                            id="TR_EARN_TRON_VOTES_LEFT_BADGE"
-                            values={{ count: notice.count }}
-                        />
-                    </HiddenPlaceholder>
+                    <DiscreetTranslation
+                        id="TR_EARN_TRON_VOTES_LEFT_BADGE"
+                        values={{ count: notice.count }}
+                    />
                 </Badge>
             </>
         );

@@ -5,6 +5,8 @@ import styled, { css } from 'styled-components';
 
 import { RedactNumbersContext, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 
+import { RedactNumericalValue } from './RedactNumericalValue';
+
 type MouseCoords = { clientX: number; clientY: number };
 
 const PIXELS_TOLERANCE = 0.5;
@@ -41,26 +43,23 @@ const Wrapper = styled.span<WrapperProps>`
 
 export type HiddenPlaceholderProps = {
     enforceIntensity?: number;
-    children: ReactNode;
     className?: string;
     disableKeepingWidth?: boolean;
     'data-testid'?: string;
-};
+} & ({ children: ReactNode; value?: never } | { children?: never; value: string | number });
 
 /**
  * Wrapper for sensitive information, which should be hidden in discreet mode.
- * ATTENTION: this is only half of the functionality, see also RedactNumericalValue
+ * Pass a numeric value to redact it, or children that consume RedactNumbersContext.
  *
  * HiddenPlaceholder does following:
  * 1) applies CSS blur, which is removed on hover
  * 2) through RedactNumbersContext it passes information downstream, so the content itself can be redacted
  * 3) to prevent flickering on hover, it upholds min-width of redacted content when it is uncovered
- *
- * Note: content cannot be changed centrally here, it's responsibility of downstream components,
- * they may consume the context using useShouldRedactNumbers(), or use RedactNumericalValue helper
  */
 export const HiddenPlaceholder = ({
     children,
+    value,
     enforceIntensity,
     className,
     disableKeepingWidth,
@@ -115,7 +114,7 @@ export const HiddenPlaceholder = ({
             data-testid={dataTestId}
         >
             <RedactNumbersContext.Provider value={{ shouldRedactNumbers }}>
-                {children}
+                {value === undefined ? children : <RedactNumericalValue value={value} />}
             </RedactNumbersContext.Provider>
         </Wrapper>
     );

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { HStack, ProgressBar, Text, VStack } from '@suite-native/atoms';
+import { DiscreetTranslation } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 
 export type ResourceProps = {
@@ -17,7 +18,12 @@ export const Resource = ({ label, available, total }: ResourceProps) => (
                 <Icon name="info" size="medium" color="contentSecondary" />
             </HStack>
             <Text variant="body-sm" color="contentSecondary">
-                {available} / {total}
+                <DiscreetTranslation
+                    id="earn.tron.resources.availableOfTotal"
+                    values={{ available, total }}
+                    variant="body-sm"
+                    color="contentSecondary"
+                />
             </Text>
         </HStack>
         <ProgressBar value={available} max={total} />

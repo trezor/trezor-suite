@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { getTotalVotes } from '@suite-common/wallet-core';
 import { Banner, Button, Card, Column, Row } from '@trezor/components';
+
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 
 import { TronReassignVotesModal } from './TronReassignVotesModal';
 import { TronSelectRepresentativesModal } from './TronSelectRepresentativesModal';
@@ -96,7 +99,7 @@ export const TronVoteAllocationSection = () => {
                             icon
                             data-testid="@staking/tron-vote/votes-to-allocate-banner"
                             description={
-                                <Translation
+                                <DiscreetTranslation
                                     id="TR_EARN_TRON_VOTES_LEFT_BADGE"
                                     values={{ count: remainingVotes }}
                                 />
@@ -111,7 +114,7 @@ export const TronVoteAllocationSection = () => {
                             description={
                                 <Translation
                                     id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
-                                    values={{ total: totalVotes }}
+                                    values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
                                 />
                             }
                         />

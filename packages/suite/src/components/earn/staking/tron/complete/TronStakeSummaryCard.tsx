@@ -6,6 +6,7 @@ import { Column, Divider, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
@@ -74,7 +75,7 @@ export const TronStakeSummaryCard = () => {
                                     typographyStyle="body-md-strong"
                                     data-testid="@staking/tron-complete/earned-resource"
                                 >
-                                    <Translation
+                                    <DiscreetTranslation
                                         id={RESOURCE_LABEL[freeze.resourceType]}
                                         values={{ count: gain !== null ? Math.round(gain) : 0 }}
                                     />
@@ -124,7 +125,7 @@ export const TronStakeSummaryCard = () => {
                                                     priority="secondary"
                                                     data-testid="@staking/tron-vote/allocation-row-votes"
                                                 >
-                                                    <Translation
+                                                    <DiscreetTranslation
                                                         id="TR_TRON_TX_VOTED_VOTES"
                                                         values={{ votes: Number(votes) }}
                                                     />

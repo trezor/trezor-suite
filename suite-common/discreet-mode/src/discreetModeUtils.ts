@@ -26,6 +26,39 @@ export const redactNumericalSubstring = (value: string | number): string =>
         },
     );
 
+export type NumericalSubstringPart = { text: string; isNumerical: boolean };
+
+/** Split text into numerical substrings and the text around them, so only the numbers get hidden. */
+export const splitNumericalSubstrings = (value: string): NumericalSubstringPart[] => {
+    const parts: NumericalSubstringPart[] = [];
+    let partStart = 0;
+    let numberStart: number | undefined;
+
+    for (const match of value.matchAll(numericalSubstringRegex)) {
+        const matchEnd = match.index + match[0].length;
+
+        if (!startsWithDigitRegex.test(match[0])) {
+            // Punctuation right before a number belongs to it, as in redactNumericalSubstring.
+            const nextCharacter = value.slice(matchEnd, matchEnd + 2);
+            numberStart = startsWithDigitRegex.test(nextCharacter) ? match.index : undefined;
+        } else {
+            numberStart ??= match.index;
+            if (numberStart > partStart) {
+                parts.push({ text: value.slice(partStart, numberStart), isNumerical: false });
+            }
+            parts.push({ text: value.slice(numberStart, matchEnd), isNumerical: true });
+            partStart = matchEnd;
+            numberStart = undefined;
+        }
+    }
+
+    if (partStart < value.length) {
+        parts.push({ text: value.slice(partStart), isNumerical: false });
+    }
+
+    return parts;
+};
+
 type RedactNumbersContextData = { shouldRedactNumbers: boolean };
 
 /**
