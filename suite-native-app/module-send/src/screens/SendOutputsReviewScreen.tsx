@@ -5,7 +5,6 @@ import { useNavigation } from '@react-navigation/native';
 import { isFulfilled } from '@reduxjs/toolkit';
 import { useAtomValue } from 'jotai';
 
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
 import {
@@ -49,10 +48,6 @@ export const SendOutputsReviewScreen = ({ route }: SendOutputsReviewScreenProps)
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
 
     const isTransactionAlreadySigned = useSelector(selectIsTransactionAlreadySigned);
 
@@ -121,10 +116,7 @@ export const SendOutputsReviewScreen = ({ route }: SendOutputsReviewScreenProps)
                 accountKey,
                 tokenContract,
                 txid,
-                destination: getSendFlowExitDestination({
-                    isAssetsFirstEnabled,
-                    networkSymbol: account?.symbol,
-                }),
+                destination: getSendFlowExitDestination({ networkSymbol: account?.symbol }),
             }),
         );
 

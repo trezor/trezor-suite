@@ -7,7 +7,6 @@ import { useNavigation } from '@react-navigation/native';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { selectIsDeviceRemembered } from '@suite-common/device';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { injectAddressValidator, injectGetNamedAddressSupport } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getExcludedUtxos } from '@suite-common/transaction-search';
@@ -161,10 +160,6 @@ type SendFormNavigationProp = StackToStackCompositeNavigationProps<
 export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress) => {
     const debounce = useDebounce();
     const navigation = useNavigation<SendFormNavigationProp>();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
     const { translate } = useTranslate();
     const { addressValidator, getNamedAddressSupport, dispatch, getState } = useServices(
         injectAddressValidator,
@@ -573,7 +568,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             }
 
             dispatch(sendFormActions.discardTransaction());
-            if (isAssetsFirstEnabled && account) {
+            if (account) {
                 navigation.navigate(RootStackRoutes.AssetsStack, {
                     screen: AssetsStackRoutes.AssetDetail,
                     params: { networkSymbol: account.symbol, tokenContract },
@@ -596,7 +591,6 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             tokenContract,
             requestDelayedNavigationToOutputsReview,
             navigation,
-            isAssetsFirstEnabled,
             showAlert,
             isViewOnlyDevice,
             showDeviceDisconnectedAlert,

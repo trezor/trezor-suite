@@ -64,10 +64,8 @@
         },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
-        { "path": "../../suite-common/networks" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },
-        { "path": "../../packages/device-utils" },
         {
             "path": "../../networks/ethereum/network-ethereum"
         }

@@ -9,7 +9,6 @@ import {
     selectIsDeviceInViewOnlyMode,
     selectSelectedDevice,
 } from '@suite-common/device';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type AccountType,
@@ -45,7 +44,6 @@ import {
 } from '@suite-native/earn';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
     type AddCoinAccountStackParamList,
     AddCoinAccountStackRoutes,
     type AddCoinEarnFlowParams,
@@ -125,10 +123,6 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
     const enabledDiscoveryNetworkSymbols = useSelector(selectDeviceEnabledDiscoveryNetworkSymbols);
 
     const navigation = useNavigation<AddCoinAccountNavigationProps>();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
 
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const {
@@ -256,24 +250,12 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
                 });
                 break;
             case 'accounts':
-                if (isAssetsFirstEnabled) {
-                    navigation.replace(RootStackRoutes.AccountOverview, {
-                        accountKey,
-                        networkSymbol: symbol,
-                        accountType,
-                        accountIndex,
-                    });
-                } else {
-                    navigation.replace(RootStackRoutes.AccountDetailStack, {
-                        screen: AccountDetailStackRoutes.AccountDetail,
-                        params: {
-                            networkSymbol: symbol,
-                            accountType,
-                            accountIndex,
-                            closeActionType: 'close',
-                        },
-                    });
-                }
+                navigation.replace(RootStackRoutes.AccountOverview, {
+                    accountKey,
+                    networkSymbol: symbol,
+                    accountType,
+                    accountIndex,
+                });
                 break;
             case 'receive':
                 navigation.navigate(RootStackRoutes.ReceiveStack, {

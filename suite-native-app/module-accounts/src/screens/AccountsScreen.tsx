@@ -1,15 +1,10 @@
 import { useMemo } from 'react';
-import { useStore } from 'react-redux';
 
-import { type StakingRootState, selectIsStakingSupportedSymbol } from '@suite-common/earn-staking';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
-import { isNetworkWithTokens } from '@suite-common/wallet-config';
 import { AccountsListWithFilter, type OnSelectAccount } from '@suite-native/accounts';
 import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { AccountsRediscoveryNeededWarning } from '@suite-native/discovery';
 import { Translation } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
     type AccountsStackParamList,
     type AccountsStackRoutes,
     type RootStackParamList,
@@ -26,12 +21,6 @@ type ScreenNavigationProps = StackToStackCompositeScreenProps<
 >;
 
 export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => {
-    const store = useStore<StakingRootState>();
-
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
     const isScreenReady = useIsAccountsScreenReady();
 
     const networksFilter = useMemo(
@@ -40,20 +29,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
     );
 
     const handleSelectAccount: OnSelectAccount = ({ account }) => {
-        if (
-            isAssetsFirstEnabled ||
-            isNetworkWithTokens(account.symbol) ||
-            selectIsStakingSupportedSymbol(store.getState(), account.symbol)
-        ) {
-            navigation.navigate(RootStackRoutes.AccountOverview, { accountKey: account.key });
-
-            return;
-        }
-
-        navigation.navigate(RootStackRoutes.AccountDetailStack, {
-            screen: AccountDetailStackRoutes.AccountDetail,
-            params: { accountKey: account.key, closeActionType: 'back' },
-        });
+        navigation.navigate(RootStackRoutes.AccountOverview, { accountKey: account.key });
     };
 
     return (

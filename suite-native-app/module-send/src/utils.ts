@@ -157,21 +157,17 @@ export type SendFlowExitDestination =
     { type: 'assetDetail'; networkSymbol: NetworkSymbol } | { type: 'accountDetail' };
 
 type GetSendFlowExitDestinationParams = {
-    isAssetsFirstEnabled: boolean;
     networkSymbol: NetworkSymbol | null | undefined;
 };
 
 /**
- * The assets-first experiment exits the send flow to the asset detail, every other case exits to
- * the account detail. Without a resolved network symbol there is no asset detail to open.
+ * The send flow exits to the asset detail. Without a resolved network symbol there is no asset
+ * detail to open, so it falls back to the account detail.
  */
 export const getSendFlowExitDestination = ({
-    isAssetsFirstEnabled,
     networkSymbol,
 }: GetSendFlowExitDestinationParams): SendFlowExitDestination =>
-    isAssetsFirstEnabled && networkSymbol
-        ? { type: 'assetDetail', networkSymbol }
-        : { type: 'accountDetail' };
+    networkSymbol ? { type: 'assetDetail', networkSymbol } : { type: 'accountDetail' };
 
 type NavigateOutOfSendFlowActionParams = {
     accountKey: AccountKey;

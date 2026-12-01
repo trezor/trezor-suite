@@ -53,10 +53,8 @@
         "react-redux": "9.3.1"
     },
     "devDependencies": {
-        "@suite-common/networks": "workspace:*",
         "@suite-native/test-utils": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
-        "@trezor/device-utils": "workspace:*",
         "@trezor/network-ethereum": "workspace:*"
     }
 }
