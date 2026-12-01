@@ -58,9 +58,6 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        {
-            "path": "../../networks/ethereum/network-ethereum-suite-common"
-        },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"

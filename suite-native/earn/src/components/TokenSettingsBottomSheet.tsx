@@ -19,6 +19,7 @@ import { getDisplaySymbol, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type TokensRootState,
+    getWrappedNativeTokenEntries,
     selectAccountByKey,
     selectAccountHiddenTokens,
     selectAccountNetworkSymbol,
@@ -66,7 +67,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { YieldDisabledAlert } from './YieldDisabledAlert';
 import { useMessageSystemWrappedNative } from '../hooks/useMessageSystemWrappedNative';
 import { useWrappedNativeFirmwareUpdateAlert } from '../hooks/useWrappedNativeFirmwareUpdateAlert';
-import { getWrappedNativeTokenEntries } from '../utils/wrappedNativeTokenEntryUtils';
 
 const detailRowStyle = prepareNativeStyle(({ spacings }) => ({
     flexDirection: 'row',
@@ -169,7 +169,7 @@ export const TokenSettingsBottomSheet = forwardRef(
         };
 
         const { unwrap: unwrapEntry, wrap: wrapEntry } = getWrappedNativeTokenEntries({
-            isDevUtilsEnabled,
+            isDebugModeActive: isDevUtilsEnabled,
             isPortfolioTrackerDevice,
             isUnwrapDisabled,
             isWrapDisabled,

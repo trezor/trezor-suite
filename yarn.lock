@@ -15982,7 +15982,6 @@ __metadata:
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/device-utils": "workspace:*"
     "@trezor/network-ethereum": "workspace:*"
-    "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"
     "@trezor/type-utils": "workspace:*"

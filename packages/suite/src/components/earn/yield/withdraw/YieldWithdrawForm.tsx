@@ -21,6 +21,7 @@ import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/Collapsible
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 import { useYieldWithdrawContext } from './useYieldWithdrawContext';
 import { YieldActionStep } from '../common/YieldActionStep';
@@ -33,6 +34,7 @@ import { YieldUnwrapStep } from '../common/YieldUnwrapStep';
 export const YieldWithdrawForm = () => {
     const deviceStatus = useEarnDeviceStatus();
     const { analytics } = useServices(injectDesktopAnalytics);
+    const isAssetFirstHome = useIsAssetFirstHome();
 
     const {
         account,
@@ -318,7 +320,12 @@ export const YieldWithdrawForm = () => {
                                     }}
                                 />
                             ),
-                            description: (
+                            description: isAssetFirstHome ? (
+                                <Translation
+                                    id="TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION"
+                                    values={{ tokenSymbol: token.symbol }}
+                                />
+                            ) : (
                                 <Translation
                                     id="TR_EARN_YIELD_UNWRAP_DESCRIPTION"
                                     values={{

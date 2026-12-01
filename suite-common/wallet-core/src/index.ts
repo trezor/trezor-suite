@@ -166,6 +166,7 @@ export * from './yield/utils/fetchWrappedNativeTokenInfo';
 export * from './yield/utils/getResolvedYieldFlowData';
 export * from './yield/utils/yieldClaimRewards';
 export * from './yield/utils/yieldDeviceUtils';
+export { getWrappedNativeTokenEntries } from './yield/utils/wrappedNativeTokenEntries';
 export * from './yield/utils/yieldFeeEstimation';
 export * from './yield/utils/yieldGasReserve';
 export * from './yield/utils/yieldUtils';

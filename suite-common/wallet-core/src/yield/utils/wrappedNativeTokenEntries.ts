@@ -1,10 +1,12 @@
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
-import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import {
     getWrappedNativeAddress,
+    isNativeTokenWrappable,
     isWrappedNativeToken,
 } from '@trezor/network-ethereum-suite-common';
+
+import { type WrappedNativeFlowType } from '../yieldTypes';
 
 type WrappedNativeTokenEntry = {
     isDisabled: boolean;
@@ -12,7 +14,8 @@ type WrappedNativeTokenEntry = {
 };
 
 type GetWrappedNativeTokenEntriesParams = {
-    isDevUtilsEnabled: boolean;
+    /** Wrap is a debug-only action; Unwrap is offered to everyone. */
+    isDebugModeActive: boolean;
     isPortfolioTrackerDevice: boolean;
     isUnwrapDisabled: boolean;
     isWrapDisabled: boolean;
@@ -21,8 +24,9 @@ type GetWrappedNativeTokenEntriesParams = {
     tokenContract?: TokenAddress;
 };
 
+/** Where Wrap and Unwrap are offered: Wrap on the coin, Unwrap on its wrapped token. */
 export const getWrappedNativeTokenEntries = ({
-    isDevUtilsEnabled,
+    isDebugModeActive,
     isPortfolioTrackerDevice,
     isUnwrapDisabled,
     isWrapDisabled,
@@ -30,20 +34,21 @@ export const getWrappedNativeTokenEntries = ({
     symbol,
     tokenContract,
 }: GetWrappedNativeTokenEntriesParams): Record<WrappedNativeFlowType, WrappedNativeTokenEntry> => {
-    const isEthereumAccount = !isPortfolioTrackerDevice && networkType === 'ethereum';
+    const isWrappableCoinAccount =
+        !isPortfolioTrackerDevice && networkType === 'ethereum' && isNativeTokenWrappable(symbol);
 
     return {
         wrap: {
             isDisabled: isWrapDisabled,
             isDisplayed:
-                isDevUtilsEnabled &&
-                isEthereumAccount &&
+                isDebugModeActive &&
+                isWrappableCoinAccount &&
                 !tokenContract &&
                 !!getWrappedNativeAddress(symbol),
         },
         unwrap: {
             isDisabled: isUnwrapDisabled,
-            isDisplayed: isEthereumAccount && isWrappedNativeToken(symbol, tokenContract),
+            isDisplayed: isWrappableCoinAccount && isWrappedNativeToken(symbol, tokenContract),
         },
     };
 };

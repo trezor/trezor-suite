@@ -1,6 +1,7 @@
 import { type ReactElement, useRef, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { selectIsDebugModeActive } from '@suite/debug';
 import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
@@ -12,6 +13,7 @@ import {
     selectListedWalletAssetSignVerifyAccounts,
     selectListedWalletAssetTokenInfo,
     selectWalletAccountsCountByAssetKey,
+    selectWalletAssetAccounts,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
 import {
@@ -20,11 +22,17 @@ import {
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
 import { getNetwork } from '@suite-common/wallet-config';
-import { type WalletAssetKey, removeStellarContractTokenThunk } from '@suite-common/wallet-core';
+import {
+    type WalletAssetKey,
+    type WrappedNativeFlowType,
+    getWrappedNativeTokenEntries,
+    removeStellarContractTokenThunk,
+} from '@suite-common/wallet-core';
 import { type Account, type AddressType } from '@suite-common/wallet-types';
 import { isStellarContractToken } from '@suite-common/wallet-utils';
 import { isWalletConnectSupportedNetwork } from '@suite-common/walletconnect';
 import {
+    Badge,
     Column,
     Divider,
     Dropdown,
@@ -36,6 +44,8 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import {
+    ArrowUUpLeftIcon,
+    ArrowUUpRightIcon,
     ArrowUpRightIcon,
     CaretRightIcon,
     EyeIcon,
@@ -47,6 +57,12 @@ import {
 } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { WrappedNativeFirmwareUpgradeModal } from '#src/components/earn/yield/common/WrappedNativeFirmwareUpgradeModal';
+import {
+    WRAPPED_NATIVE_FLOWS,
+    useStartWrappedNativeFlow,
+} from '#src/components/earn/yield/common/useStartWrappedNativeFlow';
+import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { getTokenAddressTranslationId } from '#src/utils/wallet/tokenUtils';
 import { UnhideAssetModal } from '#src/views/dashboard/HiddenTokens/UnhideAssetModal';
@@ -86,12 +102,19 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         selectStellarContractTokenWatchingAccounts(state, assetKey),
     );
     const previousRoute = useSelector(selectSettingsBackRoute);
+    const holdingAccounts = useSelector(state => selectWalletAssetAccounts(state, assetKey));
+    const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const { isDisabled: isWrapDisabled } = useMessageSystemWrappedNative('wrap');
+    const { isDisabled: isUnwrapDisabled } = useMessageSystemWrappedNative('unwrap');
+    const { checkFirmware, startWrappedNativeFlow, firmwareModal } =
+        useStartWrappedNativeFlow('asset-detail-menu');
     const dropdownRef = useRef<DropdownRef>(null);
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
     const [isSignVerifyModalOpen, setIsSignVerifyModalOpen] = useState(false);
     const [isDeactivationOpen, setIsDeactivationOpen] = useState(false);
     const [isRemovalAccountPickerOpen, setIsRemovalAccountPickerOpen] = useState(false);
+    const [wrappedNativeFlow, setWrappedNativeFlow] = useState<WrappedNativeFlowType>();
 
     if (networkSymbol === undefined) {
         return null;
@@ -225,6 +248,22 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         window.open(explorerUrl, '_blank');
     };
 
+    const pickWrappedNativeFlowAccount = (flow: WrappedNativeFlowType) => {
+        if (checkFirmware()) {
+            setWrappedNativeFlow(flow);
+        }
+    };
+
+    const wrappedNativeEntries = getWrappedNativeTokenEntries({
+        isDebugModeActive,
+        isPortfolioTrackerDevice: false,
+        isUnwrapDisabled,
+        isWrapDisabled,
+        networkType: getNetwork(networkSymbol).networkType,
+        symbol: networkSymbol,
+        tokenContract: contractAddress,
+    });
+
     const addressFields = getAssetAddressFields(tokenInfo);
     const isStellarTrustlineToken =
         getNetwork(networkSymbol).networkType === 'stellar' &&
@@ -260,6 +299,27 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             onClick: goToConnectedApps,
             isHidden: !isWalletConnectSupportedNetwork(networkSymbol),
             'data-testid': '@asset-detail/menu/walletconnect',
+        },
+        {
+            label: <Translation id={WRAPPED_NATIVE_FLOWS.wrap.labelId} />,
+            icon: ArrowUUpRightIcon,
+            rightContent: (
+                <Badge intent="explore" size="small">
+                    <Translation id="TR_DEBUG_ONLY" />
+                </Badge>
+            ),
+            onClick: () => pickWrappedNativeFlowAccount('wrap'),
+            isDisabled: wrappedNativeEntries.wrap.isDisabled,
+            isHidden: !wrappedNativeEntries.wrap.isDisplayed || holdingAccounts.length === 0,
+            'data-testid': '@asset-detail/menu/wrap',
+        },
+        {
+            label: <Translation id={WRAPPED_NATIVE_FLOWS.unwrap.labelId} />,
+            icon: ArrowUUpLeftIcon,
+            onClick: () => pickWrappedNativeFlowAccount('unwrap'),
+            isDisabled: wrappedNativeEntries.unwrap.isDisabled,
+            isHidden: !wrappedNativeEntries.unwrap.isDisplayed || holdingAccounts.length === 0,
+            'data-testid': '@asset-detail/menu/unwrap',
         },
         {
             label: <Translation id="TR_HIDE_TOKEN" />,
@@ -344,6 +404,20 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                     onClose={() => setIsAccountsModalOpen(false)}
                 />
             )}
+            {wrappedNativeFlow !== undefined && (
+                <AssetDetailAccountsModal
+                    assetKey={assetKey}
+                    heading={<Translation id={WRAPPED_NATIVE_FLOWS[wrappedNativeFlow].labelId} />}
+                    accountKeys={holdingAccounts.map(account => account.key)}
+                    onAccountClick={account => {
+                        setWrappedNativeFlow(undefined);
+                        startWrappedNativeFlow(wrappedNativeFlow, account);
+                    }}
+                    onClose={() => setWrappedNativeFlow(undefined)}
+                    data-testid={`@asset-detail/${wrappedNativeFlow}`}
+                />
+            )}
+            <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
             {isDeactivationOpen && contractAddress !== undefined && (
                 <AssetDetailStellarTokenDeactivation
                     assetKey={assetKey}
