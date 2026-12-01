@@ -35,7 +35,6 @@
         "@suite-native/assets": "workspace:*",
         "@suite-native/atoms": "workspace:*",
         "@suite-native/banners": "workspace:*",
-        "@suite-native/blockchain": "workspace:*",
         "@suite-native/bluetooth": "workspace:*",
         "@suite-native/confirm-on-trezor": "workspace:*",
         "@suite-native/device": "workspace:*",

@@ -22,7 +22,6 @@ jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     selectBaseCurrency: () => 'usd',
     selectBitcoinAmountUnit: () => 0,
-    selectIsDiscoveredDeviceAccountless: () => false,
 }));
 
 jest.mock('@suite-native/bluetooth', () => ({
@@ -60,10 +59,6 @@ jest.mock('./components/PortfolioAssets/PortfolioAssetsContent', () => ({
 
 jest.mock('./homescreenSelectors', () => ({
     selectHomeScreenState: () => mockSelectHomeScreenState(),
-}));
-
-jest.mock('./useHomeRefreshControl', () => ({
-    useHomeRefreshControl: () => undefined,
 }));
 
 jest.mock('./useShowAutoEjectAlert', () => ({

@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectIsDiscoveredDeviceAccountless } from '@suite-common/wallet-core';
 import {
     selectIsBluetoothDeviceOsUnpairingRequired,
     useBluetoothAlerts,
@@ -22,7 +21,6 @@ import { PortfolioAssetsNoNetworksConfigured } from './components/PortfolioAsset
 import { UninitializedConnectedDeviceState } from './components/UninitializedConnectedDeviceState';
 import { selectHomeScreenState } from './homescreenSelectors';
 import { type HomeScreenState } from './homescreenTypes';
-import { useHomeRefreshControl } from './useHomeRefreshControl';
 import { useShowAutoEjectAlert } from './useShowAutoEjectAlert';
 
 type HomeScreenContentProps = {
@@ -56,13 +54,10 @@ export const HomeScreen = () => {
     const isScreenReady = useIsHomeScreenReady();
 
     const homeScreenState = useSelector(selectHomeScreenState);
-    const isDiscoveredDeviceAccountless = useSelector(selectIsDiscoveredDeviceAccountless);
     const isBluetoothDeviceOsUnpairingRequired = useSelector(
         selectIsBluetoothDeviceOsUnpairingRequired,
     );
     const isPortfolioContentVisible = homeScreenState === 'portfolioContent';
-
-    const refreshControl = useHomeRefreshControl({ isDiscoveredDeviceAccountless });
 
     useFocusEffect(
         useCallback(() => {
@@ -81,7 +76,6 @@ export const HomeScreen = () => {
         <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
             <Screen
                 header={<DeviceManagerScreenHeader />}
-                refreshControl={isPortfolioContentVisible ? undefined : refreshControl}
                 isScrollable={!isPortfolioContentVisible}
                 noHorizontalPadding={doesHomeContentHandleHorizontalPadding}
             >

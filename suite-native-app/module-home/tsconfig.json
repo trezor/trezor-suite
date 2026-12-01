@@ -45,9 +45,6 @@
         { "path": "../../suite-native/atoms" },
         { "path": "../../suite-native/banners" },
         {
-            "path": "../../suite-native/blockchain"
-        },
-        {
             "path": "../../suite-native/bluetooth"
         },
         {
