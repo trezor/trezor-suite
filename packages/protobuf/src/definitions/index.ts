@@ -322,9 +322,18 @@ import {
     WardChainRequest,
     WardEntryRequest,
     WardFlushQueueAck,
+    WardIngestAttestation,
+    WardIngestAttestationAck,
     WardLeafAck,
+    WardReconcile,
+    WardReconcileAck,
     WardRejoin,
     WardRejoinAck,
+    WardRollForward,
+    WardRollForwardAck,
+    WardRollback,
+    WardRollbackAck,
+    WardSetPersistWithoutWm,
     WardSync,
     WardSyncAck,
     WardVerifyChain,
@@ -660,10 +669,19 @@ export const MessageType = Type.Object(
         WardVerifyChainAck,
         WardCatchUp,
         WardCatchUpAck,
+        WardRollForward,
+        WardRollForwardAck,
+        WardSetPersistWithoutWm,
         WardRejoin,
         WardRejoinAck,
         WardSync,
         WardSyncAck,
+        WardIngestAttestation,
+        WardIngestAttestationAck,
+        WardReconcile,
+        WardReconcileAck,
+        WardRollback,
+        WardRollbackAck,
     },
     { $id: 'MessageType' },
 );
@@ -860,8 +878,13 @@ export type WireInMessage =
     | 'WardVerifyChain'
     | 'WardChainLinkAck'
     | 'WardCatchUp'
+    | 'WardRollForward'
+    | 'WardSetPersistWithoutWm'
     | 'WardRejoin'
-    | 'WardSync';
+    | 'WardSync'
+    | 'WardIngestAttestation'
+    | 'WardReconcile'
+    | 'WardRollback';
 
 export type WireOutMessage =
     | 'Success'
@@ -975,8 +998,12 @@ export type WireOutMessage =
     | 'WardChainRequest'
     | 'WardVerifyChainAck'
     | 'WardCatchUpAck'
+    | 'WardRollForwardAck'
     | 'WardRejoinAck'
-    | 'WardSyncAck';
+    | 'WardSyncAck'
+    | 'WardIngestAttestationAck'
+    | 'WardReconcileAck'
+    | 'WardRollbackAck';
 
 export type MessageKey = keyof MessageType;
 
