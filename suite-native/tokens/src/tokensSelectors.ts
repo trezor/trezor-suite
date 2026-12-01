@@ -1,10 +1,7 @@
 import { A } from '@mobily/ts-belt';
 
 import type { DeviceRootState } from '@suite-common/device';
-import {
-    type TokenDefinitionsRootState,
-    selectIsSpecificCoinDefinitionKnown,
-} from '@suite-common/token-definitions';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenInfoBranded, type TokenSymbol } from '@suite-common/tokens';
 import { type NetworkSymbol, isNetworkWithTokens } from '@suite-common/wallet-config';
 import {
@@ -97,18 +94,6 @@ export const selectAccountTokenDecimals = createMemoizedSelector(
         return tokenInfo.decimals ?? null;
     },
 );
-
-export const selectIsUnrecognizedToken = (
-    state: TokenDefinitionsRootState & AccountsRootState,
-    accountKey: AccountKey,
-    tokenContract?: TokenAddress,
-): boolean => {
-    if (!tokenContract) return false;
-    const account = selectAccountByKey(state, accountKey);
-    if (!account) return false;
-
-    return !selectIsSpecificCoinDefinitionKnown(state, account.symbol, tokenContract);
-};
 
 // Only the token transfer types are narrowed, so the stored transactions are returned as they are.
 const asTransactionsWithTypedTokenTransfers = (transactions: CommonWalletAccountTransaction[]) =>
