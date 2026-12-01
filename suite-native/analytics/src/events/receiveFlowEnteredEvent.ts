@@ -4,7 +4,7 @@ import type { NetworkSymbol } from '@suite-common/wallet-config';
 
 import { EventType } from '../constants';
 
-type ReceiveFlowLocation = 'dashboard' | 'accountDetail';
+type ReceiveFlowLocation = 'dashboard';
 
 type Attributes = {
     location: AttributeDef<ReceiveFlowLocation>;
@@ -21,8 +21,11 @@ export const receiveFlowEnteredEvent: EventDef<Attributes, EventType.ReceiveFlow
     attributes: {
         location: {
             description:
-                'Where the receive flow was initiated from: `dashboard` from the main dashboard, `accountDetail` from an account detail page',
-            changelog: [{ version: '26.2.2', notes: 'added' }],
+                'Where the receive flow was initiated from: `dashboard` from the main dashboard',
+            changelog: [
+                { version: '26.2.2', notes: 'added' },
+                { version: '27.1.1', notes: 'removed `accountDetail` value' },
+            ],
         },
         assetSymbol: {
             description:
