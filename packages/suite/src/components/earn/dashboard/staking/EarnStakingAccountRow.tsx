@@ -397,6 +397,19 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         stakingStatus !== 'staking-outdated-provider' &&
         stakingStatus !== 'staking-remaining-votes';
 
+    const rateLabel =
+        notice?.kind === 'no-stake-pool' || notice?.kind === 'outdated-provider' ? (
+            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+            </Text>
+        ) : (
+            <EarnStakingRateTooltip
+                networkSymbol={account.symbol}
+                rateKind={rateKind}
+                rate={apyAvailable ? rate : null}
+            />
+        );
+
     const actionButtonsProps = {
         stakingStatus,
         isStakingDisabled,
@@ -426,23 +439,17 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                         <Row justifyContent="space-between" alignItems="flex-start">
                             <EarnAccountCell account={account} />
 
-                            {apyAvailable ? (
-                                <EarnStakingRateTooltip
-                                    networkSymbol={account.symbol}
-                                    rateKind={rateKind}
-                                    rate={rate}
-                                />
-                            ) : (
-                                <Text typographyStyle="body-sm">
-                                    <Translation id="TR_EARN_NOT_AVAILABLE" />
-                                </Text>
-                            )}
+                            {rateLabel}
                         </Row>
 
                         {stakingStatus === 'insufficient-funds' && minStakeParagraph}
 
                         {stakingStatus === 'staking-outdated-provider' && (
-                            <EarnStakingOutdatedProvider apy={newProviderApy} notice={notice} />
+                            <EarnStakingOutdatedProvider
+                                apy={newProviderApy}
+                                notice={notice}
+                                networkSymbol={account.symbol}
+                            />
                         )}
 
                         {stakingStatus === 'staking-remaining-votes' && (
@@ -533,19 +540,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                     <EarnAccountCell account={account} />
                 </Table.Cell>
 
-                <Table.Cell>
-                    {apyAvailable ? (
-                        <EarnStakingRateTooltip
-                            networkSymbol={account.symbol}
-                            rateKind={rateKind}
-                            rate={rate}
-                        />
-                    ) : (
-                        <Text typographyStyle="body-sm">
-                            <Translation id="TR_EARN_NOT_AVAILABLE" />
-                        </Text>
-                    )}
-                </Table.Cell>
+                <Table.Cell>{rateLabel}</Table.Cell>
 
                 {stakingStatus === 'insufficient-funds' && (
                     <>
@@ -611,7 +606,11 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                 {stakingStatus === 'staking-outdated-provider' && (
                     <>
                         <Table.Cell colSpan={2}>
-                            <EarnStakingOutdatedProvider apy={newProviderApy} notice={notice} />
+                            <EarnStakingOutdatedProvider
+                                apy={newProviderApy}
+                                notice={notice}
+                                networkSymbol={account.symbol}
+                            />
                         </Table.Cell>
                         <Table.Cell align="end">
                             <EarnStakingActionButtons {...actionButtonsProps} />

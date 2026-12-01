@@ -1,9 +1,8 @@
 import { selectRouteName } from '@suite/router';
 import {
-    selectHasStakingAccountWarning,
     selectIsStakingAccountActive,
-    selectIsStakingAccountDelegatedOutside,
     selectIsStakingOperationPending,
+    selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
 import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
 import { type Account } from '@suite-common/wallet-types';
@@ -25,27 +24,25 @@ export function CardanoNewProviderCard({ account }: CardanoNewProviderCardProps)
         selectIsStakingOperationPending(state, account.key),
     );
 
-    const isDelegatedOutside = useSelector(state =>
-        selectIsStakingAccountDelegatedOutside(state, account.key),
-    );
-    const hasOutdatedProvider = useSelector(state =>
-        selectHasStakingAccountWarning(state, account.key, 'outdated-provider'),
-    );
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
 
-    const isNewProviderBannerEnabled = useSelector(state =>
+    const isProviderPromotionEnabled = useSelector(state =>
         selectIsFeatureEnabled(state, Feature.banners.staking.ada.newProvider, true),
     );
 
     const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const isCardanoNetworkType = account?.networkType === 'cardano';
 
+    const canPromoteProvider =
+        isProviderPromotionEnabled &&
+        (notice?.kind === 'outdated-provider' ||
+            (notice?.kind === 'external-provider' && isStakingRoute));
+
     if (
-        !isDelegatedOutside ||
+        (notice?.kind !== 'no-stake-pool' && !canPromoteProvider) ||
         hasPendingOperation ||
-        !isNewProviderBannerEnabled ||
         !isCardanoNetworkType ||
-        !isStakingActive ||
-        (!hasOutdatedProvider && !isStakingRoute)
+        !isStakingActive
     ) {
         return null;
     }

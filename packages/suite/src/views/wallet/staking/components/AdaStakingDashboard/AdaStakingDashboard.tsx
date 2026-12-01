@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 
 import {
-    selectHasStakingAccountWarning,
     selectIsStakingAccountActive,
     selectIsStakingAccountStakedWithOfferedProvider,
     selectIsStakingOperationPending,
+    selectStakingAccountNotice,
     useNetworkStakingRate,
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
@@ -61,10 +61,8 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
     const isStakedWithProvider = useSelector(state =>
         selectIsStakingAccountStakedWithOfferedProvider(state, accountKey),
     );
-    // A retired provider pays nothing, which reads as a zero rate, as on mobile.
-    const hasOutdatedProvider = useSelector(state =>
-        selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
-    );
+    const notice = useSelector(state => selectStakingAccountNotice(state, accountKey));
+    const isNotEarning = notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool';
     const hasPendingOperation = useSelector(state =>
         selectIsStakingOperationPending(state, accountKey),
     );
@@ -92,7 +90,7 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
                                         rateKind={rateKind}
                                         networkSymbol={account.symbol}
                                         rate={shownRate}
-                                        isNotEarning={hasOutdatedProvider}
+                                        isNotEarning={isNotEarning}
                                     />
 
                                     <PayoutCardFrequencyRewards productId={productId} />

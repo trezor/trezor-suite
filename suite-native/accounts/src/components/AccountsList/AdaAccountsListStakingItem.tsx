@@ -41,7 +41,11 @@ export const AdaAccountsListStakingItem = ({
             return <ExternalPoolBadge />;
         }
 
-        return <Icon name="check" color="contentBrand" />;
+        return notice?.kind === 'no-stake-pool' ? (
+            <Icon name="info" color="contentInfo" testID="@accountList/item/stakingNoPool" />
+        ) : (
+            <Icon name="check" color="contentBrand" />
+        );
     }, [notice]);
 
     return (

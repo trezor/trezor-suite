@@ -1,8 +1,14 @@
 import { type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { useNetworkStakingPeriods, useNetworkStakingRate } from '@suite-common/earn-staking';
+import {
+    type StakingRootState,
+    selectStakingAccountNotice,
+    useNetworkStakingPeriods,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
@@ -104,14 +110,19 @@ const SolanaStakingRows = ({
     </>
 );
 
-const CardanoStakingRows = ({ flow, rate, rewardPeriodDays }: EarnStakingRowsProps) => (
+const CardanoStakingRows = ({
+    flow,
+    rate,
+    rewardPeriodDays,
+    hasCurrentProvider,
+}: EarnStakingRowsProps & { hasCurrentProvider: boolean }) => (
     <>
         <StakingSignRow flow={flow} />
         <EarnInfoRow
             heading={
                 <Translation
                     id={
-                        flow === EarnFlow.UpdateProvider
+                        flow === EarnFlow.UpdateProvider && hasCurrentProvider
                             ? 'TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER'
                             : 'TR_EARN_ENTER_ACTIVATION_PERIOD'
                     }
@@ -147,6 +158,10 @@ const CardanoStakingRows = ({ flow, rate, rewardPeriodDays }: EarnStakingRowsPro
 export const EarnStakingInfo = ({ account, flow }: EarnStakingInfoProps) => {
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol });
     const { entryPeriodDays, rewardPeriodDays } = useNetworkStakingPeriods(account.symbol);
+    const hasCurrentProvider = useSelector(
+        (state: StakingRootState) =>
+            selectStakingAccountNotice(state, account.key)?.kind !== 'no-stake-pool',
+    );
     const rowsProps: EarnStakingRowsProps = {
         flow,
         networkSymbol: account.symbol,
@@ -162,7 +177,9 @@ export const EarnStakingInfo = ({ account, flow }: EarnStakingInfoProps) => {
             case 'solana':
                 return <SolanaStakingRows {...rowsProps} />;
             case 'cardano':
-                return <CardanoStakingRows {...rowsProps} />;
+                return (
+                    <CardanoStakingRows {...rowsProps} hasCurrentProvider={hasCurrentProvider} />
+                );
             default:
                 return null;
         }
