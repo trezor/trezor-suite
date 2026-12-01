@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TextInputSelectionChangeEvent } from 'react-native';
 
 import { getLocaleSeparators } from '@trezor/utils';
@@ -39,6 +39,12 @@ export const useLocalizedAmountInput = ({
 }: UseLocalizedAmountInputParams) => {
     const [textSelection, setTextSelection] = useState<TextSelection>();
     const lastReportedEditRef = useRef<ReportedEdit>(undefined);
+
+    useEffect(() => {
+        if (!lastReportedEditRef.current?.staleRawAmounts.includes(rawAmount)) {
+            lastReportedEditRef.current = undefined;
+        }
+    }, [rawAmount]);
 
     const separators = getLocaleSeparators(locale);
     const displayedAmount = formatRawAmount(rawAmount, locale);

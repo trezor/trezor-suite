@@ -78,6 +78,24 @@ describe('useLocalizedAmountInput', () => {
         expect(onRawAmountChange).toHaveBeenLastCalledWith('75');
     });
 
+    it.each([
+        ['an empty amount', '', '5', '7'],
+        ['a previous amount', '1', '12', '13'],
+    ])(
+        'should edit %s restored from outside after the reported edit was rendered',
+        async (_, restoredRawAmount, reportedText, nextText) => {
+            const { onRawAmountChange, changeText, rerender } =
+                await renderLocalizedAmountInput(restoredRawAmount);
+
+            await changeText(reportedText);
+            await rerender({ rawAmount: reportedText });
+            await rerender({ rawAmount: restoredRawAmount });
+            await changeText(nextText);
+
+            expect(onRawAmountChange).toHaveBeenLastCalledWith(nextText);
+        },
+    );
+
     it('should replace the whole selected amount', async () => {
         const { result, onRawAmountChange, changeText } = await renderLocalizedAmountInput('12');
         const selectAll = {

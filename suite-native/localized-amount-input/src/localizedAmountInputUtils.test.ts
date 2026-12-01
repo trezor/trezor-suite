@@ -128,6 +128,8 @@ describe('localizedAmountInputUtils', () => {
             ['en-US', '1,5', '1.5', '1', '1'],
             ['cs-CZ', '1.5', '1.5', '1.', '1.'],
             ['en-US', '1,234,5', '1234.5', '1,234,', '1234.'],
+            ['en-US', '.5', '0.5', '.', '0.'],
+            ['en-US', '05', '5', '0', '0'],
         ])(
             'should delete from unrendered %s text %s (raw %s) to %s as %s',
             (locale, previousDisplayedAmount, previousRawAmount, nextDisplayedAmount, expected) => {

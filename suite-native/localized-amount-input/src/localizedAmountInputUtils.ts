@@ -82,23 +82,23 @@ const isWithinAmountLimits = (rawAmount: string, { maxDecimals, maxLength }: Amo
     return isWithinMaxLength && isDecimalAmountAllowed && isWithinMaxDecimals;
 };
 
-const getRawAmountPrefix = (
-    displayedAmount: string,
-    rawAmount: string,
-    displayedPrefixLength: number,
+const parseDeletedAmount = (
+    previousDisplayedAmount: string,
+    previousRawAmount: string,
+    nextDisplayedAmount: string,
 ) => {
-    let rawPrefixLength = 0;
-
-    for (const displayedChar of displayedAmount.slice(0, displayedPrefixLength)) {
-        const rawChar = rawAmount[rawPrefixLength];
-        const isDigit = /\d/.test(displayedChar);
-
-        if (isDigit || rawChar === RAW_DECIMAL_SEPARATOR) {
-            rawPrefixLength += 1;
+    const decimalSeparatorIndex = previousRawAmount.includes(RAW_DECIMAL_SEPARATOR)
+        ? previousDisplayedAmount.search(/\D\d*$/)
+        : -1;
+    const rawAmount = Array.from(nextDisplayedAmount, (char, index) => {
+        if (index === decimalSeparatorIndex) {
+            return RAW_DECIMAL_SEPARATOR;
         }
-    }
 
-    return rawAmount.slice(0, rawPrefixLength);
+        return /\d/.test(char) ? char : '';
+    }).join('');
+
+    return normalizeRawAmount(rawAmount);
 };
 
 export const getEditedRawAmount = ({
@@ -110,11 +110,7 @@ export const getEditedRawAmount = ({
 }: GetEditedRawAmountParams): string | null => {
     const isDeletedFromEnd = previousDisplayedAmount.startsWith(nextDisplayedAmount);
     if (isDeletedFromEnd) {
-        return getRawAmountPrefix(
-            previousDisplayedAmount,
-            previousRawAmount,
-            nextDisplayedAmount.length,
-        );
+        return parseDeletedAmount(previousDisplayedAmount, previousRawAmount, nextDisplayedAmount);
     }
 
     const isAppended = nextDisplayedAmount.startsWith(previousDisplayedAmount);
