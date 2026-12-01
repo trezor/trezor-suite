@@ -39,6 +39,15 @@ const getStakingBadgeContent = (
         };
     }
 
+    if (notice?.kind === 'no-stake-pool') {
+        return {
+            tooltipId: 'TR_STAKING_REWARDS_REDUCED',
+            labelId: 'TR_STAKING_REWARDS_REDUCED',
+            icon: InfoIcon,
+            intent: 'info',
+        };
+    }
+
     if (notice?.kind === 'external-provider') {
         if (networkType === 'cardano') {
             return {

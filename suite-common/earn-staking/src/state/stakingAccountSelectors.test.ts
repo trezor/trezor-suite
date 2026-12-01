@@ -323,6 +323,22 @@ describe('selectStakingAccountNotice', () => {
         ).toEqual({ kind: 'outdated-provider' });
     });
 
+    it('shows a missing pool until a delegation is pending', () => {
+        const noPoolPosition = mockStakingPosition({
+            productId: externalProduct.id,
+            targets: [],
+            warnings: [{ code: 'no-stake-pool' }],
+        });
+
+        expect(selectCardanoNotice(noPoolPosition)).toEqual({ kind: 'no-stake-pool' });
+        expect(
+            selectCardanoNotice({
+                ...noPoolPosition,
+                pendingTransactions: [{ txid: 'delegation', operation: 'stake' }],
+            }),
+        ).toBeNull();
+    });
+
     it.each([
         { votingPower: '2000000', expected: { kind: 'votes-left', count: '2' } },
         { votingPower: '0', expected: null },

@@ -50,6 +50,7 @@ export type StakingPositionEntry = {
 
 export type StakingPositionNotice =
     | { kind: 'outdated-provider' }
+    | { kind: 'no-stake-pool' }
     | { kind: 'external-provider' }
     | { kind: 'votes-left'; count: string };
 
@@ -111,6 +112,10 @@ export const selectStakingAccountPositionEntry = (
 ): StakingPositionEntry | null =>
     selectCountedStakingPositionEntriesByAccount(state, accountKey)[0] ?? null;
 
+const isStakingPositionWithoutPool = (position: StakingPosition): boolean =>
+    hasStakingPositionWarning(position, 'no-stake-pool') &&
+    !hasPendingStakingOperation(position, 'stake');
+
 export const isStakingPositionDelegatedOutside = ({
     position,
     descriptor,
@@ -126,6 +131,10 @@ export const getStakingPositionNotice = (
 
     if (hasStakingPositionWarning(position, 'outdated-provider')) {
         return { kind: 'outdated-provider' };
+    }
+
+    if (isStakingPositionWithoutPool(position)) {
+        return { kind: 'no-stake-pool' };
     }
 
     if (isStakingPositionDelegatedOutside(entry)) {

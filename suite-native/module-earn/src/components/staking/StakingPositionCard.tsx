@@ -51,6 +51,7 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
 
     const notice = getStakingPositionNotice(entry);
     const hasOutdatedProvider = notice?.kind === 'outdated-provider';
+    const hasNoPool = notice?.kind === 'no-stake-pool';
     const isDelegatedOutside = notice?.kind === 'external-provider';
 
     const amount = formatStakingAmount({
@@ -58,8 +59,18 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
         networkSymbol: symbol,
     });
 
-    const isRateShown = isDelegatedOutside || !isPending;
+    const isRateShown = hasOutdatedProvider || hasNoPool || isDelegatedOutside || !isPending;
     const isRateAvailable = !isDelegatedOutside && isApyAvailable(rate);
+
+    const rateLabel =
+        isRateAvailable && rate !== null ? (
+            <Translation
+                id={rateKind === 'apr' ? 'earn.aprPercentage' : 'earn.apyPercentage'}
+                values={{ apy: PercentageFormatter.format(rate) }}
+            />
+        ) : (
+            <ApyValue apy={null} withLabel rateType={rateKind ?? 'apy'} />
+        );
 
     const onPress = useCallback(() => {
         if (!account) return;
@@ -107,16 +118,7 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
                     <ZeroApyBadge />
                 ) : (
                     <Text variant="body-sm" color="contentSecondary">
-                        {isRateAvailable && rate !== null ? (
-                            <Translation
-                                id={
-                                    rateKind === 'apr' ? 'earn.aprPercentage' : 'earn.apyPercentage'
-                                }
-                                values={{ apy: PercentageFormatter.format(rate) }}
-                            />
-                        ) : (
-                            <ApyValue apy={null} withLabel rateType={rateKind ?? 'apy'} />
-                        )}
+                        {hasNoPool ? <Translation id="earn.zeroApyBadge" /> : rateLabel}
                     </Text>
                 ))
             }

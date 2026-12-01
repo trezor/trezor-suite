@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import {
     type StakingRootState,
     formatStakingAmount,
-    selectHasStakingAccountWarning,
+    selectStakingAccountNotice,
     useNetworkStakingRate,
     useStakingAccountPosition,
     useStakingDaysUntil,
@@ -103,9 +103,10 @@ export const StakingManagementStakedCard = ({
         access,
     } = useStakingAccountPosition(accountKey);
 
-    const hasOutdatedProvider = useSelector((state: StakingRootState) =>
-        selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, accountKey),
     );
+    const isNotEarning = notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool';
     const stakeMessage = useStakingOperationMessage(productId, 'stake');
     const unstakeMessage = useStakingOperationMessage(productId, 'unstake');
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
@@ -270,13 +271,13 @@ export const StakingManagementStakedCard = ({
                 >
                     <StakingRateDetails
                         networkSymbol={networkSymbol}
-                        rate={hasOutdatedProvider ? null : rate}
+                        rate={isNotEarning ? null : rate}
                         rateKind={rateKind}
                     >
                         <Text variant="body-sm">
                             <ApyValue
                                 apy={rate}
-                                isNotEarning={hasOutdatedProvider}
+                                isNotEarning={isNotEarning}
                                 withLabel
                                 rateType={rateKind ?? 'apy'}
                             />

@@ -75,6 +75,14 @@ export const StakingPositionBadges = ({
         );
     }
 
+    if (notice?.kind === 'no-stake-pool') {
+        return (
+            <Badge size="small" intent="info" iconLeft={InfoIcon}>
+                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+            </Badge>
+        );
+    }
+
     if (notice?.kind === 'external-provider') {
         return (
             <Badge size="small" intent="info" iconLeft={InfoIcon}>

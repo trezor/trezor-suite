@@ -2,8 +2,8 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import {
-    selectHasStakingAccountWarning,
     selectStakeableStakingProductDescriptorBySymbol,
+    selectStakingAccountNotice,
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
@@ -36,9 +36,16 @@ export const NewProviderCard = ({ account }: NewProviderCardProps) => {
 
     const { rate } = useNetworkStakingRate({ networkSymbol: account.symbol });
 
-    const hasOutdatedProvider = useSelector(state =>
-        selectHasStakingAccountWarning(state, account.key, 'outdated-provider'),
-    );
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
+    const hasNoPool = notice?.kind === 'no-stake-pool';
+    const hasOutdatedProvider = notice?.kind === 'outdated-provider';
+
+    const title = hasOutdatedProvider
+        ? 'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE'
+        : 'TR_STAKING_NEW_PROVIDER_TITLE';
+    const description = hasOutdatedProvider
+        ? 'TR_STAKING_NEW_PROVIDER_OUTDATED_TEXT'
+        : 'TR_STAKING_NEW_PROVIDER_TEXT';
 
     const displaySymbol = <AssetSymbol networkSymbol={account.symbol} />;
 
@@ -63,12 +70,8 @@ export const NewProviderCard = ({ account }: NewProviderCardProps) => {
             title={
                 <span data-testid="@staking/new-provider-card/header">
                     <Translation
-                        id={
-                            hasOutdatedProvider
-                                ? 'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE'
-                                : 'TR_STAKING_NEW_PROVIDER_TITLE'
-                        }
-                        values={{ apy: formatApyValue(rate) }}
+                        id={hasNoPool ? 'TR_STAKING_NO_POOL_TITLE' : title}
+                        values={{ apy: formatApyValue(rate), displaySymbol }}
                     />
                 </span>
             }
@@ -76,11 +79,7 @@ export const NewProviderCard = ({ account }: NewProviderCardProps) => {
                 <span>
                     <span data-testid="@staking/new-provider-card/paragraph">
                         <Translation
-                            id={
-                                hasOutdatedProvider
-                                    ? 'TR_STAKING_NEW_PROVIDER_OUTDATED_TEXT'
-                                    : 'TR_STAKING_NEW_PROVIDER_TEXT'
-                            }
+                            id={hasNoPool ? 'TR_STAKING_NO_POOL_TEXT' : description}
                             values={{ apy: formatApyValue(rate), displaySymbol }}
                         />
                     </span>
