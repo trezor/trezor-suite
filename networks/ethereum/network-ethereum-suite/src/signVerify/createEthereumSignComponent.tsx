@@ -12,16 +12,13 @@ import {
     SignVerifySignature,
     messageSchema,
 } from '@suite/sign-verify';
-import {
-    type SignAddressGroup,
-    type SignVerifyReporterDep,
-    getReadyDevice,
-} from '@suite-common/sign-verify';
+import { type SignAddressGroup } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type SignEthereumMessageDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
+
+import { type EthereumSignDep } from './createEthereumSign';
 
 type EthereumSignValues = {
     path: string;
@@ -35,7 +32,7 @@ const ethereumSignSchema = z.object({
     signature: z.string(),
 });
 
-export type EthereumSignComponentDeps = SignEthereumMessageDep & SignVerifyReporterDep;
+export type EthereumSignComponentDeps = EthereumSignDep;
 
 type EthereumSignComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
     onPageChange: (page: SignVerifyPage) => void;
@@ -64,16 +61,13 @@ export const createEthereumSignComponent =
             { message: { text: message, hex } }: EthereumSignValues,
             device: TrezorDevice | undefined,
         ) => {
-            const readyDevice = getReadyDevice(device, 'signMessage');
-            const result = readyDevice.success
-                ? await deps.signEthereumMessage({
-                      device: readyDevice.payload,
-                      path: account.path,
-                      message,
-                      hex,
-                  })
-                : readyDevice;
-            deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
+            const result = await deps.ethereumSign({
+                networkSymbol,
+                account,
+                device,
+                message,
+                hex,
+            });
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

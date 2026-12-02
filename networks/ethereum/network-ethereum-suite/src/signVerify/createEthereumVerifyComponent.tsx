@@ -14,18 +14,16 @@ import {
     messageSchema,
     requiredStringSchema,
 } from '@suite/sign-verify';
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    type VerifyEthereumMessageDep,
-    ethereumValidator,
-} from '@trezor/network-ethereum-suite-common';
+import { ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
     type EthereumNetworkSymbol,
 } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
+
+import { type EthereumVerifyDep } from './createEthereumVerify';
 
 type EthereumVerifyValues = {
     address: string;
@@ -48,7 +46,7 @@ const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
         signature: requiredStringSchema,
     });
 
-export type EthereumVerifyComponentDeps = VerifyEthereumMessageDep & SignVerifyReporterDep;
+export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
 type EthereumVerifyComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
     onPageChange: (page: SignVerifyPage) => void;
@@ -75,17 +73,14 @@ export const createEthereumVerifyComponent =
             { address, message: { text: message, hex }, signature }: EthereumVerifyValues,
             device: TrezorDevice | undefined,
         ) => {
-            const readyDevice = getReadyDevice(device, 'verifyMessage');
-            const result = readyDevice.success
-                ? await deps.verifyEthereumMessage({
-                      device: readyDevice.payload,
-                      address,
-                      message,
-                      signature,
-                      hex,
-                  })
-                : readyDevice;
-            deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
+            const result = await deps.ethereumVerify({
+                networkSymbol,
+                device,
+                address,
+                message,
+                signature,
+                hex,
+            });
 
             if (!result.success) {
                 // The root error keeps the submit from counting as successful and marks a failed

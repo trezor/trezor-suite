@@ -14,7 +14,9 @@ import {
     createNetworkModuleSuite,
 } from '@trezor/network-module-suite-types';
 
+import { createEthereumSign } from './signVerify/createEthereumSign';
 import { createEthereumSignVerifyComponent } from './signVerify/createEthereumSignVerifyComponent';
+import { createEthereumVerify } from './signVerify/createEthereumVerify';
 
 export type EthereumSuiteNetworkModuleDeps = EthereumSuiteCommonNetworkModuleDeps &
     SignEthereumMessageDeps &
@@ -35,9 +37,14 @@ export const createEthereumSuiteNetworkModule = (
         {
             signVerify: {
                 Component: createEthereumSignVerifyComponent({
-                    signEthereumMessage,
-                    verifyEthereumMessage,
-                    signVerifyReporter: deps.signVerifyReporter,
+                    ethereumSign: createEthereumSign({
+                        signEthereumMessage,
+                        signVerifyReporter: deps.signVerifyReporter,
+                    }),
+                    ethereumVerify: createEthereumVerify({
+                        verifyEthereumMessage,
+                        signVerifyReporter: deps.signVerifyReporter,
+                    }),
                 }),
                 title: 'TR_NAV_SIGN_VERIFY',
             },
