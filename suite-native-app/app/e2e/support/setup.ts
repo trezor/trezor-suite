@@ -32,6 +32,9 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isTradingBuyEnabled: true,
     areDebugOnlyNetworksEnabled: true,
     isTradingResidenceWhitelistRequired: false,
+    // Like desktop E2E, run against an empty config instead of the remote one, so its content
+    // cannot change the UI under tests. Tests pass their own config in `messageSystemConfigJws`.
+    messageSystemConfigSource: 'local',
 };
 
 const MODEL_NAMES: Record<Model, string> = {
