@@ -1,33 +1,17 @@
 import { type Dispatch } from 'redux';
 
-import { type AnalyticsDep, type EventInstance, events } from '@suite-common/analytics';
+import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type ToastPayload, notificationsActions } from '@suite-common/toast-notifications';
-import { type SignError, type VerifyError } from '@trezor/network-module-suite-common-types';
-import { type Result, exhaustive } from '@trezor/type-utils';
+import {
+    type SignVerifyReporter,
+    type VerifyError,
+} from '@trezor/network-module-suite-common-types';
+import { exhaustive } from '@trezor/type-utils';
 
 import { getErrorMessage, getFailureAttributes } from './signVerifyFailure';
 
 export type SignVerifyReporterDeps = AnalyticsDep & {
     dispatch: Dispatch;
-};
-
-export type SignReportParams = Pick<
-    EventInstance<typeof events.coinSignMessageEvent>['payload'],
-    'symbol' | 'hex' | 'signatureFormat'
->;
-
-export type VerifyReportParams = Pick<
-    EventInstance<typeof events.coinVerifyMessageEvent>['payload'],
-    'symbol' | 'hex'
->;
-
-export type SignVerifyReporter = {
-    reportSign: (params: SignReportParams, result: Result<unknown, SignError>) => void;
-    reportVerify: (params: VerifyReportParams, result: Result<void, VerifyError>) => void;
-};
-
-export type SignVerifyReporterDep = {
-    signVerifyReporter: SignVerifyReporter;
 };
 
 const getVerifyErrorToast = (error: VerifyError): ToastPayload => {

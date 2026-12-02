@@ -1,9 +1,9 @@
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { MAX_LENGTH_SIGNATURE } from '@suite-common/sign-verify';
+import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
 type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
     page: SignVerifyPage;

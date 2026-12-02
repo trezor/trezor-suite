@@ -1,22 +1,22 @@
-import { type SignVerifyReporterDep } from '@suite-common/sign-verify';
 import {
     type EthereumSuiteCommonNetworkModule,
     type EthereumSuiteCommonNetworkModuleDeps,
     type SignEthereumMessageDeps,
     type VerifyEthereumMessageDeps,
+    createEthereumSign,
     createEthereumSuiteCommonNetworkModule,
+    createEthereumVerify,
     createSignEthereumMessage,
     createVerifyEthereumMessage,
 } from '@trezor/network-ethereum-suite-common';
 import { supportedEthereumNetworks } from '@trezor/network-ethereum-types';
+import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import {
     type SuiteNetworkModule,
     createNetworkModuleSuite,
 } from '@trezor/network-module-suite-types';
 
-import { createEthereumSign } from './signVerify/createEthereumSign';
 import { createEthereumSignVerifyComponent } from './signVerify/createEthereumSignVerifyComponent';
-import { createEthereumVerify } from './signVerify/createEthereumVerify';
 
 export type EthereumSuiteNetworkModuleDeps = EthereumSuiteCommonNetworkModuleDeps &
     SignEthereumMessageDeps &

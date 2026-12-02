@@ -7,21 +7,25 @@ import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
     createAddressSchema,
     createSignatureSchema,
-    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
-import { bitcoinValidator, isBitcoinLikeSignature } from '@trezor/network-bitcoin-suite-common';
+import {
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+} from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
+import {
+    type BitcoinVerifyDep,
+    bitcoinValidator,
+    isBitcoinLikeSignature,
+} from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type BitcoinVerifyDep } from './createBitcoinVerify';
 
 type BitcoinVerifyValues = {
     address: string;
@@ -72,7 +76,10 @@ export const createBitcoinVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (values: BitcoinVerifyOutput, device: TrezorDevice | undefined) => {
+        const verify = async (
+            values: BitcoinVerifyOutput,
+            device: TrezorDeviceWithState | undefined,
+        ) => {
             const result = await deps.bitcoinVerify({ networkSymbol, device }, values);
 
             if (!result.success) {

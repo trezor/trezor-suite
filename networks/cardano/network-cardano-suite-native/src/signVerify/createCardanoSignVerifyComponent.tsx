@@ -7,22 +7,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
     type SignAddressGroup,
     type SignAddressesRootState,
+    type SignVerifyMessageValue,
+    flattenMessage,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
     SignVerifySignature,
     type WaitForDevice,
-    flattenMessage,
     messageSchema,
     requiredStringSchema,
 } from '@suite-native/sign-verify';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
+    type CardanoSignDep,
     type CardanoSignatureFormat,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
@@ -31,7 +32,6 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-native-types'
 import { z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
-import { type CardanoSignDep } from './createCardanoSign';
 
 type CardanoSignValues = {
     path: string;
@@ -97,7 +97,15 @@ export const createCardanoSignVerifyComponent =
                 return;
             }
 
-            const result = await deps.cardanoSign({ networkSymbol, account, device }, values);
+            const result = await deps.cardanoSign(
+                {
+                    networkSymbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
+                    device,
+                },
+                values,
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

@@ -4,27 +4,27 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+} from '@suite-common/sign-verify';
+import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
     type WaitForDevice,
     createAddressSchema,
-    flattenMessage,
     messageSchema,
     signatureSchema,
 } from '@suite-native/sign-verify';
-import { ethereumValidator } from '@trezor/network-ethereum-suite-common';
+import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
     type EthereumNetworkSymbol,
 } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
 import { z } from '@trezor/zod';
-
-import { type EthereumVerifyDep } from './createEthereumVerify';
 
 type EthereumVerifyValues = {
     address: string;

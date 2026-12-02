@@ -1,10 +1,9 @@
 import { Translation, type TranslationKey } from '@suite/intl';
 import { MAX_LENGTH_MESSAGE } from '@suite-common/sign-verify';
+import { type SignVerifyFieldProps, type SignVerifyMessageValue } from '@suite-common/sign-verify';
 import { Switch, Textarea } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyMessageValue } from './signVerifySchemas';
-import { type SignVerifyFieldProps } from './types';
 
 type SignVerifyMessageProps = SignVerifyFieldProps<SignVerifyMessageValue> & {
     isCompleted: boolean;

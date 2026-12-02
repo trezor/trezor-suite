@@ -8,14 +8,19 @@ export {
     type SignVerifyDeps,
 } from './createSignVerify';
 export { type VerifyParams } from './createVerifyMessage';
+export { createSignVerifyReporter, type SignVerifyReporterDeps } from './createSignVerifyReporter';
+export { getReadyDevice, toReadyDevice } from './getReadyDevice';
 export {
-    createSignVerifyReporter,
-    type SignVerifyReporter,
-    type SignVerifyReporterDep,
-    type SignVerifyReporterDeps,
-} from './createSignVerifyReporter';
-export { getReadyDevice } from './getReadyDevice';
-export { withReadyDevice } from './withReadyDevice';
+    type SignVerifyFieldProps,
+    type SignVerifyOutcome,
+    type SignVerifyPage,
+} from './signVerifyFieldTypes';
+export {
+    createSignVerifySchemas,
+    flattenMessage,
+    type SignVerifyMessageValue,
+    type SignVerifySchemaMessages,
+} from './signVerifySchemas';
 export {
     selectAccountSignAddresses,
     type SignAddress,

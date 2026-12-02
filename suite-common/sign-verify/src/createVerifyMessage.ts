@@ -3,11 +3,11 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import {
     SignVerifyNotSupportedError,
+    type SignVerifyReporterDep,
     type VerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err } from '@trezor/type-utils';
 
-import { type SignVerifyReporterDep } from './createSignVerifyReporter';
 import { getNetworkSignVerify } from './getNetworkSignVerify';
 import { getReadyDevice } from './getReadyDevice';
 

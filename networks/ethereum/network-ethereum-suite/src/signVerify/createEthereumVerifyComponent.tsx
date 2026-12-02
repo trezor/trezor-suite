@@ -7,24 +7,24 @@ import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
     createAddressSchema,
-    flattenMessage,
     messageSchema,
     requiredStringSchema,
 } from '@suite/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
-import { ethereumValidator } from '@trezor/network-ethereum-suite-common';
+import {
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+} from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
+import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
     type EthereumNetworkSymbol,
 } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type EthereumVerifyDep } from './createEthereumVerify';
 
 type EthereumVerifyValues = {
     address: string;
@@ -74,7 +74,10 @@ export const createEthereumVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (values: EthereumVerifyOutput, device: TrezorDevice | undefined) => {
+        const verify = async (
+            values: EthereumVerifyOutput,
+            device: TrezorDeviceWithState | undefined,
+        ) => {
             const result = await deps.ethereumVerify({ networkSymbol, device }, values);
 
             if (!result.success) {

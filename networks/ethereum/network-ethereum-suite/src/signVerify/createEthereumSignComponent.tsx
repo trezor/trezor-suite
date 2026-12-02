@@ -7,19 +7,20 @@ import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
-    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
-import { type SignAddressGroup } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import {
+    type SignAddressGroup,
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+} from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
+import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type EthereumSignDep } from './createEthereumSign';
 
 type EthereumSignValues = {
     path: string;
@@ -62,7 +63,10 @@ export const createEthereumSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (values: EthereumSignOutput, device: TrezorDevice | undefined) => {
+        const sign = async (
+            values: EthereumSignOutput,
+            device: TrezorDeviceWithState | undefined,
+        ) => {
             const result = await deps.ethereumSign({ networkSymbol, device }, values);
 
             if (!result.success) {

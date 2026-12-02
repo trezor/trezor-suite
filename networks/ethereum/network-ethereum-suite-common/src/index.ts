@@ -53,4 +53,18 @@ export {
     type VerifyEthereumMessageParams,
     type EthereumVerifyParams,
 } from './signVerify/createVerifyEthereumMessage';
+export {
+    createEthereumSign,
+    type EthereumSign,
+    type EthereumSignContext,
+    type EthereumSignDep,
+    type EthereumSignDeps,
+} from './signVerify/createEthereumSign';
+export {
+    createEthereumVerify,
+    type EthereumVerify,
+    type EthereumVerifyContext,
+    type EthereumVerifyDep,
+    type EthereumVerifyDeps,
+} from './signVerify/createEthereumVerify';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';

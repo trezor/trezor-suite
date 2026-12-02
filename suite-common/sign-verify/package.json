@@ -26,6 +26,8 @@
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
+        "@trezor/utils": "workspace:*",
+        "@trezor/zod": "workspace:*",
         "redux": "^5.0.1"
     }
 }

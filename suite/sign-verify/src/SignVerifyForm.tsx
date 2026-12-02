@@ -2,11 +2,12 @@ import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { toReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { Button, Card, Column } from '@trezor/components';
 
 import { SignVerifyTabs } from './SignVerifyTabs';
-import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 type OutcomeParams = {
     isSignPage: boolean;
@@ -34,7 +35,10 @@ type SignVerifyFormProps = {
     isCompleted: boolean;
     hasFailedVerification?: boolean;
     isSubmitting: boolean;
-    getSubmitHandler: (device: TrezorDevice | undefined) => FormEventHandler<HTMLFormElement>;
+    // Gets the device only when it can sign or verify now.
+    getSubmitHandler: (
+        device: TrezorDeviceWithState | undefined,
+    ) => FormEventHandler<HTMLFormElement>;
     onClear: () => void;
     children: ReactNode;
 };
@@ -69,7 +73,7 @@ export const SignVerifyForm = ({
                 })}
                 onPageChange={onPageChange}
             />
-            <form onSubmit={getSubmitHandler(device)}>
+            <form onSubmit={getSubmitHandler(toReadyDevice(device))}>
                 <Column gap={16} margin={{ bottom: 32 }}>
                     {children}
                 </Column>

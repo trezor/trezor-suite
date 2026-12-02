@@ -1,8 +1,8 @@
+import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { Input, InputWrapper } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyFieldProps } from './types';
 
 type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
     isCompleted: boolean;

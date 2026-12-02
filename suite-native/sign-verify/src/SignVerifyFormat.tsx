@@ -1,7 +1,6 @@
+import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { InputWrapper, Select, type SelectItemType } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-
-import { type SignVerifyFieldProps } from './types';
 
 type SignVerifyFormatProps<TFormat extends string> = Pick<
     SignVerifyFieldProps<TFormat>,

@@ -1,6 +1,6 @@
 import { type FunctionComponent, useState } from 'react';
 
-import { type SignVerifyPage } from '@suite/sign-verify';
+import { type SignVerifyPage } from '@suite-common/sign-verify';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 

@@ -22,8 +22,6 @@
         "@trezor/dom-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
-        "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "react": "19.3.0"
     },
     "devDependencies": {

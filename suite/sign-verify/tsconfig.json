@@ -20,8 +20,6 @@
         },
         { "path": "../../packages/dom-utils" },
         { "path": "../../packages/icons" },
-        { "path": "../../packages/redux-utils" },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/redux-utils" }
     ]
 }

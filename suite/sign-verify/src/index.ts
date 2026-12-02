@@ -8,9 +8,7 @@ export { SignVerifySignature } from './SignVerifySignature';
 export {
     createAddressSchema,
     createSignatureSchema,
-    flattenMessage,
     messageSchema,
     requiredStringSchema,
-    type SignVerifyMessageValue,
+    signatureSchema,
 } from './signVerifySchemas';
-export { type SignVerifyPage } from './types';

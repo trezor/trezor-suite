@@ -1,10 +1,13 @@
+import {
+    type SignVerifyFieldProps,
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+} from '@suite-common/sign-verify';
 import { Box, HStack, Input, InputWrapper, Switch, Text } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyMessageValue } from './signVerifySchemas';
-import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
 const hexSwitchStyle = prepareNativeStyle(() => ({
     position: 'absolute',

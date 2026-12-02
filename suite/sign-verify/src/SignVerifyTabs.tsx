@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
+import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Box, Row, Tabs } from '@trezor/components';
 
 import { OutcomeBadge } from './OutcomeBadge';
-import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 const TABS_LABEL_BOTTOM_SPACE = 10;
 

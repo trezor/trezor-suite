@@ -1,10 +1,13 @@
 import { useFormatters } from '@suite-common/formatters';
-import { type SignAddressCategory, type SignAddressGroup } from '@suite-common/sign-verify';
+import {
+    type SignAddressCategory,
+    type SignAddressGroup,
+    type SignVerifyFieldProps,
+} from '@suite-common/sign-verify';
 import { Badge, type BadgeIntent, InputWrapper, Select } from '@suite-native/atoms';
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyFieldProps } from './types';
 
 const CATEGORY_BADGES: Record<
     Exclude<SignAddressCategory, 'used'>,
