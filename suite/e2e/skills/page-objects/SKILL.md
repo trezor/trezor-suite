@@ -38,8 +38,8 @@ export class HomeAssetsSection {
 }
 ```
 
-Playwright does not type-check. Follow the existing
-[type-check guidance](../../../../skills/development-commands/SKILL.md).
+Playwright does not type-check, so a passing test run does not catch TS2729: run
+`yarn nx run @trezor/suite-e2e:type-check` before finishing.
 
 ---
 
