@@ -1,4 +1,4 @@
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type BitcoinVerifyParams,
@@ -26,13 +26,9 @@ export type BitcoinVerifyDep = {
 export const createBitcoinVerify =
     (deps: BitcoinVerifyDeps): BitcoinVerify =>
     async ({ networkSymbol, device }, params) => {
-        const readyDeviceResult = getReadyDevice(device, 'verifyMessage');
-        const result = readyDeviceResult.success
-            ? await deps.verifyBitcoinMessage(networkSymbol, {
-                  ...params,
-                  device: readyDeviceResult.payload,
-              })
-            : readyDeviceResult;
+        const result = await withReadyDevice(device, 'verifyMessage', readyDevice =>
+            deps.verifyBitcoinMessage(networkSymbol, { ...params, device: readyDevice }),
+        );
         deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;

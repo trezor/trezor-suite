@@ -1,4 +1,4 @@
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type BitcoinSignParams,
@@ -28,13 +28,9 @@ export type BitcoinSignDep = {
 export const createBitcoinSign =
     (deps: BitcoinSignDeps): BitcoinSign =>
     async ({ networkSymbol, account, device }, params) => {
-        const readyDeviceResult = getReadyDevice(device, 'signMessage');
-        const result = readyDeviceResult.success
-            ? await deps.signBitcoinMessage(networkSymbol, {
-                  ...params,
-                  device: readyDeviceResult.payload,
-              })
-            : readyDeviceResult;
+        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+            deps.signBitcoinMessage(networkSymbol, { ...params, device: readyDevice }),
+        );
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
         deps.signVerifyReporter.reportSign(
             {
