@@ -7,10 +7,6 @@ type PrepareMessageSystemConfigJwsParams = {
     experiments?: Experiments[];
 };
 
-/**
- * Signs a message-system config for the `messageSystemConfigJws` launch argument, which replaces
- * the empty local config of E2E builds.
- */
 export const prepareMessageSystemConfigJws = ({
     actions = [],
     experiments = [],
