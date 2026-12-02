@@ -7,7 +7,8 @@ import {
     selectWalletAssetAccounts,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { Button, Divider, Text, VStack } from '@suite-native/atoms';
+import { type AccountKey } from '@suite-common/wallet-types';
+import { Button, Divider, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import {
     useYieldDetailNavigation,
     useYieldEntryNavigationAnalytics,
@@ -15,6 +16,8 @@ import {
 } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
+
+import { AssetDetailYieldPositionAccountsBottomSheet } from './AssetDetailYieldPositionAccountsBottomSheet';
 
 export const AssetDetailYieldPositionSection = () => {
     const { networkSymbol, tokenContract } =
@@ -31,25 +34,36 @@ export const AssetDetailYieldPositionSection = () => {
     });
     const { navigateToYieldDetail } = useYieldDetailNavigation();
     const reportYieldEntryNavigation = useYieldEntryNavigationAnalytics();
+    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
-    const [onlyAccount] = accounts;
-
-    if (
-        tokenContract === undefined ||
-        vault === null ||
-        accounts.length !== 1 ||
-        onlyAccount === undefined
-    ) {
+    if (tokenContract === undefined || vault === null || accounts.length === 0) {
         return null;
     }
 
-    const handleManagePositionPress = () => {
+    const openYieldDetail = (accountKey: AccountKey) => {
         reportYieldEntryNavigation({
             destination: 'vault-detail',
             from: 'asset-detail',
             item: { networkSymbol, yieldId: vault.id },
         });
-        navigateToYieldDetail({ accountKey: onlyAccount.key, tokenContract });
+        navigateToYieldDetail({ accountKey, tokenContract });
+    };
+
+    const handleManagePositionPress = () => {
+        const [onlyAccount] = accounts;
+
+        if (accounts.length === 1 && onlyAccount !== undefined) {
+            openYieldDetail(onlyAccount.key);
+
+            return;
+        }
+
+        openModal();
+    };
+
+    const handleAccountPress = (accountKey: AccountKey) => {
+        closeModal();
+        openYieldDetail(accountKey);
     };
 
     return (
@@ -72,6 +86,10 @@ export const AssetDetailYieldPositionSection = () => {
                     <Translation id="moduleAccounts.accountDetail.stablecoinYield.managePosition" />
                 </Button>
             </VStack>
+            <AssetDetailYieldPositionAccountsBottomSheet
+                ref={bottomSheetRef}
+                onAccountPress={handleAccountPress}
+            />
         </>
     );
 };
