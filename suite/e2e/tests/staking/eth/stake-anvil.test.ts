@@ -154,8 +154,19 @@ test.describe('ETH staking on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () =
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
                 await devicePrompt.sendButton.click();
-                // The fork mines the stake at once, so the pending toast is already replaced.
-                await stakingSection.verifyStakingToast({ type: 'staked', stage: 'confirmed' });
+            });
+
+            await test.step('The pending toast is replaced by the confirmed one', async () => {
+                // The fork mines the stake at once; Suite learns of it on its next poll. A list
+                // also fails on a second toast and reports the text of each.
+                await expect(async () => {
+                    await page.clock.fastForward(stakingSection.watchPeriod);
+                    await expect(stakingSection.stakedToastMessage).toHaveTranslation([
+                        'TOAST_TX_STAKE_CONFIRMED',
+                    ]);
+                }, 'Suite should show one stake toast, the confirmed one').toPass({
+                    timeout: CONFIRMATION_TIMEOUT,
+                });
             });
 
             await test.step('Stake is executed on chain', async () => {
