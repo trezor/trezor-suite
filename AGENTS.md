@@ -19,7 +19,7 @@ Read before a matching task:
 - Tests: [Test conventions](skills/tests/SKILL.md).
 - Packages/dependencies: [Packages](skills/packages/SKILL.md),
   [Common tasks](skills/common-tasks/SKILL.md).
-- Persistence/browser APIs: [IDB migrations](skills/idb-migrations/SKILL.md),
+- Persistence/browser APIs: [IDB migrations](suite/idb-migration-utils/MIGRATION.md),
   [Security headers](skills/security-headers/SKILL.md). Security headers also apply to code using
   eval, WebAssembly, iframes, popups or `navigator` APIs, and to editing, deploying or monitoring
   the headers (CSP violations in Sentry).
