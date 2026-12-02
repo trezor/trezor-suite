@@ -13,6 +13,7 @@ import { CheckIcon, TrezorBackupIcon, WalletIcon, WarningIcon } from '@trezor/ic
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
+import { setSecurityStepStatus } from '#src/actions/onboarding/onboardingActions';
 import { resetDeviceThunk } from '#src/actions/settings/deviceSettingsActions';
 import { BackupSeedCards } from '#src/components/backup/BackupSeedCards';
 import { SkipStepConfirmation } from '#src/components/onboarding/SkipStepConfirmation';
@@ -20,18 +21,16 @@ import { ConfirmActionModal } from '#src/components/suite/modals/ReduxModal/Devi
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type SecurityStepStatus = 'initial' | 'in-progress' | 'skipping-backup' | 'finished';
-
 type ResetDeviceParams = NonNullable<Parameters<typeof resetDeviceThunk>[0]>;
 
 export const SecurityStep = () => {
-    const [status, setStatus] = useState<SecurityStepStatus>('initial');
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
     const {
         goToNextStep,
         goToPreviousStep,
         updateAnalytics,
         updateBackupMedium,
+        securityStepStatus: status = 'initial',
         backupType,
         backupMedium,
     } = useOnboarding();
@@ -80,14 +79,14 @@ export const SecurityStep = () => {
 
     const handleStart = useCallback(async () => {
         updateAnalytics({ backup: 'create' });
-        setStatus('in-progress');
+        dispatch(setSecurityStepStatus('in-progress'));
 
         // Wallet creation + backup in one atomic call, same as native device onboarding.
         // If backup fails, the device wipes itself (skip_backup: false).
         const result = await dispatch(resetDeviceThunk(getResetDeviceParams()));
 
         if (result?.success) {
-            setStatus('finished');
+            dispatch(setSecurityStepStatus('finished'));
         } else {
             // TODO: why should we go to the default dashboard when there is an error??
             dispatch(gotoThunk({ routeName: 'suite-index' }));
@@ -100,11 +99,11 @@ export const SecurityStep = () => {
         async ({ showFinishedScreen = false }: HandleSkipBackupParams = {}) => {
             updateAnalytics({ backup: 'skip' });
             setShowSkipConfirmation(false);
-            setStatus('skipping-backup');
+            dispatch(setSecurityStepStatus('skipping-backup'));
             const result = await dispatch(resetDeviceThunk(getResetDeviceParams(true)));
             if (result?.success) {
                 if (showFinishedScreen) {
-                    setStatus('finished');
+                    dispatch(setSecurityStepStatus('finished'));
                 } else {
                     goToNextStep('set-pin');
                 }
