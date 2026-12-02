@@ -48,10 +48,9 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             throw ERRORS.TypedError('Runtime', 'Transaction cannot be decoded offline');
         }
 
-        const { message, baseFee, priorityFee, instructions } = decompiledMessage;
+        const { message, baseFee, priorityFee, computeUnitPrice, computeUnitLimit, instructions } =
+            decompiledMessage;
         const outputs = [];
-        let feePerUnit = new BigNumber(0);
-        let feeLimit = new BigNumber(0);
         let rent = new BigNumber(0);
         let sendAmount = new BigNumber(0);
         let token: TokenInfo | undefined;
@@ -59,14 +58,6 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             const { type, parsed } = instruction;
 
             switch (type) {
-                case 'unit-price': {
-                    feePerUnit = new BigNumber(parsed.data.microLamports.toString());
-                    break;
-                }
-                case 'unit-limit': {
-                    feeLimit = new BigNumber(parsed.data.units.toString());
-                    break;
-                }
                 case 'transfer-sol': {
                     outputs.push({
                         address: parsed.accounts.destination.address,
@@ -121,7 +112,7 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             throw ERRORS.TypedError('Runtime', 'No outputs decoded');
         }
 
-        const fee = baseFee.plus(priorityFee ?? feePerUnit.multipliedBy(feeLimit).dividedBy(1e6));
+        const fee = baseFee.plus(priorityFee);
         const totalSpent = sendAmount.plus(rent).plus(fee);
 
         return {
@@ -131,8 +122,8 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             outputs,
             totalSpent: token ? sendAmount.toString() : totalSpent.toString(),
             fee: fee.toString(),
-            feePerByte: feePerUnit.toString(),
-            feeLimit: feeLimit.toString(),
+            feePerByte: (computeUnitPrice ?? 0n).toString(),
+            feeLimit: (computeUnitLimit ?? 0).toString(),
             bytes: 0,
             max: undefined,
             isTokenKnown: false,

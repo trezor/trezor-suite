@@ -7,16 +7,11 @@ import {
     getBase16Encoder,
     getCompiledTransactionMessageDecoder,
     getTransactionDecoder,
+    getTransactionMessageComputeUnitLimit,
+    getTransactionMessageComputeUnitPrice,
     getTransactionMessagePriorityFeeLamports,
     pipe,
 } from '@solana/kit';
-import {
-    COMPUTE_BUDGET_PROGRAM_ADDRESS,
-    ComputeBudgetInstruction,
-    identifyComputeBudgetInstruction,
-    parseSetComputeUnitLimitInstruction,
-    parseSetComputeUnitPriceInstruction,
-} from '@solana-program/compute-budget';
 import {
     SYSTEM_PROGRAM_ADDRESS,
     SystemInstruction,
@@ -34,28 +29,6 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 const parseInstruction = (instruction: Instruction) => {
-    // Fee decoding
-    if (instruction.programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS && instruction.data) {
-        const data = instruction.data as Uint8Array;
-        const type = identifyComputeBudgetInstruction({ data });
-        if (type === ComputeBudgetInstruction.SetComputeUnitPrice) {
-            const parsed = parseSetComputeUnitPriceInstruction({
-                data,
-                programAddress: COMPUTE_BUDGET_PROGRAM_ADDRESS,
-            });
-
-            return { type: 'unit-price', parsed } as const;
-        }
-        if (type === ComputeBudgetInstruction.SetComputeUnitLimit) {
-            const parsed = parseSetComputeUnitLimitInstruction({
-                data,
-                programAddress: COMPUTE_BUDGET_PROGRAM_ADDRESS,
-            });
-
-            return { type: 'unit-limit', parsed } as const;
-        }
-    }
-
     // Transfer instruction decoding
     if (
         instruction.programAddress === SYSTEM_PROGRAM_ADDRESS &&
@@ -103,13 +76,32 @@ const parseInstruction = (instruction: Instruction) => {
 };
 
 const SOLANA_BASE_FEE = 5000; // lamports
+const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000;
 
 export type DecompiledMessage = {
     message: TransactionMessage & TransactionMessageWithFeePayer & TransactionMessageWithLifetime;
     baseFee: BigNumber;
-    // Set only for v1, which takes the priority fee in lamports from its config.
-    priorityFee?: BigNumber;
+    priorityFee: BigNumber;
+    // Micro-lamports per compute unit, set only for a legacy or v0 message: v1 takes its priority
+    // fee in lamports from its config.
+    computeUnitPrice?: bigint;
+    computeUnitLimit?: number;
     instructions: ReturnType<typeof parseInstruction>[];
+};
+
+const getPriorityFee = (message: DecompiledMessage['message']) => {
+    if (message.version === 1) {
+        return new BigNumber((getTransactionMessagePriorityFeeLamports(message) ?? 0).toString());
+    }
+
+    const computeUnitPrice = getTransactionMessageComputeUnitPrice(message) ?? 0n;
+    const computeUnitLimit = getTransactionMessageComputeUnitLimit(message) ?? 0;
+
+    // The network charges whole lamports, rounded up.
+    return new BigNumber(computeUnitPrice.toString())
+        .multipliedBy(computeUnitLimit)
+        .dividedBy(MICRO_LAMPORTS_PER_LAMPORT)
+        .decimalPlaces(0, BigNumber.ROUND_UP);
 };
 
 export const getDecompiledMessage = (
@@ -135,19 +127,15 @@ export const getDecompiledMessage = (
     const baseFee = new BigNumber(SOLANA_BASE_FEE).multipliedBy(
         compiledMessage.header.numSignerAccounts,
     );
-    if (message.version === 1) {
-        // v1 ignores ComputeBudget instructions, its config sets the fee and limits instead.
-        const instructions = (message.instructions as readonly Instruction[])
-            .filter(instruction => instruction.programAddress !== COMPUTE_BUDGET_PROGRAM_ADDRESS)
-            .map(parseInstruction);
-        const priorityFee = new BigNumber(
-            (getTransactionMessagePriorityFeeLamports(message) ?? 0).toString(),
-        );
-
-        return { message, baseFee, priorityFee, instructions };
-    }
-
     const instructions = (message.instructions as readonly Instruction[]).map(parseInstruction);
 
-    return { message, baseFee, instructions };
+    return {
+        message,
+        baseFee,
+        priorityFee: getPriorityFee(message),
+        computeUnitPrice:
+            message.version === 1 ? undefined : getTransactionMessageComputeUnitPrice(message),
+        computeUnitLimit: getTransactionMessageComputeUnitLimit(message),
+        instructions,
+    };
 };
