@@ -20,6 +20,7 @@ export type {
     InAppBrowserBounds,
     InAppBrowserHostEvent,
     InAppBrowserOpenPayload,
+    WebauthnTransport,
 } from './messages';
 export { inAppBrowserBounds, inAppBrowserOpenPayload, WEBAUTHN_FRAME_ORIGIN } from './messages';
 

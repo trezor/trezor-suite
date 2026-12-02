@@ -7,6 +7,7 @@ import { type EvaluatePrfFromIpcDeps, createEvaluatePrfFromIpc } from './webauth
 const createDeps = () =>
     createMockDeps<EvaluatePrfFromIpcDeps>({
         webauthnAuthenticator: {
+            isAvailable: null,
             createCredential: null,
             evaluatePrf: () => Promise.resolve(ok('0102')),
         },

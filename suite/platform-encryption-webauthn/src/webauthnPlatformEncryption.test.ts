@@ -23,6 +23,7 @@ const createDeps = (storedCredentialId: string | null, prfOutputHex = PRF_OUTPUT
     let time = 1_000_000;
     const deps = createMockDeps<WebauthnPlatformEncryptionDeps>({
         webauthnAuthenticator: {
+            isAvailable: null,
             createCredential: () =>
                 Promise.resolve(ok({ credentialIdHex: CREDENTIAL_ID_HEX, isPrfEnabled: true })),
             evaluatePrf: () => Promise.resolve(ok(prfOutputHex)),

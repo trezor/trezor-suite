@@ -1,4 +1,5 @@
 import { type WebauthnAuthenticatorDep } from '@suite-common/platform-encryption';
+import { ok } from '@trezor/type-utils';
 
 import {
     WEBAUTHN_FRAME_RESPONSE,
@@ -18,11 +19,19 @@ export type WebauthnFrameHostDeps = WebauthnAuthenticatorDep & {
  * Returns a function that stops listening.
  */
 export const startWebauthnFrameHost = (deps: WebauthnFrameHostDeps): (() => void) => {
+    const handleMethod = async (request: WebauthnFrameRequest) => {
+        switch (request.method) {
+            case 'isAvailable':
+                return ok(await deps.webauthnAuthenticator.isAvailable());
+            case 'createCredential':
+                return deps.webauthnAuthenticator.createCredential();
+            case 'evaluatePrf':
+                return deps.webauthnAuthenticator.evaluatePrf(request.params);
+        }
+    };
+
     const handleRequest = async (request: WebauthnFrameRequest) => {
-        const result =
-            request.method === 'createCredential'
-                ? await deps.webauthnAuthenticator.createCredential()
-                : await deps.webauthnAuthenticator.evaluatePrf(request.params);
+        const result = await handleMethod(request);
 
         deps.postToParent({ type: WEBAUTHN_FRAME_RESPONSE, id: request.id, result });
     };

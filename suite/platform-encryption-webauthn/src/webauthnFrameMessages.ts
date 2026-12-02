@@ -9,7 +9,9 @@ export const WEBAUTHN_FRAME_REQUEST = 'trezor-suite/webauthn-frame-request';
 export const WEBAUTHN_FRAME_RESPONSE = 'trezor-suite/webauthn-frame-response';
 
 export type WebauthnFrameRequestPayload =
-    { method: 'createCredential' } | { method: 'evaluatePrf'; params: EvaluateWebauthnPrfParams };
+    | { method: 'isAvailable' }
+    | { method: 'createCredential' }
+    | { method: 'evaluatePrf'; params: EvaluateWebauthnPrfParams };
 
 export type WebauthnFrameRequest = WebauthnFrameRequestPayload & {
     type: typeof WEBAUTHN_FRAME_REQUEST;
@@ -42,7 +44,7 @@ export const isWebauthnFrameRequest = (value: unknown): value is WebauthnFrameRe
         return false;
     }
 
-    if (value.method === 'createCredential') {
+    if (value.method === 'isAvailable' || value.method === 'createCredential') {
         return true;
     }
 

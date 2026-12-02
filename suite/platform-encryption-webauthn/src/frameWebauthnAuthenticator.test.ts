@@ -33,6 +33,7 @@ const createConnectedFrame = () => {
 
     const hostDeps = createMockDeps<WebauthnFrameHostDeps>({
         webauthnAuthenticator: {
+            isAvailable: () => Promise.resolve(true),
             createCredential: () =>
                 Promise.resolve(ok({ credentialIdHex: 'abcd', isPrfEnabled: true })),
             evaluatePrf: params => Promise.resolve(ok(`${params.saltHex}ee`)),
@@ -65,6 +66,16 @@ const createConnectedFrame = () => {
 };
 
 describe(createFrameWebauthnAuthenticator.name, () => {
+    it('asks the frame whether WebAuthn is available, without activating it', async () => {
+        const { hostDeps, clientDeps } = createConnectedFrame();
+        const authenticator = createFrameWebauthnAuthenticator(clientDeps);
+
+        expect(await authenticator.isAvailable()).toBe(true);
+        hostDeps.webauthnAuthenticator.isAvailable.mockResolvedValue(false);
+        expect(await authenticator.isAvailable()).toBe(false);
+        expect(clientDeps.activateFrame).not.toHaveBeenCalled();
+    });
+
     it('activates the frame and creates the credential there', async () => {
         const { hostDeps, clientDeps } = createConnectedFrame();
 

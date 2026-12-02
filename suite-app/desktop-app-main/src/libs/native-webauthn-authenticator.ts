@@ -19,6 +19,7 @@ const REQUEST_TIMEOUT_MS = 60_000;
 
 export type NativeWebauthnAuthenticatorDeps = {
     relyingPartyId: string;
+    isPlatformSupported: () => boolean;
     getNativeWindowHandle: () => Buffer | undefined;
     createCredential: (
         publicKeyOptions: PublicKeyCredentialCreationOptions,
@@ -72,6 +73,8 @@ export const createNativeWebauthnAuthenticator = (
     };
 
     return {
+        isAvailable: () => Promise.resolve(deps.isPlatformSupported()),
+
         createCredential: async () => {
             const requestOptions = getRequestOptions();
             if (requestOptions === undefined) {

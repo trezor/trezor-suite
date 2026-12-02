@@ -227,6 +227,12 @@ export type InAppBrowserOpenPayload = z.infer<typeof inAppBrowserOpenPayload>;
 export const WEBAUTHN_FRAME_ORIGIN = 'http://localhost:21345';
 
 /**
+ * `native` runs WebAuthn through the operating system's passkey API in the main process, `frame`
+ * through Chromium in an iframe of the renderer.
+ */
+export type WebauthnTransport = 'native' | 'frame';
+
+/**
  * Events forwarded from the main-process WebContentsView host
  */
 export type InAppBrowserHostEvent =

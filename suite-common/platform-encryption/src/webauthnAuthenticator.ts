@@ -15,6 +15,9 @@ export type EvaluateWebauthnPrfParams = {
 
 /** @serviceContract */
 export type WebauthnAuthenticator = {
+    /** Whether this authenticator can evaluate PRF here, checked without a prompt. */
+    isAvailable: () => Promise<boolean>;
+
     createCredential: () => Promise<Result<WebauthnCredential, EncryptionUnavailable>>;
 
     evaluatePrf: (

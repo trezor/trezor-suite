@@ -216,8 +216,11 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     // safeStorage
     safeStoreEncrypt: ({ value }) => ipcRenderer.invoke('safe-storage/encrypt', { value }),
     safeStoreDecrypt: ({ value }) => ipcRenderer.invoke('safe-storage/decrypt', { value }),
+    safeStoreIsAvailable: () => ipcRenderer.invoke('safe-storage/is-available'),
 
     // WebAuthn
+    webauthnGetTransport: () => ipcRenderer.invoke('webauthn/get-transport'),
+    webauthnIsAvailable: () => ipcRenderer.invoke('webauthn/is-available'),
     webauthnActivateFrame: () => ipcRenderer.invoke('webauthn/activate-frame'),
     webauthnCreateCredential: () => ipcRenderer.invoke('webauthn/create-credential'),
     webauthnEvaluatePrf: ({ credentialIdHex, saltHex }) =>

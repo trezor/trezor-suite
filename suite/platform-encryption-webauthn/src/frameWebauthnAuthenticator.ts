@@ -55,6 +55,12 @@ export const createFrameWebauthnAuthenticator = (
     };
 
     return {
+        isAvailable: async () => {
+            const result = await requestFrame({ method: 'isAvailable' });
+
+            return result.success && result.payload === true;
+        },
+
         createCredential: async () => {
             await deps.loadFrame();
             // A cross-origin frame may create a credential only right after its own user activation.

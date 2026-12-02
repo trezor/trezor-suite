@@ -14,6 +14,7 @@ const PRF_OUTPUT_BASE64URL = Buffer.from([0x01, 0x02]).toString('base64url');
 const createDeps = () =>
     createMockDeps<NativeWebauthnAuthenticatorDeps>({
         relyingPartyId: 'trezor.io',
+        isPlatformSupported: () => true,
         getNativeWindowHandle: () => WINDOW_HANDLE,
         createCredential: () =>
             Promise.resolve({
@@ -47,6 +48,13 @@ const createDeps = () =>
     });
 
 describe(createNativeWebauthnAuthenticator.name, () => {
+    it.each([true, false])('is available when the platform is supported: %s', async supported => {
+        const deps = createDeps();
+        deps.isPlatformSupported.mockReturnValue(supported);
+
+        expect(await createNativeWebauthnAuthenticator(deps).isAvailable()).toBe(supported);
+    });
+
     it('creates a credential for the relying party in the app window', async () => {
         const deps = createDeps();
 
@@ -145,6 +153,7 @@ describe(createNativeWebauthnAuthenticator.name, () => {
     it('does not prompt without a window', async () => {
         const deps = createMockDeps<NativeWebauthnAuthenticatorDeps>({
             relyingPartyId: 'trezor.io',
+            isPlatformSupported: null,
             getNativeWindowHandle: () => undefined,
             createCredential: null,
             getCredential: null,

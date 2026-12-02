@@ -24,5 +24,6 @@ export { injectWebauthnAuthenticator } from './webauthnAuthenticator';
 export {
     createStrategyPlatformEncryption,
     type PlatformEncryptionStrategy,
+    type StrategyPlatformEncryption,
     type StrategyPlatformEncryptionDeps,
 } from './strategyPlatformEncryption';

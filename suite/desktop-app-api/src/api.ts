@@ -29,6 +29,7 @@ import {
     type TraySettings,
     type UpdateInfo,
     type UpdateProgress,
+    type WebauthnTransport,
 } from './messages';
 import { type InvokeMethod, type ListenerMethod, type SendMethod } from './methods';
 
@@ -172,6 +173,9 @@ export interface InvokeChannels {
     'bio-auth/get-validation-status': () => boolean;
     'safe-storage/decrypt': (params: { value: string }) => Result<string, DecryptionError>;
     'safe-storage/encrypt': (params: { value: string }) => Result<string, EncryptionError>;
+    'safe-storage/is-available': () => boolean;
+    'webauthn/get-transport': () => WebauthnTransport;
+    'webauthn/is-available': () => boolean;
     'webauthn/activate-frame': () => boolean;
     'webauthn/create-credential': () => Awaited<
         ReturnType<WebauthnAuthenticator['createCredential']>
@@ -288,7 +292,10 @@ export type DesktopApi = {
     // safeStorage
     safeStoreEncrypt: DesktopApiInvoke<'safe-storage/encrypt'>;
     safeStoreDecrypt: DesktopApiInvoke<'safe-storage/decrypt'>;
+    safeStoreIsAvailable: DesktopApiInvoke<'safe-storage/is-available'>;
     // WebAuthn
+    webauthnGetTransport: DesktopApiInvoke<'webauthn/get-transport'>;
+    webauthnIsAvailable: DesktopApiInvoke<'webauthn/is-available'>;
     webauthnActivateFrame: DesktopApiInvoke<'webauthn/activate-frame'>;
     webauthnCreateCredential: DesktopApiInvoke<'webauthn/create-credential'>;
     webauthnEvaluatePrf: DesktopApiInvoke<'webauthn/evaluate-prf'>;

@@ -18,6 +18,7 @@ const createPublicKeyCredential = (extensionResults: AuthenticationExtensionsCli
 const createDeps = () =>
     createMockDeps<BrowserWebauthnAuthenticatorDeps>({
         isWebauthnAvailable: () => true,
+        getClientCapabilities: () => Promise.resolve({ 'extension:prf': true }),
         getRelyingPartyId: () => 'localhost',
         createCredential: () =>
             Promise.resolve(createPublicKeyCredential({ prf: { enabled: true } })),
@@ -30,6 +31,23 @@ const createDeps = () =>
     });
 
 describe(createBrowserWebauthnAuthenticator.name, () => {
+    it.each([
+        ['supports PRF', true, () => Promise.resolve({ 'extension:prf': true }), true],
+        ['does not support PRF', true, () => Promise.resolve({ 'extension:prf': false }), false],
+        ['cannot report its capabilities', true, () => Promise.resolve(undefined), true],
+        ['fails to report its capabilities', true, () => Promise.reject(new Error('x')), true],
+        ['has no WebAuthn', false, () => Promise.resolve({ 'extension:prf': true }), false],
+    ])(
+        'is available when the browser %s',
+        async (_, isWebauthnAvailable, getClientCapabilities, expected) => {
+            const deps = createDeps();
+            deps.isWebauthnAvailable.mockReturnValue(isWebauthnAvailable);
+            deps.getClientCapabilities.mockImplementation(getClientCapabilities);
+
+            expect(await createBrowserWebauthnAuthenticator(deps).isAvailable()).toBe(expected);
+        },
+    );
+
     it('creates a credential with the PRF extension for the relying party', async () => {
         const deps = createDeps();
 
@@ -88,6 +106,7 @@ describe(createBrowserWebauthnAuthenticator.name, () => {
     it('does not call WebAuthn when it is unavailable', async () => {
         const deps = createMockDeps<BrowserWebauthnAuthenticatorDeps>({
             isWebauthnAvailable: () => false,
+            getClientCapabilities: null,
             getRelyingPartyId: null,
             createCredential: null,
             getCredential: null,

@@ -3,7 +3,7 @@ import { createMemoryHistory } from 'history';
 import { WEBAUTHN_FRAME_ORIGIN } from '@suite/desktop-app-api';
 import { createElectronDesktopApi } from '@suite/desktop-app-api-electron';
 import {
-    createDesktopApiWebauthnAuthenticator,
+    createDesktopWebauthnAuthenticator,
     createElectronPlatformEncryption,
 } from '@suite/platform-encryption-electron';
 import {
@@ -22,7 +22,6 @@ import {
 import { createStrategyPlatformEncryption } from '@suite-common/platform-encryption';
 import TrezorConnect from '@trezor/connect-electron';
 import { toGetter } from '@trezor/dependency-injection';
-import { isMacOs } from '@trezor/env-utils';
 import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
 
 import { type DesktopApp, createDesktopApp } from './createDesktopApp';
@@ -32,18 +31,16 @@ type SuiteDesktopCompositionRoot = { app: DesktopApp };
 export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot => {
     const desktopApi = createElectronDesktopApi();
     const history = createMemoryHistory();
-    // Electron's own macOS authenticators ignore PRF, so macOS uses the system passkey API.
-    const webauthnAuthenticator = isMacOs()
-        ? createDesktopApiWebauthnAuthenticator({ desktopApi })
-        : createFrameWebauthnAuthenticator(
-              createIframeWebauthnDeps({
-                  frameOrigin: WEBAUTHN_FRAME_ORIGIN,
-                  activateFrame: desktopApi.webauthnActivateFrame,
-              }),
-          );
+    const webauthnAuthenticator = createDesktopWebauthnAuthenticator({
+        desktopApi,
+        frameWebauthnAuthenticator: createFrameWebauthnAuthenticator(
+            createIframeWebauthnDeps({
+                frameOrigin: WEBAUTHN_FRAME_ORIGIN,
+                activateFrame: desktopApi.webauthnActivateFrame,
+            }),
+        ),
+    });
     const credentialIdStorage = createStorageCredentialIdStorage({ storage: window.localStorage });
-    // Not every machine has an authenticator with PRF, Linux has no platform one at all, so the OS
-    // keychain encrypts where WebAuthn cannot.
     const platformEncryption = createStrategyPlatformEncryption({
         strategies: [
             {
@@ -53,9 +50,14 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
                     credentialIdStorage,
                     now: Date.now,
                 }),
+                isAvailable: webauthnAuthenticator.isAvailable,
                 isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
             },
-            { id: 'safeStorage', encryption: createElectronPlatformEncryption({ desktopApi }) },
+            {
+                id: 'safeStorage',
+                encryption: createElectronPlatformEncryption({ desktopApi }),
+                isAvailable: desktopApi.safeStoreIsAvailable,
+            },
         ],
         legacyStrategyId: 'safeStorage',
     });

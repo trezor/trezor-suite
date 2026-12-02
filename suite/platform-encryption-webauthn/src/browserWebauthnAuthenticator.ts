@@ -17,6 +17,7 @@ type PublicKeyCredentialLike = Pick<PublicKeyCredential, 'rawId' | 'getClientExt
 
 export type BrowserWebauthnAuthenticatorDeps = {
     isWebauthnAvailable: () => boolean;
+    getClientCapabilities: () => Promise<Record<string, boolean> | undefined>;
     getRelyingPartyId: () => string;
     createCredential: (options: CredentialCreationOptions) => Promise<Credential | null>;
     getCredential: (options: CredentialRequestOptions) => Promise<Credential | null>;
@@ -35,6 +36,17 @@ const isPublicKeyCredential = (
 export const createBrowserWebauthnAuthenticator = (
     deps: BrowserWebauthnAuthenticatorDeps,
 ): WebauthnAuthenticator => {
+    const isAvailable = async () => {
+        if (!deps.isWebauthnAvailable()) {
+            return false;
+        }
+
+        const capabilities = await deps.getClientCapabilities().catch(() => undefined);
+
+        // A browser that cannot report its capabilities finds out about PRF at the first prompt.
+        return capabilities?.['extension:prf'] !== false;
+    };
+
     const createCredential = async (): Promise<
         Result<WebauthnCredential, EncryptionUnavailable>
     > => {
@@ -121,7 +133,7 @@ export const createBrowserWebauthnAuthenticator = (
         return ok(bytesToHex(new Uint8Array(prfOutput)));
     };
 
-    return { createCredential, evaluatePrf };
+    return { isAvailable, createCredential, evaluatePrf };
 };
 
 export const createNavigatorWebauthnDeps = (): BrowserWebauthnAuthenticatorDeps => ({
@@ -129,6 +141,11 @@ export const createNavigatorWebauthnDeps = (): BrowserWebauthnAuthenticatorDeps 
         window.isSecureContext &&
         typeof PublicKeyCredential !== 'undefined' &&
         navigator.credentials !== undefined,
+    getClientCapabilities: () =>
+        'getClientCapabilities' in PublicKeyCredential &&
+        typeof PublicKeyCredential.getClientCapabilities === 'function'
+            ? PublicKeyCredential.getClientCapabilities()
+            : Promise.resolve(undefined),
     getRelyingPartyId: () => window.location.hostname,
     createCredential: options => navigator.credentials.create(options),
     getCredential: options => navigator.credentials.get(options),
