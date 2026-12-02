@@ -33,7 +33,6 @@ Read before a matching task:
   and follows the mandatory [write rules](skills/github-write-actions/SKILL.md).
   Pull requests (create, review): [Pull requests](skills/pull-requests/SKILL.md).
   Issues: [GitHub issues](skills/github-issues/SKILL.md).
-  Style proposals: [Contribution guide](skills/skills-and-code-style-contribution/SKILL.md).
 
 ## Architecture and code map
 
