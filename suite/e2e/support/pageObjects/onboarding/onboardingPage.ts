@@ -136,11 +136,11 @@ export class OnboardingPage {
     }
 
     @step()
-    async pairTHP() {
+    async pairTHP(returnTo: 'dashboard' | 'onboarding' = 'dashboard') {
         if (this.device.hasTHP) {
             await this.devicePrompt.allowConnectToTrezor();
             await this.enterTHPPairingCode();
-            await this.enableAutoconnect();
+            await this.enableAutoconnect(returnTo);
         }
     }
 
@@ -182,11 +182,15 @@ export class OnboardingPage {
     }
 
     @step()
-    async enableAutoconnect() {
+    async enableAutoconnect(returnTo: 'dashboard' | 'onboarding' = 'dashboard') {
         await this.settingsPage.navigateTo('device');
         await this.settingsPage.deviceTab.autoconnectSwitch.click();
         await this.devicePrompt.allowAutoconnect();
-        await this.settingsPage.closeSettings();
+        if (returnTo === 'onboarding') {
+            await this.settingsPage.returnToOnboarding();
+        } else {
+            await this.settingsPage.closeSettings();
+        }
     }
 
     @step()
@@ -226,15 +230,6 @@ export class OnboardingPage {
                 },
             ],
         );
-    }
-
-    @step()
-    async disableDebugMode() {
-        await this.page.ensureStoreOnDesktop();
-        await this.page.evaluate(action => window.store.dispatch(action), {
-            type: debugActions.setShowDebugMenu.type,
-            payload: false,
-        });
     }
 
     @step()

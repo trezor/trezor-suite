@@ -43,7 +43,7 @@ export const BackupTypeStep = () => {
     const isDeviceLocked = isLocked();
 
     // Only saves the selected backup type and navigates to the security step.
-    // The actual resetDevice call (with skip_backup: false) happens in SecurityStep,
+    // The actual resetDevice call (with skip_backup: false) happens in CreateWalletAndBackupStep,
     // where the backup guide is shown before wallet creation + backup.
     const handleSubmit = useCallback(
         (type: BackupType) => {

@@ -1,8 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
-import { gotoThunk } from '@suite/router';
-import { events } from '@suite-common/analytics';
+import { gotoThunk, selectRouterApp } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
 import { selectThpStep } from '@suite-common/thp';
 import { useServices } from '@trezor/dependency-injection';
@@ -10,28 +9,35 @@ import { injectDispatch } from '@trezor/redux-utils';
 import {
     BackupTypeStep,
     CreateOrRecoverStep,
+    CreateWalletAndBackupStep,
     DeviceAuthenticityStep,
     DeviceTutorialStep,
     FinalStep,
     FirmwareStep,
     PinStep,
     RecoveryStep,
-    SecurityStep,
+    SecurityCheckStep,
     UnexpectedState,
-    getOnboardingStepIndex,
     onboardingSteps,
+    selectCanStartOnboarding,
+    startOnboardingThunk,
     useOnboarding,
-    useSelector,
 } from '@trezor/suite';
 import { exhaustive } from '@trezor/type-utils';
 
 import { OnboardingLayout } from './OnboardingLayout';
 
-export const Onboarding = () => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+type OnboardingProps = {
+    sidebar: ReactNode;
+};
 
-    const { activeStepId } = useOnboarding();
+export const Onboarding = ({ sidebar }: OnboardingProps) => {
+    const { dispatch } = useServices(injectDispatch);
+
+    const { activeStepId, isActive } = useOnboarding();
     const device = useSelector(selectSelectedDevice);
+    const routerApp = useSelector(selectRouterApp);
+    const canStartOnboarding = useSelector(selectCanStartOnboarding);
     const thpStep = useSelector(selectThpStep);
 
     // This is a temporary hack until we refactor onboarding.
@@ -39,6 +45,7 @@ export const Onboarding = () => {
     // we redirect user to the dashboard where onboarding starts over and picks up where it ended.
     useEffect(() => {
         if (
+            activeStepId !== onboardingSteps.ID_SECURITY_CHECK_STEP &&
             activeStepId !== onboardingSteps.ID_FIRMWARE_STEP &&
             thpStep === 'ConfirmOnlyConnection'
         ) {
@@ -46,21 +53,18 @@ export const Onboarding = () => {
         }
     }, [device, thpStep, activeStepId, dispatch]);
 
-    // Fires once per step entry. activeStepId is the dep, so it does not fire on
-    // re-render and re-fires on re-entry (e.g. user navigates back and forward).
+    // Preloader resolves startup/security gates before mounting this flow.
+    // Retry entry when a device prompt that blocked navigation closes.
     useEffect(() => {
-        analytics.report({
-            type: events.onboardingStepViewedEvent.name,
-            payload: {
-                stepName: activeStepId,
-                stepIndex: getOnboardingStepIndex(activeStepId),
-                platform: 'desktop',
-            },
-        });
-    }, [activeStepId, analytics]);
+        if (routerApp !== 'onboarding' || !isActive) {
+            dispatch(startOnboardingThunk());
+        }
+    }, [dispatch, routerApp, canStartOnboarding, device?.path, device?.features, isActive]);
 
     const StepComponent = useMemo(() => {
         switch (activeStepId) {
+            case onboardingSteps.ID_SECURITY_CHECK_STEP:
+                return SecurityCheckStep;
             case onboardingSteps.ID_FIRMWARE_STEP:
                 // Firmware installation
                 return FirmwareStep;
@@ -80,8 +84,8 @@ export const Onboarding = () => {
                 // b) Seed recovery
                 return RecoveryStep;
             case onboardingSteps.ID_SECURITY_STEP:
-                // Wallet creation + backup (resetDevice with skip_backup: false)
-                return SecurityStep;
+                // Keep the historical "security" step ID for analytics continuity.
+                return CreateWalletAndBackupStep;
             case onboardingSteps.ID_SET_PIN_STEP:
                 // Pin setup
                 return PinStep;
@@ -94,7 +98,7 @@ export const Onboarding = () => {
     }, [activeStepId]);
 
     return (
-        <OnboardingLayout>
+        <OnboardingLayout sidebar={sidebar}>
             <UnexpectedState>
                 <StepComponent />
             </UnexpectedState>

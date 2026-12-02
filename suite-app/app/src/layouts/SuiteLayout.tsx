@@ -23,11 +23,12 @@ import {
     Wrapper,
 } from '@trezor/suite';
 
-import { Sidebar } from './Sidebar/Sidebar';
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
 
 interface SuiteLayoutProps {
     children: ReactNode;
+    sidebar: ReactNode;
+    hideGuideButton?: boolean;
     ['data-testid']?: string;
 }
 
@@ -37,7 +38,8 @@ interface SuiteLayoutProps {
  * layout — sidebar, banners, page. `children` comes from `Preloader`'s own props, so it stays
  * referentially stable and React can bail out here.
  */
-export const SuiteLayout = memo(({ children, 'data-testid': dataTest }: SuiteLayoutProps) => {
+export const SuiteLayout = memo((props: SuiteLayoutProps) => {
+    const { children, sidebar, hideGuideButton, 'data-testid': dataTest } = props;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +62,7 @@ export const SuiteLayout = memo(({ children, 'data-testid': dataTest }: SuiteLay
 
                             <Body data-testid="@suite-layout/body">
                                 <Columns>
-                                    <Sidebar />
+                                    {sidebar}
                                     <MainContent>
                                         <CoinjoinBars />
                                         <SuiteBanners />
@@ -75,9 +77,11 @@ export const SuiteLayout = memo(({ children, 'data-testid': dataTest }: SuiteLay
                                     </MainContent>
                                 </Columns>
                             </Body>
-                            <AboveTabletOnly>
-                                <GuideButton />
-                            </AboveTabletOnly>
+                            {!hideGuideButton && (
+                                <AboveTabletOnly>
+                                    <GuideButton />
+                                </AboveTabletOnly>
+                            )}
                         </LayoutPayloadProvider>
                     </Modal.Provider>
                 </PageWrapper>
