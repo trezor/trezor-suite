@@ -1,4 +1,4 @@
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type CardanoSignParams,
@@ -26,15 +26,14 @@ export type CardanoSignDep = {
 export const createCardanoSign =
     (deps: CardanoSignDeps): CardanoSign =>
     async ({ networkSymbol, account, device }, params) => {
-        const readyDeviceResult = getReadyDevice(device, 'signMessage');
-        const result = readyDeviceResult.success
-            ? await deps.signCardanoMessage(networkSymbol, {
-                  ...params,
-                  device: readyDeviceResult.payload,
-                  accountIndex: account.index,
-                  accountType: account.accountType,
-              })
-            : readyDeviceResult;
+        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+            deps.signCardanoMessage(networkSymbol, {
+                ...params,
+                device: readyDevice,
+                accountIndex: account.index,
+                accountType: account.accountType,
+            }),
+        );
         deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;

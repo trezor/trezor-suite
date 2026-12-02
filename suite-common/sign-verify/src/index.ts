@@ -15,6 +15,7 @@ export {
     type SignVerifyReporterDeps,
 } from './createSignVerifyReporter';
 export { getReadyDevice } from './getReadyDevice';
+export { withReadyDevice } from './withReadyDevice';
 export {
     selectAccountSignAddresses,
     type SignAddress,

@@ -1,4 +1,4 @@
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type EthereumSignParams,
@@ -26,10 +26,9 @@ export type EthereumSignDep = {
 export const createEthereumSign =
     (deps: EthereumSignDeps): EthereumSign =>
     async ({ networkSymbol, device }, params) => {
-        const readyDeviceResult = getReadyDevice(device, 'signMessage');
-        const result = readyDeviceResult.success
-            ? await deps.signEthereumMessage({ ...params, device: readyDeviceResult.payload })
-            : readyDeviceResult;
+        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+            deps.signEthereumMessage({ ...params, device: readyDevice }),
+        );
         deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;
