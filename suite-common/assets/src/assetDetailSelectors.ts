@@ -2,7 +2,7 @@ import { shallowEqual } from 'react-redux';
 
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
 import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { hasAccountOrTokenSpendableBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -29,6 +29,13 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
 
         return returnStableArrayIfEmpty(accounts.filter(account => accountKeys.has(account.key)));
     },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
+    [selectWalletAssetAccounts],
+    (accounts): readonly AccountKey[] =>
+        returnStableArrayIfEmpty(accounts.map(account => account.key)),
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
