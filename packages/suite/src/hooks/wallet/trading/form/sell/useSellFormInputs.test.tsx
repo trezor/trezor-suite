@@ -176,6 +176,74 @@ describe('useSellFormInputs', () => {
         expect(mockComposeRequest).toHaveBeenCalledWith('outputs.0.amount');
     });
 
+    it('setRatioAmount keeps the fiat amount when the same fraction is applied again', () => {
+        const { result } = renderSellFormInputs();
+
+        act(() => {
+            result.current.inputs.setRatioAmount(2);
+        });
+
+        act(() => {
+            result.current.methods.setValue('outputs.0.fiat', '50000');
+            result.current.methods.setError('outputs.0.amount', { message: 'TR_ERROR' });
+        });
+
+        act(() => {
+            result.current.inputs.setRatioAmount(2);
+        });
+
+        expect(result.current.methods.getValues('outputs.0.amount')).toBe('1');
+        expect(result.current.methods.getValues('outputs.0.fiat')).toBe('50000');
+        expect(result.current.methods.getFieldState('outputs.0.amount').error?.message).toBe(
+            'TR_ERROR',
+        );
+        expect(result.current.inputs.fractionButton).toBe(2);
+    });
+
+    it('setRatioAmount clears the fiat amount when a different fraction changes the amount', () => {
+        const { result } = renderSellFormInputs();
+
+        act(() => {
+            result.current.inputs.setRatioAmount(2);
+        });
+
+        act(() => {
+            result.current.methods.setValue('outputs.0.fiat', '50000');
+        });
+
+        act(() => {
+            result.current.inputs.setRatioAmount(4);
+        });
+
+        expect(result.current.methods.getValues('outputs.0.amount')).toBe('0.5');
+        expect(result.current.methods.getValues('outputs.0.fiat')).toBe('');
+    });
+
+    it('setAllAmount keeps the fiat amount and recomposes when max is applied again', () => {
+        const { result } = renderSellFormInputs();
+
+        act(() => {
+            result.current.inputs.setAllAmount();
+        });
+
+        act(() => {
+            result.current.methods.setValue('outputs.0.fiat', '100000');
+            result.current.methods.setError('outputs.0.amount', { message: 'TR_ERROR' });
+        });
+
+        mockComposeRequest.mockClear();
+
+        act(() => {
+            result.current.inputs.setAllAmount();
+        });
+
+        expect(result.current.methods.getValues('outputs.0.fiat')).toBe('100000');
+        expect(result.current.methods.getFieldState('outputs.0.amount').error?.message).toBe(
+            'TR_ERROR',
+        );
+        expect(mockComposeRequest).toHaveBeenCalledWith('outputs.0.amount');
+    });
+
     it('setFractionButton clears the max output id for a non-max fraction', () => {
         const { result } = renderSellFormInputs();
 
