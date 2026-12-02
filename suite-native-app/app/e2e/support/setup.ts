@@ -35,8 +35,7 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isTradingResidenceWhitelistRequired: false,
 };
 
-// Like desktop E2E, run against the local config, which E2E builds replace with an empty one (see
-// metro.config.js), so remote config content cannot change the UI under tests.
+// The mocked local config keeps remote config changes from altering the UI under tests.
 const localMessageSystemState = { ...messageSystemInitialState, configSource: 'local' } as const;
 
 const MODEL_NAMES: Record<Model, string> = {
@@ -135,8 +134,7 @@ export const openApp = async ({
 }) => {
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
-        // Only the message system slice, so tests without a preloaded state keep the real initial
-        // state of the app.
+        // Other slices keep the app's real initial state.
         preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
         ...args,
     };

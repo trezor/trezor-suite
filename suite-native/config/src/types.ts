@@ -9,7 +9,7 @@ export type LaunchArguments = {
     areDebugOnlyNetworksEnabled?: boolean;
     areExperimentalOnlyNetworksEnabled?: boolean;
     preloadedState?: string; // stringified object
-    messageSystemConfigJws?: string; // config signed by the development key, used as the local config
+    messageSystemConfigJws?: string;
     isFirmwareUpdateEnabled?: boolean;
     isTradingResidenceWhitelistRequired?: boolean;
     isTradingDebugEnabled?: boolean;
