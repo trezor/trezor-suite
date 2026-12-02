@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
+import { type ReactElement, useCallback } from 'react';
 import {
-    type Control,
+    type FieldPath,
     type FieldValues,
     type UseControllerProps,
     useController,
@@ -8,29 +8,46 @@ import {
 
 import { NumberInputBase, type NumberInputBaseProps } from './NumberInputBase';
 
-export type NumberInputProps<TFieldValues extends FieldValues> = Omit<
+type NumberInputOwnProps = Omit<
     NumberInputBaseProps,
     'name' | 'value' | 'onChange' | 'innerRef'
-> &
+> & {
+    onChange?: (value: string) => void;
+};
+
+export type NumberInputProps<TFieldValues extends FieldValues> = NumberInputOwnProps &
     Omit<UseControllerProps<TFieldValues>, 'rules'> & {
-        onChange?: (value: string) => void;
         rules?: UseControllerProps['rules'];
     };
 
-export const NumberInput = <TFieldValues extends FieldValues>({
+export type NumberInputFieldProps<
+    TFieldValues extends FieldValues,
+    TName extends FieldPath<TFieldValues>,
+> = NumberInputOwnProps & UseControllerProps<TFieldValues, TName>;
+
+// Naming the field as a type argument checks `name` and `rules` against that one field. Without
+// it the rules fit any form, so the validators of a string field can be shared between forms.
+export function NumberInput<TFieldValues extends FieldValues>(
+    props: NumberInputProps<TFieldValues>,
+): ReactElement;
+export function NumberInput<
+    TFieldValues extends FieldValues,
+    TName extends FieldPath<TFieldValues>,
+>(props: NumberInputFieldProps<TFieldValues, TName>): ReactElement;
+export function NumberInput({
     name,
     rules,
     control,
     onChange: onChangeCallback,
     defaultValue,
     ...props
-}: NumberInputProps<TFieldValues>) => {
+}: NumberInputProps<FieldValues>) {
     const {
         field: { value = '', onChange, ref, ...controlProps },
         fieldState: { invalid },
     } = useController({
         name,
-        control: control as Control<FieldValues>,
+        control,
         rules,
         defaultValue,
     });
@@ -71,4 +88,4 @@ export const NumberInput = <TFieldValues extends FieldValues>({
             innerRef={ref}
         />
     );
-};
+}
