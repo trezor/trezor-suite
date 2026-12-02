@@ -26,6 +26,7 @@ export { useYieldDetailNavigation } from './hooks/useYieldDetailNavigation';
 export { useYieldEntryNavigationAnalytics } from './hooks/useYieldEntryNavigationAnalytics';
 export type { YieldEntrySheet } from './hooks/useYieldEntryNavigationAnalytics';
 export { useYieldFlowData } from './hooks/useYieldFlowData';
+export { useYieldVaultByOutputTokenAddress } from './hooks/useYieldVaultByOutputTokenAddress';
 export { upToYieldRateTranslationIds } from './utils/getYieldRateLabelType';
 export type { YieldRateLabelType } from './utils/getYieldRateLabelType';
 export type { StakingNavigateFn } from './utils/navigateByAccountState';

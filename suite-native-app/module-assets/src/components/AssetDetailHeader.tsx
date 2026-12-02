@@ -6,6 +6,7 @@ import { AssetDetailHiddenBanner } from './AssetDetailHiddenBanner';
 import { AssetDetailPriceSection } from './AssetDetailPriceSection';
 import { AssetDetailStakingBanner } from './AssetDetailStakingBanner';
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
+import { AssetDetailYieldPositionSection } from './AssetDetailYieldPositionSection';
 
 export const AssetDetailHeader = () => (
     <VStack spacing="sp20">
@@ -13,6 +14,7 @@ export const AssetDetailHeader = () => (
         <AssetDetailPriceSection />
         <AssetDetailBalanceSection />
         <AssetDetailEarnSection />
+        <AssetDetailYieldPositionSection />
         <AssetDetailStakingBanner />
         <AssetDetailYieldBanner />
     </VStack>
