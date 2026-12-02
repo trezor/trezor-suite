@@ -5,8 +5,8 @@ import {
     type SignAddressGroup,
     type SignAddressesRootState,
     type SignVerifyReporterDep,
-    getReadyDevice,
     selectAccountSignAddresses,
+    withReadyDevice,
 } from '@suite-common/sign-verify';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { SignVerify } from '@suite-native/sign-verify';
@@ -55,18 +55,17 @@ export const createCardanoSignVerifyComponent =
                 <SignVerify.SignForm
                     isPath={(value): value is string => value !== ''}
                     sign={async ({ device, path, message, hex }) => {
-                        const readyDeviceResult = getReadyDevice(device, 'signMessage');
-                        const result = readyDeviceResult.success
-                            ? await deps.signCardanoMessage(networkSymbol, {
-                                  device: readyDeviceResult.payload,
-                                  accountIndex: account.index,
-                                  accountType: account.accountType,
-                                  path,
-                                  message,
-                                  hex,
-                                  format,
-                              })
-                            : readyDeviceResult;
+                        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+                            deps.signCardanoMessage(networkSymbol, {
+                                device: readyDevice,
+                                accountIndex: account.index,
+                                accountType: account.accountType,
+                                path,
+                                message,
+                                hex,
+                                format,
+                            }),
+                        );
                         deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
 
                         return result;

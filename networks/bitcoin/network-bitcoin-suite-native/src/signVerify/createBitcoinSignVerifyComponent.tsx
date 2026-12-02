@@ -4,8 +4,8 @@ import { useSelector } from 'react-redux';
 import {
     type SignAddressesRootState,
     type SignVerifyReporterDep,
-    getReadyDevice,
     selectAccountSignAddresses,
+    withReadyDevice,
 } from '@suite-common/sign-verify';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { SignVerify } from '@suite-native/sign-verify';
@@ -58,16 +58,15 @@ export const createBitcoinSignVerifyComponent =
                 <SignVerify.SignForm
                     isPath={isBitcoinLikeDerivationPath}
                     sign={async ({ device, path, message, hex }) => {
-                        const readyDeviceResult = getReadyDevice(device, 'signMessage');
-                        const result = readyDeviceResult.success
-                            ? await deps.signBitcoinMessage(networkSymbol, {
-                                  device: readyDeviceResult.payload,
-                                  path,
-                                  message,
-                                  hex,
-                                  format,
-                              })
-                            : readyDeviceResult;
+                        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+                            deps.signBitcoinMessage(networkSymbol, {
+                                device: readyDevice,
+                                path,
+                                message,
+                                hex,
+                                format,
+                            }),
+                        );
                         deps.signVerifyReporter.reportSign(
                             // Only an account offering the choice reports the format the user
                             // picked.
@@ -102,16 +101,15 @@ export const createBitcoinSignVerifyComponent =
                     }
                     isSignature={isBitcoinLikeSignature}
                     verify={async ({ device, address, message, signature, hex }) => {
-                        const readyDeviceResult = getReadyDevice(device, 'verifyMessage');
-                        const result = readyDeviceResult.success
-                            ? await deps.verifyBitcoinMessage(networkSymbol, {
-                                  device: readyDeviceResult.payload,
-                                  address,
-                                  message,
-                                  signature,
-                                  hex,
-                              })
-                            : readyDeviceResult;
+                        const result = await withReadyDevice(device, 'verifyMessage', readyDevice =>
+                            deps.verifyBitcoinMessage(networkSymbol, {
+                                device: readyDevice,
+                                address,
+                                message,
+                                signature,
+                                hex,
+                            }),
+                        );
                         deps.signVerifyReporter.reportVerify(
                             { symbol: networkSymbol, hex },
                             result,

@@ -1,6 +1,6 @@
 import { type FunctionComponent } from 'react';
 
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
 import { SignVerify } from '@suite-native/sign-verify';
 import {
     type SignEthereumMessageDep,
@@ -25,15 +25,14 @@ export const createEthereumSignVerifyComponent =
                 defaultAddress={{ address: account.descriptor, path: account.path }}
                 isPath={(value): value is string => value !== ''}
                 sign={async ({ device, path, message, hex }) => {
-                    const readyDeviceResult = getReadyDevice(device, 'signMessage');
-                    const result = readyDeviceResult.success
-                        ? await deps.signEthereumMessage({
-                              device: readyDeviceResult.payload,
-                              path,
-                              message,
-                              hex,
-                          })
-                        : readyDeviceResult;
+                    const result = await withReadyDevice(device, 'signMessage', readyDevice =>
+                        deps.signEthereumMessage({
+                            device: readyDevice,
+                            path,
+                            message,
+                            hex,
+                        }),
+                    );
                     deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
 
                     return result;
@@ -53,16 +52,15 @@ export const createEthereumSignVerifyComponent =
                 }
                 isSignature={(value): value is string => value !== ''}
                 verify={async ({ device, address, message, signature, hex }) => {
-                    const readyDeviceResult = getReadyDevice(device, 'verifyMessage');
-                    const result = readyDeviceResult.success
-                        ? await deps.verifyEthereumMessage({
-                              device: readyDeviceResult.payload,
-                              address,
-                              message,
-                              signature,
-                              hex,
-                          })
-                        : readyDeviceResult;
+                    const result = await withReadyDevice(device, 'verifyMessage', readyDevice =>
+                        deps.verifyEthereumMessage({
+                            device: readyDevice,
+                            address,
+                            message,
+                            signature,
+                            hex,
+                        }),
+                    );
                     deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
 
                     return result;
