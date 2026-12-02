@@ -37,7 +37,13 @@ const composeOutput = ({ availableBalance, output, feeLevel, token }: ComposeOut
 describe('EthereumComposeTransaction', () => {
     fixtures.composeOutput.forEach(f => {
         it(f.description, async () => {
-            await expect(composeOutput(f.input)).resolves.toEqual([f.result]);
+            await expect(composeOutput(f.input)).resolves.toMatchObject([f.result]);
+        });
+    });
+
+    fixtures.transaction.forEach(f => {
+        it(`composes the transaction to sign: ${f.description}`, async () => {
+            await expect(compose(f.params)).resolves.toMatchObject([{ transaction: f.result }]);
         });
     });
 
@@ -88,12 +94,14 @@ describe('EthereumComposeTransaction', () => {
     describe('a token approval', () => {
         const CONTRACT = '0x1234567890abcdef1234567890abcdef12345678';
         const token: TokenInfo = { standard: 'ERC20', contract: CONTRACT, decimals: 6 };
+        const APPROVE = `0x095ea7b3${'1'.repeat(40).padStart(64, '0')}${'0'.repeat(64)}`;
         const approve = (availableBalance: string) =>
             compose({
                 output: { type: 'payment', address: CONTRACT, amount: '0' },
                 feeLevels: [{ label: 'normal', feePerUnit: '10', feeLimit: '50000', blocks: -1 }],
                 token,
                 account: { availableBalance },
+                data: APPROVE,
             });
 
         it('spends nothing but the fee', async () => {
@@ -104,7 +112,25 @@ describe('EthereumComposeTransaction', () => {
                     fee: '500000000000000',
                     outputs: [{ address: CONTRACT, amount: '0' }],
                     token,
+                    transaction: { to: CONTRACT, value: '0x00', data: APPROVE },
                 },
+            ]);
+        });
+
+        it('calls the address of the output with other calldata', async () => {
+            const VAULT = '0x2222222222222222222222222222222222222222';
+
+            await expect(
+                compose({
+                    output: { type: 'payment', address: VAULT, amount: '1000000' },
+                    feeLevels: [
+                        { label: 'normal', feePerUnit: '10', feeLimit: '50000', blocks: -1 },
+                    ],
+                    token,
+                    data: '0x6e553f65',
+                }),
+            ).resolves.toMatchObject([
+                { transaction: { to: VAULT, value: '0x00', data: '0x6e553f65' } },
             ]);
         });
 

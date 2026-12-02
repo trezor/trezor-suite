@@ -99,6 +99,7 @@ export const composeAllowanceTransactionThunk = createThunk<
             feeLevels: predefinedLevels,
             token,
             account: { availableBalance: account.availableBalance },
+            data,
         });
 
         if (!response.success) {

@@ -9,7 +9,7 @@ import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
 import { stripHexPrefix } from '../../../utils/formatUtils';
 import { validatePath } from '../../../utils/pathUtils';
-import { composeOutput } from '../ethereumComposeTx';
+import { ERC20_TRANSFER, composeOutput } from '../ethereumComposeTx';
 import {
     decodeEthereumDefinition,
     ethereumNetworkInfoFromDefinition,
@@ -62,7 +62,12 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
         const transferredToken: TokenInfo | undefined = decoded?.token
             ? { ...decoded.token, standard: 'ERC20', contract: decoded.token.address }
             : tokens?.find(t => t.contract.toLowerCase() === transaction.to?.toLowerCase());
-        if (transaction.to && data?.startsWith('a9059cbb') && amount.eq(0) && transferredToken) {
+        if (
+            transaction.to &&
+            data?.startsWith(ERC20_TRANSFER) &&
+            amount.eq(0) &&
+            transferredToken
+        ) {
             recipient = '0x' + data.slice(32, 72);
             amount = new BigNumber(data.slice(72, 136), 16);
             token = transferredToken;
@@ -85,9 +90,11 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
         if (composed.type !== 'final') {
             throw ERRORS.TypedError('Runtime', 'The transaction cannot be composed');
         }
+        // The given transaction is the one to sign.
+        const { transaction: _transaction, ...described } = composed;
 
         return {
-            ...composed,
+            ...described,
             isTokenKnown: !!token && !!decoded?.token,
             nativeToken: network
                 ? {

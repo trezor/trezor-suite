@@ -24,6 +24,7 @@ import {
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
     fromGwei,
+    fromIntegerString,
     fromWei,
     getAccountIdentity,
     getApprovalComposeOutput,
@@ -35,7 +36,6 @@ import {
     getTxStakeNameByDataHex,
     isEip1559,
     isEvmApprovalTx,
-    prepareEthereumTransaction,
     tryGetAccountIdentity,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
@@ -285,6 +285,7 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
                     value: asAmountUnit(new BigNumber(networkReserve)),
                     symbol: account.symbol,
                 }).toString(),
+            data: formState.transactionData,
         });
 
         if (!response.success) {
@@ -508,24 +509,13 @@ export const signEthereumSendFormTransactionThunk = createThunk<
         // it again (which would race this in-progress signing).
         dispatch(sendFormActions.storeResolvedEthereumNonce(nonce));
 
-        const { outputs: signOutputs } = formState;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const firstSignOutput: (typeof signOutputs)[number] = signOutputs[0];
-        // transform to TrezorConnect.ethereumSignTransaction params
-        const transaction = prepareEthereumTransaction({
-            token: precomposedTransaction.token,
-            chainId: network.chainId,
-            // Use the resolved onchain address for a named input (e.g. ENS), otherwise the raw input.
-            to: firstSignOutput.resolvedAddress ?? firstSignOutput.address,
-            amount: firstSignOutput.amount,
-            data: formState.transactionData,
-            gasLimit: precomposedTransaction.feeLimit || '',
-            maxFeePerGas: precomposedTransaction.maxFeePerGas,
-            maxPriorityFeePerGas: precomposedTransaction.maxPriorityFeePerGas,
-            gasPrice: precomposedTransaction.feePerByte,
-            nonce,
-            payment_req: paymentRequests?.[0],
-        });
+        const { transaction } = precomposedTransaction;
+        if (!transaction) {
+            return rejectWithValue({
+                error: 'sign-transaction-failed',
+                message: 'The transaction to sign is not composed.',
+            });
+        }
 
         const response = await TrezorConnect.ethereumSignTransaction({
             device: {
@@ -535,7 +525,12 @@ export const signEthereumSendFormTransactionThunk = createThunk<
                 useEmptyPassphrase: device.useEmptyPassphrase,
             },
             path: selectedAccount.path,
-            transaction,
+            transaction: {
+                ...transaction,
+                chainId: network.chainId,
+                nonce: fromIntegerString(nonce).toHex(),
+                payment_req: paymentRequests?.[0],
+            },
             chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
         });
 

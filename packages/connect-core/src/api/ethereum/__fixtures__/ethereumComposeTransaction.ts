@@ -361,3 +361,149 @@ export const composeOutput = [
         },
     },
 ];
+
+export const transaction = [
+    {
+        description: 'regular',
+        params: {
+            output: {
+                address: '0x1f815D67006163E502b8eD4947C91ad0A62De24e',
+                amount: '1000000000000000000',
+            },
+            feeLevels: [
+                { label: 'normal' as const, feePerUnit: '1', feeLimit: '21000', blocks: -1 },
+            ],
+            data: 'deadbeef',
+        },
+        result: {
+            to: '0x1f815D67006163E502b8eD4947C91ad0A62De24e',
+            value: '0xde0b6b3a7640000',
+            gasLimit: '0x5208',
+            gasPrice: '0x3b9aca00',
+            data: 'deadbeef',
+        },
+    },
+    {
+        // https://eth.trezor.io/tx/0xdcaf3eba690a3cdbad8c2926a8f5a95cd20003c5ba2aace91d8c5fe8048e395b
+        description: 'erc20',
+        params: {
+            token: {
+                standard: 'ERC20' as const,
+                symbol: 'gnt',
+                decimals: 18,
+                contract: '0xa74476443119A942dE498590Fe1f2454d7D4aC0d',
+                name: 'GNT',
+            },
+            output: {
+                address: '0xA6ABB480640d6D27D2FB314196D94463ceDcB31e',
+                amount: '5000000000000000',
+            },
+            feeLevels: [
+                { label: 'normal' as const, feePerUnit: '5', feeLimit: '200000', blocks: -1 },
+            ],
+        },
+        result: {
+            to: '0xa74476443119A942dE498590Fe1f2454d7D4aC0d',
+            value: '0x00',
+            gasLimit: '0x30d40',
+            gasPrice: '0x12a05f200',
+            data: '0xa9059cbb000000000000000000000000A6ABB480640d6D27D2FB314196D94463ceDcB31e0000000000000000000000000000000000000000000000000011c37937e08000',
+        },
+    },
+    {
+        description: 'regular with eip1559 fees',
+        params: {
+            output: {
+                address: '0x1f815D67006163E502b8eD4947C91ad0A62De24e',
+                amount: '1000000000000000000',
+            },
+            feeLevels: [
+                {
+                    label: 'normal' as const,
+                    feePerUnit: '1',
+                    feeLimit: '21000',
+                    maxFeePerGas: '1',
+                    maxPriorityFeePerGas: '0.5',
+                    blocks: -1,
+                },
+            ],
+            data: 'deadbeef',
+        },
+        result: {
+            to: '0x1f815D67006163E502b8eD4947C91ad0A62De24e',
+            value: '0xde0b6b3a7640000',
+            gasLimit: '0x5208',
+            data: 'deadbeef',
+            maxFeePerGas: '0x3b9aca00',
+            maxPriorityFeePerGas: '0x1dcd6500',
+        },
+    },
+    {
+        description: 'erc20 with eip1559 fees',
+        params: {
+            token: {
+                standard: 'ERC20' as const,
+                symbol: 'gnt',
+                decimals: 18,
+                contract: '0xa74476443119A942dE498590Fe1f2454d7D4aC0d',
+                name: 'GNT',
+            },
+            output: {
+                address: '0xA6ABB480640d6D27D2FB314196D94463ceDcB31e',
+                amount: '5000000000000000',
+            },
+            feeLevels: [
+                {
+                    label: 'normal' as const,
+                    feePerUnit: '5',
+                    feeLimit: '200000',
+                    maxFeePerGas: '1',
+                    maxPriorityFeePerGas: '0.5',
+                    blocks: -1,
+                },
+            ],
+        },
+        result: {
+            to: '0xa74476443119A942dE498590Fe1f2454d7D4aC0d',
+            value: '0x00',
+            gasLimit: '0x30d40',
+            data: '0xa9059cbb000000000000000000000000A6ABB480640d6D27D2FB314196D94463ceDcB31e0000000000000000000000000000000000000000000000000011c37937e08000',
+            maxFeePerGas: '0x3b9aca00',
+            maxPriorityFeePerGas: '0x1dcd6500',
+        },
+    },
+    {
+        description: 'bep20 with eip1559 fees',
+        params: {
+            token: {
+                standard: 'BEP20' as const,
+                symbol: 'ETH',
+                decimals: 18,
+                contract: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8',
+                name: 'Binance-Peg Ethereum Token',
+            },
+            output: {
+                address: '0xA6ABB480640d6D27D2FB314196D94463ceDcB31e',
+                amount: '5000000000000000',
+            },
+            feeLevels: [
+                {
+                    label: 'normal' as const,
+                    feePerUnit: '5',
+                    feeLimit: '200000',
+                    maxFeePerGas: '1',
+                    maxPriorityFeePerGas: '0.5',
+                    blocks: -1,
+                },
+            ],
+        },
+        result: {
+            to: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8',
+            value: '0x00',
+            gasLimit: '0x30d40',
+            data: '0xa9059cbb000000000000000000000000A6ABB480640d6D27D2FB314196D94463ceDcB31e0000000000000000000000000000000000000000000000000011c37937e08000',
+            maxFeePerGas: '0x3b9aca00',
+            maxPriorityFeePerGas: '0x1dcd6500',
+        },
+    },
+];

@@ -24,14 +24,11 @@ import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
     getAccountDecimals,
-    getEvmTransactionTextSignature,
     getPendingAccount,
     getStakeType,
     hasNetworkFeatures,
     isAllowanceUnlimited,
     isCardanoTx,
-    isEvmApprovalTxByTextSignature,
-    isEvmYieldTxByTextSignature,
     isExchangeTradingForm,
     isRbfCancelTransaction,
     isRbfTransaction,
@@ -906,21 +903,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
             return precomposedTransaction;
         };
 
-        let enhancedPrecomposedTransaction = createRbfEnhancedTransaction();
-
-        // Contract calldata (e.g. DEX swap) must not carry `token` on the precomposed object:
-        // signing uses prepareEthereumTransaction, which would replace calldata with an ERC-20
-        // transfer if `token` is set.
-        const sig = getEvmTransactionTextSignature(formValues.transactionData);
-        if (
-            selectedAccount.networkType === 'ethereum' &&
-            formValues.transactionData &&
-            !isEvmApprovalTxByTextSignature(sig) &&
-            !isEvmYieldTxByTextSignature(sig)
-        ) {
-            enhancedPrecomposedTransaction = cloneObject(enhancedPrecomposedTransaction);
-            delete (enhancedPrecomposedTransaction as { token?: unknown }).token;
-        }
+        const enhancedPrecomposedTransaction = createRbfEnhancedTransaction();
 
         let isTokenKnown;
         if (

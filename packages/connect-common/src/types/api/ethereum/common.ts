@@ -131,7 +131,14 @@ export const EthereumComposeTransaction = Type.Object({
     ),
     // What sending all the balance leaves in the account, in wei.
     reserve: Type.Optional(Type.String()),
+    // The calldata of the transaction.
+    data: Type.Optional(Type.String()),
 });
+
+// What the device signs, but for the chain, nonce and payment request the signing adds.
+export type EthereumComposedTransaction =
+    | Omit<EthereumTransaction, 'chainId' | 'nonce' | 'payment_req'>
+    | Omit<EthereumTransactionEIP1559, 'chainId' | 'nonce' | 'payment_req'>;
 
 type EthereumComposeResultFees = {
     max: string | undefined;
@@ -151,7 +158,8 @@ export type EthereumComposeResult =
               | 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT';
       }
     | (PrecomposeResultNonFinal & EthereumComposeResultFees)
-    | (PrecomposeResultFinal & EthereumComposeResultFees);
+    | (PrecomposeResultFinal &
+          EthereumComposeResultFees & { transaction?: EthereumComposedTransaction });
 
 /**
  * Signed EIP-7702 authorization returned by the device. Together with the `chainId`,
