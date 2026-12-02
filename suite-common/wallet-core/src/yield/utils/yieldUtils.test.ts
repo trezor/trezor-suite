@@ -18,6 +18,7 @@ import {
     getYieldDepositAvailableBalance,
     getYieldDepositableBalance,
     getYieldFlowStepSequence,
+    getYieldVaultByOutputTokenAddress,
     getYieldVaultForOutputToken,
     getYieldVaultsForInputToken,
     hasYieldVaultPosition,
@@ -829,6 +830,80 @@ describe('yieldUtils', () => {
                         vaults: undefined,
                         networkSymbol: ethSymbol,
                         token: heldReceiptToken,
+                    }),
+                ).toBeUndefined();
+            });
+        });
+
+        describe('getYieldVaultByOutputTokenAddress', () => {
+            it('finds the vault by its receipt token address regardless of letter case', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS.toUpperCase().replace('0X', '0x'),
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault by its input token', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: USDC_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('does not match a vault on another network', () => {
+                const vault = createVaultFixture({
+                    network: 'base',
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('still matches a vault under maintenance, whose position has to stay reachable', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                    underMaintenance: true,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault without a receipt token', () => {
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [createVaultFixture({ tokenAddress: USDC_ADDRESS })],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
                     }),
                 ).toBeUndefined();
             });
