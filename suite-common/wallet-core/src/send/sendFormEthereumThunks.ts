@@ -132,7 +132,7 @@ export const getEthereumRbfFeeInfo = (
 };
 
 // The fee of a fee level in ether, for the message of a level the account cannot afford.
-const getEthereumFeeAmount = ({ maxFeePerGas, feePerUnit, feeLimit }: FeeLevel) =>
+export const getEthereumFeeAmount = ({ maxFeePerGas, feePerUnit, feeLimit }: FeeLevel) =>
     fromWei(
         calculateTotalGasCost(fromGwei(maxFeePerGas || feePerUnit).toWei(), feeLimit),
     ).toEther();

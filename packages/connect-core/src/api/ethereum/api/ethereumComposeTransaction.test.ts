@@ -84,4 +84,34 @@ describe('EthereumComposeTransaction', () => {
             });
         }
     });
+
+    describe('a token approval', () => {
+        const CONTRACT = '0x1234567890abcdef1234567890abcdef12345678';
+        const token: TokenInfo = { standard: 'ERC20', contract: CONTRACT, decimals: 6 };
+        const approve = (availableBalance: string) =>
+            compose({
+                output: { type: 'payment', address: CONTRACT, amount: '0' },
+                feeLevels: [{ label: 'normal', feePerUnit: '10', feeLimit: '50000', blocks: -1 }],
+                token,
+                account: { availableBalance },
+            });
+
+        it('spends nothing but the fee', async () => {
+            await expect(approve('1000000000000000000')).resolves.toMatchObject([
+                {
+                    type: 'final',
+                    totalSpent: '0',
+                    fee: '500000000000000',
+                    outputs: [{ address: CONTRACT, amount: '0' }],
+                    token,
+                },
+            ]);
+        });
+
+        it('fails when the balance does not cover the fee', async () => {
+            await expect(approve('100000000000000')).resolves.toEqual([
+                { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT' },
+            ]);
+        });
+    });
 });
