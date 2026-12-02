@@ -4300,13 +4300,7 @@
                         "desktop": "!",
                         "mobile": ">=26.11.1",
                         "web": "!"
-                    },
-                    "settings": [
-                        {
-                            "xlm": false,
-                            "txlm": false
-                        }
-                    ]
+                    }
                 }
             ],
             "experiment": {
