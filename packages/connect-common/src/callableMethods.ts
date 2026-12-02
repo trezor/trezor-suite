@@ -25,6 +25,8 @@ export const connectManagementMethods = [
     'evoluGetNode',
     'evoluSignRegistrationRequest',
     'evoluGetDelegatedIdentityKey',
+    // Suite's own Bitcoin transactions.
+    'describeTransaction',
 ] as const;
 
 const connectPublicCallableMethodGroups = {
