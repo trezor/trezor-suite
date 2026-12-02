@@ -14,16 +14,13 @@ import {
     createSignatureSchema,
     messageSchema,
 } from '@suite/sign-verify';
-import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    type VerifyBitcoinMessageDep,
-    bitcoinValidator,
-    isBitcoinLikeSignature,
-} from '@trezor/network-bitcoin-suite-common';
+import { bitcoinValidator, isBitcoinLikeSignature } from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
+
+import { type BitcoinVerifyDep } from './createBitcoinVerify';
 
 type BitcoinVerifyValues = {
     address: string;
@@ -49,7 +46,7 @@ const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
 
 type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>>;
 
-export type BitcoinVerifyComponentDeps = VerifyBitcoinMessageDep & SignVerifyReporterDep;
+export type BitcoinVerifyComponentDeps = BitcoinVerifyDep;
 
 type BitcoinVerifyComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
     onPageChange: (page: SignVerifyPage) => void;
@@ -76,17 +73,14 @@ export const createBitcoinVerifyComponent =
             { address, message: { text: message, hex }, signature }: BitcoinVerifyOutput,
             device: TrezorDevice | undefined,
         ) => {
-            const readyDevice = getReadyDevice(device, 'verifyMessage');
-            const result = readyDevice.success
-                ? await deps.verifyBitcoinMessage(networkSymbol, {
-                      device: readyDevice.payload,
-                      address,
-                      message,
-                      signature,
-                      hex,
-                  })
-                : readyDevice;
-            deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
+            const result = await deps.bitcoinVerify({
+                networkSymbol,
+                device,
+                address,
+                message,
+                signature,
+                hex,
+            });
 
             if (!result.success) {
                 // The root error keeps the submit from counting as successful and marks a failed

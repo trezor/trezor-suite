@@ -17,8 +17,6 @@ import {
 import {
     type SignAddressGroup,
     type SignAddressesRootState,
-    type SignVerifyReporterDep,
-    getReadyDevice,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -26,7 +24,6 @@ import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
     type CardanoSignatureFormat,
-    type SignCardanoMessageDep,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
@@ -34,6 +31,7 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
+import { type CardanoSignDep } from './createCardanoSign';
 
 type CardanoSignValues = {
     path: string;
@@ -59,7 +57,7 @@ const cardanoSignSchema = z.object({
     format: z.enum(CARDANO_SIGNATURE_FORMATS),
 });
 
-export type CardanoSignVerifyComponentDeps = SignCardanoMessageDep & SignVerifyReporterDep;
+export type CardanoSignVerifyComponentDeps = CardanoSignDep;
 
 export type CardanoSignVerifyComponent = FunctionComponent<SignVerifyProps<CardanoNetworkSymbol>>;
 
@@ -91,19 +89,15 @@ export const createCardanoSignVerifyComponent =
             { path, message: { text: message, hex }, format }: CardanoSignValues,
             device: TrezorDevice | undefined,
         ) => {
-            const readyDevice = getReadyDevice(device, 'signMessage');
-            const result = readyDevice.success
-                ? await deps.signCardanoMessage(networkSymbol, {
-                      device: readyDevice.payload,
-                      accountIndex: account.index,
-                      accountType: account.accountType,
-                      path,
-                      message,
-                      hex,
-                      format,
-                  })
-                : readyDevice;
-            deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
+            const result = await deps.cardanoSign({
+                networkSymbol,
+                account,
+                device,
+                path,
+                message,
+                hex,
+                format,
+            });
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

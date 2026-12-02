@@ -14,18 +14,12 @@ import {
     SignVerifySignature,
     messageSchema,
 } from '@suite/sign-verify';
-import {
-    type SignAddressesRootState,
-    type SignVerifyReporterDep,
-    getReadyDevice,
-    selectAccountSignAddresses,
-} from '@suite-common/sign-verify';
+import { type SignAddressesRootState, selectAccountSignAddresses } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
     type BitcoinSignatureFormat,
-    type SignBitcoinMessageDep,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
 import {
@@ -37,6 +31,7 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { narrowString, z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
+import { type BitcoinSignDep } from './createBitcoinSign';
 
 type BitcoinSignValues = {
     // Empty until an address is picked.
@@ -66,7 +61,7 @@ const bitcoinSignSchema = z.object({
 
 type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
-export type BitcoinSignComponentDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
+export type BitcoinSignComponentDeps = BitcoinSignDep;
 
 type BitcoinSignComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
     onPageChange: (page: SignVerifyPage) => void;
@@ -96,25 +91,15 @@ export const createBitcoinSignComponent =
             { path, message: { text: message, hex }, format }: BitcoinSignOutput,
             device: TrezorDevice | undefined,
         ) => {
-            const readyDevice = getReadyDevice(device, 'signMessage');
-            const result = readyDevice.success
-                ? await deps.signBitcoinMessage(networkSymbol, {
-                      device: readyDevice.payload,
-                      path,
-                      message,
-                      hex,
-                      format,
-                  })
-                : readyDevice;
-            deps.signVerifyReporter.reportSign(
-                {
-                    symbol: networkSymbol,
-                    hex,
-                    // Only an account offering the choice reports the picked format.
-                    signatureFormat: formats.length > 1 ? format : undefined,
-                },
-                result,
-            );
+            const result = await deps.bitcoinSign({
+                networkSymbol,
+                account,
+                device,
+                path,
+                message,
+                hex,
+                format,
+            });
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

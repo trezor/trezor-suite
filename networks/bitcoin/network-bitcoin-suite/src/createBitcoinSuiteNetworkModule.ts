@@ -14,7 +14,9 @@ import {
     createNetworkModuleSuite,
 } from '@trezor/network-module-suite-types';
 
+import { createBitcoinSign } from './signVerify/createBitcoinSign';
 import { createBitcoinSignVerifyComponent } from './signVerify/createBitcoinSignVerifyComponent';
+import { createBitcoinVerify } from './signVerify/createBitcoinVerify';
 
 export type BitcoinSuiteNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
     SignBitcoinMessageDeps &
@@ -35,9 +37,14 @@ export const createBitcoinSuiteNetworkModule = (
         {
             signVerify: {
                 Component: createBitcoinSignVerifyComponent({
-                    signBitcoinMessage,
-                    verifyBitcoinMessage,
-                    signVerifyReporter: deps.signVerifyReporter,
+                    bitcoinSign: createBitcoinSign({
+                        signBitcoinMessage,
+                        signVerifyReporter: deps.signVerifyReporter,
+                    }),
+                    bitcoinVerify: createBitcoinVerify({
+                        verifyBitcoinMessage,
+                        signVerifyReporter: deps.signVerifyReporter,
+                    }),
                 }),
                 title: 'TR_NAV_SIGN_VERIFY',
             },
