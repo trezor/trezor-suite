@@ -8,17 +8,22 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 export type SignEthereumMessageDeps = GetTrezorConnectDep<'ethereumSignMessage'>;
 
-export type SignEthereumMessageParams = {
-    device: DeviceIdentity;
+export type EthereumSignParams = {
     /** An Ethereum account has a single address: the path of the account itself. */
     path: string;
     message: string;
     hex: boolean;
 };
 
+export type SignEthereumMessageParams = EthereumSignParams & {
+    device: DeviceIdentity;
+};
+
+export type EthereumSignResult = Result<SignedMessage, SignError>;
+
 export type SignEthereumMessage = (
     params: SignEthereumMessageParams,
-) => Promise<Result<SignedMessage, SignError>>;
+) => Promise<EthereumSignResult>;
 
 export type SignEthereumMessageDep = {
     signEthereumMessage: SignEthereumMessage;

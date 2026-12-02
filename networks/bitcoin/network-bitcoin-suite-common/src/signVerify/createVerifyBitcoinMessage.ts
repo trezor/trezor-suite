@@ -12,18 +12,23 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 export type VerifyBitcoinMessageDeps = GetTrezorConnectDep<'verifyMessage'>;
 
-export type VerifyBitcoinMessageParams = {
-    device: DeviceIdentity;
+export type BitcoinVerifyParams = {
     address: string;
     message: string;
     signature: string;
     hex: boolean;
 };
 
+export type VerifyBitcoinMessageParams = BitcoinVerifyParams & {
+    device: DeviceIdentity;
+};
+
+export type BitcoinVerifyResult = Result<void, VerifyError>;
+
 export type VerifyBitcoinMessage = (
     networkSymbol: BitcoinNetworkSymbol,
     params: VerifyBitcoinMessageParams,
-) => Promise<Result<void, VerifyError>>;
+) => Promise<BitcoinVerifyResult>;
 
 export type VerifyBitcoinMessageDep = {
     verifyBitcoinMessage: VerifyBitcoinMessage;

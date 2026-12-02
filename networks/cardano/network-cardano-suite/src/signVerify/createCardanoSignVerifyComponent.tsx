@@ -11,6 +11,7 @@ import {
     type SignVerifyMessageValue,
     SignVerifyPublicKey,
     SignVerifySignature,
+    flattenMessage,
     messageSchema,
     requiredStringSchema,
 } from '@suite/sign-verify';
@@ -49,13 +50,17 @@ const DEFAULT_VALUES: CardanoSignValues = {
     format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const cardanoSignSchema = z.object({
-    path: requiredStringSchema,
-    message: messageSchema,
-    signature: z.string(),
-    pubKey: z.string(),
-    format: z.enum(CARDANO_SIGNATURE_FORMATS),
-});
+const cardanoSignSchema = z
+    .object({
+        path: requiredStringSchema,
+        message: messageSchema,
+        signature: z.string(),
+        pubKey: z.string(),
+        format: z.enum(CARDANO_SIGNATURE_FORMATS),
+    })
+    .transform(flattenMessage);
+
+type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
 
 export type CardanoSignVerifyComponentDeps = CardanoSignDep;
 
@@ -67,7 +72,7 @@ export const createCardanoSignVerifyComponent =
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
-        const form = useForm<CardanoSignValues>({
+        const form = useForm<CardanoSignValues, unknown, CardanoSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
             resolver: zodResolver(cardanoSignSchema),
@@ -85,19 +90,8 @@ export const createCardanoSignVerifyComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            { path, message: { text: message, hex }, format }: CardanoSignValues,
-            device: TrezorDevice | undefined,
-        ) => {
-            const result = await deps.cardanoSign({
-                networkSymbol,
-                account,
-                device,
-                path,
-                message,
-                hex,
-                format,
-            });
+        const sign = async (values: CardanoSignOutput, device: TrezorDevice | undefined) => {
+            const result = await deps.cardanoSign({ networkSymbol, account, device }, values);
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

@@ -24,7 +24,9 @@ export {
     injectSignCardanoMessage,
     type CardanoSignedMessage,
     type SignCardanoMessage,
+    type CardanoSignResult,
     type SignCardanoMessageDep,
     type SignCardanoMessageDeps,
     type SignCardanoMessageParams,
+    type CardanoSignParams,
 } from './signVerify/createSignCardanoMessage';

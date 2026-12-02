@@ -10,6 +10,7 @@ import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
     SignVerifySignature,
+    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
 import { type SignAddressGroup } from '@suite-common/sign-verify';
@@ -26,11 +27,15 @@ type EthereumSignValues = {
     signature: string;
 };
 
-const ethereumSignSchema = z.object({
-    path: z.string(),
-    message: messageSchema,
-    signature: z.string(),
-});
+const ethereumSignSchema = z
+    .object({
+        path: z.string(),
+        message: messageSchema,
+        signature: z.string(),
+    })
+    .transform(flattenMessage);
+
+type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -48,7 +53,7 @@ export const createEthereumSignComponent =
             { addresses: [{ path: account.path, address: account.descriptor }] },
         ];
 
-        const form = useForm<EthereumSignValues>({
+        const form = useForm<EthereumSignValues, unknown, EthereumSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
             resolver: zodResolver(ethereumSignSchema),
@@ -57,17 +62,8 @@ export const createEthereumSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            { message: { text: message, hex } }: EthereumSignValues,
-            device: TrezorDevice | undefined,
-        ) => {
-            const result = await deps.ethereumSign({
-                networkSymbol,
-                account,
-                device,
-                message,
-                hex,
-            });
+        const sign = async (values: EthereumSignOutput, device: TrezorDevice | undefined) => {
+            const result = await deps.ethereumSign({ networkSymbol, device }, values);
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

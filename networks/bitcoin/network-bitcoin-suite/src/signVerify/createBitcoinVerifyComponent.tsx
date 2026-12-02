@@ -12,6 +12,7 @@ import {
     SignVerifySignature,
     createAddressSchema,
     createSignatureSchema,
+    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -36,13 +37,15 @@ const DEFAULT_VALUES: BitcoinVerifyValues = {
 
 // The form keeps the typed strings, the submitted values are the validated Bitcoin types.
 const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
-    z.object({
-        address: createAddressSchema((value): value is BitcoinLikeAddress =>
-            bitcoinValidator.isAddressValid(networkSymbol, value),
-        ),
-        message: messageSchema,
-        signature: createSignatureSchema(isBitcoinLikeSignature),
-    });
+    z
+        .object({
+            address: createAddressSchema((value): value is BitcoinLikeAddress =>
+                bitcoinValidator.isAddressValid(networkSymbol, value),
+            ),
+            message: messageSchema,
+            signature: createSignatureSchema(isBitcoinLikeSignature),
+        })
+        .transform(flattenMessage);
 
 type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>>;
 
@@ -69,18 +72,8 @@ export const createBitcoinVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (
-            { address, message: { text: message, hex }, signature }: BitcoinVerifyOutput,
-            device: TrezorDevice | undefined,
-        ) => {
-            const result = await deps.bitcoinVerify({
-                networkSymbol,
-                device,
-                address,
-                message,
-                signature,
-                hex,
-            });
+        const verify = async (values: BitcoinVerifyOutput, device: TrezorDevice | undefined) => {
+            const result = await deps.bitcoinVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
                 // The root error keeps the submit from counting as successful and marks a failed
