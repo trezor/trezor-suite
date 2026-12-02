@@ -1,16 +1,16 @@
-import { type SignVerifyReporterDep } from '@suite-common/sign-verify';
 import {
     type SignBitcoinMessageDeps,
     type VerifyBitcoinMessageDeps,
+    createBitcoinSign,
+    createBitcoinVerify,
     createSignBitcoinMessage,
     createVerifyBitcoinMessage,
 } from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import { type SignVerify } from '@trezor/network-module-suite-native-types';
 
-import { createBitcoinSign } from './createBitcoinSign';
 import { createBitcoinSignVerifyComponent } from './createBitcoinSignVerifyComponent';
-import { createBitcoinVerify } from './createBitcoinVerify';
 
 export type SignVerifyDeps = SignBitcoinMessageDeps &
     VerifyBitcoinMessageDeps &

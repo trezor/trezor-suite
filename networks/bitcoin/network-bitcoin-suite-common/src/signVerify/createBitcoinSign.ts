@@ -1,17 +1,23 @@
-import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import type { DeviceIdentity } from '@trezor/connect-common';
+import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import {
+    type AccountType,
+    type SignVerifyReporterDep,
+    withReadyDevice,
+} from '@trezor/network-module-suite-common-types';
+
+import { type BitcoinSignatureFormat, getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
 import {
     type BitcoinSignParams,
     type BitcoinSignResult,
-    type BitcoinSignatureFormat,
     type SignBitcoinMessageDep,
-    getBitcoinSignatureFormats,
-} from '@trezor/network-bitcoin-suite-common';
-import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
-import type { SignVerifyProps } from '@trezor/network-module-suite-types';
+} from './createSignBitcoinMessage';
 
-export type BitcoinSignContext = SignVerifyProps<BitcoinNetworkSymbol> & {
-    device: TrezorDevice | undefined;
+export type BitcoinSignContext = {
+    networkSymbol: BitcoinNetworkSymbol;
+    accountType: AccountType;
+    // The ready device, `undefined` when none can sign now.
+    device: DeviceIdentity | undefined;
 };
 
 export type BitcoinSignDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
@@ -27,11 +33,11 @@ export type BitcoinSignDep = {
 
 export const createBitcoinSign =
     (deps: BitcoinSignDeps): BitcoinSign =>
-    async ({ networkSymbol, account, device }, params) => {
+    async ({ networkSymbol, accountType, device }, params) => {
         const result = await withReadyDevice(device, 'signMessage', readyDevice =>
             deps.signBitcoinMessage(networkSymbol, { ...params, device: readyDevice }),
         );
-        const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
+        const formats = getBitcoinSignatureFormats(networkSymbol, accountType);
         deps.signVerifyReporter.reportSign(
             {
                 symbol: networkSymbol,

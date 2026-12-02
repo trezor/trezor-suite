@@ -9,17 +9,21 @@ import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
-    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
-import { type SignAddressesRootState, selectAccountSignAddresses } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import {
+    type SignAddressesRootState,
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+    selectAccountSignAddresses,
+} from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
+    type BitcoinSignDep,
     type BitcoinSignatureFormat,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
@@ -32,7 +36,6 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { narrowString, z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
-import { type BitcoinSignDep } from './createBitcoinSign';
 
 type BitcoinSignValues = {
     // Empty until an address is picked.
@@ -90,8 +93,14 @@ export const createBitcoinSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (values: BitcoinSignOutput, device: TrezorDevice | undefined) => {
-            const result = await deps.bitcoinSign({ networkSymbol, account, device }, values);
+        const sign = async (
+            values: BitcoinSignOutput,
+            device: TrezorDeviceWithState | undefined,
+        ) => {
+            const result = await deps.bitcoinSign(
+                { networkSymbol, accountType: account.accountType, device },
+                values,
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

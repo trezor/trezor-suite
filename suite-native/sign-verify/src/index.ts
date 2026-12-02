@@ -7,10 +7,7 @@ export { SignVerifySignature } from './SignVerifySignature';
 export {
     createAddressSchema,
     createSignatureSchema,
-    flattenMessage,
     messageSchema,
     requiredStringSchema,
     signatureSchema,
-    type SignVerifyMessageValue,
 } from './signVerifySchemas';
-export { type SignVerifyPage } from './types';

@@ -1,15 +1,20 @@
-import { type SignVerifyReporterDep, withReadyDevice } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import type { DeviceIdentity } from '@trezor/connect-common';
+import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
+import {
+    type SignVerifyReporterDep,
+    withReadyDevice,
+} from '@trezor/network-module-suite-common-types';
+
 import {
     type EthereumSignParams,
     type EthereumSignResult,
     type SignEthereumMessageDep,
-} from '@trezor/network-ethereum-suite-common';
-import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
+} from './createSignEthereumMessage';
 
 export type EthereumSignContext = {
     networkSymbol: EthereumNetworkSymbol;
-    device: TrezorDevice | undefined;
+    // The ready device, `undefined` when none can sign now.
+    device: DeviceIdentity | undefined;
 };
 
 export type EthereumSignDeps = SignEthereumMessageDep & SignVerifyReporterDep;

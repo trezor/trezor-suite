@@ -3,17 +3,14 @@ import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import {
     type SignError,
+    type SignReportParams,
     type SignedMessage,
     type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
-import {
-    type SignReportParams,
-    type SignVerifyReporterDeps,
-    createSignVerifyReporter,
-} from './createSignVerifyReporter';
+import { type SignVerifyReporterDeps, createSignVerifyReporter } from './createSignVerifyReporter';
 
 const ADDRESS = 'ADDRESS';
 const SIGNATURE = 'SIGNATURE';

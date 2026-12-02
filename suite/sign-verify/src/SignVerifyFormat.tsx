@@ -1,9 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { Translation } from '@suite/intl';
+import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { Box, Row, SelectBar, Text, Tooltip } from '@trezor/components';
-
-import { type SignVerifyFieldProps } from './types';
 
 const FORMAT_SWITCH_WIDTH = 360;
 

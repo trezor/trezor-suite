@@ -17,11 +17,7 @@
         { "path": "../device-authorization" },
         { "path": "../intl" },
         { "path": "../navigation" },
-        {
-            "path": "../../packages/styles-native"
-        },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/styles-native" }
     ],
     "include": [".", "**/*.json"]
 }

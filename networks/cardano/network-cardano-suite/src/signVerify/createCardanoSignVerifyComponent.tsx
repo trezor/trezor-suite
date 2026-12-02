@@ -8,22 +8,23 @@ import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
     SignVerifyPublicKey,
     SignVerifySignature,
-    flattenMessage,
     messageSchema,
     requiredStringSchema,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
     type SignAddressesRootState,
+    type SignVerifyMessageValue,
+    flattenMessage,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
+    type CardanoSignDep,
     type CardanoSignatureFormat,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
@@ -32,7 +33,6 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
-import { type CardanoSignDep } from './createCardanoSign';
 
 type CardanoSignValues = {
     path: string;
@@ -90,8 +90,19 @@ export const createCardanoSignVerifyComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (values: CardanoSignOutput, device: TrezorDevice | undefined) => {
-            const result = await deps.cardanoSign({ networkSymbol, account, device }, values);
+        const sign = async (
+            values: CardanoSignOutput,
+            device: TrezorDeviceWithState | undefined,
+        ) => {
+            const result = await deps.cardanoSign(
+                {
+                    networkSymbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
+                    device,
+                },
+                values,
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

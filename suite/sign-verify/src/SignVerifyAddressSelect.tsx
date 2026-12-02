@@ -4,13 +4,13 @@ import {
     type SignAddress,
     type SignAddressCategory,
     type SignAddressGroup,
+    type SignVerifyFieldProps,
 } from '@suite-common/sign-verify';
 import { Box, Row, Select, Text } from '@trezor/components';
 
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { WrappingSingleValue } from './WrappingSingleValue';
-import { type SignVerifyFieldProps } from './types';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
     fresh: 'TR_ADDRESSES_FRESH',

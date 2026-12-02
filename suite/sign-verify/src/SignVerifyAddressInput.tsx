@@ -1,8 +1,8 @@
 import { Translation, type TranslationKey } from '@suite/intl';
+import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
 
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
-import { type SignVerifyFieldProps } from './types';
 
 type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
     isCompleted: boolean;

@@ -4,22 +4,26 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { type SignAddressesRootState, selectAccountSignAddresses } from '@suite-common/sign-verify';
+import {
+    type SignAddressesRootState,
+    type SignVerifyMessageValue,
+    type SignVerifyPage,
+    flattenMessage,
+    selectAccountSignAddresses,
+} from '@suite-common/sign-verify';
 import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
     type WaitForDevice,
-    flattenMessage,
     messageSchema,
 } from '@suite-native/sign-verify';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
+    type BitcoinSignDep,
     type BitcoinSignatureFormat,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
@@ -32,7 +36,6 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-native-types'
 import { narrowString, z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
-import { type BitcoinSignDep } from './createBitcoinSign';
 
 type BitcoinSignValues = {
     // Empty until an address is picked.
@@ -100,7 +103,10 @@ export const createBitcoinSignComponent =
                 return;
             }
 
-            const result = await deps.bitcoinSign({ networkSymbol, account, device }, values);
+            const result = await deps.bitcoinSign(
+                { networkSymbol, accountType: account.accountType, device },
+                values,
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

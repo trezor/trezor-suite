@@ -1,7 +1,6 @@
+import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Badge, HStack, SubTabs } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-
-import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 const PAGES: SignVerifyPage[] = ['sign', 'verify'];
 

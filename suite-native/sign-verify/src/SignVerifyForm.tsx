@@ -4,7 +4,9 @@ import { useStore } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { toReadyDevice } from '@suite-common/sign-verify';
+import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { Button, Card, VStack } from '@suite-native/atoms';
 import { useDeviceReadyEvents } from '@suite-native/device-authorization';
 import { Translation } from '@suite-native/intl';
@@ -15,12 +17,14 @@ import {
 } from '@suite-native/navigation';
 
 import { SignVerifyTabs } from './SignVerifyTabs';
-import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-/** Asks the user for the device; resolves to `null` when they back out. */
-export type WaitForDevice = () => Promise<TrezorDevice | undefined | null>;
+/**
+ * Asks the user for the device; resolves to it when it can sign or verify now, to `undefined` when
+ * it cannot and to `null` when the user backs out.
+ */
+export type WaitForDevice = () => Promise<TrezorDeviceWithState | undefined | null>;
 
 type OutcomeParams = {
     isSignPage: boolean;
@@ -75,7 +79,7 @@ export const SignVerifyForm = ({
             isDeviceReady = await waitForDevice();
 
             // Read after waiting: the device may have connected while the user was asked for it.
-            return isDeviceReady ? selectSelectedDevice(store.getState()) : null;
+            return isDeviceReady ? toReadyDevice(selectSelectedDevice(store.getState())) : null;
         };
 
         try {

@@ -26,6 +26,13 @@ export type {
     VerifyError,
     VerifyMessageParams,
 } from './signVerify/NetworkVerifyMessage';
+export type {
+    SignReportParams,
+    SignVerifyReporter,
+    SignVerifyReporterDep,
+    VerifyReportParams,
+} from './signVerify/SignVerifyReporter';
+export { withReadyDevice } from './signVerify/withReadyDevice';
 export { createNetworkModule } from './createNetworkModule';
 export type { NetworkModuleDefinition } from './createNetworkModule';
 export { asDisplayOrderKey } from './DisplayOrderKey';

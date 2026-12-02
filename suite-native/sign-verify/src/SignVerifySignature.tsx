@@ -1,8 +1,8 @@
+import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input, InputWrapper } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
 type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
     page: SignVerifyPage;

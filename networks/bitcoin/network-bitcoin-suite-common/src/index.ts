@@ -38,4 +38,18 @@ export {
     type VerifyBitcoinMessageParams,
     type BitcoinVerifyParams,
 } from './signVerify/createVerifyBitcoinMessage';
+export {
+    createBitcoinSign,
+    type BitcoinSign,
+    type BitcoinSignContext,
+    type BitcoinSignDep,
+    type BitcoinSignDeps,
+} from './signVerify/createBitcoinSign';
+export {
+    createBitcoinVerify,
+    type BitcoinVerify,
+    type BitcoinVerifyContext,
+    type BitcoinVerifyDep,
+    type BitcoinVerifyDeps,
+} from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
