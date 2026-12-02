@@ -6,7 +6,10 @@ import type {
 } from '@trezor/connect-common';
 
 import EthereumDescribeTransaction from './ethereumDescribeTransaction';
-import { decodeEthereumDefinition, getEthereumTransactionDefinitions } from '../ethereumDefinitions';
+import {
+    decodeEthereumDefinition,
+    getEthereumTransactionDefinitions,
+} from '../ethereumDefinitions';
 
 jest.mock('cross-fetch');
 
@@ -64,6 +67,27 @@ describe('EthereumDescribeTransaction', () => {
             nativeToken: { symbol: 'ETH' },
         });
         expect(mockedFetch).not.toHaveBeenCalled();
+    });
+
+    it('describes the fees of an EIP-1559 transaction in Gwei', async () => {
+        await expect(
+            describeTransaction({
+                to: '0x7314e0f1c0e28474bdb6be3e2c3e0453255188f8',
+                value: '0x0',
+                maxFeePerGas: '0x77359400',
+                maxPriorityFeePerGas: '0x3b9aca00',
+                gasLimit: '0x5208',
+                nonce: '0x0',
+                chainId: 1,
+            }),
+        ).resolves.toMatchObject({
+            fee: '42000000000000',
+            feePerByte: '2',
+            maxFeePerGas: '2',
+            maxPriorityFeePerGas: '1',
+            feeLimit: '21000',
+            totalSpent: '42000000000000',
+        });
     });
 
     describe('a token transfer', () => {

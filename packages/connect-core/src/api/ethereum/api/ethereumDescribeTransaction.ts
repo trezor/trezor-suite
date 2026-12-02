@@ -1,5 +1,6 @@
 import type { PermissionRequest, TokenInfo } from '@trezor/connect-common';
 import { EthereumDescribeTransaction as EthereumDescribeTransactionSchema } from '@trezor/connect-common';
+import { ERRORS } from '@trezor/connect-common/src/constants';
 import { Assert } from '@trezor/schema-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -8,6 +9,7 @@ import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
 import { stripHexPrefix } from '../../../utils/formatUtils';
 import { validatePath } from '../../../utils/pathUtils';
+import { composeOutput } from '../ethereumComposeTx';
 import {
     decodeEthereumDefinition,
     ethereumNetworkInfoFromDefinition,
@@ -17,6 +19,8 @@ import {
 type Params = Pick<EthereumDescribeTransactionSchema, 'transaction' | 'tokens'> & {
     path: number[];
 };
+
+const toGwei = (wei: string) => new BigNumber(wei).dividedBy(1e9).toString();
 
 export default class EthereumDescribeTransaction extends AbstractMethod<
     'ethereumDescribeTransaction',
@@ -48,12 +52,9 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
             ? ethereumNetworkInfoFromDefinition(decoded.network)
             : getEthereumNetwork(path);
 
-        const feePerByte = new BigNumber(transaction.gasPrice || transaction.maxFeePerGas!);
-        const fee = feePerByte.multipliedBy(transaction.gasLimit);
         const data = transaction.data && stripHexPrefix(transaction.data);
         let recipient = transaction.to!;
         let amount = new BigNumber(transaction.value);
-        let totalSpent = amount.plus(fee);
         let token: TokenInfo | undefined;
 
         // ERC-20 transfer of a token with a definition, or else of a token of the account
@@ -64,41 +65,30 @@ export default class EthereumDescribeTransaction extends AbstractMethod<
         if (transaction.to && data?.startsWith('a9059cbb') && amount.eq(0) && transferredToken) {
             recipient = '0x' + data.slice(32, 72);
             amount = new BigNumber(data.slice(72, 136), 16);
-            totalSpent = amount;
             token = transferredToken;
         }
 
-        return {
-            type: 'final' as const,
-            inputs: [],
-            outputsPermutation: [0],
-            outputs: [
-                {
-                    address: recipient,
-                    amount: amount.toString(),
-                    script_type: 'PAYTOADDRESS' as const,
-                },
-            ],
-            totalSpent: totalSpent.toString(),
-            fee: fee.toString(),
-            feePerByte: feePerByte
-                .dividedBy(1e9) // wei to Gwei
-                .toString(),
-            maxFeePerGas: transaction.maxFeePerGas
-                ? new BigNumber(transaction.maxFeePerGas)
-                      .dividedBy(1e9) // wei to Gwei
-                      .toString()
-                : undefined,
-            maxPriorityFeePerGas: transaction.maxPriorityFeePerGas
-                ? new BigNumber(transaction.maxPriorityFeePerGas)
-                      .dividedBy(1e9) // wei to Gwei
-                      .toString()
-                : undefined,
-            feeLimit: new BigNumber(transaction.gasLimit).toString(),
-            bytes: 0,
-            max: undefined,
-            isTokenKnown: !!token && !!decoded?.token,
+        // The transfer composed at the fees of the transaction, with no balance to check.
+        const composed = composeOutput({
+            output: { type: 'payment', address: recipient, amount: amount.toString() },
+            feeLevel: {
+                label: 'custom',
+                blocks: -1,
+                feePerUnit: toGwei(transaction.gasPrice || transaction.maxFeePerGas!),
+                maxFeePerGas: transaction.maxFeePerGas && toGwei(transaction.maxFeePerGas),
+                maxPriorityFeePerGas:
+                    transaction.maxPriorityFeePerGas && toGwei(transaction.maxPriorityFeePerGas),
+                feeLimit: new BigNumber(transaction.gasLimit).toString(),
+            },
             token,
+        });
+        if (composed.type !== 'final') {
+            throw ERRORS.TypedError('Runtime', 'The transaction cannot be composed');
+        }
+
+        return {
+            ...composed,
+            isTokenKnown: !!token && !!decoded?.token,
             nativeToken: network
                 ? {
                       type: 'NATIVE',
