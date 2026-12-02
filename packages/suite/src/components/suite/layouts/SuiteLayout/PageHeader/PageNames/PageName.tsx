@@ -99,6 +99,7 @@ export const PageName = () => {
                 isAddressShown={isAccountAddressInHeader({
                     routeName: currentRoute,
                     isAssetFirstHome: isHomeTableActive,
+                    isAccountFailed: selectedAccount.failed === true,
                 })}
             />
         );
