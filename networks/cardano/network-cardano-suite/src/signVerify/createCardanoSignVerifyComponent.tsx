@@ -10,14 +10,14 @@ import {
     SignVerifyMessage,
     SignVerifyPublicKey,
     SignVerifySignature,
-    messageSchema,
-    requiredStringSchema,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
     type SignAddressesRootState,
     type SignVerifyMessageValue,
     flattenMessage,
+    messageSchema,
+    requiredStringSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';

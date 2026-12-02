@@ -9,6 +9,8 @@ import {
     type SignAddressesRootState,
     type SignVerifyMessageValue,
     flattenMessage,
+    messageSchema,
+    requiredStringSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import {
@@ -17,8 +19,6 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    messageSchema,
-    requiredStringSchema,
 } from '@suite-native/sign-verify';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,

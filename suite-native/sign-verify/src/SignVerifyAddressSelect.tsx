@@ -8,6 +8,7 @@ import { Badge, type BadgeIntent, InputWrapper, Select } from '@suite-native/ato
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { getValidationErrorKey } from './getValidationErrorKey';
 
 const CATEGORY_BADGES: Record<
     Exclude<SignAddressCategory, 'used'>,
@@ -54,7 +55,7 @@ export const SignVerifyAddressSelect = ({
     const title = <Translation id="signAndVerify.address.label" />;
 
     return (
-        <InputWrapper label={title} error={error}>
+        <InputWrapper label={title} error={getValidationErrorKey(error)}>
             <Select
                 title={title}
                 items={options}

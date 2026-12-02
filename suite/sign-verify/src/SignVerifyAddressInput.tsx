@@ -1,8 +1,9 @@
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
 
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
+import { getValidationErrorKey } from './getValidationErrorKey';
 
 type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
     isCompleted: boolean;
@@ -16,8 +17,10 @@ export const SignVerifyAddressInput = ({
     error,
     isCompleted,
     hasFailedVerification,
-}: SignVerifyAddressInputProps) =>
-    isCompleted ? (
+}: SignVerifyAddressInputProps) => {
+    const errorKey = getValidationErrorKey(error);
+
+    return isCompleted ? (
         <SignVerifySubmittedAddress address={value} />
     ) : (
         <Input
@@ -27,7 +30,8 @@ export const SignVerifyAddressInput = ({
             onChange={event => onChange(event.target.value)}
             onBlur={onBlur}
             hasError={error !== undefined || hasFailedVerification}
-            bottomText={error && <Translation id={error as TranslationKey} />}
+            bottomText={errorKey && <Translation id={errorKey} />}
             data-testid="@sign-verify/select-address"
         />
     );
+};
