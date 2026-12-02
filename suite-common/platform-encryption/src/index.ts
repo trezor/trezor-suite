@@ -21,3 +21,8 @@ export type {
     EvaluateWebauthnPrfParams,
 } from './webauthnAuthenticator';
 export { injectWebauthnAuthenticator } from './webauthnAuthenticator';
+export {
+    createStrategyPlatformEncryption,
+    type PlatformEncryptionStrategy,
+    type StrategyPlatformEncryptionDeps,
+} from './strategyPlatformEncryption';

@@ -24,6 +24,9 @@
         { "path": "../module-trading" },
         { "path": "../module-transactions" },
         {
+            "path": "../../suite-common/platform-encryption"
+        },
+        {
             "path": "../../suite-common/react-query"
         },
         { "path": "../../suite/analytics" },

@@ -2,7 +2,10 @@ import { createMemoryHistory } from 'history';
 
 import { WEBAUTHN_FRAME_ORIGIN } from '@suite/desktop-app-api';
 import { createElectronDesktopApi } from '@suite/desktop-app-api-electron';
-import { createDesktopApiWebauthnAuthenticator } from '@suite/platform-encryption-electron';
+import {
+    createDesktopApiWebauthnAuthenticator,
+    createElectronPlatformEncryption,
+} from '@suite/platform-encryption-electron';
 import {
     createFrameWebauthnAuthenticator,
     createIframeWebauthnDeps,
@@ -16,6 +19,7 @@ import {
     extraDependencies,
     rootReducer,
 } from '@suite-app/app';
+import { createStrategyPlatformEncryption } from '@suite-common/platform-encryption';
 import TrezorConnect from '@trezor/connect-electron';
 import { toGetter } from '@trezor/dependency-injection';
 import { isMacOs } from '@trezor/env-utils';
@@ -37,10 +41,23 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
                   activateFrame: desktopApi.webauthnActivateFrame,
               }),
           );
-    const platformEncryption = createWebauthnPlatformEncryption({
-        webauthnAuthenticator,
-        credentialIdStorage: createStorageCredentialIdStorage({ storage: window.localStorage }),
-        now: Date.now,
+    const credentialIdStorage = createStorageCredentialIdStorage({ storage: window.localStorage });
+    // Not every machine has an authenticator with PRF, Linux has no platform one at all, so the OS
+    // keychain encrypts where WebAuthn cannot.
+    const platformEncryption = createStrategyPlatformEncryption({
+        strategies: [
+            {
+                id: 'webauthn',
+                encryption: createWebauthnPlatformEncryption({
+                    webauthnAuthenticator,
+                    credentialIdStorage,
+                    now: Date.now,
+                }),
+                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
+            },
+            { id: 'safeStorage', encryption: createElectronPlatformEncryption({ desktopApi }) },
+        ],
+        legacyStrategyId: 'safeStorage',
     });
     const reloadApp = desktopApi.appRestart;
 
