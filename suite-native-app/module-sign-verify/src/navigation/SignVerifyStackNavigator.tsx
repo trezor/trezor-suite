@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -9,8 +10,6 @@ import {
     SignVerifyStackRoutes,
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
-
-import { ContinueOnTrezorScreen } from '../screens/ContinueOnTrezorScreen';
 
 const SignVerifyStack = createNativeStackNavigator<SignVerifyStackParamList>();
 
