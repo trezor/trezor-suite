@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { type Resolver, useForm } from 'react-hook-form';
 
 import { act, waitFor } from '@testing-library/react';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
@@ -23,6 +23,8 @@ import {
 } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type WithServices } from '@trezor/redux-utils';
+
+import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
 
 import { useExchangeQuotes } from './useExchangeQuotes';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -182,6 +184,7 @@ const renderExchangeQuotes = (
         receiveAccountKey?: ReturnType<typeof mockAccountKey>;
         receiveAccountSymbol?: NetworkSymbol;
         quotes?: ExchangeTrade[];
+        resolver?: Resolver<TradingExchangeFormProps>;
     } = {},
 ) => {
     const {
@@ -190,6 +193,7 @@ const renderExchangeQuotes = (
         receiveAccountKey,
         receiveAccountSymbol,
         quotes = [],
+        resolver,
     } = options;
     const network = 'network' in options ? options.network : getNetwork(btcSymbol);
     const report = jest.fn();
@@ -216,6 +220,7 @@ const renderExchangeQuotes = (
             const methods = useForm<TradingExchangeFormProps>({
                 mode: 'onChange',
                 defaultValues,
+                resolver,
             });
 
             const quotes = useExchangeQuotes({
@@ -266,6 +271,26 @@ describe('useExchangeQuotes', () => {
                 shouldSendInSats: false,
             }),
         );
+    });
+
+    it('fetches while the amount has only an amount limit error', async () => {
+        const limitResolver: Resolver<TradingExchangeFormProps> = () => ({
+            values: {},
+            errors: {
+                outputs: [{ amount: { type: TRADING_CRYPTO_LIMITS_RULE, message: 'minimum' } }],
+            },
+        });
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            resolver: limitResolver,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+        expect(result.current.methods.getFieldState('outputs.0.amount').invalid).toBe(true);
     });
 
     it('sends the account sender address even when the form has none', async () => {

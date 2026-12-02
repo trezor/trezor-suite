@@ -1,7 +1,13 @@
 import { type TranslationFunction } from '@suite/intl';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 
-import { getFiatInputRules } from './tradingFormInputFiatCryptoRules';
+import {
+    TRADING_CRYPTO_LIMITS_RULE,
+    TRADING_FIAT_MAX_RULE,
+    TRADING_FIAT_MIN_RULE,
+    getFiatInputRules,
+    isTradingAmountLimitError,
+} from './tradingFormInputFiatCryptoRules';
 
 const t = ((key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key) as TranslationFunction;
@@ -107,4 +113,20 @@ describe('getFiatInputRules', () => {
             expect(maxFiat('1000.99')).toBeUndefined();
         });
     });
+});
+
+describe('isTradingAmountLimitError', () => {
+    it.each([TRADING_FIAT_MIN_RULE, TRADING_FIAT_MAX_RULE, TRADING_CRYPTO_LIMITS_RULE])(
+        'returns true for the %s rule',
+        type => {
+            expect(isTradingAmountLimitError(type)).toBe(true);
+        },
+    );
+
+    it.each(['min', 'decimals', 'integer', 'reserveOrBalance', 'networkReserve', undefined])(
+        'returns false for the %s rule',
+        type => {
+            expect(isTradingAmountLimitError(type)).toBe(false);
+        },
+    );
 });

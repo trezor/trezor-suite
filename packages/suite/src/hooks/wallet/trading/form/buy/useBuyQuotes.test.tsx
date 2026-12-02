@@ -16,6 +16,8 @@ import {
 import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { TRADING_FIAT_MIN_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
+
 import { useBuyQuotes } from './useBuyQuotes';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 import { DEBOUNCE_DELAY_MS } from '../common/useTradingQuoteRequest';
@@ -284,6 +286,21 @@ describe('useBuyQuotes', () => {
         await wait(NO_REFETCH_WAIT_MS);
 
         expect(mockHandleRequest).not.toHaveBeenCalled();
+    });
+
+    it('fetches while the active amount has only an amount limit error', async () => {
+        const limitResolver: Resolver<TradingBuyFormProps> = () => ({
+            values: {},
+            errors: { fiatInput: { type: TRADING_FIAT_MIN_RULE, message: 'minimum' } },
+        });
+        const { result } = renderBuyQuotes(VALID_DEFAULTS, { resolver: limitResolver });
+
+        await act(async () => {
+            await result.current.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+        expect(result.current.getFieldState('fiatInput').invalid).toBe(true);
     });
 
     it('fetches while only the inactive amount is invalid', async () => {

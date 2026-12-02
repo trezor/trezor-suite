@@ -25,6 +25,11 @@ export const TRADING_FIAT_MIN_RULE = 'minFiat';
 export const TRADING_FIAT_MAX_RULE = 'maxFiat';
 export const TRADING_CRYPTO_LIMITS_RULE = 'limits';
 
+export const isTradingAmountLimitError = (type: unknown) =>
+    [TRADING_FIAT_MIN_RULE, TRADING_FIAT_MAX_RULE, TRADING_CRYPTO_LIMITS_RULE].some(
+        rule => rule === type,
+    );
+
 type FiatInputRulesProps = {
     translationString: TranslationFunction;
     amountLimits: AmountLimitProps | undefined;
@@ -115,11 +120,7 @@ export const getCryptoInputRules = ({
         min: validateMin(translationString),
         integer: validateInteger(translationString, { except: !shouldSendInSats }),
         decimals: validateDecimals(translationString, { decimals }),
-        [TRADING_CRYPTO_LIMITS_RULE]: validateCryptoLimits(translationString, {
-            amountLimits,
-            areSatsUsed: !!shouldSendInSats,
-            formatter,
-        }),
+        // Before the limits, so the field shows the balance error and it blocks quotes
         ...(!isBuyContext
             ? {
                   reserveOrBalance: validateReserveOrBalance(translationString, {
@@ -140,5 +141,10 @@ export const getCryptoInputRules = ({
                       : () => undefined,
               }
             : {}),
+        [TRADING_CRYPTO_LIMITS_RULE]: validateCryptoLimits(translationString, {
+            amountLimits,
+            areSatsUsed: !!shouldSendInSats,
+            formatter,
+        }),
     },
 });
