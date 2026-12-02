@@ -4,11 +4,10 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Translation, type TranslationKey } from '@suite/intl';
+import { type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
-    SignVerifyFormat,
     SignVerifyMessage,
     type SignVerifyMessageValue,
     type SignVerifyPage,
@@ -37,10 +36,7 @@ import {
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { narrowString, z } from '@trezor/zod';
 
-const FORMAT_LABELS: Record<BitcoinSignatureFormat, TranslationKey> = {
-    trezor: 'TR_BIP_SIG_FORMAT',
-    electrum: 'TR_COMPATIBILITY_SIG_FORMAT',
-};
+import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
 type BitcoinSignValues = {
     // Empty until an address is picked.
@@ -154,21 +150,9 @@ export const createBitcoinSignComponent =
                         control={form.control}
                         name="format"
                         render={({ field }) => (
-                            <SignVerifyFormat
+                            <BitcoinSignVerifyFormat
                                 {...field}
-                                options={formats.map(value => ({
-                                    value,
-                                    label: <Translation id={FORMAT_LABELS[value]} />,
-                                }))}
-                                tooltip={
-                                    <Translation
-                                        id="TR_FORMAT_TOOLTIP"
-                                        values={{
-                                            FormatDescription: chunks => <p>{chunks}</p>,
-                                            span: chunks => <strong>{chunks}</strong>,
-                                        }}
-                                    />
-                                }
+                                formats={formats}
                                 isCompleted={isSubmitSuccessful}
                             />
                         )}

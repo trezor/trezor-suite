@@ -4,11 +4,9 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
-    SignVerifyFormat,
     SignVerifyMessage,
     type SignVerifyMessageValue,
     SignVerifyPublicKey,
@@ -35,15 +33,7 @@ import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
 
-const FORMAT_LABELS: Record<CardanoSignatureFormat, TranslationKey> = {
-    raw: 'TR_PUBLIC_KEY_RAW',
-    cose: 'TR_PUBLIC_KEY_COSE',
-};
-
-const FORMAT_OPTIONS = CARDANO_SIGNATURE_FORMATS.map(value => ({
-    value,
-    label: <Translation id={FORMAT_LABELS[value]} />,
-}));
+import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
 
 type CardanoSignValues = {
     path: string;
@@ -148,11 +138,7 @@ export const createCardanoSignVerifyComponent =
                     control={form.control}
                     name="format"
                     render={({ field }) => (
-                        <SignVerifyFormat
-                            {...field}
-                            options={FORMAT_OPTIONS}
-                            isCompleted={isSubmitSuccessful}
-                        />
+                        <CardanoSignVerifyFormat {...field} isCompleted={isSubmitSuccessful} />
                     )}
                 />
                 <Controller
