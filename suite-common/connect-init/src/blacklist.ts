@@ -10,6 +10,7 @@ export const blacklist: (typeof connectCallableMethods)[number][] = [
     'pushTransaction',
     'selectAccount',
     'solanaComposeTransaction',
+    'solanaDescribeTransaction',
     'tronComposeTransaction',
     'requestLogin',
     'getCoinInfo',

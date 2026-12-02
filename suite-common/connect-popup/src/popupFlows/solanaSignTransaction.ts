@@ -1,19 +1,25 @@
 import { getNetwork } from '@suite-common/wallet-config';
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 
 export class SolanaSignTransaction extends AbstractSignTransactionFlow<'solanaSignTransaction'> {
-    protected async prepareSigning(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    // The countdown of a blockhash runs from the start of the call, before the permission prompt.
+    private readonly startedAt = Date.now();
+
+    protected async prepareSigning() {
         const { path, additionalInfo } = this.payload;
 
         this.selectSigningAccount(path, getNetwork(additionalInfo?.isDevnet ? 'dsol' : 'sol'));
 
-        // Connect only precomposes when it can decode the message; the simulation does not
+        // Connect only describes a transaction it can decode offline; the simulation does not
         // depend on it, so a WalletConnect call still gets scanned without one.
-        if (txSigningPrecomposed) {
-            this.storePrecomposedTransaction(txSigningPrecomposed);
+        const described = await TrezorConnect.solanaDescribeTransaction(this.payload);
+        if (described.success) {
+            this.storePrecomposedTransaction({
+                ...described.payload,
+                createdTimestamp: described.payload.createdTimestamp && this.startedAt,
+            });
         }
         await this.simulateTransaction(TrezorConnect.solanaGetAddress, path);
     }
