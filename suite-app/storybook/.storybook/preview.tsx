@@ -7,11 +7,12 @@ import { ThemeProvider } from 'styled-components';
 
 import { intermediaryTheme } from '@trezor/components';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { mockProductComponentsServices } from '@trezor/product-components/mocks';
 
-import { storyServices, storyState } from './fixtures';
+import { storyState } from './fixtures';
 
 const services = {
-    ...storyServices,
+    ...mockProductComponentsServices(),
     store: configureStore({ reducer: () => storyState }),
 };
 

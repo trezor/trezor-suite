@@ -1,0 +1,1 @@
+export { mockProductComponentsServices } from './mockProductComponentsServices';

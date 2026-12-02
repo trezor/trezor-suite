@@ -40,35 +40,7 @@
         { "path": "../../packages/theme" },
         { "path": "../../packages/utils" },
         {
-            "path": "../../packages/blockchain-link-types"
-        },
-        { "path": "../../packages/connect" },
-        {
             "path": "../../packages/dependency-injection"
-        },
-        {
-            "path": "../../networks/network-module/network-assets-types"
-        },
-        {
-            "path": "../../networks/bitcoin/network-bitcoin-assets"
-        },
-        {
-            "path": "../../networks/cardano/network-cardano-assets"
-        },
-        {
-            "path": "../../networks/ethereum/network-ethereum-assets"
-        },
-        {
-            "path": "../../networks/ripple/network-ripple-assets"
-        },
-        {
-            "path": "../../networks/solana/network-solana-assets"
-        },
-        {
-            "path": "../../networks/stellar/network-stellar-assets"
-        },
-        {
-            "path": "../../networks/tron/network-tron-assets"
         }
     ]
 }
