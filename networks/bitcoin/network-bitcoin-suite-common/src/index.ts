@@ -18,31 +18,13 @@ export {
 } from './signVerify/bitcoinLikeSignature';
 
 export {
-    createSignBitcoinMessage,
-    injectSignBitcoinMessage,
-    type SignBitcoinMessage,
-    type BitcoinSignResult,
-    type SignBitcoinMessageDep,
-    type SignBitcoinMessageDeps,
-    type SignBitcoinMessageParams,
-    type BitcoinSignParams,
-} from './signVerify/createSignBitcoinMessage';
-export {
-    createVerifyBitcoinMessage,
-    injectVerifyBitcoinMessage,
-    type VerifyBitcoinMessage,
-    type BitcoinVerifyResult,
-    type VerifyBitcoinMessageDep,
-    type VerifyBitcoinMessageDeps,
-    type VerifyBitcoinMessageParams,
-    type BitcoinVerifyParams,
-} from './signVerify/createVerifyBitcoinMessage';
-export {
     createBitcoinSign,
     type BitcoinSign,
     type BitcoinSignContext,
     type BitcoinSignDep,
     type BitcoinSignDeps,
+    type BitcoinSignParams,
+    type BitcoinSignResult,
 } from './signVerify/createBitcoinSign';
 export {
     createBitcoinVerify,
@@ -50,5 +32,7 @@ export {
     type BitcoinVerifyContext,
     type BitcoinVerifyDep,
     type BitcoinVerifyDeps,
+    type BitcoinVerifyParams,
+    type BitcoinVerifyResult,
 } from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';

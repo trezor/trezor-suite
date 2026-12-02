@@ -1,16 +1,22 @@
-import type { DeviceIdentity } from '@trezor/connect-common';
-import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import {
+    type DeviceIdentity,
+    type GetTrezorConnectDep,
+    asCoinSymbol,
+} from '@trezor/connect-common';
+import type {
+    BitcoinLikeDerivationPath,
+    BitcoinNetworkSymbol,
+} from '@trezor/network-bitcoin-types';
 import {
     type AccountType,
+    type SignError,
     type SignVerifyReporterDep,
+    type SignedMessage,
+    connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import { type Result, err, ok } from '@trezor/type-utils';
 
-import { getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
-import {
-    type BitcoinSignParams,
-    type BitcoinSignResult,
-    type SignBitcoinMessageDep,
-} from './createSignBitcoinMessage';
+import { type BitcoinSignatureFormat, getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
 
 export type BitcoinSignContext = {
     networkSymbol: BitcoinNetworkSymbol;
@@ -18,7 +24,16 @@ export type BitcoinSignContext = {
     device: DeviceIdentity;
 };
 
-export type BitcoinSignDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
+export type BitcoinSignParams = {
+    path: BitcoinLikeDerivationPath;
+    message: string;
+    hex: boolean;
+    format: BitcoinSignatureFormat;
+};
+
+export type BitcoinSignResult = Result<SignedMessage, SignError>;
+
+export type BitcoinSignDeps = GetTrezorConnectDep<'signMessage'> & SignVerifyReporterDep;
 
 export type BitcoinSign = (
     context: BitcoinSignContext,
@@ -31,15 +46,26 @@ export type BitcoinSignDep = {
 
 export const createBitcoinSign =
     (deps: BitcoinSignDeps): BitcoinSign =>
-    async ({ networkSymbol, accountType, device }, params) => {
-        const result = await deps.signBitcoinMessage(networkSymbol, { ...params, device });
+    async ({ networkSymbol, accountType, device }, { path, message, hex, format }) => {
+        const response = await deps.getTrezorConnect().signMessage({
+            device,
+            path,
+            coin: asCoinSymbol(networkSymbol),
+            message,
+            hex,
+            no_script_type: format === 'electrum',
+        });
+        const result: BitcoinSignResult = response.success
+            ? ok(response.payload)
+            : err(connectErrorToSignVerifyError(response.error));
+
         const formats = getBitcoinSignatureFormats(networkSymbol, accountType);
         deps.signVerifyReporter.reportSign(
             {
                 symbol: networkSymbol,
-                hex: params.hex,
+                hex,
                 // Only an account offering the choice reports the picked format.
-                signatureFormat: formats.length > 1 ? params.format : undefined,
+                signatureFormat: formats.length > 1 ? format : undefined,
             },
             result,
         );

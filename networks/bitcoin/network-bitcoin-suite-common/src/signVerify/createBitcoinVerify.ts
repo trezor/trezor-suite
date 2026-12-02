@@ -1,19 +1,33 @@
-import type { DeviceIdentity } from '@trezor/connect-common';
-import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
-import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
-
 import {
-    type BitcoinVerifyParams,
-    type BitcoinVerifyResult,
-    type VerifyBitcoinMessageDep,
-} from './createVerifyBitcoinMessage';
+    type DeviceIdentity,
+    type GetTrezorConnectDep,
+    asCoinSymbol,
+} from '@trezor/connect-common';
+import type { BitcoinLikeAddress, BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
+import {
+    type SignVerifyReporterDep,
+    type VerifyError,
+    connectErrorToSignVerifyError,
+} from '@trezor/network-module-suite-common-types';
+import { type Result, err, ok } from '@trezor/type-utils';
+
+import { type BitcoinLikeSignature } from './bitcoinLikeSignature';
 
 export type BitcoinVerifyContext = {
     networkSymbol: BitcoinNetworkSymbol;
     device: DeviceIdentity;
 };
 
-export type BitcoinVerifyDeps = VerifyBitcoinMessageDep & SignVerifyReporterDep;
+export type BitcoinVerifyParams = {
+    address: BitcoinLikeAddress;
+    message: string;
+    signature: BitcoinLikeSignature;
+    hex: boolean;
+};
+
+export type BitcoinVerifyResult = Result<void, VerifyError>;
+
+export type BitcoinVerifyDeps = GetTrezorConnectDep<'verifyMessage'> & SignVerifyReporterDep;
 
 export type BitcoinVerify = (
     context: BitcoinVerifyContext,
@@ -26,9 +40,19 @@ export type BitcoinVerifyDep = {
 
 export const createBitcoinVerify =
     (deps: BitcoinVerifyDeps): BitcoinVerify =>
-    async ({ networkSymbol, device }, params) => {
-        const result = await deps.verifyBitcoinMessage(networkSymbol, { ...params, device });
-        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex: params.hex }, result);
+    async ({ networkSymbol, device }, { address, message, signature, hex }) => {
+        const response = await deps.getTrezorConnect().verifyMessage({
+            device,
+            address,
+            coin: asCoinSymbol(networkSymbol),
+            message,
+            signature,
+            hex,
+        });
+        const result: BitcoinVerifyResult = response.success
+            ? ok()
+            : err(connectErrorToSignVerifyError(response.error));
+        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
 
         return result;
     };

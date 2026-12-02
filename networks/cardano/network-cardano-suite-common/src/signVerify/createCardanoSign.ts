@@ -1,15 +1,22 @@
-import type { DeviceIdentity } from '@trezor/connect-common';
+import { type DeviceIdentity, type GetTrezorConnectDep } from '@trezor/connect-common';
 import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import {
     type AccountType,
+    type SignError,
     type SignVerifyReporterDep,
+    connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import { MessagesSchema as PROTO } from '@trezor/protobuf';
+import { type Result, err, exhaustive, ok } from '@trezor/type-utils';
 
 import {
-    type CardanoSignParams,
-    type CardanoSignResult,
-    type SignCardanoMessageDep,
-} from './createSignCardanoMessage';
+    getAddressParameters,
+    getDerivationType,
+    getNetworkId,
+    getProtocolMagic,
+    getStakingPath,
+} from '../cardanoAddressParameters';
+import { type CardanoSignatureFormat } from './cardanoSignatureFormats';
 
 export type CardanoSignContext = {
     networkSymbol: CardanoNetworkSymbol;
@@ -18,7 +25,23 @@ export type CardanoSignContext = {
     device: DeviceIdentity;
 };
 
-export type CardanoSignDeps = SignCardanoMessageDep & SignVerifyReporterDep;
+export type CardanoSignParams = {
+    /** The account's staking path signs with its stake address, any other path with its address. */
+    path: string;
+    message: string;
+    hex: boolean;
+    format: CardanoSignatureFormat;
+};
+
+export type CardanoSignedMessage = {
+    signature: string;
+    pubKey: string;
+    address: string;
+};
+
+export type CardanoSignResult = Result<CardanoSignedMessage, SignError>;
+
+export type CardanoSignDeps = GetTrezorConnectDep<'cardanoSignMessage'> & SignVerifyReporterDep;
 
 export type CardanoSign = (
     context: CardanoSignContext,
@@ -29,16 +52,51 @@ export type CardanoSignDep = {
     cardanoSign: CardanoSign;
 };
 
+const getCardanoAddressParameters = (accountIndex: number, path: string) => {
+    const stakingPath = getStakingPath({ index: accountIndex });
+
+    return path === stakingPath
+        ? { addressType: PROTO.CardanoAddressType.REWARD, stakingPath }
+        : getAddressParameters({ index: accountIndex }, path);
+};
+
+const getPublicKey = (
+    format: CardanoSignatureFormat,
+    keys: { pubKey: string; coseKey: string },
+): string => {
+    switch (format) {
+        case 'raw':
+            return keys.pubKey;
+        case 'cose':
+            return keys.coseKey;
+        default:
+            return exhaustive(format);
+    }
+};
+
 export const createCardanoSign =
     (deps: CardanoSignDeps): CardanoSign =>
-    async ({ networkSymbol, accountIndex, accountType, device }, params) => {
-        const result = await deps.signCardanoMessage(networkSymbol, {
-            ...params,
+    async (
+        { networkSymbol, accountIndex, accountType, device },
+        { path, message, hex, format },
+    ) => {
+        const response = await deps.getTrezorConnect().cardanoSignMessage({
             device,
-            accountIndex,
-            accountType,
+            path,
+            payload: hex ? message : Buffer.from(message, 'utf8').toString('hex'),
+            addressParameters: getCardanoAddressParameters(accountIndex, path),
+            protocolMagic: getProtocolMagic(networkSymbol),
+            networkId: getNetworkId(),
+            derivationType: getDerivationType(accountType),
         });
-        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
+        const result: CardanoSignResult = response.success
+            ? ok({
+                  signature: response.payload.coseSignature,
+                  pubKey: getPublicKey(format, response.payload),
+                  address: response.payload.headers.protected.address,
+              })
+            : err(connectErrorToSignVerifyError(response.error));
+        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
 
         return result;
     };
