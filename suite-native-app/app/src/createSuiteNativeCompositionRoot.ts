@@ -1,3 +1,4 @@
+import { messageSystemActions } from '@suite-common/message-system';
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
@@ -43,7 +44,16 @@ export const createSuiteNativeCompositionRoot = (
         getTrezorConnect: () => TrezorConnect,
     });
     const storePersistor = createStorePersistor({ store });
-    const hydrateReduxStore = createHydrateReduxStore({ storePersistor });
+    const hydratePersistedState = createHydrateReduxStore({ storePersistor });
+    const hydrateReduxStore = async () => {
+        await hydratePersistedState();
+        // Launch arguments are set only in E2E builds, where tests default to the local config.
+        // Applied after hydration, so the persisted source of a previous launch cannot override it.
+        const { messageSystemConfigSource } = launchArguments;
+        if (messageSystemConfigSource) {
+            store.dispatch(messageSystemActions.setConfigSource(messageSystemConfigSource));
+        }
+    };
     const services = {
         ...nativeServices,
         store,
