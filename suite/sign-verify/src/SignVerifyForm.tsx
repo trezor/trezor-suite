@@ -1,7 +1,8 @@
 import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectIsDeviceOrUiLocked } from '@suite/locks';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Button, Card, Column } from '@trezor/components';
 
@@ -48,7 +49,7 @@ export const SignVerifyForm = ({
     onClear,
     children,
 }: SignVerifyFormProps) => {
-    const { isLocked } = useDevice();
+    const isLocked = useSelector(selectIsDeviceOrUiLocked);
 
     // The same <button> becomes the submit button during the Clear click, so the click has to be
     // cancelled, otherwise the browser submits the cleared form.
@@ -87,7 +88,7 @@ export const SignVerifyForm = ({
                     <Button
                         type="submit"
                         intent="brand"
-                        isDisabled={isLocked()}
+                        isDisabled={isLocked}
                         isLoading={isSubmitting}
                         data-testid="@sign-verify/submit"
                         minWidth={200}

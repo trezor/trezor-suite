@@ -9,8 +9,8 @@
             "path": "../../suite-common/toast-notifications"
         },
         { "path": "../address" },
-        { "path": "../device" },
         { "path": "../intl" },
+        { "path": "../locks" },
         { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"

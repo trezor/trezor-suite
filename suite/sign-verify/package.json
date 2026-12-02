@@ -14,14 +14,15 @@
         "@suite-common/sign-verify": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
         "@suite/address": "workspace:*",
-        "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
+        "@suite/locks": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/dom-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
-        "react": "19.3.0"
+        "react": "19.3.0",
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@types/react": "19.3.0"
