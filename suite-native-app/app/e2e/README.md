@@ -119,6 +119,16 @@ export type LaunchArguments = {
 
 - if you want to set a default value for the argument, update `INITIAL_LAUNCH_ARGS` in [e2e setup file](./support/setup.ts)
 
+## Message system experiments
+
+`openApp` pins every message system experiment to variant `A`, so a remote config rollout cannot randomly switch the UI under tests. To cover another variant, pass it by experiment name (keys of `ExperimentId` from `@suite-common/message-system`):
+
+```
+ await openApp({ experimentVariants: { assetFirstHomeTableMobile: 'B' } });
+```
+
+The app reads the pinned variants only when its process starts, so `experimentVariants` requires `newInstance: true` (the default). The pinned variant is not persisted, so pass `experimentVariants` again on every `openApp` call of the test, including restarts. A variant that changes the Home screen may not render `@screen/mainScrollView`, which `openApp` waits for with a preloaded state; pass `waitForAppLoaded: false` and wait for an element of that variant instead. A pinned variant applies only while the experiment is valid for the app (its conditions match) and the experiment defines that variant; otherwise the regular assignment is used.
+
 ## Working with E2E-Specific Files
 
 - If you need to render different components or screens in the E2E tests, use `e2e` suffix, e.g `MyComponent.e2e.tsx`. This file will be used only in the `E2E` tests and will not affect the production code.

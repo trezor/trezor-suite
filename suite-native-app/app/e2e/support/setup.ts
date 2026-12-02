@@ -2,11 +2,12 @@ import { expect as jestExpect } from '@jest/globals';
 import fetch from 'cross-fetch';
 import { resolveConfig } from 'detox/internals';
 
+import { ExperimentId } from '@suite-common/message-system';
 import { LaunchArguments } from '@suite-native/config';
 import { PreloadedState } from '@suite-native-app/state';
 import { mockInitialAppState } from '@suite-native-app/state/mocks';
 import { MNEMONICS, Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
-import { mergeDeepObject } from '@trezor/utils';
+import { mergeDeepObject, typedObjectTransformValues } from '@trezor/utils';
 
 import { enableIOSReducedMotion } from './reducedMotion';
 import { appIsFullyLoaded, getModelFromEnv, platform } from './utils';
@@ -33,6 +34,15 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     areDebugOnlyNetworksEnabled: true,
     isTradingResidenceWhitelistRequired: false,
 };
+
+type ExperimentVariants = Partial<Record<keyof typeof ExperimentId, string>>;
+
+// Pin every experiment to variant A so a remote config rollout cannot randomly switch the UI
+// under tests. Tests covering another variant override it via `openApp({ experimentVariants })`.
+const DEFAULT_EXPERIMENT_VARIANTS: ExperimentVariants = typedObjectTransformValues(
+    ExperimentId,
+    () => 'A',
+);
 
 const MODEL_NAMES: Record<Model, string> = {
     [Model.T1B1]: 'Model One',
@@ -117,20 +127,33 @@ const waitForDeviceEnumerated = async ({ retries = 60, intervalMs = 1000 } = {})
     throw new Error('No device visible to Trezor bridge after enumerate polling');
 };
 
+type OpenAppParams = {
+    newInstance?: boolean;
+    wipeData?: boolean;
+    waitForAppLoaded?: boolean;
+    args?: Omit<LaunchArguments, 'experimentVariants'>;
+    experimentVariants?: ExperimentVariants;
+};
+
 export const openApp = async ({
     newInstance = true,
     wipeData = true,
     waitForAppLoaded,
     args = {},
-}: {
-    newInstance?: boolean;
-    wipeData?: boolean;
-    waitForAppLoaded?: boolean;
-    args?: LaunchArguments;
-}) => {
+    experimentVariants = {},
+}: OpenAppParams) => {
+    // The app reads pinned variants only when its process starts.
+    if (!newInstance && Object.keys(experimentVariants).length > 0) {
+        throw new Error('openApp: experimentVariants require newInstance: true');
+    }
+
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
         ...args,
+        experimentVariants: JSON.stringify({
+            ...DEFAULT_EXPERIMENT_VARIANTS,
+            ...experimentVariants,
+        }),
     };
 
     // On iOS wipe via uninstall+reinstall; on Android pass delete:true directly into the

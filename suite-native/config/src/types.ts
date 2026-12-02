@@ -9,6 +9,8 @@ export type LaunchArguments = {
     areDebugOnlyNetworksEnabled?: boolean;
     areExperimentalOnlyNetworksEnabled?: boolean;
     preloadedState?: string; // stringified object
+    // Stringified Record<keyof typeof ExperimentId, variant>.
+    experimentVariants?: string;
     isFirmwareUpdateEnabled?: boolean;
     isTradingResidenceWhitelistRequired?: boolean;
     isTradingDebugEnabled?: boolean;

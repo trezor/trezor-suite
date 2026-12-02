@@ -13,6 +13,7 @@ import {
 import TrezorConnect from '@trezor/connect';
 
 import { type NativeApp, createNativeApp } from './createNativeApp';
+import { getExperimentVariantOverrideActions } from './getExperimentVariantOverrideActions';
 
 type SuiteNativeCompositionRoot = {
     app: NativeApp;
@@ -54,6 +55,12 @@ export const createSuiteNativeCompositionRoot = (
     // Services need the store's dispatch/getState, while Redux thunks need those services in extra.
     // Inject them after construction to break the cycle, before the app starts persistence.
     injectServicesIntoReduxExtra(services);
+
+    // Launch arguments are set only in E2E builds, where tests pin experiment variants. Dispatch
+    // after the services are injected, because the middleware needs them for every action.
+    getExperimentVariantOverrideActions(launchArguments.experimentVariants).forEach(action =>
+        store.dispatch(action),
+    );
 
     return { app: createNativeApp({ services }) };
 };
