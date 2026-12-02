@@ -32,6 +32,7 @@ export const prerequisiteTypes = [
     'device-rebooting',
     'device-bootloader-locked',
     'device-hard-locked',
+    'device-pin-locked',
 ] as const;
 
 export type PrerequisiteType = (typeof prerequisiteTypes)[number];
@@ -59,6 +60,8 @@ export const getPrerequisiteName = ({
     if (device.status === 'rebooting') return 'device-rebooting';
     if (device.status === 'bootloader-locked') return 'device-bootloader-locked';
     if (device.status === 'hard-locked') return 'device-hard-locked';
+    // A device with features stays usable: opening a wallet asks for the PIN.
+    if (device.status === 'pin-locked' && !device.features) return 'device-pin-locked';
 
     // Unacquired device with Trezor Host Protocol properties means
     // that the user must perform the Trezor Host Protocol paring
