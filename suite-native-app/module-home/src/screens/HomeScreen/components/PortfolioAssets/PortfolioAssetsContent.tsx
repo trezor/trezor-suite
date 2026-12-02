@@ -17,7 +17,7 @@ import {
     WalletAssetListItem,
     selectIsAssetListLoading,
 } from '@suite-native/assets';
-import { Box, useBottomSheetModal } from '@suite-native/atoms';
+import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
@@ -70,6 +70,7 @@ export const PortfolioAssetsContent = () => {
     const isMenuAvailable = useSelector(selectIsHomeAssetTableMenuAvailable);
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { dispatch } = useServices(injectDispatch);
+    const { scrollDivider, handleScroll } = useScrollDivider();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
         switch (entry.type) {
@@ -118,6 +119,7 @@ export const PortfolioAssetsContent = () => {
 
     return (
         <Box flex={1}>
+            {scrollDivider}
             <FlashList
                 testID="@home/portfolio-assets"
                 data={entries}
@@ -131,6 +133,7 @@ export const PortfolioAssetsContent = () => {
                 // Switching the grouping inserts network headers above the rows; anchoring on a row
                 // would scroll away from them.
                 maintainVisibleContentPosition={{ disabled: true }}
+                onScroll={handleScroll}
                 ListHeaderComponent={
                     <PortfolioAssetsListHeader
                         isNewBannerVisible={!isListEmpty}
