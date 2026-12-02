@@ -3,7 +3,7 @@ import { onSettings } from '../pageObjects/settingsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { onTradingResidence } from '../pageObjects/trading/tradingResidenceActions';
 import { prepareMessageSystemConfigJws } from '../support/messageSystem';
-import { openApp, preparePreloadedReduxState } from '../support/setup';
+import { openApp } from '../support/setup';
 
 const messageSystemConfigJws = prepareMessageSystemConfigJws({
     actions: [
@@ -38,12 +38,7 @@ const messageSystemConfigJws = prepareMessageSystemConfigJws({
 describe('Country selection onboarding [@noDevice @iosOnly]', () => {
     beforeEach(async () => {
         await openApp({
-            args: {
-                isTradingResidenceWhitelistRequired: true,
-                messageSystemConfigJws,
-                preloadedState: preparePreloadedReduxState(),
-            },
-            waitForAppLoaded: false,
+            args: { isTradingResidenceWhitelistRequired: true, messageSystemConfigJws },
         });
         await onOnboarding.finishOnboarding();
         await onTradingResidence.expectOnboardingScreenVisible();

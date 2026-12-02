@@ -2,6 +2,7 @@ import { expect as jestExpect } from '@jest/globals';
 import fetch from 'cross-fetch';
 import { resolveConfig } from 'detox/internals';
 
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { LaunchArguments } from '@suite-native/config';
 import { PreloadedState } from '@suite-native-app/state';
 import { mockInitialAppState } from '@suite-native-app/state/mocks';
@@ -33,6 +34,10 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     areDebugOnlyNetworksEnabled: true,
     isTradingResidenceWhitelistRequired: false,
 };
+
+// Like desktop E2E, run against the local config, which E2E builds replace with an empty one (see
+// metro.config.js), so remote config content cannot change the UI under tests.
+const localMessageSystemState = { ...messageSystemInitialState, configSource: 'local' } as const;
 
 const MODEL_NAMES: Record<Model, string> = {
     [Model.T1B1]: 'Model One',
@@ -130,6 +135,9 @@ export const openApp = async ({
 }) => {
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
+        // Only the message system slice, so tests without a preloaded state keep the real initial
+        // state of the app.
+        preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
         ...args,
     };
 
@@ -160,7 +168,7 @@ export const openApp = async ({
         await onDeviceOnboarding.enterTHPPairingCode();
     }
 
-    if (waitForAppLoaded ?? Boolean(launchArgs.preloadedState)) {
+    if (waitForAppLoaded ?? Boolean(args.preloadedState)) {
         // wait for preloaded state to be applied
         await appIsFullyLoaded();
     }
@@ -215,12 +223,6 @@ export const prepareTrezorEmulator = async ({
     }
 };
 
-// Like desktop E2E, run against the local config, which E2E builds replace with an empty one (see
-// metro.config.js), so remote config content cannot change the UI under tests.
-const defaultE2eStateFragment: PreloadedState = {
-    messageSystem: { configSource: 'local' },
-};
-
 /**
  * Merges multiple preloaded state fragments into the initial app state, to yield a complete preloaded state and serializes the result.
  * Be mindful about the order of the fragments, as the later fragments will always override the earlier ones!
@@ -228,7 +230,7 @@ const defaultE2eStateFragment: PreloadedState = {
 export const preparePreloadedReduxState = (...stateFragments: PreloadedState[]): string => {
     const initialStateAndFragments = [
         mockInitialAppState(),
-        defaultE2eStateFragment,
+        { messageSystem: localMessageSystemState },
         ...stateFragments,
     ];
     const definedFragments = initialStateAndFragments.filter(
