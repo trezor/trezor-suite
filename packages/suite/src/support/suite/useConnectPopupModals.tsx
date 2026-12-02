@@ -10,6 +10,7 @@ import {
     openModal,
     preserveModal,
     removePreserveModal,
+    selectDeviceContextWindowType,
     selectModalContext,
     selectModalType,
 } from '@suite/modal';
@@ -19,16 +20,25 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
+import { selectDeviceButtonRequests } from '@suite-common/device';
 import {
     isDiscoveryInProgress,
     selectDiscoveryForSelectedDevice,
     selectIsAddingPassphraseWallet,
 } from '@suite-common/wallet-core';
-import TrezorConnect from '@trezor/connect';
+import TrezorConnect, { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
+import { isArrayMember } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
+
+const PIN_AND_PASSPHRASE_WINDOW_TYPES = [
+    UI_REQUESTS.REQUEST_PIN,
+    UI_EVENTS.PIN_INVALID,
+    UI_REQUESTS.REQUEST_PASSPHRASE,
+    UI_EVENTS.PASSPHRASE_ON_DEVICE,
+] as const;
 
 export const useConnectPopupModals = () => {
     const { dispatch } = useServices(injectDispatch);
@@ -40,8 +50,22 @@ export const useConnectPopupModals = () => {
     // Modal opening control
     const modalContext = useSelector(selectModalContext);
     const modalType = useSelector(selectModalType);
+    const deviceWindowType = useSelector(selectDeviceContextWindowType);
     const activeRoute = useSelector(selectRouteName);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
+    const lastButtonRequestCode = useSelector(
+        state => selectDeviceButtonRequests(state).at(-1)?.code,
+    );
+    const isVerifyPromptOpen =
+        popupCall?.state === 'address-confirmation' &&
+        popupCall.addresses.some(({ loading }) => loading) &&
+        // The device shows the address only after the prompt has been answered, but
+        // buttonRequestMiddleware drops that request here, so it never replaces the prompt. Button
+        // requests are cleared after every call, so the request belongs to this Verify call.
+        lastButtonRequestCode !== 'ButtonRequest_Address' &&
+        (modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION ||
+            (deviceWindowType !== undefined &&
+                isArrayMember(deviceWindowType, PIN_AND_PASSPHRASE_WINDOW_TYPES)));
     useEffect(() => {
         const isConnectModal =
             modalContext === MODAL_CONTEXT_USER &&
@@ -108,6 +132,13 @@ export const useConnectPopupModals = () => {
                 return openIfNeeded('connect-loading');
             }
             case 'address-confirmation': {
+                // A running Verify call waits for the PIN, passphrase or confirmation entered in
+                // this prompt, or the user needs its instruction for entering them on the device.
+                // A prompt left over from the finished export is still replaced.
+                if (isVerifyPromptOpen) {
+                    return;
+                }
+
                 return openIfNeeded('connect-address-confirmation');
             }
             case 'select-account': {
@@ -205,6 +236,7 @@ export const useConnectPopupModals = () => {
         dispatch,
         isInDiscoveryFlow,
         isAddingPassphraseWallet,
+        isVerifyPromptOpen,
     ]);
 
     // Restart thunk once device is selected
