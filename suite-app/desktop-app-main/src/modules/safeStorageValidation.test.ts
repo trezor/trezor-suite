@@ -1,3 +1,4 @@
+import { serializeStorageRecord } from '@suite-common/platform-encryption';
 import {
     asSuiteSyncOwnerId,
     asSuiteSyncOwnerSecretHex,
@@ -21,6 +22,7 @@ describe(isSafeStorageDecryptedValue.name, () => {
         delegatedIdentityKey.toUpperCase(),
         suiteSyncOwner,
         referralKey,
+        serializeStorageRecord({ label: 'My Trezor' }),
     ])('accepts a supported value', value => {
         expect(isSafeStorageDecryptedValue(value)).toBe(true);
     });

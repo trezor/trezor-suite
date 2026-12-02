@@ -7,5 +7,7 @@ import {
 
 startWebauthnFrameHost({
     ...createWindowFrameHostDeps(),
-    webauthnAuthenticator: createBrowserWebauthnAuthenticator(createNavigatorWebauthnDeps()),
+    webauthnAuthenticator: createBrowserWebauthnAuthenticator(
+        createNavigatorWebauthnDeps({ window }),
+    ),
 });

@@ -136,17 +136,27 @@ export const createBrowserWebauthnAuthenticator = (
     return { isAvailable, createCredential, evaluatePrf };
 };
 
-export const createNavigatorWebauthnDeps = (): BrowserWebauthnAuthenticatorDeps => ({
+export type WindowWebauthnDeps = {
+    window: Pick<Window, 'isSecureContext' | 'location'> & {
+        navigator: { credentials?: Pick<CredentialsContainer, 'create' | 'get'> };
+        PublicKeyCredential?: {
+            getClientCapabilities?: () => Promise<Record<string, boolean>>;
+        };
+    };
+};
+
+export const createNavigatorWebauthnDeps = (
+    deps: WindowWebauthnDeps,
+): BrowserWebauthnAuthenticatorDeps => ({
     isWebauthnAvailable: () =>
-        window.isSecureContext &&
-        typeof PublicKeyCredential !== 'undefined' &&
-        navigator.credentials !== undefined,
+        deps.window.isSecureContext &&
+        deps.window.PublicKeyCredential !== undefined &&
+        deps.window.navigator.credentials !== undefined,
     getClientCapabilities: () =>
-        'getClientCapabilities' in PublicKeyCredential &&
-        typeof PublicKeyCredential.getClientCapabilities === 'function'
-            ? PublicKeyCredential.getClientCapabilities()
-            : Promise.resolve(undefined),
-    getRelyingPartyId: () => window.location.hostname,
-    createCredential: options => navigator.credentials.create(options),
-    getCredential: options => navigator.credentials.get(options),
+        deps.window.PublicKeyCredential?.getClientCapabilities?.() ?? Promise.resolve(undefined),
+    getRelyingPartyId: () => deps.window.location.hostname,
+    createCredential: options =>
+        deps.window.navigator.credentials?.create(options) ?? Promise.resolve(null),
+    getCredential: options =>
+        deps.window.navigator.credentials?.get(options) ?? Promise.resolve(null),
 });

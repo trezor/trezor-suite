@@ -32,6 +32,7 @@ import { discreetModeActions } from '@suite-common/discreet-mode';
 import { firmwareActions } from '@suite-common/firmware';
 import { messageSystemActions } from '@suite-common/message-system';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { receiveActions } from '@suite-common/receive';
 import { referAFriendActions } from '@suite-common/refer-a-friend';
 import {
@@ -99,7 +100,7 @@ import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
 import { type GraphState } from '#src/types/wallet/graph';
 
-type StorageMiddlewareDeps = WithServices<DbDep>;
+type StorageMiddlewareDeps = WithServices<DbDep & PlatformEncryptionDep>;
 
 export type StorageMiddlewareState = AccountsRootState &
     DeviceRootState &
@@ -125,10 +126,11 @@ type RememberedDeviceSaveParams<TAction> = {
     device: TrezorDevice;
 };
 
-type RememberedDeviceSaveDeps = DbDep & {
-    dispatch: Dispatch;
-    getState: () => StorageMiddlewareState;
-};
+type RememberedDeviceSaveDeps = DbDep &
+    PlatformEncryptionDep & {
+        dispatch: Dispatch;
+        getState: () => StorageMiddlewareState;
+    };
 
 type RememberedDeviceHandler = {
     match: ReadonlyArray<(action: UnknownAction) => boolean>;
@@ -371,7 +373,12 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         if (device && getIsDeviceRemembered(device)) {
             save(
                 { action, device },
-                { db: api.extra.services.db, dispatch: api.dispatch, getState: api.getState },
+                {
+                    db: api.extra.services.db,
+                    platformEncryption: api.extra.services.platformEncryption,
+                    dispatch: api.dispatch,
+                    getState: api.getState,
+                },
             );
         }
     });

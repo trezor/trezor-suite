@@ -28,6 +28,9 @@
         {
             "path": "../../suite/platform-encryption-webauthn"
         },
+        {
+            "path": "../../suite-common/platform-encryption"
+        },
         { "path": "../../suite/router" },
         { "path": "../../packages/connect" },
         {

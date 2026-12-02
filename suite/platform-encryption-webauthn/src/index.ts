@@ -12,6 +12,7 @@ export {
     createBrowserWebauthnAuthenticator,
     createNavigatorWebauthnDeps,
     type BrowserWebauthnAuthenticatorDeps,
+    type WindowWebauthnDeps,
 } from './browserWebauthnAuthenticator';
 export {
     createFrameWebauthnAuthenticator,

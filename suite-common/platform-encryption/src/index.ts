@@ -27,3 +27,9 @@ export {
     type StrategyPlatformEncryption,
     type StrategyPlatformEncryptionDeps,
 } from './strategyPlatformEncryption';
+export {
+    isStorageRecord,
+    parseStorageRecord,
+    serializeStorageRecord,
+    type StorageRecord,
+} from './storageRecord';

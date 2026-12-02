@@ -96,7 +96,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
     });
-    const preloadStore = createPreloadStore({ db });
+    const preloadStore = createPreloadStore({ db, platformEncryption });
     const hydrateReduxStore = createHydrateReduxStore({
         store,
         reducer: rootReducer,

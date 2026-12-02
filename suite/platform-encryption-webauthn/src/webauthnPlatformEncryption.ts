@@ -17,10 +17,10 @@ import { type Result, err, ok } from '@trezor/type-utils';
 import { type WebauthnCredentialIdStorage } from './credentialIdStorage';
 import { bytesToHex, getRandomBytes, hexToBytes } from './hex';
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
+const CREDENTIAL_ID_LENGTH_BYTES = 2;
 const KEY_SALT_LENGTH = 32;
 const IV_LENGTH = 12;
-const HEADER_LENGTH = 1 + KEY_SALT_LENGTH + IV_LENGTH;
 const HKDF_INFO = 'trezor-suite-platform-encryption';
 // A fixed PRF input makes the passkey yield the same secret on every evaluation and device.
 const PRF_INPUT_HEX = bytesToHex(new TextEncoder().encode('trezor-suite/platform-encryption/v1'));
@@ -38,6 +38,40 @@ export type LockablePlatformEncryption = PlatformEncryption & {
     lock: () => void;
 };
 
+type RootKey = {
+    key: CryptoKey;
+    credentialIdHex: string;
+};
+
+type ParsedCiphertext = {
+    /** The passkey that encrypted the value, so no other passkey is asked to decrypt it. */
+    credentialIdHex: string;
+    salt: Uint8Array<ArrayBuffer>;
+    iv: Uint8Array<ArrayBuffer>;
+    ciphertext: Uint8Array<ArrayBuffer>;
+};
+
+const parseCiphertext = (value: string): ParsedCiphertext | undefined => {
+    const bytes = hexToBytes(value);
+    if (bytes === undefined || bytes.length < 1 + CREDENTIAL_ID_LENGTH_BYTES) {
+        return undefined;
+    }
+
+    const credentialIdLength = new DataView(bytes.buffer).getUint16(1);
+    const offset = 1 + CREDENTIAL_ID_LENGTH_BYTES + credentialIdLength;
+    const headerLength = offset + KEY_SALT_LENGTH + IV_LENGTH;
+    if (bytes[0] !== FORMAT_VERSION || credentialIdLength === 0 || bytes.length <= headerLength) {
+        return undefined;
+    }
+
+    return {
+        credentialIdHex: bytesToHex(bytes.slice(1 + CREDENTIAL_ID_LENGTH_BYTES, offset)),
+        salt: bytes.slice(offset, offset + KEY_SALT_LENGTH),
+        iv: bytes.slice(offset + KEY_SALT_LENGTH, headerLength),
+        ciphertext: bytes.slice(headerLength),
+    };
+};
+
 type DeriveMessageKeyParams = {
     rootKey: CryptoKey;
     salt: Uint8Array<ArrayBuffer>;
@@ -52,18 +86,18 @@ const deriveMessageKey = ({ rootKey, salt }: DeriveMessageKeyParams) =>
         ['encrypt', 'decrypt'],
     );
 
-const getAdditionalData = (context: string | undefined) =>
-    new TextEncoder().encode(`${FORMAT_VERSION}:${context ?? ''}`);
+const getAdditionalData = (credentialIdHex: string, context: string | undefined) =>
+    new TextEncoder().encode(`${FORMAT_VERSION}:${credentialIdHex}:${context ?? ''}`);
 
 export const createWebauthnPlatformEncryption = (
     deps: WebauthnPlatformEncryptionDeps,
 ): LockablePlatformEncryption => {
-    let rootKeyPromise: Promise<Result<CryptoKey, EncryptionError>> | undefined;
+    let rootKeyPromise: Promise<Result<RootKey, EncryptionError>> | undefined;
     let cooldownUntil = 0;
 
     const evaluateRootKey = async (
         credentialIdHex: string,
-    ): Promise<Result<CryptoKey, EncryptionError>> => {
+    ): Promise<Result<RootKey, EncryptionError>> => {
         const prfResult = await deps.webauthnAuthenticator.evaluatePrf({
             credentialIdHex,
             saltHex: PRF_INPUT_HEX,
@@ -77,15 +111,27 @@ export const createWebauthnPlatformEncryption = (
             return err(EncryptionUnavailable('The authenticator returned an invalid PRF output'));
         }
 
-        const rootKey = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+        const key = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
 
-        return ok(rootKey);
+        return ok({ key, credentialIdHex });
     };
 
-    const createRootKey = async (): Promise<Result<CryptoKey, EncryptionError>> => {
+    const createRootKey = async (
+        ciphertextCredentialIdHex?: string,
+    ): Promise<Result<RootKey, EncryptionError>> => {
         const storedCredentialIdHex = deps.credentialIdStorage.getCredentialId();
         if (storedCredentialIdHex !== null) {
             return evaluateRootKey(storedCredentialIdHex);
+        }
+
+        // The stored id is gone, e.g. with cleared local storage, but the passkey may still exist.
+        if (ciphertextCredentialIdHex !== undefined) {
+            const rootKeyResult = await evaluateRootKey(ciphertextCredentialIdHex);
+            if (rootKeyResult.success) {
+                deps.credentialIdStorage.setCredentialId(ciphertextCredentialIdHex);
+            }
+
+            return rootKeyResult;
         }
 
         const credentialResult = await deps.webauthnAuthenticator.createCredential();
@@ -108,12 +154,14 @@ export const createWebauthnPlatformEncryption = (
     };
 
     // The passkey is asked once per session: the root key stays in memory, non-extractable.
-    const getRootKey = async (): Promise<Result<CryptoKey, EncryptionError>> => {
+    const getRootKey = async (
+        ciphertextCredentialIdHex?: string,
+    ): Promise<Result<RootKey, EncryptionError>> => {
         if (rootKeyPromise === undefined && deps.now() < cooldownUntil) {
             return err(EncryptionLocked('The passkey was refused a moment ago'));
         }
 
-        rootKeyPromise ??= createRootKey();
+        rootKeyPromise ??= createRootKey(ciphertextCredentialIdHex);
         const rootKeyResult = await rootKeyPromise;
         if (!rootKeyResult.success) {
             rootKeyPromise = undefined;
@@ -132,18 +180,31 @@ export const createWebauthnPlatformEncryption = (
             return rootKeyResult;
         }
 
+        const { key: rootKey, credentialIdHex } = rootKeyResult.payload;
+        const credentialIdLength = credentialIdHex.length / 2;
         const salt = getRandomBytes(KEY_SALT_LENGTH);
         const iv = getRandomBytes(IV_LENGTH);
-        const messageKey = await deriveMessageKey({ rootKey: rootKeyResult.payload, salt });
+        const messageKey = await deriveMessageKey({ rootKey, salt });
         const ciphertext = await crypto.subtle.encrypt(
-            { name: 'AES-GCM', iv, additionalData: getAdditionalData(context) },
+            {
+                name: 'AES-GCM',
+                iv,
+                additionalData: getAdditionalData(credentialIdHex, context),
+            },
             messageKey,
             new TextEncoder().encode(value),
         );
 
         return ok(
             asEncryptedHex<T>(
-                bytesToHex(new Uint8Array([FORMAT_VERSION])) +
+                bytesToHex(
+                    new Uint8Array([
+                        FORMAT_VERSION,
+                        credentialIdLength >> 8,
+                        credentialIdLength & 0xff,
+                    ]),
+                ) +
+                    credentialIdHex +
                     bytesToHex(salt) +
                     bytesToHex(iv) +
                     bytesToHex(new Uint8Array(ciphertext)),
@@ -155,29 +216,33 @@ export const createWebauthnPlatformEncryption = (
         value,
         context,
     }: DecryptParams<T>): Promise<Result<T, DecryptionError>> => {
-        const bytes = hexToBytes(value);
-        if (bytes === undefined || bytes.length <= HEADER_LENGTH || bytes[0] !== FORMAT_VERSION) {
+        const parsed = parseCiphertext(value);
+        if (parsed === undefined) {
             return err(DecryptionFailed());
         }
 
-        if (deps.credentialIdStorage.getCredentialId() === null) {
-            return err(EncryptionUnavailable('No WebAuthn credential is registered'));
+        const { credentialIdHex, salt, iv, ciphertext } = parsed;
+        const storedCredentialIdHex = deps.credentialIdStorage.getCredentialId();
+        // Another passkey encrypted the value, so asking the current one would only fail.
+        if (storedCredentialIdHex !== null && storedCredentialIdHex !== credentialIdHex) {
+            return err(DecryptionFailed());
         }
 
-        const rootKeyResult = await getRootKey();
+        const rootKeyResult = await getRootKey(credentialIdHex);
         if (!rootKeyResult.success) {
             return rootKeyResult;
         }
 
-        const salt = bytes.slice(1, 1 + KEY_SALT_LENGTH);
-        const iv = bytes.subarray(1 + KEY_SALT_LENGTH, HEADER_LENGTH);
-        const ciphertext = bytes.subarray(HEADER_LENGTH);
-        const messageKey = await deriveMessageKey({ rootKey: rootKeyResult.payload, salt });
+        const messageKey = await deriveMessageKey({ rootKey: rootKeyResult.payload.key, salt });
 
         let plaintext: ArrayBuffer;
         try {
             plaintext = await crypto.subtle.decrypt(
-                { name: 'AES-GCM', iv, additionalData: getAdditionalData(context) },
+                {
+                    name: 'AES-GCM',
+                    iv,
+                    additionalData: getAdditionalData(credentialIdHex, context),
+                },
                 messageKey,
                 ciphertext,
             );

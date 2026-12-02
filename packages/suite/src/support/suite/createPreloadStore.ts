@@ -2,16 +2,27 @@ import {
     type StorageErrorPayload,
     setStorageCorrupted,
     setStorageError,
+    setStorageLocked,
 } from '@suite/suite-lifecycle';
+import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type DbDep } from '#src/storage/Db';
+import {
+    loadEncryptedWalletRecords,
+    mergeWalletRecords,
+} from '#src/storage/encryptedWalletRecords';
 import { loadStoragePayload } from '#src/storage/loadStoragePayload';
 
-type PreloadStoreDeps = DbDep;
+type PreloadStoreDeps = DbDep & PlatformEncryptionDep;
 
 export type PreloadStoreAction =
-    | ReturnType<typeof storageLoad | typeof setStorageError | typeof setStorageCorrupted>
+    | ReturnType<
+          | typeof storageLoad
+          | typeof setStorageError
+          | typeof setStorageCorrupted
+          | typeof setStorageLocked
+      >
     | undefined;
 
 export type PreloadStore = () => Promise<PreloadStoreAction>;
@@ -49,7 +60,20 @@ export const createPreloadStore =
                 return setStorageError(dbError);
             }
 
-            return storageLoad(await loadStoragePayload(deps.db));
+            const payload = await loadStoragePayload(deps.db);
+            const encryptedWalletRecords = await loadEncryptedWalletRecords(deps);
+            if (!encryptedWalletRecords.success) {
+                console.error(
+                    `Storage: decrypting the remembered wallets failed: ${encryptedWalletRecords.error.type}`,
+                );
+
+                return setStorageLocked();
+            }
+
+            return storageLoad({
+                ...payload,
+                ...mergeWalletRecords(payload, encryptedWalletRecords.payload),
+            });
         } catch (error) {
             console.error(error); // Report the error to sentry instead of silently failing
 

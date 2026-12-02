@@ -4,7 +4,9 @@ import { err, ok } from '@trezor/type-utils';
 
 import {
     type BrowserWebauthnAuthenticatorDeps,
+    type WindowWebauthnDeps,
     createBrowserWebauthnAuthenticator,
+    createNavigatorWebauthnDeps,
 } from './browserWebauthnAuthenticator';
 
 const createPublicKeyCredential = (extensionResults: AuthenticationExtensionsClientOutputs) =>
@@ -38,7 +40,7 @@ describe(createBrowserWebauthnAuthenticator.name, () => {
         ['fails to report its capabilities', true, () => Promise.reject(new Error('x')), true],
         ['has no WebAuthn', false, () => Promise.resolve({ 'extension:prf': true }), false],
     ])(
-        'is available when the browser %s',
+        'reports the availability when the browser %s',
         async (_, isWebauthnAvailable, getClientCapabilities, expected) => {
             const deps = createDeps();
             deps.isWebauthnAvailable.mockReturnValue(isWebauthnAvailable);
@@ -129,5 +131,59 @@ describe(createBrowserWebauthnAuthenticator.name, () => {
 
         expect(result).toEqual(err(EncryptionUnavailable('Invalid credential id or salt')));
         expect(deps.getCredential).not.toHaveBeenCalled();
+    });
+});
+
+describe(createNavigatorWebauthnDeps.name, () => {
+    const createWindow = (
+        overrides: Partial<WindowWebauthnDeps['window']> = {},
+    ): WindowWebauthnDeps['window'] => ({
+        isSecureContext: true,
+        location: { hostname: 'suite.trezor.io' } as Location,
+        navigator: {
+            credentials: {
+                create: jest.fn(() => Promise.resolve(null)),
+                get: jest.fn(() => Promise.resolve(null)),
+            },
+        },
+        PublicKeyCredential: {
+            getClientCapabilities: () => Promise.resolve({ 'extension:prf': true }),
+        },
+        ...overrides,
+    });
+
+    it.each([
+        ['a secure context with WebAuthn', {}, true],
+        ['an insecure context', { isSecureContext: false }, false],
+        ['no PublicKeyCredential', { PublicKeyCredential: undefined }, false],
+        ['no credentials container', { navigator: {} }, false],
+    ])('reports WebAuthn in %s', (_, overrides, expected) => {
+        const deps = createNavigatorWebauthnDeps({ window: createWindow(overrides) });
+
+        expect(deps.isWebauthnAvailable()).toBe(expected);
+    });
+
+    it('reads the client capabilities, or nothing where the browser cannot report them', async () => {
+        expect(
+            await createNavigatorWebauthnDeps({ window: createWindow() }).getClientCapabilities(),
+        ).toEqual({ 'extension:prf': true });
+        expect(
+            await createNavigatorWebauthnDeps({
+                window: createWindow({ PublicKeyCredential: {} }),
+            }).getClientCapabilities(),
+        ).toBeUndefined();
+    });
+
+    it('uses the hostname as the relying party and the credentials container for requests', async () => {
+        const window = createWindow();
+        const deps = createNavigatorWebauthnDeps({ window });
+        const options = { publicKey: {} } as CredentialCreationOptions;
+
+        await deps.createCredential(options);
+        await deps.getCredential(options);
+
+        expect(deps.getRelyingPartyId()).toBe('suite.trezor.io');
+        expect(window.navigator.credentials?.create).toHaveBeenCalledWith(options);
+        expect(window.navigator.credentials?.get).toHaveBeenCalledWith(options);
     });
 });

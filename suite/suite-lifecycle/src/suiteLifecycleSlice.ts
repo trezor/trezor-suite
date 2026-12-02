@@ -13,7 +13,9 @@ export type SuiteLifecycle =
     // blocking in case instance is running older version thus blocking other instance
     | { status: 'db-error'; error: StorageErrorPayload }
     // inconsistent IDB state detected, need to reset storage
-    | { status: 'db-corrupted'; error: StorageCorruptedPayload };
+    | { status: 'db-corrupted'; error: StorageCorruptedPayload }
+    // the remembered wallets are encrypted and could not be decrypted
+    | { status: 'db-locked' };
 
 export type SuiteLifecycleState = {
     online: boolean;
@@ -54,6 +56,9 @@ const suiteLifecycleSlice = createSlice({
         ) {
             state.lifecycle = { status: 'db-corrupted', error: payload };
         },
+        setStorageLocked(state: SuiteLifecycleState) {
+            state.lifecycle = { status: 'db-locked' };
+        },
         updateOnlineStatus(state: SuiteLifecycleState, { payload }: PayloadAction<boolean>) {
             state.online = payload;
         },
@@ -66,6 +71,7 @@ export const {
     setConnectInitError,
     setStorageCorrupted,
     setStorageError,
+    setStorageLocked,
     updateOnlineStatus,
 } = suiteLifecycleSlice.actions;
 export const suiteLifecycleReducer = suiteLifecycleSlice.reducer;

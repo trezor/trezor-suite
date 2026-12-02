@@ -104,10 +104,10 @@ describe(createWebauthnPlatformEncryption.name, () => {
         expect(result).toEqual(ok(secret));
     });
 
-    it('starts the ciphertext with the format version', async () => {
+    it('starts the ciphertext with the format version and the credential id', async () => {
         const encrypted = await encryptOrThrow(createDeps(CREDENTIAL_ID_HEX).deps);
 
-        expect(encrypted.startsWith('01')).toBe(true);
+        expect(encrypted.startsWith(`020002${CREDENTIAL_ID_HEX}`)).toBe(true);
     });
 
     it('binds the ciphertext to its context', async () => {
@@ -200,14 +200,27 @@ describe(createWebauthnPlatformEncryption.name, () => {
         },
     );
 
-    it('cannot decrypt without a stored credential', async () => {
+    it('decrypts with the credential of the ciphertext when none is stored, and stores it', async () => {
+        const encrypted = await encryptOrThrow(createDeps(CREDENTIAL_ID_HEX).deps);
         const { deps } = createDeps(null);
 
-        const result = await createWebauthnPlatformEncryption(deps).decrypt({
-            value: asEncryptedHex<Secret>(`01${'00'.repeat(64)}`),
-        });
+        const result = await createWebauthnPlatformEncryption(deps).decrypt({ value: encrypted });
 
-        expect(result).toEqual(err(EncryptionUnavailable('No WebAuthn credential is registered')));
+        expect(result).toEqual(ok(secret));
         expect(deps.webauthnAuthenticator.createCredential).not.toHaveBeenCalled();
+        expect(deps.webauthnAuthenticator.evaluatePrf).toHaveBeenCalledWith(
+            expect.objectContaining({ credentialIdHex: CREDENTIAL_ID_HEX }),
+        );
+        expect(deps.credentialIdStorage.setCredentialId).toHaveBeenCalledWith(CREDENTIAL_ID_HEX);
+    });
+
+    it('does not ask the passkey for a value encrypted with another one', async () => {
+        const encrypted = await encryptOrThrow(createDeps(CREDENTIAL_ID_HEX).deps);
+        const { deps } = createDeps('ef01');
+
+        const result = await createWebauthnPlatformEncryption(deps).decrypt({ value: encrypted });
+
+        expect(result).toEqual(err(DecryptionFailed()));
+        expect(deps.webauthnAuthenticator.evaluatePrf).not.toHaveBeenCalled();
     });
 });

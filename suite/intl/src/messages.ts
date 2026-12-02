@@ -8623,6 +8623,19 @@ export const messages = defineMessages({
         id: 'TR_DATABASE_CORRUPTED',
         defaultMessage: 'Database is corrupted',
     },
+    TR_DATABASE_LOCKED: {
+        id: 'TR_DATABASE_LOCKED',
+        defaultMessage: 'Your remembered wallets are locked',
+    },
+    TR_DATABASE_LOCKED_DESCRIPTION: {
+        id: 'TR_DATABASE_LOCKED_DESCRIPTION',
+        defaultMessage:
+            'They are encrypted on this computer, and the passkey or system keychain could not unlock them. Try again, or delete the local data and reconnect your Trezor to load your wallets again. Your funds are not affected.',
+    },
+    TR_DELETE_LOCAL_DATA: {
+        id: 'TR_DELETE_LOCAL_DATA',
+        defaultMessage: 'Delete local data',
+    },
     TR_RUNNING_MULTIPLE_INSTANCES: {
         id: 'TR_RUNNING_MULTIPLE_INSTANCES',
         defaultMessage:

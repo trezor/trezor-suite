@@ -14,6 +14,7 @@ import {
     extraDependencies,
     rootReducer,
 } from '@suite-app/app';
+import { createStrategyPlatformEncryption } from '@suite-common/platform-encryption';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
@@ -30,11 +31,25 @@ type SuiteWebCompositionRoot = { app: WebApp };
 
 export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
     const history = createBrowserHistory();
-    const webauthnAuthenticator = createBrowserWebauthnAuthenticator(createNavigatorWebauthnDeps());
-    const platformEncryption = createWebauthnPlatformEncryption({
-        webauthnAuthenticator,
-        credentialIdStorage: createStorageCredentialIdStorage({ storage: window.localStorage }),
-        now: Date.now,
+    const webauthnAuthenticator = createBrowserWebauthnAuthenticator(
+        createNavigatorWebauthnDeps({ window }),
+    );
+    const credentialIdStorage = createStorageCredentialIdStorage({ storage: window.localStorage });
+    // A single strategy still gains the availability check, so a refused passkey is not asked again.
+    const platformEncryption = createStrategyPlatformEncryption({
+        strategies: [
+            {
+                id: 'webauthn',
+                encryption: createWebauthnPlatformEncryption({
+                    webauthnAuthenticator,
+                    credentialIdStorage,
+                    now: Date.now,
+                }),
+                isAvailable: webauthnAuthenticator.isAvailable,
+                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
+            },
+        ],
+        legacyStrategyId: 'webauthn',
     });
     const reloadApp = () => window.location.reload();
 
@@ -81,7 +96,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
     });
-    const preloadStore = createPreloadStore({ db });
+    const preloadStore = createPreloadStore({ db, platformEncryption });
     const hydrateReduxStore = createHydrateReduxStore({
         store,
         reducer: rootReducer,

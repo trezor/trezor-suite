@@ -47,7 +47,7 @@ import {
     type PersistentDeviceDataRootState,
     selectPersistentDeviceData,
 } from '@suite-common/persistent-device-data';
-import { type EncryptedHex } from '@suite-common/platform-encryption';
+import { type EncryptedHex, type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { type ReceiveRootState, selectReceiveAccountState } from '@suite-common/receive';
 import {
     type ReferAFriendRootState,
@@ -117,6 +117,7 @@ import { type WalletConnectStateRootState, selectSessions } from '@suite-common/
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
+import { exhaustive } from '@trezor/type-utils';
 import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
@@ -126,6 +127,7 @@ import {
 } from '#src/selectors/suite/suiteSelectors';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
+import { encryptWalletRecord, getEncryptedAccountId } from '#src/storage/encryptedWalletRecords';
 import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
 import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
@@ -345,20 +347,51 @@ const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, account
     return deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
 };
 
-export const saveDevice = (deps: DbDep, device: TrezorDevice) => {
+type WalletRecordsDeps = DbDep & PlatformEncryptionDep;
+
+export const saveDevice = async (deps: WalletRecordsDeps, device: TrezorDevice) => {
     if (!deps.db.isAccessible()) return;
     if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
 
-    return deps.db.addItem('devices', serializeDevice(device), device.state.staticSessionId, true);
+    const { staticSessionId } = device.state;
+    const serializedDevice = serializeDevice(device);
+    const result = await encryptWalletRecord(deps, {
+        store: 'encryptedDevices',
+        id: staticSessionId,
+        deviceState: staticSessionId,
+        value: serializedDevice,
+    });
+
+    if (result.success) {
+        await deps.db.addItem('encryptedDevices', result.payload, undefined, true);
+
+        return deps.db.removeItemByPK('devices', staticSessionId);
+    }
+
+    const errorType = result.error.type;
+    switch (errorType) {
+        // Nothing can encrypt on this platform, so the device is stored as it was before.
+        case 'EncryptionUnavailable':
+            await deps.db.addItem('devices', serializedDevice, staticSessionId, true);
+
+            return deps.db.removeItemByPK('encryptedDevices', staticSessionId);
+        // The stored record stays as it is until the encryption is unlocked.
+        case 'EncryptionLocked':
+            return;
+        default:
+            return exhaustive(errorType);
+    }
 };
 
-const removeAccount = (deps: DbDep, account: Account) => {
+const removePlaintextAccount = (deps: DbDep, account: Account) =>
+    deps.db.removeItemByPK('accounts', [account.descriptor, account.symbol, account.deviceState]);
+
+const removeAccount = async (deps: DbDep, account: Account) => {
     if (!deps.db.isAccessible()) return;
 
-    return deps.db.removeItemByPK('accounts', [
-        account.descriptor,
-        account.symbol,
-        account.deviceState,
+    await Promise.all([
+        removePlaintextAccount(deps, account),
+        deps.db.removeItemByPK('encryptedAccounts', getEncryptedAccountId(account.key)),
     ]);
 };
 
@@ -449,6 +482,12 @@ export const forgetDeviceThunk =
 
         return Promise.all([
             extra.services.db.removeItemByPK('devices', staticSessionId),
+            extra.services.db.removeItemByPK('encryptedDevices', staticSessionId),
+            extra.services.db.removeItemByIndex(
+                'encryptedAccounts',
+                'deviceState',
+                staticSessionId,
+            ),
             extra.services.db.removeItemByPK('suiteSyncOwners', staticSessionId),
             extra.services.db.removeItemByIndex('accounts', 'deviceState', staticSessionId),
             extra.services.db.removeItemByIndex('txs', 'deviceState', staticSessionId),
@@ -467,9 +506,7 @@ const ACCOUNT_KEY_PATH_FIELDS = [
     'deviceState',
 ] as const satisfies readonly (keyof SuccessfulAccount)[];
 
-export const saveAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) => {
-    if (!deps.db.isAccessible()) return;
-
+const savePlaintextAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) => {
     try {
         return await deps.db.addItems('accounts', accounts, true);
     } catch (error) {
@@ -487,6 +524,42 @@ export const saveAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) =
             { cause: error },
         );
     }
+};
+
+const saveAccount = async (deps: WalletRecordsDeps, account: SuccessfulAccount) => {
+    const id = getEncryptedAccountId(account.key);
+    const result = await encryptWalletRecord(deps, {
+        store: 'encryptedAccounts',
+        id,
+        deviceState: account.deviceState,
+        value: account,
+    });
+
+    if (result.success) {
+        await deps.db.addItem('encryptedAccounts', result.payload, undefined, true);
+
+        return removePlaintextAccount(deps, account);
+    }
+
+    const errorType = result.error.type;
+    switch (errorType) {
+        // Nothing can encrypt on this platform, so the account is stored as it was before.
+        case 'EncryptionUnavailable':
+            await savePlaintextAccounts(deps, [account]);
+
+            return deps.db.removeItemByPK('encryptedAccounts', id);
+        // The stored record stays as it is until the encryption is unlocked.
+        case 'EncryptionLocked':
+            return;
+        default:
+            return exhaustive(errorType);
+    }
+};
+
+export const saveAccounts = async (deps: WalletRecordsDeps, accounts: SuccessfulAccount[]) => {
+    if (!deps.db.isAccessible()) return;
+
+    await Promise.all(accounts.map(account => saveAccount(deps, account)));
 };
 
 export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) => {
@@ -580,7 +653,7 @@ export type RememberDeviceThunkState = AccountsRootState &
         wallet: { graph: GraphState };
     };
 
-type RememberDeviceThunkDeps = WithServices<DbDep>;
+type RememberDeviceThunkDeps = WithServices<WalletRecordsDeps>;
 
 export const rememberDeviceThunk =
     (device: TrezorDevice) =>
