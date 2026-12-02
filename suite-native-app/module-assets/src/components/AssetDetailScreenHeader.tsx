@@ -6,6 +6,7 @@ import { useOpenAssetDetailAccounts } from './AssetDetailAccountsBottomSheetProv
 import { AssetDetailDeactivateTokenBottomSheet } from './AssetDetailDeactivateTokenBottomSheet';
 import { AssetDetailScreenHeaderContent } from './AssetDetailScreenHeaderContent';
 import { AssetDetailSignVerifyBottomSheet } from './AssetDetailSignVerifyBottomSheet';
+import { AssetDetailWrapAssetBottomSheet } from './AssetDetailWrapAssetBottomSheet';
 import { AssetSettingsBottomSheet } from './AssetSettingsBottomSheet';
 
 export const AssetDetailScreenHeader = () => {
@@ -14,6 +15,11 @@ export const AssetDetailScreenHeader = () => {
         bottomSheetRef: signVerifyBottomSheetRef,
         openModal: openSignVerifyModal,
         closeModal: closeSignVerifyModal,
+    } = useBottomSheetModal();
+    const {
+        bottomSheetRef: wrapAssetBottomSheetRef,
+        openModal: openWrapAssetModal,
+        closeModal: closeWrapAssetModal,
     } = useBottomSheetModal();
     const {
         bottomSheetRef: deactivateTokenBottomSheetRef,
@@ -46,12 +52,17 @@ export const AssetDetailScreenHeader = () => {
                 ref={bottomSheetRef}
                 onOpenAccounts={openAccountsModal}
                 onOpenSignVerifyAccounts={openSignVerifyModal}
+                onOpenWrappedNativeAccounts={openWrapAssetModal}
                 onOpenDeactivateTokenAccounts={openDeactivateTokenModal}
                 onClose={closeModal}
             />
             <AssetDetailSignVerifyBottomSheet
                 ref={signVerifyBottomSheetRef}
                 onClose={closeSignVerifyModal}
+            />
+            <AssetDetailWrapAssetBottomSheet
+                ref={wrapAssetBottomSheetRef}
+                onClose={closeWrapAssetModal}
             />
             <AssetDetailDeactivateTokenBottomSheet
                 ref={deactivateTokenBottomSheetRef}

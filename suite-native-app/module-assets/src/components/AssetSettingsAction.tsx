@@ -9,6 +9,7 @@ type AssetSettingsActionProps = {
     onPress: () => void;
     testID: string;
     rightContent?: ReactNode;
+    isDisabled?: boolean;
 };
 
 export const AssetSettingsAction = ({
@@ -17,12 +18,24 @@ export const AssetSettingsAction = ({
     onPress,
     testID,
     rightContent,
+    isDisabled = false,
 }: AssetSettingsActionProps) => (
-    <PressableOpacity accessibilityRole="button" onPress={onPress} testID={testID}>
+    <PressableOpacity
+        accessibilityRole="button"
+        disabled={isDisabled}
+        onPress={onPress}
+        testID={testID}
+    >
         <HStack alignItems="center" justifyContent="space-between" paddingVertical="sp12">
             <HStack alignItems="center" spacing="sp16">
-                <Icon name={iconName} size="medium" />
-                <Text variant="body-sm">{label}</Text>
+                <Icon
+                    name={iconName}
+                    size="medium"
+                    color={isDisabled ? 'contentDisabled' : 'contentPrimary'}
+                />
+                <Text variant="body-sm" color={isDisabled ? 'contentDisabled' : 'contentPrimary'}>
+                    {label}
+                </Text>
             </HStack>
             {rightContent}
         </HStack>
