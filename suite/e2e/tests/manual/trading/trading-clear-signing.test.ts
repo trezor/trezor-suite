@@ -12,7 +12,7 @@ test.describe.skip('Trading clear signing', { tag: ['@group=manual'] }, () => {
                     'Verifies SLIP24 payment-request clear signing for a supported Sell or Swap trade on capable firmware.',
                 prerequisites: [
                     'Trezor model with SLIP24 support (not T1B1); firmware ≥ 2.12.1',
-                    'SLIP24 / trading.slip24 feature and experimental slip24 enabled as required by current Suite',
+                    'trading.slip24 message system feature and the SLIP-24 setting in Settings → Security enabled',
                     'Connected Trezor Suite',
                     'Funded account on a SLIP24-supported network (bitcoin, ethereum, solana, stellar or ripple)',
                 ],

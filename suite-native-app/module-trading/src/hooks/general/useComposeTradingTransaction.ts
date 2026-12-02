@@ -4,23 +4,21 @@ import { useStore } from 'react-redux';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import {
     type TradingRootStateWithDeviceAndAccounts,
+    selectIsTradingSlip24Enabled,
     selectTradingAccountKeyByTradeType,
 } from '@suite-common/trading';
 import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
 import {
     type FeesRootState,
     type FormDraftRootState,
+    type WalletSettingsRootState,
     selectAccountByKey,
     selectConvertedNetworkFeeInfo,
     selectDeepCopyOfFormDraft,
     updateFeeInfoThunk,
 } from '@suite-common/wallet-core';
 import { type FeeLevelLabel } from '@suite-common/wallet-types';
-import { type SettingsSliceRootState } from '@suite-native/settings';
-import {
-    getFormDraftKeyByTradeType,
-    selectIsTradingSlip24Enabled,
-} from '@suite-native/trading-state';
+import { getFormDraftKeyByTradeType } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -30,7 +28,7 @@ type TradingTransactionRootState = TradingRootStateWithDeviceAndAccounts &
     FeesRootState &
     FormDraftRootState &
     MessageSystemRootState &
-    SettingsSliceRootState;
+    WalletSettingsRootState;
 
 type UseComposeTradingTransactionProps = {
     tradeType: 'exchange' | 'sell';

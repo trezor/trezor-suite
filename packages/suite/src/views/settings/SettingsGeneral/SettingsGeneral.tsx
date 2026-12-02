@@ -55,6 +55,7 @@ import { NetworkReserve } from './NetworkReserve';
 import { NftSection } from './NftSection';
 import { ShowApplicationLog } from './ShowApplicationLog';
 import { ShowOnTray } from './ShowOnTray';
+import { Slip24 } from './Slip24';
 import { TestnetNetworks } from './TestnetNetworks';
 import { Theme } from './Theme';
 import { TorOnionLinks } from './TorOnionLinks';
@@ -152,6 +153,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                 hasVerticalLayout={hasContentBelowTabletWidth}
             >
                 {isMevProtectionSettingsVisible && <MevProtection />}
+                <Slip24 />
                 <DustPhishing />
             </SettingsSection>
 

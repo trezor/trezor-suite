@@ -35,7 +35,6 @@ import {
     ethAsset,
     getBtcAccount,
     getBuyTrade,
-    getCardanoAccount,
     getEthAccount,
     getExchangeTrade,
     getInitializedTradingState,
@@ -59,7 +58,6 @@ import {
     selectIsTradingEnabled,
     selectIsTradingExchangeEnabled,
     selectIsTradingSellEnabled,
-    selectIsTradingSlip24Enabled,
     selectIsTradingTxSimulationEnabled,
     selectTradeToBeOpened,
     selectTradesToWatchByAccount,
@@ -101,7 +99,6 @@ const getPreloadedState = ({
     concierge,
     txSimulation,
     blacklist,
-    slip24,
     residence,
     countryCode,
     formResetRequestedFor,
@@ -113,7 +110,6 @@ const getPreloadedState = ({
     concierge?: boolean;
     txSimulation?: boolean;
     blacklist?: boolean;
-    slip24?: boolean;
     residence?: boolean;
     countryCode?: TradingCountryCode | undefined;
     formResetRequestedFor?: TradingType | undefined;
@@ -154,12 +150,6 @@ const getPreloadedState = ({
         features.push({
             domain: 'trading.restrictions.blacklist',
             flag: blacklist,
-        });
-    }
-    if (slip24 !== undefined) {
-        features.push({
-            domain: 'trading.slip24',
-            flag: slip24,
         });
     }
     if (residence !== undefined) {
@@ -335,90 +325,6 @@ describe('commonSelectors', () => {
 
         it('should default the remote feature to enabled', () => {
             expect(selectIsTradingTxSimulationEnabled(getPreloadedState({}))).toBe(true);
-        });
-    });
-
-    describe('selectIsTradingSlip24Enabled', () => {
-        const getSlip24State = (
-            isExperimentalFeatureEnabled: boolean,
-            features: object | undefined = {
-                major_version: 2,
-                minor_version: 12,
-                patch_version: 5,
-            },
-        ) =>
-            ({
-                messageSystem: messageSystemState,
-                appSettings: {
-                    ...appSettingsInitialState,
-                    experimentalFeatures: isExperimentalFeatureEnabled ? ['slip24'] : [],
-                },
-                device: { selectedDevice: { features } },
-                wallet: { trading: tradingInitialState },
-            }) as any;
-
-        it('should be enabled when the experimental feature is on for a supported network and firmware', () => {
-            expect(
-                selectIsTradingSlip24Enabled(getSlip24State(true), getBtcAccount(), 'exchange'),
-            ).toBe(true);
-        });
-
-        it('should be disabled when the device firmware is too old', () => {
-            const state = getSlip24State(true, {
-                major_version: 2,
-                minor_version: 12,
-                patch_version: 4,
-            });
-
-            expect(selectIsTradingSlip24Enabled(state, getBtcAccount(), 'exchange')).toBe(false);
-        });
-
-        it('should be disabled when the experimental feature is off', () => {
-            expect(
-                selectIsTradingSlip24Enabled(getSlip24State(false), getBtcAccount(), 'exchange'),
-            ).toBe(false);
-        });
-
-        it('should be disabled when the message-system feature is disabled', () => {
-            const state = {
-                ...getSlip24State(true),
-                messageSystem: getPreloadedState({ slip24: false }).messageSystem,
-            };
-
-            expect(selectIsTradingSlip24Enabled(state, getBtcAccount(), 'exchange')).toBe(false);
-        });
-
-        it('should be disabled for an unsupported network type', () => {
-            expect(
-                selectIsTradingSlip24Enabled(getSlip24State(true), getCardanoAccount(), 'exchange'),
-            ).toBe(false);
-        });
-
-        it('should be disabled when there is no account', () => {
-            expect(selectIsTradingSlip24Enabled(getSlip24State(true), undefined, 'exchange')).toBe(
-                false,
-            );
-        });
-
-        it('should be disabled for sell when the firmware supports swap but not sell payment requests', () => {
-            const state = getSlip24State(true, {
-                major_version: 2,
-                minor_version: 12,
-                patch_version: 6,
-            });
-
-            expect(selectIsTradingSlip24Enabled(state, getBtcAccount(), 'exchange')).toBe(true);
-            expect(selectIsTradingSlip24Enabled(state, getBtcAccount(), 'sell')).toBe(false);
-        });
-
-        it('should be enabled for sell when the firmware supports sell payment requests', () => {
-            const state = getSlip24State(true, {
-                major_version: 2,
-                minor_version: 13,
-                patch_version: 0,
-            });
-
-            expect(selectIsTradingSlip24Enabled(state, getBtcAccount(), 'sell')).toBe(true);
         });
     });
 

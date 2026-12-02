@@ -16,6 +16,11 @@ import {
     selectDeviceUnavailableCapabilities,
 } from '@suite-common/device';
 import {
+    Feature,
+    type MessageSystemRootState,
+    selectIsFeatureEnabled,
+} from '@suite-common/message-system';
+import {
     type NetworkSymbol,
     type NetworksRootState,
     selectSupportedNetworkSymbols,
@@ -36,11 +41,13 @@ import {
     type AccountsRootState,
     type ExplorerState,
     type TransactionsRootState,
+    type WalletSettingsRootState,
     selectAccountByKey,
     selectAccountTransactions,
     selectAccounts,
     selectDeviceAccounts,
     selectExplorer,
+    selectIsSlip24SettingEnabled,
     selectTransactionByAccountKeyAndTxid,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
@@ -1340,6 +1347,12 @@ export const selectTradingBuyTransactionId = (state: TradingRootState) =>
 export const selectTradingVerifiedAddress = (state: TradingRootState) =>
     state.wallet.trading.verifiedAddress;
 
+export const selectIsSlip24EnabledByMessageSystem = (state: MessageSystemRootState) =>
+    selectIsFeatureEnabled(state, Feature.trading.slip24, true);
+
+export const selectIsSlip24Active = (state: MessageSystemRootState & WalletSettingsRootState) =>
+    selectIsSlip24EnabledByMessageSystem(state) && selectIsSlip24SettingEnabled(state);
+
 export const selectTradingIsSlip24Allowed = createMemoizedDeviceSelector(
     [
         state => selectDeviceUnavailableCapabilities(state),
@@ -1377,6 +1390,18 @@ export const selectTradingIsSlip24SellAllowed = (
         !!firmwareVersion &&
         versionUtils.isNewerOrEqual(firmwareVersion, TRADING_SLIP24_SELL_MIN_FIRMWARE_VERSION)
     );
+};
+
+export const selectIsTradingSlip24Enabled = (
+    state: MessageSystemRootState & WalletSettingsRootState & TradingRootStateWithDeviceAndAccounts,
+    account: Account | undefined | null,
+    tradeType: 'exchange' | 'sell',
+) => {
+    const isSlip24Active = selectIsSlip24Active(state);
+
+    return tradeType === 'sell'
+        ? selectTradingIsSlip24SellAllowed(state, account, isSlip24Active)
+        : selectTradingIsSlip24Allowed(state, account, isSlip24Active);
 };
 
 export const selectTradingDetailData = createMemoizedSelector(

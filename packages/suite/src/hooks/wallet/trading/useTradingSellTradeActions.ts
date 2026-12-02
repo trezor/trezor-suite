@@ -3,13 +3,11 @@ import type { BankAccount } from 'invity-api';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
-import { selectHasExperimentalFeature } from '@suite/settings';
-import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
 import {
     type TradingSignAndPushSendFormTransactionProps,
     isTradingError,
+    selectIsTradingSlip24Enabled,
     selectTradingComposedTransactionInfo,
-    selectTradingIsSlip24SellAllowed,
     selectTradingSellActiveTrade,
     selectTradingSellInfo,
     selectTradingSellQuotesRequest,
@@ -57,18 +55,8 @@ export const useTradingSellTradeActions = () => {
     const sellCryptoId = (trade?.data ?? selectedQuote)?.cryptoCurrency;
     const decimals = getAssetDecimals({ accountKey: account?.key, cryptoId: sellCryptoId });
 
-    const isSlip24FeatureEnabled = useSelector(state =>
-        selectIsFeatureEnabled(state, Feature.trading.slip24, true),
-    );
-    const isSlip24ExperimentalFeatureEnabled = useSelector(selectHasExperimentalFeature('slip24'));
     const isSlip24Active = useSelector(state =>
-        account
-            ? selectTradingIsSlip24SellAllowed(
-                  state,
-                  account,
-                  isSlip24FeatureEnabled && isSlip24ExperimentalFeatureEnabled,
-              )
-            : false,
+        selectIsTradingSlip24Enabled(state, account, 'sell'),
     );
 
     const confirmTrade = async (bankAccount: BankAccount) => {

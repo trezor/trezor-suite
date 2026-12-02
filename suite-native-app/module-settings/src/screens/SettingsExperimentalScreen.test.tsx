@@ -38,10 +38,10 @@ describe('SettingsExperimentalScreen', () => {
 
     beforeEach(() => {
         mockExperimentalFeatures = {
-            slip24: {
+            'suite-sync': {
                 icon: 'signature',
-                titleKey: 'moduleSettings.experimental.slip24.title',
-                descriptionKey: 'moduleSettings.experimental.slip24.description',
+                titleKey: 'moduleSettings.items.features.suiteSync.title',
+                descriptionKey: 'moduleSettings.items.features.suiteSync.subtitle',
             },
         };
     });
@@ -50,10 +50,10 @@ describe('SettingsExperimentalScreen', () => {
         const { getByText, queryByText } = await renderSettingsExperimentalScreen();
 
         expect(
-            getByText(getTranslation('moduleSettings.experimental.slip24.title')),
+            getByText(getTranslation('moduleSettings.items.features.suiteSync.title')),
         ).toBeOnTheScreen();
         expect(
-            getByText(getTranslation('moduleSettings.experimental.slip24.description')),
+            getByText(getTranslation('moduleSettings.items.features.suiteSync.subtitle')),
         ).toBeOnTheScreen();
         expect(
             queryByText(getTranslation('moduleSettings.experimental.noneAvailable.title')),
@@ -71,6 +71,8 @@ describe('SettingsExperimentalScreen', () => {
         expect(
             getByText(getTranslation('moduleSettings.experimental.noneAvailable.subtitle')),
         ).toBeOnTheScreen();
-        expect(queryByText(getTranslation('moduleSettings.experimental.slip24.title'))).toBeNull();
+        expect(
+            queryByText(getTranslation('moduleSettings.items.features.suiteSync.title')),
+        ).toBeNull();
     });
 });

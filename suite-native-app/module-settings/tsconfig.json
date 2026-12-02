@@ -30,6 +30,7 @@
             "path": "../../suite-common/suite-types"
         },
         { "path": "../../suite-common/support" },
+        { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-config"
         },

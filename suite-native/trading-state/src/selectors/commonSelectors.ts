@@ -22,8 +22,6 @@ import {
     cryptoIdToNetworkSymbol,
     isFinalStatus,
     selectDeviceTradingTrades,
-    selectTradingIsSlip24Allowed,
-    selectTradingIsSlip24SellAllowed,
     selectTradingSupportedSymbols,
     selectTradingTradeByOrderId,
     toTokenCryptoId,
@@ -52,10 +50,6 @@ import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
 import { type LocaleSliceRootState } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { selectIsRegionRestricted } from '@suite-native/regions';
-import {
-    type SettingsSliceRootState,
-    selectIsExperimentalFeatureEnabled,
-} from '@suite-native/settings';
 import { type TokensRootState } from '@suite-native/tokens';
 import {
     type SectionListData,
@@ -130,22 +124,6 @@ export const selectIsTradingConciergeEnabled = (
 
 export const selectIsTradingTxSimulationEnabled = (state: MessageSystemRootState) =>
     selectIsFeatureEnabled(state, Feature.trading.txSimulation, true);
-
-const selectIsTradingSlip24Active = (state: MessageSystemRootState & SettingsSliceRootState) =>
-    selectIsFeatureEnabled(state, Feature.trading.slip24, true) &&
-    selectIsExperimentalFeatureEnabled(state, 'slip24');
-
-export const selectIsTradingSlip24Enabled = (
-    state: MessageSystemRootState & SettingsSliceRootState & TradingRootStateWithDeviceAndAccounts,
-    account: Account | undefined | null,
-    tradeType: 'exchange' | 'sell',
-) => {
-    const isSlip24Active = selectIsTradingSlip24Active(state);
-
-    return tradeType === 'sell'
-        ? selectTradingIsSlip24SellAllowed(state, account, isSlip24Active)
-        : selectTradingIsSlip24Allowed(state, account, isSlip24Active);
-};
 
 export const selectIsTradingEnabled = (
     state: MessageSystemRootState & FeatureFlagsRootState & TradingRootState & LocaleSliceRootState,

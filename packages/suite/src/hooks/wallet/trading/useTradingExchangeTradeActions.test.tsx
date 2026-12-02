@@ -46,11 +46,6 @@ jest.mock('@suite-common/message-system', () => ({
     selectIsFeatureEnabled: () => true,
 }));
 
-jest.mock('@suite/settings', () => ({
-    ...jest.requireActual('@suite/settings'),
-    selectHasExperimentalFeature: () => () => false,
-}));
-
 jest.mock('#src/hooks/wallet/trading/form/common/useTradingExchangeTradeRequest', () => ({
     useTradingExchangeTradeRequest: () => ({
         getTradeRequestParams: () =>
@@ -91,7 +86,7 @@ jest.mock('@suite-common/trading', () => {
 
     return {
         ...actual,
-        selectTradingIsSlip24Allowed: () => false,
+        selectIsTradingSlip24Enabled: () => false,
         exchangeThunks: {
             ...actual.exchangeThunks,
             confirmTradeThunk: (args: unknown) => mockConfirmTradeThunk(args),

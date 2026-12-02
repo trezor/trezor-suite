@@ -1,4 +1,8 @@
 import { prepareSuiteSettingsReducer, suiteSettingsInitialState } from '@suite/settings';
+import {
+    initialWalletSettingsState,
+    prepareWalletSettingsReducer,
+} from '@suite-common/wallet-core';
 
 import * as STORAGE from '#src/actions/suite/constants/storageConstants';
 
@@ -44,5 +48,30 @@ describe('storageLoadSuiteSettings', () => {
         expect(
             loadDebugSettings({ ...debugWithoutTransports, transports: ['BridgeTransport'] }),
         ).toEqual({ ...suiteSettingsInitialState.debug, transports: ['BridgeTransport'] });
+    });
+});
+
+describe('storageLoadWalletSettings', () => {
+    const walletSettingsReducer = prepareWalletSettingsReducer({
+        actionTypes: { storageLoad: STORAGE.LOAD },
+        reducers: { storageLoadWalletSettings: storageLoadReducers.storageLoadWalletSettings },
+    });
+
+    it('keeps the default of a setting the stored settings lack', () => {
+        const { isSlip24SettingEnabled: _isSlip24SettingEnabled, ...storedWalletSettings } = {
+            ...initialWalletSettingsState,
+            mevProtection: false,
+        };
+
+        const state = walletSettingsReducer(initialWalletSettingsState, {
+            type: STORAGE.LOAD,
+            payload: { walletSettings: storedWalletSettings, supportedNetworks: [] },
+        });
+
+        expect(state).toEqual({
+            ...initialWalletSettingsState,
+            mevProtection: false,
+            isSlip24SettingEnabled: true,
+        });
     });
 });

@@ -7,6 +7,7 @@ import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 
 import { DustPhishingThresholdCard } from '../components/DustPhishingThresholdCard';
 import { ToggleMevProtectionCard } from '../components/ToggleMevProtectionCard';
+import { ToggleSlip24Card } from '../components/ToggleSlip24Card';
 
 export const SettingsSecurityScreen = () => {
     const isMevProtectionSettingsVisible = useSelector(selectIsMevProtectionSettingsVisible);
@@ -19,6 +20,7 @@ export const SettingsSecurityScreen = () => {
         >
             <VStack spacing="sp16">
                 {isMevProtectionSettingsVisible && <ToggleMevProtectionCard />}
+                <ToggleSlip24Card />
                 <DustPhishingThresholdCard />
             </VStack>
         </Screen>
