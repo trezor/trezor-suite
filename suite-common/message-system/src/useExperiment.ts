@@ -3,12 +3,17 @@ import { useSelector } from 'react-redux';
 
 import { selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
 
-import { getActiveExperimentGroup, getExperimentGroupByInclusion } from './experimentUtils';
+import {
+    getActiveExperimentGroup,
+    getExperimentGroupByInclusion,
+    getPinnedExperimentGroup,
+} from './experimentUtils';
 import {
     selectExperimentById,
     selectExperimentInclusionOverrideById,
+    selectExperimentVariantOverrideById,
 } from './messageSystemSelectors';
-import type { ExperimentId } from './messageSystemTypes';
+import type { ExperimentId, MessageSystemRootState } from './messageSystemTypes';
 
 type UseIsExperimentVariantActiveParams = {
     experimentId: ExperimentId;
@@ -19,16 +24,23 @@ export const useExperiment = (experimentId: ExperimentId) => {
     const instanceId = useSelector(selectAnalyticsInstanceId);
     const experiment = useSelector(selectExperimentById(experimentId));
     const inclusionOverride = useSelector(selectExperimentInclusionOverrideById(experimentId));
-    const activeExperimentVariant = useMemo(
-        () =>
-            experiment && inclusionOverride != null
-                ? getExperimentGroupByInclusion({
-                      groups: experiment.groups,
-                      inclusion: inclusionOverride,
-                  })
-                : getActiveExperimentGroup({ instanceId, experiment }),
-        [instanceId, experiment, inclusionOverride],
+    const variantOverride = useSelector((state: MessageSystemRootState) =>
+        selectExperimentVariantOverrideById(state, experimentId),
     );
+    const activeExperimentVariant = useMemo(() => {
+        const pinnedGroup = getPinnedExperimentGroup({ experiment, variantOverride });
+
+        if (pinnedGroup) {
+            return pinnedGroup;
+        }
+
+        return experiment && inclusionOverride != null
+            ? getExperimentGroupByInclusion({
+                  groups: experiment.groups,
+                  inclusion: inclusionOverride,
+              })
+            : getActiveExperimentGroup({ instanceId, experiment });
+    }, [instanceId, experiment, inclusionOverride, variantOverride]);
 
     return {
         experiment,

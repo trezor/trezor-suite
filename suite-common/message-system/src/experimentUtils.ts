@@ -49,6 +49,23 @@ export const getExperimentGroupByInclusion = ({
     )?.group;
 };
 
+type GetPinnedExperimentGroupParams = {
+    experiment: ExperimentsItemType | undefined;
+    variantOverride: string | null | undefined;
+};
+
+/**
+ * Returns the group of a pinned variant, even a 0 % one, so E2E tests can cover every variant.
+ * Returns undefined when nothing is pinned or the experiment does not define the variant.
+ */
+export const getPinnedExperimentGroup = ({
+    experiment,
+    variantOverride,
+}: GetPinnedExperimentGroupParams): ExperimentsGroupType | undefined =>
+    variantOverride != null
+        ? experiment?.groups.find(group => group.variant === variantOverride)
+        : undefined;
+
 export const getActiveExperimentGroup = ({
     experiment,
     instanceId,

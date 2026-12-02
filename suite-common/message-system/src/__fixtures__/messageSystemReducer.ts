@@ -1,6 +1,7 @@
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { messageSystemActions } from '../messageSystemActions';
+import { messageSystemInitialState } from '../messageSystemReducer';
 
 export const timestamp = 10000000000;
 
@@ -183,6 +184,56 @@ export const fixtures = [
         result: {
             ...initialState,
             validExperiments: [...initialState.validExperiments, experimentIds[0]],
+        },
+    },
+    {
+        description: 'Pin experiment variants',
+        initialState,
+        actions: [
+            {
+                type: messageSystemActions.setExperimentVariantOverride.type,
+                payload: { id: experimentIds[0], variant: 'A' },
+            },
+            {
+                type: messageSystemActions.setExperimentVariantOverride.type,
+                payload: { id: experimentIds[0], variant: 'B' },
+            },
+        ],
+        result: {
+            ...initialState,
+            experimentVariantOverrides: { [experimentIds[0]]: 'B' },
+        },
+    },
+    {
+        description: 'Clear the last pinned experiment variant',
+        initialState: {
+            ...initialState,
+            experimentVariantOverrides: { [experimentIds[0]]: 'B' },
+        },
+        actions: [
+            {
+                type: messageSystemActions.clearExperimentVariantOverride.type,
+                payload: experimentIds[0],
+            },
+        ],
+        result: initialState,
+    },
+    {
+        description: 'Keep pinned experiment variants when the config source changes',
+        initialState: {
+            ...initialState,
+            experimentVariantOverrides: { [experimentIds[0]]: 'B' },
+        },
+        actions: [
+            {
+                type: messageSystemActions.setConfigSource.type,
+                payload: 'local',
+            },
+        ],
+        result: {
+            ...messageSystemInitialState,
+            configSource: 'local',
+            experimentVariantOverrides: { [experimentIds[0]]: 'B' },
         },
     },
     {

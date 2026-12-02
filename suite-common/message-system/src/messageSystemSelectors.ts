@@ -2,7 +2,7 @@ import { type AnalyticsRootState, selectAnalyticsInstanceId } from '@suite-commo
 import { type Category, type Message, type TradingType } from '@suite-common/suite-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { getActiveExperimentGroup } from './experimentUtils';
+import { getActiveExperimentGroup, getPinnedExperimentGroup } from './experimentUtils';
 import { isYieldFeatureApplicableForVault } from './featureFlagUtils';
 import { EXPERIMENT_MAP } from './messageSystemConstants';
 import {
@@ -313,20 +313,27 @@ export const selectExperimentById = (id: ExperimentId) =>
         ),
     );
 
+export const selectAllExperimentVariantOverrides = (state: MessageSystemRootState) =>
+    state.messageSystem.experimentVariantOverrides;
+
+export const selectExperimentVariantOverrideById = (
+    state: MessageSystemRootState,
+    id: ExperimentId,
+) => state.messageSystem.experimentVariantOverrides?.[id] ?? null;
+
 export const selectActiveExperimentsWithVariants = createAnalyticsMemoizedSelector(
-    [selectAnalyticsInstanceId, selectAllValidExperiments],
-    (instanceId, experiments) =>
+    [selectAnalyticsInstanceId, selectAllValidExperiments, selectAllExperimentVariantOverrides],
+    (instanceId, experiments, variantOverrides) =>
         returnStableArrayIfEmpty(
             experiments.flatMap(experiment => {
                 const id = experiment.id as ExperimentId;
                 const name = EXPERIMENT_MAP[id];
-                const activeGroup = getActiveExperimentGroup({
-                    instanceId,
-                    experiment: {
-                        ...experiment,
-                        id,
-                    },
-                });
+                const typedExperiment = { ...experiment, id };
+                const activeGroup =
+                    getPinnedExperimentGroup({
+                        experiment: typedExperiment,
+                        variantOverride: variantOverrides?.[id],
+                    }) ?? getActiveExperimentGroup({ instanceId, experiment: typedExperiment });
 
                 return activeGroup ? [{ name, variant: activeGroup.variant }] : [];
             }),

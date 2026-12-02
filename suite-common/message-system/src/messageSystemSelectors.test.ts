@@ -1,6 +1,9 @@
+import { type AnalyticsRootState } from '@suite-common/analytics-redux';
+
 import { createMessageSystemState } from './__fixtures__/createMessageSystemState';
 import { messageSystemInitialState } from './messageSystemReducer';
 import {
+    selectActiveExperimentsWithVariants,
     selectAllConfigExperiments,
     selectAllTradingDisabledMessageContent,
     selectAllValidConfigExperiments,
@@ -43,6 +46,17 @@ describe('experiment selectors', () => {
 
         expect(selectIsExperimentValid(state, ExperimentId.tradingFeedbackForm)).toBe(true);
         expect(selectIsExperimentValid(state, 'unknown-experiment')).toBe(false);
+    });
+
+    it.each(['A', 'B'])('reports pinned variant %s of an active experiment', variantOverride => {
+        const state = {
+            messageSystem: createMessageSystemState({ variantOverride }),
+            analytics: { instanceId: 'test-instance-id' },
+        } as unknown as MessageSystemRootState & AnalyticsRootState;
+
+        expect(selectActiveExperimentsWithVariants(state)).toEqual([
+            { name: 'tradingFeedbackForm', variant: variantOverride },
+        ]);
     });
 });
 

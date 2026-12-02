@@ -120,6 +120,60 @@ describe('useExperiment', () => {
             expect(result.current.activeExperimentVariant?.variant).toBe(expectedVariant);
         },
     );
+
+    it.each([
+        { variantOverride: 'A', inclusionOverride: 99, expectedVariant: 'A' },
+        { variantOverride: 'B', inclusionOverride: 0, expectedVariant: 'B' },
+    ])(
+        'assigns pinned variant $variantOverride over inclusion override $inclusionOverride',
+        ({ variantOverride, inclusionOverride, expectedVariant }) => {
+            const services = createTestServices({
+                messageSystem: createMessageSystemState({ variantOverride, inclusionOverride }),
+            });
+            const { result } = renderUseExperiment(services);
+
+            expect(result.current.activeExperimentVariant?.variant).toBe(expectedVariant);
+        },
+    );
+
+    it('assigns pinned variant even when its group has 0 %', () => {
+        const services = createTestServices({
+            messageSystem: createMessageSystemState({
+                groups: [
+                    { variant: 'A', percentage: 0 },
+                    { variant: 'B', percentage: 100 },
+                ],
+                variantOverride: 'A',
+            }),
+        });
+        const { result } = renderUseExperiment(services);
+
+        expect(result.current.activeExperimentVariant?.variant).toBe('A');
+    });
+
+    it('falls back to instanceId assignment when the pinned variant is not in the experiment', () => {
+        const services = createTestServices({
+            messageSystem: createMessageSystemState({
+                groups: [{ variant: 'B', percentage: 100 }],
+                variantOverride: 'A',
+            }),
+        });
+        const { result } = renderUseExperiment(services);
+
+        expect(result.current.activeExperimentVariant?.variant).toBe('B');
+    });
+
+    it('returns undefined variant for a pinned variant when experiment is not valid', () => {
+        const services = createTestServices({
+            messageSystem: {
+                ...createMessageSystemState({ variantOverride: 'A' }),
+                validExperiments: [],
+            },
+        });
+        const { result } = renderUseExperiment(services);
+
+        expect(result.current.activeExperimentVariant).toBeUndefined();
+    });
 });
 
 describe('useIsExperimentVariantActive', () => {

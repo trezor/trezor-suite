@@ -119,9 +119,11 @@ export const prepareMessageSystemReducer = createReducerWithExtraDeps(
             .addCase(messageSystemActions.updateValidExperiments, (state, { payload }) => {
                 state.validExperiments = payload;
             })
-            .addCase(messageSystemActions.setConfigSource, (_state, { payload }) => ({
+            .addCase(messageSystemActions.setConfigSource, (state, { payload }) => ({
                 ...initialState,
                 configSource: payload,
+                // Variants pinned by E2E launch arguments are applied only once at app start.
+                experimentVariantOverrides: state.experimentVariantOverrides,
             }))
             .addCase(messageSystemActions.addMessage, (state, { payload }) => {
                 if (state.config) {
@@ -176,6 +178,20 @@ export const prepareMessageSystemReducer = createReducerWithExtraDeps(
                     }
                 },
             )
+            .addCase(messageSystemActions.setExperimentVariantOverride, (state, { payload }) => {
+                if (!state.experimentVariantOverrides) {
+                    state.experimentVariantOverrides = {};
+                }
+                state.experimentVariantOverrides[payload.id] = payload.variant;
+            })
+            .addCase(messageSystemActions.clearExperimentVariantOverride, (state, { payload }) => {
+                if (state.experimentVariantOverrides) {
+                    delete state.experimentVariantOverrides[payload];
+                    if (Object.keys(state.experimentVariantOverrides).length === 0) {
+                        delete state.experimentVariantOverrides;
+                    }
+                }
+            })
             .addMatcher(
                 (action: UnknownAction): action is StorageLoadMessageSystemAction =>
                     action.type === extra.actionTypes.storageLoad,
