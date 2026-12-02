@@ -9,6 +9,7 @@ import { BigNumber } from '@trezor/utils';
 
 import {
     fiatAmountInputValidationSchema,
+    isAmountLimitError,
     sendCryptoAmountValidationSchema,
 } from './validationSchemes';
 
@@ -335,6 +336,75 @@ describe('validationSchemes', () => {
                     50,
                 );
             });
+        });
+    });
+
+    describe('sendCryptoAmountValidationSchema error precedence', () => {
+        // The form resolver collects all errors and shows the first one of each field
+        const getFirstErrorType = async (value: number, context: TradingFormContext) => {
+            try {
+                await sendCryptoAmountValidationSchema.validate(value, {
+                    context,
+                    abortEarly: false,
+                });
+            } catch (error) {
+                return (error as yup.ValidationError).inner[0]?.type;
+            }
+
+            throw new Error('Expected validation to fail');
+        };
+
+        it.each([
+            ['insufficient-balance', { balance: '10' }],
+            ['network-reserve', { balance: '20', maxSpendableAmount: '10' }],
+        ])('reports %s before the maximum', async (expectedType, overrides) => {
+            const type = await getFirstErrorType(
+                15,
+                createContext({ maxCrypto: '12', ...overrides }),
+            );
+
+            expect(type).toBe(expectedType);
+        });
+    });
+
+    describe('isAmountLimitError', () => {
+        const getErrorType = async (
+            schema: yup.AnySchema,
+            value: number,
+            context: TradingFormContext,
+        ) => {
+            try {
+                await validate(schema, value, context);
+            } catch (error) {
+                return (error as yup.ValidationError).type;
+            }
+
+            throw new Error('Expected validation to fail');
+        };
+
+        it.each([
+            ['fiat minimum', fiatAmountInputValidationSchema, 5, { minFiat: '10' }],
+            ['fiat maximum', fiatAmountInputValidationSchema, 15, { maxFiat: '10' }],
+            ['crypto minimum', sendCryptoAmountValidationSchema, 5, { minCrypto: '10' }],
+            ['crypto maximum', sendCryptoAmountValidationSchema, 15, { maxCrypto: '10' }],
+        ])('should return true for the %s error', async (_, schema, value, overrides) => {
+            const type = await getErrorType(schema, value, createContext(overrides));
+
+            expect(isAmountLimitError(type)).toBe(true);
+        });
+
+        it.each([
+            ['negative value', -1, {}],
+            ['insufficient balance', 15, { balance: '10' }],
+            ['network reserve', 15, { balance: '20', maxSpendableAmount: '10' }],
+        ])('should return false for the %s error', async (_, value, overrides) => {
+            const type = await getErrorType(
+                sendCryptoAmountValidationSchema,
+                value,
+                createContext(overrides),
+            );
+
+            expect(isAmountLimitError(type)).toBe(false);
         });
     });
 });
