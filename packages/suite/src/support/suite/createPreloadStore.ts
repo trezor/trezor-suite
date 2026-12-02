@@ -9,6 +9,7 @@ import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type DbDep } from '#src/storage/Db';
 import {
+    encryptPlaintextWalletRecords,
     loadEncryptedWalletRecords,
     mergeWalletRecords,
 } from '#src/storage/encryptedWalletRecords';
@@ -69,6 +70,15 @@ export const createPreloadStore =
 
                 return setStorageLocked();
             }
+
+            // A failed move must not fail the startup: the records are loaded either way.
+            await encryptPlaintextWalletRecords(
+                deps,
+                payload,
+                encryptedWalletRecords.payload,
+            ).catch(error =>
+                console.error('Storage: encrypting the plaintext wallets failed', error),
+            );
 
             return storageLoad({
                 ...payload,

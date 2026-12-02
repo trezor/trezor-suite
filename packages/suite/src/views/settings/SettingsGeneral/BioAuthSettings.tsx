@@ -5,6 +5,7 @@ import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { isWeb } from '@trezor/env-utils';
 import { SectionItem } from '@trezor/product-components';
 
 import { useBioAuthDesktopApi } from '#src/hooks/suite/useBioAuthDesktopApi';
@@ -43,7 +44,11 @@ export const BioAuthSettings = () => {
                     ref={anchorRef}
                     shouldHighlight={shouldHighlight}
                     title={<Translation id="TR_BIO_AUTH" />}
-                    description={<Translation id="TR_BIO_AUTH_DESCRIPTION" />}
+                    description={
+                        <Translation
+                            id={isWeb() ? 'TR_BIO_AUTH_DESCRIPTION_WEB' : 'TR_BIO_AUTH_DESCRIPTION'}
+                        />
+                    }
                     actions={
                         <PositionedSwitch>
                             <Tooltip

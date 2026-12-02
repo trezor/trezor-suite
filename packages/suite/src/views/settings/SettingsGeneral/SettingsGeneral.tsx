@@ -102,7 +102,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                     icon={LockIcon}
                 >
                     <AutoEject />
-                    {isDesktop() && !isLinux() && <BioAuthSettings />}
+                    {(isWeb() || !isLinux()) && <BioAuthSettings />}
                     {torSettings}
                     <TorOnionLinks />
                 </SettingsSection>

@@ -72,7 +72,7 @@ export const createBrowserWebauthnAuthenticator = (
                     ],
                     authenticatorSelection: {
                         residentKey: 'preferred',
-                        userVerification: 'discouraged',
+                        userVerification: 'preferred',
                     },
                     attestation: 'none',
                     extensions: { prf: {} },
@@ -113,7 +113,7 @@ export const createBrowserWebauthnAuthenticator = (
                     rpId: deps.getRelyingPartyId(),
                     challenge: getRandomBytes(CHALLENGE_LENGTH),
                     allowCredentials: [{ type: 'public-key', id: credentialId }],
-                    userVerification: 'discouraged',
+                    userVerification: 'preferred',
                     extensions: { prf: { eval: { first: salt } } },
                 },
             });

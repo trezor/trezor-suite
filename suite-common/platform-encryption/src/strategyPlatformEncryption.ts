@@ -17,7 +17,10 @@ export type PlatformEncryptionStrategy = {
     /** Stored with each ciphertext, so the value is decrypted by the strategy that encrypted it. */
     id: string;
     encryption: PlatformEncryption;
-    /** Whether this platform supports the strategy, checked without a prompt. */
+    /**
+     * Whether the strategy may encrypt now, checked without a prompt. Asked before every encryption,
+     * as it may follow a setting, e.g. the passkey only once the user turned the app lock on.
+     */
     isAvailable: () => Promise<boolean>;
     /**
      * True once the user has set this strategy up. A set-up strategy that fails must not fall back
@@ -49,17 +52,13 @@ export const createStrategyPlatformEncryption = (
     deps: StrategyPlatformEncryptionDeps,
 ): StrategyPlatformEncryption => {
     const { strategies, legacyStrategyId } = deps;
-    const availabilityById = new Map<string, Promise<boolean>>();
+    // The availability check cannot see everything, e.g. a passkey created without PRF.
+    const failedStrategyIds = new Set<string>();
 
-    const isAvailable = (strategy: PlatformEncryptionStrategy) => {
-        let availability = availabilityById.get(strategy.id);
-        if (availability === undefined) {
-            availability = strategy.isAvailable().catch(() => false);
-            availabilityById.set(strategy.id, availability);
-        }
-
-        return availability;
-    };
+    const isAvailable = (strategy: PlatformEncryptionStrategy) =>
+        failedStrategyIds.has(strategy.id)
+            ? Promise.resolve(false)
+            : strategy.isAvailable().catch(() => false);
 
     const resolveStrategy = async () => {
         const enrolledStrategy = strategies.find(strategy => strategy.isEnrolled?.());
@@ -98,8 +97,7 @@ export const createStrategyPlatformEncryption = (
                 return result;
             }
 
-            // The availability check cannot see everything, e.g. a passkey created without PRF.
-            availabilityById.set(strategy.id, Promise.resolve(false));
+            failedStrategyIds.add(strategy.id);
             lastError = result.error;
         }
     };

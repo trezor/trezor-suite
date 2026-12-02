@@ -34,6 +34,8 @@ export type WebauthnPlatformEncryptionDeps = WebauthnAuthenticatorDep & {
 
 /** @serviceContract */
 export type LockablePlatformEncryption = PlatformEncryption & {
+    /** Loads the root key, asking the passkey unless it is loaded already. */
+    unlock: () => Promise<Result<void, EncryptionError>>;
     /** Drops the root key, so the next operation asks the passkey again. */
     lock: () => void;
 };
@@ -253,9 +255,15 @@ export const createWebauthnPlatformEncryption = (
         return ok(new TextDecoder().decode(plaintext) as T);
     };
 
+    const unlock = async (): Promise<Result<void, EncryptionError>> => {
+        const rootKeyResult = await getRootKey();
+
+        return rootKeyResult.success ? ok(undefined) : rootKeyResult;
+    };
+
     const lock = () => {
         rootKeyPromise = undefined;
     };
 
-    return { encrypt, decrypt, lock };
+    return { encrypt, decrypt, unlock, lock };
 };

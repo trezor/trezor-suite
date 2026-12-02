@@ -9,6 +9,7 @@ import { Suspense } from 'react';
 import { useDebugLanguageShortcut } from '@suite/debug';
 import { AppRouter, Main, Preloader } from '@suite-app/app';
 import {
+    BioAuthGuard,
     BundleLoader,
     Metadata,
     ToasterProvider,
@@ -31,11 +32,13 @@ export const MainWeb = () => {
         <Main>
             <Metadata />
             <ToasterProvider />
-            <Preloader>
-                <Suspense fallback={<BundleLoader />}>
-                    <AppRouter components={webComponents} />
-                </Suspense>
-            </Preloader>
+            <BioAuthGuard>
+                <Preloader>
+                    <Suspense fallback={<BundleLoader />}>
+                        <AppRouter components={webComponents} />
+                    </Suspense>
+                </Preloader>
+            </BioAuthGuard>
         </Main>
     );
 };

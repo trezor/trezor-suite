@@ -19,7 +19,12 @@ import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
 import type { CreateLogger } from '@trezor/logger';
-import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
+import {
+    createDb,
+    createPreloadStore,
+    createWebauthnBioAuth,
+    loadSuiteAutomationTools,
+} from '@trezor/suite';
 import { BridgeTransport } from '@trezor/transport-common';
 import { WebUsbTransport } from '@trezor/transport-web';
 
@@ -35,18 +40,28 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         createNavigatorWebauthnDeps({ window }),
     );
     const credentialIdStorage = createStorageCredentialIdStorage({ storage: window.localStorage });
-    // A single strategy still gains the availability check, so a refused passkey is not asked again.
+    const webauthnPlatformEncryption = createWebauthnPlatformEncryption({
+        webauthnAuthenticator,
+        credentialIdStorage,
+        now: Date.now,
+    });
+    const bioAuth = createWebauthnBioAuth({
+        storage: window.localStorage,
+        isAvailable: webauthnAuthenticator.isAvailable,
+        unlock: webauthnPlatformEncryption.unlock,
+        lock: webauthnPlatformEncryption.lock,
+    });
+    // The passkey is the app lock, so it encrypts only while the lock is on. Otherwise the data
+    // stays as on the web before, rather than prompting for a passkey the user did not ask for.
     const platformEncryption = createStrategyPlatformEncryption({
         strategies: [
             {
                 id: 'webauthn',
-                encryption: createWebauthnPlatformEncryption({
-                    webauthnAuthenticator,
-                    credentialIdStorage,
-                    now: Date.now,
-                }),
-                isAvailable: webauthnAuthenticator.isAvailable,
-                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
+                encryption: webauthnPlatformEncryption,
+                isAvailable: async () =>
+                    bioAuth.isEnabled() && (await webauthnAuthenticator.isAvailable()),
+                isEnrolled: () =>
+                    bioAuth.isEnabled() && credentialIdStorage.getCredentialId() !== null,
             },
         ],
         legacyStrategyId: 'webauthn',
@@ -109,6 +124,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         hydrateReduxStore,
         reduxLoggerControl,
         webauthnAuthenticator,
+        bioAuth,
     };
     // Services need the store's dispatch/getState, while Redux thunks need those services in extra.
     // Inject them after construction to break the cycle, before the app can dispatch any actions.

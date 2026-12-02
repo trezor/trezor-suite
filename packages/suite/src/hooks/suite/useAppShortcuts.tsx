@@ -12,7 +12,6 @@ import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { isDesktop } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
@@ -147,7 +146,7 @@ export const useAppShortcuts = () => {
         }
 
         // press ALT + L to lock the app with biometric auth (desktop only)
-        if (altOnly && e.code === KEYBOARD_CODE.KEY_L && isDesktop()) {
+        if (altOnly && e.code === KEYBOARD_CODE.KEY_L) {
             e.preventDefault();
 
             if (!isBioAuthEnabled) {

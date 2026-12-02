@@ -127,7 +127,13 @@ import {
 } from '#src/selectors/suite/suiteSelectors';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
-import { encryptWalletRecord, getEncryptedAccountId } from '#src/storage/encryptedWalletRecords';
+import {
+    encryptWalletRecord,
+    getEncryptedAccountId,
+    removePlaintextAccount,
+    writeEncryptedAccount,
+    writeEncryptedDevice,
+} from '#src/storage/encryptedWalletRecords';
 import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
 import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
@@ -363,9 +369,7 @@ export const saveDevice = async (deps: WalletRecordsDeps, device: TrezorDevice) 
     });
 
     if (result.success) {
-        await deps.db.addItem('encryptedDevices', result.payload, undefined, true);
-
-        return deps.db.removeItemByPK('devices', staticSessionId);
+        return writeEncryptedDevice(deps, result.payload);
     }
 
     const errorType = result.error.type;
@@ -382,9 +386,6 @@ export const saveDevice = async (deps: WalletRecordsDeps, device: TrezorDevice) 
             return exhaustive(errorType);
     }
 };
-
-const removePlaintextAccount = (deps: DbDep, account: Account) =>
-    deps.db.removeItemByPK('accounts', [account.descriptor, account.symbol, account.deviceState]);
 
 const removeAccount = async (deps: DbDep, account: Account) => {
     if (!deps.db.isAccessible()) return;
@@ -536,9 +537,7 @@ const saveAccount = async (deps: WalletRecordsDeps, account: SuccessfulAccount) 
     });
 
     if (result.success) {
-        await deps.db.addItem('encryptedAccounts', result.payload, undefined, true);
-
-        return removePlaintextAccount(deps, account);
+        return writeEncryptedAccount(deps, account, result.payload);
     }
 
     const errorType = result.error.type;

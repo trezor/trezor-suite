@@ -54,6 +54,27 @@ export const encryptWalletRecord = async (
     return result.success ? ok({ id, deviceState, encrypted: result.payload }) : result;
 };
 
+type WalletRecordsDeps = DbDep & PlatformEncryptionDep;
+
+export const removePlaintextAccount = (deps: DbDep, account: Account) =>
+    deps.db.removeItemByPK('accounts', [account.descriptor, account.symbol, account.deviceState]);
+
+/** Replaces the plaintext device, if any, so the device is stored only once. */
+export const writeEncryptedDevice = async (deps: DbDep, record: EncryptedWalletRecord) => {
+    await deps.db.addItem('encryptedDevices', record, undefined, true);
+    await deps.db.removeItemByPK('devices', record.id);
+};
+
+/** Replaces the plaintext account, if any, so the account is stored only once. */
+export const writeEncryptedAccount = async (
+    deps: DbDep,
+    account: Account,
+    record: EncryptedWalletRecord,
+) => {
+    await deps.db.addItem('encryptedAccounts', record, undefined, true);
+    await removePlaintextAccount(deps, account);
+};
+
 const decryptWalletRecord = async <T>(
     deps: PlatformEncryptionDep,
     store: EncryptedWalletStore,
@@ -75,7 +96,7 @@ const decryptWalletRecord = async <T>(
 };
 
 const decryptStore = async <T>(
-    deps: DbDep & PlatformEncryptionDep,
+    deps: WalletRecordsDeps,
     store: EncryptedWalletStore,
 ): Promise<Result<T[], DecryptionError>> => {
     const records = await deps.db.getItemsExtended(store);
@@ -100,7 +121,7 @@ export type WalletRecords = {
 
 /** Fails when any record cannot be decrypted, so that no remembered wallet is partially lost. */
 export const loadEncryptedWalletRecords = async (
-    deps: DbDep & PlatformEncryptionDep,
+    deps: WalletRecordsDeps,
 ): Promise<Result<WalletRecords, DecryptionError>> => {
     const [devices, accounts] = await Promise.all([
         decryptStore<DeviceWithEmptyPath>(deps, 'encryptedDevices'),
@@ -138,4 +159,59 @@ export const mergeWalletRecords = (
             ...encrypted.accounts,
         ],
     };
+};
+
+/**
+ * Moves the devices and accounts stored in plaintext, before the encryption or while it was
+ * unavailable, to the encrypted stores. A plaintext record that already has an encrypted copy is
+ * older, so it is only removed. Records that cannot be encrypted now stay as they are.
+ */
+export const encryptPlaintextWalletRecords = async (
+    deps: WalletRecordsDeps,
+    plaintext: WalletRecords,
+    encrypted: WalletRecords,
+) => {
+    const encryptedDeviceStates = new Set(
+        encrypted.devices.map(device => device.state?.staticSessionId),
+    );
+    const encryptedAccountKeys = new Set(encrypted.accounts.map(account => account.key));
+
+    const encryptDevice = async (device: DeviceWithEmptyPath) => {
+        const staticSessionId = device.state?.staticSessionId;
+        if (!staticSessionId) return;
+        if (encryptedDeviceStates.has(staticSessionId)) {
+            return deps.db.removeItemByPK('devices', staticSessionId);
+        }
+
+        const result = await encryptWalletRecord(deps, {
+            store: 'encryptedDevices',
+            id: staticSessionId,
+            deviceState: staticSessionId,
+            value: device,
+        });
+        if (result.success) {
+            await writeEncryptedDevice(deps, result.payload);
+        }
+    };
+
+    const encryptAccount = async (account: Account) => {
+        if (encryptedAccountKeys.has(account.key)) {
+            return removePlaintextAccount(deps, account);
+        }
+
+        const result = await encryptWalletRecord(deps, {
+            store: 'encryptedAccounts',
+            id: getEncryptedAccountId(account.key),
+            deviceState: account.deviceState,
+            value: account,
+        });
+        if (result.success) {
+            await writeEncryptedAccount(deps, account, result.payload);
+        }
+    };
+
+    await Promise.all([
+        ...plaintext.devices.map(encryptDevice),
+        ...plaintext.accounts.map(encryptAccount),
+    ]);
 };

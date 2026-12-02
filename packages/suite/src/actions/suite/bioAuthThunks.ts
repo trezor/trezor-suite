@@ -1,14 +1,20 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+
+import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { bioAuthActions } from './bioAuthActions';
 
 const BIO_AUTH_PREFIX = '@suite/bioAuth';
 
-const KNOWN_ERROR_MESSAGES = ['Authentication canceled.', 'Authentication cancelled.'];
+// NotAllowedError is how a browser reports a dismissed passkey prompt.
+const KNOWN_ERROR_MESSAGES = [
+    'Authentication canceled.',
+    'Authentication cancelled.',
+    'NotAllowedError',
+];
 
 const handleError = (error: string, dispatch: Dispatch<UnknownAction>, message: string) => {
     if (KNOWN_ERROR_MESSAGES.some(knownErrorMessage => error.includes(knownErrorMessage))) {
@@ -23,37 +29,38 @@ const handleError = (error: string, dispatch: Dispatch<UnknownAction>, message: 
     );
 };
 
-type InitBioAuthThunkDeps = WithServices<
-    DesktopApiDep<'getBioAuthSettings' | 'on' | 'getBioAuthStatus' | 'isBioAuthAvailable'>
->;
+type InitBioAuthThunkDeps = WithServices<BioAuthDep>;
 
 export const initBioAuthThunk = createThunk<void, void, { extra: InitBioAuthThunkDeps }>(
     `${BIO_AUTH_PREFIX}/init`,
     (_args, { dispatch, extra }) => {
-        // only fetches settings from electron-store, not dependent on BioAuthModule, see bio-auth/get-bio-auth-settings
-        extra.services.desktopApi.getBioAuthSettings().then(settings => {
-            dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
-        });
-        extra.services.desktopApi.on('bio-auth/settings-changed', settings => {
+        const { bioAuth } = extra.services;
+
+        bioAuth.getSettings().then(settings => {
             dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
         });
 
         const onBioAuthAvailable = (available: boolean) => {
             dispatch(bioAuthActions.setIsBioAuthAvailable(available));
             // ensure this api is called regardlesss if the bio auth is available or not
-            extra.services.desktopApi.getBioAuthStatus().then(validated => {
+            bioAuth.isValidated().then(validated => {
                 dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
             });
         };
 
         // We don't know what will be faster, BioAuthModule may initialize before or after this thunk.
         // Fetch api availability if BioAuthModule is initialized (though it may never become available, depending on the system)
-        extra.services.desktopApi.isBioAuthAvailable().then(onBioAuthAvailable);
+        bioAuth.isAvailable().then(onBioAuthAvailable);
 
         // If BioAuthModule initializes later, it will emit an event, which will be caught here
-        extra.services.desktopApi.on('bio-auth/bio-auth-availability-changed', onBioAuthAvailable);
-        extra.services.desktopApi.on('bio-auth/validation-status-changed', validated => {
-            dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
+        bioAuth.subscribe({
+            onSettingsChanged: settings => {
+                dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
+            },
+            onAvailabilityChanged: onBioAuthAvailable,
+            onValidationChanged: validated => {
+                dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
+            },
         });
     },
 );
@@ -64,9 +71,7 @@ interface RequestBioAuthChangeThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthChangeThunkDeps = WithServices<
-    DesktopApiDep<'isBioAuthAvailable' | 'validateBioAuth' | 'setBioAuthSettings'>
->;
+type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep>;
 
 export const requestBioAuthChangeThunk = createThunk<
     void,
@@ -75,7 +80,7 @@ export const requestBioAuthChangeThunk = createThunk<
 >(
     `${BIO_AUTH_PREFIX}/requestBioAuthChangeThunk`,
     async ({ payload, messageSuccess, messageError }, { dispatch, extra }) => {
-        if (!(await extra.services.desktopApi.isBioAuthAvailable())) {
+        if (!(await extra.services.bioAuth.isAvailable())) {
             dispatch(
                 notificationsActions.addToast({
                     type: 'error',
@@ -86,13 +91,13 @@ export const requestBioAuthChangeThunk = createThunk<
             return;
         }
 
-        const result = await extra.services.desktopApi.validateBioAuth({
+        const result = await extra.services.bioAuth.validate({
             message: messageSuccess,
         });
         if (!result.success) {
             return handleError(result.message, dispatch, messageError);
         } else {
-            await extra.services.desktopApi.setBioAuthSettings({ enabled: payload });
+            await extra.services.bioAuth.setSettings({ enabled: payload });
         }
     },
 );
@@ -102,9 +107,7 @@ interface RequestBioAuthValidationThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthValidationThunkDeps = WithServices<
-    DesktopApiDep<'isBioAuthAvailable' | 'validateBioAuth'>
->;
+type RequestBioAuthValidationThunkDeps = WithServices<BioAuthDep>;
 
 export const requestBioAuthValidationThunk = createThunk<
     void,
@@ -113,7 +116,7 @@ export const requestBioAuthValidationThunk = createThunk<
 >(
     `${BIO_AUTH_PREFIX}/validateAuth`,
     async ({ messageSuccess, messageError }, { dispatch, extra }) => {
-        if (!(await extra.services.desktopApi.isBioAuthAvailable())) {
+        if (!(await extra.services.bioAuth.isAvailable())) {
             dispatch(
                 notificationsActions.addToast({
                     type: 'error',
@@ -126,7 +129,7 @@ export const requestBioAuthValidationThunk = createThunk<
 
         dispatch(bioAuthActions.setCancelled(false));
 
-        const result = await extra.services.desktopApi.validateBioAuth({
+        const result = await extra.services.bioAuth.validate({
             message: messageSuccess,
         });
         if (!result.success) {
