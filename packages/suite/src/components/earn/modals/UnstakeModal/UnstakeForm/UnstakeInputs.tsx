@@ -12,7 +12,6 @@ import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Column, type FractionButtonProps, Text } from '@trezor/components';
 import { InputWithOptions } from '@trezor/product-components';
 
-import { type WithdrawalFormState } from '#src/components/earn/forms/StakeFormContext';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
@@ -76,18 +75,21 @@ export const UnstakeInputs = () => {
     const cryptoError = errors.cryptoInput;
     const fiatError = errors.fiatInput;
 
+    const validateFiatAmountLimits = validateFiatLimits(translationString, {
+        amountLimits,
+        localCurrency: baseCurrencyCode,
+        formatter: CryptoAmountFormatter,
+        fiatFormatter: BaseCurrencyAmountFormatter,
+        decimals: network.decimals,
+        rate: currentRate?.rate,
+    });
+
     const fiatInputRules = {
         validate: {
             min: validateMin(translationString),
             decimals: validateDecimals(translationString, { decimals: 2 }),
-            limits: validateFiatLimits(translationString, {
-                amountLimits,
-                localCurrency: baseCurrencyCode,
-                formatter: CryptoAmountFormatter,
-                fiatFormatter: BaseCurrencyAmountFormatter,
-                decimals: network.decimals,
-                rate: currentRate?.rate,
-            }),
+            // The withdrawal form has no Max mode, so the limits get no form values to read it from.
+            limits: (value?: string) => validateFiatAmountLimits(value),
             solanaUnstakeAmount: validateSolanaUnstakeFiatAmount(translationString, {
                 account,
                 decimals: network.decimals,
@@ -113,7 +115,7 @@ export const UnstakeInputs = () => {
 
     return (
         <Column gap={12} alignItems="center">
-            <InputWithOptions<WithdrawalFormState>
+            <InputWithOptions
                 data-testid="@staking/form"
                 onCurrencyChange={setCurrency}
                 cryptoInputProps={{

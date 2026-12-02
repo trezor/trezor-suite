@@ -4,7 +4,6 @@ import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { useFormatters } from '@suite-common/formatters';
 import { AMOUNT_MAX_LENGTH, getStakingLimitsByNetworkSymbol } from '@suite-common/wallet-core';
-import { type StakeFormState } from '@suite-common/wallet-types';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InputWithOptions } from '@trezor/product-components';
@@ -164,7 +163,7 @@ export const StakeInputs = () => {
 
     return (
         <Column gap={12} alignItems="center">
-            <InputWithOptions<StakeFormState>
+            <InputWithOptions
                 data-testid="@staking/form"
                 onCurrencyChange={setCurrency}
                 cryptoInputProps={{

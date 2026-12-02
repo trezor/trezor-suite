@@ -8,7 +8,7 @@ interface ValidateMaxOptions {
 
 export const validateStakingMax =
     (translationString: TranslationFunction, { except, maxAmount }: ValidateMaxOptions) =>
-    (value: string) => {
+    (value?: string) => {
         if (!except && value && BigNumber(value).gt(maxAmount)) {
             return translationString('AMOUNT_EXCEEDS_MAX', {
                 maxAmount: maxAmount.toString(),

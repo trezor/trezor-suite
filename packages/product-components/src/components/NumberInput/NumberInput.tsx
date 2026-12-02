@@ -2,6 +2,7 @@ import { type ReactElement, useCallback } from 'react';
 import {
     type FieldPath,
     type FieldValues,
+    type PathValue,
     type UseControllerProps,
     useController,
 } from 'react-hook-form';
@@ -15,25 +16,28 @@ type NumberInputOwnProps = Omit<
     onChange?: (value: string) => void;
 };
 
-export type NumberInputProps<TFieldValues extends FieldValues> = NumberInputOwnProps &
-    Omit<UseControllerProps<TFieldValues>, 'rules'> & {
-        rules?: UseControllerProps['rules'];
+// The input writes any string, so it fits only a field that can hold one: not a field of string
+// constants, and not a boolean or a number.
+type StringFieldPath<TFieldValues extends FieldValues> = {
+    [TPath in FieldPath<TFieldValues>]: string extends PathValue<TFieldValues, TPath>
+        ? TPath
+        : never;
+}[FieldPath<TFieldValues>];
+
+export type NumberInputProps<
+    TFieldValues extends FieldValues,
+    TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+> = NumberInputOwnProps &
+    Omit<UseControllerProps<TFieldValues, TName>, 'name' | 'rules'> & {
+        name: TName & StringFieldPath<TFieldValues>;
+        // The form and the field are read from `control` and `name`, never from the rules.
+        rules?: NoInfer<UseControllerProps<TFieldValues, TName>['rules']>;
     };
 
-export type NumberInputFieldProps<
-    TFieldValues extends FieldValues,
-    TName extends FieldPath<TFieldValues>,
-> = NumberInputOwnProps & UseControllerProps<TFieldValues, TName>;
-
-// Naming the field as a type argument checks `name` and `rules` against that one field. Without
-// it the rules fit any form, so the validators of a string field can be shared between forms.
-export function NumberInput<TFieldValues extends FieldValues>(
-    props: NumberInputProps<TFieldValues>,
-): ReactElement;
 export function NumberInput<
     TFieldValues extends FieldValues,
-    TName extends FieldPath<TFieldValues>,
->(props: NumberInputFieldProps<TFieldValues, TName>): ReactElement;
+    TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+>(props: NumberInputProps<TFieldValues, TName>): ReactElement;
 export function NumberInput({
     name,
     rules,
