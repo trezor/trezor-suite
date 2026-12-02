@@ -6,6 +6,7 @@ export const blacklist: (typeof connectCallableMethods)[number][] = [
     'cardanoComposeTransaction',
     'composePsbt',
     'composeTransaction',
+    'describeTransaction',
     'pushTransaction',
     'selectAccount',
     'solanaComposeTransaction',

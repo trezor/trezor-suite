@@ -31,7 +31,6 @@ import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { getLabel } from '../utils/pathUtils';
 import { PAYMENT_REQUEST_AMOUNT_BYTES, encodePaymentRequestAmount } from '../utils/paymentRequest';
-import { summarizeTransaction } from './bitcoin/summarizeTransaction';
 import { validateParams } from './common/paramsValidator';
 
 type Params = {
@@ -218,22 +217,6 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
 
     get info() {
         return getLabel('Sign #NETWORK transaction', this.params.coinInfo);
-    }
-
-    payloadToPrecomposed() {
-        try {
-            const { inputs, outputs, coinInfo } = this.params;
-
-            return Promise.resolve({
-                type: 'final' as const,
-                ...summarizeTransaction({ inputs, outputs, coinInfo }),
-            });
-        } catch (e) {
-            // Don't throw errors from this method
-            console.error('Error in payloadToPrecomposed', e);
-
-            return Promise.resolve(undefined);
-        }
     }
 
     async run() {
