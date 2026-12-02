@@ -28,13 +28,9 @@ export const useOnboarding = () => {
 
     const actions = useMemo(
         () => ({
-            goToStep: (stepId: AnyStepId) => dispatch(onboardingActions.goToStep(stepId)),
             goToNextStep: (stepId?: AnyStepId) =>
                 dispatch(onboardingActions.goToNextStepThunk(stepId)),
             goToPreviousStep: () => dispatch(onboardingActions.goToPreviousStepThunk()),
-            resetOnboarding: () => dispatch(onboardingActions.resetOnboarding()),
-            enableOnboardingReducer: (enabled: boolean) =>
-                dispatch(onboardingActions.enableOnboardingReducer(enabled)),
             rerun: () => dispatch(onboardingActions.rerunRecoveryThunk()),
             updateAnalytics: (payload: Partial<OnboardingAnalytics>) =>
                 dispatch(onboardingActions.updateAnalytics(payload)),
@@ -58,7 +54,12 @@ export const useOnboarding = () => {
     );
 
     return {
-        ...onboarding,
+        isActive: onboarding.isActive,
+        prevDeviceId: onboarding.prevDeviceId,
+        activeStepId,
+        backupType: onboarding.backupType,
+        backupMedium: onboarding.backupMedium,
+        securityStepStatus: onboarding.securityStepStatus,
         ...actions,
         activeStep,
         activeStepCategory,

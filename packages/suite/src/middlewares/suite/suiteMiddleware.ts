@@ -9,6 +9,7 @@ import {
     gotoThunk,
     routerAppChanged,
     selectCanSwitchDevice,
+    selectIsOnboardingSettings,
     selectRoute,
 } from '@suite/router';
 import {
@@ -80,9 +81,12 @@ const createSuiteMiddleware = createMiddlewareWithExtraDeps<
 
 export const prepareSuiteMiddleware = createSuiteMiddleware(
     (action, { dispatch, next, getState, extra }) => {
+        // Returning from onboarding Settings resumes the same recovery session.
+        // Resetting it here would discard the recovery progress.
         if (
             routerAppChanged.match(action) &&
-            (action.payload === 'recovery' || action.payload === 'onboarding')
+            (action.payload === 'recovery' ||
+                (action.payload === 'onboarding' && !selectIsOnboardingSettings(getState())))
         ) {
             dispatch(recoveryActions.resetReducer());
         }

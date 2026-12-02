@@ -7,23 +7,16 @@ import {
     selectIsNewContentIndicatorVisible,
 } from '@suite/flags';
 import { Translation } from '@suite/intl';
-import { type Route, selectRouteName } from '@suite/router';
+import { selectRouteName } from '@suite/router';
 import { selectIsReferralWalletDescriptorAvailable } from '@suite-common/refer-a-friend';
 import { Column, Divider } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { GearSixIcon, GiftIcon } from '@trezor/icons';
+import { GiftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { selectIsReferAFriendDisabledByMessageSystem, useResponsiveContext } from '@trezor/suite';
 
 import { NavigationItem } from './NavigationItem';
-
-const SETTINGS_ROUTES: Route['name'][] = [
-    'settings-index',
-    'settings-device',
-    'settings-coins',
-    'settings-debug',
-    'settings-connected-apps',
-];
+import { SettingsNavigationItem } from './SettingsNavigationItem';
 
 export const BottomNavigation = () => {
     const { isSidebarCollapsed } = useResponsiveContext();
@@ -81,14 +74,7 @@ export const BottomNavigation = () => {
                         tooltipMaxWidth={240}
                     />
                 )}
-                <NavigationItem
-                    nameId="TR_SETTINGS"
-                    icon={GearSixIcon}
-                    goToRoute="settings-index"
-                    routes={SETTINGS_ROUTES}
-                    data-testid="@suite/menu/settings"
-                    shortcut={['MOD', 'COMMA']}
-                />
+                <SettingsNavigationItem />
             </Column>
             <Divider margin={0} color="surfaceBorderSunken" />
         </>
