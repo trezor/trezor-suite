@@ -13,19 +13,13 @@ import {
 import {
     type AccountWithNetworkType,
     AddressDisplayOptions,
-    type ComposeActionContext,
-    type ExternalOutput,
     type FeeInfo,
     type PrecomposedLevels,
-    type PrecomposedTransaction,
     type RbfTransactionParams,
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
-    asAmountSubunit,
     asAmountUnit,
-    calculateMax,
-    calculateTotal,
     calculateTotalGasCost,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
@@ -33,21 +27,20 @@ import {
     fromWei,
     getAccountIdentity,
     getApprovalComposeOutput,
-    getCryptoMaxAmountWithReserve,
     getEthereumEstimateFeeParams,
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
     getExternalComposeOutput,
+    getNetworkReserve,
     getTxStakeNameByDataHex,
     isEip1559,
     isEvmApprovalTx,
     prepareEthereumTransaction,
-    subunitsToUnits,
     tryGetAccountIdentity,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
+import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -138,136 +131,11 @@ export const getEthereumRbfFeeInfo = (
     };
 };
 
-export const calculate = (
-    availableBalance: string,
-    output: ExternalOutput,
-    feeLevel: FeeLevel,
-    token?: TokenInfo,
-    composeContext?: ComposeActionContext,
-    isNetworkReserveEnabled = false,
-): PrecomposedTransaction => {
-    let amount: string;
-    let max: string | undefined;
-
-    const totalGasCostInWei = calculateTotalGasCost(
-        fromGwei(feeLevel.maxFeePerGas || feeLevel.feePerUnit).toWei(),
-        feeLevel.feeLimit,
-    );
-
-    const availableTokenBalance = token
-        ? convertAmountUnitsToSubunits(token.balance!, token.decimals)
-        : undefined;
-
-    const isSendMax = output.type === 'send-max' || output.type === 'send-max-noaddress';
-
-    const consumesEntireFee =
-        isSendMax && !token && feeLevel.label !== 'custom' && !!feeLevel.maxFeePerGas;
-
-    if (isSendMax) {
-        max = availableTokenBalance || calculateMax(availableBalance, totalGasCostInWei);
-
-        if (composeContext) {
-            const feesInUnits = subunitsToUnits({
-                value: asAmountSubunit(new BigNumber(totalGasCostInWei)),
-                symbol: composeContext.account.symbol,
-            }).toString();
-
-            const maxInUnits = subunitsToUnits({
-                value: asAmountSubunit(new BigNumber(max)),
-                symbol: composeContext.account.symbol,
-            }).toString();
-
-            max = getCryptoMaxAmountWithReserve({
-                symbol: composeContext.account.symbol,
-                contractAddress: token?.contract,
-                balance: composeContext.account.formattedBalance,
-                amount: maxInUnits,
-                fee: feesInUnits,
-                isNetworkReserveEnabled,
-            });
-
-            max = unitsToSubunits({
-                value: asAmountUnit(new BigNumber(max)),
-                symbol: composeContext.account.symbol,
-            }).toString();
-        }
-
-        amount = max;
-    } else {
-        amount = output.amount;
-    }
-
-    // total ETH spent (amount + fee), in ERC20 only fee
-    const totalSpent = new BigNumber(calculateTotal(token ? '0' : amount, totalGasCostInWei));
-
-    if (totalSpent.isGreaterThan(availableBalance)) {
-        if (token) {
-            return {
-                type: 'error',
-                error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-                errorMessage: {
-                    id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-                    values: {
-                        feeAmount: fromWei(totalGasCostInWei).toEther(),
-                    },
-                },
-            } as const;
-        }
-
-        const error = new BigNumber(amount).isLessThanOrEqualTo(availableBalance)
-            ? 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE'
-            : 'AMOUNT_IS_NOT_ENOUGH';
-
-        return { type: 'error', error, errorMessage: { id: error } } as const;
-    }
-
-    // validate if token balance is not 0 or lower than amount
-    if (
-        availableTokenBalance &&
-        (availableTokenBalance === '0' || new BigNumber(amount).gt(availableTokenBalance))
-    ) {
-        return {
-            type: 'error',
-            error: 'AMOUNT_IS_NOT_ENOUGH',
-            errorMessage: { id: 'AMOUNT_IS_NOT_ENOUGH' },
-        } as const;
-    }
-
-    const payloadData = {
-        type: 'nonfinal' as const,
-        totalSpent: token ? amount : totalSpent.toString(),
-        max,
-        fee: totalGasCostInWei,
-        maxFeePerGas: feeLevel.maxFeePerGas,
-        maxPriorityFeePerGas: consumesEntireFee
-            ? feeLevel.maxFeePerGas
-            : feeLevel.maxPriorityFeePerGas,
-        feePerByte: feeLevel.feePerUnit,
-        feeLimit: feeLevel.feeLimit,
-        token,
-        bytes: 0, // TODO: calculate
-        inputs: [],
-    };
-
-    if (output.type === 'send-max' || output.type === 'payment') {
-        return {
-            ...payloadData,
-            type: 'final',
-            // compatibility with BTC PrecomposedTransaction from @trezor/connect
-            inputs: [],
-            outputsPermutation: [0],
-            outputs: [
-                {
-                    address: output.address,
-                    amount,
-                    script_type: 'PAYTOADDRESS',
-                },
-            ],
-        };
-    }
-
-    return payloadData;
-};
+// The fee of a fee level in ether, for the message of a level the account cannot afford.
+const getEthereumFeeAmount = ({ maxFeePerGas, feePerUnit, feeLimit }: FeeLevel) =>
+    fromWei(
+        calculateTotalGasCost(fromGwei(maxFeePerGas || feePerUnit).toWei(), feeLimit),
+    ).toEther();
 
 export type ComposeEthereumTransactionFeeLevelsThunkState = DeviceRootState & TransactionsRootState;
 
@@ -396,19 +264,39 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
             });
         }
 
+        const networkReserve = getNetworkReserve({
+            symbol: account.symbol,
+            contractAddress: tokenInfo?.contract,
+            isEnabled: isNetworkReserveEnabled,
+        });
+        const response = await TrezorConnect.ethereumComposeTransaction({
+            output,
+            feeLevels: predefinedLevels,
+            token: tokenInfo,
+            account: {
+                availableBalance,
+                tokenBalance: tokenInfo
+                    ? convertAmountUnitsToSubunits(tokenInfo.balance!, tokenInfo.decimals)
+                    : undefined,
+            },
+            reserve:
+                networkReserve &&
+                unitsToSubunits({
+                    value: asAmountUnit(new BigNumber(networkReserve)),
+                    symbol: account.symbol,
+                }).toString(),
+        });
+
+        if (!response.success) {
+            return rejectWithValue({
+                error: 'fee-levels-compose-failed',
+                message: response.error.message,
+            });
+        }
+
         // wrap response into PrecomposedLevels object where key is a FeeLevel label
         const resultLevels: PrecomposedLevels = {};
-        const response = predefinedLevels.map(level =>
-            calculate(
-                availableBalance,
-                output,
-                level,
-                tokenInfo,
-                composeContext,
-                isNetworkReserveEnabled,
-            ),
-        );
-        response.forEach((tx, index) => {
+        response.payload.forEach((tx, index) => {
             // @ts-expect-error: indexing with noUncheckedIndexedAccess
             const predefinedLevel: (typeof predefinedLevels)[number] = predefinedLevels[index];
             const feeLabel = predefinedLevel.label;
@@ -426,6 +314,9 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
                     ? customFeeLimit.toFixed(0)
                     : undefined;
             }
+            if (tx.type === 'error' && tx.error === 'AMOUNT_IS_NOT_ENOUGH') {
+                tx.errorMessage = { id: 'AMOUNT_IS_NOT_ENOUGH' };
+            }
             if (tx.type === 'error' && tx.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE') {
                 tx.errorMessage = {
                     id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
@@ -438,10 +329,11 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
                 tx.type === 'error' &&
                 tx.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT'
             ) {
+                const feeLevel = predefinedLevels.find(level => level.label === key);
                 tx.errorMessage = {
                     values: {
                         networkDisplaySymbol: getNetworkDisplaySymbol(network.symbol),
-                        feeAmount: tx.errorMessage?.values?.feeAmount || '',
+                        feeAmount: feeLevel ? getEthereumFeeAmount(feeLevel) : '',
                     },
                     id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
                 };
