@@ -16,11 +16,13 @@ import { AssetSettingsNetworkSection } from './AssetSettingsNetworkSection';
 import { AssetSettingsSignVerifyAction } from './AssetSettingsSignVerifyAction';
 import { AssetSettingsTokenDetailsSection } from './AssetSettingsTokenDetailsSection';
 import { AssetSettingsWalletConnectAction } from './AssetSettingsWalletConnectAction';
+import { AssetSettingsWrapAssetAction } from './AssetSettingsWrapAssetAction';
 
 type AssetSettingsBottomSheetProps = {
     ref: BottomSheetModalRef;
     onOpenAccounts: () => void;
     onOpenSignVerifyAccounts: () => void;
+    onOpenWrappedNativeAccounts: () => void;
     onOpenDeactivateTokenAccounts: () => void;
     onClose: () => void;
 };
@@ -29,6 +31,7 @@ export const AssetSettingsBottomSheet = ({
     ref,
     onOpenAccounts,
     onOpenSignVerifyAccounts,
+    onOpenWrappedNativeAccounts,
     onOpenDeactivateTokenAccounts,
     onClose,
 }: AssetSettingsBottomSheetProps) => {
@@ -74,6 +77,12 @@ export const AssetSettingsBottomSheet = ({
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onOpenSignVerifyAccounts={onOpenSignVerifyAccounts}
+                    onClose={onClose}
+                />
+                <AssetSettingsWrapAssetAction
+                    networkSymbol={networkSymbol}
+                    tokenContract={tokenContract}
+                    onOpenAccountsList={onOpenWrappedNativeAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsWalletConnectAction networkSymbol={networkSymbol} onClose={onClose} />
