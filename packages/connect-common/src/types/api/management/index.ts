@@ -21,6 +21,7 @@ import type { thpRemoveCredentials } from './thpRemoveCredentials';
 import type { wipeDevice } from './wipeDevice';
 import type { describeTransaction } from '../bitcoin/describeTransaction';
 import type { TrezorConnectEvolu } from '../evolu';
+import type { solanaDescribeTransaction } from '../solana/solanaDescribeTransaction';
 
 // Device configuration, firmware, security, and hardware control
 type TrezorConnectManagementBase = {
@@ -47,10 +48,11 @@ type TrezorConnectManagementBase = {
     getSettings: typeof getSettings;
 };
 
-// Evolu identity operations export secret key material, and the Bitcoin transaction operations
-// serve only Suite's own transactions, so they belong to the privileged tier and are folded in here
-// to keep them out of the public API (`Omit<Callable, keyof Management>`).
+// Evolu identity operations export secret key material, and the transaction operations serve only
+// Suite's own transactions, so they belong to the privileged tier and are folded in here to keep
+// them out of the public API (`Omit<Callable, keyof Management>`).
 export type TrezorConnectManagement = TrezorConnectManagementBase &
     TrezorConnectEvolu & {
         describeTransaction: typeof describeTransaction;
+        solanaDescribeTransaction: typeof solanaDescribeTransaction;
     };
