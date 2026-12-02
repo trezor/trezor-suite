@@ -8,7 +8,6 @@ import { type RecoveryState, recoveryRerunThunk } from '@suite/recovery';
 import {
     type GotoThunkState,
     type SuiteRouterHistoryDep,
-    closeModalAppThunk,
     gotoThunk,
     selectRouterApp,
 } from '@suite/router';
@@ -38,7 +37,10 @@ import { type WithServices } from '@trezor/redux-utils';
 import * as ONBOARDING from '#src/actions/onboarding/constants/onboarding';
 import { stepCategories } from '#src/config/onboarding/steps';
 import * as STEP from '#src/constants/onboarding/steps';
-import { type OnboardingRootState } from '#src/reducers/onboarding/onboardingState';
+import {
+    type OnboardingRootState,
+    type SecurityStepStatus,
+} from '#src/reducers/onboarding/onboardingState';
 import {
     selectOnboardingActiveStepId,
     selectOnboardingAnalytics,
@@ -137,7 +139,7 @@ const goToSuiteThunk =
 
         dispatch(initialRunCompletedThunk({ isFreshDeviceSetup }));
         dispatch(resetOnboarding());
-        dispatch(closeModalAppThunk(true));
+        dispatch(gotoThunk({ routeName: 'suite-index' }));
 
         // For Bitcoin-only firmware, pre-activate BTC so the user lands on a populated dashboard
         // instead of the empty "activate assets" state. Only do this on initial setup, when no
@@ -239,6 +241,9 @@ const updateAnalytics = createAction<Partial<OnboardingAnalytics>>(ONBOARDING.AN
 
 const updateBackupType = createAction<BackupType>(ONBOARDING.SELECT_BACKUP_TYPE);
 
+const setSecurityStepStatus = createAction<SecurityStepStatus>(
+    '@onboarding/set-security-step-status',
+);
 const updateBackupMedium = createAction<BackupMedium>(ONBOARDING.SELECT_BACKUP_MEDIUM);
 
 type BeginOnboardingTutorialThunkState = DeviceRootState &
@@ -287,9 +292,10 @@ const resolveNextAfterSkippedThunk =
         return resolvedNextStep?.id;
     };
 
-type RerunRecoveryThunkState = DeviceRootState & GotoThunkState & { recovery: RecoveryState };
+export type RerunRecoveryThunkState = DeviceRootState &
+    GotoThunkState & { recovery: RecoveryState };
 
-type RerunRecoveryThunkDeps = { services: DesktopAnalyticsDep & SuiteRouterHistoryDep };
+export type RerunRecoveryThunkDeps = { services: DesktopAnalyticsDep & SuiteRouterHistoryDep };
 
 const rerunRecoveryThunk =
     () =>
@@ -309,7 +315,9 @@ const rerunRecoveryThunk =
         } else {
             if (selectRouterApp(getState()) !== 'onboarding') {
                 dispatch(gotoThunk({ routeName: 'onboarding-index' }));
+                if (selectRouterApp(getState()) !== 'onboarding') return;
             }
+            dispatch(enableOnboardingReducer(true));
             dispatch(goToStep('recovery'));
             dispatch(addPath('recovery'));
         }
@@ -327,6 +335,7 @@ export {
     updateAnalytics,
     beginOnboardingTutorialThunk,
     updateBackupType,
+    setSecurityStepStatus,
     updateBackupMedium,
     resolveNextAfterSkippedThunk,
     rerunRecoveryThunk,
