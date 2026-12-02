@@ -5,6 +5,7 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { selectDeviceButtonRequestsCodes } from '@suite-common/device';
+import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -19,7 +20,6 @@ import {
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
 
-import { ContinueOnTrezorScreen } from '../screens/ContinueOnTrezorScreen';
 import {
     ConfirmNewPinScreen,
     EnterCurrentPinScreen,
