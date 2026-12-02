@@ -76,9 +76,8 @@ const cardanoSerializationLibPath = path.resolve(
     '../../networks/cardano/network-cardano/generated/csl-asmjs/cardano_serialization_lib.js',
 );
 
-// E2E builds replace the bundled message-system config, like the desktop test build does, so
-// tests run against an empty config by default instead of production content. Matched by path
-// without resolving it, because `sign-config` generates the file only during the lib build.
+// Matched by path without resolving it, because `sign-config` generates the file only during the
+// lib build.
 const messageSystemLocalConfigPath = path.resolve(
     __dirname,
     '../../suite-common/message-system/files/config.v1',

@@ -1,5 +1,5 @@
 import { VERSION } from '@suite-common/message-system';
-import { signConfigJws } from '@suite-common/message-system/scripts/signConfigJws';
+import { DEV_PRIVATE_KEY, signConfigJws } from '@suite-common/message-system/scripts/signConfigJws';
 import { type Action, type Experiments, type MessageSystem } from '@suite-common/suite-types';
 
 type PrepareMessageSystemConfigJwsParams = {
@@ -7,10 +7,6 @@ type PrepareMessageSystemConfigJwsParams = {
     experiments?: Experiments[];
 };
 
-/**
- * Signs a message-system config for the `messageSystemConfigJws` launch argument, which replaces
- * the empty local config of E2E builds.
- */
 export const prepareMessageSystemConfigJws = ({
     actions = [],
     experiments = [],
@@ -23,5 +19,5 @@ export const prepareMessageSystemConfigJws = ({
         experiments,
     };
 
-    return signConfigJws(JSON.stringify(config));
+    return signConfigJws(JSON.stringify(config), DEV_PRIVATE_KEY);
 };
