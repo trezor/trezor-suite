@@ -11,6 +11,7 @@ import { BigNumber } from '@trezor/utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
+import { decodeSolanaTokenDefinition, getSolanaTokenDefinition } from '../solanaDefinitions';
 
 type Params = {
     serializedTx: string;
@@ -41,6 +42,16 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
 
     get requiredPermissions(): PermissionRequest[] {
         return [];
+    }
+
+    // The device knows a token by the definition solanaSignTransaction sends it, which is the one
+    // of its first token account. Without the device, the definition is of the default version.
+    private async getTokenDefinition(mint: string) {
+        if (this.params.tokenAccountsInfos[0]?.tokenMint !== mint) return;
+
+        const encodedDefinition = await getSolanaTokenDefinition({ mintAddress: mint });
+
+        return encodedDefinition && decodeSolanaTokenDefinition(encodedDefinition);
     }
 
     async run() {
@@ -129,6 +140,8 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
         }
 
         const fee = baseFee.plus(priorityFee);
+        const tokenDefinition =
+            tokenTransfer && (await this.getTokenDefinition(tokenTransfer.token.contract));
 
         return {
             type: 'final' as const,
@@ -142,8 +155,12 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             feeLimit: (computeUnitLimit ?? 0).toString(),
             bytes: 0,
             max: undefined,
-            isTokenKnown: false,
-            token: tokenTransfer?.token,
+            isTokenKnown: !!tokenDefinition,
+            // The device shows a known token by the symbol of its definition.
+            token: tokenTransfer && {
+                ...tokenTransfer.token,
+                symbol: tokenDefinition?.symbol ?? tokenTransfer.token.symbol,
+            },
             // Countdown for blockhash-constrained transactions
             createdTimestamp:
                 'blockhash' in message.lifetimeConstraint ? new Date().getTime() : undefined,
