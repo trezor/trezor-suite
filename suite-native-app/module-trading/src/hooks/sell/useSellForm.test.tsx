@@ -77,8 +77,9 @@ describe('useSellForm', () => {
         describe('cryptoStringAmount', () => {
             it.each([
                 ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-                ['100', `Maximum is ${joinAmountWithSymbol('50', 'BTC')}`],
+                ['0.008', `Maximum is ${joinAmountWithSymbol('0.005', 'BTC')}`],
                 ['1', 'Insufficient funds'],
+                ['100', 'Insufficient funds'],
             ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
                 const { result } = await renderUseSellForm();
                 await act(() => {
@@ -89,7 +90,7 @@ describe('useSellForm', () => {
                     store.dispatch(
                         tradingSellActions.setAmountLimits({
                             minCrypto: '0.0001',
-                            maxCrypto: '50',
+                            maxCrypto: '0.005',
                             currency: 'BTC',
                         }),
                     );
@@ -104,8 +105,9 @@ describe('useSellForm', () => {
 
             it.each([
                 ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-                ['10000000000', `Maximum is ${joinAmountWithSymbol('5,000,000,000', 'sat')}`],
+                ['800000', `Maximum is ${joinAmountWithSymbol('500,000', 'sat')}`],
                 ['10000000', 'Insufficient funds'],
+                ['10000000000', 'Insufficient funds'],
             ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
                 store = getInitializedStore(PROTO.AmountUnit.SATOSHI);
                 const { result } = await renderUseSellForm();
@@ -117,7 +119,7 @@ describe('useSellForm', () => {
                     store.dispatch(
                         tradingSellActions.setAmountLimits({
                             minCrypto: '0.0001',
-                            maxCrypto: '50',
+                            maxCrypto: '0.005',
                             currency: 'BTC',
                         }),
                     );

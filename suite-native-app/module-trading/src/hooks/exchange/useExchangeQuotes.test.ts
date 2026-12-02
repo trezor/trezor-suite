@@ -227,6 +227,46 @@ describe('useExchangeQuotes', () => {
         );
     });
 
+    it.each([
+        ['minimum', { minCrypto: '0.001' }, '0.0005'],
+        ['maximum', { maxCrypto: '0.002' }, '0.003'],
+    ])(
+        'should query quotes and keep the error when amount is outside the %s limit',
+        async (_, limits, amount) => {
+            const store = getInitializedStore();
+            const dispatchSpy = jest.spyOn(store, 'dispatch');
+            const { result } = await renderUseExchangeQuotes(store);
+            const { form } = result.current;
+
+            await act(async () => {
+                store.dispatch(tradingExchangeActions.setTradingAccountKey(btc1NormalAccount.key));
+                store.dispatch(
+                    tradingExchangeActions.setAmountLimits({ currency: 'BTC', ...limits }),
+                );
+                form.setValue('sendAsset', btcAsset);
+                form.setValue('receiveAsset', ethAsset);
+                form.setValue('sendCryptoAmount', '0.0015');
+                await form.trigger();
+            });
+            dispatchSpy.mockClear();
+
+            await act(async () => {
+                form.setValue('sendCryptoAmount', amount);
+                await form.trigger();
+            });
+
+            expect(form.getFieldState('sendCryptoAmount').invalid).toBe(true);
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: 'handleRequestThunkMock',
+                    payload: expect.objectContaining({
+                        formValues: expect.objectContaining({ outputs: [{ amount }] }),
+                    }),
+                }),
+            );
+        },
+    );
+
     it('should clear exchange state on unmount', async () => {
         const store = getInitializedStore();
         store.dispatch(tradingExchangeActions.saveQuotes(exchangeQuotes));
