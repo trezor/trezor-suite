@@ -16,11 +16,9 @@ import { exchangeQuotes, getBtcAccount, getWalletState } from '@suite-native/tra
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectExchangeAmountLimits,
     selectExchangeBuyTradeableAssets,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
-    selectTradingExchange,
 } from './exchangeSelectors';
 
 const supportedCoins: readonly NetworkSymbol[] = [
@@ -42,10 +40,6 @@ describe('exchangeSelectors', () => {
                 [FeatureFlag.AreExperimentalOnlyNetworksEnabled]: false,
             } as FeatureFlagsRootState['featureFlags'],
         };
-    });
-
-    it('selectTradingExchange should select trading exchange state', () => {
-        expect(selectTradingExchange(state)).toEqual(state.wallet.trading.exchange);
     });
 
     describe('selectExchangeSelectedSendAccount', () => {
@@ -190,16 +184,6 @@ describe('exchangeSelectors', () => {
             state.wallet.trading.exchange.quotes = exchangeQuotes;
 
             expect(selectTradingExchangeQuotes(state)).toEqual(exchangeQuotes);
-        });
-    });
-
-    describe('selectExchangeAmountLimits', () => {
-        it('should return amount limits', () => {
-            expect(selectExchangeAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                minCrypto: '0.0001',
-                maxCrypto: '50',
-            });
         });
     });
 });

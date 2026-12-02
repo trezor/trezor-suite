@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../../suite-common/trading" },
         { "path": "../trading-state" },
         { "path": "../trading-types" },
         { "path": "../../packages/requirements" }

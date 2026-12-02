@@ -5,6 +5,7 @@ import type { SellFiatTrade } from 'invity-api';
 
 import {
     type TradingAmountLimitProps,
+    selectTradingSellAmountLimits,
     selectTradingSellQuotesRequest,
     selectValidTradingSellQuotes,
 } from '@suite-common/trading';
@@ -17,7 +18,6 @@ import { useTranslate } from '@suite-native/intl';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import { MAX_CRYPTO_DECIMALS, MAX_FIAT_DECIMALS } from '@suite-native/trading-consts';
 import {
-    selectSellAmountLimits,
     selectSellFormDefaultValues,
     selectSellSelectedSendAccount,
     sellActions,
@@ -150,7 +150,7 @@ const useValidations = ({
 
 export const useSellForm = (): TradingFormWithMetadata<SellFormType> => {
     const defaultValues = useSelector(selectSellFormDefaultValues);
-    const limits = useSelector(selectSellAmountLimits);
+    const limits = useSelector(selectTradingSellAmountLimits);
     const {
         context,
         setBalance,

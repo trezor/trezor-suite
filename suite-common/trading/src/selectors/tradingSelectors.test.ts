@@ -41,6 +41,7 @@ import {
     selectIsTradingSellFullyLoaded,
     selectTradedAccountKeys,
     selectTradingAccountAccordingActiveSection,
+    selectTradingAccountKeyByOrderId,
     selectTradingAccountKeyByTradeType,
     selectTradingActiveSection,
     selectTradingBuy,
@@ -747,6 +748,51 @@ describe('tradingSelectors', () => {
 
     it('selectTradingTradeByOrderId should return undefined when orderId is not found', () => {
         expect(selectTradingTradeByOrderId(state, 'unknown_order')).toBeUndefined();
+    });
+
+    describe('selectTradingAccountKeyByOrderId', () => {
+        const buyAccountKey = mockAccountKey({ descriptor: 'buyAccount' });
+        const sellAccountKey = mockAccountKey({ descriptor: 'sellAccount' });
+        const exchangeAccountKey = mockAccountKey({ descriptor: 'exchangeAccount' });
+
+        beforeEach(() => {
+            state.wallet.trading.trades = [
+                {
+                    tradeType: 'buy',
+                    key: 'buy1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'buy-order' },
+                    selectedAccountKey: buyAccountKey,
+                    receiveAccountKey: undefined,
+                },
+                {
+                    tradeType: 'sell',
+                    key: 'sell1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'sell-order' },
+                    sendAccountKey: sellAccountKey,
+                },
+                {
+                    tradeType: 'exchange',
+                    key: 'exchange1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'exchange-order' },
+                    sendAccountKey: exchangeAccountKey,
+                },
+            ];
+        });
+
+        it.each([
+            ['buy-order', buyAccountKey],
+            ['sell-order', sellAccountKey],
+            ['exchange-order', exchangeAccountKey],
+        ])('should select the account of the trade with order %s', (orderId, accountKey) => {
+            expect(selectTradingAccountKeyByOrderId(state, orderId)).toBe(accountKey);
+        });
+
+        it('should return undefined for an unknown order', () => {
+            expect(selectTradingAccountKeyByOrderId(state, 'unknown-order')).toBeUndefined();
+        });
     });
 
     describe('selectTradingSellActiveTrade', () => {

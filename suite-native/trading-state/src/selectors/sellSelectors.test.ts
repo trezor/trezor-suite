@@ -1,25 +1,15 @@
-import type { SellFiatTrade } from 'invity-api';
-
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
-import {
-    banxaCreditCardSellQuote,
-    getBtcAccount,
-    getWalletState,
-    sellQuotes,
-} from '@suite-native/trading-fixtures';
+import { getBtcAccount, getWalletState, sellQuotes } from '@suite-native/trading-fixtures';
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectSellAmountLimits,
-    selectSellBestQuotesForAvailablePaymentMethods,
     selectSellFormDefaultValues,
     selectSellQuotesByPaymentMethod,
     selectSellSelectedSendAccount,
     selectSellSupportedFiatCurrencies,
     selectSellSupportedFiatCurrenciesList,
-    selectTradingSell,
 } from './sellSelectors';
 
 describe('sellSelectors', () => {
@@ -27,10 +17,6 @@ describe('sellSelectors', () => {
 
     beforeEach(() => {
         state = { wallet: getWalletState({ tradeType: 'sell' }) };
-    });
-
-    it('selectTradingSell should select trading sell state', () => {
-        expect(selectTradingSell(state)).toEqual(state.wallet.trading.sell);
     });
 
     describe('selectSellSupportedFiatCurrencies', () => {
@@ -114,28 +100,6 @@ describe('sellSelectors', () => {
                     value: 'usd',
                 },
             ]);
-        });
-    });
-
-    describe('selectSellAmountLimits', () => {
-        it('should return amount limits', () => {
-            state.wallet.trading.sell.amountLimits = {
-                currency: 'BTC',
-                maxCrypto: '50',
-                minCrypto: '0.0001',
-            };
-
-            expect(selectSellAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                maxCrypto: '50',
-                minCrypto: '0.0001',
-            });
-        });
-
-        it('should return undefined when amount limits are not set', () => {
-            state.wallet.trading.sell.amountLimits = undefined;
-
-            expect(selectSellAmountLimits(state)).toBeUndefined();
         });
     });
 
@@ -343,69 +307,6 @@ describe('sellSelectors', () => {
             });
 
             expect(selectSellSelectedSendAccount(state)).toBeUndefined();
-        });
-    });
-
-    describe('selectSellBestQuotesForAvailablePaymentMethods', () => {
-        beforeEach(() => {
-            state.wallet.trading.sell.quotes = sellQuotes;
-        });
-
-        it('should return only first quote for each payment method', () => {
-            expect(selectSellBestQuotesForAvailablePaymentMethods(state)).toEqual([
-                expect.objectContaining({
-                    paymentMethod: 'bankTransfer',
-                    rate: 3937.6279729091198,
-                }),
-                expect.objectContaining({
-                    paymentMethod: 'creditCard',
-                    rate: 3869.9570815450643,
-                }),
-            ]);
-        });
-
-        it('should be stable', () => {
-            expect(selectSellBestQuotesForAvailablePaymentMethods(state)).toBe(
-                selectSellBestQuotesForAvailablePaymentMethods(state),
-            );
-        });
-
-        it('should ignore quotes without payment method', () => {
-            const quote = {
-                ...banxaCreditCardSellQuote,
-                paymentMethod: undefined,
-            } as unknown as SellFiatTrade;
-
-            state.wallet.trading.sell.quotes = [quote];
-
-            expect(selectSellBestQuotesForAvailablePaymentMethods(state)).toEqual([]);
-        });
-
-        it('should ignore quotes without payment method name', () => {
-            const quote = {
-                ...banxaCreditCardSellQuote,
-                paymentMethodName: undefined,
-            } as unknown as SellFiatTrade;
-
-            state.wallet.trading.sell.quotes = [quote];
-
-            expect(selectSellBestQuotesForAvailablePaymentMethods(state)).toEqual([]);
-        });
-
-        it('should sort quotes by rates', () => {
-            const quote1 = {
-                ...banxaCreditCardSellQuote,
-                paymentMethod: 'creditCard',
-                rate: 10000,
-            } as SellFiatTrade;
-            const quote2 = {
-                ...banxaCreditCardSellQuote,
-                paymentMethod: 'bankTransfer',
-                rate: 20000,
-            } as SellFiatTrade;
-            state.wallet.trading.sell.quotes = [quote1, quote2];
-
-            expect(selectSellBestQuotesForAvailablePaymentMethods(state)).toEqual([quote2, quote1]);
         });
     });
 
