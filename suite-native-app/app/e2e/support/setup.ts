@@ -32,9 +32,6 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isTradingBuyEnabled: true,
     areDebugOnlyNetworksEnabled: true,
     isTradingResidenceWhitelistRequired: false,
-    // Like desktop E2E, run against an empty config instead of the remote one, so its content
-    // cannot change the UI under tests. Tests pass their own config in `messageSystemConfigJws`.
-    messageSystemConfigSource: 'local',
 };
 
 const MODEL_NAMES: Record<Model, string> = {
@@ -218,12 +215,22 @@ export const prepareTrezorEmulator = async ({
     }
 };
 
+// Like desktop E2E, run against the local config, which E2E builds replace with an empty one (see
+// metro.config.js), so remote config content cannot change the UI under tests.
+const defaultE2eStateFragment: PreloadedState = {
+    messageSystem: { configSource: 'local' },
+};
+
 /**
  * Merges multiple preloaded state fragments into the initial app state, to yield a complete preloaded state and serializes the result.
  * Be mindful about the order of the fragments, as the later fragments will always override the earlier ones!
  */
 export const preparePreloadedReduxState = (...stateFragments: PreloadedState[]): string => {
-    const initialStateAndFragments = [mockInitialAppState(), ...stateFragments];
+    const initialStateAndFragments = [
+        mockInitialAppState(),
+        defaultE2eStateFragment,
+        ...stateFragments,
+    ];
     const definedFragments = initialStateAndFragments.filter(
         (fragment): fragment is NonNullable<typeof fragment> => fragment != null,
     );
