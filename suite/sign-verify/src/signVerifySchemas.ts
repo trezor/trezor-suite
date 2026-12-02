@@ -23,6 +23,12 @@ export const messageSchema = z
 
 export type SignVerifyMessageValue = z.infer<typeof messageSchema>;
 
+/** Submits the message text and its Hex switch as the separate `message` and `hex` the device takes. */
+export const flattenMessage = <TValues extends { message: SignVerifyMessageValue }>({
+    message: { text, hex },
+    ...values
+}: TValues) => ({ ...values, message: text, hex });
+
 /** A typed address, narrowed to the network's address type by its validator. */
 export const createAddressSchema = <TAddress extends string>(
     isAddress: (value: string) => value is TAddress,

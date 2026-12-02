@@ -19,15 +19,18 @@ import { type CardanoSignatureFormat, toCardanoSignatureFormat } from './cardano
 
 export type SignCardanoMessageDeps = GetTrezorConnectDep<'cardanoSignMessage'>;
 
-export type SignCardanoMessageParams = {
-    device: DeviceIdentity;
-    accountIndex: number;
-    accountType: AccountType;
+export type CardanoSignParams = {
     /** The account's staking path signs with its stake address, any other path with its address. */
     path: string;
     message: string;
     hex: boolean;
     format?: string;
+};
+
+export type SignCardanoMessageParams = CardanoSignParams & {
+    device: DeviceIdentity;
+    accountIndex: number;
+    accountType: AccountType;
 };
 
 export type CardanoSignedMessage = {
@@ -36,10 +39,12 @@ export type CardanoSignedMessage = {
     address: string;
 };
 
+export type CardanoSignResult = Result<CardanoSignedMessage, SignError>;
+
 export type SignCardanoMessage = (
     networkSymbol: CardanoNetworkSymbol,
     params: SignCardanoMessageParams,
-) => Promise<Result<CardanoSignedMessage, SignError>>;
+) => Promise<CardanoSignResult>;
 
 export type SignCardanoMessageDep = {
     signCardanoMessage: SignCardanoMessage;

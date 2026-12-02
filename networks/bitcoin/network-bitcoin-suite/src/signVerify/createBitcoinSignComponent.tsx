@@ -12,6 +12,7 @@ import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
     SignVerifySignature,
+    flattenMessage,
     messageSchema,
 } from '@suite/sign-verify';
 import { type SignAddressesRootState, selectAccountSignAddresses } from '@suite-common/sign-verify';
@@ -48,16 +49,18 @@ const DEFAULT_VALUES: BitcoinSignValues = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignSchema = z.object({
-    // Empty until an address is picked.
-    path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
-        isBitcoinLikeDerivationPath,
-        'TR_REQUIRED_FIELD' satisfies TranslationKey,
-    ),
-    message: messageSchema,
-    signature: z.string(),
-    format: z.enum(BITCOIN_SIGNATURE_FORMATS),
-});
+const bitcoinSignSchema = z
+    .object({
+        // Empty until an address is picked.
+        path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+            isBitcoinLikeDerivationPath,
+            'TR_REQUIRED_FIELD' satisfies TranslationKey,
+        ),
+        message: messageSchema,
+        signature: z.string(),
+        format: z.enum(BITCOIN_SIGNATURE_FORMATS),
+    })
+    .transform(flattenMessage);
 
 type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
@@ -87,19 +90,8 @@ export const createBitcoinSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            { path, message: { text: message, hex }, format }: BitcoinSignOutput,
-            device: TrezorDevice | undefined,
-        ) => {
-            const result = await deps.bitcoinSign({
-                networkSymbol,
-                account,
-                device,
-                path,
-                message,
-                hex,
-                format,
-            });
+        const sign = async (values: BitcoinSignOutput, device: TrezorDevice | undefined) => {
+            const result = await deps.bitcoinSign({ networkSymbol, account, device }, values);
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a

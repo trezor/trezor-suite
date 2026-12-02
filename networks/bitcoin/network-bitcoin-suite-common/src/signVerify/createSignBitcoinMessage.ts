@@ -15,18 +15,23 @@ import { toBitcoinSignatureFormat } from './bitcoinSignatureFormats';
 
 export type SignBitcoinMessageDeps = GetTrezorConnectDep<'signMessage'>;
 
-export type SignBitcoinMessageParams = {
-    device: DeviceIdentity;
+export type BitcoinSignParams = {
     path: string;
     message: string;
     hex: boolean;
     format?: string;
 };
 
+export type SignBitcoinMessageParams = BitcoinSignParams & {
+    device: DeviceIdentity;
+};
+
+export type BitcoinSignResult = Result<SignedMessage, SignError>;
+
 export type SignBitcoinMessage = (
     networkSymbol: BitcoinNetworkSymbol,
     params: SignBitcoinMessageParams,
-) => Promise<Result<SignedMessage, SignError>>;
+) => Promise<BitcoinSignResult>;
 
 export type SignBitcoinMessageDep = {
     signBitcoinMessage: SignBitcoinMessage;

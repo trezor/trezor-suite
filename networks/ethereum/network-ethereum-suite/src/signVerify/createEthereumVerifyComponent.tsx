@@ -11,6 +11,7 @@ import {
     type SignVerifyPage,
     SignVerifySignature,
     createAddressSchema,
+    flattenMessage,
     messageSchema,
     requiredStringSchema,
 } from '@suite/sign-verify';
@@ -38,13 +39,17 @@ const DEFAULT_VALUES: EthereumVerifyValues = {
 };
 
 const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
-    z.object({
-        address: createAddressSchema((value): value is EthereumLikeAddress =>
-            ethereumValidator.isAddressValid(networkSymbol, value),
-        ),
-        message: messageSchema,
-        signature: requiredStringSchema,
-    });
+    z
+        .object({
+            address: createAddressSchema((value): value is EthereumLikeAddress =>
+                ethereumValidator.isAddressValid(networkSymbol, value),
+            ),
+            message: messageSchema,
+            signature: requiredStringSchema,
+        })
+        .transform(flattenMessage);
+
+type EthereumVerifyOutput = z.output<ReturnType<typeof createEthereumVerifySchema>>;
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
@@ -57,7 +62,7 @@ export type EthereumVerifyComponent = FunctionComponent<EthereumVerifyComponentP
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
     ({ networkSymbol, onPageChange }) => {
-        const form = useForm<EthereumVerifyValues>({
+        const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
             resolver: zodResolver(createEthereumVerifySchema(networkSymbol)),
@@ -69,18 +74,8 @@ export const createEthereumVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (
-            { address, message: { text: message, hex }, signature }: EthereumVerifyValues,
-            device: TrezorDevice | undefined,
-        ) => {
-            const result = await deps.ethereumVerify({
-                networkSymbol,
-                device,
-                address,
-                message,
-                signature,
-                hex,
-            });
+        const verify = async (values: EthereumVerifyOutput, device: TrezorDevice | undefined) => {
+            const result = await deps.ethereumVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
                 // The root error keeps the submit from counting as successful and marks a failed

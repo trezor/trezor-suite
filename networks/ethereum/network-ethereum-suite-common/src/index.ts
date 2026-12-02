@@ -37,16 +37,20 @@ export {
     createSignEthereumMessage,
     injectSignEthereumMessage,
     type SignEthereumMessage,
+    type EthereumSignResult,
     type SignEthereumMessageDep,
     type SignEthereumMessageDeps,
     type SignEthereumMessageParams,
+    type EthereumSignParams,
 } from './signVerify/createSignEthereumMessage';
 export {
     createVerifyEthereumMessage,
     injectVerifyEthereumMessage,
     type VerifyEthereumMessage,
+    type EthereumVerifyResult,
     type VerifyEthereumMessageDep,
     type VerifyEthereumMessageDeps,
     type VerifyEthereumMessageParams,
+    type EthereumVerifyParams,
 } from './signVerify/createVerifyEthereumMessage';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';

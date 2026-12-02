@@ -1,6 +1,8 @@
 import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
+    type BitcoinSignParams,
+    type BitcoinSignResult,
     type BitcoinSignatureFormat,
     type SignBitcoinMessageDep,
     getBitcoinSignatureFormats,
@@ -8,19 +10,16 @@ import {
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 
-export type BitcoinSignParams = SignVerifyProps<BitcoinNetworkSymbol> & {
+export type BitcoinSignContext = SignVerifyProps<BitcoinNetworkSymbol> & {
     device: TrezorDevice | undefined;
-    path: string;
-    message: string;
-    hex: boolean;
-    format: BitcoinSignatureFormat;
 };
 
 export type BitcoinSignDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
 
 export type BitcoinSign = (
-    params: BitcoinSignParams,
-) => ReturnType<SignBitcoinMessageDep['signBitcoinMessage']>;
+    context: BitcoinSignContext,
+    params: BitcoinSignParams & { format: BitcoinSignatureFormat },
+) => Promise<BitcoinSignResult>;
 
 export type BitcoinSignDep = {
     bitcoinSign: BitcoinSign;
@@ -28,24 +27,21 @@ export type BitcoinSignDep = {
 
 export const createBitcoinSign =
     (deps: BitcoinSignDeps): BitcoinSign =>
-    async ({ networkSymbol, account, device, path, message, hex, format }) => {
-        const readyDevice = getReadyDevice(device, 'signMessage');
-        const result = readyDevice.success
+    async ({ networkSymbol, account, device }, params) => {
+        const readyDeviceResult = getReadyDevice(device, 'signMessage');
+        const result = readyDeviceResult.success
             ? await deps.signBitcoinMessage(networkSymbol, {
-                  device: readyDevice.payload,
-                  path,
-                  message,
-                  hex,
-                  format,
+                  ...params,
+                  device: readyDeviceResult.payload,
               })
-            : readyDevice;
+            : readyDeviceResult;
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
         deps.signVerifyReporter.reportSign(
             {
                 symbol: networkSymbol,
-                hex,
+                hex: params.hex,
                 // Only an account offering the choice reports the picked format.
-                signatureFormat: formats.length > 1 ? format : undefined,
+                signatureFormat: formats.length > 1 ? params.format : undefined,
             },
             result,
         );

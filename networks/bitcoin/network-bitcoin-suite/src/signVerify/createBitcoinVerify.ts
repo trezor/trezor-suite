@@ -1,22 +1,23 @@
 import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type VerifyBitcoinMessageDep } from '@trezor/network-bitcoin-suite-common';
+import {
+    type BitcoinVerifyParams,
+    type BitcoinVerifyResult,
+    type VerifyBitcoinMessageDep,
+} from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 
-export type BitcoinVerifyParams = {
+export type BitcoinVerifyContext = {
     networkSymbol: BitcoinNetworkSymbol;
     device: TrezorDevice | undefined;
-    address: string;
-    message: string;
-    signature: string;
-    hex: boolean;
 };
 
 export type BitcoinVerifyDeps = VerifyBitcoinMessageDep & SignVerifyReporterDep;
 
 export type BitcoinVerify = (
+    context: BitcoinVerifyContext,
     params: BitcoinVerifyParams,
-) => ReturnType<VerifyBitcoinMessageDep['verifyBitcoinMessage']>;
+) => Promise<BitcoinVerifyResult>;
 
 export type BitcoinVerifyDep = {
     bitcoinVerify: BitcoinVerify;
@@ -24,18 +25,15 @@ export type BitcoinVerifyDep = {
 
 export const createBitcoinVerify =
     (deps: BitcoinVerifyDeps): BitcoinVerify =>
-    async ({ networkSymbol, device, address, message, signature, hex }) => {
-        const readyDevice = getReadyDevice(device, 'verifyMessage');
-        const result = readyDevice.success
+    async ({ networkSymbol, device }, params) => {
+        const readyDeviceResult = getReadyDevice(device, 'verifyMessage');
+        const result = readyDeviceResult.success
             ? await deps.verifyBitcoinMessage(networkSymbol, {
-                  device: readyDevice.payload,
-                  address,
-                  message,
-                  signature,
-                  hex,
+                  ...params,
+                  device: readyDeviceResult.payload,
               })
-            : readyDevice;
-        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
+            : readyDeviceResult;
+        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;
     };

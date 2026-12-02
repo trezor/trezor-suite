@@ -7,17 +7,22 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 export type VerifyEthereumMessageDeps = GetTrezorConnectDep<'ethereumVerifyMessage'>;
 
-export type VerifyEthereumMessageParams = {
-    device: DeviceIdentity;
+export type EthereumVerifyParams = {
     address: string;
     message: string;
     signature: string;
     hex: boolean;
 };
 
+export type VerifyEthereumMessageParams = EthereumVerifyParams & {
+    device: DeviceIdentity;
+};
+
+export type EthereumVerifyResult = Result<void, VerifyError>;
+
 export type VerifyEthereumMessage = (
     params: VerifyEthereumMessageParams,
-) => Promise<Result<void, VerifyError>>;
+) => Promise<EthereumVerifyResult>;
 
 export type VerifyEthereumMessageDep = {
     verifyEthereumMessage: VerifyEthereumMessage;

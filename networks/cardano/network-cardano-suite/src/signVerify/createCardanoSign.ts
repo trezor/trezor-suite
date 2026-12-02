@@ -1,25 +1,23 @@
 import { type SignVerifyReporterDep, getReadyDevice } from '@suite-common/sign-verify';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
-    type CardanoSignatureFormat,
+    type CardanoSignParams,
+    type CardanoSignResult,
     type SignCardanoMessageDep,
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 
-export type CardanoSignParams = SignVerifyProps<CardanoNetworkSymbol> & {
+export type CardanoSignContext = SignVerifyProps<CardanoNetworkSymbol> & {
     device: TrezorDevice | undefined;
-    path: string;
-    message: string;
-    hex: boolean;
-    format: CardanoSignatureFormat;
 };
 
 export type CardanoSignDeps = SignCardanoMessageDep & SignVerifyReporterDep;
 
 export type CardanoSign = (
+    context: CardanoSignContext,
     params: CardanoSignParams,
-) => ReturnType<SignCardanoMessageDep['signCardanoMessage']>;
+) => Promise<CardanoSignResult>;
 
 export type CardanoSignDep = {
     cardanoSign: CardanoSign;
@@ -27,20 +25,17 @@ export type CardanoSignDep = {
 
 export const createCardanoSign =
     (deps: CardanoSignDeps): CardanoSign =>
-    async ({ networkSymbol, account, device, path, message, hex, format }) => {
-        const readyDevice = getReadyDevice(device, 'signMessage');
-        const result = readyDevice.success
+    async ({ networkSymbol, account, device }, params) => {
+        const readyDeviceResult = getReadyDevice(device, 'signMessage');
+        const result = readyDeviceResult.success
             ? await deps.signCardanoMessage(networkSymbol, {
-                  device: readyDevice.payload,
+                  ...params,
+                  device: readyDeviceResult.payload,
                   accountIndex: account.index,
                   accountType: account.accountType,
-                  path,
-                  message,
-                  hex,
-                  format,
               })
-            : readyDevice;
-        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
+            : readyDeviceResult;
+        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;
     };

@@ -22,16 +22,20 @@ export {
     createSignBitcoinMessage,
     injectSignBitcoinMessage,
     type SignBitcoinMessage,
+    type BitcoinSignResult,
     type SignBitcoinMessageDep,
     type SignBitcoinMessageDeps,
     type SignBitcoinMessageParams,
+    type BitcoinSignParams,
 } from './signVerify/createSignBitcoinMessage';
 export {
     createVerifyBitcoinMessage,
     injectVerifyBitcoinMessage,
     type VerifyBitcoinMessage,
+    type BitcoinVerifyResult,
     type VerifyBitcoinMessageDep,
     type VerifyBitcoinMessageDeps,
     type VerifyBitcoinMessageParams,
+    type BitcoinVerifyParams,
 } from './signVerify/createVerifyBitcoinMessage';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
