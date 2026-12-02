@@ -1,4 +1,4 @@
-export const calculate = [
+export const composeOutput = [
     {
         description: 'Legacy fee, no token, tx should pass',
         input: {
@@ -40,9 +40,6 @@ export const calculate = [
         result: {
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-            errorMessage: {
-                id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-            },
         },
     },
     {
@@ -104,10 +101,6 @@ export const calculate = [
         result: {
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-            errorMessage: {
-                id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-                values: { feeAmount: '0.00021' },
-            },
         },
     },
     {
@@ -165,9 +158,6 @@ export const calculate = [
         result: {
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-            errorMessage: {
-                id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-            },
         },
     },
     {
@@ -367,10 +357,6 @@ export const calculate = [
         },
         result: {
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-            errorMessage: {
-                id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
-                values: { feeAmount: '0.000025019753598' },
-            },
             type: 'error',
         },
     },
