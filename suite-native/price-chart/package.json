@@ -13,6 +13,7 @@
     },
     "dependencies": {
         "@shopify/react-native-skia": "2.14.0",
+        "@suite-common/device": "workspace:*",
         "@suite-common/formatters": "workspace:*",
         "@suite-common/price-chart": "workspace:*",
         "@suite-common/tokens": "workspace:*",
@@ -24,6 +25,7 @@
         "@suite-native/intl": "workspace:*",
         "@suite-native/react-native-graph": "workspace:*",
         "@suite-native/storage": "workspace:*",
+        "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/utils": "workspace:*",
         "jotai": "2.17.1",

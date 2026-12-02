@@ -1,3 +1,4 @@
+import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 
 import { fetchAccountBalanceHistory } from './fetchAccountBalanceHistory';
@@ -6,7 +7,12 @@ jest.mock('@trezor/blockchain-core', () => ({
     TrezorBlockchain: { getAccountBalanceHistory: jest.fn() },
 }));
 
-const PARAMS = { symbol: 'btc', descriptor: 'xpub-test', from: 1000, to: 2000 } as const;
+const PARAMS = {
+    symbol: asNetworkSymbol('btc'),
+    descriptor: 'xpub-test',
+    from: 1000,
+    to: 2000,
+};
 
 describe('fetchAccountBalanceHistory', () => {
     beforeEach(() => {

@@ -13,4 +13,8 @@ export {
     fetchAccountBalanceHistory,
     type FetchAccountBalanceHistoryParams,
 } from './services/fetchAccountBalanceHistory';
+export {
+    useAccountBalanceHistoryQuery,
+    type UseAccountBalanceHistoryQueryParams,
+} from './hooks/useAccountBalanceHistoryQuery';
 export { useAssetPriceHistoryQuery } from './hooks/useAssetPriceHistoryQuery';

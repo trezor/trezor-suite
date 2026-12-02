@@ -53,6 +53,12 @@ export const commonQueryKeys = {
         tokenAddress: string | undefined,
         ...args: unknown[]
     ) => ['asset-price-history', symbol, tokenAddress, ...args],
+    accountBalanceHistory: (
+        symbol: string,
+        descriptors: readonly string[],
+        from: number | undefined,
+        to: number | undefined,
+    ) => ['account-balance-history', symbol, descriptors, from ?? null, to ?? null],
     transactionsPage: ({
         accountKeys,
         contractAddress,

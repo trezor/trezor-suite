@@ -3,9 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useAtomValue } from 'jotai';
 
-import { useAssetPriceHistoryQuery } from '@suite-common/price-chart';
+import {
+    useAccountBalanceHistoryQuery,
+    useAssetPriceHistoryQuery,
+} from '@suite-common/price-chart';
 import type { TokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
 import { type GraphPoint } from '@suite-native/react-native-graph';
@@ -13,6 +16,17 @@ import { type GraphPoint } from '@suite-native/react-native-graph';
 import { AssetPriceChartRangeSelector } from './AssetPriceChartRangeSelector';
 import { PriceChartBody } from './PriceChartBody';
 import { assetPriceChartRangeAtom } from './assetPriceChartRangeAtom';
+import {
+    type AccountDescriptorsRootState,
+    selectVisibleAccountDescriptorsByNetworkSymbol,
+} from './selectors';
+
+// Balance movements are fetched for Bitcoin first; other networks follow after verification.
+const BALANCE_HISTORY_NETWORK_SYMBOLS: readonly NetworkSymbol[] = ['btc'].map(asNetworkSymbol);
+
+const toUnixSeconds = (timestamp: number) => Math.floor(timestamp / 1000);
+
+const NO_ACCOUNT_DESCRIPTORS: readonly string[] = [];
 
 export type AssetPriceChartProps = {
     networkSymbol: NetworkSymbol;
@@ -33,6 +47,20 @@ export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChar
             [],
         [data],
     );
+    const accountDescriptors = useSelector((state: AccountDescriptorsRootState) =>
+        selectVisibleAccountDescriptorsByNetworkSymbol(state, networkSymbol),
+    );
+    const hasBalanceHistory =
+        tokenContract === undefined && BALANCE_HISTORY_NETWORK_SYMBOLS.includes(networkSymbol);
+    // Bounded by the drawn price line, not `Date.now()`: same span, stable query key.
+    const firstTimestamp = data?.at(0)?.timestamp;
+    const lastTimestamp = data?.at(-1)?.timestamp;
+    useAccountBalanceHistoryQuery({
+        symbol: networkSymbol,
+        descriptors: hasBalanceHistory ? accountDescriptors : NO_ACCOUNT_DESCRIPTORS,
+        from: firstTimestamp === undefined ? undefined : toUnixSeconds(firstTimestamp),
+        to: lastTimestamp === undefined ? undefined : toUnixSeconds(lastTimestamp),
+    });
 
     if (data === null) {
         return null;

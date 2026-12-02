@@ -16549,6 +16549,7 @@ __metadata:
   resolution: "@suite-native/price-chart@workspace:suite-native/price-chart"
   dependencies:
     "@shopify/react-native-skia": "npm:2.14.0"
+    "@suite-common/device": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/price-chart": "workspace:*"
     "@suite-common/tokens": "workspace:*"
@@ -16560,6 +16561,7 @@ __metadata:
     "@suite-native/intl": "workspace:*"
     "@suite-native/react-native-graph": "workspace:*"
     "@suite-native/storage": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"
     "@trezor/utils": "workspace:*"
     jotai: "npm:2.17.1"
