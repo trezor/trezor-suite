@@ -5,15 +5,12 @@ import { type ErrorCode } from 'invity-api';
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { type ExtendedMessageDescriptor, Translation, useTranslation } from '@suite/intl';
 import { TRADING_ERROR_MESSAGE } from '@suite/trading';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import { AUTH_DEVICE, type NotificationEntry } from '@suite-common/toast-notifications';
 import { getTradingErrorDisplay } from '@suite-common/trading';
 import { DEVICE } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, GearIcon, TorBrowserIcon } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { ActionRenderer } from './ActionRenderer';
 import { AutoEjectRenderer } from './AutoEjectRenderer';
@@ -75,7 +72,6 @@ export const NotificationRenderer = ({
     notification,
     render,
 }: NotificationRendererProps): JSX.Element => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
     const { translationString } = useTranslation();
 
     const { type } = notification;
@@ -594,7 +590,9 @@ export const NotificationRenderer = ({
                     notification={notification}
                     variant="info"
                     message="EVENT_DEVICE_CONNECT"
-                    messageValues={{ label: deviceLabel }}
+                    messageValues={{
+                        label: notification.device.features?.label || notification.device.name,
+                    }}
                 />
             );
 
