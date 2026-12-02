@@ -4,6 +4,8 @@ import { type FieldPath, type FieldValues, type UseFormReturn } from 'react-hook
 import { useTradingRefetchScheduler } from '@suite-common/trading';
 import { useCurrentRef } from '@trezor/react-utils';
 
+import { isTradingAmountLimitError } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
+
 export const DEBOUNCE_DELAY_MS = 500;
 
 type AbortableRequest<TResult> = {
@@ -88,13 +90,18 @@ export const useTradingQuoteRequest = <TFormProps extends FieldValues, TResult>(
         controllerRef.current = controller;
         const { signal } = controller;
 
-        const isValid = await methods.trigger(configRef.current.getActiveAmountField(values));
+        const activeAmountField = configRef.current.getActiveAmountField(values);
+        const isValid = await methods.trigger(activeAmountField);
 
         if (signal.aborted) {
             return;
         }
 
-        if (!isValid) {
+        const isAmountLimitError = isTradingAmountLimitError(
+            methods.getFieldState(activeAmountField).error?.type,
+        );
+
+        if (!isValid && !isAmountLimitError) {
             stopQuoteRequests();
 
             return;
