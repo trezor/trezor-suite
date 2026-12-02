@@ -145,6 +145,7 @@ const createStore = ({
     return createLightStore({
         reducer: {
             device: createStaticReducer({
+                devices: [],
                 selectedDevice: {
                     id: deviceId,
                     path: DEVICE_PATH,
