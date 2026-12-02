@@ -121,17 +121,17 @@ export type LaunchArguments = {
 
 ## Message system
 
-Like desktop E2E, the tests do not load the remote message system config. `INITIAL_LAUNCH_ARGS` switch the config source to `local`, and E2E builds replace the bundled local config with an empty one (see [metro.config.js](../metro.config.js)), so no banners, features or experiments are active by default.
+Like desktop E2E, the tests do not load the remote message system config. `preparePreloadedReduxState` switches the config source to `local`, and E2E builds replace the bundled local config with an empty one (see [metro.config.js](../metro.config.js)), so no banners, features or experiments are active by default. Start every test with a preloaded state from `preparePreloadedReduxState`, otherwise the app loads the remote config.
 
 A test that needs message system content signs its own config with the development key in [messageSystem.ts](./support/messageSystem.ts) and passes it as a launch argument:
 
 ```
 const messageSystemConfigJws = prepareMessageSystemConfigJws({ actions: [myBannerAction] });
 
-await openApp({ args: { messageSystemConfigJws } });
+await openApp({ args: { messageSystemConfigJws, preloadedState: preparePreloadedReduxState() } });
 ```
 
-Pass `messageSystemConfigSource: 'remote'` to load the remote develop config instead. The source is applied on every launch, including restarts without `wipeData`.
+To load the remote develop config instead, pass the `{ messageSystem: { configSource: 'remote' } }` fragment to `preparePreloadedReduxState`.
 
 ## Working with E2E-Specific Files
 
