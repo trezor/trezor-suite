@@ -90,8 +90,15 @@ export { TrafficLightDraggableWindowHeader } from '@suite/macos';
 export { BioAuthGuard } from './src/components/suite/BioAuthGuard/BioAuthGuard';
 export { LockScreen } from './src/components/suite/LockScreen/LockScreen';
 export { type BioAuth, type BioAuthDep, injectBioAuth } from './src/support/bioAuth/bioAuth';
-export { createDesktopApiBioAuth } from './src/support/bioAuth/createDesktopApiBioAuth';
-export { createWebauthnBioAuth } from './src/support/bioAuth/createWebauthnBioAuth';
+export { createBioAuth } from './src/support/bioAuth/createBioAuth';
+export {
+    createDesktopApiBioAuthSettingsStorage,
+    createDesktopApiBioAuthVerifier,
+} from './src/support/bioAuth/createDesktopApiBioAuth';
+export {
+    createLocalBioAuthSettingsStorage,
+    createWebauthnBioAuthVerifier,
+} from './src/support/bioAuth/createWebauthnBioAuth';
 export { FindBar } from './src/components/suite/FindBar/FindBar';
 export { Metadata } from './src/components/suite/Metadata';
 export { ConnectedIntlProvider } from './src/support/suite/ConnectedIntlProvider';
@@ -107,7 +114,7 @@ export { useConnectPopupDesktop } from './src/support/suite/useConnectPopupDeskt
 export { useTor } from './src/support/suite/useTor';
 export { ErrorScreen } from './src/support/suite/screens/ErrorScreen';
 export { LoadingScreen } from './src/support/suite/screens/LoadingScreen';
-export { StartupLockScreen } from './src/support/suite/screens/StartupLockScreen';
+export { waitForStartupUnlock } from './src/support/suite/screens/StartupLockScreen';
 export { ThemeProvider } from './src/support/suite/ThemeProvider';
 export { MarkdownWithComponents } from './src/components/suite/MarkdownWithComponents';
 export { CheckItem } from './src/components/suite/CheckItem';

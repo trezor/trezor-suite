@@ -9,16 +9,36 @@ export type BioAuthListener = {
 };
 
 /**
- * Locks the app behind the platform's biometrics: Touch ID or Windows Hello, or a passkey on web.
+ * Asks the user to prove it is them: Touch ID or Windows Hello on desktop, a passkey on web.
+ * @serviceContract
+ */
+export type BioAuthVerifier = {
+    isAvailable: () => Promise<boolean>;
+    verify: (params: { message: string }) => Promise<BioAuthValidationResult>;
+};
+
+/** @serviceContract */
+export type BioAuthSettingsStorage = {
+    load: () => Promise<BioAuthSettings>;
+    save: (settings: BioAuthSettings) => Promise<void>;
+};
+
+/**
+ * Locks the app behind the platform's biometrics, and locks it again after a while.
  * @serviceContract
  */
 export type BioAuth = {
-    getSettings: () => Promise<BioAuthSettings>;
-    setSettings: (settings: BioAuthSettings) => Promise<void>;
+    /** Loads the settings, so the app knows whether to unlock before it reads the storage. */
+    start: () => Promise<void>;
+    dispose: () => void;
+    isEnabled: () => boolean;
+    setEnabled: (enabled: boolean) => Promise<void>;
     isAvailable: () => Promise<boolean>;
-    isValidated: () => Promise<boolean>;
+    isValidated: () => boolean;
     validate: (params: { message: string }) => Promise<BioAuthValidationResult>;
-    subscribe: (listener: BioAuthListener) => void;
+    lock: () => void;
+    /** Returns the unsubscribe. */
+    subscribe: (listener: BioAuthListener) => () => void;
 };
 
 export type BioAuthDep = { bioAuth: BioAuth };

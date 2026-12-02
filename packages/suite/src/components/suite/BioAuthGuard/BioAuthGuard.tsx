@@ -9,7 +9,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { LockScreen } from '#src/components/suite/LockScreen/LockScreen';
 import { useBioAuthDesktopApi } from '#src/hooks/suite/useBioAuthDesktopApi';
 
-const getLockedTextId = () => {
+export const getLockedTextId = () => {
     if (isWeb()) return 'TR_BIO_AUTH_LOCKED_TEXT_WEB';
 
     return isMacOs() ? 'TR_BIO_AUTH_LOCKED_TEXT_MAC' : 'TR_BIO_AUTH_LOCKED_TEXT_WIN';

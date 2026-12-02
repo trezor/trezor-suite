@@ -23,8 +23,10 @@ import { createStrategyPlatformEncryption } from '@suite-common/platform-encrypt
 import TrezorConnect from '@trezor/connect-electron';
 import { toGetter } from '@trezor/dependency-injection';
 import {
+    createBioAuth,
     createDb,
-    createDesktopApiBioAuth,
+    createDesktopApiBioAuthSettingsStorage,
+    createDesktopApiBioAuthVerifier,
     createPreloadStore,
     loadSuiteAutomationTools,
 } from '@trezor/suite';
@@ -46,6 +48,12 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         ),
     });
     const credentialIdStorage = createStorageCredentialIdStorage({ storage: window.localStorage });
+    const bioAuth = createBioAuth({
+        verifier: createDesktopApiBioAuthVerifier({ desktopApi }),
+        settingsStorage: createDesktopApiBioAuthSettingsStorage({ desktopApi }),
+        window,
+        now: Date.now,
+    });
     const platformEncryption = createStrategyPlatformEncryption({
         strategies: [
             {
@@ -55,12 +63,11 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
                     credentialIdStorage,
                     now: Date.now,
                 }),
+                isAvailable: webauthnAuthenticator.isAvailable,
+                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
                 // The passkey encrypts only once the user turned the app lock on, otherwise the
                 // keychain does without any prompt.
-                isAvailable: async () =>
-                    (await desktopApi.getBioAuthSettings()).enabled &&
-                    (await webauthnAuthenticator.isAvailable()),
-                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
+                isEnabled: bioAuth.isEnabled,
             },
             {
                 id: 'safeStorage',
@@ -118,7 +125,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         hydrateReduxStore,
         reduxLoggerControl,
         webauthnAuthenticator,
-        bioAuth: createDesktopApiBioAuth({ desktopApi }),
+        bioAuth,
     };
     // Services need the store's dispatch/getState, while Redux thunks need those services in extra.
     // Inject them after construction to break the cycle, before the app can dispatch any actions.

@@ -1,32 +1,27 @@
 import { type DesktopApi } from '@suite/desktop-app-api';
 
-import { type BioAuth } from './bioAuth';
+import { type BioAuthSettingsStorage, type BioAuthVerifier } from './bioAuth';
 
-export type DesktopApiBioAuthDeps = {
-    desktopApi: Pick<
-        DesktopApi,
-        | 'getBioAuthSettings'
-        | 'setBioAuthSettings'
-        | 'isBioAuthAvailable'
-        | 'getBioAuthStatus'
-        | 'validateBioAuth'
-        | 'on'
-    >;
+export type DesktopApiBioAuthVerifierDeps = {
+    desktopApi: Pick<DesktopApi, 'isBioAuthAvailable' | 'validateBioAuth'>;
 };
 
-/** The main process validates with Touch ID or Windows Hello and keeps the settings. */
-export const createDesktopApiBioAuth = (deps: DesktopApiBioAuthDeps): BioAuth => ({
-    getSettings: () => deps.desktopApi.getBioAuthSettings(),
-    setSettings: settings => deps.desktopApi.setBioAuthSettings(settings),
+/** Only the main process can show the Touch ID or Windows Hello prompt. */
+export const createDesktopApiBioAuthVerifier = (
+    deps: DesktopApiBioAuthVerifierDeps,
+): BioAuthVerifier => ({
     isAvailable: () => deps.desktopApi.isBioAuthAvailable(),
-    isValidated: () => deps.desktopApi.getBioAuthStatus(),
-    validate: params => deps.desktopApi.validateBioAuth(params),
-    subscribe: listener => {
-        deps.desktopApi.on('bio-auth/settings-changed', listener.onSettingsChanged);
-        deps.desktopApi.on(
-            'bio-auth/bio-auth-availability-changed',
-            listener.onAvailabilityChanged,
-        );
-        deps.desktopApi.on('bio-auth/validation-status-changed', listener.onValidationChanged);
-    },
+    verify: params => deps.desktopApi.validateBioAuth(params),
+});
+
+export type DesktopApiBioAuthSettingsStorageDeps = {
+    desktopApi: Pick<DesktopApi, 'getBioAuthSettings' | 'setBioAuthSettings'>;
+};
+
+/** The settings stay in the main process store, where they survive a cleared renderer storage. */
+export const createDesktopApiBioAuthSettingsStorage = (
+    deps: DesktopApiBioAuthSettingsStorageDeps,
+): BioAuthSettingsStorage => ({
+    load: () => deps.desktopApi.getBioAuthSettings(),
+    save: settings => deps.desktopApi.setBioAuthSettings(settings),
 });

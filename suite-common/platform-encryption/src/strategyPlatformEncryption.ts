@@ -27,6 +27,11 @@ export type PlatformEncryptionStrategy = {
      * to a weaker one, otherwise refusing a prompt would quietly downgrade the protection.
      */
     isEnrolled?: () => boolean;
+    /**
+     * False while the user keeps the strategy turned off. It then encrypts nothing, and its values
+     * fail to decrypt rather than prompt, so the callers drop them.
+     */
+    isEnabled?: () => boolean;
 };
 
 export type StrategyPlatformEncryptionDeps = {
@@ -55,13 +60,17 @@ export const createStrategyPlatformEncryption = (
     // The availability check cannot see everything, e.g. a passkey created without PRF.
     const failedStrategyIds = new Set<string>();
 
+    const isEnabled = (strategy: PlatformEncryptionStrategy) => strategy.isEnabled?.() ?? true;
+
     const isAvailable = (strategy: PlatformEncryptionStrategy) =>
-        failedStrategyIds.has(strategy.id)
+        !isEnabled(strategy) || failedStrategyIds.has(strategy.id)
             ? Promise.resolve(false)
             : strategy.isAvailable().catch(() => false);
 
     const resolveStrategy = async () => {
-        const enrolledStrategy = strategies.find(strategy => strategy.isEnrolled?.());
+        const enrolledStrategy = strategies.find(
+            strategy => isEnabled(strategy) && strategy.isEnrolled?.(),
+        );
         if (enrolledStrategy !== undefined) {
             return enrolledStrategy;
         }
@@ -110,7 +119,7 @@ export const createStrategyPlatformEncryption = (
         const strategyId =
             separatorIndex === -1 ? legacyStrategyId : value.slice(0, separatorIndex);
         const strategy = strategies.find(({ id }) => id === strategyId);
-        if (strategy === undefined) {
+        if (strategy === undefined || !isEnabled(strategy)) {
             return Promise.resolve(err(DecryptionFailed()));
         }
 

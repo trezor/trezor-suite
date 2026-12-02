@@ -17,6 +17,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
 import { toggleViewThunk as toggleGuideView } from '#src/actions/suite/guideActions';
 import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth/bioAuthReducer';
+import { injectBioAuth } from '#src/support/bioAuth/bioAuth';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { useSelector } from './useSelector';
@@ -34,7 +35,11 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
 
 export const useAppShortcuts = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
-    const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
+    const { desktopApi, dispatch, bioAuth } = useServices(
+        injectDispatch,
+        injectDesktopApi,
+        injectBioAuth,
+    );
 
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
@@ -157,7 +162,7 @@ export const useAppShortcuts = () => {
                 );
             } else {
                 dispatch(bioAuthActions.setCancelled(false));
-                dispatch(bioAuthActions.setIsBioAuthValidationRequired(true));
+                bioAuth.lock();
             }
         }
 

@@ -20,9 +20,11 @@ import { asGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
 import type { CreateLogger } from '@trezor/logger';
 import {
+    createBioAuth,
     createDb,
+    createLocalBioAuthSettingsStorage,
     createPreloadStore,
-    createWebauthnBioAuth,
+    createWebauthnBioAuthVerifier,
     loadSuiteAutomationTools,
 } from '@trezor/suite';
 import { BridgeTransport } from '@trezor/transport-common';
@@ -45,11 +47,15 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         credentialIdStorage,
         now: Date.now,
     });
-    const bioAuth = createWebauthnBioAuth({
-        storage: window.localStorage,
-        isAvailable: webauthnAuthenticator.isAvailable,
-        unlock: webauthnPlatformEncryption.unlock,
-        lock: webauthnPlatformEncryption.lock,
+    const bioAuth = createBioAuth({
+        verifier: createWebauthnBioAuthVerifier({
+            isAvailable: webauthnAuthenticator.isAvailable,
+            unlock: webauthnPlatformEncryption.unlock,
+            lock: webauthnPlatformEncryption.lock,
+        }),
+        settingsStorage: createLocalBioAuthSettingsStorage({ storage: window.localStorage }),
+        window,
+        now: Date.now,
     });
     // The passkey is the app lock, so it encrypts only while the lock is on. Otherwise the data
     // stays as on the web before, rather than prompting for a passkey the user did not ask for.
@@ -58,10 +64,9 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
             {
                 id: 'webauthn',
                 encryption: webauthnPlatformEncryption,
-                isAvailable: async () =>
-                    bioAuth.isEnabled() && (await webauthnAuthenticator.isAvailable()),
-                isEnrolled: () =>
-                    bioAuth.isEnabled() && credentialIdStorage.getCredentialId() !== null,
+                isAvailable: webauthnAuthenticator.isAvailable,
+                isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
+                isEnabled: bioAuth.isEnabled,
             },
         ],
         legacyStrategyId: 'webauthn',

@@ -228,9 +228,9 @@ export const WEBAUTHN_FRAME_ORIGIN = 'http://localhost:21345';
 
 /**
  * `native` runs WebAuthn through the operating system's passkey API in the main process, `frame`
- * through Chromium in an iframe of the renderer.
+ * through Chromium in an iframe of the renderer, `unavailable` where neither evaluates PRF.
  */
-export type WebauthnTransport = 'native' | 'frame';
+export type WebauthnTransport = 'native' | 'frame' | 'unavailable';
 
 /**
  * Events forwarded from the main-process WebContentsView host

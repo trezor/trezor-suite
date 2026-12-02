@@ -44,10 +44,6 @@ export const init: ModuleInit = ({ mainWindowProxy, interceptor }) => {
 
     ipcMain.handle('webauthn/activate-frame', () => activateWebauthnFrame());
 
-    // Electron's own macOS authenticators ignore PRF, so macOS uses the system passkey API.
-    const transport: WebauthnTransport = isMacOs() ? 'native' : 'frame';
-    ipcMain.handle('webauthn/get-transport', () => transport);
-
     const nativeWebauthnAuthenticator = createNativeWebauthnAuthenticator({
         relyingPartyId: webauthnRelyingPartyId,
         // The passkey API evaluates PRF from macOS 15, which runs Darwin 24.
@@ -63,7 +59,13 @@ export const init: ModuleInit = ({ mainWindowProxy, interceptor }) => {
         getRandomBytes: length => new Uint8Array(randomBytes(length)),
     });
 
-    ipcMain.handle('webauthn/is-available', () => nativeWebauthnAuthenticator.isAvailable());
+    // Electron's own macOS authenticators ignore PRF, so macOS uses the system passkey API, and on
+    // macOS before 15 nothing does.
+    ipcMain.handle('webauthn/get-transport', async (): Promise<WebauthnTransport> => {
+        if (!isMacOs()) return 'frame';
+
+        return (await nativeWebauthnAuthenticator.isAvailable()) ? 'native' : 'unavailable';
+    });
 
     ipcMain.handle('webauthn/create-credential', () =>
         nativeWebauthnAuthenticator.createCredential(),

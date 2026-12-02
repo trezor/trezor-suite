@@ -11,8 +11,8 @@ import { ServicesProvider } from '@trezor/dependency-injection';
 import {
     type BioAuthDep,
     LoadingScreen,
-    StartupLockScreen,
     resetSuiteAppThunk,
+    waitForStartupUnlock,
 } from '@trezor/suite';
 
 import { MainWeb } from './MainWeb';
@@ -38,26 +38,13 @@ export const createWebApp =
         const root = createRoot(container);
         root.render(<LoadingScreen />);
 
-        // With the app lock on, the storage holds data encrypted with the passkey. Unlocking first
-        // asks the passkey from the user's click, and the storage then decrypts with the loaded key.
-        const { bioAuth, store } = deps.services;
-        if ((await bioAuth.getSettings()).enabled) {
-            await new Promise<void>(resolve => {
-                root.render(
-                    <StartupLockScreen
-                        queryClient={deps.services.queryClient}
-                        onUnlock={async () => {
-                            const result = await bioAuth.validate({ message: '' });
-                            if (result.success) {
-                                resolve();
-                            }
-                        }}
-                        onDeleteLocalData={() => store.dispatch(resetSuiteAppThunk())}
-                    />,
-                );
-            });
-            root.render(<LoadingScreen />);
-        }
+        await waitForStartupUnlock({
+            root,
+            bioAuth: deps.services.bioAuth,
+            queryClient: deps.services.queryClient,
+            onDeleteLocalData: () => deps.services.store.dispatch(resetSuiteAppThunk()),
+        });
+        root.render(<LoadingScreen />);
 
         await deps.services.hydrateReduxStore();
 

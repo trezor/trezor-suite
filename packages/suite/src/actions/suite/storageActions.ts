@@ -63,7 +63,7 @@ import {
     selectSuiteSyncQuotaManager,
 } from '@suite-common/suite-sync-quota-manager';
 import { type SuiteSyncOwnerSerialized } from '@suite-common/suite-sync-storage';
-import type { TrezorDevice } from '@suite-common/suite-types';
+import type { DeviceWithEmptyPath, TrezorDevice } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { type ThpRootState, selectThpCredentials } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -128,6 +128,7 @@ import {
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
 import {
+    type WalletRecords,
     encryptWalletRecord,
     getEncryptedAccountId,
     removePlaintextAccount,
@@ -355,12 +356,11 @@ const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, account
 
 type WalletRecordsDeps = DbDep & PlatformEncryptionDep;
 
-export const saveDevice = async (deps: WalletRecordsDeps, device: TrezorDevice) => {
-    if (!deps.db.isAccessible()) return;
-    if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
-
-    const { staticSessionId } = device.state;
-    const serializedDevice = serializeDevice(device);
+const saveSerializedDevice = async (
+    deps: WalletRecordsDeps,
+    serializedDevice: DeviceWithEmptyPath,
+    staticSessionId: StaticSessionId,
+) => {
     const result = await encryptWalletRecord(deps, {
         store: 'encryptedDevices',
         id: staticSessionId,
@@ -385,6 +385,13 @@ export const saveDevice = async (deps: WalletRecordsDeps, device: TrezorDevice) 
         default:
             return exhaustive(errorType);
     }
+};
+
+export const saveDevice = (deps: WalletRecordsDeps, device: TrezorDevice) => {
+    if (!deps.db.isAccessible()) return;
+    if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
+
+    return saveSerializedDevice(deps, serializeDevice(device), device.state.staticSessionId);
 };
 
 const removeAccount = async (deps: DbDep, account: Account) => {
@@ -559,6 +566,23 @@ export const saveAccounts = async (deps: WalletRecordsDeps, accounts: Successful
     if (!deps.db.isAccessible()) return;
 
     await Promise.all(accounts.map(account => saveAccount(deps, account)));
+};
+
+/** Stores the wallet records again with what encrypts now, or in plaintext when nothing does. */
+export const resaveWalletRecords = async (
+    deps: WalletRecordsDeps,
+    { devices, accounts }: WalletRecords,
+) => {
+    if (!deps.db.isAccessible()) return;
+
+    await Promise.all([
+        ...devices.map(device => {
+            const staticSessionId = device.state?.staticSessionId;
+
+            return staticSessionId && saveSerializedDevice(deps, device, staticSessionId);
+        }),
+        ...accounts.filter(isAccountSuccessful).map(account => saveAccount(deps, account)),
+    ]);
 };
 
 export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) => {

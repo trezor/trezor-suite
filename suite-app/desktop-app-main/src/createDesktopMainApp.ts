@@ -258,7 +258,6 @@ export const createDesktopMainApp =
         });
 
         const { onLoad: loadBioAuthModule, onQuit: quitBioAuthModule } = initBioAuthModule({
-            mainWindowProxy: deps.mainWindowProxy,
             store,
             logger: deps.logger,
         });

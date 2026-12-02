@@ -1,11 +1,15 @@
 import { useState } from 'react';
 
+import { type Root } from 'react-dom/client';
+
 import { IntlProvider, Translation } from '@suite/intl';
 import { type QueryClientDep } from '@suite-common/react-query';
 import { ReactQueryProvider } from '@suite-common/react-query/react';
 import { Button, Row } from '@trezor/components';
 
+import { getLockedTextId } from '#src/components/suite/BioAuthGuard/BioAuthGuard';
 import { LockCard } from '#src/components/suite/LockScreen/LockScreen';
+import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { ThemeProvider } from '../ThemeProvider';
 
@@ -15,7 +19,7 @@ type StartupLockScreenProps = QueryClientDep & {
 };
 
 /** Shown before the storage loads, so its encrypted data is decrypted only after the user unlocks. */
-export const StartupLockScreen = ({
+const StartupLockScreen = ({
     queryClient,
     onUnlock,
     onDeleteLocalData,
@@ -43,7 +47,7 @@ export const StartupLockScreen = ({
                     <Row height="100%" width="100%" alignItems="center" justifyContent="center">
                         <LockCard
                             heading={<Translation id="TR_BIO_AUTH_LOCKED_HEADING" />}
-                            description={<Translation id="TR_BIO_AUTH_LOCKED_TEXT_WEB" />}
+                            description={<Translation id={getLockedTextId()} />}
                         >
                             <Button
                                 width="100%"
@@ -70,4 +74,39 @@ export const StartupLockScreen = ({
             </ReactQueryProvider>
         </ThemeProvider>
     );
+};
+
+type WaitForStartupUnlockParams = BioAuthDep &
+    QueryClientDep & {
+        root: Root;
+        onDeleteLocalData: () => void;
+    };
+
+/**
+ * With the app lock on, the storage may hold data encrypted with the passkey. The user unlocks
+ * before the storage loads, so no prompt shows up without a screen telling what it is for.
+ */
+export const waitForStartupUnlock = async ({
+    root,
+    bioAuth,
+    queryClient,
+    onDeleteLocalData,
+}: WaitForStartupUnlockParams) => {
+    await bioAuth.start();
+    if (!bioAuth.isEnabled()) return;
+
+    await new Promise<void>(resolve => {
+        root.render(
+            <StartupLockScreen
+                queryClient={queryClient}
+                onUnlock={async () => {
+                    const result = await bioAuth.validate({ message: '' });
+                    if (result.success) {
+                        resolve();
+                    }
+                }}
+                onDeleteLocalData={onDeleteLocalData}
+            />,
+        );
+    });
 };
