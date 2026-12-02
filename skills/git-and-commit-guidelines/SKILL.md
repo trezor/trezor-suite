@@ -1,6 +1,6 @@
 ---
 name: git-and-commit-guidelines
-description: Conventional Commits format, commit types, scopes, and submodule bumps for Trezor Suite. Use when committing code or bumping a submodule.
+description: 'Use when writing Trezor Suite commits or bumping submodules. Covers Conventional Commits types, scopes, commit practices and trezor-common bumps.'
 ---
 
 # Git and Commit Guidelines

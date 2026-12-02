@@ -1,6 +1,6 @@
 ---
 name: locators
-description: 'Locator strategy for Suite E2E tests: reuse page objects, getByTestId convention, parameterization, naming rules. Use every time you need to find an element on the page.'
+description: 'Use every time a Suite E2E test needs to find an element on the page, or when reviewing locators. Covers reusing page objects, getByTestId, parameterized locators and naming.'
 ---
 
 # Locators Strategy - AI Instructions
