@@ -1,20 +1,19 @@
-import { use } from 'react';
-
 import { Badge, HStack, SubTabs } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { throwError } from '@trezor/utils';
 
-import { SignVerifyContext, type SignVerifyPage } from './SignVerifyContext';
+import { type SignVerifyOutcome, type SignVerifyPage } from './types';
+
+const PAGES: SignVerifyPage[] = ['sign', 'verify'];
 
 type SignVerifyTabsProps = {
-    pages: SignVerifyPage[];
+    page: SignVerifyPage;
+    outcome: SignVerifyOutcome;
+    // Without it the open page is the only one, as when the network cannot verify.
+    onPageChange?: (page: SignVerifyPage) => void;
 };
 
-export const SignVerifyTabs = ({ pages }: SignVerifyTabsProps) => {
-    const { page, changePage, outcome } =
-        use(SignVerifyContext) ?? throwError('Missing SignVerify');
-
-    const items = pages.map(value => ({
+export const SignVerifyTabs = ({ page, outcome, onPageChange }: SignVerifyTabsProps) => {
+    const items = (onPageChange ? PAGES : [page]).map(value => ({
         value,
         label: (
             <Translation
@@ -25,7 +24,7 @@ export const SignVerifyTabs = ({ pages }: SignVerifyTabsProps) => {
 
     return (
         <HStack alignItems="center" justifyContent="space-between">
-            <SubTabs items={items} onChange={changePage} value={page} />
+            <SubTabs items={items} onChange={onPageChange ?? (() => {})} value={page} />
             {outcome === 'signed' && (
                 <Badge
                     icon="check"

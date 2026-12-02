@@ -1,4 +1,4 @@
-import { type ReactNode, use, useState } from 'react';
+import { type ReactNode } from 'react';
 import { useStore } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
@@ -13,102 +13,100 @@ import {
     RootStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
-import { throwError } from '@trezor/utils';
 
-import {
-    SignVerifyContext,
-    type SignVerifyErrors,
-    SignVerifyFormContext,
-    type SignVerifyValues,
-} from './SignVerifyContext';
+import { SignVerifyTabs } from './SignVerifyTabs';
+import { type SignVerifyOutcome, type SignVerifyPage } from './types';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
+/** Asks the user for the device; resolves to `null` when they back out. */
+export type WaitForDevice = () => Promise<TrezorDevice | undefined | null>;
+
+type OutcomeParams = {
+    isSignPage: boolean;
+    isCompleted: boolean;
+    hasFailedVerification: boolean;
+};
+
+const getOutcome = ({
+    isSignPage,
+    isCompleted,
+    hasFailedVerification,
+}: OutcomeParams): SignVerifyOutcome => {
+    if (isCompleted) {
+        return isSignPage ? 'signed' : 'verified';
+    }
+
+    return hasFailedVerification ? 'failed' : 'idle';
+};
+
 type SignVerifyFormProps = {
-    defaultValues: SignVerifyValues;
-    getErrors: (values: SignVerifyValues) => SignVerifyErrors;
-    submit: (
-        values: SignVerifyValues,
-        device: TrezorDevice | undefined,
-    ) => Promise<Partial<SignVerifyValues>>;
+    page: SignVerifyPage;
+    // Without it the open page is the only one, as when the network cannot verify.
+    onPageChange?: (page: SignVerifyPage) => void;
+    // Signed or verified: the fields turn read-only and offer copying.
+    isCompleted: boolean;
+    hasFailedVerification?: boolean;
+    isSubmitting: boolean;
+    getSubmitHandler: (waitForDevice: WaitForDevice) => () => Promise<void>;
+    onClear: () => void;
     children: ReactNode;
 };
 
 export const SignVerifyForm = ({
-    defaultValues,
-    getErrors,
-    submit,
+    page,
+    onPageChange,
+    isCompleted,
+    hasFailedVerification = false,
+    isSubmitting,
+    getSubmitHandler,
+    onClear,
     children,
 }: SignVerifyFormProps) => {
-    const { page, outcome, setOutcome } =
-        use(SignVerifyContext) ?? throwError('Missing SignVerify');
-
-    const [values, setValues] = useState(defaultValues);
-    const [errors, setErrors] = useState<SignVerifyErrors>({});
-    const [isSubmitted, setIsSubmitted] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
     const navigation = useNavigation<NavigationProps>();
     const { waitForDevice } = useDeviceReadyEvents();
     const store = useStore<DeviceRootState>();
 
-    const update = (changes: Partial<SignVerifyValues>) => {
-        const nextValues = { ...values, ...changes };
-        setValues(nextValues);
-        setErrors(isSubmitted ? getErrors(nextValues) : {});
+    const submit = async () => {
+        let isDeviceReady = false;
 
-        // A failed verification comes with no Clear button, editing the values is the way out.
-        if (outcome === 'failed') {
-            setOutcome(page, 'idle');
-        }
-    };
+        const waitForSignVerifyDevice: WaitForDevice = async () => {
+            navigation.navigate(RootStackRoutes.SignVerifyStack);
+            isDeviceReady = await waitForDevice();
 
-    const clear = () => {
-        setValues(defaultValues);
-        setErrors({});
-        setIsSubmitted(false);
-        setOutcome(page, 'idle');
-    };
-
-    const handleSubmit = async () => {
-        const submitErrors = getErrors(values);
-        setErrors(submitErrors);
-        setIsSubmitted(true);
-
-        if (Object.values(submitErrors).some(error => error !== undefined)) {
-            return;
-        }
-
-        navigation.navigate(RootStackRoutes.SignVerifyStack);
-
-        if (!(await waitForDevice())) {
-            return;
-        }
-
-        setIsSubmitting(true);
-        try {
             // Read after waiting: the device may have connected while the user was asked for it.
-            const changes = await submit(values, selectSelectedDevice(store.getState()));
-            setValues(current => ({ ...current, ...changes }));
+            return isDeviceReady ? selectSelectedDevice(store.getState()) : null;
+        };
+
+        try {
+            await getSubmitHandler(waitForSignVerifyDevice)();
         } finally {
-            setIsSubmitting(false);
-            navigation.goBack();
+            if (isDeviceReady) {
+                navigation.goBack();
+            }
         }
     };
-
-    const isCompleted = outcome === 'signed' || outcome === 'verified';
 
     return (
-        <SignVerifyFormContext value={{ values, errors, update }}>
+        <VStack spacing="sp16">
+            <SignVerifyTabs
+                page={page}
+                outcome={getOutcome({
+                    isSignPage: page === 'sign',
+                    isCompleted,
+                    hasFailedVerification,
+                })}
+                onPageChange={onPageChange}
+            />
             <Card>
                 <VStack spacing="sp16">
                     {children}
                     {isCompleted ? (
-                        <Button onPress={clear} intent="neutral" priority="secondary">
+                        <Button onPress={onClear} intent="neutral" priority="secondary">
                             <Translation id="signAndVerify.buttons.clear" />
                         </Button>
                     ) : (
-                        <Button onPress={handleSubmit} isLoading={isSubmitting}>
+                        <Button onPress={submit} isLoading={isSubmitting}>
                             <Translation
                                 id={
                                     page === 'sign'
@@ -120,6 +118,6 @@ export const SignVerifyForm = ({
                     )}
                 </VStack>
             </Card>
-        </SignVerifyFormContext>
+        </VStack>
     );
 };

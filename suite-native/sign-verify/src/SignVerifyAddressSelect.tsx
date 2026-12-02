@@ -1,13 +1,10 @@
-import { use } from 'react';
-
 import { useFormatters } from '@suite-common/formatters';
 import { type SignAddressCategory, type SignAddressGroup } from '@suite-common/sign-verify';
 import { Badge, type BadgeIntent, InputWrapper, Select } from '@suite-native/atoms';
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
-import { throwError } from '@trezor/utils';
 
-import { SignVerifyContext, SignVerifyFormContext } from './SignVerifyContext';
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { type SignVerifyFieldProps } from './types';
 
 const CATEGORY_BADGES: Record<
     Exclude<SignAddressCategory, 'used'>,
@@ -18,22 +15,27 @@ const CATEGORY_BADGES: Record<
     stake: { label: 'signAndVerify.address.badges.stake', intent: 'info' },
 };
 
-type SignVerifyAddressSelectProps = {
+// The picked path, empty until an address is picked.
+type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
     addressGroups: SignAddressGroup[];
+    isCompleted: boolean;
 };
 
-export const SignVerifyAddressSelect = ({ addressGroups }: SignVerifyAddressSelectProps) => {
-    const { outcome } = use(SignVerifyContext) ?? throwError('Missing SignVerify');
-    const { values, errors, update } =
-        use(SignVerifyFormContext) ?? throwError('Missing SignVerify form');
-
+export const SignVerifyAddressSelect = ({
+    value,
+    onChange,
+    error,
+    addressGroups,
+    isCompleted,
+}: SignVerifyAddressSelectProps) => {
     const { translate } = useTranslate();
     const { AddressFormatter } = useFormatters();
 
     const addresses = addressGroups.flatMap(group => group.addresses);
+    const selectedAddress = addresses.find(({ path }) => path === value)?.address;
     const options = addressGroups.flatMap(({ category, addresses: groupAddresses }) =>
-        groupAddresses.map(({ address }) => ({
-            value: address,
+        groupAddresses.map(({ path, address }) => ({
+            value: path,
             label: AddressFormatter.format(address, { format: 'long' }),
             badge:
                 category && category !== 'used' ? (
@@ -45,27 +47,22 @@ export const SignVerifyAddressSelect = ({ addressGroups }: SignVerifyAddressSele
         })),
     );
     // A single address that is already selected is the only one the account can sign with.
-    const isSelectable = addresses.length > 1 || values.address === '';
-    const isSigned = outcome === 'signed';
+    const isSelectable = addresses.length > 1 || value === '';
     const title = <Translation id="signAndVerify.address.label" />;
 
     return (
-        <InputWrapper label={title} error={errors.address}>
+        <InputWrapper label={title} error={error}>
             <Select
                 title={title}
                 items={options}
-                value={values.address === '' ? null : values.address}
-                onSelectItem={address =>
-                    update({
-                        address,
-                        path:
-                            addresses.find(signAddress => signAddress.address === address)?.path ??
-                            '',
-                    })
+                value={value === '' ? null : value}
+                onSelectItem={onChange}
+                rightIcon={
+                    isCompleted &&
+                    selectedAddress && <SignVerifyCopyButton value={selectedAddress} />
                 }
-                rightIcon={isSigned && <SignVerifyCopyButton value={values.address} />}
-                isReadOnly={!isSelectable || isSigned}
-                hasError={errors.address !== undefined}
+                isReadOnly={!isSelectable || isCompleted}
+                hasError={error !== undefined}
             />
         </InputWrapper>
     );

@@ -1,37 +1,44 @@
-import { use } from 'react';
-
 import { Input, InputWrapper } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
-import { throwError } from '@trezor/utils';
 
-import { SignVerifyContext, SignVerifyFormContext } from './SignVerifyContext';
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
-export const SignVerifySignature = () => {
-    const { page, outcome } = use(SignVerifyContext) ?? throwError('Missing SignVerify');
-    const { values, errors, update } =
-        use(SignVerifyFormContext) ?? throwError('Missing SignVerify form');
+type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
+    page: SignVerifyPage;
+    isCompleted: boolean;
+    hasFailedVerification?: boolean;
+};
 
+export const SignVerifySignature = ({
+    value,
+    onChange,
+    onBlur,
+    error,
+    page,
+    isCompleted,
+    hasFailedVerification = false,
+}: SignVerifySignatureProps) => {
     const { translate } = useTranslate();
 
     const isSignPage = page === 'sign';
-    const isCompleted = outcome === 'signed' || outcome === 'verified';
     const isReadOnly = isSignPage || isCompleted;
 
     return (
-        <InputWrapper label={translate('signAndVerify.signature.label')} error={errors.signature}>
+        <InputWrapper label={translate('signAndVerify.signature.label')} error={error}>
             <Input
                 labelType="outsideLabel"
                 // Forces a native layout reset of the multiline read-only input after a Clear.
-                key={isReadOnly && values.signature === '' ? 'read-only-empty' : null}
+                key={isReadOnly && value === '' ? 'read-only-empty' : null}
                 placeholder={
                     isSignPage ? translate('signAndVerify.signature.placeholder') : undefined
                 }
-                value={values.signature}
-                onChangeText={signature => update({ signature })}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
                 readOnly={isReadOnly}
-                hasError={errors.signature !== undefined || outcome === 'failed'}
-                rightIcon={isCompleted && <SignVerifyCopyButton value={values.signature} />}
+                hasError={error !== undefined || hasFailedVerification}
+                rightIcon={isCompleted && <SignVerifyCopyButton value={value} />}
                 multiline
             />
         </InputWrapper>

@@ -1,127 +1,35 @@
 import { type FunctionComponent, useState } from 'react';
-import { useSelector } from 'react-redux';
 
-import {
-    type SignAddressesRootState,
-    type SignVerifyReporterDep,
-    selectAccountSignAddresses,
-    withReadyDevice,
-} from '@suite-common/sign-verify';
-import { type TxKeyPath, useTranslate } from '@suite-native/intl';
-import { SignVerify } from '@suite-native/sign-verify';
-import {
-    BITCOIN_DEFAULT_SIGNATURE_FORMAT,
-    type BitcoinSignatureFormat,
-    type SignBitcoinMessageDep,
-    type VerifyBitcoinMessageDep,
-    bitcoinValidator,
-    getBitcoinSignatureFormats,
-    isBitcoinLikeSignature,
-} from '@trezor/network-bitcoin-suite-common';
-import {
-    type BitcoinLikeAddress,
-    type BitcoinNetworkSymbol,
-    isBitcoinLikeDerivationPath,
-} from '@trezor/network-bitcoin-types';
+import { type SignVerifyPage } from '@suite-native/sign-verify';
+import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
 
-const FORMAT_LABELS: Record<BitcoinSignatureFormat, TxKeyPath> = {
-    trezor: 'signAndVerify.format.values.trezor',
-    electrum: 'signAndVerify.format.values.electrum',
-};
+import {
+    type BitcoinSignComponentDeps,
+    createBitcoinSignComponent,
+} from './createBitcoinSignComponent';
+import {
+    type BitcoinVerifyComponentDeps,
+    createBitcoinVerifyComponent,
+} from './createBitcoinVerifyComponent';
 
-export type BitcoinSignVerifyComponentDeps = SignBitcoinMessageDep &
-    VerifyBitcoinMessageDep &
-    SignVerifyReporterDep;
+export type BitcoinSignVerifyComponentDeps = BitcoinSignComponentDeps & BitcoinVerifyComponentDeps;
 
 export type BitcoinSignVerifyComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
-export const createBitcoinSignVerifyComponent =
-    (deps: BitcoinSignVerifyComponentDeps): BitcoinSignVerifyComponent =>
-    ({ networkSymbol, account }) => {
-        const { translate } = useTranslate();
+export const createBitcoinSignVerifyComponent = (
+    deps: BitcoinSignVerifyComponentDeps,
+): BitcoinSignVerifyComponent => {
+    const BitcoinSign = createBitcoinSignComponent(deps);
+    const BitcoinVerify = createBitcoinVerifyComponent(deps);
 
-        const [format, setFormat] = useState<BitcoinSignatureFormat>(
-            BITCOIN_DEFAULT_SIGNATURE_FORMAT,
-        );
+    return ({ networkSymbol, account }) => {
+        const [page, setPage] = useState<SignVerifyPage>('sign');
 
-        const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
-        const isFormatSelectable = formats.length > 1;
-
-        const addressGroups = useSelector((state: SignAddressesRootState) =>
-            selectAccountSignAddresses(state, account),
-        );
-
-        return (
-            <SignVerify>
-                <SignVerify.Tabs pages={['sign', 'verify']} />
-                <SignVerify.SignForm
-                    isPath={isBitcoinLikeDerivationPath}
-                    sign={async ({ device, path, message, hex }) => {
-                        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
-                            deps.signBitcoinMessage(networkSymbol, {
-                                device: readyDevice,
-                                path,
-                                message,
-                                hex,
-                                format,
-                            }),
-                        );
-                        deps.signVerifyReporter.reportSign(
-                            // Only an account offering the choice reports the format the user
-                            // picked.
-                            {
-                                symbol: networkSymbol,
-                                hex,
-                                signatureFormat: isFormatSelectable ? format : undefined,
-                            },
-                            result,
-                        );
-
-                        return result;
-                    }}
-                >
-                    {isFormatSelectable && (
-                        <SignVerify.Format
-                            options={formats.map(value => ({
-                                value,
-                                label: translate(FORMAT_LABELS[value]),
-                            }))}
-                            value={format}
-                            onChange={setFormat}
-                        />
-                    )}
-                    <SignVerify.AddressSelect addressGroups={addressGroups} />
-                    <SignVerify.Message />
-                    <SignVerify.Signature />
-                </SignVerify.SignForm>
-                <SignVerify.VerifyForm
-                    isAddress={(value): value is BitcoinLikeAddress =>
-                        bitcoinValidator.isAddressValid(networkSymbol, value)
-                    }
-                    isSignature={isBitcoinLikeSignature}
-                    verify={async ({ device, address, message, signature, hex }) => {
-                        const result = await withReadyDevice(device, 'verifyMessage', readyDevice =>
-                            deps.verifyBitcoinMessage(networkSymbol, {
-                                device: readyDevice,
-                                address,
-                                message,
-                                signature,
-                                hex,
-                            }),
-                        );
-                        deps.signVerifyReporter.reportVerify(
-                            { symbol: networkSymbol, hex },
-                            result,
-                        );
-
-                        return result;
-                    }}
-                >
-                    <SignVerify.AddressInput />
-                    <SignVerify.Message />
-                    <SignVerify.Signature />
-                </SignVerify.VerifyForm>
-            </SignVerify>
+        return page === 'sign' ? (
+            <BitcoinSign networkSymbol={networkSymbol} account={account} onPageChange={setPage} />
+        ) : (
+            <BitcoinVerify networkSymbol={networkSymbol} account={account} onPageChange={setPage} />
         );
     };
+};
