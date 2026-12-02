@@ -154,7 +154,8 @@ test.describe('ETH staking on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () =
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
                 await devicePrompt.sendButton.click();
-                await stakingSection.verifyStakingToast({ type: 'staked' });
+                // The fork mines the stake at once, so the pending toast is already replaced.
+                await stakingSection.verifyStakingToast({ type: 'staked', stage: 'confirmed' });
             });
 
             await test.step('Stake is executed on chain', async () => {

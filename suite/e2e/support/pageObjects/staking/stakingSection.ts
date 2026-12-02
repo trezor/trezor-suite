@@ -9,6 +9,8 @@ import { expect } from '../../testExtends/customMatchers';
 
 type VerifyStakingToastParams = {
     type: 'staked' | 'unstaked' | 'claimed' | 'voted';
+    // A chain that confirms at once, such as an Anvil fork, replaces the pending toast right away.
+    stage?: 'pending' | 'confirmed';
 };
 
 type ExpectStakingAmountsParams = {
@@ -222,27 +224,41 @@ export class StakingSection {
     }
 
     @step()
-    async verifyStakingToast({ type }: VerifyStakingToastParams) {
+    async verifyStakingToast({ type, stage = 'pending' }: VerifyStakingToastParams) {
         const toasts = {
             staked: {
                 messageLocator: this.stakedToastMessage,
-                translationKey: 'TOAST_TX_STAKE_PENDING',
+                translationKeys: {
+                    pending: 'TOAST_TX_STAKE_PENDING',
+                    confirmed: 'TOAST_TX_STAKE_CONFIRMED',
+                },
             },
             unstaked: {
                 messageLocator: this.unstakedToastMessage,
-                translationKey: 'TOAST_TX_UNSTAKE_PENDING',
+                translationKeys: {
+                    pending: 'TOAST_TX_UNSTAKE_PENDING',
+                    confirmed: 'TOAST_TX_UNSTAKE_CONFIRMED',
+                },
             },
             claimed: {
                 messageLocator: this.claimedToastMessage,
-                translationKey: 'TOAST_TX_CLAIM_PENDING',
+                translationKeys: {
+                    pending: 'TOAST_TX_CLAIM_PENDING',
+                    confirmed: 'TOAST_TX_CLAIM_CONFIRMED',
+                },
             },
             voted: {
                 messageLocator: this.votedToastMessage,
-                translationKey: 'TOAST_TX_VOTE_PENDING',
+                translationKeys: {
+                    pending: 'TOAST_TX_VOTE_PENDING',
+                    confirmed: 'TOAST_TX_VOTE_CONFIRMED',
+                },
             },
         } as const;
 
-        await expect(toasts[type].messageLocator).toHaveTranslation(toasts[type].translationKey);
+        await expect(toasts[type].messageLocator).toHaveTranslation(
+            toasts[type].translationKeys[stage],
+        );
     }
 
     @step()
