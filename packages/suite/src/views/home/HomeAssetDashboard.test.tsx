@@ -9,6 +9,9 @@ import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type DeviceUniquePath } from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { type WithServices } from '@trezor/redux-utils';
 
@@ -17,7 +20,14 @@ import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { HomeAssetDashboard } from './HomeAssetDashboard';
 import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockInitialAppState';
 
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
+
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
+const DEVICE_PATH = '1' as DeviceUniquePath;
 
 const BTC = asNetworkSymbol('btc');
 
@@ -28,7 +38,10 @@ const getInitialState = (): MockSuiteState => ({
     networks: mockNetworksState([BTC]),
     device: {
         ...mockInitialAppState.device,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: mockSuiteDevice({
+            path: DEVICE_PATH,
+            state: { staticSessionId: DEVICE_STATE },
+        }),
     },
     wallet: {
         ...mockInitialAppState.wallet,
@@ -39,6 +52,51 @@ const getInitialState = (): MockSuiteState => ({
 });
 
 describe('HomeAssetDashboard', () => {
+    it('shows the discovery error and retry alongside the asset table after partial discovery', () => {
+        const state = getInitialState();
+        const { services } = createTestCompositionRoot<HomeAssetDashboardTestDeps, MockSuiteState>({
+            preloadedState: {
+                ...state,
+                wallet: {
+                    ...state.wallet,
+                    // The failed run carries the details the card would otherwise list.
+                    discovery: { [DEVICE_PATH]: { status: 'failed', error: 'Websocket timeout' } },
+                    accounts: [
+                        mockWalletAccount({
+                            symbol: BTC,
+                            deviceState: DEVICE_STATE,
+                            balance: '10000000',
+                            formattedBalance: '0.1',
+                        }),
+                        mockWalletAccount(
+                            {
+                                symbol: BTC,
+                                deviceState: DEVICE_STATE,
+                                descriptor: asAccountDescriptor('failedBtcAccount'),
+                                index: 1,
+                            },
+                            undefined,
+                            { failed: true, error: 'Network request failed' },
+                        ),
+                    ],
+                },
+            },
+            services: () => ({ analytics: mockDesktopAnalytics() }),
+        });
+
+        renderWithProviders(
+            { ...services, networks: { networkIcon: mockNetworkIcon() } },
+            <HomeAssetDashboard />,
+        );
+
+        expect(screen.getByTestId('@dashboard/home-asset-table')).toBeInTheDocument();
+        expect(screen.getByTestId('@exception/discovery-failed/header')).toBeInTheDocument();
+        expect(screen.queryByText(/Websocket timeout/)).not.toBeInTheDocument();
+        expect(
+            screen.getByTestId('@exception/discovery-failed/warning-button'),
+        ).toBeInTheDocument();
+    });
+
     it('shows a wallet holding nothing an empty state instead of the table', () => {
         const { services } = createTestCompositionRoot<HomeAssetDashboardTestDeps, MockSuiteState>({
             preloadedState: getInitialState(),

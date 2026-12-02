@@ -125,3 +125,6 @@ export const selectDiscoveryOverallStatus = createMemoizedSelector(
             walletSettings,
         }),
 );
+
+export const selectHasDiscoveryFailed = (state: DiscoveryOverallStatusState) =>
+    selectDiscoveryOverallStatus(state)?.type === 'discovery-failed';
