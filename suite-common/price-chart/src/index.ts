@@ -9,4 +9,8 @@ export {
     type AssetPricePoint,
     type FetchAssetPriceHistoryParams,
 } from './services/fetchAssetPriceHistory';
+export {
+    fetchAccountBalanceHistory,
+    type FetchAccountBalanceHistoryParams,
+} from './services/fetchAccountBalanceHistory';
 export { useAssetPriceHistoryQuery } from './hooks/useAssetPriceHistoryQuery';
