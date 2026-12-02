@@ -8,7 +8,9 @@ import {
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import { type SignVerify } from '@trezor/network-module-suite-native-types';
 
+import { createBitcoinSign } from './createBitcoinSign';
 import { createBitcoinSignVerifyComponent } from './createBitcoinSignVerifyComponent';
+import { createBitcoinVerify } from './createBitcoinVerify';
 
 export type SignVerifyDeps = SignBitcoinMessageDeps &
     VerifyBitcoinMessageDeps &
@@ -16,8 +18,13 @@ export type SignVerifyDeps = SignBitcoinMessageDeps &
 
 export const createSignVerify = (deps: SignVerifyDeps): SignVerify<BitcoinNetworkSymbol> => ({
     Component: createBitcoinSignVerifyComponent({
-        signBitcoinMessage: createSignBitcoinMessage(deps),
-        verifyBitcoinMessage: createVerifyBitcoinMessage(deps),
-        signVerifyReporter: deps.signVerifyReporter,
+        bitcoinSign: createBitcoinSign({
+            signBitcoinMessage: createSignBitcoinMessage(deps),
+            signVerifyReporter: deps.signVerifyReporter,
+        }),
+        bitcoinVerify: createBitcoinVerify({
+            verifyBitcoinMessage: createVerifyBitcoinMessage(deps),
+            signVerifyReporter: deps.signVerifyReporter,
+        }),
     }),
 });

@@ -21,10 +21,9 @@
         "@suite-native/device-authorization": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/navigation": "workspace:*",
-        "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/styles-native": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
+        "@trezor/zod": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     }

@@ -5,6 +5,9 @@
         {
             "path": "../../../suite-common/sign-verify"
         },
+        {
+            "path": "../../../suite-common/suite-types"
+        },
         { "path": "../../../suite-native/intl" },
         {
             "path": "../../../suite-native/sign-verify"
@@ -15,6 +18,7 @@
         { "path": "../network-bitcoin-types" },
         {
             "path": "../../network-module/suite-native/suite-native-types"
-        }
+        },
+        { "path": "../../../packages/zod" }
     ]
 }

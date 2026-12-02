@@ -16651,10 +16651,9 @@ __metadata:
     "@suite-native/device-authorization": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/navigation": "workspace:*"
-    "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/styles-native": "workspace:*"
-    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
+    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -20099,14 +20098,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-suite-native@workspace:networks/bitcoin/network-bitcoin-suite-native"
   dependencies:
+    "@hookform/resolvers": "npm:^5.9.2"
     "@suite-common/sign-verify": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
+    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20182,14 +20185,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-cardano-suite-native@workspace:networks/cardano/network-cardano-suite-native"
   dependencies:
+    "@hookform/resolvers": "npm:^5.9.2"
     "@suite-common/sign-verify": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
+    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20268,13 +20275,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-ethereum-suite-native@workspace:networks/ethereum/network-ethereum-suite-native"
   dependencies:
+    "@hookform/resolvers": "npm:^5.9.2"
     "@suite-common/sign-verify": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
+    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
+    react-hook-form: "npm:^7.91.0"
   languageName: unknown
   linkType: soft
 

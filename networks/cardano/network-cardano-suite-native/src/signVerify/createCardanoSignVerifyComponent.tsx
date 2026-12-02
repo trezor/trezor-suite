@@ -1,41 +1,70 @@
-import { type FunctionComponent, useState } from 'react';
+import { type FunctionComponent } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
+
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type SignAddressGroup,
     type SignAddressesRootState,
-    type SignVerifyReporterDep,
     selectAccountSignAddresses,
-    withReadyDevice,
 } from '@suite-common/sign-verify';
-import { type TxKeyPath, useTranslate } from '@suite-native/intl';
-import { SignVerify } from '@suite-native/sign-verify';
+import {
+    SignVerifyAddressSelect,
+    SignVerifyForm,
+    SignVerifyMessage,
+    type SignVerifyMessageValue,
+    SignVerifySignature,
+    type WaitForDevice,
+    flattenMessage,
+    messageSchema,
+    requiredStringSchema,
+} from '@suite-native/sign-verify';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
     type CardanoSignatureFormat,
-    type SignCardanoMessageDep,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
+import { z } from '@trezor/zod';
 
-const FORMAT_LABELS: Record<CardanoSignatureFormat, TxKeyPath> = {
-    raw: 'signAndVerify.format.values.rawKey',
-    cose: 'signAndVerify.format.values.cose',
+import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
+import { type CardanoSignDep } from './createCardanoSign';
+
+type CardanoSignValues = {
+    path: string;
+    message: SignVerifyMessageValue;
+    signature: string;
+    format: CardanoSignatureFormat;
 };
 
-export type CardanoSignVerifyComponentDeps = SignCardanoMessageDep & SignVerifyReporterDep;
+const DEFAULT_VALUES: CardanoSignValues = {
+    path: '',
+    message: { text: '', hex: false },
+    signature: '',
+    format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
+};
+
+const cardanoSignSchema = z
+    .object({
+        path: requiredStringSchema,
+        message: messageSchema,
+        signature: z.string(),
+        format: z.enum(CARDANO_SIGNATURE_FORMATS),
+    })
+    .transform(flattenMessage);
+
+type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
+
+export type CardanoSignVerifyComponentDeps = CardanoSignDep;
 
 export type CardanoSignVerifyComponent = FunctionComponent<SignVerifyProps<CardanoNetworkSymbol>>;
 
 export const createCardanoSignVerifyComponent =
     (deps: CardanoSignVerifyComponentDeps): CardanoSignVerifyComponent =>
     ({ networkSymbol, account }) => {
-        const { translate } = useTranslate();
-        const [format, setFormat] = useState<CardanoSignatureFormat>(
-            CARDANO_DEFAULT_SIGNATURE_FORMAT,
-        );
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -49,40 +78,89 @@ export const createCardanoSignVerifyComponent =
             ],
         };
 
-        return (
-            <SignVerify>
-                <SignVerify.Tabs pages={['sign']} />
-                <SignVerify.SignForm
-                    isPath={(value): value is string => value !== ''}
-                    sign={async ({ device, path, message, hex }) => {
-                        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
-                            deps.signCardanoMessage(networkSymbol, {
-                                device: readyDevice,
-                                accountIndex: account.index,
-                                accountType: account.accountType,
-                                path,
-                                message,
-                                hex,
-                                format,
-                            }),
-                        );
-                        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
+        const form = useForm<CardanoSignValues, unknown, CardanoSignOutput>({
+            mode: 'onSubmit',
+            reValidateMode: 'onChange',
+            resolver: zodResolver(cardanoSignSchema),
+            defaultValues: DEFAULT_VALUES,
+        });
 
-                        return result;
-                    }}
-                >
-                    <SignVerify.Format
-                        options={CARDANO_SIGNATURE_FORMATS.map(value => ({
-                            value,
-                            label: translate(FORMAT_LABELS[value]),
-                        }))}
-                        value={format}
-                        onChange={setFormat}
-                    />
-                    <SignVerify.AddressSelect addressGroups={[stakeGroup, ...addressGroups]} />
-                    <SignVerify.Message />
-                    <SignVerify.Signature />
-                </SignVerify.SignForm>
-            </SignVerify>
+        const { isSubmitSuccessful, isSubmitting } = form.formState;
+
+        const sign = async (values: CardanoSignOutput, waitForDevice: WaitForDevice) => {
+            const device = await waitForDevice();
+
+            if (device === null) {
+                // Backing out of the device prompt leaves the form as it was.
+                form.setError('root', { type: 'DeviceCancelled' });
+
+                return;
+            }
+
+            const result = await deps.cardanoSign({ networkSymbol, account, device }, values);
+
+            if (!result.success) {
+                // The root error keeps the cancelled or failed signing from counting as a
+                // successful submit.
+                form.setError('root', { type: result.error.type });
+
+                return;
+            }
+            form.setValue('signature', result.payload.signature);
+        };
+
+        return (
+            <SignVerifyForm
+                page="sign"
+                isCompleted={isSubmitSuccessful}
+                isSubmitting={isSubmitting}
+                getSubmitHandler={waitForDevice =>
+                    form.handleSubmit(values => sign(values, waitForDevice))
+                }
+                onClear={() => form.reset()}
+            >
+                <Controller
+                    control={form.control}
+                    name="format"
+                    render={({ field }) => (
+                        <CardanoSignVerifyFormat {...field} isCompleted={isSubmitSuccessful} />
+                    )}
+                />
+                <Controller
+                    control={form.control}
+                    name="path"
+                    render={({ field, fieldState }) => (
+                        <SignVerifyAddressSelect
+                            {...field}
+                            error={fieldState.error?.message}
+                            addressGroups={[stakeGroup, ...addressGroups]}
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
+                />
+                <Controller
+                    control={form.control}
+                    name="message"
+                    render={({ field, fieldState }) => (
+                        <SignVerifyMessage
+                            {...field}
+                            error={fieldState.error?.message}
+                            page="sign"
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
+                />
+                <Controller
+                    control={form.control}
+                    name="signature"
+                    render={({ field }) => (
+                        <SignVerifySignature
+                            {...field}
+                            page="sign"
+                            isCompleted={isSubmitSuccessful}
+                        />
+                    )}
+                />
+            </SignVerifyForm>
         );
     };

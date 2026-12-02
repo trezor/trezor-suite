@@ -1,12 +1,10 @@
-import { use } from 'react';
-
 import { Box, HStack, Input, InputWrapper, Switch, Text } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
-import { throwError } from '@trezor/utils';
 
-import { SignVerifyContext, SignVerifyFormContext } from './SignVerifyContext';
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { type SignVerifyMessageValue } from './signVerifySchemas';
+import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
 const hexSwitchStyle = prepareNativeStyle(() => ({
     position: 'absolute',
@@ -14,15 +12,23 @@ const hexSwitchStyle = prepareNativeStyle(() => ({
     zIndex: 1,
 }));
 
-export const SignVerifyMessage = () => {
-    const { page, outcome } = use(SignVerifyContext) ?? throwError('Missing SignVerify');
-    const { values, errors, update } =
-        use(SignVerifyFormContext) ?? throwError('Missing SignVerify form');
+type SignVerifyMessageProps = SignVerifyFieldProps<SignVerifyMessageValue> & {
+    page: SignVerifyPage;
+    isCompleted: boolean;
+    hasFailedVerification?: boolean;
+};
 
+export const SignVerifyMessage = ({
+    value,
+    onChange,
+    onBlur,
+    error,
+    page,
+    isCompleted,
+    hasFailedVerification = false,
+}: SignVerifyMessageProps) => {
     const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
-
-    const isCompleted = outcome === 'signed' || outcome === 'verified';
 
     return (
         <Box>
@@ -32,20 +38,21 @@ export const SignVerifyMessage = () => {
                         <Translation id="signAndVerify.hex.label" />
                     </Text>
                     <Switch
-                        isChecked={values.hex}
+                        isChecked={value.hex}
                         isDisabled={isCompleted}
-                        onChange={hex => update({ hex })}
+                        onChange={hex => onChange({ ...value, hex })}
                     />
                 </HStack>
             )}
-            <InputWrapper label={translate('signAndVerify.message.label')} error={errors.message}>
+            <InputWrapper label={translate('signAndVerify.message.label')} error={error}>
                 <Input
                     labelType="outsideLabel"
-                    value={values.message}
-                    onChangeText={message => update({ message })}
+                    value={value.text}
+                    onChangeText={text => onChange({ ...value, text })}
+                    onBlur={onBlur}
                     readOnly={isCompleted}
-                    hasError={errors.message !== undefined || outcome === 'failed'}
-                    rightIcon={isCompleted && <SignVerifyCopyButton value={values.message} />}
+                    hasError={error !== undefined || hasFailedVerification}
+                    rightIcon={isCompleted && <SignVerifyCopyButton value={value.text} />}
                     multiline
                 />
             </InputWrapper>
