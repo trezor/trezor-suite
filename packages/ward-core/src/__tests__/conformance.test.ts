@@ -3,16 +3,14 @@
  * the fixture was produced there -- see `scripts/gen-vectors.py` -- so passing means this port
  * computes the same roots, proofs and commits byte for byte.
  */
-import { toBytes, toHex } from '../bytes';
+import { concatBytes, toBytes, toHex } from '../bytes';
 import { leafIsDelete } from '../serve';
 import { OP_COMMIT, OP_REVERT, WardTrie } from '../store';
 import {
     EMPTY_ROOT,
     WardTrieError,
-    checkShape,
     deleteRoot,
     insertRoot,
-    proofElem,
     updateRoot,
     valueDigest,
     verifyMembership,
@@ -179,13 +177,24 @@ describe('ward-core conformance with trezorlib.ward_trie', () => {
 
 describe('ward-core refuses what the device refuses', () => {
     it('refuses malformed proofs before hashing', () => {
-        for (const proof of [
-            [new Uint8Array(32)], // short element
-            [new Uint8Array(34)], // long element
-            [proofElem(1, new Uint8Array(32)), proofElem(4, new Uint8Array(32))], // reversed
-            [proofElem(1, new Uint8Array(32)), proofElem(1, new Uint8Array(32))], // repeated
-        ]) {
-            expect(() => checkShape(proof)).toThrow(WardTrieError);
+        const f = vectors.frozen;
+        const step = (critBit: number) => concatBytes(Uint8Array.of(critBit), new Uint8Array(32));
+        for (const [proof, reason] of [
+            [[new Uint8Array(32)], 'invalid length'], // short element
+            [[new Uint8Array(34)], 'invalid length'], // long element
+            [[step(1), step(4)], 'not a root-to-leaf path'], // reversed
+            [[step(1), step(1)], 'not a root-to-leaf path'], // repeated
+        ] as const) {
+            const change = () =>
+                updateRoot(
+                    hex(f.member),
+                    hex(f.witness_commit),
+                    hex(f.witness_commit),
+                    proof,
+                    hex(f.root),
+                );
+            expect(change).toThrow(WardTrieError);
+            expect(change).toThrow(reason);
         }
     });
 

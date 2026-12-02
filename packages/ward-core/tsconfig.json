@@ -6,6 +6,7 @@
     },
     "include": [
         ".",
+        "src/ward-prover.json",
         "src/__tests__/fixtures/*.json"
     ]
 }

@@ -1,14 +1,7 @@
 import { toBytes, toHex } from '../bytes';
 import { applyResult, serveChain, serveEntry, storeIsAt } from '../serve';
 import { WardTrie } from '../store';
-import {
-    EMPTY_ROOT,
-    insertRoot,
-    leafHash,
-    updateRoot,
-    valueDigest,
-    verifyMembership,
-} from '../trie';
+import { EMPTY_ROOT, insertRoot, updateRoot, valueDigest, verifyMembership } from '../trie';
 
 const key = (b: number) => new Uint8Array(32).fill(b);
 // a sealed part as the wire carries it: 0x01 || nonce || tag || ct, hex
@@ -119,7 +112,6 @@ describe('applyResult and serveChain', () => {
         const store = new WardTrie();
         applyResult(store, { entry_key: toHex(key(1)), counter: 0 });
         expect(store.links).toHaveLength(0);
-        expect(leafHash(key(1), new Uint8Array(32))).toHaveLength(32);
         expect(store.rootOrEmpty()).toEqual(EMPTY_ROOT);
     });
 });

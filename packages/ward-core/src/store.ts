@@ -3,7 +3,8 @@
  * A port of `trezorlib.ward_trie.WardTrie` / `TransitionLog`.
  */
 import { type BytesLike, equalBytes, toHex } from './bytes';
-import { EMPTY_ROOT, addrBit, internalHash, leafHash, proofElem, valueDigest } from './trie';
+import { Prover } from './prover';
+import { EMPTY_ROOT, PROOF_ELEM_LEN, valueDigest } from './trie';
 
 export const OP_COMMIT = 'commit';
 export const OP_REVERT = 'revert';
@@ -97,86 +98,48 @@ export interface WardLeaf {
     content?: BytesLike | null;
 }
 
-type Node = ['leaf', string] | ['branch', number, Node, Node];
-
 const hexToKey = (hex: string) => Uint8Array.from(hex.match(/../g)!.map(h => parseInt(h, 16)));
 
-/**
- * A host's replica: entry_key -> leaf, the canonical root, proofs -- and its transition log.
- * Keys are held as lowercase hex, whose sort order is the byte order the tree is built in.
- *
- * CACHED, WITH THE REBUILD AS THE ORACLE: the tree is built once and dropped by the only two
- * mutators; `rebuildRoot()` recomputes from scratch and the tests hold the two equal.
- */
+/** The Rust prover holds the authenticated tree. Sealed blobs and history live beside it. */
 export class WardTrie extends TransitionLog {
-    private leaves = new Map<string, Uint8Array>();
     private commits = new Map<string, Uint8Array>();
     blobs = new Map<string, WardLeaf>();
     counter = 0;
-    private tree: Node | null = null;
+    private prover = new Prover();
 
     set(entryKey: Uint8Array, leaf: WardLeaf): void {
-        const commit = valueDigest(leaf.content);
-        const k = toHex(entryKey);
-        this.commits.set(k, commit);
-        this.leaves.set(k, leafHash(entryKey, commit));
-        this.blobs.set(k, leaf);
-        this.tree = null;
+        const digest = valueDigest(leaf.content);
+        this.prover.set(entryKey, digest);
+        const key = toHex(entryKey);
+        this.commits.set(key, digest);
+        this.blobs.set(key, leaf);
     }
 
     remove(entryKey: Uint8Array): void {
-        const k = toHex(entryKey);
-        this.leaves.delete(k);
-        this.commits.delete(k);
-        this.blobs.delete(k);
-        this.tree = null;
+        const key = toHex(entryKey);
+        if (!this.commits.has(key)) return;
+        this.prover.remove(entryKey);
+        this.commits.delete(key);
+        this.blobs.delete(key);
     }
 
     has(entryKey: Uint8Array): boolean {
-        return this.leaves.has(toHex(entryKey));
+        return this.commits.has(toHex(entryKey));
     }
 
     commit(entryKey: Uint8Array): Uint8Array {
-        const c = this.commits.get(toHex(entryKey));
-        if (!c) throw new Error('entry_key is not in the tree');
+        const digest = this.commits.get(toHex(entryKey));
+        if (!digest) throw new Error('entry_key is not in the tree');
 
-        return c;
+        return digest.slice();
     }
 
     get size(): number {
-        return this.leaves.size;
+        return this.commits.size;
     }
 
-    private build(keys: string[], start: number): Node {
-        if (keys.length === 1) return ['leaf', keys[0]!];
-        const bytes = keys.map(hexToKey);
-        let bit = start;
-        for (; bit < 256; bit++) {
-            const b0 = addrBit(bytes[0]!, bit);
-            if (bytes.some(k => addrBit(k, bit) !== b0)) break;
-        }
-        if (bit === 256) throw new Error('duplicate entry_key (HMAC-SHA256 collision)');
-        const left = keys.filter((_, i) => addrBit(bytes[i]!, bit) === 0);
-        const right = keys.filter((_, i) => addrBit(bytes[i]!, bit) === 1);
-
-        return ['branch', bit, this.build(left, bit + 1), this.build(right, bit + 1)];
-    }
-
-    private hash(node: Node): Uint8Array {
-        if (node[0] === 'leaf') return this.leaves.get(node[1])!;
-
-        return internalHash(node[1], this.hash(node[2]), this.hash(node[3]));
-    }
-
-    private rootNode(): Node {
-        if (!this.tree) this.tree = this.build([...this.leaves.keys()].sort(), 0);
-
-        return this.tree;
-    }
-
-    /** The canonical root, or null when empty (the wire's "absent"). */
     root(): Uint8Array | null {
-        return this.leaves.size ? this.hash(this.rootNode()) : null;
+        return this.size ? this.prover.root() : null;
     }
 
     rootOrEmpty(): Uint8Array {
@@ -184,61 +147,37 @@ export class WardTrie extends TransitionLog {
     }
 
     rebuildRoot(): Uint8Array | null {
-        return this.leaves.size ? this.hash(this.build([...this.leaves.keys()].sort(), 0)) : null;
-    }
-
-    private proof(node: Node, target: Uint8Array, out: Uint8Array[]): Uint8Array {
-        if (node[0] === 'leaf') return this.leaves.get(node[1])!;
-        const [, bit, left, right] = node;
-        let lh: Uint8Array;
-        let rh: Uint8Array;
-        if (addrBit(target, bit) === 0) {
-            lh = this.proof(left, target, out);
-            rh = this.hash(right);
-            out.push(proofElem(bit, rh));
-        } else {
-            lh = this.hash(left);
-            rh = this.proof(right, target, out);
-            out.push(proofElem(bit, lh));
-        }
-
-        return internalHash(bit, lh, rh);
+        return this.size ? this.prover.root(true) : null;
     }
 
     membershipProof(entryKey: Uint8Array): Uint8Array[] {
         if (!this.has(entryKey)) throw new Error('entry_key is not in the tree');
-        const out: Uint8Array[] = [];
-        this.proof(this.rootNode(), entryKey, out);
 
-        return out;
+        return this.nonmembershipProof(entryKey)[0];
     }
 
-    /** [proof, witnessKey, witnessCommit] for an ABSENT key; [[], null, null] when empty. */
     nonmembershipProof(entryKey: Uint8Array): [Uint8Array[], Uint8Array | null, Uint8Array | null] {
-        if (!this.leaves.size) return [[], null, null];
-        let node = this.rootNode();
-        while (node[0] === 'branch') {
-            node = addrBit(entryKey, node[1]) === 0 ? node[2] : node[3];
+        if (!this.size) return [[], null, null];
+        const proof = this.prover.proof(entryKey);
+        const steps = [];
+        for (let i = 64; i < proof.length; i += PROOF_ELEM_LEN) {
+            steps.push(proof.subarray(i, i + PROOF_ELEM_LEN));
         }
-        const witness = hexToKey(node[1]);
 
-        return [this.membershipProof(witness), witness, this.commits.get(node[1])!];
+        return [steps, proof.subarray(0, 32), proof.subarray(32, 64)];
     }
 
-    /**
-     * A copy with `staged` (entryKey, commit) leaves applied -- what a host serves a BATCHED
-     * flush from, since the device proves each change against the root it has built so far.
-     */
     scratch(staged: readonly [Uint8Array, Uint8Array][] = []): WardTrie {
         const copy = new WardTrie();
-        copy.leaves = new Map(this.leaves);
-        copy.commits = new Map(this.commits);
-        copy.blobs = new Map(this.blobs);
-        for (const [entryKey, commit] of staged) {
-            const k = toHex(entryKey);
-            copy.commits.set(k, commit);
-            copy.leaves.set(k, leafHash(entryKey, commit));
+        for (const [key, digest] of this.commits) {
+            copy.prover.set(hexToKey(key), digest);
+            copy.commits.set(key, digest);
         }
+        for (const [key, digest] of staged) {
+            copy.prover.set(key, digest);
+            copy.commits.set(toHex(key), digest.slice());
+        }
+        copy.blobs = new Map(this.blobs);
         copy.counter = this.counter;
 
         return copy;
