@@ -2,7 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 import type { SellFiatTrade } from 'invity-api';
 
 import { joinAmountWithSymbol } from '@suite-common/formatters';
-import { tradingSellActions } from '@suite-common/trading';
+import { selectTradingSellAmountLimits, tradingSellActions } from '@suite-common/trading';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -21,11 +21,7 @@ import {
     sellQuotes,
     usdcAsset,
 } from '@suite-native/trading-fixtures';
-import {
-    type TradingRootState,
-    selectSellAmountLimits,
-    selectTradingResidenceCountry,
-} from '@suite-native/trading-state';
+import { type TradingRootState, selectTradingResidenceCountry } from '@suite-native/trading-state';
 import { type SellFormType } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
 
@@ -586,7 +582,7 @@ describe('useSellForm', () => {
             const { result } = await renderUseSellForm();
 
             expect(result.current.getValues('fiatCurrency')).toBe('usd');
-            expect(selectSellAmountLimits(store.getState())).toBeDefined();
+            expect(selectTradingSellAmountLimits(store.getState())).toBeDefined();
         });
 
         it('should update fiatCurrency to the new base currency', async () => {
@@ -606,7 +602,7 @@ describe('useSellForm', () => {
                 store.dispatch(setBaseCurrency('eur'));
             });
 
-            expect(selectSellAmountLimits(store.getState())).toBeUndefined();
+            expect(selectTradingSellAmountLimits(store.getState())).toBeUndefined();
         });
     });
 });

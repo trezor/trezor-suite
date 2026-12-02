@@ -7,6 +7,7 @@ import {
     type TradingExchangeAmountLimitProps,
     exchangeThunks,
     requiresTokenApproval,
+    selectTradingExchangeAmountLimits,
     selectTradingExchangeProviders,
     selectTradingExchangeQuotes,
     selectTradingExchangeQuotesRequest,
@@ -19,7 +20,6 @@ import { useTranslate } from '@suite-native/intl';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import {
     exchangeActions,
-    selectExchangeAmountLimits,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
     selectGroupedExchangeQuotes,
@@ -236,7 +236,7 @@ const useValidations = ({
 };
 
 export const useExchangeForm = (): TradingFormWithMetadata<ExchangeFormType> => {
-    const limits = useSelector(selectExchangeAmountLimits);
+    const limits = useSelector(selectTradingExchangeAmountLimits);
     const {
         context: tradingFormContext,
         setBalance,

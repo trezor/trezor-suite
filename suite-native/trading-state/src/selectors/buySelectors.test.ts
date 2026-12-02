@@ -18,7 +18,6 @@ import {
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectBuyAmountLimits,
     selectBuyBestQuotesForAvailablePaymentMethods,
     selectBuyFormDefaultValues,
     selectBuyQuotesByPaymentMethodNative,
@@ -26,7 +25,6 @@ import {
     selectBuySupportedFiatCurrencies,
     selectBuySupportedFiatCurrenciesList,
     selectBuyTradeableAssets,
-    selectTradingBuy,
     selectValidTradingBuyQuotesNative,
 } from './buySelectors';
 
@@ -56,10 +54,6 @@ describe('buySelectors', () => {
                 [FeatureFlag.AreExperimentalOnlyNetworksEnabled]: false,
             } as FeatureFlagsRootState['featureFlags'],
         };
-    });
-
-    it('selectTradingBuy should select trading buy state', () => {
-        expect(selectTradingBuy(state)).toEqual(state.wallet.trading.buy);
     });
 
     describe('selectBuySelectedReceiveAccount', () => {
@@ -291,16 +285,6 @@ describe('buySelectors', () => {
                 expect.objectContaining({ value: 'eur' }),
                 expect.objectContaining({ value: 'czk' }),
             ]);
-        });
-    });
-
-    describe('selectBuyAmountLimits', () => {
-        it('should return amount limits', () => {
-            expect(selectBuyAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                maxCrypto: '50',
-                minCrypto: '0.0001',
-            });
         });
     });
 

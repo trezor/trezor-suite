@@ -13,6 +13,7 @@ import {
     selectTradingBuyAccountKey,
     selectTradingBuyInfo,
     selectTradingBuyReceiveAddress,
+    selectTradingBuyState,
     selectTradingBuySupportedCryptoIds,
     selectTradingCoins,
     selectValidTradingBuyQuotes,
@@ -44,8 +45,6 @@ import {
     createTradingWithFeatureFlagsMemoizedSelector,
 } from '../reducers';
 
-export const selectTradingBuy = (state: TradingRootState) => state.wallet.trading.buy;
-
 const selectBuyReceiveAccount = (state: TradingRootState & AccountsRootState) => {
     const tradingAccountKey = selectTradingBuyAccountKey(state);
 
@@ -64,7 +63,7 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
 );
 
 export const selectBuySupportedFiatCurrencies = (state: TradingRootState) =>
-    returnStableArrayIfEmpty(selectTradingBuy(state).buyInfo?.supportedFiatCurrencies);
+    returnStableArrayIfEmpty(selectTradingBuyState(state).buyInfo?.supportedFiatCurrencies);
 
 export const selectBuyTradeableAssets = createTradingWithFeatureFlagsMemoizedSelector(
     [
@@ -143,9 +142,6 @@ export const selectBuySupportedFiatCurrenciesList = createMemoizedSelector(
             label: getCurrencyLabel(code),
         })),
 );
-
-export const selectBuyAmountLimits = (state: TradingRootState) =>
-    selectTradingBuy(state).amountLimits;
 
 export const selectValidTradingBuyQuotesNative = createMemoizedSelector(
     [

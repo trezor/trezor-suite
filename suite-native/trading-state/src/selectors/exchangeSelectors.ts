@@ -32,8 +32,6 @@ export { EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE, selectGroupedExchangeQuotes
 
 export type TradingWithFeatureFlagsRootState = TradingRootState & FeatureFlagsRootState;
 
-export const selectTradingExchange = (state: TradingRootState) => state.wallet.trading.exchange;
-
 const findAccountByKey = (accounts: Account[], accountKey: string | undefined) => {
     if (!accountKey) return undefined;
 
@@ -85,6 +83,3 @@ export const selectExchangeBuyTradeableAssets = createTradingWithFeatureFlagsMem
             );
     },
 );
-
-export const selectExchangeAmountLimits = (state: TradingRootState) =>
-    selectTradingExchange(state).amountLimits;

@@ -17281,6 +17281,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native/trading-shared@workspace:suite-native/trading-shared"
   dependencies:
+    "@suite-common/trading": "workspace:*"
     "@suite-native/trading-state": "workspace:*"
     "@suite-native/trading-types": "workspace:*"
     "@trezor/requirements": "workspace:*"

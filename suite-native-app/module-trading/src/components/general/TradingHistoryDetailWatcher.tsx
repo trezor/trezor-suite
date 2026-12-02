@@ -2,10 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useIsFocused } from '@react-navigation/native';
 
-import {
-    type TradingRootState,
-    selectTradingAccountKeyByOrderId,
-} from '@suite-native/trading-state';
+import { selectTradingAccountKeyByOrderId } from '@suite-common/trading';
+import { type TradingRootState } from '@suite-native/trading-state';
 
 import { useWatchTrade } from '../../hooks/general/useWatchTrade';
 
