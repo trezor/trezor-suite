@@ -413,7 +413,13 @@ export const onCallFirmwareUpdate = async ({
     context,
 }: OnCallFirmwareUpdateParams): Promise<FirmwareUpdateResponse> => {
     const { deviceList, registerEvents, postMessage, selectDevice, log } = context;
-    log.debug('onCallFirmwareUpdate with params: ', params);
+    // Not the params as a whole: the device that Suite passes in carries its id, label and session.
+    log.debug('onCallFirmwareUpdate with params: ', {
+        btcOnly: params.btcOnly,
+        language: params.language,
+        baseUrl: params.baseUrl,
+        hasBinary: !!params.binary,
+    });
 
     // Firmware type can be determined by the device.firmwareType but in case of switching form one to other we use params.btcOnly.
     const firmwareType = params.btcOnly ? FirmwareType.BitcoinOnly : FirmwareType.Universal;
@@ -430,7 +436,14 @@ export const onCallFirmwareUpdate = async ({
         );
     }
 
-    log.debug('onCallFirmwareUpdate', 'device', device);
+    // Not the device itself: its features carry the device id and label, and its THP state the keys of
+    // the channel.
+    log.debug('onCallFirmwareUpdate', 'device', {
+        internalModel: device.features.internal_model,
+        version: device.getVersion(),
+        firmwareType: device.firmwareType,
+        isBootloader: device.isBootloader(),
+    });
 
     registerEvents(device);
 
