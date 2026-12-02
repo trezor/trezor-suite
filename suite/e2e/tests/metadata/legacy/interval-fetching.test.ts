@@ -25,7 +25,14 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
         test(
             `${p.provider} - watches files over time`,
             { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-            async ({ page, onboardingPage, metadataPage, metadataMock, settingsPage }) => {
+            async ({
+                page,
+                onboardingPage,
+                dashboardPage,
+                metadataPage,
+                metadataMock,
+                settingsPage,
+            }) => {
                 await page.clock.install();
                 await metadataMock.start(p.provider);
                 await metadataMock.setFileContent(
@@ -37,6 +44,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                 await metadataPage.enableLegacyLabeling(p.provider);
+                await dashboardPage.closeLegacyNotification();
                 await page.getByTestId('@account-menu/btc/normal/0/label').click();
                 await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                     'already existing label',
