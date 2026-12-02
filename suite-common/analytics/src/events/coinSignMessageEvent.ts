@@ -6,7 +6,7 @@ type Attributes = {
     error?: AttributeDef<string>;
     symbol: AttributeDef<string>;
     hex: AttributeDef<boolean>;
-    signatureFormat?: AttributeDef<'trezor' | 'electrum'>;
+    signatureFormat?: AttributeDef<string>;
 };
 
 export const coinSignMessageEvent: EventDef<Attributes, EventType.CoinSignMessage> = {

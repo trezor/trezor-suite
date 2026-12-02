@@ -5,7 +5,8 @@ import type { SignError, VerifyError } from './SignVerifyResult';
 export type SignReportParams = {
     symbol: string;
     hex: boolean;
-    signatureFormat?: 'trezor' | 'electrum';
+    // Only for analytics: the network's own signature format, sent as is.
+    signatureFormat?: string;
 };
 
 export type VerifyReportParams = {
