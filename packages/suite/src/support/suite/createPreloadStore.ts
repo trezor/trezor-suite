@@ -72,11 +72,7 @@ export const createPreloadStore =
             }
 
             // A failed move must not fail the startup: the records are loaded either way.
-            await encryptPlaintextWalletRecords(
-                deps,
-                payload,
-                encryptedWalletRecords.payload,
-            ).catch(error =>
+            await encryptPlaintextWalletRecords(deps).catch(error =>
                 console.error('Storage: encrypting the plaintext wallets failed', error),
             );
 

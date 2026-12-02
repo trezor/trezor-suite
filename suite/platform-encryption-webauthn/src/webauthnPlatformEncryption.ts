@@ -158,8 +158,9 @@ export const createWebauthnPlatformEncryption = (
     // The passkey is asked once per session: the root key stays in memory, non-extractable.
     const getRootKey = async (
         ciphertextCredentialIdHex?: string,
+        isRequestedByUser = false,
     ): Promise<Result<RootKey, EncryptionError>> => {
-        if (rootKeyPromise === undefined && deps.now() < cooldownUntil) {
+        if (rootKeyPromise === undefined && !isRequestedByUser && deps.now() < cooldownUntil) {
             return err(EncryptionLocked('The passkey was refused a moment ago'));
         }
 
@@ -255,8 +256,9 @@ export const createWebauthnPlatformEncryption = (
         return ok(new TextDecoder().decode(plaintext) as T);
     };
 
+    // The cooldown only spares the user prompts that nobody asked for, an unlock always asks.
     const unlock = async (): Promise<Result<void, EncryptionError>> => {
-        const rootKeyResult = await getRootKey();
+        const rootKeyResult = await getRootKey(undefined, true);
 
         return rootKeyResult.success ? ok(undefined) : rootKeyResult;
     };

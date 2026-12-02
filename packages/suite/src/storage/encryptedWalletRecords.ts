@@ -166,20 +166,20 @@ export const mergeWalletRecords = (
  * unavailable, to the encrypted stores. A plaintext record that already has an encrypted copy is
  * older, so it is only removed. Records that cannot be encrypted now stay as they are.
  */
-export const encryptPlaintextWalletRecords = async (
-    deps: WalletRecordsDeps,
-    plaintext: WalletRecords,
-    encrypted: WalletRecords,
-) => {
-    const encryptedDeviceStates = new Set(
-        encrypted.devices.map(device => device.state?.staticSessionId),
-    );
-    const encryptedAccountKeys = new Set(encrypted.accounts.map(account => account.key));
+export const encryptPlaintextWalletRecords = async (deps: WalletRecordsDeps) => {
+    const [devices, accounts, encryptedDevices, encryptedAccounts] = await Promise.all([
+        deps.db.getItemsExtended('devices'),
+        deps.db.getItemsExtended('accounts'),
+        deps.db.getItemsExtended('encryptedDevices'),
+        deps.db.getItemsExtended('encryptedAccounts'),
+    ]);
+    const encryptedDeviceIds = new Set(encryptedDevices.map(record => record.id));
+    const encryptedAccountIds = new Set(encryptedAccounts.map(record => record.id));
 
     const encryptDevice = async (device: DeviceWithEmptyPath) => {
         const staticSessionId = device.state?.staticSessionId;
         if (!staticSessionId) return;
-        if (encryptedDeviceStates.has(staticSessionId)) {
+        if (encryptedDeviceIds.has(staticSessionId)) {
             return deps.db.removeItemByPK('devices', staticSessionId);
         }
 
@@ -195,13 +195,14 @@ export const encryptPlaintextWalletRecords = async (
     };
 
     const encryptAccount = async (account: Account) => {
-        if (encryptedAccountKeys.has(account.key)) {
+        const id = getEncryptedAccountId(account.key);
+        if (encryptedAccountIds.has(id)) {
             return removePlaintextAccount(deps, account);
         }
 
         const result = await encryptWalletRecord(deps, {
             store: 'encryptedAccounts',
-            id: getEncryptedAccountId(account.key),
+            id,
             deviceState: account.deviceState,
             value: account,
         });
@@ -210,8 +211,5 @@ export const encryptPlaintextWalletRecords = async (
         }
     };
 
-    await Promise.all([
-        ...plaintext.devices.map(encryptDevice),
-        ...plaintext.accounts.map(encryptAccount),
-    ]);
+    await Promise.all([...devices.map(encryptDevice), ...accounts.map(encryptAccount)]);
 };

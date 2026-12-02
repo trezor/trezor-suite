@@ -1,8 +1,11 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
+import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { type DbDep } from '#src/storage/Db';
+import { encryptPlaintextWalletRecords } from '#src/storage/encryptedWalletRecords';
 import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { bioAuthActions } from './bioAuthActions';
@@ -71,7 +74,7 @@ interface RequestBioAuthChangeThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep>;
+type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep & DbDep & PlatformEncryptionDep>;
 
 export const requestBioAuthChangeThunk = createThunk<
     void,
@@ -96,8 +99,16 @@ export const requestBioAuthChangeThunk = createThunk<
         });
         if (!result.success) {
             return handleError(result.message, dispatch, messageError);
-        } else {
-            await extra.services.bioAuth.setSettings({ enabled: payload });
+        }
+
+        await extra.services.bioAuth.setSettings({ enabled: payload });
+
+        // The wallets saved so far are in plaintext, so they are encrypted with the new key right away
+        // instead of at the next startup.
+        if (payload && extra.services.db.isAccessible()) {
+            await encryptPlaintextWalletRecords(extra.services).catch(error =>
+                console.error('Bio auth: encrypting the stored wallets failed', error),
+            );
         }
     },
 );
