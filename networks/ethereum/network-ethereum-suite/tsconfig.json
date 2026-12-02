@@ -5,6 +5,9 @@
         {
             "path": "../../../suite-common/sign-verify"
         },
+        {
+            "path": "../../../suite-common/suite-types"
+        },
         { "path": "../../../suite/sign-verify" },
         {
             "path": "../network-ethereum-suite-common"
@@ -13,9 +16,6 @@
         {
             "path": "../../network-module/suite/suite-types"
         },
-        { "path": "../../../packages/zod" },
-        {
-            "path": "../../../suite-common/suite-types"
-        }
+        { "path": "../../../packages/zod" }
     ]
 }
