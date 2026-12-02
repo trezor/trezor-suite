@@ -5,13 +5,17 @@ import {
     selectAllAccountsToList,
     selectDiscoveryForSelectedDevice,
 } from '@suite-common/wallet-core';
-import { Column } from '@trezor/components';
+import { Card, Column } from '@trezor/components';
 
 import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import {
+    selectDiscoveryOverallStatus,
+    selectHasDiscoveryFailed,
+} from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
+import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { HomeAssetEmptyState } from './HomeAssetEmptyState';
 import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
@@ -22,6 +26,7 @@ import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/Dashboar
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
+    const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -37,6 +42,11 @@ export const HomeAssetDashboard = memo(() => {
     return (
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
+            {hasDiscoveryFailed && (
+                <Card>
+                    <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
+                </Card>
+            )}
             <DashboardPromoBanner />
             <HomeAssetTable />
             <HomeAssetFeedback />
