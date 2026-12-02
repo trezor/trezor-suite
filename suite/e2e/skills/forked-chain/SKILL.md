@@ -119,6 +119,7 @@ With automine on, these calls resolve once the transaction is mined, and throw i
 ## Determinism and limits
 
 - The fork follows the latest block. Pin one with `anvilFork: { blockNumber }` or `ANVIL_FORK_BLOCK_NUMBER_<SYMBOL>` only when the test depends on state at that block. Pinning needs an archive-capable fork URL.
+- Protocol state at the forked block can change what an action does: an Everstake stake stays pending or, when it fills waiting withdrawals, earns at once. Assert what holds either way (e.g. the position's total) and compare the UI with values read from chain, as `tests/staking/eth/stake-anvil.test.ts` does.
 - Default fork URLs are public endpoints with rate limits. `ANVIL_FORK_URL_<SYMBOL>` overrides one, e.g. `ANVIL_FORK_URL_BASE`.
 - Public L2 nodes keep only a few minutes of recent state. A long test that reads untouched contracts late may fail with "missing trie node". Use an archive URL for it.
 - Adding a network takes one line in `ANVIL_FORK_URLS` (`support/anvilNetworks.ts`). The chain id comes from Suite's network config, and only networks with an `evm-rpc` backend can be forked.
