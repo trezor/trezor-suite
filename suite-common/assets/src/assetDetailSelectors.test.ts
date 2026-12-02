@@ -17,6 +17,7 @@ import { type StaticSessionId } from '@trezor/device-utils';
 import {
     selectWalletAssetAccounts,
     selectWalletAssetHasSpendableBalance,
+    selectWalletAssetHoldingAccountKeys,
     selectWalletAssetUnstakedAccounts,
 } from './assetDetailSelectors';
 import { type AssetTableState } from './homeAssetTableSelectors';
@@ -156,6 +157,41 @@ describe('the accounts the asset is on', () => {
         expect(selectWalletAssetAccounts(state, bitcoin)).toBe(
             selectWalletAssetAccounts(state, bitcoin),
         );
+    });
+});
+
+describe('the keys of the accounts the asset is on', () => {
+    const state = createState({
+        accounts: [
+            mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
+            mockAccount({ symbol: BTC, index: 1, balance: '0.2' }),
+            mockAccount({ symbol: ETH, index: 2 }),
+        ],
+    });
+
+    it('lists the key of every account of the coin', () => {
+        expect(selectWalletAssetHoldingAccountKeys(state, bitcoin)).toEqual([
+            `descriptor0-btc-${ALICE}`,
+            `descriptor1-btc-${ALICE}`,
+        ]);
+    });
+
+    it('hands the same keys back when one of the accounts changes', () => {
+        const changedState = createState({
+            accounts: [
+                mockAccount({ symbol: BTC, index: 0, balance: '0.7' }),
+                mockAccount({ symbol: BTC, index: 1, balance: '0.2' }),
+                mockAccount({ symbol: ETH, index: 2 }),
+            ],
+        });
+
+        expect(selectWalletAssetHoldingAccountKeys(changedState, bitcoin)).toBe(
+            selectWalletAssetHoldingAccountKeys(state, bitcoin),
+        );
+    });
+
+    it('lists none before the asset on screen is known', () => {
+        expect(selectWalletAssetHoldingAccountKeys(state, undefined)).toEqual([]);
     });
 });
 
