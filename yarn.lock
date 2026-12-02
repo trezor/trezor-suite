@@ -18429,7 +18429,6 @@ __metadata:
   dependencies:
     "@suite-common/platform-encryption": "workspace:*"
     "@suite/desktop-app-api": "workspace:*"
-    "@trezor/dependency-injection": "workspace:*"
     "@trezor/type-utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -18439,7 +18438,6 @@ __metadata:
   resolution: "@suite/platform-encryption-webauthn@workspace:suite/platform-encryption-webauthn"
   dependencies:
     "@suite-common/platform-encryption": "workspace:*"
-    "@trezor/dependency-injection": "workspace:*"
     "@trezor/type-utils": "workspace:*"
   languageName: unknown
   linkType: soft

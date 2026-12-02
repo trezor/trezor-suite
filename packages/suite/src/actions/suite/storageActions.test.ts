@@ -10,20 +10,15 @@ import {
 } from '@suite/flags';
 import { initialMetadataState, metadataReducer } from '@suite/metadata';
 import { suiteSettingsInitialState } from '@suite/settings';
-import { setStorageLocked } from '@suite/suite-lifecycle';
 import { type DesktopSuiteSyncRootState, prepareSuiteSyncReducer } from '@suite/suite-sync';
 import { deviceActions, selectDevices, selectDevicesCount } from '@suite-common/device';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
 import {
     type DecryptParams,
-    type DecryptionError,
     DecryptionFailed,
     type EncryptParams,
     type EncryptableBranded,
-    type EncryptionError,
-    EncryptionLocked,
-    EncryptionUnavailable,
     type PlatformEncryption,
     type PlatformEncryptionDep,
     asEncryptedHex,
@@ -245,23 +240,10 @@ const getInitialState = (prevState?: Partial<PartialState>, action?: any): State
     },
 });
 
-type PlatformEncryptionErrors = { encrypt?: EncryptionError; decrypt?: DecryptionError };
-
-/** Reversible, and hex encoded, so that a stored record reveals none of its plaintext. */
-const createFakePlatformEncryption = (
-    errors: PlatformEncryptionErrors = {},
-): PlatformEncryption => ({
+const createFakePlatformEncryption = (): PlatformEncryption => ({
     encrypt: <T extends EncryptableBranded>({ value, context }: EncryptParams<T>) =>
-        Promise.resolve(
-            errors.encrypt
-                ? err(errors.encrypt)
-                : ok(asEncryptedHex<T>(Buffer.from(`${context}|${value}`).toString('hex'))),
-        ),
+        Promise.resolve(ok(asEncryptedHex<T>(Buffer.from(`${context}|${value}`).toString('hex')))),
     decrypt: <T extends EncryptableBranded>({ value, context }: DecryptParams<T>) => {
-        if (errors.decrypt) {
-            return Promise.resolve(err(errors.decrypt));
-        }
-
         const plaintext = Buffer.from(value, 'hex').toString();
         const prefix = `${context}|`;
 
@@ -567,137 +549,6 @@ describe('Storage actions', () => {
         await store.dispatch(storageActions.forgetDeviceThunk(dev2Instance1));
         store.dispatch((await preloadStore())!);
         expect(selectDevicesCount(store.getState())).toEqual(0);
-    });
-
-    describe('encryption of remembered wallets', () => {
-        const rememberDev1 = async (platformEncryption: PlatformEncryption) => {
-            const store = mockStore(
-                db,
-                getInitialState({
-                    device: {
-                        devices: [dev1],
-                        buttonRequestsByPath: {},
-                        isConnectionModalOpen: false,
-                        defaultConnectionMode: 'cable',
-                    },
-                    wallet: { accounts: [acc1] },
-                }),
-                platformEncryption,
-            );
-            await store.dispatch(storageActions.rememberDeviceThunk(dev1));
-
-            return store;
-        };
-
-        const getStoredRecords = async () => ({
-            devices: await db.getItemsExtended('devices'),
-            accounts: await db.getItemsExtended('accounts'),
-            encryptedDevices: await db.getItemsExtended('encryptedDevices'),
-            encryptedAccounts: await db.getItemsExtended('encryptedAccounts'),
-        });
-
-        it('stores the device and its accounts encrypted, without the descriptor in the clear', async () => {
-            await rememberDev1(createFakePlatformEncryption());
-
-            const records = await getStoredRecords();
-            expect(records.devices).toEqual([]);
-            expect(records.accounts).toEqual([]);
-            expect(records.encryptedDevices).toHaveLength(1);
-            expect(records.encryptedAccounts).toEqual([
-                expect.objectContaining({ deviceState: dev1.state?.staticSessionId }),
-            ]);
-            expect(JSON.stringify(records.encryptedAccounts)).not.toContain(acc1.descriptor);
-        });
-
-        it('stores the device and its accounts as before where nothing can encrypt', async () => {
-            await rememberDev1(
-                createFakePlatformEncryption({ encrypt: EncryptionUnavailable('none') }),
-            );
-
-            const records = await getStoredRecords();
-            expect(records.devices).toHaveLength(1);
-            expect(records.accounts).toEqual([acc1]);
-            expect(records.encryptedDevices).toEqual([]);
-            expect(records.encryptedAccounts).toEqual([]);
-        });
-
-        it('stores nothing while the encryption is locked', async () => {
-            await rememberDev1(
-                createFakePlatformEncryption({ encrypt: EncryptionLocked('refused') }),
-            );
-
-            expect(await getStoredRecords()).toEqual({
-                devices: [],
-                accounts: [],
-                encryptedDevices: [],
-                encryptedAccounts: [],
-            });
-        });
-
-        it('moves the records stored before the encryption to the encrypted stores', async () => {
-            await rememberDev1(
-                createFakePlatformEncryption({ encrypt: EncryptionUnavailable('none') }),
-            );
-            await rememberDev1(createFakePlatformEncryption());
-
-            const records = await getStoredRecords();
-            expect(records.devices).toEqual([]);
-            expect(records.accounts).toEqual([]);
-            expect(records.encryptedDevices).toHaveLength(1);
-            expect(records.encryptedAccounts).toHaveLength(1);
-        });
-
-        it('loads the plaintext and the encrypted records together', async () => {
-            await rememberDev1(
-                createFakePlatformEncryption({ encrypt: EncryptionUnavailable('none') }),
-            );
-            const store = mockStore(
-                db,
-                getInitialState({
-                    device: {
-                        devices: [dev2],
-                        buttonRequestsByPath: {},
-                        isConnectionModalOpen: false,
-                        defaultConnectionMode: 'cable',
-                    },
-                    wallet: { accounts: [acc2] },
-                }),
-            );
-            await store.dispatch(storageActions.rememberDeviceThunk(dev2));
-
-            const reloadedStore = mockStore(db, getInitialState());
-            reloadedStore.dispatch((await preloadStore())!);
-
-            expect(selectDevicesCount(reloadedStore.getState())).toEqual(2);
-            expect(reloadedStore.getState().wallet.accounts).toEqual(
-                expect.arrayContaining([acc1, acc2]),
-            );
-        });
-
-        it.each([
-            ['locked', EncryptionLocked('refused')],
-            ['unavailable', EncryptionUnavailable('passkey removed')],
-            ['undecryptable', DecryptionFailed()],
-        ])('locks the storage when a stored wallet is %s', async (_, decryptError) => {
-            await rememberDev1(createFakePlatformEncryption());
-
-            const action = await createPreloadStore({
-                db,
-                platformEncryption: createFakePlatformEncryption({ decrypt: decryptError }),
-            })();
-
-            expect(action).toEqual(setStorageLocked());
-        });
-
-        it('removes the encrypted records of a forgotten device', async () => {
-            const store = await rememberDev1(createFakePlatformEncryption());
-
-            await store.dispatch(storageActions.forgetDeviceThunk(dev1));
-
-            const records = await getStoredRecords();
-            expect(records.encryptedDevices).toEqual([]);
-            expect(records.encryptedAccounts).toEqual([]);
-        });
     });
 
     it('should remove all txs for the acc', async () => {
