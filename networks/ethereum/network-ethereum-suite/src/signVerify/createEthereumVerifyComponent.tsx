@@ -17,7 +17,6 @@ import {
     messageSchema,
     requiredStringSchema,
 } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
@@ -61,7 +60,7 @@ export type EthereumVerifyComponent = FunctionComponent<EthereumVerifyComponentP
 
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol, device, onPageChange }) => {
         const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
@@ -74,10 +73,7 @@ export const createEthereumVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (
-            values: EthereumVerifyOutput,
-            device: TrezorDeviceWithState | undefined,
-        ) => {
+        const verify = async (values: EthereumVerifyOutput) => {
             const result = await deps.ethereumVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -104,7 +100,7 @@ export const createEthereumVerifyComponent =
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => verify(values, device))}
+                onSubmit={form.handleSubmit(verify)}
                 onClear={() => form.reset()}
             >
                 <Controller

@@ -7,6 +7,9 @@
         },
         { "path": "../../../../suite/intl" },
         {
+            "path": "../../../../packages/connect-common"
+        },
+        {
             "path": "../../suite-common/suite-common-types"
         },
         { "path": "../../network-module-types" }

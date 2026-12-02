@@ -23,13 +23,23 @@ export const createBitcoinSignVerifyComponent = (
     const BitcoinSign = createBitcoinSignComponent(deps);
     const BitcoinVerify = createBitcoinVerifyComponent(deps);
 
-    return ({ networkSymbol, account }) => {
+    return ({ networkSymbol, account, device }) => {
         const [page, setPage] = useState<SignVerifyPage>('sign');
 
         return page === 'sign' ? (
-            <BitcoinSign networkSymbol={networkSymbol} account={account} onPageChange={setPage} />
+            <BitcoinSign
+                networkSymbol={networkSymbol}
+                account={account}
+                device={device}
+                onPageChange={setPage}
+            />
         ) : (
-            <BitcoinVerify networkSymbol={networkSymbol} account={account} onPageChange={setPage} />
+            <BitcoinVerify
+                networkSymbol={networkSymbol}
+                account={account}
+                device={device}
+                onPageChange={setPage}
+            />
         );
     };
 };

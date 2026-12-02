@@ -12,7 +12,6 @@
     },
     "dependencies": {
         "@suite-common/sign-verify": "workspace:*",
-        "@suite-common/suite-types": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
         "@suite/address": "workspace:*",
         "@suite/device": "workspace:*",

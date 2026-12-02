@@ -24,15 +24,21 @@ export const createEthereumSignVerifyComponent = (
     const EthereumSign = createEthereumSignComponent(deps);
     const EthereumVerify = createEthereumVerifyComponent(deps);
 
-    return ({ networkSymbol, account }) => {
+    return ({ networkSymbol, account, device }) => {
         const [page, setPage] = useState<SignVerifyPage>('sign');
 
         return page === 'sign' ? (
-            <EthereumSign networkSymbol={networkSymbol} account={account} onPageChange={setPage} />
+            <EthereumSign
+                networkSymbol={networkSymbol}
+                account={account}
+                device={device}
+                onPageChange={setPage}
+            />
         ) : (
             <EthereumVerify
                 networkSymbol={networkSymbol}
                 account={account}
+                device={device}
                 onPageChange={setPage}
             />
         );

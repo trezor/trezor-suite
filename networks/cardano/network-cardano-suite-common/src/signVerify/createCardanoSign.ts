@@ -3,7 +3,6 @@ import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import {
     type AccountType,
     type SignVerifyReporterDep,
-    withReadyDevice,
 } from '@trezor/network-module-suite-common-types';
 
 import {
@@ -16,8 +15,7 @@ export type CardanoSignContext = {
     networkSymbol: CardanoNetworkSymbol;
     accountIndex: number;
     accountType: AccountType;
-    // The ready device, `undefined` when none can sign now.
-    device: DeviceIdentity | undefined;
+    device: DeviceIdentity;
 };
 
 export type CardanoSignDeps = SignCardanoMessageDep & SignVerifyReporterDep;
@@ -34,14 +32,12 @@ export type CardanoSignDep = {
 export const createCardanoSign =
     (deps: CardanoSignDeps): CardanoSign =>
     async ({ networkSymbol, accountIndex, accountType, device }, params) => {
-        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
-            deps.signCardanoMessage(networkSymbol, {
-                ...params,
-                device: readyDevice,
-                accountIndex,
-                accountType,
-            }),
-        );
+        const result = await deps.signCardanoMessage(networkSymbol, {
+            ...params,
+            device,
+            accountIndex,
+            accountType,
+        });
         deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;

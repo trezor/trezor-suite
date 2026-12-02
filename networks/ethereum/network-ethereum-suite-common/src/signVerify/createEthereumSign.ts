@@ -1,9 +1,6 @@
 import type { DeviceIdentity } from '@trezor/connect-common';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
-import {
-    type SignVerifyReporterDep,
-    withReadyDevice,
-} from '@trezor/network-module-suite-common-types';
+import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 
 import {
     type EthereumSignParams,
@@ -13,8 +10,7 @@ import {
 
 export type EthereumSignContext = {
     networkSymbol: EthereumNetworkSymbol;
-    // The ready device, `undefined` when none can sign now.
-    device: DeviceIdentity | undefined;
+    device: DeviceIdentity;
 };
 
 export type EthereumSignDeps = SignEthereumMessageDep & SignVerifyReporterDep;
@@ -31,9 +27,7 @@ export type EthereumSignDep = {
 export const createEthereumSign =
     (deps: EthereumSignDeps): EthereumSign =>
     async ({ networkSymbol, device }, params) => {
-        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
-            deps.signEthereumMessage({ ...params, device: readyDevice }),
-        );
+        const result = await deps.signEthereumMessage({ ...params, device });
         deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;

@@ -2,9 +2,7 @@ import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { toReadyDevice } from '@suite-common/sign-verify';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { Button, Card, Column } from '@trezor/components';
 
 import { SignVerifyTabs } from './SignVerifyTabs';
@@ -35,10 +33,7 @@ type SignVerifyFormProps = {
     isCompleted: boolean;
     hasFailedVerification?: boolean;
     isSubmitting: boolean;
-    // Gets the device only when it can sign or verify now.
-    getSubmitHandler: (
-        device: TrezorDeviceWithState | undefined,
-    ) => FormEventHandler<HTMLFormElement>;
+    onSubmit: FormEventHandler<HTMLFormElement>;
     onClear: () => void;
     children: ReactNode;
 };
@@ -49,11 +44,11 @@ export const SignVerifyForm = ({
     isCompleted,
     hasFailedVerification = false,
     isSubmitting,
-    getSubmitHandler,
+    onSubmit,
     onClear,
     children,
 }: SignVerifyFormProps) => {
-    const { device, isLocked } = useDevice();
+    const { isLocked } = useDevice();
 
     // The same <button> becomes the submit button during the Clear click, so the click has to be
     // cancelled, otherwise the browser submits the cleared form.
@@ -73,7 +68,7 @@ export const SignVerifyForm = ({
                 })}
                 onPageChange={onPageChange}
             />
-            <form onSubmit={getSubmitHandler(toReadyDevice(device))}>
+            <form onSubmit={onSubmit}>
                 <Column gap={16} margin={{ bottom: 32 }}>
                     {children}
                 </Column>

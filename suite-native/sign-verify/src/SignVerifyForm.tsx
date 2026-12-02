@@ -20,11 +20,8 @@ import { SignVerifyTabs } from './SignVerifyTabs';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-/**
- * Asks the user for the device; resolves to it when it can sign or verify now, to `undefined` when
- * it cannot and to `null` when the user backs out.
- */
-export type WaitForDevice = () => Promise<TrezorDeviceWithState | undefined | null>;
+/** Asks the user for the device; resolves to it when it can sign or verify now, otherwise `null`. */
+export type WaitForDevice = () => Promise<TrezorDeviceWithState | null>;
 
 type OutcomeParams = {
     isSignPage: boolean;
@@ -79,7 +76,9 @@ export const SignVerifyForm = ({
             isDeviceReady = await waitForDevice();
 
             // Read after waiting: the device may have connected while the user was asked for it.
-            return isDeviceReady ? toReadyDevice(selectSelectedDevice(store.getState())) : null;
+            return isDeviceReady
+                ? (toReadyDevice(selectSelectedDevice(store.getState())) ?? null)
+                : null;
         };
 
         try {
