@@ -2,6 +2,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { selectConsensusBranchId } from '@suite-common/wallet-core';
 import { type FormOptions, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import TrezorConnect from '@trezor/connect';
 import { getOriginalTxids, getPreviousTxids } from '@trezor/connect-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -59,7 +60,9 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
         };
     }
 
-    protected prepareSigning(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    // A transaction composed by sendTransaction is reviewed as it was composed.
+    protected async prepareSigning(composedTx?: PrecomposedTransactionFinal) {
+        const txSigningPrecomposed = composedTx ?? (await this.describeTransaction());
         if (!txSigningPrecomposed) return;
 
         const network = getNetwork(this.payload.coin as NetworkSymbol);
@@ -86,6 +89,12 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
             bitcoinLocktimeBlockHeight: '',
             bitcoinLocktimeDatetime: '',
         });
+    }
+
+    private async describeTransaction() {
+        const described = await TrezorConnect.describeTransaction(this.payload);
+
+        return described.success ? described.payload : undefined;
     }
 
     protected async postCall(response: PopupFlowResponse<'signTransaction'>) {
