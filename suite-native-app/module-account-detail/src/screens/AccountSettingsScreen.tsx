@@ -11,9 +11,8 @@ import {
     selectFormattedAccountTypeWithDefault,
     selectIsAccountUtxoBased,
 } from '@suite-common/wallet-core';
-import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { AccountScreenHeaderContent } from '@suite-native/accounts';
-import { Box, Button, Card, HStack, Text, VStack } from '@suite-native/atoms';
+import { Box, Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { Bip329ManageLabelsCard } from '@suite-native/bip329';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
@@ -21,7 +20,6 @@ import {
     type AccountDetailStackParamList,
     type AccountDetailStackRoutes,
     type RootStackParamList,
-    RootStackRoutes,
     Screen,
     ScreenHeader,
     type StackToStackCompositeScreenProps,
@@ -59,7 +57,6 @@ const CryptoNameWithIcon = ({ symbol }: { symbol: NetworkSymbol }) => (
 );
 
 export const AccountSettingsScreen = ({
-    navigation,
     route,
 }: StackToStackCompositeScreenProps<
     AccountDetailStackParamList,
@@ -90,7 +87,6 @@ export const AccountSettingsScreen = ({
         account,
         isSuiteSyncEnabled,
     });
-    const isSignVerifyAvailable = hasNetworkFeatures(account, 'sign-verify');
 
     return (
         <Screen
@@ -146,20 +142,8 @@ export const AccountSettingsScreen = ({
                     {isUtxoBasedAccount && (
                         <AccountSettingsShowXpubButton accountKey={account.key} />
                     )}
-                    {isPortfolioTrackerDevice ? (
+                    {isPortfolioTrackerDevice && (
                         <AccountSettingsRemoveCoinButton accountKey={account.key} />
-                    ) : (
-                        isSignVerifyAvailable && (
-                            <Button
-                                onPress={() =>
-                                    navigation.navigate(RootStackRoutes.SignVerify, {
-                                        accountKey: account.key,
-                                    })
-                                }
-                            >
-                                <Translation id="moduleAccountManagement.accountSettingsScreen.signAndVerifyButton" />
-                            </Button>
-                        )
                     )}
                 </VStack>
             </Box>
