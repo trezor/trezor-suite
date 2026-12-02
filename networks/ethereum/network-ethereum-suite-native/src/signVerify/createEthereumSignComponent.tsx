@@ -8,6 +8,7 @@ import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
     flattenMessage,
+    messageSchema,
 } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressSelect,
@@ -15,7 +16,6 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    messageSchema,
 } from '@suite-native/sign-verify';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';

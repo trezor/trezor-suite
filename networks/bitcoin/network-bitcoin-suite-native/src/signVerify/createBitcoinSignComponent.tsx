@@ -8,17 +8,17 @@ import {
     type SignAddressesRootState,
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createPathSchema,
     flattenMessage,
+    messageSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    messageSchema,
 } from '@suite-native/sign-verify';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
@@ -33,7 +33,7 @@ import {
     isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { narrowString, z } from '@trezor/zod';
+import { z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -55,9 +55,8 @@ const DEFAULT_VALUES: BitcoinSignValues = {
 const bitcoinSignSchema = z
     .object({
         // Empty until an address is picked.
-        path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
             isBitcoinLikeDerivationPath,
-            'forms.errors.mixed.required' satisfies TxKeyPath,
         ),
         message: messageSchema,
         signature: z.string(),

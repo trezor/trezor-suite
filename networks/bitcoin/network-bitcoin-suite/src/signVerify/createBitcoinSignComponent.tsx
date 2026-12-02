@@ -4,19 +4,19 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    messageSchema,
 } from '@suite/sign-verify';
 import {
     type SignAddressesRootState,
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createPathSchema,
     flattenMessage,
+    messageSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
@@ -33,7 +33,7 @@ import {
     isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { narrowString, z } from '@trezor/zod';
+import { z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -55,9 +55,8 @@ const DEFAULT_VALUES: BitcoinSignValues = {
 const bitcoinSignSchema = z
     .object({
         // Empty until an address is picked.
-        path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
             isBitcoinLikeDerivationPath,
-            'TR_REQUIRED_FIELD' satisfies TranslationKey,
         ),
         message: messageSchema,
         signature: z.string(),

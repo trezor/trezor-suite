@@ -3,6 +3,7 @@ import { Input, InputWrapper } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { getValidationErrorKey } from './getValidationErrorKey';
 
 type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
     isCompleted: boolean;
@@ -20,7 +21,10 @@ export const SignVerifyAddressInput = ({
     const { translate } = useTranslate();
 
     return (
-        <InputWrapper label={translate('signAndVerify.address.label')} error={error}>
+        <InputWrapper
+            label={translate('signAndVerify.address.label')}
+            error={getValidationErrorKey(error)}
+        >
             <Input
                 labelType="outsideLabel"
                 value={value}

@@ -6,7 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createAddressSchema,
+    createSignatureSchema,
     flattenMessage,
+    messageSchema,
 } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressInput,
@@ -14,9 +17,6 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    createAddressSchema,
-    createSignatureSchema,
-    messageSchema,
 } from '@suite-native/sign-verify';
 import {
     type BitcoinVerifyDep,

@@ -16,10 +16,16 @@ export {
     type SignVerifyPage,
 } from './signVerifyFieldTypes';
 export {
-    createSignVerifySchemas,
+    createAddressSchema,
+    createPathSchema,
+    createSignatureSchema,
     flattenMessage,
+    isSignVerifyValidationError,
+    messageSchema,
+    requiredStringSchema,
+    signatureSchema,
     type SignVerifyMessageValue,
-    type SignVerifySchemaMessages,
+    type SignVerifyValidationError,
 } from './signVerifySchemas';
 export {
     selectAccountSignAddresses,

@@ -8,14 +8,14 @@ import {
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    createAddressSchema,
-    createSignatureSchema,
-    messageSchema,
 } from '@suite/sign-verify';
 import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createAddressSchema,
+    createSignatureSchema,
     flattenMessage,
+    messageSchema,
 } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {

@@ -8,6 +8,7 @@ import { Translation, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
+import { getValidationErrorKey } from './getValidationErrorKey';
 
 const hexSwitchStyle = prepareNativeStyle(() => ({
     position: 'absolute',
@@ -47,7 +48,10 @@ export const SignVerifyMessage = ({
                     />
                 </HStack>
             )}
-            <InputWrapper label={translate('signAndVerify.message.label')} error={error}>
+            <InputWrapper
+                label={translate('signAndVerify.message.label')}
+                error={getValidationErrorKey(error)}
+            >
                 <Input
                     labelType="outsideLabel"
                     value={value.text}

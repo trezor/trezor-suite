@@ -5,10 +5,3 @@ export { SignVerifyFormat } from './SignVerifyFormat';
 export { SignVerifyMessage } from './SignVerifyMessage';
 export { SignVerifyPublicKey } from './SignVerifyPublicKey';
 export { SignVerifySignature } from './SignVerifySignature';
-export {
-    createAddressSchema,
-    createSignatureSchema,
-    messageSchema,
-    requiredStringSchema,
-    signatureSchema,
-} from './signVerifySchemas';

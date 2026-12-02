@@ -8,14 +8,14 @@ import {
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    createAddressSchema,
-    messageSchema,
-    requiredStringSchema,
 } from '@suite/sign-verify';
 import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createAddressSchema,
     flattenMessage,
+    messageSchema,
+    requiredStringSchema,
 } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';

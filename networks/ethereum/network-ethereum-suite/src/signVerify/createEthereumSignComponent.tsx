@@ -8,13 +8,13 @@ import {
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    messageSchema,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
     type SignVerifyMessageValue,
     type SignVerifyPage,
     flattenMessage,
+    messageSchema,
 } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';

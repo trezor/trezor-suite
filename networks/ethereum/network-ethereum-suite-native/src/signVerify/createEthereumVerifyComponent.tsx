@@ -6,7 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
     type SignVerifyMessageValue,
     type SignVerifyPage,
+    createAddressSchema,
     flattenMessage,
+    messageSchema,
+    signatureSchema,
 } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressInput,
@@ -14,9 +17,6 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    createAddressSchema,
-    messageSchema,
-    signatureSchema,
 } from '@suite-native/sign-verify';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
