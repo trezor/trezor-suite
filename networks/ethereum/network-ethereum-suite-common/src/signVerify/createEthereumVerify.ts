@@ -1,19 +1,28 @@
-import type { DeviceIdentity } from '@trezor/connect-common';
+import { type DeviceIdentity, type GetTrezorConnectDep } from '@trezor/connect-common';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
-import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
-
 import {
-    type EthereumVerifyParams,
-    type EthereumVerifyResult,
-    type VerifyEthereumMessageDep,
-} from './createVerifyEthereumMessage';
+    type SignVerifyReporterDep,
+    type VerifyError,
+    connectErrorToSignVerifyError,
+} from '@trezor/network-module-suite-common-types';
+import { type Result, err, ok } from '@trezor/type-utils';
 
 export type EthereumVerifyContext = {
     networkSymbol: EthereumNetworkSymbol;
     device: DeviceIdentity;
 };
 
-export type EthereumVerifyDeps = VerifyEthereumMessageDep & SignVerifyReporterDep;
+export type EthereumVerifyParams = {
+    address: string;
+    message: string;
+    signature: string;
+    hex: boolean;
+};
+
+export type EthereumVerifyResult = Result<void, VerifyError>;
+
+export type EthereumVerifyDeps = GetTrezorConnectDep<'ethereumVerifyMessage'> &
+    SignVerifyReporterDep;
 
 export type EthereumVerify = (
     context: EthereumVerifyContext,
@@ -26,9 +35,18 @@ export type EthereumVerifyDep = {
 
 export const createEthereumVerify =
     (deps: EthereumVerifyDeps): EthereumVerify =>
-    async ({ networkSymbol, device }, params) => {
-        const result = await deps.verifyEthereumMessage({ ...params, device });
-        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex: params.hex }, result);
+    async ({ networkSymbol, device }, { address, message, signature, hex }) => {
+        const response = await deps.getTrezorConnect().ethereumVerifyMessage({
+            device,
+            address,
+            message,
+            signature,
+            hex,
+        });
+        const result: EthereumVerifyResult = response.success
+            ? ok()
+            : err(connectErrorToSignVerifyError(response.error));
+        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
 
         return result;
     };

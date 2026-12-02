@@ -1,9 +1,9 @@
 import { CARDANO, asDeviceUniquePath } from '@trezor/connect-common';
 import { createMockDeps } from '@trezor/dependency-injection';
 
-import { type SignCardanoMessageDeps, createSignCardanoMessage } from './createSignCardanoMessage';
+import { type CardanoSignDeps, createCardanoSign } from './createCardanoSign';
 
-const deps = createMockDeps<SignCardanoMessageDeps>({
+const deps = createMockDeps<CardanoSignDeps>({
     getTrezorConnect: () => ({
         cardanoSignMessage: () =>
             Promise.resolve({
@@ -21,22 +21,28 @@ const deps = createMockDeps<SignCardanoMessageDeps>({
                 },
             }),
     }),
+    signVerifyReporter: { reportSign: jest.fn(), reportVerify: jest.fn() },
 });
 
-describe(createSignCardanoMessage.name, () => {
+describe(createCardanoSign.name, () => {
     it.each([
         { format: 'raw', pubKey: 'RAW_PUBLIC_KEY' },
         { format: 'cose', pubKey: 'COSE_PUBLIC_KEY' },
     ] as const)('returns the selected $format public key', async ({ format, pubKey }) => {
-        const result = await createSignCardanoMessage(deps)('ada', {
-            device: { path: asDeviceUniquePath('DEVICE_PATH') },
-            accountIndex: 0,
-            accountType: 'normal',
-            path: "m/1852'/1815'/0'/0/0",
-            message: 'MESSAGE',
-            hex: false,
-            format,
-        });
+        const result = await createCardanoSign(deps)(
+            {
+                networkSymbol: 'ada',
+                accountIndex: 0,
+                accountType: 'normal',
+                device: { path: asDeviceUniquePath('DEVICE_PATH') },
+            },
+            {
+                path: "m/1852'/1815'/0'/0/0",
+                message: 'MESSAGE',
+                hex: false,
+                format,
+            },
+        );
 
         expect(result).toEqual({
             success: true,

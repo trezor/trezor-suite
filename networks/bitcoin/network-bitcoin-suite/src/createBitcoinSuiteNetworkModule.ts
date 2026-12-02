@@ -1,15 +1,12 @@
 import {
+    type BitcoinSignDeps,
     type BitcoinSuiteCommonNetworkModule,
-    type SignBitcoinMessageDeps,
-    type VerifyBitcoinMessageDeps,
+    type BitcoinVerifyDeps,
     createBitcoinSign,
     createBitcoinSuiteCommonNetworkModule,
     createBitcoinVerify,
-    createSignBitcoinMessage,
-    createVerifyBitcoinMessage,
 } from '@trezor/network-bitcoin-suite-common';
 import { supportedBitcoinNetworks } from '@trezor/network-bitcoin-types';
-import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import {
     type SuiteNetworkModule,
     createNetworkModuleSuite,
@@ -17,35 +14,19 @@ import {
 
 import { createBitcoinSignVerifyComponent } from './signVerify/createBitcoinSignVerifyComponent';
 
-export type BitcoinSuiteNetworkModuleDeps = SignBitcoinMessageDeps &
-    VerifyBitcoinMessageDeps &
-    SignVerifyReporterDep;
+export type BitcoinSuiteNetworkModuleDeps = BitcoinSignDeps & BitcoinVerifyDeps;
 
 export type BitcoinSuiteNetworkModule = SuiteNetworkModule<BitcoinSuiteCommonNetworkModule>;
 
 export const createBitcoinSuiteNetworkModule = (
     deps: BitcoinSuiteNetworkModuleDeps,
-): BitcoinSuiteNetworkModule => {
-    const signBitcoinMessage = createSignBitcoinMessage(deps);
-    const verifyBitcoinMessage = createVerifyBitcoinMessage(deps);
-
-    return createNetworkModuleSuite(
-        createBitcoinSuiteCommonNetworkModule(),
-        supportedBitcoinNetworks,
-        {
-            signVerify: {
-                Component: createBitcoinSignVerifyComponent({
-                    bitcoinSign: createBitcoinSign({
-                        signBitcoinMessage,
-                        signVerifyReporter: deps.signVerifyReporter,
-                    }),
-                    bitcoinVerify: createBitcoinVerify({
-                        verifyBitcoinMessage,
-                        signVerifyReporter: deps.signVerifyReporter,
-                    }),
-                }),
-                title: 'TR_NAV_SIGN_VERIFY',
-            },
+): BitcoinSuiteNetworkModule =>
+    createNetworkModuleSuite(createBitcoinSuiteCommonNetworkModule(), supportedBitcoinNetworks, {
+        signVerify: {
+            Component: createBitcoinSignVerifyComponent({
+                bitcoinSign: createBitcoinSign(deps),
+                bitcoinVerify: createBitcoinVerify(deps),
+            }),
+            title: 'TR_NAV_SIGN_VERIFY',
         },
-    );
-};
+    });

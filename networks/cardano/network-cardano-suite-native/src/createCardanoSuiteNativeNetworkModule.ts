@@ -1,12 +1,10 @@
 import {
+    type CardanoSignDeps,
     type CardanoSuiteCommonNetworkModule,
-    type SignCardanoMessageDeps,
     createCardanoSign,
     createCardanoSuiteCommonNetworkModule,
-    createSignCardanoMessage,
 } from '@trezor/network-cardano-suite-common';
 import { supportedCardanoNetworks } from '@trezor/network-cardano-types';
-import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import {
     type SuiteNativeNetworkModule,
     createNetworkModuleSuiteNative,
@@ -14,7 +12,7 @@ import {
 
 import { createCardanoSignVerifyComponent } from './signVerify/createCardanoSignVerifyComponent';
 
-export type CardanoSuiteNativeNetworkModuleDeps = SignCardanoMessageDeps & SignVerifyReporterDep;
+export type CardanoSuiteNativeNetworkModuleDeps = CardanoSignDeps;
 
 export type CardanoSuiteNativeNetworkModule =
     SuiteNativeNetworkModule<CardanoSuiteCommonNetworkModule>;
@@ -28,10 +26,7 @@ export const createCardanoSuiteNativeNetworkModule = (
         {
             signVerify: {
                 Component: createCardanoSignVerifyComponent({
-                    cardanoSign: createCardanoSign({
-                        signCardanoMessage: createSignCardanoMessage(deps),
-                        signVerifyReporter: deps.signVerifyReporter,
-                    }),
+                    cardanoSign: createCardanoSign(deps),
                 }),
             },
         },

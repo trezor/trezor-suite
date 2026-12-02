@@ -14,9 +14,6 @@
         },
         { "path": "../network-bitcoin-types" },
         {
-            "path": "../../network-module/suite-common/suite-common-types"
-        },
-        {
             "path": "../../network-module/suite-native/suite-native-types"
         },
         { "path": "../../../packages/zod" }

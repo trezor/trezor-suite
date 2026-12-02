@@ -3,7 +3,7 @@ import { createMockDeps, mock } from '@trezor/dependency-injection';
 import type { BitcoinLikeDerivationPath } from '@trezor/network-bitcoin-types';
 
 import { type BitcoinSignatureFormat } from './bitcoinSignatureFormats';
-import { type SignBitcoinMessageDeps, createSignBitcoinMessage } from './createSignBitcoinMessage';
+import { type BitcoinSignDeps, createBitcoinSign } from './createBitcoinSign';
 
 const PATH = 'PATH' as BitcoinLikeDerivationPath;
 const ADDRESS = 'ADDRESS';
@@ -12,27 +12,30 @@ const SIGNATURE = 'SIGNATURE';
 
 const DEVICE = { path: asDeviceUniquePath('DEVICE_PATH') };
 
-describe(createSignBitcoinMessage.name, () => {
+describe(createBitcoinSign.name, () => {
     let signMessage: jest.MockedFunction<TrezorConnectCallable['signMessage']>;
-    let deps: SignBitcoinMessageDeps;
+    let deps: BitcoinSignDeps;
 
     beforeEach(() => {
         signMessage = mock<TrezorConnectCallable['signMessage']>();
-        deps = createMockDeps<SignBitcoinMessageDeps>({
+        deps = createMockDeps<BitcoinSignDeps>({
             getTrezorConnect: () => ({ signMessage }),
+            signVerifyReporter: { reportSign: jest.fn(), reportVerify: jest.fn() },
         });
     });
 
     const connect = () => ({ signMessage });
 
     const sign = (hex = false, format: BitcoinSignatureFormat = 'trezor') =>
-        createSignBitcoinMessage(deps)('btc', {
-            device: DEVICE,
-            path: PATH,
-            message: MESSAGE,
-            hex,
-            format,
-        });
+        createBitcoinSign(deps)(
+            { networkSymbol: 'btc', accountType: 'normal', device: DEVICE },
+            {
+                path: PATH,
+                message: MESSAGE,
+                hex,
+                format,
+            },
+        );
 
     it.each([
         { format: 'trezor', noScriptType: false },

@@ -1,16 +1,13 @@
 import {
+    type EthereumSignDeps,
     type EthereumSuiteCommonNetworkModule,
     type EthereumSuiteCommonNetworkModuleDeps,
-    type SignEthereumMessageDeps,
-    type VerifyEthereumMessageDeps,
+    type EthereumVerifyDeps,
     createEthereumSign,
     createEthereumSuiteCommonNetworkModule,
     createEthereumVerify,
-    createSignEthereumMessage,
-    createVerifyEthereumMessage,
 } from '@trezor/network-ethereum-suite-common';
 import { supportedEthereumNetworks } from '@trezor/network-ethereum-types';
-import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import {
     type SuiteNetworkModule,
     createNetworkModuleSuite,
@@ -19,35 +16,24 @@ import {
 import { createEthereumSignVerifyComponent } from './signVerify/createEthereumSignVerifyComponent';
 
 export type EthereumSuiteNetworkModuleDeps = EthereumSuiteCommonNetworkModuleDeps &
-    SignEthereumMessageDeps &
-    VerifyEthereumMessageDeps &
-    SignVerifyReporterDep;
+    EthereumSignDeps &
+    EthereumVerifyDeps;
 
 export type EthereumSuiteNetworkModule = SuiteNetworkModule<EthereumSuiteCommonNetworkModule>;
 
 export const createEthereumSuiteNetworkModule = (
     deps: EthereumSuiteNetworkModuleDeps,
-): EthereumSuiteNetworkModule => {
-    const signEthereumMessage = createSignEthereumMessage(deps);
-    const verifyEthereumMessage = createVerifyEthereumMessage(deps);
-
-    return createNetworkModuleSuite(
+): EthereumSuiteNetworkModule =>
+    createNetworkModuleSuite(
         createEthereumSuiteCommonNetworkModule(deps),
         supportedEthereumNetworks,
         {
             signVerify: {
                 Component: createEthereumSignVerifyComponent({
-                    ethereumSign: createEthereumSign({
-                        signEthereumMessage,
-                        signVerifyReporter: deps.signVerifyReporter,
-                    }),
-                    ethereumVerify: createEthereumVerify({
-                        verifyEthereumMessage,
-                        signVerifyReporter: deps.signVerifyReporter,
-                    }),
+                    ethereumSign: createEthereumSign(deps),
+                    ethereumVerify: createEthereumVerify(deps),
                 }),
                 title: 'TR_NAV_SIGN_VERIFY',
             },
         },
     );
-};

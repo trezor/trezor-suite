@@ -19,20 +19,12 @@ export {
     type CardanoSignatureFormat,
 } from './signVerify/cardanoSignatureFormats';
 export {
-    createSignCardanoMessage,
-    injectSignCardanoMessage,
-    type CardanoSignedMessage,
-    type SignCardanoMessage,
-    type CardanoSignResult,
-    type SignCardanoMessageDep,
-    type SignCardanoMessageDeps,
-    type SignCardanoMessageParams,
-    type CardanoSignParams,
-} from './signVerify/createSignCardanoMessage';
-export {
     createCardanoSign,
     type CardanoSign,
     type CardanoSignContext,
     type CardanoSignDep,
     type CardanoSignDeps,
+    type CardanoSignParams,
+    type CardanoSignResult,
+    type CardanoSignedMessage,
 } from './signVerify/createCardanoSign';
