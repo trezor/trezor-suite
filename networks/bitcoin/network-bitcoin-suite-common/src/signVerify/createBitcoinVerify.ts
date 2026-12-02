@@ -1,9 +1,6 @@
 import type { DeviceIdentity } from '@trezor/connect-common';
 import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
-import {
-    type SignVerifyReporterDep,
-    withReadyDevice,
-} from '@trezor/network-module-suite-common-types';
+import { type SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 
 import {
     type BitcoinVerifyParams,
@@ -13,8 +10,7 @@ import {
 
 export type BitcoinVerifyContext = {
     networkSymbol: BitcoinNetworkSymbol;
-    // The ready device, `undefined` when none can verify now.
-    device: DeviceIdentity | undefined;
+    device: DeviceIdentity;
 };
 
 export type BitcoinVerifyDeps = VerifyBitcoinMessageDep & SignVerifyReporterDep;
@@ -31,9 +27,7 @@ export type BitcoinVerifyDep = {
 export const createBitcoinVerify =
     (deps: BitcoinVerifyDeps): BitcoinVerify =>
     async ({ networkSymbol, device }, params) => {
-        const result = await withReadyDevice(device, 'verifyMessage', readyDevice =>
-            deps.verifyBitcoinMessage(networkSymbol, { ...params, device: readyDevice }),
-        );
+        const result = await deps.verifyBitcoinMessage(networkSymbol, { ...params, device });
         deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex: params.hex }, result);
 
         return result;

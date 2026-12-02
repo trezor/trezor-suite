@@ -20,7 +20,6 @@ import {
     requiredStringSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
@@ -68,7 +67,7 @@ export type CardanoSignVerifyComponent = FunctionComponent<SignVerifyProps<Carda
 
 export const createCardanoSignVerifyComponent =
     (deps: CardanoSignVerifyComponentDeps): CardanoSignVerifyComponent =>
-    ({ networkSymbol, account }) => {
+    ({ networkSymbol, account, device }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -90,10 +89,7 @@ export const createCardanoSignVerifyComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            values: CardanoSignOutput,
-            device: TrezorDeviceWithState | undefined,
-        ) => {
+        const sign = async (values: CardanoSignOutput) => {
             const result = await deps.cardanoSign(
                 {
                     networkSymbol,
@@ -130,7 +126,7 @@ export const createCardanoSignVerifyComponent =
                 page="sign"
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onSubmit={form.handleSubmit(sign)}
                 onClear={() => form.reset()}
             >
                 <Controller

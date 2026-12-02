@@ -67,7 +67,7 @@ export const createEthereumSignComponent =
             const device = await waitForDevice();
 
             if (device === null) {
-                // Backing out of the device prompt leaves the form as it was.
+                // Without a ready device nothing is called and the form stays as it was.
                 form.setError('root', { type: 'DeviceCancelled' });
 
                 return;

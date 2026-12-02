@@ -21,7 +21,6 @@ const getVerifyErrorToast = (error: VerifyError): ToastPayload => {
         case 'DeviceCancelled':
             return { type: 'verify-message-cancelled' };
         case 'DeviceError':
-        case 'DeviceNotConnectedError':
             return { type: 'verify-message-error', error: getErrorMessage(error) };
         default:
             return exhaustive(error);

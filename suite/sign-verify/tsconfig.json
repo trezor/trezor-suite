@@ -6,9 +6,6 @@
             "path": "../../suite-common/sign-verify"
         },
         {
-            "path": "../../suite-common/suite-types"
-        },
-        {
             "path": "../../suite-common/toast-notifications"
         },
         { "path": "../address" },

@@ -13,8 +13,6 @@ export const getFailureAttributes = (error: SignVerifyError): FailureAttributes 
             return { status: 'cancelled', error: error.type };
         case 'DeviceError':
             return { status: 'error', error: error.code };
-        case 'DeviceNotConnectedError':
-            return { status: 'error', error: error.type };
         default:
             return exhaustive(error);
     }
@@ -23,7 +21,6 @@ export const getFailureAttributes = (error: SignVerifyError): FailureAttributes 
 export const getErrorMessage = (error: SignVerifyError): string => {
     switch (error.type) {
         case 'DeviceError':
-        case 'DeviceNotConnectedError':
             return error.message;
         case 'DeviceCancelled':
             return 'Cancelled';

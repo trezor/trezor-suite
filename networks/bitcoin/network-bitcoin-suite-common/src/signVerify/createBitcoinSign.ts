@@ -3,7 +3,6 @@ import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import {
     type AccountType,
     type SignVerifyReporterDep,
-    withReadyDevice,
 } from '@trezor/network-module-suite-common-types';
 
 import { getBitcoinSignatureFormats } from './bitcoinSignatureFormats';
@@ -16,8 +15,7 @@ import {
 export type BitcoinSignContext = {
     networkSymbol: BitcoinNetworkSymbol;
     accountType: AccountType;
-    // The ready device, `undefined` when none can sign now.
-    device: DeviceIdentity | undefined;
+    device: DeviceIdentity;
 };
 
 export type BitcoinSignDeps = SignBitcoinMessageDep & SignVerifyReporterDep;
@@ -34,9 +32,7 @@ export type BitcoinSignDep = {
 export const createBitcoinSign =
     (deps: BitcoinSignDeps): BitcoinSign =>
     async ({ networkSymbol, accountType, device }, params) => {
-        const result = await withReadyDevice(device, 'signMessage', readyDevice =>
-            deps.signBitcoinMessage(networkSymbol, { ...params, device: readyDevice }),
-        );
+        const result = await deps.signBitcoinMessage(networkSymbol, { ...params, device });
         const formats = getBitcoinSignatureFormats(networkSymbol, accountType);
         deps.signVerifyReporter.reportSign(
             {

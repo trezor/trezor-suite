@@ -16,7 +16,6 @@ import {
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
@@ -48,7 +47,7 @@ export type EthereumSignComponent = FunctionComponent<EthereumSignComponentProps
 
 export const createEthereumSignComponent =
     (deps: EthereumSignComponentDeps): EthereumSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account, device, onPageChange }) => {
         // Ethereum signs with the account itself, it has no address list.
         const addressGroups: SignAddressGroup[] = [
             { addresses: [{ path: account.path, address: account.descriptor }] },
@@ -63,10 +62,7 @@ export const createEthereumSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            values: EthereumSignOutput,
-            device: TrezorDeviceWithState | undefined,
-        ) => {
+        const sign = async (values: EthereumSignOutput) => {
             const result = await deps.ethereumSign({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -95,7 +91,7 @@ export const createEthereumSignComponent =
                 onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onSubmit={form.handleSubmit(sign)}
                 onClear={() => form.reset()}
             >
                 <Controller

@@ -19,7 +19,6 @@ export type {
     SignVerifyReporterDep,
     VerifyReportParams,
 } from './signVerify/SignVerifyReporter';
-export { withReadyDevice } from './signVerify/withReadyDevice';
 export { createNetworkModule } from './createNetworkModule';
 export type { NetworkModuleDefinition } from './createNetworkModule';
 export { asDisplayOrderKey } from './DisplayOrderKey';

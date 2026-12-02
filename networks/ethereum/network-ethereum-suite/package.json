@@ -16,7 +16,6 @@
     "dependencies": {
         "@hookform/resolvers": "^5.9.2",
         "@suite-common/sign-verify": "workspace:*",
-        "@suite-common/suite-types": "workspace:*",
         "@suite/sign-verify": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-ethereum-types": "workspace:*",

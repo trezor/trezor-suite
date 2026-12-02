@@ -1,5 +1,6 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
+import { toReadyDevice } from '@suite-common/sign-verify';
 import { useServices } from '@trezor/dependency-injection';
 import { injectGetSignVerify } from '@trezor/network-module-suite-types';
 import {
@@ -26,19 +27,22 @@ export const SignVerifyPage = () => {
         return null;
     }
 
-    const isDeviceConnected = device?.connected && device?.available;
+    const readyDevice = toReadyDevice(device);
 
     return (
         <WalletLayout title={signVerify.title} isSubpage account={selectedAccount}>
             <WalletSubpageHeading title={signVerify.title} />
 
-            {!isDeviceConnected && <ConnectDeviceGenericPromo />}
-
-            <signVerify.Component
-                key={account.key}
-                networkSymbol={account.symbol}
-                account={account}
-            />
+            {readyDevice === undefined ? (
+                <ConnectDeviceGenericPromo />
+            ) : (
+                <signVerify.Component
+                    key={account.key}
+                    networkSymbol={account.symbol}
+                    account={account}
+                    device={readyDevice}
+                />
+            )}
         </WalletLayout>
     );
 };

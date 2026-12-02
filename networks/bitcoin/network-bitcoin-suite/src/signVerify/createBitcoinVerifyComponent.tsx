@@ -17,7 +17,6 @@ import {
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {
     type BitcoinVerifyDep,
     bitcoinValidator,
@@ -63,7 +62,7 @@ export type BitcoinVerifyComponent = FunctionComponent<BitcoinVerifyComponentPro
 
 export const createBitcoinVerifyComponent =
     (deps: BitcoinVerifyComponentDeps): BitcoinVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol, device, onPageChange }) => {
         const form = useForm<BitcoinVerifyValues, unknown, BitcoinVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
@@ -76,10 +75,7 @@ export const createBitcoinVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (
-            values: BitcoinVerifyOutput,
-            device: TrezorDeviceWithState | undefined,
-        ) => {
+        const verify = async (values: BitcoinVerifyOutput) => {
             const result = await deps.bitcoinVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -106,7 +102,7 @@ export const createBitcoinVerifyComponent =
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => verify(values, device))}
+                onSubmit={form.handleSubmit(verify)}
                 onClear={() => form.reset()}
             >
                 <Controller

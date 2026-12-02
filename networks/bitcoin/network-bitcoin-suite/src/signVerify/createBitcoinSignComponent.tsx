@@ -19,7 +19,6 @@ import {
     messageSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
@@ -76,7 +75,7 @@ export type BitcoinSignComponent = FunctionComponent<BitcoinSignComponentProps>;
 
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account, device, onPageChange }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -92,10 +91,7 @@ export const createBitcoinSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (
-            values: BitcoinSignOutput,
-            device: TrezorDeviceWithState | undefined,
-        ) => {
+        const sign = async (values: BitcoinSignOutput) => {
             const result = await deps.bitcoinSign(
                 { networkSymbol, accountType: account.accountType, device },
                 values,
@@ -127,7 +123,7 @@ export const createBitcoinSignComponent =
                 onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onSubmit={form.handleSubmit(sign)}
                 onClear={() => form.reset()}
             >
                 {formats.length > 1 && (
