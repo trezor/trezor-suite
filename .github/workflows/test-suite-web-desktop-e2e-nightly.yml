@@ -51,6 +51,29 @@ jobs:
       e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
       e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
 
+  # The @perf tests again without Lighthouse: the baseline pull requests are compared against has
+  # to be measured the way they measure, and tracing inflates in-page numbers. With Lighthouse off the
+  # main desktop job already measures them untraced.
+  run-e2e-suite-desktop-perf-tests:
+    if: github.repository == 'trezor/trezor-suite' && vars.E2E_NIGHTLY_LIGHTHOUSE != 'false'
+    needs:
+      - build-app
+    uses: ./.github/workflows/template-suite-run-e2e.yml
+    with:
+      target: "desktop"
+      pw-config: "./playwright-config/playwright-desktop-nightly-perf.config.ts"
+      test-group: "perf"
+      fail-fast: "false"
+      currents-project-id: "4ytF0E"
+      # Its own build id: machines sharing one draw from the same orchestration queue.
+      currents-ci-build-id: "nightly-desktop-perf-run-${{ github.run_id }}-${{ github.run_attempt }}"
+      download-artifact-name: "desktop-app-build-e2e"
+      lighthouse: "false"
+    # No live passphrase: the @perf tests open no hidden wallet. The template requires the other.
+    secrets:
+      currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
+      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
+
   run-e2e-suite-desktop-windows-tests:
     if: github.repository == 'trezor/trezor-suite'
     needs:
@@ -176,6 +199,7 @@ jobs:
     if: ${{ !cancelled() && github.repository == 'trezor/trezor-suite' && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure')) }}
     needs:
       - run-e2e-suite-desktop-tests
+      - run-e2e-suite-desktop-perf-tests
       - run-e2e-suite-web-tests
     permissions:
       id-token: write # to assume the dev-deploy role

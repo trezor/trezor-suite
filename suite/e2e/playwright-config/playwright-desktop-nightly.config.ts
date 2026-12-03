@@ -1,7 +1,6 @@
 import { PlaywrightTestOptions, PlaywrightWorkerOptions, defineConfig } from '@playwright/test';
 
-import { Model } from '@trezor/trezor-user-env-link';
-
+import { nightlyDesktopModels } from './nightlyModels';
 import { baseConfig } from './playwright-base.config';
 import { PlaywrightProjectBuilder } from './playwright-project-builder';
 import type { PlaywrightProjectDefinition } from './playwright-project-builder';
@@ -15,11 +14,7 @@ import { PlaywrightTarget, SuiteTestOptions } from '../support/testExtends/suite
  */
 const target = PlaywrightTarget.Desktop;
 const definition: PlaywrightProjectDefinition[] = [
-    { model: Model.T3W1, currentsTags: tagsNightly },
-    { model: Model.T3T1, currentsTags: tagsNightly },
-    { model: Model.T3B1, currentsTags: tagsNightly },
-    { model: Model.T2T1, currentsTags: tagsNightly },
-    { model: Model.T1B1, currentsTags: tagsNightly },
+    ...nightlyDesktopModels.map(model => ({ model, currentsTags: tagsNightly })),
     { name: 'no_device', currentsTags: tagsNightly, grep: /^(?=.*@noDevice)/ },
 ];
 
