@@ -59,6 +59,11 @@ export const createEthereumSignComponent =
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
         const sign = async (values: EthereumSignOutput) => {
+            // The submit is disabled until a device is ready.
+            if (device === undefined) {
+                return;
+            }
+
             const result = await deps.ethereumSign({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -83,6 +88,7 @@ export const createEthereumSignComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="sign"
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}

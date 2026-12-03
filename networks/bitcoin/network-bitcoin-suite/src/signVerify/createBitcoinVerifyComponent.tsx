@@ -72,6 +72,11 @@ export const createBitcoinVerifyComponent =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
         const verify = async (values: BitcoinVerifyOutput) => {
+            // The submit is disabled until a device is ready.
+            if (device === undefined) {
+                return;
+            }
+
             const result = await deps.bitcoinVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -93,6 +98,7 @@ export const createBitcoinVerifyComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="verify"
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}

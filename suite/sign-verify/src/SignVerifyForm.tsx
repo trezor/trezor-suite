@@ -32,6 +32,7 @@ type SignVerifyFormProps = {
     isCompleted: boolean;
     hasFailedVerification?: boolean;
     isSubmitting: boolean;
+    isDeviceReady: boolean;
     onSubmit: FormEventHandler<HTMLFormElement>;
     onClear: () => void;
     children: ReactNode;
@@ -42,6 +43,7 @@ export const SignVerifyForm = ({
     isCompleted,
     hasFailedVerification = false,
     isSubmitting,
+    isDeviceReady,
     onSubmit,
     onClear,
     children,
@@ -82,7 +84,7 @@ export const SignVerifyForm = ({
                     <Button
                         type="submit"
                         intent="brand"
-                        isDisabled={isLocked}
+                        isDisabled={isLocked || !isDeviceReady}
                         isLoading={isSubmitting}
                         data-testid="@sign-verify/submit"
                         minWidth={200}

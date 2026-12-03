@@ -88,6 +88,11 @@ export const createBitcoinSignComponent =
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
         const sign = async (values: BitcoinSignOutput) => {
+            // The submit is disabled until a device is ready.
+            if (device === undefined) {
+                return;
+            }
+
             const result = await deps.bitcoinSign(
                 { networkSymbol, accountType: account.accountType, device },
                 values,
@@ -115,6 +120,7 @@ export const createBitcoinSignComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="sign"
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}

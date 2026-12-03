@@ -44,23 +44,21 @@ export const SignVerifyPage = () => {
         <WalletLayout title={title} isSubpage account={selectedAccount}>
             <WalletSubpageHeading title={title} />
 
-            {readyDevice === undefined ? (
-                <ConnectDeviceGenericPromo />
-            ) : (
-                <Card>
-                    <SignVerifyTabs
-                        page={activePage}
-                        hasVerify={Verify !== undefined}
-                        onPageChange={setPage}
-                    />
-                    <Form
-                        key={account.key}
-                        networkSymbol={account.symbol}
-                        account={account}
-                        device={readyDevice}
-                    />
-                </Card>
-            )}
+            {/* The form stays mounted while the device is away, so a signature or typed message survives it. */}
+            {readyDevice === undefined && <ConnectDeviceGenericPromo />}
+            <Card>
+                <SignVerifyTabs
+                    page={activePage}
+                    hasVerify={Verify !== undefined}
+                    onPageChange={setPage}
+                />
+                <Form
+                    key={account.key}
+                    networkSymbol={account.symbol}
+                    account={account}
+                    device={readyDevice}
+                />
+            </Card>
         </WalletLayout>
     );
 };
