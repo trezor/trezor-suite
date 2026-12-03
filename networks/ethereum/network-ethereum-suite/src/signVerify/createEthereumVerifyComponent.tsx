@@ -11,7 +11,6 @@ import {
 } from '@suite/sign-verify';
 import {
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     createAddressSchema,
     flattenMessage,
     messageSchema,
@@ -52,15 +51,11 @@ type EthereumVerifyOutput = z.output<ReturnType<typeof createEthereumVerifySchem
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
-type EthereumVerifyComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type EthereumVerifyComponent = FunctionComponent<EthereumVerifyComponentProps>;
+export type EthereumVerifyComponent = FunctionComponent<SignVerifyProps<EthereumNetworkSymbol>>;
 
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
-    ({ networkSymbol, device, onPageChange }) => {
+    ({ networkSymbol, device }) => {
         const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
@@ -96,7 +91,6 @@ export const createEthereumVerifyComponent =
         return (
             <SignVerifyForm
                 page="verify"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}

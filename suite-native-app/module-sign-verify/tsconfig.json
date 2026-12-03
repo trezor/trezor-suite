@@ -3,13 +3,18 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../suite-common/sign-verify"
+        },
+        {
             "path": "../../suite-common/wallet-core"
         },
         { "path": "../../suite-native/accounts" },
+        { "path": "../../suite-native/atoms" },
         { "path": "../../suite-native/device" },
         {
             "path": "../../suite-native/device-authorization"
         },
+        { "path": "../../suite-native/intl" },
         {
             "path": "../../suite-native/navigation"
         },

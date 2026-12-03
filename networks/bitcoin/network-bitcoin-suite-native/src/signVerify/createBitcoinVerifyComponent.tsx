@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     createAddressSchema,
     createSignatureSchema,
     flattenMessage,
@@ -55,15 +54,11 @@ type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>
 
 export type BitcoinVerifyComponentDeps = BitcoinVerifyDep;
 
-type BitcoinVerifyComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type BitcoinVerifyComponent = FunctionComponent<BitcoinVerifyComponentProps>;
+export type BitcoinVerifyComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
 export const createBitcoinVerifyComponent =
     (deps: BitcoinVerifyComponentDeps): BitcoinVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol }) => {
         const form = useForm<BitcoinVerifyValues, unknown, BitcoinVerifyOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
@@ -98,7 +93,6 @@ export const createBitcoinVerifyComponent =
         return (
             <SignVerifyForm
                 page="verify"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}

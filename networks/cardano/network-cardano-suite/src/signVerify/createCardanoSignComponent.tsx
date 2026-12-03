@@ -61,12 +61,12 @@ const cardanoSignSchema = z
 
 type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
 
-export type CardanoSignVerifyComponentDeps = CardanoSignDep;
+export type CardanoSignComponentDeps = CardanoSignDep;
 
-export type CardanoSignVerifyComponent = FunctionComponent<SignVerifyProps<CardanoNetworkSymbol>>;
+export type CardanoSignComponent = FunctionComponent<SignVerifyProps<CardanoNetworkSymbol>>;
 
-export const createCardanoSignVerifyComponent =
-    (deps: CardanoSignVerifyComponentDeps): CardanoSignVerifyComponent =>
+export const createCardanoSignComponent =
+    (deps: CardanoSignComponentDeps): CardanoSignComponent =>
     ({ networkSymbol, account, device }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),

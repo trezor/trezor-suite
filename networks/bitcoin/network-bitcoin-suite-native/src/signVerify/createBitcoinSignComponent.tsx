@@ -7,7 +7,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
     type SignAddressesRootState,
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     createPathSchema,
     flattenMessage,
     messageSchema,
@@ -68,15 +67,11 @@ type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
-type BitcoinSignComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type BitcoinSignComponent = FunctionComponent<BitcoinSignComponentProps>;
+export type BitcoinSignComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -120,7 +115,6 @@ export const createBitcoinSignComponent =
         return (
             <SignVerifyForm
                 page="sign"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
                 getSubmitHandler={waitForDevice =>

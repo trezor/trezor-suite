@@ -25,8 +25,8 @@ export const createNetworkModuleSuite = <
         getCommon: () => common,
         signVerify: networkSignVerify
             ? {
-                  title: networkSignVerify.title,
-                  Component: narrowComponent(networkSignVerify.Component),
+                  Sign: narrowComponent(networkSignVerify.Sign),
+                  Verify: networkSignVerify.Verify && narrowComponent(networkSignVerify.Verify),
               }
             : null,
     };
