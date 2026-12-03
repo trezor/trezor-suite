@@ -5,11 +5,12 @@ import {
     type TradingBridgeSpeed,
     type TradingBridgeSpeedOption,
     type TradingRootState,
+    TradingTokenMetadataProvider,
     exchangeThunks,
     selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
-import { BottomSheetModal, VStack, useBottomSheetModal } from '@suite-native/atoms';
+import { BottomSheetModal, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -17,6 +18,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BridgeSpeedOptionCard } from './BridgeSpeedOptionCard';
 import { BRIDGE_SPEED_OPTION_CONFIGS } from './bridgeSpeedOptionConfigs';
 import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
+import { TradingCoinAmountFormatter } from '../../../general/TradingCoinAmountFormatter';
 
 export type BridgeSpeedBottomSheetProps = {
     isVisible: boolean;
@@ -42,6 +44,9 @@ export const BridgeSpeedBottomSheet = memo(
         const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
         const coinSymbol = useSelector((state: TradingRootState) =>
             selectTradingCoinSymbolByCryptoId(state, quote?.send),
+        );
+        const selectedOption = bridgeSpeedOptions.find(
+            ({ speed }) => speed === selectedBridgeSpeed,
         );
 
         useEffect(() => {
@@ -85,29 +90,49 @@ export const BridgeSpeedBottomSheet = memo(
                 isCloseDisplayed
                 testID="@trading/exchange/bridge-speed-sheet"
             >
-                <VStack spacing="sp12" paddingBottom="sp12">
-                    {bridgeSpeedOptions.map(({ speed, feePercent }) => {
-                        const { icon, titleId, descriptionId } = BRIDGE_SPEED_OPTION_CONFIGS[speed];
+                <TradingTokenMetadataProvider>
+                    <VStack spacing="sp12" paddingBottom="sp12">
+                        {bridgeSpeedOptions.map(({ speed, feePercent }) => {
+                            const { icon, titleId, descriptionId } =
+                                BRIDGE_SPEED_OPTION_CONFIGS[speed];
 
-                        return (
-                            <BridgeSpeedOptionCard
-                                key={speed}
-                                icon={icon}
-                                titleId={titleId}
-                                fee={formatBridgeSpeedFee(feePercent)}
-                                descriptionId={descriptionId}
-                                coinSymbol={coinSymbol}
-                                isChecked={pendingSpeed === speed}
-                                onChange={() => {
-                                    if (!isSubmitting) {
-                                        handleSelect(speed);
-                                    }
-                                }}
-                                testID={`@trading/exchange/bridge-speed-option-${speed}`}
-                            />
-                        );
-                    })}
-                </VStack>
+                            return (
+                                <BridgeSpeedOptionCard
+                                    key={speed}
+                                    icon={icon}
+                                    titleId={titleId}
+                                    fee={formatBridgeSpeedFee(feePercent)}
+                                    descriptionId={descriptionId}
+                                    coinSymbol={coinSymbol}
+                                    isChecked={pendingSpeed === speed}
+                                    onChange={() => {
+                                        if (!isSubmitting) {
+                                            handleSelect(speed);
+                                        }
+                                    }}
+                                    testID={`@trading/exchange/bridge-speed-option-${speed}`}
+                                />
+                            );
+                        })}
+                        {selectedOption && (
+                            <Text variant="body-sm" color="contentSecondary" textAlign="center">
+                                <Translation
+                                    id="moduleTrading.bridgeSpeed.forwardingFeeNote"
+                                    values={{
+                                        fee: (
+                                            <TradingCoinAmountFormatter
+                                                cryptoId={quote?.send}
+                                                amount={selectedOption.forwardFee}
+                                                variant="body-sm"
+                                                color="contentSecondary"
+                                            />
+                                        ),
+                                    }}
+                                />
+                            </Text>
+                        )}
+                    </VStack>
+                </TradingTokenMetadataProvider>
             </BottomSheetModal>
         );
     },

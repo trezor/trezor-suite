@@ -4442,6 +4442,8 @@ export const messages = {
             label: 'Bridge speed',
             summary: '{title} · {fee}',
             feeFree: 'Free',
+            forwardingFeeNote:
+                "Circle also charges a {fee} forwarding fee, and it's already deducted from the amount you get.",
             fast: {
                 title: 'Fast',
                 description: 'Bridge sends {symbol} sooner for a small fee.',
