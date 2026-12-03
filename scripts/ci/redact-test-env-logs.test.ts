@@ -169,4 +169,32 @@ describe('redact-test-env-logs CLI', () => {
         expect(result.status).toBe(0);
         expect(fs.readFileSync(filePath, 'utf8')).toBe('<redacted>');
     });
+
+    it('redacts only .log files in a nested artifact tree with --recursive', () => {
+        const testDir = path.join(logsDir, 'T3T1.2026-11-30', 'Trade Sell', '✓ Basic sell');
+        fs.mkdirSync(testDir, { recursive: true });
+        const deviceLog = path.join(testDir, 'device.log');
+        const screenshot = path.join(testDir, 'testStart.png');
+        const detoxLog = path.join(logsDir, 'detox.log');
+        const trace = path.join(logsDir, 'detox.trace.json');
+        const binary = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe]);
+        fs.writeFileSync(deviceLog, `Performing 'replace text(${LIVE_PASSPHRASE})' action`);
+        fs.writeFileSync(screenshot, binary);
+        fs.writeFileSync(detoxLog, `{"args":["${LIVE_PASSPHRASE}"]}`);
+        fs.writeFileSync(trace, `{"args":["${LIVE_PASSPHRASE}"]}`);
+
+        const result = spawnSync(process.execPath, [scriptPath, '--recursive', logsDir], {
+            encoding: 'utf8',
+            env: { ...process.env, TEST_ENV_LOG_PASSPHRASE: LIVE_PASSPHRASE },
+        });
+
+        expect(result.stderr).toBe('');
+        expect(result.status).toBe(0);
+        expect(fs.readFileSync(deviceLog, 'utf8')).toBe(
+            "Performing 'replace text(<redacted>)' action",
+        );
+        expect(fs.readFileSync(detoxLog, 'utf8')).toBe('{"args":["<redacted>"]}');
+        expect(fs.readFileSync(screenshot)).toEqual(binary);
+        expect(fs.readFileSync(trace, 'utf8')).toBe(`{"args":["${LIVE_PASSPHRASE}"]}`);
+    });
 });

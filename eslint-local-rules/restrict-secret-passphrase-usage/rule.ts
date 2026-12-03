@@ -2,8 +2,13 @@ import type { Rule } from 'eslint';
 import type { CallExpression, Expression, MemberExpression, Property, SpreadElement } from 'estree';
 
 const SECRET_NAME = /PASSPHRASE/;
-const ALLOWED_METHOD = 'addHiddenWallet';
-const SUITE_ENTRY = 'suite';
+const DEFAULT_ALLOWED_METHOD = 'addHiddenWallet';
+const DEFAULT_TYPED_ENTRY = 'suite';
+
+type Options = {
+    allowedMethod?: string;
+    typedEntry?: string;
+};
 
 // estree does not know TypeScript nodes such as TSNonNullExpression, so the parent walk is untyped.
 type NodeWithParent = { type: string; parent?: NodeWithParent } & Record<string, any>;
@@ -59,11 +64,14 @@ const isGuard = (node: NodeWithParent) => {
     return false;
 };
 
-const isAllowedMethodCall = (node: NodeWithParent): node is CallExpression & NodeWithParent =>
+const isMethodCall = (
+    node: NodeWithParent,
+    method: string,
+): node is CallExpression & NodeWithParent =>
     node.type === 'CallExpression' &&
     node.callee.type === 'MemberExpression' &&
     node.callee.property.type === 'Identifier' &&
-    node.callee.property.name === ALLOWED_METHOD;
+    node.callee.property.name === method;
 
 const getKeyName = (key: Property['key']) => {
     if (key.type === 'Identifier') {
@@ -76,48 +84,110 @@ const getKeyName = (key: Property['key']) => {
     return undefined;
 };
 
-const findSuiteEntry = (options: Expression | SpreadElement | undefined) => {
+const findTypedEntry = (options: Expression | SpreadElement | undefined, typedEntry: string) => {
     if (!options) {
-        return { visible: true, suite: false };
+        return { visible: true, typed: false };
     }
     if (options.type !== 'ObjectExpression') {
-        return { visible: false, suite: false };
+        return { visible: false, typed: false };
     }
     for (const property of options.properties) {
         if (property.type !== 'Property') {
-            return { visible: false, suite: false };
+            return { visible: false, typed: false };
         }
         if (getKeyName(property.key) === 'entry') {
-            const suite = property.value.type === 'Literal' && property.value.value === SUITE_ENTRY;
+            const typed = property.value.type === 'Literal' && property.value.value === typedEntry;
             const visible = property.value.type === 'Literal';
 
-            return { visible, suite };
+            return { visible, typed };
         }
     }
 
-    return { visible: true, suite: false };
+    return { visible: true, typed: false };
+};
+
+const isTrackedConstInitializer = (node: NodeWithParent) => {
+    const declarator = node.parent;
+    const declaration = declarator?.parent;
+
+    return (
+        declarator?.type === 'VariableDeclarator' &&
+        declarator.init === node &&
+        declarator.id.type === 'Identifier' &&
+        declaration?.type === 'VariableDeclaration' &&
+        declaration.kind === 'const' &&
+        declaration.parent?.type !== 'ExportNamedDeclaration'
+    );
 };
 
 /**
- * Keeps secret wallet passphrases out of Playwright traces: a `process.env.*PASSPHRASE*` value may
- * only be handed to `addHiddenWallet()`, which enters it on the device, and never typed in Suite.
+ * Keeps secret wallet passphrases out of test artifacts: a `process.env.*PASSPHRASE*` value may
+ * only be handed to the page object method that enters it on the device, and never typed by the
+ * test runner, which records it.
  */
 export const restrictSecretPassphraseUsageRule: Rule.RuleModule = {
     meta: {
         type: 'problem',
         docs: {
             description:
-                'Allows process.env passphrases only as the first argument of addHiddenWallet() with on-device entry.',
+                'Allows process.env passphrases only as the first argument of the on-device entry method.',
             recommended: false,
         },
         messages: {
-            notAllowed: `Secret passphrases end up in Playwright traces when Playwright handles them. Pass process.env.{{name}} straight to ${ALLOWED_METHOD}(), which enters it on the device, or only check its presence.`,
-            suiteEntry: `${ALLOWED_METHOD}() with entry: '${SUITE_ENTRY}' types the passphrase in Suite, which records it in the Playwright trace. Use that entry only with throwaway passphrases.`,
-            optionsNotVisible: `Write the ${ALLOWED_METHOD}() options as an object literal with a literal entry so the rule can see which entry a secret passphrase uses.`,
+            notAllowed:
+                'Secret passphrases end up in test artifacts when the test runner handles them. Pass process.env.{{name}} straight to {{allowedMethod}}(), which enters it on the device, or only check its presence.',
+            typedEntry:
+                "{{allowedMethod}}() with entry: '{{typedEntry}}' types the passphrase, which records it in the test artifacts. Use that entry only with throwaway passphrases.",
+            optionsNotVisible:
+                'Write the {{allowedMethod}}() options as an object literal with a literal entry so the rule can see which entry a secret passphrase uses.',
         },
-        schema: [],
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    allowedMethod: { type: 'string' },
+                    typedEntry: { type: 'string' },
+                },
+                additionalProperties: false,
+            },
+        ],
     },
     create(context) {
+        const options: Options = context.options[0] ?? {};
+        const allowedMethod = options.allowedMethod ?? DEFAULT_ALLOWED_METHOD;
+        const typedEntry = options.typedEntry ?? DEFAULT_TYPED_ENTRY;
+        const data = { allowedMethod, typedEntry };
+
+        const checkUsage = (node: NodeWithParent, name: string) => {
+            const value = skipNonNull(node);
+            const { parent } = value;
+
+            if (isGuard(value)) {
+                return;
+            }
+
+            if (parent && isMethodCall(parent, allowedMethod) && parent.arguments[0] === value) {
+                const entry = findTypedEntry(parent.arguments[1], typedEntry);
+                if (!entry.visible) {
+                    context.report({
+                        node: parent.arguments[1] as Rule.Node,
+                        messageId: 'optionsNotVisible',
+                        data,
+                    });
+                } else if (entry.typed) {
+                    context.report({ node: node as Rule.Node, messageId: 'typedEntry', data });
+                }
+
+                return;
+            }
+
+            context.report({
+                node: node as Rule.Node,
+                messageId: 'notAllowed',
+                data: { ...data, name },
+            });
+        };
+
         return {
             MemberExpression(node) {
                 const access = node as unknown as MemberExpression & NodeWithParent;
@@ -127,27 +197,22 @@ export const restrictSecretPassphraseUsageRule: Rule.RuleModule = {
 
                 const name = getPropertyName(access) ?? '';
                 const value = skipNonNull(access);
-                const { parent } = value;
 
-                if (isGuard(value)) {
-                    return;
-                }
-
-                if (parent && isAllowedMethodCall(parent) && parent.arguments[0] === value) {
-                    const entry = findSuiteEntry(parent.arguments[1]);
-                    if (!entry.visible) {
-                        context.report({
-                            node: parent.arguments[1] as Rule.Node,
-                            messageId: 'optionsNotVisible',
-                        });
-                    } else if (entry.suite) {
-                        context.report({ node, messageId: 'suiteEntry' });
+                if (isTrackedConstInitializer(value)) {
+                    const [variable] = context.sourceCode.getDeclaredVariables(
+                        value.parent as Rule.Node,
+                    );
+                    for (const reference of variable?.references ?? []) {
+                        if (reference.init) {
+                            continue;
+                        }
+                        checkUsage(reference.identifier as NodeWithParent, name);
                     }
 
                     return;
                 }
 
-                context.report({ node, messageId: 'notAllowed', data: { name } });
+                checkUsage(access, name);
             },
         };
     },
