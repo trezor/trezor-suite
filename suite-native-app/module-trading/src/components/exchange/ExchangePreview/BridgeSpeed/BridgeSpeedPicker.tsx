@@ -13,7 +13,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { BridgeSpeedBottomSheet } from './BridgeSpeedBottomSheet';
 import { BridgeSpeedTitle } from './BridgeSpeedTexts';
-import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
 
 export const BRIDGE_SPEED_PICKER_TEST_ID = '@trading/exchange/bridge-speed-picker';
 
@@ -29,7 +28,6 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
     const { isSheetVisible, showSheet, hideSheet } = useBottomSheetControls();
     const bridgeSpeed = useSelector(selectTradingExchangeBridgeSpeed);
     const quote = useSelector(selectTradingExchangeSelectedQuote);
-    const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
     const { applyStyle } = useNativeStyles();
 
     const bridgeSpeedOptions = getTradeBridgeSpeedOptions(quote);
@@ -51,13 +49,7 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
                 </Text>
                 <HStack alignItems="center" spacing="sp4">
                     <Text variant="body-sm" color="contentPrimary">
-                        <Translation
-                            id="moduleTrading.bridgeSpeed.summary"
-                            values={{
-                                title: <BridgeSpeedTitle speed={selectedOption.speed} />,
-                                fee: formatBridgeSpeedFee(selectedOption.feePercent),
-                            }}
-                        />
+                        <BridgeSpeedTitle speed={selectedOption.speed} />
                     </Text>
                     <Icon name="caretDown" size="medium" color="contentSecondary" />
                 </HStack>
