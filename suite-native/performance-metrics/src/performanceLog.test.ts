@@ -18,6 +18,14 @@ describe('formatPerformanceLogLine', () => {
         );
     });
 
+    it('writes only the sample fields, whatever else the object carries', () => {
+        const sampleWithExtraField = { ...sample, extraField: 'must not be logged' };
+
+        expect(formatPerformanceLogLine(sampleWithExtraField)).toBe(
+            formatPerformanceLogLine(sample),
+        );
+    });
+
     it('never breaks the line, so a log reader can parse it as one record', () => {
         const line = formatPerformanceLogLine({ ...sample, ttiMs: null, fidMs: null });
 
