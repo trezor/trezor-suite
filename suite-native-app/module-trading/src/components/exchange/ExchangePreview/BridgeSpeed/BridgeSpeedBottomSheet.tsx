@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type ExchangeBridgeSpeed, type ExchangeBridgeSpeedOption } from 'invity-api';
+
 import {
-    type TradingBridgeSpeed,
-    type TradingBridgeSpeedOption,
     type TradingRootState,
     TradingTokenMetadataProvider,
     selectTradingCoinSymbolByCryptoId,
@@ -18,10 +18,10 @@ import { TradingCoinAmountFormatter } from '../../../general/TradingCoinAmountFo
 
 export type BridgeSpeedBottomSheetProps = {
     isVisible: boolean;
-    selectedBridgeSpeed: TradingBridgeSpeed;
-    bridgeSpeedOptions: TradingBridgeSpeedOption[];
+    selectedBridgeSpeed: ExchangeBridgeSpeed;
+    bridgeSpeedOptions: ExchangeBridgeSpeedOption[];
     onClose: () => void;
-    onSelect: (bridgeSpeed: TradingBridgeSpeed) => void;
+    onSelect: (bridgeSpeed: ExchangeBridgeSpeed) => void;
 };
 
 export const BridgeSpeedBottomSheet = ({
@@ -45,7 +45,7 @@ export const BridgeSpeedBottomSheet = ({
         }
     }, [isVisible, openModal]);
 
-    const handleSelect = (bridgeSpeed: TradingBridgeSpeed) => {
+    const handleSelect = (bridgeSpeed: ExchangeBridgeSpeed) => {
         closeModal();
         onClose();
 

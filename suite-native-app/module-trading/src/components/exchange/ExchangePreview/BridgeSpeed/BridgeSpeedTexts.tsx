@@ -1,9 +1,10 @@
-import { type TradingBridgeSpeed } from '@suite-common/trading';
+import { type ExchangeBridgeSpeed } from 'invity-api';
+
 import { Translation } from '@suite-native/intl';
 import { exhaustive } from '@trezor/type-utils';
 
 type BridgeSpeedTitleProps = {
-    speed: TradingBridgeSpeed;
+    speed: ExchangeBridgeSpeed;
 };
 
 export const BridgeSpeedTitle = ({ speed }: BridgeSpeedTitleProps) => {
@@ -18,7 +19,7 @@ export const BridgeSpeedTitle = ({ speed }: BridgeSpeedTitleProps) => {
 };
 
 type BridgeSpeedDescriptionProps = {
-    speed: TradingBridgeSpeed;
+    speed: ExchangeBridgeSpeed;
     coinSymbol: string | undefined;
 };
 

@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native';
 
-import { type TradingBridgeSpeed } from '@suite-common/trading';
+import { type ExchangeBridgeSpeed } from 'invity-api';
+
 import { Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 
@@ -9,10 +10,10 @@ import { BridgeSpeedDescription, BridgeSpeedTitle } from './BridgeSpeedTexts';
 const BRIDGE_SPEED_ICONS = {
     fast: 'lightning',
     standard: 'clockCountdown',
-} as const satisfies Record<TradingBridgeSpeed, IconName>;
+} as const satisfies Record<ExchangeBridgeSpeed, IconName>;
 
 export type BridgeSpeedOptionCardProps = {
-    speed: TradingBridgeSpeed;
+    speed: ExchangeBridgeSpeed;
     fee: string;
     coinSymbol: string | undefined;
     onChange: () => void;

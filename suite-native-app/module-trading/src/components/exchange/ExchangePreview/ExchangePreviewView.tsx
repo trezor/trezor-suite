@@ -2,10 +2,9 @@ import { type ReactNode, memo } from 'react';
 import { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
 import {
-    type TradingBridgeSpeed,
     type TradingRootState,
     hasEip712SignData,
     selectTradingProviderKycPolicy,
@@ -28,7 +27,7 @@ export type ExchangePreviewViewProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
-    onBridgeSpeedChange: (bridgeSpeed: TradingBridgeSpeed) => void;
+    onBridgeSpeedChange: (bridgeSpeed: ExchangeBridgeSpeed) => void;
     isConfirmingTrade?: boolean;
     isApproved?: boolean;
 };
