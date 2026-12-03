@@ -26,11 +26,14 @@
             "path": "../../suite-common/wallet-types"
         },
         { "path": "../authenticity-checks" },
+        { "path": "../intl" },
         { "path": "../locks" },
         { "path": "../router" },
         { "path": "../router-config" },
         { "path": "../settings" },
         { "path": "../suite-lifecycle" },
+        { "path": "../../packages/components" },
+        { "path": "../../packages/icons" },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../suite-common/message-system"

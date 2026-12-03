@@ -1,3 +1,4 @@
+import { AccountLabeling } from '@suite/account';
 import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
@@ -26,7 +27,6 @@ import {
 } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import type { NotificationViewProps } from '#src/components/suite/notifications/Notifications/NotificationGroup/NotificationList/NotificationView';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

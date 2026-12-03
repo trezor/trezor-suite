@@ -1,11 +1,10 @@
+import { AccountLabeling } from '@suite/account';
 import { Address } from '@suite/address';
 import { selectAccounts } from '@suite-common/wallet-core';
 import { findAccountsByAddress } from '@suite-common/wallet-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { AccountLabeling } from './AccountLabeling';
 
 type AddressLabelingProps = {
     symbol: NetworkSymbol;

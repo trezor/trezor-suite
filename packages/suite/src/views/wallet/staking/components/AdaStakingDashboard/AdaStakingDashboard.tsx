@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { DiscoveryWarning } from '@suite/discovery';
 import {
     selectIsStakingAccountActive,
     selectIsStakingAccountStakedWithOfferedProvider,
@@ -23,7 +24,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CardanoNewProviderCard } from './CardanoNewProviderCard';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { DebugOnlyCardanoStakingCard } from '../StakingDashboard/components/DebugOnlyCardanoStakingCard';
-import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/PayoutCardFrequencyRewards';
 import { RateCard } from '../StakingDashboard/components/RateCard';

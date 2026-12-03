@@ -1,11 +1,10 @@
 import { type ReactNode } from 'react';
 
+import { AccountLabeling } from '@suite/account';
 import { Address } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { Card, Column, GhostContainer, Icon, Row, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
-
-import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 
 import { useReceiveAddressModalControls } from './useReceiveAddressModalControls';
 import { useTradingReceiveAddressValues } from './useTradingReceiveAddressValues';

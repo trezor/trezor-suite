@@ -22,12 +22,16 @@
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite/authenticity-checks": "workspace:*",
+        "@suite/intl": "workspace:*",
         "@suite/locks": "workspace:*",
         "@suite/router": "workspace:*",
         "@suite/router-config": "workspace:*",
         "@suite/settings": "workspace:*",
         "@suite/suite-lifecycle": "workspace:*",
+        "@trezor/components": "workspace:*",
+        "@trezor/icons": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
+        "react": "19.3.0",
         "redux": "^5.0.1"
     },
     "devDependencies": {
