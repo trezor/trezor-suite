@@ -16,7 +16,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BridgeSpeedOptionCard } from './BridgeSpeedOptionCard';
-import { BRIDGE_SPEED_OPTION_CONFIGS } from './bridgeSpeedOptionConfigs';
 import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
 import { TradingCoinAmountFormatter } from '../../../general/TradingCoinAmountFormatter';
 
@@ -92,28 +91,21 @@ export const BridgeSpeedBottomSheet = memo(
             >
                 <TradingTokenMetadataProvider>
                     <VStack spacing="sp12" paddingBottom="sp12">
-                        {bridgeSpeedOptions.map(({ speed, feePercent }) => {
-                            const { icon, titleId, descriptionId } =
-                                BRIDGE_SPEED_OPTION_CONFIGS[speed];
-
-                            return (
-                                <BridgeSpeedOptionCard
-                                    key={speed}
-                                    icon={icon}
-                                    titleId={titleId}
-                                    fee={formatBridgeSpeedFee(feePercent)}
-                                    descriptionId={descriptionId}
-                                    coinSymbol={coinSymbol}
-                                    isChecked={pendingSpeed === speed}
-                                    onChange={() => {
-                                        if (!isSubmitting) {
-                                            handleSelect(speed);
-                                        }
-                                    }}
-                                    testID={`@trading/exchange/bridge-speed-option-${speed}`}
-                                />
-                            );
-                        })}
+                        {bridgeSpeedOptions.map(({ speed, feePercent }) => (
+                            <BridgeSpeedOptionCard
+                                key={speed}
+                                speed={speed}
+                                fee={formatBridgeSpeedFee(feePercent)}
+                                coinSymbol={coinSymbol}
+                                isChecked={pendingSpeed === speed}
+                                onChange={() => {
+                                    if (!isSubmitting) {
+                                        handleSelect(speed);
+                                    }
+                                }}
+                                testID={`@trading/exchange/bridge-speed-option-${speed}`}
+                            />
+                        ))}
                         {selectedOption && (
                             <Text variant="body-sm" color="contentSecondary" textAlign="center">
                                 <Translation
