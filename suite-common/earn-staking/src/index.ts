@@ -175,6 +175,7 @@ export {
     selectStakingProductDescriptor,
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
+    selectStakingProvider,
 } from './state/stakingSelectors';
 export {
     getStakingSessionKey,
