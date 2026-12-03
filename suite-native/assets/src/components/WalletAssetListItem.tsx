@@ -15,6 +15,10 @@ import { useFormatters } from '@suite-common/formatters';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type WalletAssetKey, selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
 import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
+import {
+    type NativeAccountsRootState,
+    selectHasDeviceAnyFailedAccountForNetworkSymbol,
+} from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { AssetYieldRateBadge } from '@suite-native/earn';
 import {
@@ -23,6 +27,7 @@ import {
     CompactTokenAmountFormatter,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
+import { Icon } from '@suite-native/icons';
 import {
     AssetsStackRoutes,
     type RootStackParamList,
@@ -74,6 +79,11 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
             networkSymbol !== undefined &&
             selectIsTokenFiatRateDisallowed(state, networkSymbol, contractAddress),
     );
+    const hasAnyFailedAccount = useSelector(
+        (state: NativeAccountsRootState) =>
+            networkSymbol !== undefined &&
+            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
+    );
 
     const { applyStyle } = useNativeStyles();
     const { NetworkNameFormatter } = useFormatters();
@@ -121,7 +131,7 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                             tokenDecimals={tokenDecimals}
                         />
                     </HStack>
-                    {!isFiatRateDisallowed && (
+                    {!hasAnyFailedAccount && !isFiatRateDisallowed && (
                         <BaseCurrencyAmountFormatter
                             value={fiatValue ?? null}
                             symbol={networkSymbol}
@@ -135,24 +145,33 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                             <NetworkNameFormatter value={networkSymbol} />
                         </Text>
                     </Box>
-                    {contractAddress ? (
-                        <CompactTokenAmountFormatter
-                            value={asDecimalTokenAmount(amount)}
-                            networkSymbol={networkSymbol}
-                            contractAddress={contractAddress}
-                            variant="body-xs"
-                            color="contentTertiary"
-                        />
-                    ) : (
-                        <CompactCryptoAmountFormatter
-                            value={amount}
-                            symbol={networkSymbol}
-                            variant="body-xs"
-                            color="contentTertiary"
-                        />
-                    )}
+                    {!hasAnyFailedAccount &&
+                        (contractAddress ? (
+                            <CompactTokenAmountFormatter
+                                value={asDecimalTokenAmount(amount)}
+                                networkSymbol={networkSymbol}
+                                contractAddress={contractAddress}
+                                variant="body-xs"
+                                color="contentTertiary"
+                            />
+                        ) : (
+                            <CompactCryptoAmountFormatter
+                                value={amount}
+                                symbol={networkSymbol}
+                                variant="body-xs"
+                                color="contentTertiary"
+                            />
+                        ))}
                 </HStack>
             </VStack>
+            {hasAnyFailedAccount && (
+                <Icon
+                    name="warning"
+                    color="contentWarning"
+                    size="medium"
+                    testID="@assets/wallet-asset/failed-account-warning"
+                />
+            )}
         </PressableOpacity>
     );
 };
