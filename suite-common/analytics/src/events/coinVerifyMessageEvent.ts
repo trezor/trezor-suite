@@ -22,11 +22,8 @@ export const coinVerifyMessageEvent: EventDef<Attributes, EventType.CoinVerifyMe
         },
         error: {
             description:
-                'The Connect error code, or its message when no code is available. `DeviceNotConnectedError` when the device connected but could not take the request, so it never reached Connect. Not sent when verification succeeded',
-            changelog: [
-                { version: '26.9.0', notes: 'added' },
-                { version: '27.1.0', notes: 'documents the `DeviceNotConnectedError` value' },
-            ],
+                'The Connect error code, or its message when no code is available. Not sent when verification succeeded',
+            changelog: [{ version: '26.9.0', notes: 'added' }],
         },
         symbol: {
             description:
