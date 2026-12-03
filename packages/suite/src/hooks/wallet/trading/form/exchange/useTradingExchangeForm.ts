@@ -71,7 +71,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const exchangeProviders = useSelector(selectTradingExchangeProviders);
     const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector((state: TradingFormAccountRootState) =>
         selectTradingSendAccount(state, type),
@@ -87,7 +87,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(symbol);
     const network = symbol ? getNetwork(symbol) : undefined;
 
-    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, cryptoId);
+    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, defaultCryptoId);
     const initialValues = savedFormValues ?? defaultValues;
 
     const methods = useForm<TradingExchangeFormProps>({

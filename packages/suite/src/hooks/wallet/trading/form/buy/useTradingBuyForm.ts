@@ -60,7 +60,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     useServerEnvironment();
 
-    const { cryptoId } = useTradingFormAccount(type);
+    const { defaultCryptoId } = useTradingFormAccount(type);
 
     const fiatTradingValuesParams = selectedQuote
         ? {
@@ -75,7 +75,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
           };
     useTradingFiatValues(fiatTradingValuesParams);
 
-    const { defaultValues } = useTradingBuyFormDefaultValues(cryptoId, buyInfo);
+    const { defaultValues } = useTradingBuyFormDefaultValues(defaultCryptoId, buyInfo);
     const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingBuyFormProps>({
         mode: 'onChange',

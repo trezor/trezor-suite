@@ -55,7 +55,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
 
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector(state => selectTradingSendAccount(state, type));
 
@@ -68,7 +68,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const { defaultValues } = useTradingSellFormDefaultValues(
         accountKey,
-        cryptoId,
+        defaultCryptoId,
         sellInfo?.country,
         sellInfo?.countrySubdivision,
     );
