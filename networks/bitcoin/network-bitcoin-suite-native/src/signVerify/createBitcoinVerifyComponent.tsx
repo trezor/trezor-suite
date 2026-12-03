@@ -84,7 +84,10 @@ export const createBitcoinVerifyComponent =
             }
 
             if (!readyDevice.success) {
-                deps.signVerifyReporter.reportVerify({ networkSymbol, hex: values.hex }, readyDevice);
+                deps.signVerifyReporter.reportVerify(
+                    { networkSymbol, hex: values.hex },
+                    readyDevice,
+                );
                 form.setError('root', { type: readyDevice.error.type });
 
                 return;

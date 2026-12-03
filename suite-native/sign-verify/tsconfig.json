@@ -18,7 +18,9 @@
         { "path": "../intl" },
         { "path": "../navigation" },
         { "path": "../../packages/device" },
-        { "path": "../../packages/styles-native" },
+        {
+            "path": "../../packages/styles-native"
+        },
         { "path": "../../packages/type-utils" }
     ],
     "include": [".", "**/*.json"]
