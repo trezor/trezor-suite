@@ -145,12 +145,12 @@
         "core-js": "^3.50.0",
         "crypto-browserify": "3.12.1",
         "dotenv": "18.0.6",
-        "minimizer-webpack-plugin": "5.13.0",
+        "minimizer-webpack-plugin": "5.14.0",
         "raw-loader": "^4.0.2",
         "react-refresh": "^0.19.0",
         "stream-browserify": "^3.0.0",
-        "webpack": "5.111.1",
-        "webpack-bundle-analyzer": "^5.4.0",
+        "webpack": "5.112.2",
+        "webpack-bundle-analyzer": "^5.4.3",
         "webpack-plugin-serve": "^1.6.0"
     },
     "nx": {
