@@ -7,7 +7,7 @@ export type SignReportParams = {
     networkSymbol: NetworkSymbol;
     hex: boolean;
     // Only for analytics: the network's own signature format, sent as is.
-    signatureFormat?: string;
+    signatureFormat?: 'trezor' | 'electrum';
 };
 
 export type VerifyReportParams = {
