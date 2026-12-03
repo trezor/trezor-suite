@@ -11,9 +11,11 @@ import type { TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
-import { type GraphPoint } from '@suite-native/react-native-graph';
+import { type GraphEvent, type GraphPoint } from '@suite-native/react-native-graph';
+import { useNativeStyles } from '@trezor/styles-native';
 
 import { AssetPriceChartRangeSelector } from './AssetPriceChartRangeSelector';
+import { type BalanceMovementEventPayload } from './BalanceMovementEvent';
 import { PriceChartBody } from './PriceChartBody';
 import { assetPriceChartRangeAtom } from './assetPriceChartRangeAtom';
 import {
@@ -34,6 +36,9 @@ export type AssetPriceChartProps = {
 };
 
 export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChartProps) => {
+    const {
+        utils: { colors },
+    } = useNativeStyles();
     const fiatCurrency = useSelector(selectBaseCurrency);
     const range = useAtomValue(assetPriceChartRangeAtom);
     const { data, isLoading, isError } = useAssetPriceHistoryQuery({
@@ -55,12 +60,28 @@ export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChar
     // Bounded by the drawn price line, not `Date.now()`: same span, stable query key.
     const firstTimestamp = data?.at(0)?.timestamp;
     const lastTimestamp = data?.at(-1)?.timestamp;
-    useAccountBalanceHistoryQuery({
+    const { data: movements } = useAccountBalanceHistoryQuery({
         symbol: networkSymbol,
         descriptors: hasBalanceHistory ? accountDescriptors : NO_ACCOUNT_DESCRIPTORS,
         from: firstTimestamp === undefined ? undefined : toUnixSeconds(firstTimestamp),
         to: lastTimestamp === undefined ? undefined : toUnixSeconds(lastTimestamp),
     });
+    // Always an array: the graph keeps its previous markers when `events` is undefined.
+    const events = useMemo<GraphEvent<BalanceMovementEventPayload>[]>(
+        () =>
+            movements?.map(movement => ({
+                date: new Date(movement.timestamp),
+                payload: {
+                    ...movement,
+                    dotColor:
+                        movement.received >= movement.sent
+                            ? colors.contentBrand
+                            : colors.elementFillCriticalBold,
+                    ringColor: colors.surfaceFillPage,
+                },
+            })) ?? [],
+        [movements, colors],
+    );
 
     if (data === null) {
         return null;
@@ -70,6 +91,7 @@ export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChar
         <VStack spacing="sp24" paddingTop="sp8" paddingBottom="sp12">
             <PriceChartBody
                 points={points}
+                events={events}
                 isLoading={isLoading}
                 isError={isError && data === undefined}
                 isEmpty={data?.length === 0}

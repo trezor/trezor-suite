@@ -8,8 +8,11 @@ import type { NetworkSymbol } from '@suite-common/wallet-config';
 
 import { fetchAccountBalanceHistory } from '../services/fetchAccountBalanceHistory';
 import { type BalanceMovement, getBalanceMovements } from '../utils/getBalanceMovements';
+import { groupBalanceMovements } from '../utils/groupBalanceMovements';
 
 const ACCOUNT_BALANCE_HISTORY_STALE_TIME_MS = 5 * 60 * 1000;
+/** Groups end up more than 1/30 of the interval apart, so there are at most about 30. */
+const MAX_MARKER_COUNT = 30;
 
 export type UseAccountBalanceHistoryQueryParams = {
     symbol: NetworkSymbol;
@@ -36,9 +39,11 @@ export const useAccountBalanceHistoryQuery = ({
                           ),
                       );
 
-                      return histories.flat();
+                      // `from` and `to` are in the query key, so grouping runs once per fetch.
+                      const maxGap = ((to - from) * 1000) / MAX_MARKER_COUNT;
+
+                      return groupBalanceMovements(getBalanceMovements(histories.flat()), maxGap);
                   }
                 : skipToken,
-        select: getBalanceMovements,
         staleTime: ACCOUNT_BALANCE_HISTORY_STALE_TIME_MS,
     });
