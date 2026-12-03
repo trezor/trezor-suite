@@ -16,6 +16,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
             id: 'ada:ada:external:native',
             name: 'External Native Staking',
             networkSymbol: 'ada',
+            networkType: 'cardano',
             asset: { kind: 'native' },
             providerId: 'external',
             type: 'native',

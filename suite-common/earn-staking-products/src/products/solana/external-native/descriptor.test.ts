@@ -15,6 +15,7 @@ describe('createSolanaExternalDelegationDescriptor', () => {
             id,
             name: 'External Native Staking',
             networkSymbol: symbol,
+            networkType: 'solana',
             asset: { kind: 'native' },
             providerId: 'external',
             type: 'native',

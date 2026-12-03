@@ -22,6 +22,7 @@ export const createCardanoEverstakeNativeProductDescriptor = ({
     const product = {
         name: 'Everstake Native Staking',
         networkSymbol,
+        networkType: 'cardano',
         asset: { kind: 'native' },
         providerId: provider.id,
         type: 'native',

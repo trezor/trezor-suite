@@ -18,6 +18,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
             id: 'ada:ada:fivebinaries:native',
             name: 'FiveBinaries Native Staking',
             networkSymbol: 'ada',
+            networkType: 'cardano',
             asset: { kind: 'native' },
             providerId: 'fivebinaries',
             type: 'native',
