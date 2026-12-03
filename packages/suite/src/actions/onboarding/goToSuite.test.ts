@@ -72,6 +72,7 @@ const setup = () => {
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),
+                replace: jest.fn(),
                 back: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
