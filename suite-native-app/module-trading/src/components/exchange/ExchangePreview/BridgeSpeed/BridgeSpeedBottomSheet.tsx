@@ -37,7 +37,6 @@ export const BridgeSpeedBottomSheet = memo(
     }: BridgeSpeedBottomSheetProps) => {
         const { dispatch } = useServices(injectDispatch);
         const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
-        const [pendingSpeed, setPendingSpeed] = useState(selectedBridgeSpeed);
         const [isSubmitting, setIsSubmitting] = useState(false);
         const quote = useSelector(selectTradingExchangeSelectedQuote);
         const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
@@ -50,10 +49,9 @@ export const BridgeSpeedBottomSheet = memo(
 
         useEffect(() => {
             if (isVisible) {
-                setPendingSpeed(selectedBridgeSpeed);
                 openModal();
             }
-        }, [isVisible, openModal, selectedBridgeSpeed]);
+        }, [isVisible, openModal]);
 
         const handleSelect = useCallback(
             async (bridgeSpeed: TradingBridgeSpeed) => {
@@ -64,7 +62,6 @@ export const BridgeSpeedBottomSheet = memo(
                     return;
                 }
 
-                setPendingSpeed(bridgeSpeed);
                 setIsSubmitting(true);
 
                 try {
@@ -73,7 +70,7 @@ export const BridgeSpeedBottomSheet = memo(
                     closeModal();
                     onClose();
                 } catch {
-                    setPendingSpeed(selectedBridgeSpeed);
+                    // keep the sheet open so the user can pick again
                 } finally {
                     setIsSubmitting(false);
                 }
@@ -97,7 +94,6 @@ export const BridgeSpeedBottomSheet = memo(
                                 speed={speed}
                                 fee={formatBridgeSpeedFee(feePercent)}
                                 coinSymbol={coinSymbol}
-                                isChecked={pendingSpeed === speed}
                                 onChange={() => {
                                     if (!isSubmitting) {
                                         handleSelect(speed);
