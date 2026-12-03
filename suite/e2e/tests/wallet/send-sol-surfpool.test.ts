@@ -41,13 +41,24 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
     });
 
     // What Suite reported and what reached the fork, so a failed run explains itself in the CI log.
+    // Only types and statuses: notifications and blockchain state also carry txids and amounts.
     test.afterEach(async ({ page, surfpool }, testInfo) => {
         if (testInfo.status === testInfo.expectedStatus) return;
+        const notifications: { type: string }[] = await page
+            .getReduxObject('notifications')
+            .catch(() => []);
+        const blockchain = await page.getReduxObject('wallet.blockchain.sol').catch(() => ({}));
+        const signatures = await surfpool.getSignaturesForAddress(senderAddress).catch(() => []);
         const state = {
-            suiteNotifications: await page.getReduxObject('notifications').catch(String),
-            suiteBlockchain: await page.getReduxObject('wallet.blockchain.sol').catch(String),
-            senderSignatures: await surfpool.getSignaturesForAddress(senderAddress).catch(String),
-            senderBalance: `${await surfpool.getBalance(senderAddress).catch(String)}`,
+            suiteNotificationTypes: notifications.map(({ type }) => type),
+            suiteBackend: {
+                connected: blockchain.connected,
+                blockHeight: blockchain.blockHeight,
+            },
+            senderTransactions: signatures.map(({ confirmationStatus, err }) => ({
+                confirmationStatus,
+                failed: err !== null,
+            })),
         };
         const body = JSON.stringify(state, null, 2);
         await testInfo.attach('chain-state.json', { body, contentType: 'application/json' });
@@ -114,9 +125,12 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
                     await devicePrompt.waitForPromptAndClick();
                 }
                 await devicePrompt.sendButton.click();
+                // Suite reports the send once the transaction is finalized, 31 blocks after it
+                // lands: about 13 s at the fork's 400 ms slots.
                 await toastSection.verifyTxSentToast({
                     account: accountLabel,
                     amount: formattedSendAmount,
+                    timeout: 30_000,
                 });
             });
 

@@ -51,7 +51,9 @@ MUST_NOT: Use `waitForTimeout` to wait for a confirmation.
 
 ## Confirmations
 
-The fork produces a slot every `slotTimeMs`, so a transaction confirms within a second. Suite notices through its account subscription and its own polling; fast-forward the page clock until the UI catches up, as `toastSection.openTxSentDetailsAndWaitForConfirmation()` does.
+The fork produces a slot every `slotTimeMs`, so a transaction is confirmed within a second, but Suite waits for `finalized` before it reports a send: 31 blocks later, about 13 s at the default 400 ms slots. Give the tx-sent toast that long (`verifyTxSentToast({ ..., timeout: 30_000 })`); the default 5 s expect timeout fails although the transaction is on chain. Do not shorten `slotTimeMs` to speed this up: the blockhash expires after 150 blocks, which must outlast signing on the device.
+
+Afterwards Suite notices through its account subscription and its own polling; fast-forward the page clock until the UI catches up, as `toastSection.openTxSentDetailsAndWaitForConfirmation()` does.
 
 ## Helpers
 
@@ -72,7 +74,7 @@ await surfpool.timeTravel({ absoluteEpoch: epoch }); // stake activation, reward
 - The fork reads accounts from the latest mainnet state when they are first touched; there is no pinned slot.
 - The default upstream is the public mainnet RPC, which rate-limits. `SURFPOOL_FORK_URL` points a run at a dedicated endpoint.
 - Only `sol` can be forked: see the genesis hash above.
-- CI installs a pinned Surfpool release in `.github/workflows/template-suite-run-e2e.yml`. Locally, install it with `curl -sL https://run.surfpool.run/ | bash` (or Homebrew), or point `SURFPOOL_BIN` at the binary. Each fork binds three free local ports and no fixed one, so parallel workers do not collide.
+- CI installs a pinned Surfpool release in `.github/workflows/template-suite-run-e2e.yml`. Locally, install it with `curl -sL https://run.surfpool.run/ | bash` (or Homebrew), or point `SURFPOOL_BIN` at the binary. Each fork binds four free local ports (RPC, WebSocket, the Studio server Surfpool starts even with `--no-studio`, and the proxy) and no fixed one, so parallel workers do not collide.
 
 ## Exploring a fork by hand
 

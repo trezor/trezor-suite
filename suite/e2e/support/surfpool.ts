@@ -33,7 +33,12 @@ const getSurfpoolForkConfig = (options: SurfpoolForkOptions): SurfpoolForkConfig
     slotTimeMs: options.slotTimeMs ?? 400,
 });
 
-const getSurfpoolArgs = (config: SurfpoolForkConfig, rpcPort: number, wsPort: number) => [
+type SurfpoolPorts = { rpcPort: number; wsPort: number; studioPort: number };
+
+const getSurfpoolArgs = (
+    config: SurfpoolForkConfig,
+    { rpcPort, wsPort, studioPort }: SurfpoolPorts,
+) => [
     'start',
     '--rpc-url',
     config.forkUrl,
@@ -43,10 +48,13 @@ const getSurfpoolArgs = (config: SurfpoolForkConfig, rpcPort: number, wsPort: nu
     `${rpcPort}`,
     '--ws-port',
     `${wsPort}`,
+    // Surfpool binds this port even with --no-studio; its default is fixed, which parallel
+    // workers would share.
+    '--studio-port',
+    `${studioPort}`,
     '--slot-time',
     `${config.slotTimeMs}`,
-    // Logs instead of the terminal UI, and nothing else listening on a fixed port, so parallel
-    // workers can each run a fork.
+    // Logs instead of the terminal UI, so the output can be kept for a failed test.
     '--no-tui',
     '--no-studio',
     '--no-deploy',
@@ -212,11 +220,12 @@ export class SurfpoolFork {
     async start() {
         this.rpcPort = await getFreePort();
         const wsPort = await getFreePort();
+        const studioPort = await getFreePort();
         this.port = await getFreePort();
 
         const surfpoolProcess = spawn(
             process.env.SURFPOOL_BIN ?? 'surfpool',
-            getSurfpoolArgs(this.config, this.rpcPort, wsPort),
+            getSurfpoolArgs(this.config, { rpcPort: this.rpcPort, wsPort, studioPort }),
             { stdio: ['ignore', 'pipe', 'pipe'] },
         );
         this.process = surfpoolProcess;
@@ -354,10 +363,10 @@ export class SurfpoolFork {
     // Transactions
 
     getSignaturesForAddress(address: string) {
-        return this.rpc<{ signature: string; err: unknown }[]>('getSignaturesForAddress', [
-            address,
-            { commitment: 'confirmed' },
-        ]);
+        return this.rpc<{ signature: string; err: unknown; confirmationStatus: string | null }[]>(
+            'getSignaturesForAddress',
+            [address, { commitment: 'confirmed' }],
+        );
     }
 
     getTransaction(signature: string) {
