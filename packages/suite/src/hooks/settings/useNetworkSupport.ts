@@ -1,43 +1,16 @@
-import { selectIsDebugModeActive } from '@suite/debug';
-import { selectHasExperimentalFeature, selectIsTestnetNetworksEnabled } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
-import { type Network, getMainnets, getTestnets } from '@suite-common/wallet-config';
-import { selectDeviceSupportedNetworks } from '@suite-common/wallet-core';
-import { DeviceModelInternal, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
-import { arrayPartition } from '@trezor/utils';
+import { useSelector } from 'react-redux';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectNetworksBySupport } from '@suite/discovery';
+import { selectSelectedDevice } from '@suite-common/device';
+import { DeviceModelInternal, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 
 export const useNetworkSupport = () => {
     const device = useSelector(selectSelectedDevice);
-    const isDebug = useSelector(selectIsDebugModeActive);
-    const useExperimentalNetworks = useSelector(
-        selectHasExperimentalFeature('experimental-networks'),
-    );
-    const useTestnetNetworks = useSelector(selectIsTestnetNetworksEnabled);
-    const deviceSupportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
-
-    const mainnets = getMainnets({
-        debug: isDebug,
-        useExperimentalNetworks,
-    });
-    const testnets = getTestnets({ debug: isDebug, useExperimentalNetworks, useTestnetNetworks });
-
-    const isNetworkSupported = (network: Network) =>
-        deviceSupportedNetworkSymbols.includes(network.symbol);
-
-    const [supportedMainnets, unsupportedMainnets] = arrayPartition(mainnets, isNetworkSupported);
-    const [supportedTestnets, unsupportedTestnets] = arrayPartition(testnets, isNetworkSupported);
+    const networksBySupport = useSelector(selectNetworksBySupport);
 
     const showUnsupportedCoins =
         device?.features?.internal_model === DeviceModelInternal.T1B1 &&
         !hasBitcoinOnlyFirmware(device);
 
-    return {
-        supportedMainnets,
-        unsupportedMainnets,
-        supportedTestnets,
-        unsupportedTestnets,
-        showUnsupportedCoins,
-    };
+    return { ...networksBySupport, showUnsupportedCoins };
 };
