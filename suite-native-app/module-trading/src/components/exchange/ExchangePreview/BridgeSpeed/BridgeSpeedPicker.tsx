@@ -7,12 +7,12 @@ import {
 } from '@suite-common/trading';
 import { HStack, Text, useBottomSheetControls } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
-import { Translation, useTranslate } from '@suite-native/intl';
+import { Translation } from '@suite-native/intl';
 import { TradeInfoRow } from '@suite-native/trading-atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { BridgeSpeedBottomSheet } from './BridgeSpeedBottomSheet';
-import { BRIDGE_SPEED_OPTION_CONFIGS } from './bridgeSpeedOptionConfigs';
+import { BridgeSpeedTitle } from './BridgeSpeedTexts';
 import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
 
 export const BRIDGE_SPEED_PICKER_TEST_ID = '@trading/exchange/bridge-speed-picker';
@@ -30,7 +30,6 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
     const bridgeSpeed = useSelector(selectTradingExchangeBridgeSpeed);
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
-    const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
 
     const bridgeSpeedOptions = getTradeBridgeSpeedOptions(quote);
@@ -39,11 +38,6 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
     if (!selectedOption || bridgeSpeedOptions.length <= 1) {
         return null;
     }
-
-    const summary = translate('moduleTrading.bridgeSpeed.summary', {
-        title: translate(BRIDGE_SPEED_OPTION_CONFIGS[selectedOption.speed].titleId),
-        fee: formatBridgeSpeedFee(selectedOption.feePercent),
-    });
 
     return (
         <>
@@ -57,7 +51,13 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
                 </Text>
                 <HStack alignItems="center" spacing="sp4">
                     <Text variant="body-sm" color="contentPrimary">
-                        {summary}
+                        <Translation
+                            id="moduleTrading.bridgeSpeed.summary"
+                            values={{
+                                title: <BridgeSpeedTitle speed={selectedOption.speed} />,
+                                fee: formatBridgeSpeedFee(selectedOption.feePercent),
+                            }}
+                        />
                     </Text>
                     <Icon name="caretDown" size="medium" color="contentSecondary" />
                 </HStack>
