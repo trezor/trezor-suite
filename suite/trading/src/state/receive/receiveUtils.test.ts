@@ -71,8 +71,19 @@ describe(getReceiveAddress.name, () => {
             getReceiveAddress({
                 receive: { type: 'external', address: 'rExternal' },
                 receiveAccount: null,
+                canUseExternalAddress: true,
             }),
         ).toBe('rExternal');
+    });
+
+    it('returns no external address when the quote forbids it', () => {
+        expect(
+            getReceiveAddress({
+                receive: { type: 'external', address: 'rExternal' },
+                receiveAccount: null,
+                canUseExternalAddress: false,
+            }),
+        ).toBeUndefined();
     });
 
     it('returns the address chosen in the receive account', () => {
@@ -80,14 +91,19 @@ describe(getReceiveAddress.name, () => {
             getReceiveAddress({
                 receive: { type: 'account', accountKey: firstAccount.key, address: 'bc1qused' },
                 receiveAccount: firstAccount,
+                canUseExternalAddress: true,
             }),
         ).toBe('bc1qused');
     });
 
     it('returns the first unused address when no address of the account is chosen', () => {
-        expect(getReceiveAddress({ receive: undefined, receiveAccount: firstAccount })).toBe(
-            'bc1qunused',
-        );
+        expect(
+            getReceiveAddress({
+                receive: undefined,
+                receiveAccount: firstAccount,
+                canUseExternalAddress: true,
+            }),
+        ).toBe('bc1qunused');
         expect(
             getReceiveAddress({
                 receive: {
@@ -96,6 +112,7 @@ describe(getReceiveAddress.name, () => {
                     address: 'bc1qused',
                 },
                 receiveAccount: firstAccount,
+                canUseExternalAddress: true,
             }),
         ).toBe('bc1qunused');
     });
@@ -105,12 +122,19 @@ describe(getReceiveAddress.name, () => {
             getReceiveAddress({
                 receive: { type: 'account', accountKey: firstAccount.key, address: 'bc1qforeign' },
                 receiveAccount: firstAccount,
+                canUseExternalAddress: true,
             }),
         ).toBe('bc1qunused');
     });
 
     it('returns no address without a receive account', () => {
-        expect(getReceiveAddress({ receive: undefined, receiveAccount: null })).toBeUndefined();
+        expect(
+            getReceiveAddress({
+                receive: undefined,
+                receiveAccount: null,
+                canUseExternalAddress: true,
+            }),
+        ).toBeUndefined();
     });
 });
 
