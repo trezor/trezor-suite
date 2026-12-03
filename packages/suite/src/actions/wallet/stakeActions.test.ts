@@ -266,7 +266,7 @@ describe('signTransactionThunk', () => {
 
         expect(pushTransactionMock).not.toHaveBeenCalled();
         expect(selectStake(getState()).precomposedTx).toBeUndefined();
-        expect(actions).toContainEqual(openModal({ type: 'change-delegate' }));
+        expect(actions).toContainEqual(openModal({ type: 'change-delegate', account }));
         expect(actions).toContainEqual(
             expect.objectContaining({
                 payload: expect.objectContaining({

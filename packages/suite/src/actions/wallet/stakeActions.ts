@@ -117,7 +117,7 @@ const openStakingModal = (stakeType: StakeType, account: Account) => {
         case 'claim':
             return openModal({ type: stakeType, account });
         case 'change-delegate':
-            return openModal({ type: stakeType });
+            return openModal({ type: stakeType, account });
     }
 };
 
