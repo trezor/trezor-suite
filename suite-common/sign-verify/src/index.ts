@@ -10,6 +10,7 @@ export {
     flattenMessage,
     messageSchema,
     type SignVerifyMessageValue,
+    typedMessageSchema,
 } from './signVerifyMessage';
 export { createPathSchema } from './signVerifyPath';
 export {
