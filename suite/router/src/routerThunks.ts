@@ -80,6 +80,8 @@ export type GotoPayload = {
     params?: RouteParams;
     preserveParams?: boolean;
     anchor?: AnchorType;
+    /** Swaps the current history entry instead of adding one, as a redirect does. */
+    replace?: boolean;
 };
 
 export type GotoThunkState = ModalRootState & RouterRootState;
@@ -92,7 +94,7 @@ export const gotoThunk = createThunk<
     { state: GotoThunkState; extra: GotoThunkDeps }
 >(
     '@router/goto',
-    ({ routeName, params, preserveParams, anchor }, { dispatch, getState, extra }) => {
+    ({ routeName, params, preserveParams, anchor, replace }, { dispatch, getState, extra }) => {
         const hasRouterLock = selectIsRouterLocked(getState());
 
         if (hasRouterLock) {
@@ -134,10 +136,11 @@ export const gotoThunk = createThunk<
             return;
         }
 
-        extra.services.suiteRouterHistory.navigate({
-            pathname,
-            hash,
-        });
+        if (replace) {
+            extra.services.suiteRouterHistory.replace({ pathname, hash });
+        } else {
+            extra.services.suiteRouterHistory.navigate({ pathname, hash });
+        }
     },
 );
 

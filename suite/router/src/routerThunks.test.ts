@@ -93,6 +93,32 @@ describe('Router thunks', () => {
         });
     });
 
+    it('goto: replaces the current history entry when asked to, so a back skips it', () => {
+        const state = getInitialState({ router: { loaded: true } });
+        const { store, suiteRouterHistory } = initStore(state);
+        suiteRouterHistory.navigate({ ...defaultLocation, pathname: '/' });
+        suiteRouterHistory.navigate({ ...defaultLocation, pathname: '/earn' });
+        store.dispatch(onLocationChangeThunk(suiteRouterHistory.getLocation()));
+
+        store.dispatch(gotoThunk({ routeName: 'earn-positions', replace: true }));
+
+        expect(suiteRouterHistory.getLocation().pathname).toEqual('/earn/positions');
+        expect(store.getState().router.pathname).toEqual('/earn/positions');
+
+        expect(suiteRouterHistory.back()).toBe(true);
+        expect(suiteRouterHistory.getLocation().pathname).toEqual('/');
+    });
+
+    it('goto: keeps a replaced entry that was not opened from Suite without a way back', () => {
+        const state = getInitialState({ router: { loaded: true } });
+        const { store, suiteRouterHistory } = initStore(state);
+
+        store.dispatch(gotoThunk({ routeName: 'earn-positions', replace: true }));
+
+        expect(suiteRouterHistory.getLocation().pathname).toEqual('/earn/positions');
+        expect(suiteRouterHistory.back()).toBe(false);
+    });
+
     const goBackToEarn = () => goBackThunk({ fallback: { routeName: 'suite-earn' } });
 
     it('goBack: returns to the previous history entry', () => {
