@@ -40,6 +40,20 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
         await walletPage.openAccount({ symbol: solSymbol });
     });
 
+    // What Suite reported and what reached the fork, so a failed run explains itself in the CI log.
+    test.afterEach(async ({ page, surfpool }, testInfo) => {
+        if (testInfo.status === testInfo.expectedStatus) return;
+        const state = {
+            suiteNotifications: await page.getReduxObject('notifications').catch(String),
+            suiteBlockchain: await page.getReduxObject('wallet.blockchain.sol').catch(String),
+            senderSignatures: await surfpool.getSignaturesForAddress(senderAddress).catch(String),
+            senderBalance: `${await surfpool.getBalance(senderAddress).catch(String)}`,
+        };
+        const body = JSON.stringify(state, null, 2);
+        await testInfo.attach('chain-state.json', { body, contentType: 'application/json' });
+        console.warn(`[send-sol-surfpool] state after failure:\n${body}`);
+    });
+
     test(
         'User can send SOL and the transfer is executed on chain',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },

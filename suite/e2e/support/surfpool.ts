@@ -15,7 +15,7 @@ const DEFAULT_FORK_URL = 'https://api.mainnet-beta.solana.com';
 const STARTUP_TIMEOUT_MS = 60_000;
 const STARTUP_POLL_INTERVAL_MS = 250;
 const CONFIRMATION_TIMEOUT_MS = 30_000;
-const OUTPUT_TAIL_LENGTH = 4_000;
+const OUTPUT_TAIL_LENGTH = 20_000;
 // Surfpool shuts down gracefully on SIGTERM, which can stall; past this it is killed.
 const STOP_GRACE_PERIOD_MS = 5_000;
 
@@ -180,6 +180,11 @@ export class SurfpoolFork {
         }
 
         return `http://127.0.0.1:${this.rpcPort}`;
+    }
+
+    /** The latest surfpool output, for diagnosing a failed test. */
+    get logTail() {
+        return this.output;
     }
 
     private appendOutput(chunk: Buffer) {

@@ -217,10 +217,17 @@ const test = suiteBaseTest.extend<Fixtures>({
         { timeout: BLOCKBOOK_STARTUP_TIMEOUT_MS + 60_000 },
     ],
     surfpoolFork: [{}, { option: true }],
-    surfpool: async ({ surfpoolFork }, use) => {
+    surfpool: async ({ surfpoolFork }, use, testInfo) => {
         const surfpool = new SurfpoolFork(surfpoolFork);
         await surfpool.start();
         await use(surfpool);
+        if (testInfo.status !== testInfo.expectedStatus) {
+            await testInfo.attach('surfpool.log', {
+                body: surfpool.logTail,
+                contentType: 'text/plain',
+            });
+            console.warn(`[surfpool] log tail of a failed test:\n${surfpool.logTail}`);
+        }
         await surfpool.stop();
     },
     firmwareReleaseConfigMock: async ({ page, device, trezorUserEnv }, use) => {
