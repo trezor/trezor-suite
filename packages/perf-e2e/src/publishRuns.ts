@@ -159,6 +159,15 @@ export const publishRuns = async ({
     for (const url of indexUrls) {
         log(`[performance] Index: ${url}`);
     }
+    if (sealBaseline) {
+        for (const platform of new Set(runs.map(run => run.context.platform))) {
+            if (!files.some(file => file.path.startsWith(`baseline/${platform}/`))) {
+                log(
+                    `[performance] Nothing untraced measured on ${platform}; its previous baseline stays.`,
+                );
+            }
+        }
+    }
 
     return { status: 'written', files, indexUrls };
 };

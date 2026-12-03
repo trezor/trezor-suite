@@ -144,6 +144,31 @@ describe('publishRuns', () => {
         expect(fs.existsSync(path.join(bundleRoot, rollingIndex))).toBe(true);
     });
 
+    it('says so when a sealing run keeps the previous baseline', async () => {
+        respond(404);
+        const traced = { ...run, context: { ...run.context, profiled: true } };
+        const log = jest.fn();
+
+        const outcome = await publishRuns({ runs: [traced], bundleRoot, sealBaseline: true, log });
+
+        expect(outcome.status).toBe('written');
+        expect(outcome.status === 'written' && outcome.files.map(file => file.path)).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/^baseline\//)]),
+        );
+        expect(log).toHaveBeenCalledWith(
+            `[performance] Nothing untraced measured on ${run.context.platform}; its previous baseline stays.`,
+        );
+    });
+
+    it('seals without that note when something untraced was measured', async () => {
+        respond(404);
+        const log = jest.fn();
+
+        await publishRuns({ runs: [run], bundleRoot, sealBaseline: true, log });
+
+        expect(log).not.toHaveBeenCalledWith(expect.stringContaining('previous baseline stays'));
+    });
+
     it.each([
         ['a server error', () => respond(503)],
         [
