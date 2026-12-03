@@ -115,7 +115,8 @@ export class TrezorUserEnvLinkClass extends TypedEmitter<WebsocketClientEvents> 
 
     constructor() {
         super();
-        this.client = new WebsocketClient();
+        // trezor-user-env accepts only localhost connections
+        this.client = new WebsocketClient({ headers: { Origin: 'http://localhost' } });
 
         this.client.on('firmwares', (firmwares: Firmwares) => {
             this.firmwares = firmwares;
