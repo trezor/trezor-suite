@@ -1,4 +1,4 @@
-import { type ExchangeTrade } from 'invity-api';
+import { type ExchangeBridgeSpeed, type ExchangeTrade } from 'invity-api';
 
 import { createThunk } from '@trezor/redux-utils';
 
@@ -7,8 +7,7 @@ import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import { selectTradingExchangeQuotesRequest } from '../../selectors/tradingSelectors';
-import { type TradingBridgeSpeed, type TradingError } from '../../types';
-import { withQuotesRequestBridgeSpeed } from '../../utils/exchange/bridgeSpeedUtils';
+import { type TradingError } from '../../types';
 
 const setBridgeSpeedRejectedValue: TradingError = {
     type: 'error',
@@ -16,7 +15,7 @@ const setBridgeSpeedRejectedValue: TradingError = {
 };
 
 export type SetBridgeSpeedThunkProps = {
-    bridgeSpeed: TradingBridgeSpeed;
+    bridgeSpeed: ExchangeBridgeSpeed;
 };
 
 export type SetBridgeSpeedThunkState = TradingRootState;
@@ -34,11 +33,7 @@ export const setBridgeSpeedThunk = createThunk<
             return rejectWithValue(setBridgeSpeedRejectedValue);
         }
 
-        dispatch(
-            tradingExchangeActions.saveQuoteRequest(
-                withQuotesRequestBridgeSpeed({ request: quotesRequest, bridgeSpeed }),
-            ),
-        );
+        dispatch(tradingExchangeActions.saveQuoteRequest({ ...quotesRequest, bridgeSpeed }));
 
         const result = await dispatch(fetchSelectedProviderQuoteThunk());
 

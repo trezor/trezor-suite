@@ -1,6 +1,5 @@
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeBridgeSpeedOption, ExchangeTrade } from 'invity-api';
 
-import { type TradingBridgeSpeed, type TradingBridgeSpeedFields } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
 import { fireEvent, within } from '@suite-native/test-utils-store';
 
@@ -15,8 +14,18 @@ const bridgeQuote = {
     receiveStringAmount: '800',
 } as ExchangeTrade;
 
-const fastOption = { speed: 'fast', feePercent: 0.01, forwardFee: '0.2' } as const;
-const standardOption = { speed: 'standard', feePercent: 0, forwardFee: '0.1' } as const;
+const fastOption: ExchangeBridgeSpeedOption = {
+    speed: 'fast',
+    feePercent: 0.01,
+    forwardFee: '0.2',
+};
+const standardOption: ExchangeBridgeSpeedOption = {
+    speed: 'standard',
+    feePercent: 0,
+    forwardFee: '0.1',
+};
+
+type BridgeSpeedFields = Pick<ExchangeTrade, 'bridgeSpeed' | 'bridgeSpeeds'>;
 
 const mockShowSheet = jest.fn();
 
@@ -30,7 +39,7 @@ jest.mock('@suite-native/atoms', () => ({
 }));
 
 describe('BridgeSpeedPicker', () => {
-    const renderBridgeSpeedPicker = (bridgeFields: TradingBridgeSpeedFields, isLoading = false) =>
+    const renderBridgeSpeedPicker = (bridgeFields: BridgeSpeedFields, isLoading = false) =>
         renderWithTradingProvider(
             <BridgeSpeedPicker onBridgeSpeedChange={jest.fn()} isLoading={isLoading} />,
             {
@@ -47,7 +56,7 @@ describe('BridgeSpeedPicker', () => {
             },
         );
 
-    it.each<[string, TradingBridgeSpeedFields]>([
+    it.each<[string, BridgeSpeedFields]>([
         ['the selected quote has no bridge speed', { bridgeSpeeds: [fastOption, standardOption] }],
         ['the selected quote has no bridge speed options', { bridgeSpeed: 'standard' }],
         [
@@ -60,7 +69,7 @@ describe('BridgeSpeedPicker', () => {
         expect(toJSON()).toBeNull();
     });
 
-    it.each<[TradingBridgeSpeed, string]>([
+    it.each<[ExchangeBridgeSpeed, string]>([
         ['standard', 'Standard'],
         ['fast', 'Fast'],
     ])('should render only the title of the selected %s option', async (bridgeSpeed, title) => {
