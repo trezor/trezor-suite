@@ -20,6 +20,7 @@ export const createCardanoExternalNativeProductDescriptor = ({
     const product = {
         name: 'External Native Staking',
         networkSymbol,
+        networkType: 'cardano',
         asset: { kind: 'native' },
         providerId: externalProvider.id,
         type: 'native',

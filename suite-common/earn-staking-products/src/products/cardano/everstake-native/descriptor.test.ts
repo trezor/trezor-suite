@@ -19,6 +19,7 @@ describe('createCardanoEverstakeNativeProductDescriptor', () => {
             id: 'ada:ada:everstake:native',
             name: 'Everstake Native Staking',
             networkSymbol: 'ada',
+            networkType: 'cardano',
             asset: { kind: 'native' },
             providerId: 'everstake',
             type: 'native',
