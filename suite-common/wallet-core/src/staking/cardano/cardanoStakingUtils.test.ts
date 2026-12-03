@@ -1,5 +1,8 @@
 import { type AdaPools } from '@suite-common/earn-staking-api';
-import { CARDANO_EVERSTAKE_STAKING_POOL } from '@suite-common/wallet-constants';
+import {
+    CARDANO_EVERSTAKE_DREP,
+    CARDANO_EVERSTAKE_STAKING_POOL,
+} from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 
@@ -9,6 +12,8 @@ import {
     decodeCardanoDrepId,
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
+    getCardanoDrepId,
+    getCardanoVotingOption,
     hasCardanoLiveVoteDelegation,
     isCardanoDrepIdCip129,
     isCardanoStakedOutsideEverstake,
@@ -140,5 +145,36 @@ describe('cardano staking utils', () => {
         it(`getCardanoAccountDrepId: ${f.description}`, () => {
             expect(getCardanoAccountDrepId(f.account as Account)).toBe(f.result);
         });
+    });
+
+    // The DRep as the backend reports it, without the account around it, reads the same id.
+    fixtures.getCardanoAccountDrepId.forEach(f => {
+        const { misc } = f.account as Account;
+        const drep = misc !== undefined && 'staking' in misc ? misc.staking.drep : null;
+
+        if (!drep?.drep_id) return;
+
+        it(`getCardanoDrepId: ${f.description}`, () => {
+            expect(getCardanoDrepId({ drepId: drep.drep_id, hasScript: !!drep.has_script })).toBe(
+                f.result,
+            );
+        });
+    });
+
+    it.each([
+        ['no DRep', null, undefined],
+        ['the always-abstain DRep', 'drep_always_abstain', { type: 'abstain' }],
+        ['the no-confidence DRep', 'drep_always_no_confidence', { type: 'no_confidence' }],
+        ['the Everstake DRep', CARDANO_EVERSTAKE_DREP.bech32, { type: 'everstake' }],
+        [
+            'any other DRep',
+            'drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3',
+            {
+                type: 'another_drep',
+                drepId: 'drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3',
+            },
+        ],
+    ])('getCardanoVotingOption reads %s', (_name, drepId, option) => {
+        expect(getCardanoVotingOption(drepId)).toEqual(option);
     });
 });

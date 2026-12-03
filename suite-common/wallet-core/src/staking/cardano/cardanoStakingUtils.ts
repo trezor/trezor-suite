@@ -136,21 +136,33 @@ export const areCardanoDrepIdsEqual = (drepIdA?: string | null, drepIdB?: string
     return normalizedDrepIdA !== null && normalizedDrepIdA === normalizeCardanoDrepId(drepIdB);
 };
 
+type GetCardanoDrepIdParams = {
+    /** The DRep id as the backend reports it. */
+    drepId: string;
+    /** The backend's flag for a script DRep. */
+    hasScript: boolean;
+};
+
+// The canonical id of a DRep the backend reports, as a staking position carries it too.
+export const getCardanoDrepId = ({ drepId, hasScript }: GetCardanoDrepIdParams): string => {
+    const credential = decodeCardanoDrepId(drepId);
+    // Predefined ids (`drep_always_abstain`, `drep_always_no_confidence`) are not bech32.
+    if (credential === null) return drepId;
+
+    // A legacy `drep1…` id spells key and script hashes alike; the backend flag tells them apart.
+    return encodeCardanoDrepIdCip129({
+        ...credential,
+        type: hasScript ? PROTO.CardanoDRepType.SCRIPT_HASH : credential.type,
+    });
+};
+
 export const getCardanoAccountDrepId = (account?: Account) => {
     if (account?.networkType !== 'cardano') return null;
 
     const drep = account.misc?.staking?.drep;
     if (!drep?.drep_id) return null;
 
-    const credential = decodeCardanoDrepId(drep.drep_id);
-    // Predefined ids (`drep_always_abstain`, `drep_always_no_confidence`) are not bech32.
-    if (credential === null) return drep.drep_id;
-
-    // A legacy `drep1…` id spells key and script hashes alike; the backend flag tells them apart.
-    return encodeCardanoDrepIdCip129({
-        ...credential,
-        type: drep.has_script ? PROTO.CardanoDRepType.SCRIPT_HASH : credential.type,
-    });
+    return getCardanoDrepId({ drepId: drep.drep_id, hasScript: !!drep.has_script });
 };
 
 export const hasCardanoLiveVoteDelegation = (account?: Account) =>
@@ -164,11 +176,10 @@ export const isCardanoWithdrawalBlockedByMissingDrep = (account?: Account) => {
     return new BigNumber(rewards).gt(0) && !hasCardanoLiveVoteDelegation(account);
 };
 
-export const getCardanoCurrentVotingOption = (
-    account?: Account,
+// The voting option a canonical DRep id stands for; without one, the account votes for no DRep.
+export const getCardanoVotingOption = (
+    drepId: string | null,
 ): VotingDelegationOption | undefined => {
-    const drepId = getCardanoAccountDrepId(account);
-
     switch (drepId) {
         case null:
             return undefined;
@@ -182,6 +193,10 @@ export const getCardanoCurrentVotingOption = (
             return { type: 'another_drep', drepId };
     }
 };
+
+export const getCardanoCurrentVotingOption = (
+    account?: Account,
+): VotingDelegationOption | undefined => getCardanoVotingOption(getCardanoAccountDrepId(account));
 
 export const isCardanoStakedWithEverstake = (
     account: Account,

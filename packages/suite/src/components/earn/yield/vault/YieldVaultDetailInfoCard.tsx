@@ -9,7 +9,7 @@ import { Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { useYieldVaultDetail } from './useYieldVaultDetail';
-import { EarnInfoCard } from '../../common/EarnInfoCard';
+import { EarnPositionInfoCard } from '../../common/position/EarnPositionInfoCard';
 import { EarnYieldApyTooltip } from '../../dashboard/yield/EarnYieldApyTooltip';
 import { EarnProviderLogo } from '../../providers/EarnProviderLogo';
 import { isEarnProviderId } from '../../providers/providerMetadata';
@@ -55,7 +55,7 @@ export const YieldVaultDetailInfoCard = () => {
     );
 
     return (
-        <EarnInfoCard
+        <EarnPositionInfoCard
             rows={[
                 {
                     key: 'apy',

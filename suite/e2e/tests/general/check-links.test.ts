@@ -184,6 +184,7 @@ const SECTIONS = {
         '/earn/yield/wrap',
         '/earn/yield/unwrap',
         '/earn/yield/vault',
+        '/earn/staking',
         '/earn/tron',
         '/earn/tron/stake',
         '/earn/tron/vote',

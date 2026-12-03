@@ -7,11 +7,11 @@ import { Button, Card, Column, Grid, H3, Paragraph, Tooltip } from '@trezor/comp
 import { InfoIcon } from '@trezor/icons';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { DiscoveryWarning } from '#src/components/wallet/DiscoveryWarning';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { DiscoveryWarning } from '../DiscoveryWarning';
 import { EmptyStakingCardFeature } from './EmptyStakingCardFeature';
 import { getNetworkVariant, useStakingCardContent } from './useEmptyStakingCardContent';
 import { useEmptyStakingCardData } from './useEmptyStakingCardData';

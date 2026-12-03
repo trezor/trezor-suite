@@ -9,7 +9,7 @@ import {
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import { fromWei } from '@suite-common/wallet-utils';
-import { Banner } from '@trezor/components';
+import { Banner, Column } from '@trezor/components';
 import { type InternalTransfer } from '@trezor/connect';
 import { LightningIcon } from '@trezor/icons';
 
@@ -75,15 +75,6 @@ export const InstantStakeBanner = ({
             data-testid="@staking/instant-stake-banner"
             icon={LightningIcon}
             intent="neutral"
-            rightContent={
-                <Banner.Button
-                    data-testid="@staking/instant-stake-banner/got-it-button"
-                    onClick={closeBanner}
-                    intent="brand"
-                >
-                    <Translation id="TR_GOT_IT" />
-                </Banner.Button>
-            }
             title={
                 <span data-testid="@staking/instant-stake-banner/header">
                     <Translation
@@ -96,16 +87,26 @@ export const InstantStakeBanner = ({
                 </span>
             }
             description={
-                <span data-testid="@staking/instant-stake-banner/paragraph">
-                    <Translation
-                        id={getSubheadingTranslationId(stakeType)}
-                        values={{
-                            amount,
-                            symbol: displaySymbol,
-                            days: remainingDays ?? 0,
-                        }}
-                    />
-                </span>
+                <Column gap={8}>
+                    <span data-testid="@staking/instant-stake-banner/paragraph">
+                        <Translation
+                            id={getSubheadingTranslationId(stakeType)}
+                            values={{
+                                amount,
+                                symbol: displaySymbol,
+                                days: remainingDays ?? 0,
+                            }}
+                        />
+                    </span>
+
+                    <Banner.Button
+                        data-testid="@staking/instant-stake-banner/got-it-button"
+                        onClick={closeBanner}
+                        intent="neutral"
+                    >
+                        <Translation id="TR_GOT_IT" />
+                    </Banner.Button>
+                </Column>
             }
         />
     );

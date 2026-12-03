@@ -25,6 +25,7 @@ import {
 } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import type { NotificationViewProps } from '#src/components/suite/notifications/Notifications/NotificationGroup/NotificationList/NotificationView';
@@ -56,9 +57,8 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
     const tx = findTransaction(txid, accountTxs);
     const accountDevice = findAccountDevice(account, devices);
     const confirmations = tx ? getConfirmations(tx, blockchain.blockHeight) : 0;
-    const destinationRoute = isStakeTypeTx(tx?.ethereumSpecific?.parsedData?.methodId)
-        ? 'wallet-staking'
-        : 'wallet-index';
+    // A staking transaction opens the staking position of its account, any other the account.
+    const isStakingTransaction = isStakeTypeTx(tx?.ethereumSpecific?.parsedData?.methodId);
     const isTradingRoute = !!routeName?.includes('wallet-trading');
     // Keep the user inside the yield flow: the toast action navigates away (goto) which makes
     // users think the approve step is the whole transaction. Mirror the trading behavior above.
@@ -78,17 +78,21 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
         }
 
         const txAnchor = getTxAnchor(tx?.txid);
-        dispatch(
-            gotoThunk({
-                routeName: destinationRoute,
-                params: {
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                    symbol: account.symbol,
-                },
-                anchor: txAnchor,
-            }),
-        );
+        if (isStakingTransaction) {
+            dispatch(goToStakingPositionThunk({ accountKey: account.key, anchor: txAnchor }));
+        } else {
+            dispatch(
+                gotoThunk({
+                    routeName: 'wallet-index',
+                    params: {
+                        accountIndex: account.index,
+                        accountType: account.accountType,
+                        symbol: account.symbol,
+                    },
+                    anchor: txAnchor,
+                }),
+            );
+        }
 
         if (tx?.txid) {
             dispatch(

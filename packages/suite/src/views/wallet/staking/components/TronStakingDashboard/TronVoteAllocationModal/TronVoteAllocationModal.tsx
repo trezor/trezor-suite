@@ -27,11 +27,11 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { TronStakeInfoRow } from '#src/components/earn/staking/tron/TronStakeInfoRow';
+import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TronVoteAllocationRow } from './TronVoteAllocationRow';
-import { useTronStakingOperation } from '../hooks/useTronStakingOperation';
 
 interface TronVoteAllocationModalProps {
     account: Account;
@@ -48,7 +48,7 @@ export const TronVoteAllocationModal = ({ account, onClose }: TronVoteAllocation
     );
 
     const representatives = useStakingProductTargets(productId);
-    const vote = useTronStakingOperation(productId, 'vote');
+    const vote = useStakingOperationAccess(productId, 'vote');
     const { openFirmwareModal, isFirmwareModalOpen, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const formatAmount = (amount: StakingAmount) =>

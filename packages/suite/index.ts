@@ -137,6 +137,8 @@ export { AssetDetailYieldBanner } from './src/views/home/AssetDetail/AssetDetail
 export { AssetNotExists } from './src/views/home/AssetDetail/AssetNotExists';
 export { selectRoutedAssetKey } from './src/views/home/AssetDetail/selectRoutedAssetKey';
 export { EarnDashboard } from './src/components/earn/dashboard/EarnDashboard';
+export { StakingPositionDetail } from './src/components/earn/staking/position/StakingPositionDetail';
+export { StakingPositionDetailPageHeader } from './src/components/earn/staking/position/StakingPositionDetailPageHeader';
 export { EarnPositions } from './src/components/earn/positions/EarnPositions';
 export { TronClaim } from './src/components/earn/staking/tron/TronClaim';
 export { TronStakePageHeader } from './src/components/earn/staking/tron/TronStakePageHeader';
@@ -252,7 +254,7 @@ export { WipeCode } from './src/views/settings/SettingsDevice/WipeCode';
 export { WipeDevice } from './src/views/settings/SettingsDevice/WipeDevice/WipeDevice';
 export { SettingsGeneral } from './src/views/settings/SettingsGeneral/SettingsGeneral';
 export { useTradingBuyConfirm } from './src/hooks/wallet/trading/useTradingBuyConfirm';
-export { DiscoveryWarning } from './src/views/wallet/staking/components/StakingDashboard/components/DiscoveryWarning';
+export { DiscoveryWarning } from './src/components/wallet/DiscoveryWarning';
 export { TradingFooter } from './src/views/wallet/trading/common/TradingFooter/TradingFooter';
 export { useTradingPageHeader } from './src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 export { TradingOfferBuy } from './src/views/wallet/trading/common/TradingSelectedOffer/TradingOfferBuy/TradingOfferBuy';

@@ -1,14 +1,9 @@
-import { useSelector } from 'react-redux';
-
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
+import { getStakingPositionDetails, getStakingPositionNotice } from '@suite-common/earn-staking';
 import {
-    type StakingRootState,
-    selectStakingAccountNotice,
-    selectStakingAccountPositionDetails,
-} from '@suite-common/earn-staking';
-import {
-    type StakingPositionBalances,
+    type StakingPosition,
+    type StakingProductDescriptor,
     type StakingRateKind,
     getStakingEarningAmount,
 } from '@suite-common/earn-staking-common';
@@ -23,26 +18,26 @@ import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 type StakingPositionBadgesProps = {
     accountKey: AccountKey;
-    balances: StakingPositionBalances;
+    position: StakingPosition;
+    descriptor: StakingProductDescriptor;
     rate?: number | null;
     rateKind?: StakingRateKind;
 };
 
 export const StakingPositionBadges = ({
     accountKey,
-    balances,
+    position,
+    descriptor,
     rate,
     rateKind,
 }: StakingPositionBadgesProps) => {
     const formatApyValue = useFormatApy();
 
-    const notice = useSelector((state: StakingRootState) =>
-        selectStakingAccountNotice(state, accountKey),
-    );
+    const { balances } = position;
 
-    const tronStaking = useSelector((state: StakingRootState) =>
-        selectStakingAccountPositionDetails(state, accountKey, 'tron-staking'),
-    );
+    // The badges describe the position they are given, not the account's first counted one.
+    const notice = getStakingPositionNotice({ accountKey, position, descriptor });
+    const tronStaking = getStakingPositionDetails(position, 'tron-staking');
 
     const rateBadge =
         rate !== undefined && rateKind !== undefined ? (

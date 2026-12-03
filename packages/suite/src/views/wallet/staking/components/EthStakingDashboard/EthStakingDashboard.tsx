@@ -19,14 +19,14 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { InstantStakeBanner } from '#src/components/earn/staking/position/ethereum/InstantStakeBanner';
+import { selectAccountInstantStakeTransactions } from '#src/components/earn/staking/position/ethereum/instantStakeSelectors';
+import { DiscoveryWarning } from '#src/components/wallet/DiscoveryWarning';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { InstantStakeBanner } from './InstantStakeBanner';
-import { selectAccountInstantStakeTransactions } from './ethStakingDashboardSelectors';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
-import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardNextRewards } from '../StakingDashboard/components/PayoutCardNextRewards';
 import { RateCard } from '../StakingDashboard/components/RateCard';

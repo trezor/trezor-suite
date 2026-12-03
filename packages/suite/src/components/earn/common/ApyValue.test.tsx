@@ -8,7 +8,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { ApyValue } from './ApyValue';
-import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
+import { type MockSuiteState, mockInitialAppState } from '../../../../mocks/mockInitialAppState';
 
 const renderApyValue = (element: React.ReactElement) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({

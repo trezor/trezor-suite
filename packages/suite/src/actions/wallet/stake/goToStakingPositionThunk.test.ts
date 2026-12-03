@@ -1,0 +1,104 @@
+import { type GotoThunkDeps, gotoThunk } from '@suite/router';
+import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountKey } from '@suite-common/wallet-types';
+import { createMockDispatch } from '@trezor/redux-utils/mocks';
+
+import { goToStakingPositionThunk } from './goToStakingPositionThunk';
+import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
+import {
+    ETH,
+    SOL,
+    createEarnStakingTableState,
+    ethProduct,
+    mockAccount,
+    mockStakedPosition,
+    products,
+    solProduct,
+} from '../../../components/earn/dashboard/staking/earnStakingTableTestState';
+
+const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH', index: 1 });
+const solAccount = mockAccount({ symbol: SOL, descriptor: 'SOL' });
+const btcAccount = mockAccount({ symbol: asNetworkSymbol('btc'), descriptor: 'BTC' });
+
+// Stake with validators Suite does not offer counts in no total, so it is not what the account's
+// staking is shown on.
+const solExternalProduct = mockStakingProductDescriptor({
+    networkSymbol: SOL,
+    providerId: stakingProviderIdSchema.parse('external'),
+    type: 'native',
+    operations: [],
+    isCountedInAccountTotals: false,
+});
+
+const goTo = (accountKey: AccountKey) => {
+    const initialState: MockSuiteState = createEarnStakingTableState({
+        accounts: [ethAccount, solAccount, btcAccount],
+        descriptors: [...products, solExternalProduct],
+        positions: {
+            [ethAccount.key]: [mockStakedPosition(ethProduct.id, '1000000000000000000')],
+            [solAccount.key]: [mockStakedPosition(solExternalProduct.id, '3000000000')],
+        },
+    });
+    const { services, extra } = createTestCompositionRoot<
+        { services: GotoThunkDeps['services'] },
+        MockSuiteState
+    >({
+        preloadedState: initialState,
+        reducer: (state = initialState) => state,
+        services: () => ({ suiteRouterHistory: mockSuiteRouterHistory() }),
+    });
+    const { actions, dispatch } = createMockDispatch({ getState: services.store.getState, extra });
+
+    dispatch(goToStakingPositionThunk({ accountKey, anchor: '@test/anchor' }));
+
+    return actions;
+};
+
+const gotoPending = (params: object) =>
+    expect.objectContaining({
+        type: gotoThunk.pending.type,
+        meta: expect.objectContaining({
+            arg: expect.objectContaining({
+                routeName: 'earn-staking-position',
+                params,
+                anchor: '@test/anchor',
+            }),
+        }),
+    });
+
+describe('goToStakingPositionThunk', () => {
+    it('opens the product of the account counted position', () => {
+        expect(goTo(ethAccount.key)).toContainEqual(
+            gotoPending({
+                symbol: ETH,
+                accountIndex: 1,
+                accountType: 'normal',
+                productId: ethProduct.id,
+            }),
+        );
+    });
+
+    it('opens the product the network stakes on without a counted position', () => {
+        expect(goTo(solAccount.key)).toContainEqual(
+            gotoPending({
+                symbol: SOL,
+                accountIndex: 0,
+                accountType: 'normal',
+                productId: solProduct.id,
+            }),
+        );
+    });
+
+    it.each([
+        ['an account of a network without staking', btcAccount.key],
+        ['an unknown account', 'unknown-account-key' as AccountKey],
+    ])('opens nothing for %s', (_name, accountKey) => {
+        expect(goTo(accountKey)).not.toContainEqual(
+            expect.objectContaining({ type: gotoThunk.pending.type }),
+        );
+    });
+});

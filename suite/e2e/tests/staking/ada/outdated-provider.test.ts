@@ -188,11 +188,11 @@ test.describe(
                     ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
                 });
 
-                await test.step('Earn button navigates to account Staking tab', async () => {
+                await test.step('Earn button navigates to the staking position page', async () => {
                     await stakingSection.earnDashboardUpdateProviderButton.click();
-                    await expect(stakingSection.stakingDashboardCard).toBeVisible();
-                    await expect(stakingSection.newProviderCardHeader).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE',
+                    await expect(stakingSection.stakingPositionContent).toBeVisible();
+                    await expect(stakingSection.stakingPositionProviderNotice).toContainText(
+                        messages.TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE.defaultMessage,
                     );
                 });
             },

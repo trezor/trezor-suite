@@ -14,6 +14,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -21,7 +22,6 @@ import {
     TronResourceBreakdownRow,
     type TronResourceBreakdownRowProps,
 } from './TronResourceBreakdownRow';
-import { useTronStakingOperation } from './hooks/useTronStakingOperation';
 
 interface TronResourceModalProps {
     account: Account;
@@ -41,7 +41,7 @@ export const TronResourceModal = ({ account, resourceType, onClose }: TronResour
         selectStakingAccountPositionDetails(state, account.key, 'tron-staking'),
     );
 
-    const stake = useTronStakingOperation(productId, 'stake');
+    const stake = useStakingOperationAccess(productId, 'stake');
     const { openFirmwareModal, isFirmwareModalOpen, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const freeBandwidth = resources?.totalFreeBandwidth ?? 0;

@@ -74,6 +74,14 @@ describe('router', () => {
                 }),
             ).toEqual('/earn/yield/vault#/eth/0/normal/0xvault');
             expect(
+                test('earn-staking-position', {
+                    symbol: ethSymbol,
+                    accountIndex: 0,
+                    accountType: 'normal',
+                    productId: 'eth:eth:everstake:pooled',
+                }),
+            ).toEqual('/earn/staking#/eth/0/normal/eth:eth:everstake:pooled');
+            expect(
                 test('earn-yield-claim', {
                     symbol: ethSymbol,
                     accountIndex: 0,
@@ -235,6 +243,46 @@ describe('router', () => {
                 params: undefined,
                 route: getRoute('wallet-index'),
             });
+        });
+
+        it('earn staking params validation', () => {
+            const route = getRoute('earn-staking-position');
+            const params = {
+                symbol: 'eth',
+                accountIndex: 0,
+                accountType: 'normal',
+                productId: 'eth:eth:everstake:pooled',
+            };
+
+            expect(
+                getAppWithParams({
+                    pathname: '/earn/staking',
+                    hash: '#/eth/0/normal/eth:eth:everstake:pooled',
+                }),
+            ).toEqual({ app: 'earn-staking', params, route });
+
+            // an encoded product id reads the same
+            expect(
+                getAppWithParams({
+                    pathname: '/earn/staking',
+                    hash: '#/eth/0/normal/eth%3Aeth%3Aeverstake%3Apooled',
+                }).params,
+            ).toEqual(params);
+
+            expect(getAppWithParams({ pathname: '/earn/staking', hash: '#/eth/0/normal' })).toEqual(
+                {
+                    app: 'earn-staking',
+                    params: undefined,
+                    route,
+                },
+            );
+
+            expect(
+                getAppWithParams({
+                    pathname: '/earn/staking',
+                    hash: '#/eth/NaN/normal/eth:eth:everstake:pooled',
+                }).params,
+            ).toBe(undefined);
         });
 
         it('other params validation', () => {

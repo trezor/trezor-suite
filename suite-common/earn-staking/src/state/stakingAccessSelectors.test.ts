@@ -32,6 +32,7 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountProductDescriptor,
+    selectStakingAccountShownProductDescriptor,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -603,6 +604,33 @@ describe('selectStakingAccountProductDescriptor', () => {
 
         expect(selectStakingAccountProductDescriptor(state, btcAccount.key)).toBeNull();
         expect(selectStakingAccountProductDescriptor(state, unknownAccountKey)).toBeNull();
+    });
+});
+
+describe('selectStakingAccountShownProductDescriptor', () => {
+    it('is the product of the account counted position, delegated or not', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, ethAccount.key)).toEqual(manage);
+        expect(
+            selectStakingAccountShownProductDescriptor(state, undelegatedAdaAccount.key),
+        ).toEqual(adaExternal);
+    });
+
+    it('is the stakeable product of the network for an account without a counted position', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, unstakedAdaAccount.key)).toEqual(
+            adaEverstake,
+        );
+        expect(selectStakingAccountShownProductDescriptor(state, solAccount.key)).toEqual(subset);
+    });
+
+    it('is null without a stakeable product or without the account', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, btcAccount.key)).toBeNull();
+        expect(selectStakingAccountShownProductDescriptor(state, unknownAccountKey)).toBeNull();
     });
 });
 

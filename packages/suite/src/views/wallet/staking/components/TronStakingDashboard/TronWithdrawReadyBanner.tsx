@@ -14,9 +14,8 @@ import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
-
-import { useTronStakingOperation } from './hooks/useTronStakingOperation';
 
 interface TronWithdrawReadyBannerProps {
     account: Account;
@@ -28,7 +27,7 @@ export const TronWithdrawReadyBanner = ({ account, nowMs }: TronWithdrawReadyBan
 
     const { productId, position } = useStakingAccountPosition(account.key);
 
-    const withdraw = useTronStakingOperation(productId, 'withdraw');
+    const withdraw = useStakingOperationAccess(productId, 'withdraw');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
     if (position === null) {

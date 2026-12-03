@@ -1,8 +1,13 @@
-import { selectFullSelectedAccount, selectSelectedAccountBlockchainInfo } from '@suite/account';
+import { selectFullSelectedAccount } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import type { NetworkSymbol } from '@suite-common/wallet-config';
-import { blockchainActions, selectIsCustomBackendConfigured } from '@suite-common/wallet-core';
+import {
+    blockchainActions,
+    selectIsCustomBackendConfigured,
+    selectNetworkBlockchainInfo,
+} from '@suite-common/wallet-core';
+import type { Account } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -70,22 +75,21 @@ const DisconnectedNotification = ({
     );
 };
 
-export const BackendDisconnected = () => {
-    const networkBlockchain = useSelector(selectSelectedAccountBlockchainInfo);
-    const selectedAccount = useSelector(selectFullSelectedAccount);
+type AccountBackendDisconnectedProps = {
+    account: Account;
+};
+
+// The backend of one account, for a page that names its account itself rather than selecting it.
+export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnectedProps) => {
+    const networkBlockchain = useSelector(state =>
+        selectNetworkBlockchainInfo(state, account.symbol),
+    );
     const online = useSelector(selectIsSuiteOnline);
 
     if (!online) return null;
 
-    if (selectedAccount.status !== 'loaded') return null;
-
     // TODO handle non-standard backends differently
-    if (!isTrezorConnectBackendType(selectedAccount.account.backendType)) return null;
-
-    const {
-        network: { symbol },
-        account,
-    } = selectedAccount;
+    if (!isTrezorConnectBackendType(account.backendType)) return null;
 
     const identity = tryGetAccountIdentity(account);
 
@@ -96,9 +100,17 @@ export const BackendDisconnected = () => {
 
     return (
         <DisconnectedNotification
-            symbol={symbol}
+            symbol={account.symbol}
             identity={identity}
             resolveTime={chain.reconnectionTime}
         />
     );
+};
+
+export const BackendDisconnected = () => {
+    const selectedAccount = useSelector(selectFullSelectedAccount);
+
+    if (selectedAccount.status !== 'loaded') return null;
+
+    return <AccountBackendDisconnected account={selectedAccount.account} />;
 };

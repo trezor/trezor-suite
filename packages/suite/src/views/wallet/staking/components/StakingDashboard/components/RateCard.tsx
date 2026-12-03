@@ -4,9 +4,8 @@ import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, Column, Icon, Paragraph } from '@trezor/components';
 import { PercentIcon } from '@trezor/icons';
 
+import { ApyValue } from '#src/components/earn/common/ApyValue';
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
-
-import { ApyValue } from '../../ApyValue';
 
 interface RateCardProps {
     networkSymbol: NetworkSymbol;

@@ -1,0 +1,119 @@
+import '@suite-common/test-utils/globalOverrides';
+
+import { screen } from '@testing-library/react';
+
+import { messages } from '@suite/intl';
+import { type SolanaRewardsHistory as SolanaRewardsHistoryResult } from '@suite-common/earn-staking-api';
+import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { type Account } from '@suite-common/wallet-types';
+
+import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
+
+import { SolanaRewardsHistory } from './SolanaRewardsHistory';
+import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
+import {
+    SOL,
+    createEarnStakingTableState,
+    mockAccount,
+    solProduct,
+} from '../../../dashboard/staking/earnStakingTableTestState';
+import { StakingPositionDetailProvider } from '../useStakingPositionDetail';
+
+type RewardsData = NonNullable<SolanaRewardsHistoryResult['data']>;
+
+const mockUseSolanaRewardsHistory = jest.fn<Partial<SolanaRewardsHistoryResult>, [Account]>();
+
+jest.mock('@suite-common/earn-staking-api', () => ({
+    ...jest.requireActual('@suite-common/earn-staking-api'),
+    useSolanaRewardsHistory: (account: Account) => mockUseSolanaRewardsHistory(account),
+}));
+
+const DSOL = asNetworkSymbol('dsol');
+
+const solAccount = mockAccount({ symbol: SOL, descriptor: 'SOL' });
+const dsolAccount = mockAccount({ symbol: DSOL, descriptor: 'DSOL' });
+
+const rewards = (count: number): RewardsData => ({
+    rewards: Array.from({ length: count }, (_, index) => ({
+        epoch: 700 - index,
+        delegator: 'StakeAccount1111111111111111111111111111111',
+        amount: '1000000',
+        currency: 'SOL',
+        time: `2026-11-0${(index % 9) + 1}T00:00:00.000Z`,
+    })),
+    totalCount: count,
+    notAvailableYet: false,
+    outOfSync: false,
+});
+
+const renderHistory = (account: Account) => {
+    const initialState: MockSuiteState = createEarnStakingTableState({
+        accounts: [account],
+    });
+    const { services } = createTestCompositionRoot<object, MockSuiteState>({
+        preloadedState: initialState,
+        reducer: (state = initialState) => state,
+        services: () => ({}),
+    });
+
+    return renderWithProviders(
+        { ...services, networks: mockNetworksServices() },
+        <StakingPositionDetailProvider account={account} descriptor={solProduct}>
+            <SolanaRewardsHistory />
+        </StakingPositionDetailProvider>,
+    );
+};
+
+describe('SolanaRewardsHistory', () => {
+    beforeEach(() => {
+        mockUseSolanaRewardsHistory.mockReset();
+    });
+
+    it('lists the rewards of the account by epoch', () => {
+        mockUseSolanaRewardsHistory.mockReturnValue({
+            data: rewards(2),
+            isSuccess: true,
+            isLoading: false,
+            isError: false,
+        });
+
+        renderHistory(solAccount);
+
+        expect(screen.getByTestId('@wallet/accounts/rewards-list')).toBeInTheDocument();
+        expect(screen.getAllByTestId('@staking/rewards-item')).toHaveLength(2);
+        expect(mockUseSolanaRewardsHistory).toHaveBeenCalledWith(solAccount);
+    });
+
+    it('says the rewards are empty once the history came back empty', () => {
+        mockUseSolanaRewardsHistory.mockReturnValue({
+            data: rewards(0),
+            isSuccess: true,
+            isLoading: false,
+            isError: false,
+        });
+
+        renderHistory(solAccount);
+
+        expect(
+            screen.getByText(messages.TR_EARN_REWARDS_ARE_EMPTY.defaultMessage),
+        ).toBeInTheDocument();
+    });
+
+    it('shows no history on a testnet', () => {
+        mockUseSolanaRewardsHistory.mockReturnValue({
+            data: rewards(2),
+            isSuccess: true,
+            isLoading: false,
+            isError: false,
+        });
+
+        renderHistory(dsolAccount);
+
+        expect(screen.queryByTestId('@wallet/accounts/rewards-list')).not.toBeInTheDocument();
+        expect(
+            screen.getByText(messages.TR_EARN_REWARDS_ARE_EMPTY.defaultMessage),
+        ).toBeInTheDocument();
+    });
+});

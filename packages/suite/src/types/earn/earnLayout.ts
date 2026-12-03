@@ -5,6 +5,7 @@ export type EarnLayoutInvalidReason =
     | 'missing-route-params'
     | 'missing-account'
     | 'missing-vault'
+    | 'missing-product'
     | 'network-mismatch'
     | 'token-mismatch'
     | 'firmware-not-supported'

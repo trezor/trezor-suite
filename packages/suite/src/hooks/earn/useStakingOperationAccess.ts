@@ -3,7 +3,7 @@ import { type StakingOperation, type StakingProductId } from '@suite-common/earn
 
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 
-export type TronStakingOperation = {
+export type StakingOperationAccess = {
     /** Withheld by the message system: the control is disabled and shows the message. */
     isDisabled: boolean;
     message: string | null;
@@ -11,10 +11,12 @@ export type TronStakingOperation = {
     isFirmwareOutdated: boolean;
 };
 
-export const useTronStakingOperation = (
+// Why a control of one operation of a product may not act: the message system switched it off, or
+// the device firmware is below the product's minimum.
+export const useStakingOperationAccess = (
     productId: StakingProductId | null,
     operation: StakingOperation,
-): TronStakingOperation => {
+): StakingOperationAccess => {
     const { disabled } = useStakingAccess(productId);
     const { message } = useStakingOperationSwitch(productId, operation);
 

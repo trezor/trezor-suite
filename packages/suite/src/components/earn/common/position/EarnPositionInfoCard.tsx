@@ -2,18 +2,19 @@ import { type ReactNode } from 'react';
 
 import { Card, Divider, Row, Text } from '@trezor/components';
 
-export type EarnInfoCardRow = {
+export type EarnPositionInfoCardRow = {
     key: string;
     label: ReactNode;
     value: ReactNode;
     isHidden?: boolean;
+    onClick?: () => void;
 };
 
-type EarnInfoCardProps = {
-    rows: EarnInfoCardRow[];
+type EarnPositionInfoCardProps = {
+    rows: EarnPositionInfoCardRow[];
 };
 
-export const EarnInfoCard = ({ rows }: EarnInfoCardProps) => {
+export const EarnPositionInfoCard = ({ rows }: EarnPositionInfoCardProps) => {
     const visibleRows = rows.filter(row => !row.isHidden);
 
     return (
@@ -26,6 +27,8 @@ export const EarnInfoCard = ({ rows }: EarnInfoCardProps) => {
                         justifyContent="space-between"
                         padding={{ horizontal: 20, vertical: 12 }}
                         height={56}
+                        onClick={row.onClick}
+                        cursor={row.onClick ? 'pointer' : 'default'}
                     >
                         <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                             {row.label}
@@ -34,7 +37,7 @@ export const EarnInfoCard = ({ rows }: EarnInfoCardProps) => {
                         <Text typographyStyle="body-sm">{row.value}</Text>
                     </Row>
 
-                    {index < rows.length - 1 && <Divider margin={{ vertical: 0 }} />}
+                    {index < visibleRows.length - 1 && <Divider margin={{ vertical: 0 }} />}
                 </>
             ))}
         </Card>

@@ -103,11 +103,17 @@ export class StakingSection {
     readonly newProviderCardLearnMoreLink: Locator;
     readonly newProviderCardUpdateProviderButton: Locator;
     readonly earnDashboardUpdateProviderButton: Locator;
+    readonly stakingPositionContent: Locator;
+    readonly stakingPositionProviderNotice: Locator;
 
     constructor(private readonly page: Page) {
         this.rewardList = new RewardsList(page);
         this.stakingTabButton = this.page.getByTestId('@wallet/menu/staking');
         this.stakingDashboardCard = this.page.getByTestId('@wallet/staking/card');
+        this.stakingPositionContent = this.page.getByTestId('@earn/staking-position/content');
+        this.stakingPositionProviderNotice = this.page.getByTestId(
+            '@earn/staking-position/provider-notice',
+        );
         this.stakingEmptyCard = this.page.getByTestId('@wallet/staking/empty-card');
         this.externalStakingCard = this.page.getByTestId('@wallet/staking/outside-staking-card');
         this.rewardsWarningBanner = this.page.getByTestId('@wallet/staking/rewards-warning');

@@ -5,7 +5,15 @@ import { screen } from '@testing-library/react';
 import { messages } from '@suite/intl';
 import { initialMetadataState } from '@suite/metadata';
 import { mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
-import { mockStakingProductInfo } from '@suite-common/earn-staking-common/mocks';
+import {
+    type StakingPositionTarget,
+    type StakingProviderId,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
+import {
+    mockStakingProductDescriptor,
+    mockStakingProductInfo,
+} from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 
@@ -15,10 +23,14 @@ import { StakingPositionCard } from './StakingPositionCard';
 import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
 import {
     ETH,
+    SOL,
+    amount,
     createEarnStakingTableState,
     ethProduct,
     mockAccount,
     mockStakedPosition,
+    products,
+    solProduct,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
 const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH' });
@@ -50,6 +62,64 @@ const renderCard = (rate?: number) => {
     );
 };
 
+const ONE_SOL = '1000000000';
+
+const solAccount = mockAccount({ symbol: SOL, descriptor: 'SOL' });
+
+const solExternalProduct = mockStakingProductDescriptor({
+    networkSymbol: SOL,
+    providerId: stakingProviderIdSchema.parse('external'),
+    type: 'native',
+    rewardsKind: 'expected',
+    operations: [],
+    options: [],
+    consentKey: null,
+    isCountedInAccountTotals: false,
+});
+
+const solTarget = (address: string, providerId: StakingProviderId): StakingPositionTarget => ({
+    address,
+    providerId,
+    amount: amount(ONE_SOL),
+});
+
+const solPosition = mockStakedPosition(solProduct.id, ONE_SOL, {
+    targets: [solTarget('EverstakeVoteAccount', solProduct.providerId)],
+});
+const solExternalPosition = mockStakedPosition(solExternalProduct.id, ONE_SOL, {
+    targets: [solTarget('ExternalVoteAccount', solExternalProduct.providerId)],
+});
+
+// One account staked both with the offered provider and with a validator outside of Suite.
+const renderExternalCard = () => {
+    const preloadedState = {
+        ...createEarnStakingTableState({
+            accounts: [solAccount],
+            descriptors: [...products, solExternalProduct],
+            positions: { [solAccount.key]: [solPosition, solExternalPosition] },
+        }),
+        metadata: initialMetadataState,
+    };
+    const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
+
+    renderWithProviders(
+        { ...services, networks: mockNetworksServices() },
+        <StakingPositionCard
+            position={solExternalPosition}
+            descriptor={solExternalProduct}
+            accountKey={solAccount.key}
+        />,
+        {
+            queryClient: mockStakingQueryClient({
+                productInfo: {
+                    [solProduct.id]: mockStakingProductInfo({ rate: 7.1, targets: [] }),
+                    [solExternalProduct.id]: mockStakingProductInfo({ rate: null, targets: [] }),
+                },
+            }),
+        },
+    );
+};
+
 describe('StakingPositionCard', () => {
     it('shows no rate badge while the rate is loading', () => {
         renderCard();
@@ -64,5 +134,14 @@ describe('StakingPositionCard', () => {
         renderCard(3.4);
 
         expect(screen.getByText(/APY/)).toBeInTheDocument();
+    });
+
+    it('describes the position of its own product, not another one the account holds', () => {
+        renderExternalCard();
+
+        expect(
+            screen.getByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/7\.1/)).not.toBeInTheDocument();
     });
 });

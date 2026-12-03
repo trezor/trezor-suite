@@ -30,6 +30,8 @@ export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => 
             );
         case 'missing-vault':
             return <EarnException title={<Translation id="TR_EARN_YIELD_VAULT_NOT_EXIST" />} />;
+        case 'missing-product':
+            return <EarnException title={<Translation id="TR_EARN_STAKING_PRODUCT_NOT_EXIST" />} />;
         case 'network-mismatch':
             return (
                 <EarnException

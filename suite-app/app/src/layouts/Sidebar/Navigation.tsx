@@ -29,6 +29,7 @@ const EARN_ROUTES: Route['name'][] = [
     'earn-yield-unwrap',
     'earn-yield-wrap',
     'earn-yield-vault',
+    'earn-staking-position',
     'earn-tron',
     'earn-tron-stake',
     'earn-tron-vote',
