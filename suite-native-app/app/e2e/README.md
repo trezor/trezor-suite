@@ -73,6 +73,8 @@ To run trading tests, you need to have passphrase wallet on `mnemonic_academic` 
 
 Specify passphrase in the `suite-native-app/app/e2e/.env` as `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` env variable.
 
+The passphrase is a secret: pass it only to `onPassphrase.openPassphraseWallet()`, which enters it on the device. Never type it in the app (`entry: 'app'` is for throwaway passphrases): Detox writes every typed text into the device log that is attached to Currents. The runner also redacts the value of `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` from the `.log` artifacts before the upload.
+
 ### Device model and FW version
 
 The Device model and FW version is defined in the custom detox runner config. This config defines projects for each device (similarly as in PW E2E tests). If you want to locally run tests against just one specific device, you can do that by selecting the corresponding project.
