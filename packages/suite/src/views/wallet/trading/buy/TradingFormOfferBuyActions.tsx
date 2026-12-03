@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { useStartTradingFlow } from '@suite/trading';
 import {
     selectTradingBuyReceiveAccountKey,
     selectTradingBuyReceiveAddress,
@@ -20,6 +21,7 @@ import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common
 
 export const TradingFormOfferBuyActions = () => {
     const { dispatch } = useServices(injectDispatch);
+    const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'buy'>();
     const {
         getValues,
@@ -45,6 +47,7 @@ export const TradingFormOfferBuyActions = () => {
 
     const onSelectQuote = () => {
         if (!quote) return;
+        startTradingFlow();
         dispatch(tradingBuyActions.saveFormValues(getValues()));
         dispatch(selectBuyQuoteThunk({ quote }));
     };

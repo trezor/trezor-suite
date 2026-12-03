@@ -5,6 +5,7 @@ import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     type TradingRootState,
@@ -75,8 +76,7 @@ type StateOverrides = {
     trades?: Array<typeof REDIRECT_TRADE>;
 };
 
-// The hook reads trading and account selectors in addition to dispatching gotoThunk.
-type State = GotoThunkState & TradingRootState & AccountsRootState;
+type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
 
 const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
     const selectedQuote = 'selectedQuote' in overrides ? overrides.selectedQuote : SELECTED_QUOTE;
@@ -118,6 +118,7 @@ const renderConfirm = (overrides?: StateOverrides) => {
             locks: locksReducer,
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
+            tradingFlow: tradingFlowReducer,
         },
         services: () => ({ suiteRouterHistory }),
     });

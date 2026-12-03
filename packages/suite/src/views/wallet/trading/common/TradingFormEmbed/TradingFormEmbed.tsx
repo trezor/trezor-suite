@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { ContextMessage } from '@suite/message-system';
 import { selectIsRegionRestricted } from '@suite/regions';
+import { type TradingFlowReturnRoute, TradingFlowReturnRouteContext } from '@suite/trading';
 import { Context, selectIsAllTradingDisabled } from '@suite-common/message-system';
 import { type TradingType, useBoundTradingAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -18,6 +19,7 @@ type TradingFormEmbedProps = {
     type: TradingType;
     account: Account;
     onTypeChange?: (type: TradingType) => void;
+    returnRoute?: TradingFlowReturnRoute;
 };
 
 const formWrapperByType: Record<TradingType, ComponentType> = {
@@ -26,14 +28,22 @@ const formWrapperByType: Record<TradingType, ComponentType> = {
     exchange: TradingExchangeFormWrapper,
 };
 
-const TradingFormEmbedForm = ({ type, account }: Omit<TradingFormEmbedProps, 'onTypeChange'>) => {
+const TradingFormEmbedForm = ({
+    type,
+    account,
+}: Pick<TradingFormEmbedProps, 'type' | 'account'>) => {
     const isBoundToAccount = useBoundTradingAccount(type, account);
     const FormWrapper = formWrapperByType[type];
 
     return isBoundToAccount && <FormWrapper key={account.key} />;
 };
 
-export const TradingFormEmbed = ({ type, account, onTypeChange }: TradingFormEmbedProps) => {
+export const TradingFormEmbed = ({
+    type,
+    account,
+    onTypeChange,
+    returnRoute,
+}: TradingFormEmbedProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAllTradingDisabled = useSelector(selectIsAllTradingDisabled);
 
@@ -48,7 +58,9 @@ export const TradingFormEmbed = ({ type, account, onTypeChange }: TradingFormEmb
             )}
             <ContextMessage context={Context.getTrading(type)} />
             <TradingAvailabilityGuard type={type}>
-                <TradingFormEmbedForm type={type} account={account} />
+                <TradingFlowReturnRouteContext.Provider value={returnRoute}>
+                    <TradingFormEmbedForm type={type} account={account} />
+                </TradingFlowReturnRouteContext.Provider>
             </TradingAvailabilityGuard>
         </Column>
     );
