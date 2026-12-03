@@ -8,7 +8,7 @@ import { CaretRightIcon } from '@trezor/icons';
 
 import { CountrySelectModal } from './CountrySelectModal';
 import { useGetCountryName } from '../../hooks';
-import { FakeSelect } from '../Form/FakeSelect';
+import { FakeSelect } from '../FakeSelect/FakeSelect';
 
 export interface TradingCountryInputProps {
     country: TradingCountryCode;
