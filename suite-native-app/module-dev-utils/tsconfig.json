@@ -19,10 +19,10 @@
             "path": "../../suite-common/persistent-device-data"
         },
         {
-            "path": "../../suite-common/refer-a-friend"
+            "path": "../../suite-common/react-query"
         },
         {
-            "path": "../../suite-common/react-query"
+            "path": "../../suite-common/refer-a-friend"
         },
         {
             "path": "../../suite-common/suite-sync"
