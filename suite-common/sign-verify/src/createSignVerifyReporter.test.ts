@@ -4,7 +4,6 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import {
     type SignError,
     type SignReportParams,
-    type SignedMessage,
     type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
@@ -33,7 +32,7 @@ describe(createSignVerifyReporter.name, () => {
 
     describe('reportSign', () => {
         const reportSign = (
-            result: Result<SignedMessage, SignError>,
+            result: Result<unknown, SignError>,
             { hex = false, signatureFormat }: Partial<SignReportParams> = {},
         ) =>
             createSignVerifyReporter(deps).reportSign(

@@ -11,7 +11,6 @@ import {
     type AccountType,
     type SignError,
     type SignVerifyReporterDep,
-    type SignedMessage,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err, ok } from '@trezor/type-utils';
@@ -31,7 +30,7 @@ export type BitcoinSignParams = {
     format: BitcoinSignatureFormat;
 };
 
-export type BitcoinSignResult = Result<SignedMessage, SignError>;
+export type BitcoinSignResult = Result<{ signature: string }, SignError>;
 
 export type BitcoinSignDeps = GetTrezorConnectDep<'signMessage'> & SignVerifyReporterDep;
 
