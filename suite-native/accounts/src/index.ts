@@ -17,6 +17,7 @@ export * from './components/AccountLabelFieldHint';
 export * from './components/AccountDetailsCard';
 export * from './components/AccountDetailScreenHeaderContent';
 export * from './components/AccountDiscoveryFailedBanner';
+export * from './components/DiscoveryFailedBanner';
 export * from './components/TokenReceiveCard';
 export * from './components/TronResources/TronResources';
 export * from './hooks/useAccountLabelForm';
