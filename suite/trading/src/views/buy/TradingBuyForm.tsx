@@ -6,6 +6,7 @@ import { selectTradeServerEnvironment } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
 import { Button, Column } from '@trezor/components';
 
+import { BuyContinueButton } from './components/BuyContinueButton';
 import { BuyDetails } from './components/BuyDetails';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
@@ -15,12 +16,19 @@ import {
     selectBuyFormHasQuote,
     selectBuyFormIsFetchingQuotes,
     selectBuyFormIsSubmittable,
+    selectBuyFormReceiveAddress,
 } from './state/buyFormSelectors';
 import { FormCard } from '../../components/FormCard/FormCard';
+import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 import { TradingEnvironmentWarning } from '../../components/TradingEnvironmentWarning/TradingEnvironmentWarning';
 
-export const TradingBuyForm = () => {
+type TradingBuyFormProps = {
+    onOpenDestinationTagGuide: () => void;
+};
+
+export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProps) => {
     const hasQuote = useBuyFormSelector(selectBuyFormHasQuote);
+    const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
     const isSubmittable = useBuyFormSelector(selectBuyFormIsSubmittable);
     const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
@@ -35,34 +43,37 @@ export const TradingBuyForm = () => {
     }, [open, close]);
 
     return (
-        <Column
-            gap={16}
-            width="100%"
-            maxWidth={400}
-            alignSelf="center"
-            alignItems="stretch"
-            data-testid="@trading/buy/form"
-        >
-            <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
-            <FormCard>
-                <BuyYouPay />
-                <BuyYouGet />
-            </FormCard>
-            <BuyDetails />
-            {hasQuote && (
-                <Button
-                    onClick={submit}
-                    isDisabled={!isSubmittable}
-                    isLoading={isFetchingQuotes}
-                    intent="brand"
-                    size="large"
-                    width="100%"
-                    data-testid="@trading/form/buy-button"
-                >
-                    <Translation id="TR_BUY" />
-                </Button>
-            )}
-            <ContextMessage context={Context.getLegal('gateway')} />
-        </Column>
+        <ReceiveContextProvider onOpenDestinationTagGuide={onOpenDestinationTagGuide}>
+            <Column
+                gap={16}
+                width="100%"
+                maxWidth={400}
+                alignSelf="center"
+                alignItems="stretch"
+                data-testid="@trading/buy/form"
+            >
+                <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
+                <FormCard>
+                    <BuyYouPay />
+                    <BuyYouGet />
+                </FormCard>
+                <BuyDetails />
+                <BuyContinueButton />
+                {hasQuote && receiveAddress && (
+                    <Button
+                        onClick={submit}
+                        isDisabled={!isSubmittable}
+                        isLoading={isFetchingQuotes}
+                        intent="brand"
+                        size="large"
+                        width="100%"
+                        data-testid="@trading/form/buy-button"
+                    >
+                        <Translation id="TR_BUY" />
+                    </Button>
+                )}
+                <ContextMessage context={Context.getLegal('gateway')} />
+            </Column>
+        </ReceiveContextProvider>
     );
 };
