@@ -30,6 +30,11 @@ type BleDeviceWithMetadata = {
     writeCharacteristic: Characteristic;
 };
 
+type StartDeviceScanParams = {
+    knownDeviceIds: DeviceId[];
+    errorHandler?: (error: BleError) => void;
+};
+
 const TrezorService = {
     // UUID of the Bluetooth service used to identify a BLE device as Trezor.
     uuid: '8c000001-a59b-4d58-a9ad-073df69fa1b1',
@@ -144,11 +149,11 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = (errorHandler?: (error: BleError) => void) => {
+    public startDeviceScan = ({ knownDeviceIds, errorHandler }: StartDeviceScanParams) => {
         // Stopping potentially ongoing scan ensures previous event listener is properly removed.
         this.getBleManager().stopDeviceScan();
         this.getBleManager().startDeviceScan(
-            [TrezorService.uuid],
+            null, // new FW versions don't advertise service UUIDs unless in pairing mode
             { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
             (error, scannedDevice) => {
                 if (error) {
@@ -156,27 +161,39 @@ class BluetoothManager {
                     this.stopStaleNearbyDevicesRemoval();
                     errorHandler?.(error);
                 }
-                if (scannedDevice) {
-                    debugLog(`Scanned device ${scannedDevice}`);
-                    const nearbyDevice = toBluetoothDevice(scannedDevice);
-                    const nearbyDeviceIndex = this.nearbyDevices.findIndex(
-                        d => d.id === nearbyDevice.id,
-                    );
-                    if (nearbyDeviceIndex >= 0) {
-                        const { nearbyDevices } = this;
-                        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                        const oldNearbyDevice: BluetoothDevice = nearbyDevices[nearbyDeviceIndex];
-                        nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
-                        this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
-                        if (
-                            nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]
-                        ) {
-                            this.emitNearbyDevicesChange();
-                        }
-                    } else {
-                        this.nearbyDevices.unshift(nearbyDevice);
+
+                if (!scannedDevice) {
+                    return;
+                }
+
+                const { id, serviceUUIDs, localName } = scannedDevice;
+                // Trezor devices with old FW, or with new FW in pairing mode. I.e. equivalent
+                // to passing [TrezorService.uuid] as service UUIDs to startDeviceScan. First scan
+                // updates with the new FW have no localName.
+                const isTrezorDeviceWithName =
+                    serviceUUIDs && serviceUUIDs.includes(TrezorService.uuid) && localName !== null;
+                // Trezor devices with new FW in non-pairing mode don't have names.
+                const isKnownDeviceWithoutName = knownDeviceIds.includes(id) && localName === null;
+                if (!isTrezorDeviceWithName && !isKnownDeviceWithoutName) {
+                    return;
+                }
+
+                debugLog(`Scanned device ${scannedDevice}`);
+                const nearbyDevice = toBluetoothDevice(scannedDevice);
+                const nearbyDeviceIndex = this.nearbyDevices.findIndex(
+                    d => d.id === nearbyDevice.id,
+                );
+                if (nearbyDeviceIndex >= 0) {
+                    // @ts-expect-error: indexing with noUncheckedIndexedAccess
+                    const oldNearbyDevice: BluetoothDevice = this.nearbyDevices[nearbyDeviceIndex];
+                    nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
+                    this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
+                    if (nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]) {
                         this.emitNearbyDevicesChange();
                     }
+                } else {
+                    this.nearbyDevices.unshift(nearbyDevice);
+                    this.emitNearbyDevicesChange();
                 }
             },
         );

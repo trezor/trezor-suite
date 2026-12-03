@@ -27,6 +27,11 @@ export const selectBluetoothAdapterStatus = (state: NativeBluetoothRootState) =>
 export const selectKnownBluetoothDevices = (state: NativeBluetoothRootState) =>
     selectKnownDevices(state);
 
+export const selectKnownBluetoothDeviceIds = createMemoizedSelector(
+    [selectKnownBluetoothDevices],
+    knownBluetoothDevices => knownBluetoothDevices.map(device => device.id),
+);
+
 export const selectHasKnownBluetoothDevices = createMemoizedSelector(
     [selectKnownBluetoothDevices],
     knownBluetoothDevices => knownBluetoothDevices.length > 0,
