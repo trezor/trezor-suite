@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { ContextMessage } from '@suite/message-system';
 import { selectIsRegionRestricted } from '@suite/regions';
+import { type TradingFlowReturnRoute, TradingFlowReturnRouteContext } from '@suite/trading';
 import { Context, selectIsAllTradingDisabled } from '@suite-common/message-system';
 import { type TradingType, useBoundTradingAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -19,6 +20,7 @@ type TradingFormEmbedProps = {
     account: Account;
     onTypeChange?: (type: TradingType) => void;
     isExchangeDexOnly?: boolean;
+    returnRoute?: TradingFlowReturnRoute;
 };
 
 const formWrapperByType: Record<TradingType, ComponentType<{ isDexOnly?: boolean }>> = {
@@ -31,7 +33,7 @@ const TradingFormEmbedForm = ({
     type,
     account,
     isExchangeDexOnly,
-}: Omit<TradingFormEmbedProps, 'onTypeChange'>) => {
+}: Pick<TradingFormEmbedProps, 'type' | 'account' | 'isExchangeDexOnly'>) => {
     const isBoundToAccount = useBoundTradingAccount(type, account);
     const FormWrapper = formWrapperByType[type];
 
@@ -43,6 +45,7 @@ export const TradingFormEmbed = ({
     account,
     onTypeChange,
     isExchangeDexOnly,
+    returnRoute,
 }: TradingFormEmbedProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAllTradingDisabled = useSelector(selectIsAllTradingDisabled);
@@ -58,11 +61,13 @@ export const TradingFormEmbed = ({
             )}
             <ContextMessage context={Context.getTrading(type)} />
             <TradingAvailabilityGuard type={type}>
-                <TradingFormEmbedForm
-                    type={type}
-                    account={account}
-                    isExchangeDexOnly={isExchangeDexOnly}
-                />
+                <TradingFlowReturnRouteContext.Provider value={returnRoute}>
+                    <TradingFormEmbedForm
+                        type={type}
+                        account={account}
+                        isExchangeDexOnly={isExchangeDexOnly}
+                    />
+                </TradingFlowReturnRouteContext.Provider>
             </TradingAvailabilityGuard>
         </Column>
     );

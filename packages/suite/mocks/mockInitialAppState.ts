@@ -14,6 +14,7 @@ import { suiteSettingsInitialState } from '@suite/settings';
 import { suiteLifecycleInitialState } from '@suite/suite-lifecycle';
 import { initialSuiteSyncDesktopState } from '@suite/suite-sync';
 import { type TorState, TorStatus } from '@suite/tor';
+import { tradingFlowReducer } from '@suite/trading';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { type ConnectPopupState } from '@suite-common/connect-popup';
 import { stakingInitialState } from '@suite-common/earn-staking';
@@ -132,6 +133,7 @@ export const mockInitialAppState = {
     backup: {} as BackupState, // Todo: maybe one day, fix types
     desktop: null as DesktopState,
     tokenDefinitions: {} as Partial<TokenDefinitionsState>,
+    tradingFlow: tradingFlowReducer(undefined, { type: '@@INIT' }),
     geolocation: {
         countryCode: null,
     } as GeolocationState,

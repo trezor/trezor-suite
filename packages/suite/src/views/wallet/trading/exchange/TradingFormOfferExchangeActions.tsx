@@ -5,6 +5,7 @@ import type { ExchangeTrade } from 'invity-api';
 
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
+import { useStartTradingFlow } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     type TradingRootState,
@@ -33,6 +34,7 @@ import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common
 
 export const TradingFormOfferExchangeActions = () => {
     const { dispatch } = useServices(injectDispatch);
+    const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'exchange'>();
     const {
         watch,
@@ -134,6 +136,7 @@ export const TradingFormOfferExchangeActions = () => {
     ]);
 
     const selectQuote = (trade: ExchangeTrade) => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             selectExchangeQuoteThunk({
@@ -146,6 +149,7 @@ export const TradingFormOfferExchangeActions = () => {
     };
 
     const startApprovalFlow = (trade: ExchangeTrade) => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             tradingExchangeActions.startApprovalFlow(getApprovalFlowSteps(trade, chainAllowance)),
@@ -154,6 +158,7 @@ export const TradingFormOfferExchangeActions = () => {
     };
 
     const onManageApproval = () => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             gotoThunk({ routeName: 'wallet-trading-exchange-allowance', preserveParams: true }),

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     selectTradingSellActiveTrade,
     selectTradingSellIsFromRedirect,
@@ -36,7 +36,11 @@ export const useTradingSellConfirm = () => {
 
     useEffect(() => {
         if (!quotesRequest) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-sell' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-sell' },
+                }),
+            );
         }
     }, [quotesRequest, dispatch]);
 
