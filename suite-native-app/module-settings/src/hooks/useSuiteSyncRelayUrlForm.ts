@@ -1,16 +1,19 @@
 import { useMemo } from 'react';
+import { useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
+
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type ChangeServerModalFields,
+    type ChangeSuiteSyncServerValues,
     SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP,
     type SuiteSyncServerTypeSelectValue,
-    createChangeSuiteSyncServerSchema,
+    changeSuiteSyncServerSchema,
     selectSuiteSyncCustomRelayUrl,
 } from '@suite-common/suite-sync';
 import { injectChangeRelayUrl } from '@suite-common/suite-sync-types';
 import { type SelectItemType } from '@suite-native/atoms';
-import { useForm } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
@@ -41,15 +44,8 @@ export const useSuiteSyncRelayUrlForm = () => {
         [translate],
     );
 
-    const form = useForm<ChangeServerModalFields>({
-        validation: createChangeSuiteSyncServerSchema({
-            requiredTranslation: translate(
-                'moduleSettings.items.features.suiteSync.relayUrl.customUrlInput.required',
-            ),
-            invalidUrlTranslation: translate(
-                'moduleSettings.items.features.suiteSync.relayUrl.customUrlInput.invalidUrl',
-            ),
-        }),
+    const form = useForm<ChangeServerModalFields, unknown, ChangeSuiteSyncServerValues>({
+        resolver: zodResolver(changeSuiteSyncServerSchema),
         defaultValues: {
             server: customRelayUrl
                 ? SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP.custom.value
@@ -57,6 +53,7 @@ export const useSuiteSyncRelayUrlForm = () => {
             customRelayUrl,
         },
         mode: 'onSubmit',
+        reValidateMode: 'onChange',
     });
 
     const submit = (onSuccess?: () => void) =>

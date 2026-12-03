@@ -14732,6 +14732,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native-app/module-settings@workspace:suite-native-app/module-settings"
   dependencies:
+    "@hookform/resolvers": "npm:^5.9.2"
     "@mobily/ts-belt": "npm:^3.13.1"
     "@react-navigation/native": "npm:7.1.31"
     "@react-navigation/native-stack": "npm:7.12.0"
@@ -14791,6 +14792,7 @@ __metadata:
     expo-linear-gradient: "npm:~58.0.3"
     jotai: "npm:2.17.1"
     react: "npm:19.3.0"
+    react-hook-form: "npm:^7.91.0"
     react-native: "npm:0.88.1"
     react-native-reanimated: "npm:4.7.1"
     react-native-svg: "npm:15.16.0"
