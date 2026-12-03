@@ -6,6 +6,7 @@ import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
     mockStakingProductInfo,
+    mockStakingProvider,
 } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
@@ -140,6 +141,7 @@ const initStore = (
             const staking = createStakingCompositionRoot({
                 platform: 'desktop',
                 adapters: [adapter],
+                providers: [mockStakingProvider()],
                 deviceAccess: mockStakingDeviceAccess(),
                 dispatch: store.dispatch,
             });
