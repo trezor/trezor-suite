@@ -625,7 +625,9 @@ export const selectDeviceDefaultBackupType = createMemoizedSelector(
 
 export const selectIsSameOrNewDevice = createMemoizedSelector(
     [selectSelectedDevice, (_state, device: Device | TrezorDevice | undefined) => device],
-    (selectedDevice, device) => selectedDevice === undefined || device?.id === selectedDevice.id,
+    // Two devices without an id (unacquired, unreadable, bootloader) are not the same device.
+    (selectedDevice, device) =>
+        selectedDevice === undefined || (!!device?.id && device.id === selectedDevice.id),
 );
 
 export const selectDeviceFirmwareRevision = createMemoizedSelector([selectSelectedDevice], device =>
