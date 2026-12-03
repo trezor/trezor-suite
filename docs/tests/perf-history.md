@@ -147,10 +147,11 @@ a test that could not attach was not traced:
   number into `budgets.ts` would raise the limit by the overhead and leave every later untraced run
   comfortably under it.
 
-The desktop baseline the nightly seals therefore holds traced `browser:` numbers for the profiled
-scenarios, while a pull request measures them untraced; compare such points through the index rows'
-`profiled` flag, not against the sealed baseline. `budgets.ts` was recorded without a tracer;
-refresh it from an unprofiled run.
+So while Lighthouse is on, the desktop nightly runs the `@perf` tests a second time without it, in
+the `run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.config.ts`, shard
+`desktop-perf`). Its untraced rows are what develop's baseline compares pull requests against, and
+for a metric both rows carry, the dashboard draws a run's untraced point in place of its traced one.
+`budgets.ts` was recorded without a tracer; refresh it from an unprofiled run.
 
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
