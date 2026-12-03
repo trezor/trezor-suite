@@ -188,23 +188,19 @@ describe('publishing a section twice', () => {
 });
 
 describe(formatDashboardSection.name, () => {
-    const params = {
-        platform: 'desktop',
-        measurementCount: 3,
-        dashboardUrl:
-            'https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html?platform=desktop&pr=1',
-        commitId: 'ec599e58884046a48e76624c63a644663278b384',
-    };
+    it('links the pull request on the dashboard and the commit the numbers came from', () => {
+        const params = {
+            platform: 'desktop',
+            measurementCount: 3,
+            dashboardUrl: 'https://dashboard',
+            commitId: 'ec599e58884046a4',
+        };
 
-    it('links the pull request on the dashboard and the run the numbers came from', () => {
-        expect(
-            formatDashboardSection({ ...params, runUrl: 'https://github.com/o/r/actions/runs/9' }),
-        ).toBe(
-            `- 📊 **desktop**: [this pull request on the dashboard](${params.dashboardUrl}) — 3 measurement(s) from [\`ec599e588\`](https://github.com/o/r/actions/runs/9)`,
+        expect(formatDashboardSection(params)).toBe(
+            '- 📊 **desktop**: [this pull request on the dashboard](https://dashboard) — 3 measurement(s) from `ec599e588`',
         );
-    });
-
-    it('names the commit without a link when the run is unknown', () => {
-        expect(formatDashboardSection(params)).toMatch(/from `ec599e588`$/);
+        expect(formatDashboardSection({ ...params, runUrl: 'https://run' })).toMatch(
+            /from \[`ec599e588`\]\(https:\/\/run\)$/,
+        );
     });
 });

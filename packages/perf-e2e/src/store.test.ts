@@ -109,16 +109,14 @@ describe('keys', () => {
 });
 
 describe('dashboardUrl', () => {
-    it('opens a pull request against its base branch', () => {
-        expect(dashboardUrl({ platform: 'desktop', prNumber: '35380' })).toBe(
-            'https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html?platform=desktop&pr=35380',
-        );
-    });
-
-    it('opens the trend of a branch', () => {
-        expect(dashboardUrl({ platform: 'android', branch: 'release/26.11' })).toBe(
-            'https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html?platform=android&branch=release%2F26.11',
-        );
+    it.each([
+        [{ platform: 'desktop', prNumber: '35380' }, '?platform=desktop&pr=35380'],
+        [
+            { platform: 'android', branch: 'release/26.11' },
+            '?platform=android&branch=release%2F26.11',
+        ],
+    ] as const)('preselects the view of %j', (params, query) => {
+        expect(dashboardUrl(params)).toBe(publicUrl(`dashboard/index.html${query}`));
     });
 });
 
@@ -273,23 +271,6 @@ describe('buildUploadBundle', () => {
             artifactKey(context, 'report'),
             artifactKey({ ...context, shard: '2' }, 'report'),
             indexKey(context),
-        ]);
-    });
-
-    it("writes every shard of a pull request's run into its one index", () => {
-        const prContext = { ...context, prNumber: '32587' };
-        const runs = [
-            { ...run, context: prContext },
-            { ...run, context: { ...prContext, shard: '2' } },
-        ];
-        const indexes = buildUploadBundle(runs).filter(file => file.path.includes('/pr/'));
-
-        expect(indexes.map(file => file.path)).toEqual(['index/android/pr/32587/index.ndjson']);
-        expect(parseNdjson(indexes[0]?.body ?? '').map(row => row.shard)).toEqual([
-            '1',
-            '1',
-            '2',
-            '2',
         ]);
     });
 

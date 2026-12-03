@@ -10,7 +10,7 @@ import {
     publishRuns,
     resolveRunIdentity,
 } from './publishRuns';
-import type { PerfRun } from './store';
+import type { PerfRun, PerfRunContext } from './store';
 import { buildUploadBundle, indexKey } from './store';
 
 describe('resolveRunIdentity', () => {
@@ -87,27 +87,40 @@ describe('listShardDirectories', () => {
     });
 });
 
-describe('publishRuns', () => {
-    const run: PerfRun = {
-        context: {
-            platform: 'web',
-            branch: 'develop',
-            commitId: 'aaa',
-            runId: '9',
-            runAttempt: '1',
-            shard: '1',
-            generatedAt: '2026-10-20T00:00:00.000Z',
+const run: PerfRun = {
+    context: {
+        platform: 'web',
+        branch: 'develop',
+        commitId: 'aaa',
+        runId: '9',
+        runAttempt: '1',
+        shard: '1',
+        generatedAt: '2026-10-20T00:00:00.000Z',
+    },
+    artifacts: [{ kind: 'browser-report', name: 'history', body: '{}' }],
+    measurements: [
+        {
+            scenario: 'wallet-discovery',
+            samples: 1,
+            metrics: { 'browser:longTaskCount': 3 },
+            artifact: 'history',
         },
-        artifacts: [{ kind: 'browser-report', name: 'history', body: '{}' }],
-        measurements: [
-            {
-                scenario: 'wallet-discovery',
-                samples: 1,
-                metrics: { 'browser:longTaskCount': 3 },
-                artifact: 'history',
-            },
-        ],
-    };
+    ],
+};
+
+const runWith = (context: Partial<PerfRunContext>): PerfRun => ({
+    ...run,
+    context: { ...run.context, ...context },
+});
+
+const respond = (status: number, text = '') =>
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: status < 300,
+        status,
+        text: () => Promise.resolve(text),
+    } as Response);
+
+describe('publishRuns', () => {
     const rollingIndex = indexKey(run.context);
 
     let bundleRoot: string;
@@ -121,30 +134,16 @@ describe('publishRuns', () => {
         jest.restoreAllMocks();
     });
 
-    const respond = (status: number, text = '') =>
-        jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-            ok: status < 300,
-            status,
-            text: () => Promise.resolve(text),
-        } as Response);
-
-    it('appends to the history it read back', async () => {
+    it.each([
+        ['a branch', run],
+        ['a pull request', runWith({ prNumber: '35380' })],
+    ])('appends %s run to the history it read back', async (_, published) => {
         respond(200, '{"scenario":"older"}\n');
 
-        const outcome = await publishRuns({ runs: [run], bundleRoot, log: () => {} });
-        const index = fs.readFileSync(path.join(bundleRoot, rollingIndex), 'utf8');
+        const outcome = await publishRuns({ runs: [published], bundleRoot, log: () => {} });
+        const index = fs.readFileSync(path.join(bundleRoot, indexKey(published.context)), 'utf8');
 
         expect(outcome.status).toBe('written');
-        expect(index.split('\n').filter(Boolean)).toHaveLength(2);
-    });
-
-    it("appends a pull request's push to the runs it already published", async () => {
-        const prRun = { ...run, context: { ...run.context, prNumber: '35380' } };
-        respond(200, '{"scenario":"earlier push"}\n');
-
-        await publishRuns({ runs: [prRun], bundleRoot, log: () => {} });
-        const index = fs.readFileSync(path.join(bundleRoot, indexKey(prRun.context)), 'utf8');
-
         expect(index.split('\n').filter(Boolean)).toHaveLength(2);
     });
 
@@ -179,17 +178,53 @@ describe('publishRuns', () => {
     );
 });
 
+describe('listPublishedPlatforms', () => {
+    it('links a pull request per platform and counts its measurements across shards', () => {
+        const runs = [
+            runWith({ prNumber: '35380' }),
+            runWith({ platform: 'desktop', prNumber: '35380' }),
+            runWith({ platform: 'desktop', prNumber: '35380', shard: '2' }),
+        ];
+
+        expect(listPublishedPlatforms(runs, buildUploadBundle(runs))).toEqual([
+            {
+                platform: 'web',
+                measurementCount: 1,
+                dashboardUrl: expect.stringMatching(/\?platform=web&pr=35380$/),
+            },
+            {
+                platform: 'desktop',
+                measurementCount: 2,
+                dashboardUrl: expect.stringMatching(/\?platform=desktop&pr=35380$/),
+            },
+        ]);
+    });
+
+    it('links a branch run to its branch trend', () => {
+        expect(listPublishedPlatforms([run], buildUploadBundle([run]))[0]?.dashboardUrl).toMatch(
+            /\?platform=web&branch=develop$/,
+        );
+    });
+
+    it('leaves out a platform whose index this bundle does not write', () => {
+        expect(listPublishedPlatforms([run], [])).toEqual([]);
+    });
+});
+
 describe('publishFromCi', () => {
     const originalEnv = process.env;
 
     let log: jest.SpyInstance;
+    let root: string;
 
     beforeEach(() => {
         log = jest.spyOn(console, 'log').mockImplementation(() => {});
+        root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-ci-'));
     });
 
     afterEach(() => {
         process.env = originalEnv;
+        fs.rmSync(root, { recursive: true, force: true });
         jest.restoreAllMocks();
     });
 
@@ -212,170 +247,64 @@ describe('publishFromCi', () => {
         ).resolves.toBeUndefined();
         expect(log).toHaveBeenCalledWith('[performance] Publishing failed: broken artifact');
     });
-});
 
-describe('listPublishedPlatforms', () => {
-    const run = (platform: PerfRun['context']['platform'], prNumber?: string): PerfRun => ({
-        context: {
-            platform,
-            branch: 'feat/thing',
-            commitId: 'aaa',
-            runId: '9',
-            runAttempt: '1',
-            shard: '1',
-            generatedAt: '2026-10-20T00:00:00.000Z',
-            ...(prNumber ? { prNumber } : {}),
-        },
-        artifacts: [],
-        measurements: [{ scenario: 'wallet-discovery', samples: 1, metrics: {} }],
-    });
+    describe('on a pull request', () => {
+        const prRun = runWith({ prNumber: '35380' });
+        const readSummary = () => fs.readFileSync(path.join(root, 'summary.md'), 'utf8');
 
-    it('links a pull request per platform and counts its measurements across shards', () => {
-        const runs = [
-            run('web', '35380'),
-            run('desktop', '35380'),
-            {
-                ...run('desktop', '35380'),
-                context: { ...run('desktop', '35380').context, shard: '2' },
-            },
-        ];
+        beforeEach(() => {
+            process.env = {
+                GITHUB_HEAD_REF: 'feat/thing',
+                GITHUB_SHA: 'aaa',
+                PERF_PR_NUMBER: '35380',
+                PERF_BUNDLE_DIR: path.join(root, 'bundle'),
+                GITHUB_STEP_SUMMARY: path.join(root, 'summary.md'),
+            };
+            respond(404);
+        });
 
-        expect(listPublishedPlatforms(runs, buildUploadBundle(runs))).toEqual([
-            {
-                platform: 'web',
-                measurementCount: 1,
-                dashboardUrl: expect.stringMatching(/\?platform=web&pr=35380$/),
-            },
-            {
-                platform: 'desktop',
-                measurementCount: 2,
-                dashboardUrl: expect.stringMatching(/\?platform=desktop&pr=35380$/),
-            },
-        ]);
-    });
+        it('links the results once per platform, from the comment and the job summary', async () => {
+            const upsertPrComment = jest.fn().mockResolvedValue('created');
 
-    it('links a branch run to its branch trend', () => {
-        const runs = [run('android')];
+            await publishFromCi(() => [prRun], { upsertPrComment });
+            const [{ buildBody, holdsOwnContent, ...params }] = upsertPrComment.mock.calls[0];
+            // Built over its own output, as a later push would: the line is replaced, not added.
+            const body = buildBody(buildBody(undefined));
 
-        expect(listPublishedPlatforms(runs, buildUploadBundle(runs))[0]?.dashboardUrl).toMatch(
-            /\?platform=android&branch=feat%2Fthing$/,
-        );
-    });
+            expect(params).toEqual({ marker: PERF_REPORT_MARKER, createIfMissing: true });
+            expect(body.match(/platform=web&pr=35380/g)).toHaveLength(1);
+            expect(holdsOwnContent(body)).toBe(true);
+            expect(holdsOwnContent('')).toBe(false);
+            expect(readSummary()).toContain('platform=web&pr=35380');
+        });
 
-    it('leaves out a platform whose index this bundle does not write', () => {
-        expect(listPublishedPlatforms([run('web', '1')], [])).toEqual([]);
-    });
-});
+        it('says in the job summary when nothing was published, and does not comment', async () => {
+            const upsertPrComment = jest.fn();
 
-describe('publishFromCi on a pull request', () => {
-    const originalEnv = process.env;
-    const prRun: PerfRun = {
-        context: {
-            platform: 'desktop',
-            branch: 'feat/thing',
-            commitId: 'ec599e58884046a48e76624c63a644663278b384',
-            runId: '9',
-            runAttempt: '1',
-            shard: '1',
-            prNumber: '35380',
-            generatedAt: '2026-10-20T00:00:00.000Z',
-        },
-        artifacts: [],
-        measurements: [{ scenario: 'wallet-discovery', samples: 1, metrics: {} }],
-    };
+            await publishFromCi(() => [], { upsertPrComment });
 
-    let root: string;
-    let summaryPath: string;
-    let log: jest.SpyInstance;
+            expect(readSummary()).toContain('Nothing published');
+            expect(upsertPrComment).not.toHaveBeenCalled();
+        });
 
-    beforeEach(() => {
-        root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-ci-'));
-        summaryPath = path.join(root, 'summary.md');
-        process.env = {
-            GITHUB_HEAD_REF: 'feat/thing',
-            GITHUB_SHA: 'aaa',
-            PERF_COMMIT_ID: prRun.context.commitId,
-            PERF_PR_NUMBER: '35380',
-            PERF_RUN_URL: 'https://github.com/trezor/trezor-suite/actions/runs/9',
-            PERF_BUNDLE_DIR: path.join(root, 'bundle'),
-            GITHUB_STEP_SUMMARY: summaryPath,
-        };
-        log = jest.spyOn(console, 'log').mockImplementation(() => {});
-        jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-            ok: false,
-            status: 404,
-            text: () => Promise.resolve(''),
-        } as Response);
-    });
+        it('does not comment on a branch run', async () => {
+            const upsertPrComment = jest.fn();
+            delete process.env.PERF_PR_NUMBER;
 
-    afterEach(() => {
-        process.env = originalEnv;
-        fs.rmSync(root, { recursive: true, force: true });
-        jest.restoreAllMocks();
-    });
+            await publishFromCi(() => [run], { upsertPrComment });
 
-    it("links the pull request's results from its performance comment, starting it if needed", async () => {
-        const upsertPrComment = jest.fn().mockResolvedValue('created');
+            expect(upsertPrComment).not.toHaveBeenCalled();
+        });
 
-        await publishFromCi(() => [prRun], { upsertPrComment });
+        it('never fails the job over a comment it could not write', async () => {
+            const upsertPrComment = jest.fn().mockRejectedValue(new Error('403'));
 
-        expect(upsertPrComment).toHaveBeenCalledWith(
-            expect.objectContaining({ marker: PERF_REPORT_MARKER, createIfMissing: true }),
-        );
-        const [{ buildBody, holdsOwnContent }] = upsertPrComment.mock.calls[0];
-        const body = buildBody(undefined);
-
-        expect(body).toContain(PERF_REPORT_MARKER);
-        expect(body).toContain('dashboard/index.html?platform=desktop&pr=35380');
-        expect(holdsOwnContent(body)).toBe(true);
-        expect(holdsOwnContent('somebody else wrote this')).toBe(false);
-    });
-
-    it('replaces its own line on a later push instead of adding another', async () => {
-        const upsertPrComment = jest.fn().mockResolvedValue('updated');
-
-        await publishFromCi(() => [prRun], { upsertPrComment });
-        const [{ buildBody }] = upsertPrComment.mock.calls[0];
-        const twice = buildBody(buildBody(undefined));
-
-        expect(twice.match(/this pull request on the dashboard/g)).toHaveLength(1);
-    });
-
-    it('writes the dashboard link into the job summary', async () => {
-        await publishFromCi(() => [prRun], { upsertPrComment: jest.fn().mockResolvedValue('') });
-
-        expect(fs.readFileSync(summaryPath, 'utf8')).toContain('platform=desktop&pr=35380');
-    });
-
-    it('says in the job summary when nothing was published', async () => {
-        const upsertPrComment = jest.fn();
-
-        await publishFromCi(() => [], { upsertPrComment });
-
-        expect(fs.readFileSync(summaryPath, 'utf8')).toContain('Nothing published');
-        expect(upsertPrComment).not.toHaveBeenCalled();
-    });
-
-    it('does not comment on a branch run', async () => {
-        const upsertPrComment = jest.fn();
-        delete process.env.PERF_PR_NUMBER;
-
-        await publishFromCi(
-            () => [{ ...prRun, context: { ...prRun.context, prNumber: undefined } }],
-            {
-                upsertPrComment,
-            },
-        );
-
-        expect(upsertPrComment).not.toHaveBeenCalled();
-    });
-
-    it('never fails the job over a comment it could not write', async () => {
-        const upsertPrComment = jest.fn().mockRejectedValue(new Error('403'));
-
-        await expect(publishFromCi(() => [prRun], { upsertPrComment })).resolves.toBeUndefined();
-        expect(log).toHaveBeenCalledWith(
-            '[performance] Could not link the results on the pull request: 403',
-        );
+            await expect(
+                publishFromCi(() => [prRun], { upsertPrComment }),
+            ).resolves.toBeUndefined();
+            expect(log).toHaveBeenCalledWith(
+                '[performance] Could not link the results on the pull request: 403',
+            );
+        });
     });
 });
