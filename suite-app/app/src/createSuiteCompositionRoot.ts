@@ -28,7 +28,10 @@ import {
     createStakingCompositionRoot,
     createStakingDeviceAccess,
 } from '@suite-common/earn-staking';
-import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
+import {
+    createStakingProductsCompositionRoot,
+    stakingProviders,
+} from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
 import {
     createNetworkModuleRepository,
@@ -196,6 +199,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
     const staking = createStakingCompositionRoot({
         platform: 'desktop',
         adapters: createStakingProductsCompositionRoot({ queryClient }),
+        providers: stakingProviders,
         deviceAccess: createStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,
             runStakingDeviceCall: callback => callback(),
