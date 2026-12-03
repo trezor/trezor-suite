@@ -27,12 +27,6 @@ type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>
  */
 export type WaitForDevice = () => Promise<Result<TrezorDeviceWithState, DeviceErrorType> | null>;
 
-// The code keeps the analytics `error` attribute the old unified API reported for this case.
-const DeviceNotReadyError = (): DeviceErrorType => ({
-    ...DeviceError('Device not connected'),
-    code: 'DeviceNotConnectedError',
-});
-
 type OutcomeParams = {
     isSignPage: boolean;
     isCompleted: boolean;
@@ -90,7 +84,7 @@ export const SignVerifyForm = ({
             // Read after waiting: the device may have connected while the user was asked for it.
             const device = toReadyDevice(selectSelectedDevice(store.getState()));
 
-            return device !== undefined ? ok(device) : err(DeviceNotReadyError());
+            return device !== undefined ? ok(device) : err(DeviceError('Device not connected'));
         };
 
         try {
