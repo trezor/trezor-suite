@@ -5,6 +5,8 @@ import {
     buildJsonReport,
     compareScenario,
     endPerfInteraction,
+    findLeakedCredential,
+    formatCredentialWarning,
     formatHumanReport,
     measurementKey,
     readPerfMetrics,
@@ -71,10 +73,20 @@ export const measurePerformance = async (
     );
     const humanReport = formatHumanReport(comparison);
 
-    await testInfo.attach(`perf-report-${scenario}.json`, {
-        body: JSON.stringify(buildJsonReport(comparison), null, 2),
-        contentType: 'application/json',
-    });
+    const attachmentName = `perf-report-${scenario}.json`;
+    const attachment = JSON.stringify(buildJsonReport(comparison), null, 2);
+    const leakedCredential = findLeakedCredential(attachment);
+
+    // The attachment reaches Currents.
+    if (leakedCredential) {
+        // eslint-disable-next-line no-console
+        console.log(formatCredentialWarning(leakedCredential, attachmentName));
+    } else {
+        await testInfo.attach(attachmentName, {
+            body: attachment,
+            contentType: 'application/json',
+        });
+    }
 
     // eslint-disable-next-line no-console
     console.log(`\n[perf] ${measurementKey(scenario, model)}\n${humanReport}\n`);
