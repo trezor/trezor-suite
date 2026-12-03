@@ -33,7 +33,7 @@
         rustEnv = import ./.nix/rust.nix { inherit pkgs; };
 
         # Keep in sync with the electron version pinned in package.json
-        electron = pkgs.electron_42;
+        electron = pkgs.electron_45;
 
         commonBuildInputs = [
           pkgs.bash
