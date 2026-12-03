@@ -153,18 +153,18 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
                     .map(key => key.pubkey);
                 expect(signers).toEqual([senderAddress]);
 
-                // Amount and fee sit at the bottom of the modal, below the fold.
+                const feeLamports = BigInt(transaction?.meta?.fee ?? 0);
+                // Amount and fee sit at the bottom of the modal, below the fold. For Solana the
+                // amount is what left the account, fee included.
                 await walletPage.transactionDetailFee.scrollIntoViewIfNeeded();
                 await expect(walletPage.transactionDetailAmount).toHaveText(
-                    `–${localizeNumber(sendAmount)}`,
+                    `–${localizeNumber(toSol(sendLamports + feeLamports))}`,
                 );
                 await expect(walletPage.transactionDetailFee).toHaveText(
-                    `–${localizeNumber(toSol(transaction?.meta?.fee ?? 0))}`,
+                    `–${localizeNumber(toSol(feeLamports))}`,
                 );
                 const senderBalanceAfter = await surfpool.getBalance(senderAddress);
-                expect(senderBalanceAfter).toBe(
-                    fundedLamports - sendLamports - BigInt(transaction?.meta?.fee ?? 0),
-                );
+                expect(senderBalanceAfter).toBe(fundedLamports - sendLamports - feeLamports);
                 await expect(walletPage.balanceOfAccount({ symbol: solSymbol })).toHaveText(
                     toCompactAmount(toSol(senderBalanceAfter)),
                 );

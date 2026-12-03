@@ -66,17 +66,53 @@ const getSurfpoolArgs = (
 
 type SamePortProxy = { server: Server; upgradedSockets: Set<Socket> };
 
+type RpcCall = { id?: unknown; method?: string };
+type RpcReply = { id?: unknown; error?: { code: number; message: string } };
+const RPC_ERROR_MESSAGE_LENGTH = 300;
+
+const toArray = <T>(value: T | T[]) => (Array.isArray(value) ? value : [value]);
+
+/**
+ * The method and error of each failed JSON-RPC call Suite made, for the log of a failed test.
+ * Surfpool does not log the calls it fails, such as an upstream mainnet RPC refusing a read.
+ */
+const describeRpcErrors = (requestBody: string, responseBody: string) => {
+    try {
+        const calls = toArray<RpcCall>(JSON.parse(requestBody));
+
+        return toArray<RpcReply>(JSON.parse(responseBody)).flatMap(({ id, error }) => {
+            if (!error) return [];
+            const method = calls.find(call => call.id === id)?.method ?? 'unknown method';
+
+            return [
+                `${method} failed: ${error.code} ${error.message}`.slice(
+                    0,
+                    RPC_ERROR_MESSAGE_LENGTH,
+                ),
+            ];
+        });
+    } catch {
+        return [];
+    }
+};
+
 /**
  * Suite derives the WebSocket URL of a Solana backend from its RPC URL (`http` → `ws`, same port),
  * while Surfpool serves the two on separate ports. One port in front of both lets Suite connect as
  * it does to a real backend.
  */
-const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
+const startSamePortProxy = (
+    port: number,
+    rpcPort: number,
+    wsPort: number,
+    onRpcError: (description: string) => void,
+) =>
     new Promise<SamePortProxy>((resolve, reject) => {
         // `closeAllConnections` leaves upgraded sockets alone, and `close` waits for them, so the
         // proxy tracks the WebSockets Suite keeps open to destroy them on stop.
         const upgradedSockets = new Set<Socket>();
         const server = createServer((incoming, outgoing) => {
+            const requestChunks: Buffer[] = [];
             const upstream = request(
                 {
                     host: '127.0.0.1',
@@ -87,6 +123,14 @@ const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
                 },
                 response => {
                     outgoing.writeHead(response.statusCode ?? 502, response.headers);
+                    const responseChunks: Buffer[] = [];
+                    response.on('data', (chunk: Buffer) => responseChunks.push(chunk));
+                    response.on('end', () =>
+                        describeRpcErrors(
+                            Buffer.concat(requestChunks).toString(),
+                            Buffer.concat(responseChunks).toString(),
+                        ).forEach(onRpcError),
+                    );
                     response.pipe(outgoing);
                 },
             );
@@ -94,6 +138,7 @@ const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
                 if (!outgoing.headersSent) outgoing.writeHead(502);
                 outgoing.end();
             });
+            incoming.on('data', (chunk: Buffer) => requestChunks.push(chunk));
             incoming.pipe(upstream);
         });
 
@@ -244,7 +289,9 @@ export class SurfpoolFork {
         });
 
         try {
-            this.proxy = await startSamePortProxy(this.port, this.rpcPort, wsPort);
+            this.proxy = await startSamePortProxy(this.port, this.rpcPort, wsPort, description =>
+                this.appendOutput(Buffer.from(`[proxy] ${description}\n`)),
+            );
             await this.waitUntilReady(() => exitReason);
         } catch (error) {
             // The fixture only stops a fork that started, so a failed start must not leave
