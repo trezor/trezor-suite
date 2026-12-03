@@ -112,3 +112,53 @@ describe('EarnInANutshellModal skipped onboarding analytics', () => {
         expect(props.onCancel).not.toHaveBeenCalled();
     });
 });
+
+describe('EarnInANutshellModal staking analytics', () => {
+    const renderStaking = (actionType?: ActionType) => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+        const report = mock<DesktopAnalyticsDep['analytics']['report']>();
+        const { services } = createTestCompositionRoot<
+            WithServices<DesktopAnalyticsDep & SuiteRouterHistoryDep>,
+            MockSuiteState
+        >({
+            preloadedState: mockInitialAppState,
+            services: () => ({
+                analytics: mockDesktopAnalytics(report),
+                suiteRouterHistory: mockSuiteRouterHistory(),
+            }),
+        });
+
+        render(
+            <Provider store={services.store}>
+                <ServicesProvider services={services}>
+                    <EarnInANutshellModal
+                        flow={EarnFlow.Stake}
+                        provider={EarnProvider.Everstake}
+                        account={account}
+                        analyticsStep="staking-dashboard"
+                        actionType={actionType}
+                        onCancel={mock<() => void>()}
+                    />
+                </ServicesProvider>
+            </Provider>,
+        );
+
+        return { report };
+    };
+
+    it('reports a step of the stake flow when it opens as its entry', () => {
+        const { report } = renderStaking();
+
+        expect(report).toHaveBeenCalledWith(
+            expect.objectContaining({
+                payload: expect.objectContaining({ action: 'continue', step: 'staking-dashboard' }),
+            }),
+        );
+    });
+
+    it('reports no step of the stake flow when it opens as information only', () => {
+        const { report } = renderStaking('close');
+
+        expect(report).not.toHaveBeenCalled();
+    });
+});

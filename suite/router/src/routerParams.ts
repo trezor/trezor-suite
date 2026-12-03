@@ -1,4 +1,5 @@
 import { yup } from '@suite/forms';
+import { createSafeParser } from '@suite-common/schemas/src/general/createSafeParser';
 import {
     type AccountType,
     getNetworkOptional,
@@ -10,34 +11,48 @@ import {
     type GlobalSendReceiveType,
 } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { z } from '@trezor/zod';
 
-const accountTypes = [
-    'normal',
-    'imported',
-    'placeholder',
-    'legacy',
-    'segwit',
-    'coinjoin',
-    'taproot',
-    'ledger',
-] as const satisfies readonly AccountType[];
+// Keyed by every account type, so a new one fails to compile until it is added here.
+const accountTypeSchema = z.enum({
+    normal: 'normal',
+    imported: 'imported',
+    placeholder: 'placeholder',
+    legacy: 'legacy',
+    segwit: 'segwit',
+    coinjoin: 'coinjoin',
+    taproot: 'taproot',
+    ledger: 'ledger',
+    root: 'root',
+} as const satisfies { [Type in AccountType]: Type });
 
-const earnParamsSchema = yup.object({
-    symbol: yup.mixed<NetworkSymbol>().required(),
-    accountIndex: yup.number().required(),
-    accountType: yup.mixed<AccountType>().oneOf(accountTypes).required(),
-    vaultAddress: yup.string().optional(),
+const networkSymbolSchema = z.custom<NetworkSymbol>(
+    value => typeof value === 'string' && isNetworkSymbol(value),
+    'Expected a network symbol',
+);
+
+const accountRouteParamsSchema = z.object({
+    symbol: networkSymbolSchema,
+    accountIndex: z.number().int().nonnegative(),
+    accountType: accountTypeSchema,
 });
 
-export type EarnParams = yup.InferType<typeof earnParamsSchema>;
+const earnParamsSchema = accountRouteParamsSchema.extend({
+    vaultAddress: z.string().optional(),
+});
 
-export function parseEarnParams(params: unknown): EarnParams | undefined {
-    try {
-        return earnParamsSchema.validateSync(params, { abortEarly: false, strict: true });
-    } catch {
-        return undefined;
-    }
-}
+export type EarnParams = z.infer<typeof earnParamsSchema>;
+
+export const parseEarnParams = createSafeParser(earnParamsSchema);
+
+// The product id is validated by its own schema where the screen reads it.
+const stakingParamsSchema = accountRouteParamsSchema.extend({
+    productId: z.string().min(1),
+});
+
+export type StakingParams = z.infer<typeof stakingParamsSchema>;
+
+export const parseStakingParams = createSafeParser(stakingParamsSchema);
 
 export type AssetParams = {
     symbol: NetworkSymbol;
@@ -65,13 +80,13 @@ export function parseDashboardParams(params: unknown): DashboardParams | undefin
     }
 }
 
-export const decodeEarnVaultAddress = (rawVaultAddress?: string): string | undefined => {
-    if (!rawVaultAddress) {
+export const decodeHashSegment = (rawSegment?: string): string | undefined => {
+    if (!rawSegment) {
         return undefined;
     }
 
     try {
-        return decodeURIComponent(rawVaultAddress);
+        return decodeURIComponent(rawSegment);
     } catch {
         return undefined;
     }

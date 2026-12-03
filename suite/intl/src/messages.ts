@@ -77,6 +77,10 @@ export const messages = defineMessages({
         defaultMessage: "Vault doesn't exist",
         id: 'TR_EARN_YIELD_VAULT_NOT_EXIST',
     },
+    TR_EARN_STAKING_PRODUCT_NOT_EXIST: {
+        defaultMessage: "Staking product doesn't exist",
+        id: 'TR_EARN_STAKING_PRODUCT_NOT_EXIST',
+    },
     TR_EARN_YIELD_TOKEN_NOT_EXIST: {
         defaultMessage: "Token doesn't exist",
         id: 'TR_EARN_YIELD_TOKEN_NOT_EXIST',
@@ -9527,10 +9531,9 @@ export const messages = defineMessages({
         id: 'TR_DISCOVERY_WARNING_DESCRIPTION',
         defaultMessage: 'Just a moment.',
     },
-    TR_SOL_STAKING_REWARD_WARNING: {
-        id: 'TR_SOL_STAKING_REWARD_WARNING',
-        defaultMessage:
-            'Your latest reward is already recorded on-chain, but it may take some time to appear in Rewards history.',
+    TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY: {
+        id: 'TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY',
+        defaultMessage: 'Your latest reward may take a little longer to appear here.',
     },
     TR_STAKING_STAKE_ADDRESS: {
         id: 'TR_STAKING_STAKE_ADDRESS',
@@ -11233,6 +11236,287 @@ export const messages = defineMessages({
         id: 'TR_TO',
         defaultMessage: 'To',
     },
+    TR_EARN_STAKING_DETAIL_STAKED: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED',
+        defaultMessage: 'Staked',
+    },
+    TR_EARN_STAKING_DETAIL_STAKE_NOW: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+        defaultMessage: 'Stake now',
+    },
+    TR_EARN_STAKING_DETAIL_STAKE_MORE: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+        defaultMessage: 'Stake more',
+    },
+    TR_EARN_STAKING_DETAIL_UNSTAKE: {
+        id: 'TR_EARN_STAKING_DETAIL_UNSTAKE',
+        defaultMessage: 'Unstake',
+    },
+    TR_EARN_STAKING_DETAIL_RATE: {
+        id: 'TR_EARN_STAKING_DETAIL_RATE',
+        defaultMessage: 'Rate',
+    },
+    TR_EARN_STAKING_DETAIL_APY: {
+        id: 'TR_EARN_STAKING_DETAIL_APY',
+        defaultMessage: '{percent} APY',
+        description: 'An exact staking rate, as 0 % of a provider that pays nothing',
+    },
+    TR_EARN_STAKING_DETAIL_APR: {
+        id: 'TR_EARN_STAKING_DETAIL_APR',
+        defaultMessage: '{percent} APR',
+        description: 'An exact staking rate, as 0 % of a provider that pays nothing',
+    },
+    TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS: {
+        id: 'TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS',
+        defaultMessage: 'Estimated yearly rewards',
+    },
+    TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED: {
+        id: 'TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED',
+        defaultMessage: 'Excludes {amount} {symbol} staked at an unknown rate.',
+        description:
+            'Part of the stake, as Tron votes for a representative outside the offered ones, earns at a rate Suite cannot tell, so the yearly estimate leaves it out',
+    },
+    TR_EARN_STAKING_DETAIL_TOTAL_REWARDS: {
+        id: 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS',
+        defaultMessage: 'Total rewards',
+    },
+    TR_STAKE_RESTAKED_BADGE: {
+        id: 'TR_STAKE_RESTAKED_BADGE',
+        defaultMessage: 'Restaked',
+    },
+    TR_EARN_STAKING_DETAIL_NEXT_REWARD_PAYOUT: {
+        id: 'TR_EARN_STAKING_DETAIL_NEXT_REWARD_PAYOUT',
+        defaultMessage: 'Next reward payout',
+    },
+    TR_EARN_STAKING_DETAIL_REWARD_CYCLE: {
+        id: 'TR_EARN_STAKING_DETAIL_REWARD_CYCLE',
+        defaultMessage: 'Reward cycle',
+    },
+    TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES: {
+        id: 'TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES',
+        defaultMessage: 'Representatives',
+    },
+    TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES_SELECTED: {
+        id: 'TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES_SELECTED',
+        defaultMessage: '{count} selected',
+    },
+    TR_EARN_STAKING_DETAIL_PROVIDER: {
+        id: 'TR_EARN_STAKING_DETAIL_PROVIDER',
+        defaultMessage: 'Provider',
+    },
+    TR_EARN_STAKING_DETAIL_PRODUCT: {
+        id: 'TR_EARN_STAKING_DETAIL_PRODUCT',
+        defaultMessage: 'Product',
+    },
+    TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP',
+        defaultMessage:
+            'Your coins stay in your wallet, secured by your own keys. You only delegate staking rights to a validator, and it can never move or spend your funds.',
+    },
+    TR_EARN_STAKING_DETAIL_PRODUCT_POOLED_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_PRODUCT_POOLED_TOOLTIP',
+        defaultMessage:
+            'Your {symbol} is deposited into a staking pool’s smart contract and combined with other stakers’ funds. You can request unstaking at any time. Your {symbol} becomes available to claim after the exit period.',
+    },
+    TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP',
+        defaultMessage: 'Automatically restaked and already counted in your staked balance.',
+    },
+    TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_SOLANA_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_SOLANA_TOOLTIP',
+        defaultMessage:
+            "Automatically restaked in your stake accounts. The total comes from the account's rewards history, so it can include rewards of stake you have since withdrawn.",
+    },
+    TR_EARN_STAKING_DETAIL_VOTING_DELEGATION: {
+        id: 'TR_EARN_STAKING_DETAIL_VOTING_DELEGATION',
+        defaultMessage: 'Voting delegation',
+    },
+    TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER: {
+        id: 'TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER',
+        defaultMessage:
+            '{count, plural, one {You have # unused vote that isn’t earning rewards.} other {You have # unused votes that aren’t earning rewards.}}',
+    },
+    TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER_VOTE: {
+        id: 'TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER_VOTE',
+        defaultMessage: 'Vote',
+    },
+    TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_CLAIM: {
+        id: 'TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_CLAIM',
+        defaultMessage: 'Unstaked and ready to claim',
+    },
+    TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_WITHDRAW: {
+        id: 'TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_WITHDRAW',
+        defaultMessage: 'Unstaked and ready to withdraw',
+    },
+    TR_EARN_STAKING_DETAIL_STAKING_REWARDS: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKING_REWARDS',
+        defaultMessage: 'Staking rewards',
+    },
+    TR_EARN_STAKING_DETAIL_CUSTOM_DREP: {
+        id: 'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
+        defaultMessage: 'Custom DRep',
+    },
+    TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL: {
+        id: 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL',
+        defaultMessage: 'Leaving staking pool',
+    },
+    TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS: {
+        id: 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS',
+        defaultMessage: 'Leaving staking pool (~{count, plural, one {# day} other {# days}})',
+    },
+    TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION',
+        defaultMessage: 'Staking deactivation',
+    },
+    TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS',
+        defaultMessage: 'Staking deactivation (~{count, plural, one {# day} other {# days}})',
+    },
+    TR_EARN_STAKING_DETAIL_TOTAL_STAKE_PENDING: {
+        id: 'TR_EARN_STAKING_DETAIL_TOTAL_STAKE_PENDING',
+        defaultMessage: 'Pending stake',
+    },
+    TR_EARN_STAKING_DETAIL_ENTRY_PERIOD: {
+        id: 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD',
+        defaultMessage: 'Entry period',
+    },
+    TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS: {
+        id: 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS',
+        defaultMessage: 'Entry period (~{count, plural, one {# day} other {# days}})',
+    },
+    TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS',
+        defaultMessage: 'Staking activation (~{count, plural, one {# day} other {# days}})',
+    },
+    TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING: {
+        id: 'TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING',
+        defaultMessage: 'Delegation activating',
+    },
+    TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD: {
+        id: 'TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD',
+        defaultMessage: 'Waiting for the first reward',
+    },
+    TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE: {
+        id: 'TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE',
+        defaultMessage: 'Activating stake',
+    },
+    TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED',
+        defaultMessage: 'Stake activated',
+    },
+    TR_EARN_STAKING_DETAIL_FIRST_REWARD: {
+        id: 'TR_EARN_STAKING_DETAIL_FIRST_REWARD',
+        defaultMessage: 'First reward',
+    },
+    TR_EARN_STAKING_DETAIL_USUALLY_DAYS_AFTER_DELEGATION: {
+        id: 'TR_EARN_STAKING_DETAIL_USUALLY_DAYS_AFTER_DELEGATION',
+        defaultMessage: 'Usually {minDays}–{maxDays} days after delegation',
+    },
+    TR_EARN_STAKING_DETAIL_DEPOSIT_REFUNDED_INSTANTLY: {
+        id: 'TR_EARN_STAKING_DETAIL_DEPOSIT_REFUNDED_INSTANTLY',
+        defaultMessage: 'Deposit refunded and rewards paid to account (instantly)',
+    },
+    TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS',
+        defaultMessage: 'Staked & receiving rewards',
+    },
+    TR_EARN_STAKING_DETAIL_NOTHING_TO_UNSTAKE: {
+        id: 'TR_EARN_STAKING_DETAIL_NOTHING_TO_UNSTAKE',
+        defaultMessage: 'Nothing to unstake',
+    },
+    TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE',
+        defaultMessage: "You're staking outside of Trezor Suite",
+    },
+    TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT',
+        defaultMessage: '{amount} (≈ {fiatAmount}) is currently staked elsewhere.',
+    },
+    TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT_WITHOUT_FIAT: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT_WITHOUT_FIAT',
+        defaultMessage: '{amount} is currently staked elsewhere.',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_MORE_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_TITLE',
+        defaultMessage: 'Earn more by staking',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE',
+        defaultMessage: '{amount} available',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR',
+        defaultMessage: '+{amount} a year',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO',
+        defaultMessage: '+{amount}',
+    },
+    TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY: {
+        id: 'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+        defaultMessage: 'Staked in full automatically. Spend anytime.',
+    },
+    TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER: {
+        id: 'TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER',
+        defaultMessage: 'Change provider',
+    },
+    TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER_NEEDS_BALANCE: {
+        id: 'TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER_NEEDS_BALANCE',
+        defaultMessage: 'Add some {displaySymbol} to cover the network fee for changing provider.',
+    },
+    TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
+        defaultMessage: "You're not earning rewards",
+    },
+    TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT: {
+        id: 'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
+        defaultMessage: 'Your provider has stopped sharing staking rewards with you.',
+    },
+    TR_EARN_STAKING_DETAIL_NO_STAKE_POOL_TEXT: {
+        id: 'TR_EARN_STAKING_DETAIL_NO_STAKE_POOL_TEXT',
+        defaultMessage: "Your {displaySymbol} isn't delegated to an active staking pool.",
+    },
+    TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TITLE',
+        defaultMessage: 'Staked with another provider',
+    },
+    TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TEXT: {
+        id: 'TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TEXT',
+        defaultMessage: "Your {displaySymbol} is delegated to a pool Trezor Suite doesn't offer.",
+    },
+    TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING: {
+        id: 'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING',
+        defaultMessage: 'Switch provider to start earning',
+    },
+    TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_EARN_WITH: {
+        id: 'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_EARN_WITH',
+        defaultMessage: 'Switch provider to earn with {providerName}',
+    },
+    TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_RATE: {
+        id: 'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_RATE',
+        defaultMessage: 'Get {rate}',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_TITLE',
+        defaultMessage: 'Earn by staking',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_A_YEAR: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR',
+        defaultMessage: '{amount} a year',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES',
+        defaultMessage: 'Network fee applies',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_MAY_APPLY: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_MAY_APPLY',
+        defaultMessage: 'Network fee may apply',
+        description: 'Tron can pay the fee with free Bandwidth instead of TRX',
+    },
+    TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE: {
+        id: 'TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE',
+        defaultMessage: 'Minimum stake',
+    },
     TR_EARN_DEFI_YIELD: {
         id: 'TR_EARN_DEFI_YIELD',
         defaultMessage: 'DeFi Yield',
@@ -12117,6 +12401,14 @@ export const messages = defineMessages({
     TR_EARN_REWARDS_ARE_EMPTY: {
         id: 'TR_EARN_REWARDS_ARE_EMPTY',
         defaultMessage: 'No rewards',
+    },
+    TR_EARN_REWARDS_FAILED_TO_LOAD: {
+        id: 'TR_EARN_REWARDS_FAILED_TO_LOAD',
+        defaultMessage: 'Failed to load rewards history',
+    },
+    TR_EARN_REWARDS_FAILED_TO_LOAD_DESCRIPTION: {
+        id: 'TR_EARN_REWARDS_FAILED_TO_LOAD_DESCRIPTION',
+        defaultMessage: 'Your rewards are safe on-chain. Try loading the history again.',
     },
     TR_STAKE_WAIT_TO_CHECK_REWARDS: {
         id: 'TR_STAKE_WAIT_TO_CHECK_REWARDS',
@@ -13052,10 +13344,6 @@ export const messages = defineMessages({
         id: 'TR_STAKE_CLAIM_TOKEN',
         defaultMessage: 'Claim {symbol}',
     },
-    TR_STAKE_STAKED_AMOUNT: {
-        id: 'TR_STAKE_STAKED_AMOUNT',
-        defaultMessage: 'Staked amount',
-    },
     TR_STAKE_APY: {
         id: 'TR_STAKE_APY',
         defaultMessage: 'Annual Percentage Yield',
@@ -13153,6 +13441,14 @@ export const messages = defineMessages({
     TR_STAKING_TRANSACTIONS: {
         id: 'TR_STAKING_TRANSACTIONS',
         defaultMessage: 'Staking transactions',
+    },
+    TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_REWARDS: {
+        id: 'TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_REWARDS',
+        defaultMessage: 'Rewards',
+    },
+    TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_TRANSACTIONS: {
+        id: 'TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_TRANSACTIONS',
+        defaultMessage: 'Transactions',
     },
     TR_TX_CONFIRMED: {
         id: 'TR_TX_CONFIRMED',

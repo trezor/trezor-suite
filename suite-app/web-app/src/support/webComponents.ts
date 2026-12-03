@@ -90,6 +90,13 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             default: EarnYieldVaultPage,
         })),
     ),
+    'earn-staking-position': lazy(() =>
+        import(
+            /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnStakingPositionPage'
+        ).then(({ EarnStakingPositionPage }) => ({
+            default: EarnStakingPositionPage,
+        })),
+    ),
     'earn-tron': lazy(() =>
         import(
             /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnTronRedirectPage'

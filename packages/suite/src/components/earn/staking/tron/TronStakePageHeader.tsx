@@ -1,7 +1,7 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, useTranslation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { gotoThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
+import { goBackThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
 import { selectTronStakeSession } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Box, Button, IconButton } from '@trezor/components';
@@ -76,7 +76,11 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
 
     const onBackClick = () => {
         reportFlowClose();
-        dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+        dispatch(
+            goBackThunk({
+                fallback: { routeName: previousRoute.name, params: previousRoute.params },
+            }),
+        );
     };
 
     const onHowItWorksClick = () => {

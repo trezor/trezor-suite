@@ -17,8 +17,8 @@ import { StakePreparationError } from '#src/components/earn/forms/StakePreparati
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import { ApproximateInstantEthAmount } from '#src/views/wallet/staking/components/EthStakingDashboard/ApproximateInstantEthAmount';
 
+import { ApproximateInstantEthAmount } from './ApproximateInstantEthAmount';
 import { UnstakeInputs } from './UnstakeInputs';
 import { EarnAvailableBalance } from '../../StakeModal/StakeForm/EarnAvailableBalance';
 

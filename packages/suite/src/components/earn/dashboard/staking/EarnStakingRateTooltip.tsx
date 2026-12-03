@@ -2,8 +2,7 @@ import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';
+import { type TypographyStyle } from '@trezor/theme';
 
 import { StakingRateTooltip } from '../../staking/StakingRateTooltip';
 
@@ -11,12 +10,18 @@ interface EarnStakingRateTooltipProps {
     networkSymbol: NetworkSymbol;
     rateKind: StakingRateKind | null;
     rate: number | null;
+    dataTestId?: string;
+    typographyStyle?: TypographyStyle;
+    withRateKind?: boolean;
 }
 
 export const EarnStakingRateTooltip = ({
     networkSymbol,
     rateKind,
     rate,
+    dataTestId,
+    typographyStyle = 'body-sm-strong',
+    withRateKind = false,
 }: EarnStakingRateTooltipProps) => {
     if (!rate) {
         return (
@@ -28,14 +33,17 @@ export const EarnStakingRateTooltip = ({
 
     return (
         <Text
-            typographyStyle="body-sm-strong"
+            typographyStyle={typographyStyle}
             intent="neutral"
             priority="primary"
-            data-testid="@earn/dashboard/staking-rate"
+            data-testid={dataTestId}
         >
-            <StakingRateTooltip networkSymbol={networkSymbol} rateKind={rateKind} rate={rate}>
-                <ApyValue apy={rate} />
-            </StakingRateTooltip>
+            <StakingRateTooltip
+                networkSymbol={networkSymbol}
+                rateKind={rateKind}
+                rate={rate}
+                withRateKind={withRateKind}
+            />
         </Text>
     );
 };

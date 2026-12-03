@@ -32,14 +32,14 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import {
+    type StakingOperationAccess,
+    useStakingOperationAccess,
+} from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TronVoteAllocationModal } from './TronVoteAllocationModal/TronVoteAllocationModal';
-import {
-    type TronStakingOperation,
-    useTronStakingOperation,
-} from './hooks/useTronStakingOperation';
 
 type TronFlowRoute = 'earn-tron-stake' | 'earn-tron-unstake' | 'earn-tron-vote';
 
@@ -92,12 +92,12 @@ export const TronStakedCard = ({ account }: TronStakedCardProps) => {
 
     const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
 
-    const stake = useTronStakingOperation(productId, 'stake');
-    const unstake = useTronStakingOperation(productId, 'unstake');
-    const vote = useTronStakingOperation(productId, 'vote');
+    const stake = useStakingOperationAccess(productId, 'stake');
+    const unstake = useStakingOperationAccess(productId, 'unstake');
+    const vote = useStakingOperationAccess(productId, 'vote');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const operations: Record<StakingOperation, TronStakingOperation | null> = {
+    const operations: Record<StakingOperation, StakingOperationAccess | null> = {
         stake,
         unstake,
         vote,

@@ -52,7 +52,12 @@ describe('getSolanaStakeAccountsStatus', () => {
 
     it('is null for details of another kind or none', () => {
         expect(
-            getSolanaStakeAccountsStatus({ kind: 'cardano-delegation', poolId: null, drep: null }),
+            getSolanaStakeAccountsStatus({
+                kind: 'cardano-delegation',
+                poolId: null,
+                drep: null,
+                vote: null,
+            }),
         ).toBe(null);
         expect(getSolanaStakeAccountsStatus(null)).toBe(null);
     });

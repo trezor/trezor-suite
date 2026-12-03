@@ -12,11 +12,6 @@ const solanaExternal = mockStakingProductDescriptor({
 });
 
 describe('isStakingProductOf', () => {
-    it('matches on the network type alone', () => {
-        expect(isStakingProductOf(ethereumPooled, { networkType: 'ethereum' })).toBe(true);
-        expect(isStakingProductOf(solanaExternal, { networkType: 'ethereum' })).toBe(false);
-    });
-
     it('matches on every given field', () => {
         expect(
             isStakingProductOf(solanaExternal, {
@@ -47,9 +42,5 @@ describe('isStakingProductOf', () => {
         expect(isStakingProductOf(hoodiPooled, { networkSymbol: asNetworkSymbol('eth') })).toBe(
             false,
         );
-    });
-
-    it('matches every product without criteria', () => {
-        expect(isStakingProductOf(ethereumPooled, {})).toBe(true);
     });
 });

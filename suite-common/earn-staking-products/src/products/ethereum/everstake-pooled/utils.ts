@@ -1,4 +1,5 @@
 import {
+    type EthereumInstantFill,
     type StakingAccount,
     type StakingOperation,
     type StakingPosition,
@@ -9,6 +10,7 @@ import {
     type StakingPositionUnlock,
     type StakingTransaction,
     isPendingStakingTransaction,
+    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { BigNumber } from '@trezor/utils';
 
@@ -34,7 +36,8 @@ export const findEverstakePoolByAccount = (account: StakingAccount): EverstakePo
     return parsedPool.success ? parsedPool.data : undefined;
 };
 
-const getEverstakeOperation = ({
+// The pool contract's method tells the operation; a transfer or a call elsewhere stakes nothing.
+export const getEverstakeOperation = ({
     ethereumSpecific,
 }: StakingTransaction): StakingOperation | undefined => {
     const methodId = ethereumSpecific?.parsedData?.methodId?.toLowerCase() ?? '';
@@ -42,19 +45,54 @@ const getEverstakeOperation = ({
     return ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID[methodId];
 };
 
-export const getEverstakePendingTransactions = (
-    transactions: readonly StakingTransaction[],
-): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
-
-    return pendingStakingTransactions.flatMap(transaction => {
-        const operation = getEverstakeOperation(transaction);
-
-        if (operation === undefined) return [];
-
-        return [{ txid: transaction.txid, operation }];
-    });
+type EverstakeInstantFillAddresses = {
+    accountAddress: string;
+    poolAddress: string;
+    withdrawTreasuryAddress: string;
 };
+
+type InternalTransfer = StakingTransaction['internalTransfers'][number];
+
+// An address may come checksummed or in lowercase, so addresses are compared case-insensitively.
+const isSameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+// An instant stake moves the deposit from the pool to its withdraw treasury, an instant unstake
+// pays the account from the pool. A claim pays from the treasury and is no fill.
+const getEverstakeInstantFillOperation = (
+    { from, to }: InternalTransfer,
+    { accountAddress, poolAddress, withdrawTreasuryAddress }: EverstakeInstantFillAddresses,
+): EthereumInstantFill['operation'] | null => {
+    if (!isSameAddress(from, poolAddress)) return null;
+    if (isSameAddress(to, withdrawTreasuryAddress)) return 'stake';
+    if (isSameAddress(to, accountAddress)) return 'unstake';
+
+    return null;
+};
+
+type GetEverstakeInstantFillsParams = EverstakeInstantFillAddresses & {
+    transactions: readonly StakingTransaction[];
+};
+
+// The pool fills a stake or an unstake at once from the opposite queue when it can, which the
+// internal transfers of the mined transaction show; one fill per transaction, as legacy read it.
+export const getEverstakeInstantFills = ({
+    transactions,
+    ...addresses
+}: GetEverstakeInstantFillsParams): EthereumInstantFill[] =>
+    transactions.flatMap(({ txid, type, internalTransfers }) => {
+        if (type !== 'sent') return [];
+
+        for (const transfer of internalTransfers) {
+            const operation = getEverstakeInstantFillOperation(transfer, addresses);
+            const amount = stakingAmountSchema.safeParse(transfer.amount);
+
+            if (operation !== null && amount.success) {
+                return [{ txid, operation, amount: amount.data }];
+            }
+        }
+
+        return [];
+    });
 
 type GetEverstakeLatestTxBlockTimeByOperationParams = {
     operation: StakingOperation;

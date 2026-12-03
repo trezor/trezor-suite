@@ -39,7 +39,7 @@ type EarnInANutshellBaseProps = {
 
 type StakingEarnInANutshellModalProps = EarnInANutshellBaseProps & {
     flow: EarnFlow.Stake | EarnFlow.UpdateProvider;
-    analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard'>;
+    analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard' | 'staking-position'>;
 };
 
 type YieldEarnInANutshellModalProps = EarnInANutshellBaseProps & {
@@ -120,6 +120,8 @@ export const EarnInANutshellModal = ({
         switch (flow) {
             case EarnFlow.Stake:
             case EarnFlow.UpdateProvider:
+                if (actionType === 'close') break;
+
                 analytics.report({
                     type: earnFlowToEventTypeMap[flow],
                     payload: {
@@ -135,7 +137,7 @@ export const EarnInANutshellModal = ({
             default:
                 exhaustive(flow);
         }
-    }, [account.symbol, analytics, analyticsStep, flow]);
+    }, [account.symbol, actionType, analytics, analyticsStep, flow]);
 
     if (shouldSkip) return null;
 

@@ -5,7 +5,12 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type ArrayElement } from '@trezor/type-utils';
 
 import { type Route, type Routes } from './route';
-import { type AssetParams, type DashboardParams, type EarnParams } from './routerParams';
+import {
+    type AssetParams,
+    type DashboardParams,
+    type EarnParams,
+    type StakingParams,
+} from './routerParams';
 
 export type SettingsBackRoute = {
     name: Route['name'];
@@ -18,6 +23,7 @@ type AppParamsTypes = {
     accountType: NonNullable<AccountType>;
     cancelable: boolean;
     vaultAddress?: string;
+    productId?: string;
     contractAddress?: string;
 };
 
@@ -29,14 +35,15 @@ export type ModalAppParams = {
     [key in (typeof modalAppParams)[number]]: string | boolean | undefined;
 };
 
+type AllRouteParams = CommonWalletParams &
+    EarnParams &
+    StakingParams &
+    ModalAppParams &
+    DashboardParams &
+    AssetParams;
+
 export type RouteParams = {
-    [
-        K in keyof (CommonWalletParams &
-            EarnParams &
-            ModalAppParams &
-            DashboardParams &
-            AssetParams)
-    ]?: (CommonWalletParams & EarnParams & ModalAppParams & DashboardParams & AssetParams)[K];
+    [K in keyof AllRouteParams]?: AllRouteParams[K];
 };
 
 type AppWithParams<T extends { [key: string]: any }> = {

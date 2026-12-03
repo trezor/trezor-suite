@@ -20,11 +20,11 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { InstantStakeBanner } from '#src/components/earn/staking/position/ethereum/InstantStakeBanner';
+import { useAnnouncedInstantFill } from '#src/components/earn/staking/position/ethereum/useAnnouncedInstantFill';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { InstantStakeBanner } from './InstantStakeBanner';
-import { selectAccountInstantStakeTransactions } from './ethStakingDashboardSelectors';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
@@ -55,7 +55,7 @@ export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProp
     const daysToAddToPool = daysUntilActivation ?? entryPeriodDays;
     const daysToUnstake = daysUntilUnlock ?? exitPeriodDays;
 
-    const txs = useSelector(state => selectAccountInstantStakeTransactions(state, accountKey));
+    const { fill, dismiss } = useAnnouncedInstantFill(position);
 
     const { dispatch } = useServices(injectDispatch);
 
@@ -84,12 +84,15 @@ export const EthStakingDashboard = ({ selectedAccount }: EthStakingDashboardProp
                             <Column gap={12}>
                                 {isDiscoveryRunning && <DiscoveryWarning />}
 
-                                <InstantStakeBanner
-                                    account={account}
-                                    txs={txs}
-                                    daysToAddToPool={daysToAddToPool}
-                                    daysToUnstake={daysToUnstake}
-                                />
+                                {fill !== null && (
+                                    <InstantStakeBanner
+                                        fill={fill}
+                                        networkSymbol={account.symbol}
+                                        daysToAddToPool={daysToAddToPool}
+                                        daysToUnstake={daysToUnstake}
+                                        onClose={dismiss}
+                                    />
+                                )}
 
                                 <Grid columns={isBelowLaptop || !canClaim ? 1 : 2} gap={12}>
                                     <ClaimCard account={account} />

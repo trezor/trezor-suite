@@ -7,7 +7,7 @@ import { notificationsActions } from '@suite-common/toast-notifications';
 import { fetchAllTransactionsForAccountThunk } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
-import { Column } from '@trezor/components';
+import { Column, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -31,8 +31,10 @@ interface TransactionListProps {
     account: Account;
     customTotalItems?: number;
     customHeading?: ReactElement;
+    customActions?: ReactElement;
     isExportable?: boolean;
     isTxFilteringEnabled?: boolean;
+    isSearchable?: boolean;
     customNoTransactions?: ReactNode;
 }
 
@@ -44,9 +46,11 @@ export const TransactionList = ({
     account,
     symbol,
     customHeading,
+    customActions,
     customTotalItems,
     isExportable = true,
     isTxFilteringEnabled = true,
+    isSearchable = true,
     customNoTransactions,
 }: TransactionListProps) => {
     const anchor = useSelector(selectRouterAnchor);
@@ -161,15 +165,20 @@ export const TransactionList = ({
             ref={sectionRef}
             heading={customHeading ?? <Translation id="TR_ALL_TRANSACTIONS" />}
             actions={
-                <TransactionListActions
-                    accounts={accounts}
-                    symbol={account.symbol}
-                    searchQuery={searchQuery}
-                    setSearch={search}
-                    setSelectedPage={setSelectedPage}
-                    isExportable={isExportable}
-                    isTxFilteringEnabled={isTxFilteringEnabled}
-                />
+                <Row gap={8} alignItems="center">
+                    {customActions}
+
+                    <TransactionListActions
+                        accounts={accounts}
+                        symbol={account.symbol}
+                        searchQuery={searchQuery}
+                        setSearch={search}
+                        setSelectedPage={setSelectedPage}
+                        isExportable={isExportable}
+                        isTxFilteringEnabled={isTxFilteringEnabled}
+                        isSearchable={isSearchable}
+                    />
+                </Row>
             }
             data-testid="@wallet/accounts/transaction-list"
         >

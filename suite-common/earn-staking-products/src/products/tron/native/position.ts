@@ -12,9 +12,10 @@ import {
     getPositionOperations,
     getPositionTargets,
     getPositionUnlocks,
-    getTronStakingPendingTransactions,
+    getTronStakingOperation,
 } from './utils';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import { isPositiveStakingAmount } from '../../../utils/stakingAmounts';
 
 // The staking contract types of wallet-core tronStakingConstants.ts.
@@ -70,7 +71,8 @@ export const getTronNativeProductPosition = ({
     const targets = getPositionTargets({ votes: stakingInfo.votes, superRepresentatives });
     const unlocks = getPositionUnlocks({ pendingBatches });
 
-    const pendingTransactions = getTronStakingPendingTransactions({ transactions });
+    const { transactions: stakingTransactions, pendingTransactions } =
+        getStakingPositionTransactions({ transactions, getOperation: getTronStakingOperation });
 
     const { rewardClaimAvailableAt } = stakingInfo;
 
@@ -105,6 +107,7 @@ export const getTronNativeProductPosition = ({
         unlocks,
         targets,
         operations,
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details,

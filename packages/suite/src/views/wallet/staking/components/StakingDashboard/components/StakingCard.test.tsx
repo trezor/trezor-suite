@@ -54,7 +54,7 @@ const adaPosition = (overrides: Partial<StakingPosition> = {}) =>
             rewards: amount('56398'),
         },
         operations: ['unstake', 'claim', 'vote'],
-        details: { kind: 'cardano-delegation', poolId: null, drep: null },
+        details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
         ...overrides,
     });
 
@@ -90,7 +90,7 @@ const adaDelegation = (rewards: string) =>
                 amount: amount('100000000'),
             },
         ],
-        details: { kind: 'cardano-delegation', poolId: EVERSTAKE_POOL_ID, drep: null },
+        details: { kind: 'cardano-delegation', poolId: EVERSTAKE_POOL_ID, drep: null, vote: null },
     });
 
 const DSOL = asNetworkSymbol('dsol');

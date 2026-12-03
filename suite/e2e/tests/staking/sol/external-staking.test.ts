@@ -1,3 +1,4 @@
+import { joinAmountWithSymbol } from '@suite-common/formatters';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -5,13 +6,17 @@ import {
     solStakingAccountExternal,
     solStakingAccountFirst,
 } from '../../../fixtures/staking/sol-staking-accounts';
+import { toCompactAmount } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
 import { createTestAnnotation } from '../../../support/reporters/annotations';
 
 const solSymbol = asNetworkSymbol('sol');
 
-const externalStakedAmount = solStakingAccountExternal.stakeInSol;
-const everstakeStakedAmount = solStakingAccountFirst.stakeInSol;
+// The staking position page shows compact amounts joined to their symbol by a non-breaking space.
+const toSolAmount = (amount: string) => joinAmountWithSymbol(toCompactAmount(amount), 'SOL');
+
+const externalStakedAmount = toSolAmount(solStakingAccountExternal.stakeInSol);
+const everstakeStakedAmount = toSolAmount(solStakingAccountFirst.stakeInSol);
 
 test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
     test.use({
@@ -22,6 +27,8 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
 
     test.beforeEach(async ({ solanaStakingMock, earnStakingApiMock: _earnStakingApiMock }) => {
         await solanaStakingMock.setEpoch(solStakingAccountExternal.activationEpoch + 1);
+        // The account has earned nothing with Everstake, which the staking API tells as a zero total.
+        await solanaStakingMock.mockTotalRewards('0');
     });
 
     test(
@@ -45,28 +52,27 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
                 ],
             });
 
-            await test.step('Open staking dashboard', async () => {
+            await test.step('Open staking position page', async () => {
                 await walletPage.openAccount({ symbol: solSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: solSymbol });
             });
 
             await test.step('Verify external stake is shown next to empty staking', async () => {
-                await stakingSection.expectExternalStakingCard({
-                    amount: externalStakedAmount,
-                    displaySymbol: 'SOL',
-                });
-                await expect(stakingSection.stakingEmptyCard).toBeVisible();
-                await expect(stakingSection.startStakingButton).toBeEnabled();
+                await stakingSection.expectStakedElsewhere({ amount: externalStakedAmount });
+                await expect(stakingSection.balanceCard).toBeVisible();
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: 'hidden',
+                        staked: toSolAmount('0'),
                         rewards: 'hidden',
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.stakeMoreButton).toBeHidden();
-                await expect(stakingSection.unstakeToClaimButton).toBeHidden();
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+                );
+                await expect(stakingSection.stakeButton).toBeEnabled();
+                await expect(stakingSection.unstakeButton).toBeDisabled();
             });
         },
     );
@@ -76,7 +82,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
         {
             annotation: createTestAnnotation({
                 testCase:
-                    'Verifies that a Solana stake delegated to a validator other than Everstake is shown separately and is not counted in the Everstake staking dashboard.',
+                    'Verifies that a Solana stake delegated to a validator other than Everstake is shown separately and is not counted in the Everstake staking position page.',
                 category: TestCategory.Solana,
                 priority: TestPriority.Medium,
                 stream: TestStream.Earn,
@@ -95,27 +101,27 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
                 ],
             });
 
-            await test.step('Open staking dashboard', async () => {
+            await test.step('Open staking position page', async () => {
                 await walletPage.openAccount({ symbol: solSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: solSymbol });
             });
 
             await test.step('Verify external stake is shown apart from Everstake stake', async () => {
-                await stakingSection.expectExternalStakingCard({
-                    amount: externalStakedAmount,
-                    displaySymbol: 'SOL',
-                });
-                await expect(stakingSection.stakingEmptyCard).toBeHidden();
+                await stakingSection.expectStakedElsewhere({ amount: externalStakedAmount });
+                await expect(stakingSection.balanceCard).toBeVisible();
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
                         staked: everstakeStakedAmount,
-                        rewards: '0',
+                        rewards: toSolAmount('0'),
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.stakeMoreButton).toBeEnabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                );
+                await expect(stakingSection.stakeButton).toBeEnabled();
+                await expect(stakingSection.unstakeButton).toBeEnabled();
             });
         },
     );

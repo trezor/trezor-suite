@@ -6,6 +6,4 @@ export const supportedTronNetworkSymbols = [
 
 export type SupportedTronNetworkSymbols = (typeof supportedTronNetworkSymbols)[number];
 
-export const TRON_RESOURCE_TYPES = ['bandwidth', 'energy'] as const;
-
-export type TronResourceType = (typeof TRON_RESOURCE_TYPES)[number];
+export { TRON_RESOURCE_TYPES, type TronResourceType } from '@trezor/network-tron-types';

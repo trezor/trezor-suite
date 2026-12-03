@@ -5,10 +5,10 @@ import {
     type StakingRootState,
     selectStakingAccountPositionEntry,
     selectStakingPosition,
+    selectStakingProductDescriptor,
     useStakingDaysUntil,
 } from '@suite-common/earn-staking';
 import { useEthereumValidatorsQueue } from '@suite-common/earn-staking-api';
-import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 
@@ -24,20 +24,23 @@ export const useStakingActivationDays = (
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+
     const position = useSelector((state: StakingRootState) =>
         productId === undefined
             ? (selectStakingAccountPositionEntry(state, accountKey)?.position ?? null)
             : selectStakingPosition(state, accountKey, productId),
     );
 
+    const networkType = useSelector((state: StakingRootState) =>
+        productId === undefined
+            ? (selectStakingAccountPositionEntry(state, accountKey)?.descriptor.networkType ?? null)
+            : (selectStakingProductDescriptor(state, productId)?.networkType ?? null),
+    );
+
     const activation = position?.activations[0] ?? null;
     const startedAt = activation?.startedAt ?? null;
-    const networkSymbol = account?.symbol ?? null;
 
-    const isQueued =
-        startedAt !== null &&
-        networkSymbol !== null &&
-        getNetworkType(networkSymbol) === 'ethereum';
+    const isQueued = startedAt !== null && networkType === 'ethereum';
 
     const { data: queue } = useEthereumValidatorsQueue(
         {

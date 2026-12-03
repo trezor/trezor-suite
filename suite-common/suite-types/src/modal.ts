@@ -144,7 +144,7 @@ export type UserContextPayload =
           flow: EarnFlow.Stake | EarnFlow.UpdateProvider;
           provider: EarnProvider;
           account: Account;
-          analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard'>;
+          analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard' | 'staking-position'>;
           actionType?: EarnModalAction;
           yieldContext?: EarnYieldContext;
       }

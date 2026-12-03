@@ -15,7 +15,9 @@ const trxSymbol = asNetworkSymbol('trx');
 
 const STAKE_AMOUNT = '100';
 const STAKE_AMOUNT_SUN = trxToSun(STAKE_AMOUNT);
-const STAKE_AMOUNT_FORMATTED = `${STAKE_AMOUNT} TRX`;
+// The balance card of the staking position page shows the amount in the compact balance format,
+// with two decimals from 1 TRX up.
+const STAKE_AMOUNT_ON_POSITION = '100.00 TRX';
 const ALL_VOTES_ASSIGNED = `${STAKE_AMOUNT}/${STAKE_AMOUNT}`;
 const KEPT_VOTES = '60';
 const MOVED_VOTES = '40';
@@ -98,20 +100,19 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 .div(STAKE_AMOUNT)
                 .toString();
 
-            await test.step('Verify the current vote allocation on the dashboard', async () => {
+            await test.step('Verify the current vote allocation on the staking position page', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
-                await expect(tronStakingSection.stakedCardAprValue).toHaveText(
-                    `${luganodes?.apr}%`,
-                );
-                await expect(tronStakingSection.votesToAllocateButton).toBeHidden();
-                await expect(tronStakingSection.remainingVotesButton).toHaveTranslation(
-                    'TR_EARN_TRON_REMAINING_VOTES',
-                    { values: { remaining: 0, total: Number(STAKE_AMOUNT) } },
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
+                await expect(tronStakingSection.aprValue).toHaveTranslation('TR_EARN_APR_APPROX', {
+                    values: { aprPercent: `${luganodes?.apr}` },
+                });
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
+                await expect(stakingSection.infoRowValue('representatives')).toHaveText(
+                    luganodes?.name ?? '',
                 );
 
-                await tronStakingSection.remainingVotesButton.click();
+                await tronStakingSection.representativesRow.click();
                 await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText(
                     ALL_VOTES_ASSIGNED,
                 );
@@ -131,9 +132,8 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await page.keyboard.press('Escape');
                 await expect(tronStakingSection.voteAllocationModal).toBeHidden();
                 await dashboardPage.hideBalanceButton.click();
-                await expect(tronStakingSection.remainingVotesButton).toContainText('###');
 
-                await tronStakingSection.remainingVotesButton.click();
+                await tronStakingSection.representativesRow.click();
                 await page.mouse.move(0, 0);
                 await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText('###/###');
                 await expect(
@@ -152,7 +152,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(page.getByTestId('@modal/tron-resource')).toBeHidden();
 
                 await dashboardPage.hideBalanceButton.click();
-                await tronStakingSection.remainingVotesButton.click();
+                await tronStakingSection.representativesRow.click();
             });
 
             await test.step('Open the vote flow from the allocation modal', async () => {
@@ -354,13 +354,20 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 ).toHaveText(MOVED_VOTES);
             });
 
-            await test.step('Verify the dashboard reflects both representatives', async () => {
+            await test.step('Verify the staking position page reflects both representatives', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
-                await expect(tronStakingSection.stakedCardAprValue).toHaveText(`${splitApr}%`);
-                await expect(tronStakingSection.votesToAllocateButton).toBeHidden();
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
+                await expect(tronStakingSection.aprValue).toHaveTranslation('TR_EARN_APR_APPROX', {
+                    values: { aprPercent: `${splitApr}` },
+                });
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
+                await expect(stakingSection.infoRowValue('representatives')).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES_SELECTED',
+                    { values: { count: 2 } },
+                );
 
-                await tronStakingSection.remainingVotesButton.click();
+                await tronStakingSection.representativesRow.click();
                 await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText(
                     ALL_VOTES_ASSIGNED,
                 );

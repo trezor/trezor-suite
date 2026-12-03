@@ -9,7 +9,7 @@ import { YieldVaultDetailContent } from './YieldVaultDetailContent';
 import { useYieldFlowData } from '../hooks/useYieldFlowData';
 
 export const YieldVaultDetail = () => {
-    const { account, routeParams } = useEarnRouteAccount();
+    const { account, routeParams, failure } = useEarnRouteAccount();
 
     const vaultAddress = routeParams?.vaultAddress
         ? getContractAddressForNetworkSymbol(routeParams.symbol, routeParams.vaultAddress)
@@ -33,6 +33,10 @@ export const YieldVaultDetail = () => {
                 layoutState={{ status: 'invalid', reason: 'missing-route-params' }}
             />
         );
+    }
+
+    if (failure !== null) {
+        return <EarnLayoutFallback layoutState={{ status: 'account-failed', failure }} />;
     }
 
     if (!account) {

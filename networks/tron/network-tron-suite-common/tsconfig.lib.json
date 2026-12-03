@@ -3,6 +3,9 @@
     "compilerOptions": { "outDir": "./lib" },
     "include": ["./src"],
     "references": [
+        {
+            "path": "../../../packages/blockchain-link-types"
+        },
         { "path": "../../../packages/calldata" },
         {
             "path": "../../../packages/device-utils"

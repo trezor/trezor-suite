@@ -1,5 +1,6 @@
 import {
     type CardanoDrep,
+    type CardanoVote,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
@@ -13,10 +14,16 @@ import {
     isPendingStakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
+import {
+    CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+    getCardanoDrepId,
+} from '@trezor/network-cardano-suite-common';
 import { exhaustive } from '@trezor/type-utils';
 
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
+    CARDANO_DREP_PROVIDER_IDS,
     CARDANO_STAKING_OPERATIONS_BY_SUBTYPE,
 } from './constants';
 import { ZERO_STAKING_AMOUNT, isPositiveStakingAmount } from '../../utils/stakingAmounts';
@@ -75,24 +82,34 @@ export const getParsedCardanoStakingInfo = ({
     };
 };
 
-type GetCardanoStakingPendingTransactionsParams = {
-    transactions: readonly StakingTransaction[];
+// The backend may spell a DRep in the legacy CIP-105 form, so the vote reads the canonical id.
+export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => {
+    if (drep === null) {
+        return null;
+    }
+
+    const drepId = getCardanoDrepId({ drepId: drep.id, hasScript: drep.hasScript });
+    const providerId = CARDANO_DREP_PROVIDER_IDS[drepId];
+
+    switch (drepId) {
+        case CARDANO_ALWAYS_ABSTAIN_DREP_ID:
+            return { kind: 'abstain', drepId };
+        case CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID:
+            return { kind: 'no-confidence', drepId };
+        default:
+            return providerId === undefined
+                ? { kind: 'drep', drepId }
+                : { kind: 'provider', providerId, drepId };
+    }
 };
 
-export const getCardanoStakingPendingTransactions = ({
-    transactions,
-}: GetCardanoStakingPendingTransactionsParams): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
+// The backend subtypes the certificates of a transaction; a plain transfer has none.
+export const getCardanoStakingOperation = ({
+    cardanoSpecific,
+}: StakingTransaction): StakingOperation | undefined => {
+    const subtype = cardanoSpecific?.subtype;
 
-    return pendingStakingTransactions.flatMap(({ txid, cardanoSpecific }) => {
-        const subtype = cardanoSpecific?.subtype;
-
-        if (subtype === undefined) {
-            return [];
-        }
-
-        return [{ txid, operation: CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype] }];
-    });
+    return subtype === undefined ? undefined : CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype];
 };
 
 const isLaterStakingTransaction = (a: StakingTransaction, b: StakingTransaction): boolean => {

@@ -23,11 +23,10 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
+import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaimCoolDown';
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { useTronStakingOperation } from './hooks/useTronStakingOperation';
 
 interface TronVotingRewardsCardProps {
     account: Account;
@@ -42,7 +41,7 @@ export const TronVotingRewardsCard = ({ account }: TronVotingRewardsCardProps) =
         selectStakingAccountPositionDetails(state, account.key, 'tron-staking'),
     );
 
-    const claim = useTronStakingOperation(productId, 'claim');
+    const claim = useStakingOperationAccess(productId, 'claim');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const rewards = formatStakingAmount({ amount: totals.rewards, networkSymbol: account.symbol });

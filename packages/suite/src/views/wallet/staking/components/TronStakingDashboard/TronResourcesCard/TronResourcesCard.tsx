@@ -11,11 +11,11 @@ import { useServices } from '@trezor/dependency-injection';
 import { LightningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 
 import { TronResourceModal } from '../TronResourceModal';
 import { TronResourceRow } from './TronResourceRow';
-import { useTronStakingOperation } from '../hooks/useTronStakingOperation';
 
 interface TronResourcesCardProps {
     account: Account;
@@ -29,7 +29,7 @@ export const TronResourcesCard = ({ account }: TronResourcesCardProps) => {
 
     const { productId } = useStakingAccountPosition(account.key);
 
-    const stake = useTronStakingOperation(productId, 'stake');
+    const stake = useStakingOperationAccess(productId, 'stake');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const bandwidthAvailable =

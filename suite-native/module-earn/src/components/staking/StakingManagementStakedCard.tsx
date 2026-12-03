@@ -113,6 +113,7 @@ export const StakingManagementStakedCard = ({
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
     const { rewardPeriodDays, nextRewardAt } = useStakingPeriods(productId);
     const { totalRewards, isTotalRewardsLoading } = useStakingTotalRewards(accountKey);
+    const isTotalRewardsShown = totalRewards !== null || isTotalRewardsLoading;
     const nextRewardInDays = useStakingDaysUntil(nextRewardAt);
 
     const principal =
@@ -221,48 +222,50 @@ export const StakingManagementStakedCard = ({
                     />
                 </VStack>
 
-                <VStack
-                    spacing="sp4"
-                    style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
-                >
-                    <HStack alignItems="center" spacing="sp4">
-                        <Text variant="body-md" color="contentSecondary">
-                            <Translation
-                                id={
-                                    isSolanaStaking
-                                        ? 'earn.stakingManagementScreen.totalRewardsLabel'
-                                        : 'earn.rewards'
-                                }
-                            />
-                        </Text>
+                {isTotalRewardsShown && (
+                    <VStack
+                        spacing="sp4"
+                        style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
+                    >
+                        <HStack alignItems="center" spacing="sp4">
+                            <Text variant="body-md" color="contentSecondary">
+                                <Translation
+                                    id={
+                                        isSolanaStaking
+                                            ? 'earn.stakingManagementScreen.totalRewardsLabel'
+                                            : 'earn.rewards'
+                                    }
+                                />
+                            </Text>
 
-                        {areRewardsAutoRestaked && (
-                            <Badge
-                                label={
-                                    <Translation id="earn.stakingManagementScreen.autoRestakedBadge" />
-                                }
-                                intent="brand"
-                                size="small"
-                            />
-                        )}
-                    </HStack>
+                            {areRewardsAutoRestaked && (
+                                <Badge
+                                    label={
+                                        <Translation id="earn.stakingManagementScreen.autoRestakedBadge" />
+                                    }
+                                    intent="brand"
+                                    size="small"
+                                />
+                            )}
+                        </HStack>
 
-                    <CompactCryptoAmountFormatter
-                        value={totalRewards}
-                        symbol={networkSymbol}
-                        variant="headline-sm"
-                        color="contentPrimary"
-                        isLoading={isTotalRewardsLoading}
-                    />
+                        <CompactCryptoAmountFormatter
+                            value={totalRewards ?? '0'}
+                            symbol={networkSymbol}
+                            variant="headline-sm"
+                            color="contentPrimary"
+                            isLoading={isTotalRewardsLoading}
+                        />
 
-                    <CryptoToFiatAmountFormatter
-                        value={totalRewards}
-                        symbol={networkSymbol}
-                        color="contentSecondary"
-                        isBalance
-                        isLoading={isTotalRewardsLoading}
-                    />
-                </VStack>
+                        <CryptoToFiatAmountFormatter
+                            value={totalRewards ?? '0'}
+                            symbol={networkSymbol}
+                            color="contentSecondary"
+                            isBalance
+                            isLoading={isTotalRewardsLoading}
+                        />
+                    </VStack>
+                )}
 
                 <HStack
                     justifyContent="space-between"

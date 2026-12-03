@@ -1,14 +1,14 @@
 import { type MouseEvent, type ReactNode } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type NetworkType } from '@suite-common/wallet-config';
+import { type StakingNetworkType } from '@suite-common/earn-staking-common';
 import { Button, Tooltip } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
 
 import { type StakingAccountStatus } from './hooks/useStakingAccountStatus';
 import { EarnBuyButton } from '../common/EarnBuyButton';
 
-const CLAIM_LABEL_BY_NETWORK_TYPE: Partial<Record<NetworkType, TranslationKey>> = {
+const CLAIM_LABEL_BY_NETWORK_TYPE: Partial<Record<StakingNetworkType, TranslationKey>> = {
     cardano: 'TR_EARN_CLAIM_REWARDS',
     tron: 'TR_EARN_TRON_WITHDRAW_TITLE',
 };
@@ -20,7 +20,7 @@ type EarnStakingActionButtonsProps = {
     isVotingDisabled: boolean | undefined;
     votingMessageContent: ReactNode;
     canClaim: boolean;
-    networkType: NetworkType;
+    networkType: StakingNetworkType | null;
     isClaimButtonDisabled: boolean | undefined;
     claimingMessageContent: ReactNode;
     onBuy: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -69,7 +69,9 @@ export const EarnStakingActionButtons = ({
                     >
                         <Translation
                             id={
-                                CLAIM_LABEL_BY_NETWORK_TYPE[networkType] ??
+                                (networkType === null
+                                    ? undefined
+                                    : CLAIM_LABEL_BY_NETWORK_TYPE[networkType]) ??
                                 'TR_EARN_STAKING_DASHBOARD_CLAIM_FUNDS'
                             }
                         />

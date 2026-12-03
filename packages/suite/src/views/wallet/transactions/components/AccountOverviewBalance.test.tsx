@@ -48,7 +48,7 @@ const liquidDelegation = () =>
             rewards: amount('0'),
         },
         operations: ['unstake', 'claim', 'vote'],
-        details: { kind: 'cardano-delegation', poolId: null, drep: null },
+        details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
     });
 
 const renderBalance = (account: Account, positions: readonly StakingPosition[]) => {

@@ -95,29 +95,31 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify staked account', async () => {
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.claimRewardsButton).toBeDisabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
                 await expect(walletPage.discoveryWarning).toBeHidden();
-                await expect(stakingSection.startStakingButton).toBeHidden();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     startingBalanceFormatted,
                 );
-                await expect(stakingSection.cardanoRewardAmount).toHaveText('0 ADA');
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.unstakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toBeHidden();
+                // The claim card shows only while there are rewards to claim.
+                await expect(stakingSection.claimCard).toBeHidden();
+                // The rewards are the claim card's alone, so the info card lists no total.
+                await expect(stakingSection.rewardsAmount).toBeHidden();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_STAKE_FULL_BALANCE',
+                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
             await test.step('Initiate unstaking', async () => {
-                await stakingSection.unstakeToClaimButton.click();
+                await stakingSection.unstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
                     values: { symbol: 'ADA' },
                 });
                 await expect(feeSection.maxFeeWithSymbol).toHaveText(
                     toADA(feeAmount, { maxDecimals: 4 }),
                 );
-                await stakingSection.unstakeButton.click();
+                await stakingSection.modalUnstakeButton.click();
             });
 
             await test.step('Confirm claim on device', async () => {
@@ -181,15 +183,19 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify unstaked account', async () => {
                 await stakingSection.verifyStakingToast({ type: 'unstaked' });
+                // A deregistered stake key holds no position, so the page welcomes a new stake.
+                await expect(stakingSection.stakingEmptyCard).toBeVisible();
+                await expect(stakingSection.balanceCard).toBeHidden();
+                await expect(stakingSection.startStakingButton).toBeEnabled();
+                await expect(stakingSection.startStakingButton).toHaveTranslation(
+                    'TR_STAKING_CARD_START_STAKING',
+                );
+                await expect(stakingAccountItemInLeftSection).toBeHidden();
+                // The staking position page has no account balance, so the account shows it.
+                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     finalBalanceFormatted,
                 );
-                await expect(stakingSection.startStakingButton).toBeEnabled();
-                await expect(stakingSection.claimRewardsButton).toBeHidden();
-                await expect(stakingSection.unstakeToClaimButton).toBeHidden();
-                await expect(stakingAccountItemInLeftSection).toBeHidden();
-                await expect(stakingSection.cardanoRewardAmount).toBeHidden();
-                await expect(stakingSection.cardanoStakedFullBalanceText).toBeHidden();
             });
         },
     );
