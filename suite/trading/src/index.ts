@@ -5,11 +5,8 @@ export { TradingEnvironmentWarning } from './components/TradingEnvironmentWarnin
 export { PaymentMethodIcon } from './components/PaymentMethod/PaymentMethodIcon';
 export { PaymentMethodPlainType } from './components/PaymentMethod/PaymentMethodPlainType';
 export { PaymentMethodType } from './components/PaymentMethod/PaymentMethodType';
-export {
-    TradingCountryInput,
-    type TradingCountryInputProps,
-} from './components/CountrySelect/TradingCountryInput';
-export { FakeSelect } from './components/FakeSelect/FakeSelect';
+export { CountrySelect as TradingCountrySelect } from './components/CountrySelect/CountrySelect';
+export { FormSelectRow as TradingFormSelectRow } from './components/FormSelectRow/FormSelectRow';
 export { CurrencyPicker } from './components/CurrencyPicker/CurrencyPicker';
 export {
     mapCurrenciesToCurrencyPickerOptions,

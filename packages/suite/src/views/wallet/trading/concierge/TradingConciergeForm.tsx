@@ -1,26 +1,24 @@
 import { useEffect, useState } from 'react';
 
 import { Translation } from '@suite/intl';
-import { type TradingCountryInputProps } from '@suite/trading';
+import { TradingCountrySelect } from '@suite/trading';
 import {
     type OtcProviderType,
+    type TradingCountryCode,
     getDefaultCountry,
     isCountryCode,
     useFetchOtc,
 } from '@suite-common/trading';
 import { Button, Card, Column } from '@trezor/components';
 
-import { TradingConciergeCountryInput } from './TradingConciergeCountryInput';
 import { TradingConciergeProviderInput } from './TradingConciergeProviderInput';
 
 export const TradingConciergeForm = () => {
     const { data: otcData, isLoading } = useFetchOtc();
-    const [country, setCountry] = useState<TradingCountryInputProps['country']>(
-        getDefaultCountry().value,
-    );
+    const [country, setCountry] = useState<TradingCountryCode>(getDefaultCountry().value);
     const [provider, setProvider] = useState<OtcProviderType | null>(null);
 
-    const handleCountryChange = (newCountry: TradingCountryInputProps['country']) => {
+    const handleCountryChange = (newCountry: TradingCountryCode) => {
         setCountry(newCountry);
         setProvider(null);
     };
@@ -35,9 +33,10 @@ export const TradingConciergeForm = () => {
         <>
             <Card paddingType="none">
                 <Column hasDivider>
-                    <TradingConciergeCountryInput
+                    <TradingCountrySelect
+                        label="TR_TRADING_COUNTRY"
+                        value={country}
                         onChange={handleCountryChange}
-                        country={country}
                         isLoading={isLoading}
                     />
                     <TradingConciergeProviderInput
