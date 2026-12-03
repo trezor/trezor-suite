@@ -1,11 +1,9 @@
-import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type SelectedAccountRootState, selectSelectedAccountKey } from '@suite/account';
+import { type DebugRootState } from '@suite/debug';
+import { type NetworkSupportRootState, selectIsNetworkSupported } from '@suite/discovery';
+import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
-import {
-    type NetworksRootState,
-    selectNetworkConfigs,
-    selectSupportedNetworkSymbols,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectNetworkConfigs } from '@suite-common/networks';
 import {
     type TradingAmountError,
     type TradingBuyFormProps,
@@ -35,29 +33,32 @@ import {
     type AccountsRootState,
     type FiatRatesRootState,
     type WalletSettingsRootState,
-    selectAccounts,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
 import { type TickerId } from '@suite-common/wallet-types';
-import {
-    filterReceiveAccounts,
-    getDecimalsForBaseCurrency,
-    getFiatRateKey,
-} from '@suite-common/wallet-utils';
-import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet-utils';
+import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type BuyFormRootState, getBuyFormSelectors } from './buyFormSlice';
 import { validateFormSchema } from './validateFormSchema';
+import { selectReceiveAccountsByNetworkSymbol } from '../../../state/receive/receiveSelectors';
+import {
+    getReceiveAccountKey,
+    getReceiveAddress,
+    getReceiveExtraField,
+} from '../../../state/receive/receiveUtils';
 
 export type BuyFormSelectorState = BuyFormRootState &
     TradingRootState &
     AccountsRootState &
     DeviceRootState &
     DebugRootState &
+    NetworkSupportRootState &
+    SelectedAccountRootState &
     NetworksRootState &
     WalletSettingsRootState &
     FiatRatesRootState;
@@ -121,29 +122,43 @@ export const selectBuyFormAsset = createMemoizedSelector(
     },
 );
 
-// TEMPORARY(copy): packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/selectReceiveAccountsByNetworkSymbol.ts → @suite/trading
-// TODO: @suite/debug is desktop-only; inject it per platform when the state moves to suite-common.
-export const selectBuyFormReceiveAccounts = createMemoizedSelector(
-    [
-        selectAccounts,
-        selectSupportedNetworkSymbols,
-        state => selectSelectedDevice(state)?.state?.staticSessionId,
-        selectIsDebugModeActive,
-        state => cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state)),
-    ],
-    (accounts, supportedNetworks, deviceState, isDebug, symbol) =>
-        returnStableArrayIfEmpty(
-            filterReceiveAccounts({ accounts, supportedNetworks, deviceState, symbol, isDebug }),
-        ),
+export const selectBuyFormReceiveAccounts = (state: BuyFormSelectorState) =>
+    selectReceiveAccountsByNetworkSymbol(
+        state,
+        cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state)),
+    );
+
+export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(state).receive;
+
+// TODO: @suite/account is desktop-only; inject it per platform when the state moves to suite-common.
+export const selectBuyFormReceiveAccountKey = createMemoizedSelector(
+    [selectBuyFormReceive, selectBuyFormReceiveAccounts, selectSelectedAccountKey],
+    (receive, receiveAccounts, walletSelectedAccountKey) =>
+        getReceiveAccountKey({ receive, receiveAccounts, walletSelectedAccountKey }),
 );
 
-export const selectBuyFormReceiveAccountKey = (state: BuyFormSelectorState) => {
-    const receiveAccounts = selectBuyFormReceiveAccounts(state);
-    const { receiveAccountKey } = selectBuyForm(state);
+export const selectBuyFormReceiveAccount = createMemoizedSelector(
+    [selectBuyFormReceiveAccounts, selectBuyFormReceiveAccountKey],
+    (receiveAccounts, receiveAccountKey) =>
+        receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
+);
 
-    return receiveAccounts.some(({ key }) => key === receiveAccountKey)
-        ? receiveAccountKey
-        : receiveAccounts[0]?.key;
+export const selectBuyFormReceiveAddress = createMemoizedSelector(
+    [selectBuyFormReceive, selectBuyFormReceiveAccount],
+    (receive, receiveAccount) => getReceiveAddress({ receive, receiveAccount }),
+);
+
+export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
+    getReceiveExtraField(selectBuyFormReceive(state));
+
+export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
+    !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
+
+// TODO: @suite/discovery is desktop-only; inject it per platform when the state moves to suite-common.
+export const selectBuyFormCanAddReceiveAccount = (state: BuyFormSelectorState) => {
+    const networkSymbol = cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
+
+    return !!networkSymbol && selectIsNetworkSupported(state, networkSymbol);
 };
 
 export const selectBuyFormBaseCurrencyRateTicker = createMemoizedSelector(
@@ -342,8 +357,13 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
 
 export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
 
-export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
+const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
     selectBuyFormIsQuotesRequestAllowed(state) &&
     !selectBuyFormIsFetchingQuotes(state) &&
-    !!selectBuyFormReceiveAccountKey(state) &&
     !!selectBuyFormQuote(state);
+
+export const selectBuyFormIsReceiveAddressMissing = (state: BuyFormSelectorState) =>
+    selectBuyFormIsQuoteReady(state) && !selectBuyFormReceiveAddress(state);
+
+export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
+    selectBuyFormIsQuoteReady(state) && !!selectBuyFormReceiveAddress(state);
