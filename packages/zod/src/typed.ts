@@ -158,3 +158,46 @@ export const typed = {
             new Map(),
         ) as TypedObject<TShape, ShapeOutput<TShape>, never>,
 };
+
+type FieldsOf<TObject> = TObject extends TypedObject<infer TShape, any, any> ? TShape : never;
+
+/**
+ * What a form shows for each error of each of its fields: per field, a function per code that field can
+ * report, given the error with the rule's parameters. Fields that report no codes are left out.
+ */
+export type TypedErrorMessages<TObject, TMessage> = {
+    [
+        Field in keyof FieldsOf<TObject> as [InferTypedError<FieldsOf<TObject>[Field]>] extends [
+            never,
+        ]
+            ? never
+            : Field
+    ]: {
+        [Code in InferTypedError<FieldsOf<TObject>[Field]>['code']]: (
+            error: Extract<InferTypedError<FieldsOf<TObject>[Field]>, { code: Code }>,
+        ) => TMessage;
+    };
+};
+
+/** Shows the error a form library reported for a field with the form's messages for that field. */
+export const createErrorRenderer =
+    <TObject extends TypedObject<any, any, any>, TMessage>(
+        schema: TObject,
+        messages: TypedErrorMessages<TObject, TMessage>,
+    ) =>
+    (field: keyof TypedErrorMessages<TObject, TMessage>, error: ReportedError | undefined) => {
+        if (error === undefined) return undefined;
+
+        const typedError: { code: string } = schema.fields[field].readError(error);
+        // `readError` gives only the field's own codes, and the messages have a function for each of them.
+        const showMessage = (
+            messages[field] as Partial<Record<string, (error: { code: string }) => TMessage>>
+        )[typedError.code];
+        if (showMessage === undefined) {
+            throw new Error(
+                `The messages of "${String(field)}" miss its code "${typedError.code}".`,
+            );
+        }
+
+        return showMessage(typedError);
+    };

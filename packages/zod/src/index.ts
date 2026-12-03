@@ -14,8 +14,10 @@ export * as z from 'zod';
 export { narrowString } from './narrowString';
 export { type Checked, type InferErrors, type InferShapeErrors, withChecks } from './withChecks';
 export {
+    createErrorRenderer,
     type InferTypedError,
     type TypedError,
+    type TypedErrorMessages,
     type TypedObject,
     type TypedSchema,
     type TypedString,
