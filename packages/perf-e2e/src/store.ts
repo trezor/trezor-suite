@@ -160,6 +160,10 @@ export const baselineKey = (platform: PerfPlatform, branch: string): string =>
 
 export const publicUrl = (key: string): string => `${STORE_ORIGIN}/${STORE_PREFIX}/${key}`;
 
+/** Lighthouse tracing inflates in-page numbers, so a traced measurement is never compared bare. */
+const isTraced = (context: PerfRunContext, measurement: PerfMeasurement): boolean =>
+    Boolean(context.profiled || measurement.profiled);
+
 export const toIndexRows = ({ context, artifacts, measurements }: PerfRun): PerfIndexRow[] => {
     const kindByName = new Map(artifacts.map(artifact => [artifact.name, artifact.kind]));
 
@@ -179,7 +183,7 @@ export const toIndexRows = ({ context, artifacts, measurements }: PerfRun): Perf
             ...(measurement.variant ? { variant: measurement.variant } : {}),
             samples: measurement.samples,
             metrics: measurement.metrics,
-            ...(context.profiled || measurement.profiled ? { profiled: true } : {}),
+            ...(isTraced(context, measurement) ? { profiled: true } : {}),
             ...(context.env ? { env: context.env } : {}),
             ...(measurement.artifact && kind
                 ? { blob: { kind, key: artifactKey(context, measurement.artifact) } }
@@ -205,15 +209,32 @@ export const parseNdjson = (text: string): PerfIndexRow[] =>
             }
         });
 
-const rowIdentity = (row: PerfIndexRow) =>
-    `${row.platform}/${row.run}/${row.attempt}/${row.shard}/${row.scenario}/${row.variant ?? ''}`;
+const shardOf = (row: PerfIndexRow) => `${row.platform}/${row.run}/${row.shard}`;
 
-/** A re-run replaces its own lines, so it corrects a point on the trend instead of doubling it. */
+/**
+ * A run's shard replaces every line it had before, from any attempt: a re-run corrects its points
+ * instead of doubling them, and a scenario the re-run no longer measured does not linger beside
+ * them. The new lines take the old ones' place, or follow the run's other shards, because readers
+ * take file order as time order.
+ */
 export const appendIndexRows = (existing: string, rows: readonly PerfIndexRow[]): string => {
-    const incoming = new Set(rows.map(rowIdentity));
-    const kept = parseNdjson(existing).filter(row => !incoming.has(rowIdentity(row)));
+    const incoming = new Set(rows.map(shardOf));
+    const runs = new Set(rows.map(row => row.run));
+    const previous = parseNdjson(existing);
+    const kept = previous.filter(row => !incoming.has(shardOf(row)));
+    const firstReplaced = previous.findIndex(row => incoming.has(shardOf(row)));
+    const lastOfRun = kept.findLastIndex(row => runs.has(row.run));
+    // Nothing before the first replaced line was dropped, so its index is the same in `kept`.
+    let at = kept.length;
+    if (firstReplaced !== -1) {
+        at = firstReplaced;
+    } else if (lastOfRun !== -1) {
+        at = lastOfRun + 1;
+    }
 
-    return renderNdjson([...kept, ...rows].slice(-INDEX_LINE_LIMIT));
+    return renderNdjson(
+        [...kept.slice(0, at), ...rows, ...kept.slice(at)].slice(-INDEX_LINE_LIMIT),
+    );
 };
 
 /** Weighted by sample count; a metric only one side measured keeps that side's value. */
@@ -232,17 +253,27 @@ const mergeMeasurements = (a: PerfMeasurement, b: PerfMeasurement): PerfMeasurem
     return { ...a, samples: a.samples + b.samples, metrics };
 };
 
-export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocument => {
-    const [first] = runs;
+/**
+ * Seals only untraced measurements, which is how pull requests measure: Lighthouse tracing inflates
+ * in-page numbers. Null when nothing untraced was measured, so the previous baseline stays.
+ */
+export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocument | null => {
+    const untracedRuns = runs
+        .map(run => ({
+            context: run.context,
+            measurements: run.measurements.filter(m => !isTraced(run.context, m)),
+        }))
+        .filter(run => run.measurements.length > 0);
+    const [first] = untracedRuns;
 
     if (!first) {
-        throw new Error('a baseline needs at least one run');
+        return null;
     }
 
     // A scenario measured by several shards is extra samples of the same thing, so it is averaged.
     const byLabel = new Map<string, PerfMeasurement>();
 
-    for (const measurement of runs.flatMap(run => run.measurements)) {
+    for (const measurement of untracedRuns.flatMap(run => run.measurements)) {
         const label = measurementLabel(measurement);
         const existing = byLabel.get(label);
 
@@ -315,10 +346,12 @@ export const buildUploadBundle = (
         for (const platformRuns of byPlatform.values()) {
             const document = toBaselineDocument(platformRuns);
 
-            files.push({
-                path: baselineKey(document.platform, document.branch),
-                body: `${JSON.stringify(document, null, 2)}\n`,
-            });
+            if (document) {
+                files.push({
+                    path: baselineKey(document.platform, document.branch),
+                    body: `${JSON.stringify(document, null, 2)}\n`,
+                });
+            }
         }
     }
 
