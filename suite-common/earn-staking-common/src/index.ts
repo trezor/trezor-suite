@@ -124,6 +124,7 @@ export {
     isStakingPositionActive,
     type GetStakingPositionRateParams,
 } from './utils/stakingPositionUtils';
+export { isStakingProductOf, type StakingProductCriteria } from './utils/stakingProductUtils';
 export type {
     BroadcastStepParams,
     ComposeStepParams,

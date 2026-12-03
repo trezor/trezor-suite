@@ -28,17 +28,19 @@ import {
 import { type VersionArray, versionUtils } from '@trezor/utils';
 
 import {
-    isStakingPositionDelegatedOutside,
     selectCountedStakingPositionEntriesByAccount,
     selectStakingAccountPositionEntry,
+    selectStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingPlatform,
+    selectStakingPosition,
     selectStakingProductDescriptor,
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
 } from './stakingSelectors';
+import { isStakingPositionDelegatedOutside } from '../utils/isStakingPositionDelegatedOutside';
 
 export type StakingDisabledOperationReason =
     | { kind: 'message-system'; feature: string }
@@ -254,8 +256,44 @@ export const selectStakingAccountProductDescriptor = (
     return selectStakeableStakingProductDescriptorBySymbol(state, account.symbol);
 };
 
-// Delegated to an operator Suite does not offer: the position targets one and its product takes no
-// new stake, on any platform. A registered stake key without a pool is delegated nowhere.
+// The product a position screen of the account shows when it is asked for `productId`. Products
+// that exclude each other on an account lead to the one the account holds, so a link outlives a
+// change of the provider; a product that holds nothing and takes no new stake leads to the one
+// the network stakes on, so the screen can still offer the first stake.
+export const selectResolvedStakingProductDescriptor = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+    productId: StakingProductId,
+): StakingProductDescriptor | null => {
+    const descriptor = selectStakingProductDescriptor(state, productId);
+
+    if (descriptor === null || selectStakingPosition(state, accountKey, productId) !== null) {
+        return descriptor;
+    }
+
+    if (descriptor.exclusivity === 'account') {
+        const heldEntry = selectStakingPositionEntriesByAccount(state, accountKey).find(
+            entry =>
+                entry.descriptor.exclusivity === 'account' &&
+                entry.descriptor.networkSymbol === descriptor.networkSymbol,
+        );
+
+        if (heldEntry !== undefined) {
+            return heldEntry.descriptor;
+        }
+    }
+
+    if (isStakeableOnPlatform(descriptor, selectStakingPlatform(state))) {
+        return descriptor;
+    }
+
+    return (
+        selectStakeableStakingProductDescriptorBySymbol(state, descriptor.networkSymbol) ??
+        descriptor
+    );
+};
+
+// Any counted position of the account is delegated to an operator Suite does not offer.
 export const selectIsStakingAccountDelegatedOutside = (
     state: StakingRootState,
     accountKey: AccountKey,
