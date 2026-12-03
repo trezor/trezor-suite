@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
@@ -6,14 +6,11 @@ import {
     type TradingBridgeSpeedOption,
     type TradingRootState,
     TradingTokenMetadataProvider,
-    exchangeThunks,
     selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
 import { BottomSheetModal, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { BridgeSpeedOptionCard } from './BridgeSpeedOptionCard';
 import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
@@ -24,7 +21,7 @@ export type BridgeSpeedBottomSheetProps = {
     selectedBridgeSpeed: TradingBridgeSpeed;
     bridgeSpeedOptions: TradingBridgeSpeedOption[];
     onClose: () => void;
-    onBridgeSpeedConfirmed: () => Promise<void>;
+    onSelect: (bridgeSpeed: TradingBridgeSpeed) => void;
 };
 
 export const BridgeSpeedBottomSheet = memo(
@@ -33,11 +30,9 @@ export const BridgeSpeedBottomSheet = memo(
         selectedBridgeSpeed,
         bridgeSpeedOptions,
         onClose,
-        onBridgeSpeedConfirmed,
+        onSelect,
     }: BridgeSpeedBottomSheetProps) => {
-        const { dispatch } = useServices(injectDispatch);
         const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
-        const [isSubmitting, setIsSubmitting] = useState(false);
         const quote = useSelector(selectTradingExchangeSelectedQuote);
         const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
         const coinSymbol = useSelector((state: TradingRootState) =>
@@ -54,28 +49,15 @@ export const BridgeSpeedBottomSheet = memo(
         }, [isVisible, openModal]);
 
         const handleSelect = useCallback(
-            async (bridgeSpeed: TradingBridgeSpeed) => {
-                if (bridgeSpeed === selectedBridgeSpeed) {
-                    closeModal();
-                    onClose();
+            (bridgeSpeed: TradingBridgeSpeed) => {
+                closeModal();
+                onClose();
 
-                    return;
-                }
-
-                setIsSubmitting(true);
-
-                try {
-                    await dispatch(exchangeThunks.setBridgeSpeedThunk({ bridgeSpeed })).unwrap();
-                    await onBridgeSpeedConfirmed();
-                    closeModal();
-                    onClose();
-                } catch {
-                    // keep the sheet open so the user can pick again
-                } finally {
-                    setIsSubmitting(false);
+                if (bridgeSpeed !== selectedBridgeSpeed) {
+                    onSelect(bridgeSpeed);
                 }
             },
-            [closeModal, dispatch, onBridgeSpeedConfirmed, onClose, selectedBridgeSpeed],
+            [closeModal, onClose, onSelect, selectedBridgeSpeed],
         );
 
         return (
@@ -94,11 +76,7 @@ export const BridgeSpeedBottomSheet = memo(
                                 speed={speed}
                                 fee={formatBridgeSpeedFee(feePercent)}
                                 coinSymbol={coinSymbol}
-                                onChange={() => {
-                                    if (!isSubmitting) {
-                                        handleSelect(speed);
-                                    }
-                                }}
+                                onChange={() => handleSelect(speed)}
                                 testID={`@trading/exchange/bridge-speed-option-${speed}`}
                             />
                         ))}

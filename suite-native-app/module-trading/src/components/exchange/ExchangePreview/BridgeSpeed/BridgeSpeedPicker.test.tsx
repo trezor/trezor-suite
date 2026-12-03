@@ -2,7 +2,7 @@ import type { ExchangeTrade } from 'invity-api';
 
 import { type TradingBridgeSpeed, type TradingBridgeSpeedFields } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
-import { within } from '@suite-native/test-utils-store';
+import { fireEvent, within } from '@suite-native/test-utils-store';
 
 import { BRIDGE_SPEED_PICKER_TEST_ID, BridgeSpeedPicker } from './BridgeSpeedPicker';
 import { renderWithTradingProvider } from '../../../../test-utils/tradingTestUtils';
@@ -18,20 +18,34 @@ const bridgeQuote = {
 const fastOption = { speed: 'fast', feePercent: 0.01, forwardFee: '0.2' } as const;
 const standardOption = { speed: 'standard', feePercent: 0, forwardFee: '0.1' } as const;
 
+const mockShowSheet = jest.fn();
+
+jest.mock('@suite-native/atoms', () => ({
+    ...jest.requireActual('@suite-native/atoms'),
+    useBottomSheetControls: () => ({
+        isSheetVisible: false,
+        showSheet: mockShowSheet,
+        hideSheet: jest.fn(),
+    }),
+}));
+
 describe('BridgeSpeedPicker', () => {
-    const renderBridgeSpeedPicker = (bridgeFields: TradingBridgeSpeedFields) =>
-        renderWithTradingProvider(<BridgeSpeedPicker onBridgeSpeedConfirmed={jest.fn()} />, {
-            tradeType: 'exchange',
-            overrides: {
-                wallet: {
-                    trading: {
-                        exchange: {
-                            selectedQuote: { ...bridgeQuote, ...bridgeFields } as ExchangeTrade,
+    const renderBridgeSpeedPicker = (bridgeFields: TradingBridgeSpeedFields, isLoading = false) =>
+        renderWithTradingProvider(
+            <BridgeSpeedPicker onBridgeSpeedChange={jest.fn()} isLoading={isLoading} />,
+            {
+                tradeType: 'exchange',
+                overrides: {
+                    wallet: {
+                        trading: {
+                            exchange: {
+                                selectedQuote: { ...bridgeQuote, ...bridgeFields } as ExchangeTrade,
+                            },
                         },
                     },
                 },
             },
-        });
+        );
 
     it.each<[string, TradingBridgeSpeedFields]>([
         ['the selected quote has no bridge speed', { bridgeSpeeds: [fastOption, standardOption] }],
@@ -61,5 +75,20 @@ describe('BridgeSpeedPicker', () => {
         ).toBeOnTheScreen();
         expect(picker.getByText(title)).toBeOnTheScreen();
         expect(picker.queryByText(/%|Free/)).toBeNull();
+    });
+
+    it('should render skeleton and ignore presses while loading', async () => {
+        const { getByTestId, getByLabelText } = await renderBridgeSpeedPicker(
+            { bridgeSpeed: 'standard', bridgeSpeeds: [fastOption, standardOption] },
+            true,
+        );
+        const picker = getByTestId(BRIDGE_SPEED_PICKER_TEST_ID);
+
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
+        expect(within(picker).queryByText('Standard')).toBeNull();
+
+        await fireEvent.press(picker);
+
+        expect(mockShowSheet).not.toHaveBeenCalled();
     });
 });

@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import type { ExchangeTrade } from 'invity-api';
 
 import {
+    type TradingBridgeSpeed,
     type TradingRootState,
     hasEip712SignData,
     selectTradingProviderKycPolicy,
@@ -27,7 +28,8 @@ export type ExchangePreviewViewProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
-    onBridgeSpeedConfirmed: () => Promise<void>;
+    onBridgeSpeedChange: (bridgeSpeed: TradingBridgeSpeed) => void;
+    isConfirmingTrade?: boolean;
     isApproved?: boolean;
 };
 
@@ -37,7 +39,8 @@ export const ExchangePreviewView = memo(
         txnErrorString,
         onSignTransactionNavigation,
         onSlippageConfirmed,
-        onBridgeSpeedConfirmed,
+        onBridgeSpeedChange,
+        isConfirmingTrade = false,
         isApproved,
     }: ExchangePreviewViewProps) => {
         const { translate } = useTranslate();
@@ -48,9 +51,6 @@ export const ExchangePreviewView = memo(
 
         const isTxnError = !!txnErrorString;
         const hasEIP712SignData = hasEip712SignData(quote);
-        const bridgeSpeedPicker = (
-            <BridgeSpeedPicker onBridgeSpeedConfirmed={onBridgeSpeedConfirmed} />
-        );
 
         const isExchangeInfoVisible = !hasEIP712SignData && !quote?.error;
         const isErrorBannerVisible = isTxnError && !isExchangeInfoVisible;
@@ -76,19 +76,27 @@ export const ExchangePreviewView = memo(
                     <ExchangeToAccountTradePreviewCard quote={quote} />
                     {hasEIP712SignData && (
                         <ExchangeEIP712Info exchange={quote?.exchange}>
-                            {bridgeSpeedPicker}
+                            <BridgeSpeedPicker
+                                onBridgeSpeedChange={onBridgeSpeedChange}
+                                isLoading={isConfirmingTrade}
+                            />
                             <ExchangeSlippagePicker
                                 quote={quote}
                                 onSlippageConfirmed={onSlippageConfirmed}
+                                isLoading={isConfirmingTrade}
                             />
                         </ExchangeEIP712Info>
                     )}
                     {isExchangeInfoVisible && (
                         <ExchangeInfo quote={quote}>
-                            {bridgeSpeedPicker}
+                            <BridgeSpeedPicker
+                                onBridgeSpeedChange={onBridgeSpeedChange}
+                                isLoading={isConfirmingTrade}
+                            />
                             <ExchangeSlippagePicker
                                 quote={quote}
                                 onSlippageConfirmed={onSlippageConfirmed}
+                                isLoading={isConfirmingTrade}
                             />
                         </ExchangeInfo>
                     )}

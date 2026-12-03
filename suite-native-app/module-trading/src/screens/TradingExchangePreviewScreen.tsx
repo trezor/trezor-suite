@@ -5,7 +5,9 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 
 import {
+    type TradingBridgeSpeed,
     type TradingRootState,
+    exchangeThunks,
     hasEip712SignData,
     isFinalStatus,
     selectTradingExchangeFormStep,
@@ -71,6 +73,7 @@ export const TradingExchangePreviewScreen = ({
 
     const [isConfirmationErrorRequested, setIsConfirmationErrorRequested] =
         useState<boolean>(false);
+    const [isConfirmingTrade, setIsConfirmingTrade] = useState(false);
 
     const isFinalized = isFinalStatus('exchange', quote?.status);
 
@@ -80,9 +83,11 @@ export const TradingExchangePreviewScreen = ({
 
         if (!addressText) {
             console.warn('receiveAddress is not defined', currentQuote);
+            setIsConfirmingTrade(false);
 
             return;
         }
+        setIsConfirmingTrade(true);
         try {
             const success = await confirmTrade({
                 receiveAddress: addressText,
@@ -97,7 +102,9 @@ export const TradingExchangePreviewScreen = ({
                     await composeTradingTransaction();
                 }
             }
+            setIsConfirmingTrade(false);
         } catch (e) {
+            setIsConfirmingTrade(false);
             debounce(() => {
                 setIsConfirmationErrorRequested(true);
             });
@@ -105,6 +112,19 @@ export const TradingExchangePreviewScreen = ({
             console.error('Failed to confirm trade', e);
         }
     }, [confirmTrade, debounce, composeTradingTransaction, store, toAccount]);
+
+    const handleBridgeSpeedChange = async (bridgeSpeed: TradingBridgeSpeed) => {
+        setIsConfirmingTrade(true);
+        const result = await dispatch(exchangeThunks.setBridgeSpeedThunk({ bridgeSpeed }));
+
+        if (!exchangeThunks.setBridgeSpeedThunk.fulfilled.match(result)) {
+            setIsConfirmingTrade(false);
+
+            return;
+        }
+
+        await handleConfirmTrade();
+    };
 
     const onSignTransactionNavigation = useCallback(() => {
         hasRequestedTradeConfirmation.current = false;
@@ -192,7 +212,8 @@ export const TradingExchangePreviewScreen = ({
                     txnErrorString={errorString}
                     onSignTransactionNavigation={onSignTransactionNavigation}
                     onSlippageConfirmed={handleConfirmTrade}
-                    onBridgeSpeedConfirmed={handleConfirmTrade}
+                    onBridgeSpeedChange={handleBridgeSpeedChange}
+                    isConfirmingTrade={isConfirmingTrade}
                     isApproved={isApproved}
                 />
                 <Footer />
