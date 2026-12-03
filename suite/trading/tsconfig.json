@@ -39,9 +39,9 @@
         },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/theme" },
+        { "path": "../../packages/utils" },
         {
             "path": "../../suite-common/test-utils"
-        },
-        { "path": "../../packages/utils" }
+        }
     ]
 }
