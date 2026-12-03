@@ -6,6 +6,7 @@ import {
     type SignVerifyReporterDep,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { type Result, err, exhaustive, ok } from '@trezor/type-utils';
 
@@ -19,7 +20,7 @@ import {
 import { type CardanoSignatureFormat } from './cardanoSignatureFormats';
 
 export type CardanoSignContext = {
-    networkSymbol: CardanoNetworkSymbol;
+    networkSymbol: NetworkSymbol & CardanoNetworkSymbol;
     accountIndex: number;
     accountType: AccountType;
     device: DeviceIdentity;

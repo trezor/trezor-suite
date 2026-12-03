@@ -1,5 +1,6 @@
 import { CARDANO, asDeviceUniquePath } from '@trezor/connect-common';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type CardanoSignDeps, createCardanoSign } from './createCardanoSign';
 
@@ -31,7 +32,7 @@ describe(createCardanoSign.name, () => {
     ] as const)('returns the selected $format public key', async ({ format, pubKey }) => {
         const result = await createCardanoSign(deps)(
             {
-                networkSymbol: 'ada',
+                networkSymbol: asNetworkSymbol('ada'),
                 accountIndex: 0,
                 accountType: 'normal',
                 device: { path: asDeviceUniquePath('DEVICE_PATH') },

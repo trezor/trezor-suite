@@ -9,12 +9,13 @@ import {
     type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type BitcoinLikeSignature } from './bitcoinLikeSignature';
 
 export type BitcoinVerifyContext = {
-    networkSymbol: BitcoinNetworkSymbol;
+    networkSymbol: NetworkSymbol & BitcoinNetworkSymbol;
     device: DeviceIdentity;
 };
 

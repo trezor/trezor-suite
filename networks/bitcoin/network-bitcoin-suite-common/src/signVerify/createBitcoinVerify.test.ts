@@ -1,6 +1,7 @@
 import { type TrezorConnectCallable, asDeviceUniquePath } from '@trezor/connect-common';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
 import type { BitcoinLikeAddress } from '@trezor/network-bitcoin-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type BitcoinLikeSignature } from './bitcoinLikeSignature';
 import { type BitcoinVerifyDeps, createBitcoinVerify } from './createBitcoinVerify';
@@ -30,7 +31,7 @@ describe(createBitcoinVerify.name, () => {
             verifyMessage.mockResolvedValue({ success: true, payload: { message: MESSAGE } });
 
             await createBitcoinVerify(deps)(
-                { networkSymbol: 'btc', device: DEVICE },
+                { networkSymbol: asNetworkSymbol('btc'), device: DEVICE },
                 {
                     address: ADDRESS,
                     message: MESSAGE,

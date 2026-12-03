@@ -11916,7 +11916,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/module-sign-verify@workspace:suite-app/module-sign-verify"
   dependencies:
-    "@suite-common/sign-verify": "workspace:*"
+    "@suite-common/device": "workspace:*"
     "@suite/account": "workspace:*"
     "@suite/device": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
@@ -13036,9 +13036,7 @@ __metadata:
   resolution: "@suite-common/sign-verify@workspace:suite-common/sign-verify"
   dependencies:
     "@suite-common/analytics": "workspace:*"
-    "@suite-common/device": "workspace:*"
     "@suite-common/receive": "workspace:*"
-    "@suite-common/suite-types": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
@@ -20200,6 +20198,7 @@ __metadata:
     "@trezor/network-bitcoin-assets": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
@@ -20283,6 +20282,7 @@ __metadata:
     "@trezor/network-cardano-assets": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
     "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     cbor: "npm:^10.0.12"

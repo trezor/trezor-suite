@@ -3,8 +3,7 @@ import { useStore } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { toReadyDevice } from '@suite-common/sign-verify';
+import { type DeviceRootState, selectSelectedDevice, toReadyDevice } from '@suite-common/device';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { Button, Card, VStack } from '@suite-native/atoms';

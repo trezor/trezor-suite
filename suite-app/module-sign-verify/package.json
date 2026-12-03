@@ -15,7 +15,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@suite-common/sign-verify": "workspace:*",
+        "@suite-common/device": "workspace:*",
         "@suite/account": "workspace:*",
         "@suite/device": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",

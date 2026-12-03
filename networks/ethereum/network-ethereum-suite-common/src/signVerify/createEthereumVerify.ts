@@ -5,10 +5,11 @@ import {
     type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 export type EthereumVerifyContext = {
-    networkSymbol: EthereumNetworkSymbol;
+    networkSymbol: NetworkSymbol & EthereumNetworkSymbol;
     device: DeviceIdentity;
 };
 
