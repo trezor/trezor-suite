@@ -164,7 +164,9 @@ export const getPositionTargets = ({
     const target: StakingPositionTarget = {
         address: poolId,
         providerId: provider.id,
-        ...(provider.status === 'external' ? {} : { name: provider.name }),
+        ...(provider.status === 'external' || provider.name === undefined
+            ? {}
+            : { name: provider.name }),
         amount: staked,
     };
 
