@@ -145,6 +145,8 @@ class BluetoothManager {
     };
 
     public startDeviceScan = (errorHandler?: (error: BleError) => void) => {
+        // Stopping potentially ongoing scan ensures previous event listener is properly removed.
+        this.getBleManager().stopDeviceScan();
         this.getBleManager().startDeviceScan(
             [TrezorService.uuid],
             { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
