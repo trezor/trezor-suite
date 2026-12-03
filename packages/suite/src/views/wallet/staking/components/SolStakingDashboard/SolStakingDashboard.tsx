@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { DiscoveryWarning } from '@suite/discovery';
 import {
     selectIsStakingAccountActive,
     selectStakingPositionEntriesByAccount,
@@ -28,7 +29,6 @@ import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { RewardsList } from './Rewards/RewardsList';
 import { StakingRewardsWarning } from './StakingRewardsWarning';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
-import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { ExternalStakingProviderCard } from '../StakingDashboard/components/ExternalStakingProviderCard';
 import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/PayoutCardFrequencyRewards';

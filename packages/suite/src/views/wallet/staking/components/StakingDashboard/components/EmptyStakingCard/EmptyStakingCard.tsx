@@ -1,3 +1,4 @@
+import { DiscoveryWarning } from '@suite/discovery';
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { Context } from '@suite-common/message-system';
@@ -11,7 +12,6 @@ import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgr
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { DiscoveryWarning } from '../DiscoveryWarning';
 import { EmptyStakingCardFeature } from './EmptyStakingCardFeature';
 import { getNetworkVariant, useStakingCardContent } from './useEmptyStakingCardContent';
 import { useEmptyStakingCardData } from './useEmptyStakingCardData';

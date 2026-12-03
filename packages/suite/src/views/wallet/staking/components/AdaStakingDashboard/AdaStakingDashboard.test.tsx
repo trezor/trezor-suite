@@ -46,7 +46,8 @@ jest.mock('../StakingDashboard/components/RateCard', () => ({
 jest.mock('../StakingDashboard/components/DebugOnlyCardanoStakingCard', () => ({
     DebugOnlyCardanoStakingCard: () => null,
 }));
-jest.mock('../StakingDashboard/components/DiscoveryWarning', () => ({
+jest.mock('@suite/discovery', () => ({
+    ...jest.requireActual('@suite/discovery'),
     DiscoveryWarning: () => null,
 }));
 jest.mock('../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard', () => ({

@@ -1,4 +1,5 @@
-import { AccountLabel } from '@suite/account';
+import { useSelector } from 'react-redux';
+
 import { selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { isSelectedDevice } from '@suite-common/suite-utils';
 import { type Account as WalletAccount } from '@suite-common/wallet-types';
@@ -6,17 +7,16 @@ import { findAccountDevice } from '@suite-common/wallet-utils';
 import { type BadgeProps, type FlexProps } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-
+import { AccountLabel } from './AccountLabel';
 import { WalletLabeling } from './WalletLabeling';
 
-interface AccountProps {
+type AccountLabelingProps = {
     account: WalletAccount | WalletAccount[];
     accountTypeBadgeSize?: BadgeProps['size'];
     showAccountTypeBadge?: boolean;
     accountLabelRowProps?: Omit<FlexProps, 'children'>;
     typographyStyle?: TypographyStyle;
-}
+};
 
 export const AccountLabeling = ({
     account,
@@ -24,7 +24,7 @@ export const AccountLabeling = ({
     showAccountTypeBadge,
     accountLabelRowProps,
     typographyStyle,
-}: AccountProps) => {
+}: AccountLabelingProps) => {
     const device = useSelector(selectSelectedDevice);
     const devices = useSelector(selectDevices);
 

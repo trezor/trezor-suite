@@ -1,12 +1,12 @@
 import { type PropsWithChildren } from 'react';
 import { useSelector } from 'react-redux';
 
+import { DiscoveryWarning } from '@suite/discovery';
 import { selectRouteName } from '@suite/router';
 import { selectIsAllTradingDisabled } from '@suite-common/message-system';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column, Row } from '@trezor/components';
 
-import { DiscoveryWarning } from '#src/views/wallet/staking/components/StakingDashboard/components/DiscoveryWarning';
 import { TradingLayoutNavigation } from '#src/views/wallet/trading/common/TradingLayout/TradingLayoutNavigation';
 import { useTradingPageHeader } from '#src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 

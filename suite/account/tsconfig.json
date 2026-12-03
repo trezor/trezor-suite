@@ -5,11 +5,18 @@
         {
             "path": "../../suite-common/connect-popup"
         },
+        { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/message-system"
         },
         {
             "path": "../../suite-common/suite-sync"
+        },
+        {
+            "path": "../../suite-common/suite-types"
+        },
+        {
+            "path": "../../suite-common/suite-utils"
         },
         { "path": "../../suite-common/trading" },
         {
@@ -26,6 +33,7 @@
         },
         { "path": "../intl" },
         { "path": "../metadata" },
+        { "path": "../wallet" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         { "path": "../../packages/crypto-utils" },
