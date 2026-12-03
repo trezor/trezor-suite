@@ -11,6 +11,7 @@ import {
     isAccountOfNetwork,
     isNetworkUsingExternalBackend,
     isSingleAccountType,
+    partitionNetworksBySupport,
 } from './utils';
 
 // The legacy configs carry plain literal symbols; the shared Network API takes branded ones.
@@ -65,6 +66,38 @@ describe(getTestnets.name, () => {
             allNetworks: mockNetworks,
         });
         expect(result).toEqual([]);
+    });
+});
+
+describe(partitionNetworksBySupport.name, () => {
+    it('splits mainnets by device support and leaves out testnets when they are disabled', () => {
+        const result = partitionNetworksBySupport({
+            deviceSupportedNetworks: [bitcoin.symbol],
+            allNetworks: mockNetworks,
+        });
+
+        expect(result).toEqual({
+            supportedMainnets: [bitcoin],
+            unsupportedMainnets: [ethereum],
+            supportedTestnets: [],
+            unsupportedTestnets: [],
+        });
+    });
+
+    it('splits debug-only testnets by device support when debug and testnets are enabled', () => {
+        const result = partitionNetworksBySupport({
+            deviceSupportedNetworks: [testnet.symbol],
+            debug: true,
+            useTestnetNetworks: true,
+            allNetworks: mockNetworks,
+        });
+
+        expect(result).toEqual({
+            supportedMainnets: [],
+            unsupportedMainnets: [bitcoin, ethereum],
+            supportedTestnets: [testnet],
+            unsupportedTestnets: [regtest],
+        });
     });
 });
 
