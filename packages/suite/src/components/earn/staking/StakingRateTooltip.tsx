@@ -1,5 +1,3 @@
-import { type ReactNode } from 'react';
-
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
@@ -8,7 +6,7 @@ import { isApyAvailable } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
-import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';
+import { ApyValue } from '#src/components/earn/common/ApyValue';
 
 import { EarnRateBreakdown } from '../common/EarnRateBreakdown';
 import { EarnRateBreakdownRow } from '../common/EarnRateBreakdownRow';
@@ -18,19 +16,20 @@ type StakingRateTooltipProps = {
     networkSymbol: NetworkSymbol;
     rate: number | null;
     rateKind: StakingRateKind | null;
-    children?: ReactNode;
+    /** Shows the rate with the kind it is quoted as, such as "~4% APY", instead of "~4%". */
+    withRateKind?: boolean;
 };
 
 export const StakingRateTooltip = ({
     networkSymbol,
     rate,
     rateKind,
-    children,
+    withRateKind = false,
 }: StakingRateTooltipProps) => {
     const { PercentageFormatter } = useFormatters();
 
     if (rate === null || rateKind === null) {
-        return children ?? <ApyValue apy={rate} />;
+        return <ApyValue apy={rate} />;
     }
 
     const isApr = rateKind === 'apr';
@@ -41,8 +40,10 @@ export const StakingRateTooltip = ({
         <Translation id="TR_EARN_APY_APPROX" values={{ apyPercent: percent }} />
     );
 
+    const shownValue = withRateKind ? value : <ApyValue apy={rate} />;
+
     if (!isApyAvailable(rate)) {
-        return children ?? value;
+        return shownValue;
     }
 
     return (
@@ -72,7 +73,7 @@ export const StakingRateTooltip = ({
                 </EarnRateBreakdown>
             }
         >
-            {children ?? value}
+            {shownValue}
         </EarnRateTooltip>
     );
 };

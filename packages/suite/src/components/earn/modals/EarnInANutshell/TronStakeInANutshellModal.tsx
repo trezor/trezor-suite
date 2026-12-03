@@ -125,6 +125,7 @@ export const TronStakeInANutshellModal = ({
                                     networkSymbol={networkSymbol}
                                     rate={rate}
                                     rateKind={rateKind}
+                                    withRateKind
                                 />
                             ),
                         }}

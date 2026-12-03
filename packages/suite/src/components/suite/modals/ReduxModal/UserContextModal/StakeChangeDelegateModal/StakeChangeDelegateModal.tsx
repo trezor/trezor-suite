@@ -14,6 +14,7 @@ import {
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
     isCardanoDrepIdCip129,
+    selectAccountByKey,
     selectStakeVotingDelegation,
     selectVotingDelegationOption,
     stakeActions,
@@ -269,19 +270,29 @@ type StakeChangeDelegateModalProps = {
     account: Account;
 };
 
-// The modal also opens from the earn pages, where the router keeps no selected account.
-export const StakeChangeDelegateModal = ({ onCancel, account }: StakeChangeDelegateModalProps) => (
-    <StakeChangeDelegateModalLoaded
-        onCancel={onCancel}
-        selectedAccount={{
-            status: 'loaded',
-            account,
-            network: getNetwork(account.symbol),
-            params: {
-                symbol: account.symbol,
-                accountIndex: account.index,
-                accountType: account.accountType,
-            },
-        }}
-    />
-);
+// The modal also opens from the earn pages, where the router keeps no selected account. The
+// account it opened with is only a key to the live one: the transaction composes from the UTXOs
+// the account holds now, not from a copy taken when the modal opened.
+export const StakeChangeDelegateModal = ({
+    onCancel,
+    account: initialAccount,
+}: StakeChangeDelegateModalProps) => {
+    const account =
+        useSelector(state => selectAccountByKey(state, initialAccount.key)) ?? initialAccount;
+
+    return (
+        <StakeChangeDelegateModalLoaded
+            onCancel={onCancel}
+            selectedAccount={{
+                status: 'loaded',
+                account,
+                network: getNetwork(account.symbol),
+                params: {
+                    symbol: account.symbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
+                },
+            }}
+        />
+    );
+};

@@ -2,7 +2,7 @@ import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { Badge, type BadgeIntent } from '@trezor/components';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { EarnRateLabel } from '../common/EarnRateLabel';
 
 type EarnRateBadgeProps = {
     rate: number | null;
@@ -10,11 +10,6 @@ type EarnRateBadgeProps = {
 };
 
 export const EarnRateBadge = ({ rate, rateKind = 'apy' }: EarnRateBadgeProps) => {
-    const formatApyValue = useFormatApy();
-
-    const translationId =
-        rateKind === 'apy' ? 'TR_EARN_YIELD_BADGE_RATE' : 'TR_EARN_YIELD_BADGE_RATE_APR';
-
     const intent: BadgeIntent = rate === null ? 'warning' : 'brand';
 
     return (
@@ -28,7 +23,7 @@ export const EarnRateBadge = ({ rate, rateKind = 'apy' }: EarnRateBadgeProps) =>
                     }
                 />
             ) : (
-                <Translation id={translationId} values={{ [rateKind]: formatApyValue(rate) }} />
+                <EarnRateLabel rate={rate} rateKind={rateKind} />
             )}
         </Badge>
     );

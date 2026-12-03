@@ -7,6 +7,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { EarnEthBannerView } from '#src/components/wallet/StakingBanner/EarnEthBannerView';
 import { StakingBannerView } from '#src/components/wallet/StakingBanner/StakingBannerView';
 import { useStakingBanner } from '#src/components/wallet/StakingBanner/useStakingBanner';
@@ -68,7 +69,7 @@ export const StakingBanner = ({ account }: StakingBannerProps) => {
         <StakingBannerView
             accounts={accounts}
             onExplore={() => {
-                dispatch(gotoThunk({ routeName: 'wallet-staking', preserveParams: true }));
+                dispatch(goToStakingPositionThunk({ accountKey: account.key }));
                 reportStakingNavigate('navigate');
             }}
             onClose={() => {

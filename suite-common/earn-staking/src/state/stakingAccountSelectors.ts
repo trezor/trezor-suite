@@ -5,6 +5,7 @@ import {
     type StakingPositionDetails,
     type StakingPositionWarningCode,
     type StakingProductDescriptor,
+    type StakingProductId,
     getStakingPositionAmount,
     hasPendingStakingOperation,
     hasStakingPositionWarning,
@@ -14,12 +15,18 @@ import {
 import {
     type AccountsRootState,
     type FiatRatesRootState,
+    type TransactionsRootState,
     type WalletSettingsRootState,
     selectAccountByKey,
+    selectAccountTransactions,
     selectBaseCurrency,
     selectCurrentFiatRateByKey,
 } from '@suite-common/wallet-core';
-import type { AccountKey, BaseCurrencyAmount } from '@suite-common/wallet-types';
+import type {
+    AccountKey,
+    BaseCurrencyAmount,
+    WalletAccountTransaction,
+} from '@suite-common/wallet-types';
 import {
     getAccountBalanceWithStaking,
     getFiatRateKey,
@@ -37,6 +44,7 @@ import { BigNumber } from '@trezor/utils';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingAccountAmountOutsideBalance,
+    selectStakingPosition,
     selectStakingPositionsByAccount,
     selectStakingProductDescriptors,
 } from './stakingSelectors';
@@ -279,4 +287,29 @@ export const selectAccountCryptoBalanceWithStaking = createWeakMapSelector(
     ],
     (account, stakingBalance): string =>
         account ? getAccountBalanceWithStaking({ account, stakingBalance }) : '0',
+);
+
+const selectStakingPositionTransactionEntries = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+    productId: StakingProductId,
+) => selectStakingPosition(state, accountKey, productId)?.transactions ?? null;
+
+// The staking transactions of a position as the account holds them: the product names them by id,
+// and the account lists them in its own order.
+export const selectStakingPositionTransactions = createWeakMapSelector(
+    [
+        (state: StakingRootState & TransactionsRootState, accountKey: AccountKey) =>
+            selectAccountTransactions(state, accountKey),
+        selectStakingPositionTransactionEntries,
+    ],
+    (accountTransactions, stakingTransactions): WalletAccountTransaction[] => {
+        if (stakingTransactions === null) {
+            return returnStableArrayIfEmpty([]);
+        }
+
+        const txids = new Set(stakingTransactions.map(({ txid }) => txid));
+
+        return returnStableArrayIfEmpty(accountTransactions.filter(({ txid }) => txids.has(txid)));
+    },
 );

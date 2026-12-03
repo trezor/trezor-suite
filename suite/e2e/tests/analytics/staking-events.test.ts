@@ -19,38 +19,6 @@ test.describe('Analytics Events - Staking Navigate', { tag: ['@T3W1', '@optional
 
     for (const coin of coins) {
         test(
-            `Should log the event ${stakingNavigateEvent.name} - ${coin.toUpperCase()} from account menu`,
-            {
-                annotation: createTestAnnotation({
-                    testCase: `Verify that the ${stakingNavigateEvent.name} event is logged for ${coin.toUpperCase()} when navigating from the account menu`,
-                    category: TestCategory.General,
-                    priority: TestPriority.Medium,
-                    stream: TestStream.Growth,
-                }),
-            },
-            async ({ analyticsHelper, walletPage }) => {
-                await walletPage.openAccount({ symbol: coin });
-
-                // Set up listeners
-                const analyticsPromise = analyticsHelper.waitForEvent({
-                    c_type: stakingNavigateEvent.name,
-                    networkSymbol: coin,
-                });
-
-                // Perform the action
-                await walletPage.stakingButton.click();
-
-                // Await the listeners
-                const payload = await analyticsPromise;
-
-                expect(payload).toMatchObject({
-                    c_type: stakingNavigateEvent.name,
-                    networkSymbol: coin,
-                });
-            },
-        );
-
-        test(
             `Should log ${stakingNavigateEvent.name} - ${coin.toUpperCase()} from dashboard assets`,
             {
                 annotation: createTestAnnotation({

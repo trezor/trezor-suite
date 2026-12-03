@@ -16,16 +16,16 @@ import {
 } from '@suite-common/trading';
 import { getYieldVaultContractAddress, isYieldSupported } from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
-import { Button, Grid, Tooltip } from '@trezor/components';
+import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { PlusIcon } from '@trezor/icons';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModal';
-import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
 import { useYieldVaultDetail } from './useYieldVaultDetail';
+import { EarnPositionBalanceCardActions } from '../../common/position/EarnPositionBalanceCardActions';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
 
 // Wide enough for the longer deposit label with its icon; a narrower row wraps the actions instead.
@@ -36,7 +36,6 @@ export const YieldVaultDetailBalanceCardActions = () => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const { isBelowTablet } = useLayoutSize();
     const { translationString } = useTranslation();
 
     const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
@@ -219,7 +218,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
         <>
             {firmwareModal}
 
-            <Grid columns={isBelowTablet ? 1 : 2} gap={isBelowTablet ? 12 : 8}>
+            <EarnPositionBalanceCardActions>
                 {hasVaultPosition ? (
                     <Tooltip
                         content={messageSystem.deposit.content}
@@ -272,7 +271,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                         <Translation id="TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW" />
                     </Button>
                 </Tooltip>
-            </Grid>
+            </EarnPositionBalanceCardActions>
         </>
     );
 };

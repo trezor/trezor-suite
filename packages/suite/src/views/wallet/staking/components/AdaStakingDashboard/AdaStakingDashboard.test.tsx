@@ -75,7 +75,7 @@ const stakedPositionWithRewards = mockPosition(adaEverstakeProduct.id, {
     },
     operations: ['unstake', 'claim', 'vote'],
     warnings: [{ code: 'no-stake-pool' }],
-    details: { kind: 'cardano-delegation', poolId: null, drep: null },
+    details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
 });
 
 const EVERSTAKE_POOL_ID = 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj';
@@ -93,7 +93,7 @@ const delegatedTo = (poolId: string, product = adaEverstakeProduct): StakingPosi
         productId: product.id,
         targets: [{ address: poolId, providerId: product.providerId, amount: amount('100056398') }],
         warnings: [],
-        details: { kind: 'cardano-delegation', poolId, drep: null },
+        details: { kind: 'cardano-delegation', poolId, drep: null, vote: null },
     });
 
 // A registered key keeps its pool while the account holds nothing.

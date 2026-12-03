@@ -1,7 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 
-import { colorVariants } from '@trezor/theme';
-import { hexToRgba } from '@trezor/utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { RewardsList } from './rewardList';
 import { step } from '../../common';
@@ -9,6 +8,11 @@ import { expect } from '../../testExtends/customMatchers';
 
 type VerifyStakingToastParams = {
     type: 'staked' | 'unstaked' | 'claimed' | 'voted';
+};
+
+type OpenStakingPositionParams = {
+    symbol: NetworkSymbol;
+    index?: number;
 };
 
 type ExpectStakingAmountsParams = {
@@ -21,49 +25,80 @@ type ExpectStakingAmountsParams = {
     options?: { fastForward?: string; timeout?: number };
 };
 
+/**
+ * The phases of a stake on the pending card: its transaction confirming, the stake waiting in the
+ * pool's entry queue or the warm-up, and earning, once the pending card is gone.
+ */
+type StakingPhase = 'pendingTransaction' | 'addingToPool' | 'receivingRewards';
+
+const POSITION = '@earn/staking-position';
+
+// The staking position page under Earn, with the staking modals and toasts it opens.
 export class StakingSection {
     readonly rewardList: RewardsList;
     // Timers
     readonly watchPeriod = '01:00';
     readonly solanaEpochCachePeriod = '01:00:00';
-    // Locators
-    readonly stakingTabButton: Locator;
-    readonly stakingDashboardCard: Locator;
+    // Navigation
+    readonly earnMenuButton: Locator;
+    readonly earnAccountRow = (symbol: NetworkSymbol, index = 0) =>
+        this.page.getByTestId(`@earn/dashboard/staking-account/${symbol}-${index}`);
+    // Position page
+    readonly stakingPositionContent: Locator;
     readonly stakingEmptyCard: Locator;
-    readonly externalStakingCard: Locator;
-    readonly rewardsWarningBanner: Locator;
-    readonly pendingAmount: Locator;
+    readonly startStakingButton: Locator;
+    readonly balanceCard: Locator;
     readonly stakedAmount: Locator;
-    readonly rewardsAmount: Locator;
+    readonly stakedFiatAmount: Locator;
+    readonly cardanoStakedFullBalanceText: Locator;
+    readonly stakeButton: Locator;
+    readonly buyButton: Locator;
+    readonly unstakeButton: Locator;
+    readonly earnMoreOffer: Locator;
+    readonly stakedElsewhereBanner: Locator;
+    readonly rewardsWarningBanner: Locator;
+    readonly pendingCard: Locator;
+    readonly pendingCardToggle: Locator;
+    readonly pendingAmount: Locator;
+    readonly pendingTransactionStep: Locator;
+    readonly unstakingCard: Locator;
     readonly unstakingAmount: Locator;
-    readonly unstakeToClaimButton: Locator;
-    readonly changeDelegateButton: Locator;
+    readonly withdrawCard: Locator;
+    readonly withdrawAmount: Locator;
+    readonly withdrawButton: Locator;
+    readonly claimCard: Locator;
+    readonly claimAmount: Locator;
+    readonly claimButton: Locator;
+    readonly infoRow = (key: string) => this.page.getByTestId(`@earn/position/info-row/${key}`);
+    readonly infoRowValue = (key: string) =>
+        this.page.getByTestId(`@earn/position/info-row/${key}/value`);
+    readonly rewardsAmount: Locator;
+    readonly votingDelegationRow: Locator;
+    readonly providerNotice: Locator;
+    readonly changeProviderButton: Locator;
+    readonly switchProviderOffer: Locator;
+    readonly instantBanner: Locator;
+    readonly instantBannerHeader: Locator;
+    readonly instantBannerParagraph: Locator;
+    readonly instantBannerGotItButton: Locator;
+    // Earn dashboard
+    readonly earnDashboardUpdateProviderButton: Locator;
+    // Global Cardano banner
+    readonly cardanoOutdatedBannerParagraph: Locator;
+    readonly cardanoOutdatedBannerUpdateProviderButton: Locator;
+    // Staking modals and forms
     readonly availableBalanceWithSymbol: Locator;
     readonly cryptoInput: Locator;
     readonly cryptoInputFractionButtons: Locator;
     readonly fiatInput: Locator;
-    readonly unstakeButton: Locator;
+    readonly modalUnstakeButton: Locator;
     readonly speedUpButton: Locator;
     readonly pendingTransactionText: Locator;
-    readonly stakeMoreButton: Locator;
-    readonly startStakingButton: Locator;
     readonly continueButton: Locator;
     readonly confirmButton: Locator;
     readonly acknowledgeCheckbox: Locator;
     readonly everstakeAcknowledgeCheckbox: Locator;
     readonly confirmAndStakeButton: Locator;
-    readonly progressLabels: Locator;
-    readonly transactionStatus: Locator;
-    readonly transactionStatusContainer: Locator;
-    readonly addingToPoolStatusContainer: Locator;
-    readonly receivingRewardsContainer: Locator;
-    readonly instantBanner: Locator;
-    readonly instantBannerHeader: Locator;
-    readonly instantBannerParagraph: Locator;
-    readonly instantBannerGotItButton: Locator;
-    readonly claimCard: Locator;
-    readonly claimBalanceWithSymbol: Locator;
-    readonly claimButton: Locator;
     readonly claimModalAmount: Locator;
     readonly claimModalButton: Locator;
     readonly fractionButton = (amount: '10%' | '25%' | '50%' | 'Max') =>
@@ -80,8 +115,6 @@ export class StakingSection {
     readonly claimedToast: Locator;
     readonly claimedToastMessage: Locator;
     readonly votedToastMessage: Locator;
-    readonly claimRewardsButton: Locator;
-    readonly cardanoRewardAmount: Locator;
     readonly cardanoDepositAmount: Locator;
     readonly stakeModalAmount: Locator;
     readonly stakeModalNewProvider: Locator;
@@ -94,45 +127,74 @@ export class StakingSection {
     readonly votingPreferenceOption = (optionType: 'abstain' | 'everstake' | 'another_drep') =>
         this.page.getByTestId(`@staking/voting-preference/option/${optionType}`);
     readonly cardanoModalRewardAmount: Locator;
-    readonly cardanoStakedFullBalanceText: Locator;
     readonly claimWarningBanner: Locator;
-    readonly cardanoOutdatedBannerParagraph: Locator;
-    readonly cardanoOutdatedBannerUpdateProviderButton: Locator;
-    readonly newProviderCardHeader: Locator;
-    readonly newProviderCardParagraph: Locator;
-    readonly newProviderCardLearnMoreLink: Locator;
-    readonly newProviderCardUpdateProviderButton: Locator;
-    readonly earnDashboardUpdateProviderButton: Locator;
 
     constructor(private readonly page: Page) {
         this.rewardList = new RewardsList(page);
-        this.stakingTabButton = this.page.getByTestId('@wallet/menu/staking');
-        this.stakingDashboardCard = this.page.getByTestId('@wallet/staking/card');
+        this.earnMenuButton = this.page.getByTestId('@suite/menu/suite-earn');
+
+        this.stakingPositionContent = this.page.getByTestId(`${POSITION}/content`);
         this.stakingEmptyCard = this.page.getByTestId('@wallet/staking/empty-card');
-        this.externalStakingCard = this.page.getByTestId('@wallet/staking/outside-staking-card');
-        this.rewardsWarningBanner = this.page.getByTestId('@wallet/staking/rewards-warning');
-        this.pendingAmount = this.page.getByTestId('@account/staking/pending');
-        this.stakedAmount = this.page.getByTestId('@account/staking/staked');
-        this.rewardsAmount = this.page.getByTestId('@account/staking/rewards');
-        this.unstakingAmount = this.page.getByTestId('@account/staking/unstaking');
-        this.unstakeToClaimButton = this.page.getByTestId('@account/staking/unstake-button');
-        this.changeDelegateButton = this.page.getByTestId(
-            '@account/staking/change-delegate-button',
+        this.startStakingButton = this.page.getByTestId(
+            '@wallet/staking/empty-card/start-staking-button',
         );
+        this.balanceCard = this.page.getByTestId(`${POSITION}/balance`);
+        this.stakedAmount = this.page.getByTestId(`${POSITION}/balance/crypto-amount`);
+        this.stakedFiatAmount = this.page.getByTestId(`${POSITION}/balance/fiat-amount`);
+        this.cardanoStakedFullBalanceText = this.page.getByTestId(`${POSITION}/balance/note`);
+        this.stakeButton = this.page.getByTestId(`${POSITION}/stake-button`);
+        this.buyButton = this.page.getByTestId(`${POSITION}/buy-button`);
+        this.unstakeButton = this.page.getByTestId(`${POSITION}/unstake-button`);
+        this.earnMoreOffer = this.page.getByTestId(`${POSITION}/earn-more`);
+        this.stakedElsewhereBanner = this.page.getByTestId(`${POSITION}/staked-elsewhere-banner`);
+        this.rewardsWarningBanner = this.page.getByTestId('@wallet/staking/rewards-warning');
+        this.pendingCard = this.page.getByTestId(`${POSITION}/pending-card`);
+        this.pendingCardToggle = this.page.getByTestId(`${POSITION}/pending-card/toggle`);
+        this.pendingAmount = this.page.getByTestId(`${POSITION}/pending-card/amount/crypto`);
+        this.pendingTransactionStep = this.page.getByTestId(
+            `${POSITION}/pending-card/transaction-step`,
+        );
+        this.unstakingCard = this.page.getByTestId(`${POSITION}/unstaking-card`);
+        this.unstakingAmount = this.page.getByTestId(`${POSITION}/unstaking-card/amount/crypto`);
+        this.withdrawCard = this.page.getByTestId(`${POSITION}/withdraw-card`);
+        this.withdrawAmount = this.page.getByTestId(`${POSITION}/withdraw-card/amount/crypto`);
+        this.withdrawButton = this.page.getByTestId(`${POSITION}/withdraw-card/button`);
+        this.claimCard = this.page.getByTestId(`${POSITION}/claim-card`);
+        this.claimAmount = this.page.getByTestId(`${POSITION}/claim-card/amount/crypto`);
+        this.claimButton = this.page.getByTestId(`${POSITION}/claim-card/button`);
+        this.rewardsAmount = this.page.getByTestId(`${POSITION}/total-rewards/crypto`);
+        this.votingDelegationRow = this.infoRow('voting-delegation');
+        this.providerNotice = this.page.getByTestId(`${POSITION}/provider-notice`);
+        this.changeProviderButton = this.page.getByTestId(`${POSITION}/change-provider-button`);
+        this.switchProviderOffer = this.page.getByTestId(`${POSITION}/switch-provider-offer`);
+        this.instantBanner = this.page.getByTestId('@staking/instant-stake-banner');
+        this.instantBannerHeader = this.page.getByTestId('@staking/instant-stake-banner/header');
+        this.instantBannerParagraph = this.page.getByTestId(
+            '@staking/instant-stake-banner/paragraph',
+        );
+        this.instantBannerGotItButton = this.page.getByTestId(
+            '@staking/instant-stake-banner/got-it-button',
+        );
+
+        this.earnDashboardUpdateProviderButton = this.page.getByTestId(
+            '@earn/dashboard/update-provider-button',
+        );
+        this.cardanoOutdatedBannerParagraph = this.page.getByTestId(
+            '@staking/cardano-outdated-banner/paragraph',
+        );
+        this.cardanoOutdatedBannerUpdateProviderButton = this.page.getByTestId(
+            '@staking/cardano-outdated-banner/update-provider-button',
+        );
+
         this.availableBalanceWithSymbol = this.page.getByTestId(
             '@staking/available-balance-with-symbol',
         );
         this.cryptoInput = this.page.getByTestId('@staking/form/crypto-input');
         this.cryptoInputFractionButtons = this.page.getByTestId('@staking/form/fraction-buttons');
-
         this.fiatInput = this.page.getByTestId('@staking/form/fiat-input');
-        this.unstakeButton = this.page.getByTestId('@modal/staking/unstake-button');
+        this.modalUnstakeButton = this.page.getByTestId('@modal/staking/unstake-button');
         this.speedUpButton = this.page.getByTestId('@transaction-item/bump-fee-button');
         this.pendingTransactionText = this.page.getByTestId('@transaction-group/pending/count');
-        this.stakeMoreButton = this.page.getByTestId('@account/staking/stake-more-button');
-        this.startStakingButton = this.page.getByTestId(
-            '@wallet/staking/empty-card/start-staking-button',
-        );
         this.continueButton = this.page.getByTestId('@modal/staking/continue-button');
         this.confirmButton = this.page.getByTestId('@modal/staking/confirm-button');
         this.acknowledgeCheckbox = this.page.getByTestId('@staking/acknowledge-checkbox');
@@ -142,26 +204,6 @@ export class StakingSection {
         this.confirmAndStakeButton = this.page.getByTestId(
             '@modal/staking/confirm-and-stake-button',
         );
-        this.progressLabels = this.page.getByTestId('@staking/progress-labels');
-        this.transactionStatus = this.page.getByTestId('@staking/transaction-status');
-        this.transactionStatusContainer = this.page.getByTestId(
-            '@staking/transaction-status/container',
-        );
-        this.addingToPoolStatusContainer = this.page.getByTestId(
-            '@staking/adding-to-pool-status/container',
-        );
-        this.receivingRewardsContainer = this.page.getByTestId('@staking/reward-status/container');
-        this.instantBanner = this.page.getByTestId('@staking/instant-stake-banner');
-        this.instantBannerHeader = this.page.getByTestId('@staking/instant-stake-banner/header');
-        this.instantBannerParagraph = this.page.getByTestId(
-            '@staking/instant-stake-banner/paragraph',
-        );
-        this.instantBannerGotItButton = this.page.getByTestId(
-            '@staking/instant-stake-banner/got-it-button',
-        );
-        this.claimCard = this.page.getByTestId('@staking/can-claim-card');
-        this.claimBalanceWithSymbol = this.page.getByTestId('@staking/can-claim-with-symbol');
-        this.claimButton = this.page.getByTestId('@account/staking/claim-button');
         this.claimModalAmount = this.page.getByTestId('@staking/claim-modal/amount-with-symbol');
         this.claimModalButton = this.page.getByTestId('@staking/claim-modal/continue-button');
         this.cryptoInputBottomText = this.page.getByTestId(
@@ -178,8 +220,6 @@ export class StakingSection {
         this.claimedToast = this.page.getByTestId('@toast/tx-claimed');
         this.claimedToastMessage = this.page.getByTestId('@toast/tx-claimed/message');
         this.votedToastMessage = this.page.getByTestId('@toast/tx-voted/message');
-        this.claimRewardsButton = this.page.getByTestId('@account/staking/claim-rewards-button');
-        this.cardanoRewardAmount = this.page.getByTestId('@account/staking/rewards-with-symbol');
         this.cardanoDepositAmount = this.page.getByTestId(
             '@modal/staking/registration-deposit-amount-with-symbol',
         );
@@ -198,27 +238,16 @@ export class StakingSection {
         this.cardanoModalRewardAmount = this.page.getByTestId(
             '@modal/claim/rewards-amount-with-symbol',
         );
-        this.cardanoStakedFullBalanceText = this.page.getByTestId('@account/staking/full-balance');
         this.claimWarningBanner = this.page.getByTestId('@modal/claim/fee-warning-banner');
-        this.cardanoOutdatedBannerParagraph = this.page.getByTestId(
-            '@staking/cardano-outdated-banner/paragraph',
-        );
-        this.cardanoOutdatedBannerUpdateProviderButton = this.page.getByTestId(
-            '@staking/cardano-outdated-banner/update-provider-button',
-        );
-        this.newProviderCardHeader = this.page.getByTestId('@staking/new-provider-card/header');
-        this.newProviderCardParagraph = this.page.getByTestId(
-            '@staking/new-provider-card/paragraph',
-        );
-        this.newProviderCardLearnMoreLink = this.page.getByTestId(
-            '@staking/new-provider-card/learn-more',
-        );
-        this.newProviderCardUpdateProviderButton = this.page.getByTestId(
-            '@staking/new-provider-card/update-provider-button',
-        );
-        this.earnDashboardUpdateProviderButton = this.page.getByTestId(
-            '@earn/dashboard/update-provider-button',
-        );
+    }
+
+    // The account has no staking tab: its staking position opens from its row on the Earn
+    // dashboard. The click lands on the row's account label, clear of its buttons.
+    @step()
+    async openStakingPosition({ symbol, index = 0 }: OpenStakingPositionParams) {
+        await this.earnMenuButton.click();
+        await this.earnAccountRow(symbol, index).click({ position: { x: 24, y: 24 } });
+        await expect(this.stakingPositionContent).toBeVisible();
     }
 
     @step()
@@ -246,61 +275,31 @@ export class StakingSection {
     }
 
     @step()
-    async expectExternalStakingCard({
-        amount,
-        displaySymbol,
-    }: {
-        amount: string;
-        displaySymbol: string;
-    }) {
-        const fiatAmountRegex = /\$\d{1,3}(,\d{3})*\.\d{2}/;
-
-        await expect(this.externalStakingCard).toContainTranslation(
-            'TR_OUTSIDE_STAKING_CARD_TITLE',
+    async expectStakedElsewhere({ amount }: { amount: string }) {
+        await expect(this.stakedElsewhereBanner).toContainTranslation(
+            'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE',
         );
-        await expect(this.externalStakingCard).toContainTranslation(
-            'TR_OUTSIDE_STAKING_CARD_TEXT',
-            {
-                values: { amount, displaySymbol, fiat: fiatAmountRegex },
-            },
-        );
+        await expect(this.stakedElsewhereBanner).toContainText(amount);
     }
 
+    // The pending card shows the steps of a stake while it confirms and waits in the entry queue
+    // or warms up; it is gone once the stake earns.
     @step()
-    async expectProgressIndicatorsToMatchPhase(
-        phase: 'pendingTransaction' | 'addingToPool' | 'receivingRewards',
-    ) {
-        const colors = colorVariants.standard;
-        const phaseIndicatorColors = {
-            pendingTransaction: {
-                transactionStep: colors.elementFillWarningSoft,
-                addingStep: colors.surfaceFillSunken,
-                rewardsStep: colors.surfaceFillSunken,
-            },
-            addingToPool: {
-                transactionStep: colors.elementFillBrandSoft,
-                addingStep: colors.elementFillWarningSoft,
-                rewardsStep: colors.surfaceFillSunken,
-            },
-            receivingRewards: {
-                transactionStep: colors.elementFillBrandSoft,
-                addingStep: colors.elementFillBrandSoft,
-                rewardsStep: colors.elementFillWarningSoft,
-            },
-        };
-        const currentPhaseColors = phaseIndicatorColors[phase];
+    async expectStakingPhase(phase: StakingPhase) {
+        if (phase === 'receivingRewards') {
+            await expect(this.pendingCard).toBeHidden();
 
-        await expect(this.transactionStatusContainer).toHaveCSS(
-            'background-color',
-            hexToRgba(currentPhaseColors.transactionStep),
-        );
-        await expect(this.addingToPoolStatusContainer).toHaveCSS(
-            'background-color',
-            hexToRgba(currentPhaseColors.addingStep),
-        );
-        await expect(this.receivingRewardsContainer).toHaveCSS(
-            'background-color',
-            hexToRgba(currentPhaseColors.rewardsStep),
+            return;
+        }
+
+        await expect(this.pendingCard).toBeVisible();
+
+        if (!(await this.pendingTransactionStep.isVisible())) {
+            await this.pendingCardToggle.click();
+        }
+
+        await expect(this.pendingTransactionStep).toHaveTranslation(
+            phase === 'pendingTransaction' ? 'TR_TX_CONFIRMING' : 'TR_TX_CONFIRMED',
         );
     }
 
@@ -331,7 +330,7 @@ export class StakingSection {
 
             expect(
                 { pending, staked, rewards, unstaking },
-                'expected Staking dashboard to show correct values',
+                'expected the staking position to show correct values',
             ).toEqual(expected);
         }).toPass({ timeout: options?.timeout ?? 15_000 });
     }

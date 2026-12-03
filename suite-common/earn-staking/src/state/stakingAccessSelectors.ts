@@ -256,6 +256,15 @@ export const selectStakingAccountProductDescriptor = (
     return selectStakeableStakingProductDescriptorBySymbol(state, account.symbol);
 };
 
+// The product the staking of an account is shown on: its counted position's, else the product a
+// rate is asked for, so an account without a position still lands on the first stake.
+export const selectStakingAccountShownProductDescriptor = (
+    state: StakingAccountProductRootState,
+    accountKey: AccountKey,
+): StakingProductDescriptor | null =>
+    selectStakingAccountPositionEntry(state, accountKey)?.descriptor ??
+    selectStakingAccountProductDescriptor(state, accountKey);
+
 // The product a position screen of the account shows when it is asked for `productId`. Products
 // that exclude each other on an account lead to the one the account holds, so a link outlives a
 // change of the provider; a product that holds nothing and takes no new stake leads to the one

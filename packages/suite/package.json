@@ -191,6 +191,7 @@
         "@trezor/network-solana": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/network-tron": "workspace:*",
+        "@trezor/network-tron-suite-common": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/react-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",

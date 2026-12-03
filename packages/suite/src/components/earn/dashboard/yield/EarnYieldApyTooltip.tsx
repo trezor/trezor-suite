@@ -8,7 +8,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
-import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';
+import { ApyValue } from '#src/components/earn/common/ApyValue';
 
 import { EarnYieldRateBreakdown } from './EarnYieldRateBreakdown';
 import { EarnRateTooltip } from '../../common/EarnRateTooltip';

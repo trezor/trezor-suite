@@ -12,9 +12,12 @@ const startingBalanceFormatted = toADA(startingBalance);
 const smallRewardFee = 171700; // mocked 44 lovelace/byte
 const tooSmallRewardAmount = 56398; // lower than fee 171700
 const tooSmallRewardAmountFormatted = toADA(tooSmallRewardAmount);
+// The claim card shows a compact balance: five decimals below one ADA, two above, truncated.
+const tooSmallRewardAmountCompact = /^0\.05639\sADA$/;
 const bigRewardFee = 171837; // mocked 44 lovelace/byte
 const bigRewardAmount = 2636772; // bigger than fee 171837
 const bigRewardAmountFormatted = toADA(bigRewardAmount);
+const bigRewardAmountCompact = /^2\.63\sADA$/;
 const finalBalance = startingBalance + bigRewardAmount - bigRewardFee;
 const finalBalanceFormatted = toADA(finalBalance);
 
@@ -100,25 +103,23 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await page.clock.install();
                 await expect(stakingAccountItemInLeftSection).toBeVisible();
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.claimRewardsButton).toBeEnabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
                 await expect(walletPage.discoveryWarning).toBeHidden();
-                await expect(stakingSection.startStakingButton).toBeHidden();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     startingBalanceFormatted,
                 );
-                await expect(stakingSection.cardanoRewardAmount).toHaveText(
-                    tooSmallRewardAmountFormatted,
-                );
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.claimButton).toBeEnabled();
+                await expect(stakingSection.unstakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toBeHidden();
+                await expect(stakingSection.claimAmount).toHaveText(tooSmallRewardAmountCompact);
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_STAKE_FULL_BALANCE',
+                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
             // Recurring bug: https://github.com/trezor/trezor-suite/issues/31983
             await test.step('Change delegation composes a fee for the new vote', async () => {
-                await stakingSection.changeDelegateButton.click();
+                await stakingSection.votingDelegationRow.click();
                 await stakingSection.votingPreferenceOption('abstain').click();
                 await expect(feeSection.maxFeeWithSymbol).toBeVisible();
                 await expect(stakingSection.continueButton).toBeEnabled();
@@ -126,7 +127,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Verify warning on too small reward claim', async () => {
-                await stakingSection.claimRewardsButton.click();
+                await stakingSection.claimButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_CLAIM_REWARDS');
                 await expect(stakingSection.claimWarningBanner).toHaveTranslation(
                     'TR_EARN_REWARDS_NETWORK_FEE_WARNING',
@@ -165,16 +166,13 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
                 await page.clock.fastForward(stakingSection.watchPeriod);
-                // navigate away and back to refresh rewards
-                await walletPage.overviewTabButton.click();
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.cardanoRewardAmount).toHaveText(
-                    bigRewardAmountFormatted,
-                );
+                // navigate away to Earn and back to refresh rewards
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.claimAmount).toHaveText(bigRewardAmountCompact);
             });
 
             await test.step('Initiate reward claim with big enough reward', async () => {
-                await stakingSection.claimRewardsButton.click();
+                await stakingSection.claimButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_CLAIM_REWARDS');
                 await expect(stakingSection.claimWarningBanner).toBeHidden();
                 await expect(stakingSection.cardanoModalRewardAmount).toHaveText(
@@ -280,16 +278,20 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify claimed and staked account', async () => {
                 await stakingSection.verifyStakingToast({ type: 'claimed' });
-                await expect(stakingSection.claimRewardsButton).toBeDisabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
-                await expect(stakingSection.startStakingButton).toBeHidden();
+                // The claim card shows only while there are rewards to claim.
+                await expect(stakingSection.claimCard).toBeHidden();
+                // The rewards are the claim card's alone, so the info card lists no total.
+                await expect(stakingSection.rewardsAmount).toBeHidden();
+                await expect(stakingSection.unstakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toBeHidden();
                 await expect(stakingAccountItemInLeftSection).toBeVisible();
+                await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+                );
+                // The staking position page has no account balance, so the account shows it.
+                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     finalBalanceFormatted,
-                );
-                await expect(stakingSection.cardanoRewardAmount).toHaveText('0 ADA');
-                await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_STAKE_FULL_BALANCE',
                 );
             });
         },

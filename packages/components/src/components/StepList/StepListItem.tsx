@@ -24,6 +24,7 @@ import {
     mapStateToTitleColor,
 } from './utils';
 import { commonFocusStyles } from '../../utils/utils';
+import { Icon, type IconComponent } from '../Icon/Icon';
 import { IconCircle } from '../IconCircle/IconCircle';
 import { Spinner } from '../loaders/Spinner/Spinner';
 import { Text } from '../typography/Text/Text';
@@ -212,6 +213,8 @@ export type StepListItemProps = {
     children?: React.ReactNode;
     title: React.ReactNode;
     state?: StepListItemState;
+    /** Drawn in place of the bullet of a step that is not done, in the color of its title. */
+    icon?: IconComponent;
     isLoading?: boolean;
     onClick?: () => void;
     'data-testid'?: string;
@@ -219,6 +222,7 @@ export type StepListItemProps = {
 
 export const StepListItem = ({
     state = 'default',
+    icon,
     title,
     isLoading = false,
     onClick,
@@ -247,6 +251,16 @@ export const StepListItem = ({
     const renderStepIndicator = () => {
         if (isLoading) {
             return <Spinner size={mapSizeToDimension({ $size: bulletSize })} />;
+        }
+
+        if (state !== 'done' && icon !== undefined) {
+            return (
+                <Icon
+                    as={icon}
+                    size={mapSizeToDimension({ $size: bulletSize })}
+                    color={mapStateToTitleColor(state)}
+                />
+            );
         }
 
         if (state !== 'done') {

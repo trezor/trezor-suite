@@ -42,6 +42,7 @@ export const EarnInactiveNetworkOpportunity = ({
                             networkSymbol={symbol}
                             rateKind={rateKind}
                             rate={rate}
+                            dataTestId="@earn/dashboard/staking-rate"
                         />
                     </Row>
 
@@ -62,7 +63,12 @@ export const EarnInactiveNetworkOpportunity = ({
             </Table.Cell>
 
             <Table.Cell>
-                <EarnStakingRateTooltip networkSymbol={symbol} rateKind={rateKind} rate={rate} />
+                <EarnStakingRateTooltip
+                    networkSymbol={symbol}
+                    rateKind={rateKind}
+                    rate={rate}
+                    dataTestId="@earn/dashboard/staking-rate"
+                />
             </Table.Cell>
 
             <Table.Cell colSpan={2}>{noteParagraph}</Table.Cell>

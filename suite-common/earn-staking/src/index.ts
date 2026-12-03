@@ -101,6 +101,7 @@ export {
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountProductDescriptor,
+    selectStakingAccountShownProductDescriptor,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -128,6 +129,7 @@ export {
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
+    selectStakingPositionTransactions,
     type StakingAccountFiatRootState,
     type StakingPositionEntry,
     type StakingPositionNotice,
@@ -250,13 +252,21 @@ export {
 } from './utils/getStakingPositionDetails';
 export {
     getStakingPositionTotalRewards,
+    isLifetimeStakingRewardsTotal,
     type GetStakingPositionTotalRewardsParams,
+    type StakingLifetimeRewardsQuery,
+    type StakingPositionTotalRewards,
 } from './utils/getStakingPositionTotalRewards';
 export {
     getStakingPositionYearlyRewards,
     type GetStakingPositionYearlyRewardsParams,
+    type StakingPositionYearlyRewards,
 } from './utils/getStakingPositionYearlyRewards';
 export { getStakeableBalance, type GetStakeableBalanceParams } from './utils/getStakeableBalance';
+export {
+    hasEnoughBalanceForStaking,
+    type HasEnoughBalanceForStakingParams,
+} from './utils/hasEnoughBalanceForStaking';
 export { getStakingDaysUntil } from './utils/getStakingDaysUntil';
 export {
     getStakingNextPayoutInDays,

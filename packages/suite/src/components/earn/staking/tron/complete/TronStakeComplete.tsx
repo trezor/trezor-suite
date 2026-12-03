@@ -1,12 +1,12 @@
 import { type ReactNode } from 'react';
 
-import { gotoThunk } from '@suite/router';
 import { type StakingProductId } from '@suite-common/earn-staking-common';
 import { type TronFlow } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
 
@@ -30,16 +30,7 @@ export const TronStakeComplete = ({
     const { dispatch } = useServices(injectDispatch);
 
     const handleBackToOverview = () =>
-        dispatch(
-            gotoThunk({
-                routeName: 'wallet-staking',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
+        dispatch(goToStakingPositionThunk({ accountKey: account.key, replace: true }));
 
     return (
         <EarnFlowComplete

@@ -113,6 +113,7 @@ describe('getTronNativeProductPosition', () => {
                 },
             ],
             operations: ['stake', 'unstake', 'claim', 'vote'],
+            transactions: [],
             pendingTransactions: [],
             warnings: [],
             details: {
@@ -348,7 +349,7 @@ describe('getTronNativeProductPosition', () => {
         });
     });
 
-    it('lists the pending Tron staking transactions', () => {
+    it('lists the Tron staking transactions, the pending ones apart', () => {
         const pendingFreeze = mockStakingTransaction({
             txid: 'pending-freeze',
             blockHeight: undefined,
@@ -364,12 +365,18 @@ describe('getTronNativeProductPosition', () => {
             tronSpecific: { contractType: 'VoteWitnessContract' },
         });
 
-        expect(
-            getPosition({
-                account: mockTronStakingAccount('votedLuganodes'),
-                transactions: [pendingFreeze, pendingTransfer, confirmedVote],
-            })?.pendingTransactions,
-        ).toEqual([{ txid: 'pending-freeze', operation: 'stake' }]);
+        const position = getPosition({
+            account: mockTronStakingAccount('votedLuganodes'),
+            transactions: [pendingFreeze, pendingTransfer, confirmedVote],
+        });
+
+        expect(position?.transactions).toEqual([
+            { txid: 'pending-freeze', operation: 'stake' },
+            { txid: 'confirmed-vote', operation: 'vote' },
+        ]);
+        expect(position?.pendingTransactions).toEqual([
+            { txid: 'pending-freeze', operation: 'stake' },
+        ]);
     });
 
     it.each([

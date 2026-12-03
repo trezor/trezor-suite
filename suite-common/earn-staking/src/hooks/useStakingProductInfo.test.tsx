@@ -60,7 +60,7 @@ describe('useStakingProductInfo', () => {
     it('reads the cached product info', () => {
         const { result } = renderStakingProductInfo(eth.id, { [eth.id]: ethInfo });
 
-        expect(result.current).toEqual({ productInfo: ethInfo, isPending: false });
+        expect(result.current).toEqual({ productInfo: ethInfo, isPending: false, isError: false });
     });
 
     it('is pending without cached info and never fetches', () => {
@@ -68,7 +68,7 @@ describe('useStakingProductInfo', () => {
             [eth.id]: ethInfo,
         });
 
-        expect(result.current).toEqual({ productInfo: null, isPending: true });
+        expect(result.current).toEqual({ productInfo: null, isPending: true, isError: false });
         expect(queryClient.getQueryState(commonQueryKeys.stakingProductInfo(sol.id))).toMatchObject(
             {
                 status: 'pending',
@@ -78,12 +78,28 @@ describe('useStakingProductInfo', () => {
         expect(services.stakingProductRepository.get).not.toHaveBeenCalled();
     });
 
+    it('tells a failed fetch from one still pending', async () => {
+        const { result, queryClient } = renderStakingProductInfo(sol.id, { [eth.id]: ethInfo });
+
+        await act(() =>
+            queryClient.prefetchQuery({
+                queryKey: commonQueryKeys.stakingProductInfo(sol.id),
+                queryFn: () => Promise.reject(new Error('offline')),
+                retry: false,
+            }),
+        );
+
+        await waitFor(() => {
+            expect(result.current).toEqual({ productInfo: null, isPending: false, isError: true });
+        });
+    });
+
     it('knows no info for no product and subscribes to nothing', () => {
         const { result, queryClient, services } = renderStakingProductInfo(null, {
             [eth.id]: ethInfo,
         });
 
-        expect(result.current).toEqual({ productInfo: null, isPending: false });
+        expect(result.current).toEqual({ productInfo: null, isPending: false, isError: false });
         expect(queryClient.getQueryState(commonQueryKeys.stakingProductInfo(sol.id))).toBe(
             undefined,
         );
@@ -99,7 +115,11 @@ describe('useStakingProductInfo', () => {
         });
 
         await waitFor(() => {
-            expect(result.current).toEqual({ productInfo: refreshed, isPending: false });
+            expect(result.current).toEqual({
+                productInfo: refreshed,
+                isPending: false,
+                isError: false,
+            });
         });
     });
 });

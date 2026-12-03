@@ -53,7 +53,7 @@ export const AccountStakingRow = ({
                 />
             }
             balance={balance}
-            onOpen={() => openAccountStaking(networkSymbol)}
+            onOpen={() => openAccountStaking({ accountKey, networkSymbol })}
             data-testid={`@wallet/account-asset/${networkSymbol}/staking`}
         />
     );

@@ -48,6 +48,30 @@ const getAdapterPosition = (
     }
 };
 
+const revalidationTimers = new Map<AccountKey, ReturnType<typeof setTimeout>>();
+
+const MAX_REVALIDATION_DELAY_MS = 2 ** 31 - 1;
+const MIN_REVALIDATION_DELAY_MS = 1000;
+
+const clearPositionsRevalidation = (accountKey: AccountKey) => {
+    const timer = revalidationTimers.get(accountKey);
+
+    if (timer === undefined) return;
+
+    clearTimeout(timer);
+    revalidationTimers.delete(accountKey);
+};
+
+const getPositionsRevalidateAt = (positions: readonly StakingPosition[]): number | null => {
+    const times = positions.flatMap(({ revalidateAt }) =>
+        revalidateAt === null ? [] : [revalidateAt],
+    );
+
+    if (times.length === 0) return null;
+
+    return Math.min(...times);
+};
+
 type SyncStakingPositionsParams = {
     accountKey: AccountKey;
 };
@@ -65,6 +89,8 @@ export const syncStakingPositionsThunk = createThunk<
 >(
     `${STAKING_MODULE_PREFIX}/syncStakingPositions`,
     ({ accountKey }, { dispatch, getState, extra }) => {
+        clearPositionsRevalidation(accountKey);
+
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account) return;
@@ -93,6 +119,23 @@ export const syncStakingPositionsThunk = createThunk<
         });
 
         dispatch(stakingActions.positionsSynced({ accountKey, positions }));
+
+        const revalidateAt = getPositionsRevalidateAt(positions);
+
+        if (revalidateAt !== null) {
+            const delay = Math.min(
+                Math.max(revalidateAt - Date.now(), MIN_REVALIDATION_DELAY_MS),
+                MAX_REVALIDATION_DELAY_MS,
+            );
+
+            revalidationTimers.set(
+                accountKey,
+                setTimeout(() => {
+                    revalidationTimers.delete(accountKey);
+                    dispatch(syncStakingPositionsThunk({ accountKey }));
+                }, delay),
+            );
+        }
     },
 );
 

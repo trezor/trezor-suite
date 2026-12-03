@@ -13,7 +13,7 @@ import {
     type ResolvedStakingProductAccess,
     type StakingAccessRootState,
     type StakingAccountProductRootState,
-    selectStakingAccountProductDescriptor,
+    selectStakingAccountShownProductDescriptor,
 } from '../state/stakingAccessSelectors';
 import { selectStakingAccountPositionEntry } from '../state/stakingAccountSelectors';
 import type { StakingRootState } from '../state/stakingReducer';
@@ -33,10 +33,8 @@ export type StakingAccountPosition = {
 // The account's counted position with its own product, totals and access. Without a position, the
 // product is the one the network stakes on, so a screen can still offer the first stake.
 export const useStakingAccountPosition = (accountKey: AccountKey): StakingAccountPosition => {
-    const descriptor = useSelector(
-        (state: StakingAccountProductRootState) =>
-            selectStakingAccountPositionEntry(state, accountKey)?.descriptor ??
-            selectStakingAccountProductDescriptor(state, accountKey),
+    const descriptor = useSelector((state: StakingAccountProductRootState) =>
+        selectStakingAccountShownProductDescriptor(state, accountKey),
     );
     const position = useSelector(
         (state: StakingRootState) =>

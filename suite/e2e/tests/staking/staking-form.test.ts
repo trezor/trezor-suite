@@ -56,8 +56,8 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                     /,/g,
                     '',
                 );
-                await stakingSection.stakingTabButton.click();
-                await stakingSection.stakeMoreButton.click();
+                await stakingSection.openStakingPosition({ symbol: ethSymbol });
+                await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {

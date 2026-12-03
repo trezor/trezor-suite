@@ -17,7 +17,10 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { type VotingPreferenceOption } from '#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard';
 
-import { StakeChangeDelegateModalLoaded } from './StakeChangeDelegateModal';
+import {
+    StakeChangeDelegateModal,
+    StakeChangeDelegateModalLoaded,
+} from './StakeChangeDelegateModal';
 import {
     type MockSuiteState,
     mockInitialAppState,
@@ -86,7 +89,16 @@ jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreference
 jest.mock('@suite/fees', () => ({ ...jest.requireActual('@suite/fees'), Fees: () => null }));
 jest.mock('./CurrentVotingPreference', () => ({ CurrentVotingPreference: () => null }));
 
-const renderChangeDelegateModal = (account: Account, device = mockSuiteDevice()) => {
+type RenderOptions = {
+    device?: ReturnType<typeof mockSuiteDevice>;
+    /** The account as the store holds it, when the modal should look it up by key. */
+    liveAccount?: Account;
+};
+
+const renderChangeDelegateModal = (
+    account: Account,
+    { device = mockSuiteDevice(), liveAccount }: RenderOptions = {},
+) => {
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
         MockSuiteState
@@ -96,6 +108,7 @@ const renderChangeDelegateModal = (account: Account, device = mockSuiteDevice())
             device: { ...mockInitialAppState.device, selectedDevice: device },
             wallet: {
                 ...mockInitialAppState.wallet,
+                accounts: liveAccount === undefined ? [] : [liveAccount],
                 stake: {
                     ...mockInitialAppState.wallet.stake,
                     votingDelegation: { accountKey: account.key, option: { type: 'abstain' } },
@@ -108,14 +121,18 @@ const renderChangeDelegateModal = (account: Account, device = mockSuiteDevice())
     return render(
         <Provider store={services.store}>
             <ServicesProvider services={services}>
-                <StakeChangeDelegateModalLoaded
-                    selectedAccount={{
-                        status: 'loaded',
-                        account,
-                        network: getNetwork(account.symbol),
-                        params: undefined,
-                    }}
-                />
+                {liveAccount === undefined ? (
+                    <StakeChangeDelegateModalLoaded
+                        selectedAccount={{
+                            status: 'loaded',
+                            account,
+                            network: getNetwork(account.symbol),
+                            params: undefined,
+                        }}
+                    />
+                ) : (
+                    <StakeChangeDelegateModal account={account} />
+                )}
             </ServicesProvider>
         </Provider>,
     );
@@ -129,7 +146,7 @@ describe('change delegate submit analytics', () => {
         { device: mockSuiteDevice({ connected: false, available: false }), status: 'disconnected' },
         { device: mockSuiteDevice({ connected: true, available: false }), status: 'unavailable' },
     ])('reports device status before signing ($status)', ({ device, status }) => {
-        const view = renderChangeDelegateModal(mockAccount, device);
+        const view = renderChangeDelegateModal(mockAccount, { device });
 
         expect(mockReport).not.toHaveBeenCalled();
         fireEvent.click(view.getByRole('button'));
@@ -162,6 +179,20 @@ describe('change delegate voting options', () => {
             { misc: { staking: { drep: { drep_id: CARDANO_EVERSTAKE_DREP.bech32 } } } },
         );
         renderChangeDelegateModal(everstakeVoter);
+
+        const [{ options }] = mockVotingPreferenceCard.mock.lastCall;
+        expect(options.map((option: VotingPreferenceOption) => option.type)).toEqual([
+            'abstain',
+            'another_drep',
+        ]);
+    });
+
+    it('reads the account as the store holds it now, not as it was when the modal opened', () => {
+        const everstakeVoter: Account = mockWalletAccount(
+            { symbol: asNetworkSymbol('ada') },
+            { misc: { staking: { drep: { drep_id: CARDANO_EVERSTAKE_DREP.bech32 } } } },
+        );
+        renderChangeDelegateModal(mockAccount, { liveAccount: everstakeVoter });
 
         const [{ options }] = mockVotingPreferenceCard.mock.lastCall;
         expect(options.map((option: VotingPreferenceOption) => option.type)).toEqual([

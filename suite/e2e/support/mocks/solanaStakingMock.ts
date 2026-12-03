@@ -170,10 +170,12 @@ export class SolanaStakingMock {
         });
     }
 
+    // The staking position page hides the lifetime total until the staking API answers it, so a
+    // spec that reads the total mocks it, zero for an account that has earned nothing yet.
     @step()
-    async mockTotalRewards() {
+    async mockTotalRewards(total = totalReward.response.total) {
         await this.page.route(totalReward.url, async route => {
-            await route.fulfill({ json: totalReward.response });
+            await route.fulfill({ json: { total } });
         });
     }
 

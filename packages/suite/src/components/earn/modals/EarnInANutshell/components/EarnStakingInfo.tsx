@@ -165,7 +165,14 @@ export const EarnStakingInfo = ({ account, flow }: EarnStakingInfoProps) => {
     const rowsProps: EarnStakingRowsProps = {
         flow,
         networkSymbol: account.symbol,
-        rate: <StakingRateTooltip networkSymbol={account.symbol} rate={rate} rateKind={rateKind} />,
+        rate: (
+            <StakingRateTooltip
+                networkSymbol={account.symbol}
+                rate={rate}
+                rateKind={rateKind}
+                withRateKind
+            />
+        ),
         entryPeriodDays,
         rewardPeriodDays,
     };

@@ -222,6 +222,31 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
+    it('Ready: a link to a page Suite no longer has, as the retired staking tab, shows the 404 page', () => {
+        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState({
+                router: {
+                    pathname: '/accounts/staking' as RouterState['pathname'],
+                    hash: '#/eth/0/normal',
+                    app: 'unknown',
+                    route: undefined,
+                    params: undefined,
+                },
+            }),
+            services: createServices,
+        });
+        const { queryByText, unmount } = renderWithProviders(
+            { ...services, networks: { networkIcon } },
+            <Index app={services.store.getState().router.app} />,
+        );
+
+        expect(findByTestId('TR_404_TITLE')).not.toBeNull();
+        expect(findByTestId('TR_404_GO_TO_DASHBOARD')).not.toBeNull();
+        expect(queryByText('foo')).not.toBeInTheDocument();
+
+        unmount();
+    });
+
     it('Loading: router is loading', () => {
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({

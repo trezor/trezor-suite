@@ -1,56 +1,64 @@
 import { useSelector } from 'react-redux';
 
 import {
-    type StakingRootState,
     formatStakingAmount,
-    selectStakingAccountTotals,
+    getStakingPositionTotalRewards,
+    isLifetimeStakingRewardsTotal,
+    useStakingAccountPosition,
 } from '@suite-common/earn-staking';
 import { useSolanaRewardsTotal } from '@suite-common/earn-staking-api';
-import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
 
 const NON_SOLANA_PLACEHOLDER_ACCOUNT = {
     symbol: asNetworkSymbol('btc'),
     descriptor: '' as AccountDescriptor,
 } as const;
 
-export const useStakingTotalRewards = (accountKey: AccountKey) => {
+export type StakingTotalRewards = {
+    totalRewards: string | null;
+    isTotalRewardsLoading: boolean;
+};
+
+export const useStakingTotalRewards = (accountKey: AccountKey): StakingTotalRewards => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
-    const totals = useSelector((state: StakingRootState) =>
-        selectStakingAccountTotals(state, accountKey),
-    );
 
-    const solanaRewardsTotalQuery = useSolanaRewardsTotal(
-        account ?? NON_SOLANA_PLACEHOLDER_ACCOUNT,
-    );
+    const { descriptor, position } = useStakingAccountPosition(accountKey);
 
-    // Only mainnet 'sol' is served by the Earn rewards API.
-    // Other networks show the rewards of their position.
-    if (account?.symbol === 'sol') {
-        const totalRewards = subunitsToUnits({
-            value: asAmountSubunit(new BigNumber(solanaRewardsTotalQuery.data ?? '0')),
-            symbol: account.symbol,
-        }).toString();
+    const lifetimeRewardsQuery = useSolanaRewardsTotal(account ?? NON_SOLANA_PLACEHOLDER_ACCOUNT, {
+        enabled:
+            descriptor !== null && position !== null && isLifetimeStakingRewardsTotal(descriptor),
+    });
 
-        return { totalRewards, isTotalRewardsLoading: solanaRewardsTotalQuery.isLoading };
+    if (!account || descriptor === null || position === null) {
+        return { totalRewards: null, isTotalRewardsLoading: false };
     }
 
-    // A Solana position's rewards estimate the next epoch, which is no total: a Solana network
-    // the rewards API does not serve shows none.
-    if (account && getNetworkType(account.symbol) === 'solana') {
-        return { totalRewards: '0', isTotalRewardsLoading: false };
+    const totalRewards = getStakingPositionTotalRewards({
+        descriptor,
+        position,
+        lifetimeRewards: {
+            amount: lifetimeRewardsQuery.data,
+            isLoading: lifetimeRewardsQuery.isLoading,
+        },
+    });
+
+    switch (totalRewards.kind) {
+        case 'loading':
+            return { totalRewards: null, isTotalRewardsLoading: true };
+        case 'unavailable':
+            return { totalRewards: null, isTotalRewardsLoading: false };
+        default:
+            return {
+                totalRewards: formatStakingAmount({
+                    amount: totalRewards.amount,
+                    networkSymbol: account.symbol,
+                }),
+                isTotalRewardsLoading: false,
+            };
     }
-
-    const totalRewards = account
-        ? formatStakingAmount({ amount: totals.rewards, networkSymbol: account.symbol })
-        : '0';
-
-    return { totalRewards, isTotalRewardsLoading: false };
 };

@@ -58,26 +58,30 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             }),
         },
         async ({ page, device, walletPage, stakingSection, devicePrompt, blockbookMock }) => {
-            await test.step('Check staking dashboard', async () => {
+            await test.step('Check staking position page', async () => {
                 await page.clock.install();
                 await walletPage.openAccount({
                     symbol: asNetworkSymbol('eth'),
                     type: 'normal',
                     atIndex: 0,
                 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: asNetworkSymbol('eth') });
+                // The amounts join their symbol with a non-breaking space.
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: '3,000',
-                        rewards: '234',
+                        staked: '3,234.00\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
             });
 
             await test.step('Open and fill staking form', async () => {
-                await stakingSection.stakeMoreButton.click();
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                );
+                await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
@@ -156,16 +160,14 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify pending transaction', async () => {
                 await expect(stakingSection.pendingTransactionText).toBeVisible();
-                await expect(stakingSection.transactionStatus).toHaveTranslation(
-                    'TR_TX_CONFIRMING',
-                );
-                await stakingSection.expectProgressIndicatorsToMatchPhase('pendingTransaction');
+                await stakingSection.expectStakingPhase('pendingTransaction');
                 await expect(stakingSection.speedUpButton).toBeEnabled();
+                // The pending stake is not in the staked balance until it activates.
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '0.100204158497493752',
-                        staked: '3,000',
-                        rewards: '234',
+                        pending: '0.1002\u00A0ETH',
+                        staked: '3,234.00\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
@@ -190,13 +192,12 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                     ],
                 });
                 await page.clock.fastForward(stakingSection.watchPeriod);
-                await expect(stakingSection.transactionStatus).toHaveTranslation('TR_TX_CONFIRMED');
-                await stakingSection.expectProgressIndicatorsToMatchPhase('addingToPool');
+                await stakingSection.expectStakingPhase('addingToPool');
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '0.100204158497493752',
-                        staked: '3,000',
-                        rewards: '234',
+                        pending: '0.1002\u00A0ETH',
+                        staked: '3,234.00\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
@@ -224,12 +225,12 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: '3,000.100204158497493752',
-                        rewards: '234',
+                        staked: '3,234.10\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
-                await stakingSection.expectProgressIndicatorsToMatchPhase('receivingRewards');
+                await stakingSection.expectStakingPhase('receivingRewards');
             });
 
             await test.step('Verify banner about instant staking', async () => {

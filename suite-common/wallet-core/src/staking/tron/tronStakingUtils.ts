@@ -18,6 +18,7 @@ import {
 import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { getTronAccountResources, getTronResourceGain } from '@trezor/network-tron-suite-common';
 import { BigNumber, isArrayMember, versionUtils } from '@trezor/utils';
 
 import { TRON_STAKING_CONTRACT_TYPES } from './tronStakingConstants';
@@ -135,17 +136,14 @@ export const getResourceGain = (
     amount: string,
     resourceType: TronResourceType,
     resources: TronAccountExtraData | undefined,
-): number | null => {
-    const trx = new BigNumber(amount);
-
-    if (!trx.isFinite() || trx.lte(0) || !resources) return null;
-
-    const [limit, weight] =
-        resourceType === 'energy'
-            ? [resources.totalEnergyLimit, resources.totalEnergyWeight]
-            : [resources.totalBandwidthLimit, resources.totalBandwidthWeight];
-
-    if (!limit || !weight) return null;
-
-    return trx.times(limit).div(weight).toNumber();
-};
+): number | null =>
+    resources === undefined
+        ? null
+        : getTronResourceGain({
+              amountTrx: amount,
+              resource: resourceType,
+              resources: getTronAccountResources({
+                  networkType: 'tron',
+                  misc: { tronResources: resources },
+              }),
+          });

@@ -33,7 +33,7 @@ export const createEthereumEverstakePooledProduct = ({
         deployment,
     });
 
-    const { poolAddress } = deployment;
+    const { poolAddress, withdrawTreasuryAddress } = deployment;
 
     const fetchProductInfo = (params: FetchProductInfoParams) =>
         fetchEthereumEverstakePooledProductInfo(deps, { ...params, networkSymbol });
@@ -42,6 +42,7 @@ export const createEthereumEverstakePooledProduct = ({
         getEthereumEverstakePooledProductPosition({
             productId: descriptor.id,
             poolAddress,
+            withdrawTreasuryAddress,
             ...params,
         });
 

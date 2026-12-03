@@ -5,6 +5,10 @@
         { "path": "../earn-staking-api" },
         { "path": "../earn-staking-common" },
         { "path": "../react-query" },
+        { "path": "../wallet-constants" },
+        {
+            "path": "../../networks/cardano/network-cardano-suite-common"
+        },
         {
             "path": "../../networks/network-module/network-module-types"
         },

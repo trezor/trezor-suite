@@ -26,6 +26,9 @@
         {
             "path": "../../networks/stellar/network-stellar-types"
         },
+        {
+            "path": "../../networks/tron/network-tron-types"
+        },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" }
     ]

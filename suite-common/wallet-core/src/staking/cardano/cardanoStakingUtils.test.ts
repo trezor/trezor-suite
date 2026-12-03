@@ -1,24 +1,23 @@
 import { type AdaPools } from '@suite-common/earn-staking-api';
-import { CARDANO_EVERSTAKE_STAKING_POOL } from '@suite-common/wallet-constants';
+import {
+    CARDANO_EVERSTAKE_DREP,
+    CARDANO_EVERSTAKE_STAKING_POOL,
+} from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 
 import * as fixtures from './__fixtures__/cardanoStakingUtils';
 import {
-    areCardanoDrepIdsEqual,
-    decodeCardanoDrepId,
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
+    getCardanoVotingOption,
     hasCardanoLiveVoteDelegation,
-    isCardanoDrepIdCip129,
     isCardanoStakedOutsideEverstake,
     isCardanoStakedWithEverstake,
     isCardanoStakedWithFiveBinaries,
     isCardanoWithdrawalBlockedByMissingDrep,
-    normalizeCardanoDrepId,
     poolBech32ToHex,
     selectBestCardanoPool,
-    validateCardanoDrep,
 } from './cardanoStakingUtils';
 
 describe('cardano staking utils', () => {
@@ -95,50 +94,26 @@ describe('cardano staking utils', () => {
         });
     });
 
-    fixtures.validateCardanoDrep.forEach(f => {
-        it(`validateCardanoDrep: ${f.description}`, () => {
-            expect(validateCardanoDrep(f.drepId)).toBe(f.result);
-        });
-    });
-
-    fixtures.decodeCardanoDrepId.forEach(f => {
-        it(`decodeCardanoDrepId: ${f.description}`, () => {
-            expect(decodeCardanoDrepId(f.drepId)).toEqual(f.result);
-        });
-    });
-
-    fixtures.normalizeCardanoDrepId.forEach(f => {
-        it(`normalizeCardanoDrepId: ${f.description}`, () => {
-            expect(normalizeCardanoDrepId(f.drepId)).toBe(f.result);
-        });
-    });
-
-    it('normalizeCardanoDrepId: normalizing a canonical id changes nothing', () => {
-        fixtures.normalizeCardanoDrepId.forEach(f => {
-            const normalizedDrepId = normalizeCardanoDrepId(f.drepId);
-
-            if (normalizedDrepId === null) return;
-
-            expect(normalizeCardanoDrepId(normalizedDrepId)).toBe(normalizedDrepId);
-        });
-    });
-
-    fixtures.isCardanoDrepIdCip129.forEach(f => {
-        it(`isCardanoDrepIdCip129: ${f.description}`, () => {
-            expect(isCardanoDrepIdCip129(f.drepId)).toBe(f.result);
-        });
-    });
-
-    fixtures.areCardanoDrepIdsEqual.forEach(f => {
-        it(`areCardanoDrepIdsEqual: ${f.description}`, () => {
-            expect(areCardanoDrepIdsEqual(f.drepIdA, f.drepIdB)).toBe(f.result);
-            expect(areCardanoDrepIdsEqual(f.drepIdB, f.drepIdA)).toBe(f.result);
-        });
-    });
-
     fixtures.getCardanoAccountDrepId.forEach(f => {
         it(`getCardanoAccountDrepId: ${f.description}`, () => {
             expect(getCardanoAccountDrepId(f.account as Account)).toBe(f.result);
         });
+    });
+
+    it.each([
+        ['no DRep', null, undefined],
+        ['the always-abstain DRep', 'drep_always_abstain', { type: 'abstain' }],
+        ['the no-confidence DRep', 'drep_always_no_confidence', { type: 'no_confidence' }],
+        ['the Everstake DRep', CARDANO_EVERSTAKE_DREP.bech32, { type: 'everstake' }],
+        [
+            'any other DRep',
+            'drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3',
+            {
+                type: 'another_drep',
+                drepId: 'drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3',
+            },
+        ],
+    ])('getCardanoVotingOption reads %s', (_name, drepId, option) => {
+        expect(getCardanoVotingOption(drepId)).toEqual(option);
     });
 });

@@ -23,6 +23,7 @@
         "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana-types": "workspace:*",
         "@trezor/network-stellar-types": "workspace:*",
+        "@trezor/network-tron-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:^",
         "@types/invity-api": "^1.1.24",

@@ -82,9 +82,8 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
             blockbookMock,
         }) => {
             await test.step('Open change delegate modal', async () => {
-                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await stakingSection.changeDelegateButton.click();
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await stakingSection.votingDelegationRow.click();
                 await expect(page.modalHeader).toHaveTranslation(
                     'TR_STAKING_CHANGE_VOTING_PREFERENCE',
                 );
@@ -176,11 +175,14 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
             await test.step('Verify delegate change is broadcast', async () => {
                 await stakingSection.verifyStakingToast({ type: 'voted' });
                 await expect(page.modal).toBeHidden();
+                // The staking position page has no account balance, so the account shows it.
+                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(toADA(finalBalance));
             });
 
             await test.step('Verify abstain is the current delegate', async () => {
-                await stakingSection.changeDelegateButton.click();
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await stakingSection.votingDelegationRow.click();
                 await expect(stakingSection.votingPreferenceOptionLabels).toHaveTranslation([
                     'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE',
                     'TR_STAKING_VOTE_CHOOSE_OWN_DREP',

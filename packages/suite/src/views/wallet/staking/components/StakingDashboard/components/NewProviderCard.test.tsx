@@ -45,7 +45,12 @@ const renderCard = (product: StakingProductDescriptor) =>
                             product === adaFiveBinariesProduct
                                 ? [{ code: 'outdated-provider', providerId: product.providerId }]
                                 : [],
-                        details: { kind: 'cardano-delegation', poolId: POOL_ID, drep: null },
+                        details: {
+                            kind: 'cardano-delegation',
+                            poolId: POOL_ID,
+                            drep: null,
+                            vote: null,
+                        },
                     }),
                 ],
             },

@@ -45,9 +45,12 @@ describe('isStakingOperationAvailable', () => {
         ).toBe(false);
     });
 
-    it('is false without a position', () => {
+    it('is true for a first stake without a position, and false for anything else', () => {
         expect(
             isStakingOperationAvailable({ position: null, access: manage, operation: 'stake' }),
+        ).toBe(true);
+        expect(
+            isStakingOperationAvailable({ position: null, access: manage, operation: 'unstake' }),
         ).toBe(false);
     });
 });

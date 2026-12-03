@@ -3,6 +3,7 @@ import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { blockchainActions, startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -17,10 +18,17 @@ import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/ba
  * - Discovery throws bundle-exception with code or runtime error
  * - Other @trezor/connect runtime error
  */
-export const AccountNotLoaded = () => {
+type AccountNotLoadedProps = {
+    /** The account of a page that names it in its route; the wallet pages read the selected one. */
+    account?: Account;
+};
+
+export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { isLocked } = useDevice();
-    const account = useSelector(selectSelectedAccount);
+    const selectedAccount = useSelector(selectSelectedAccount);
+    const account = routeAccount ?? selectedAccount;
+
     // discovery also fails for reasons unrelated to the backend, e.g. unsupported firmware or device errors
     const isCustomBackendUnreachable = useSelector(
         state =>
