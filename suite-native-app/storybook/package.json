@@ -37,7 +37,7 @@
         "react-native-safe-area-context": "~5.10.1",
         "react-native-web": "^0.21.0",
         "storybook": "^10.6.2",
-        "vite": "^8.3.3",
+        "vite": "^8.3.8",
         "vite-plugin-node-polyfills": "^0.28.0"
     }
 }
