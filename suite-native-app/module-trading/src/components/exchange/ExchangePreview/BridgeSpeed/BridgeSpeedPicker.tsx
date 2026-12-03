@@ -1,11 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import {
-    BRIDGE_SPEED,
-    type BridgeSpeed,
-    isCctpBridgeProvider,
-    selectTradingExchangeBridgeSpeed,
-} from '@suite-common/trading';
+import { type TradingBridgeSpeed, selectTradingExchangeBridgeSpeed } from '@suite-common/trading';
 import { HStack, Text, useBottomSheetControls } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
@@ -17,7 +12,6 @@ import { BridgeSpeedBottomSheet } from './BridgeSpeedBottomSheet';
 export const BRIDGE_SPEED_PICKER_TEST_ID = '@trading/exchange/bridge-speed-picker';
 
 type BridgeSpeedPickerProps = {
-    providerId: string | undefined;
     onBridgeSpeedConfirmed: () => Promise<void>;
 };
 
@@ -25,8 +19,8 @@ const bridgeSpeedPickerStyle = prepareNativeStyle(({ spacings }) => ({
     height: spacings.sp56,
 }));
 
-const getBridgeSpeedTranslationIds = (bridgeSpeed: BridgeSpeed) => {
-    if (bridgeSpeed === BRIDGE_SPEED.FAST) {
+const getBridgeSpeedTranslationIds = (bridgeSpeed: TradingBridgeSpeed) => {
+    if (bridgeSpeed === 'fast') {
         return {
             titleId: 'moduleTrading.bridgeSpeed.fast.title',
             feeId: 'moduleTrading.bridgeSpeed.fast.fee',
@@ -39,16 +33,13 @@ const getBridgeSpeedTranslationIds = (bridgeSpeed: BridgeSpeed) => {
     } as const;
 };
 
-export const BridgeSpeedPicker = ({
-    providerId,
-    onBridgeSpeedConfirmed,
-}: BridgeSpeedPickerProps) => {
+export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerProps) => {
     const { isSheetVisible, showSheet, hideSheet } = useBottomSheetControls();
     const bridgeSpeed = useSelector(selectTradingExchangeBridgeSpeed);
     const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
 
-    if (!isCctpBridgeProvider(providerId)) {
+    if (bridgeSpeed === undefined) {
         return null;
     }
 
