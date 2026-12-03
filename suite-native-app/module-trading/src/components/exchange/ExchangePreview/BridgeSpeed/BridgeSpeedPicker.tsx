@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
+import { type ExchangeBridgeSpeed } from 'invity-api';
+
 import {
-    type TradingBridgeSpeed,
-    getTradeBridgeSpeedOptions,
     selectTradingExchangeBridgeSpeed,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
@@ -18,7 +18,7 @@ import { BridgeSpeedTitle } from './BridgeSpeedTexts';
 export const BRIDGE_SPEED_PICKER_TEST_ID = '@trading/exchange/bridge-speed-picker';
 
 type BridgeSpeedPickerProps = {
-    onBridgeSpeedChange: (bridgeSpeed: TradingBridgeSpeed) => void;
+    onBridgeSpeedChange: (bridgeSpeed: ExchangeBridgeSpeed) => void;
     isLoading: boolean;
 };
 
@@ -32,7 +32,7 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedChange, isLoading }: BridgeSpee
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const { applyStyle } = useNativeStyles();
 
-    const bridgeSpeedOptions = getTradeBridgeSpeedOptions(quote);
+    const bridgeSpeedOptions = quote?.bridgeSpeeds ?? [];
     const selectedOption = bridgeSpeedOptions.find(({ speed }) => speed === bridgeSpeed);
 
     if (!selectedOption || bridgeSpeedOptions.length <= 1) {

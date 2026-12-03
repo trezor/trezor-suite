@@ -1,14 +1,13 @@
 import { type RouteProp } from '@react-navigation/native';
 import { type Store } from '@reduxjs/toolkit';
-import type { ExchangeTrade, ExchangeTradeQuoteRequest } from 'invity-api';
+import type {
+    ExchangeBridgeSpeedOption,
+    ExchangeTrade,
+    ExchangeTradeQuoteRequest,
+} from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import {
-    type TradingBridgeSpeedFields,
-    type TradingBridgeSpeedOption,
-    tradeApi,
-    withQuotesRequestBridgeSpeed,
-} from '@suite-common/trading';
+import { tradeApi } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -841,29 +840,23 @@ describe('TradingExchangePreviewScreen', () => {
     });
 
     describe('switching the bridge speed', () => {
-        const bridgeSpeeds: TradingBridgeSpeedOption[] = [
+        const bridgeSpeeds: ExchangeBridgeSpeedOption[] = [
             { speed: 'fast', feePercent: 0.01, forwardFee: '0.2' },
             { speed: 'standard', feePercent: 0, forwardFee: '0.1' },
         ];
-        const standardQuote: ExchangeTrade & TradingBridgeSpeedFields = {
+        const standardQuote: ExchangeTrade = {
             ...mercuryoDexQuote,
             swapSlippage: '0.5',
             bridgeSpeed: 'standard',
             bridgeSpeeds,
         };
-        const createFastQuote = (): ExchangeTrade & TradingBridgeSpeedFields => ({
-            ...standardQuote,
-            bridgeSpeed: 'fast',
-        });
-        const quotesRequest = withQuotesRequestBridgeSpeed({
-            request: {
-                send: standardQuote.send!,
-                receive: standardQuote.receive!,
-                sendStringAmount: standardQuote.sendStringAmount!,
-                dex: 'enable',
-            },
+        const quotesRequest: ExchangeTradeQuoteRequest = {
+            send: standardQuote.send!,
+            receive: standardQuote.receive!,
+            sendStringAmount: standardQuote.sendStringAmount!,
+            dex: 'enable',
             bridgeSpeed: 'standard',
-        });
+        };
         const loadingLabel = getTranslation('tradingAtoms.quotesLoadingLabel');
 
         const renderAndSwitchToFast = async (quotesResult: Promise<ExchangeTrade[]>) => {
@@ -903,7 +896,7 @@ describe('TradingExchangePreviewScreen', () => {
             expect(slippagePicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
 
             await act(() => {
-                resolveQuotes([createFastQuote()]);
+                resolveQuotes([{ ...standardQuote, bridgeSpeed: 'fast' }]);
             });
 
             expect(mockConfirmTrade).toHaveBeenCalledTimes(2);
@@ -926,7 +919,7 @@ describe('TradingExchangePreviewScreen', () => {
                 }),
             );
             const { bridgeSpeedPicker, slippagePicker } = await renderAndSwitchToFast(
-                Promise.resolve([createFastQuote()]),
+                Promise.resolve([{ ...standardQuote, bridgeSpeed: 'fast' }]),
             );
 
             await waitFor(() => {
