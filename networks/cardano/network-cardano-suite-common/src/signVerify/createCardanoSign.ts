@@ -2,7 +2,7 @@ import { type DeviceIdentity, type GetTrezorConnectDep } from '@trezor/connect-c
 import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import {
     type AccountType,
-    type SignError,
+    type SignVerifyError,
     type SignVerifyReporterDep,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
@@ -40,7 +40,7 @@ export type CardanoSignedMessage = {
     address: string;
 };
 
-export type CardanoSignResult = Result<CardanoSignedMessage, SignError>;
+export type CardanoSignResult = Result<CardanoSignedMessage, SignVerifyError>;
 
 export type CardanoSignDeps = GetTrezorConnectDep<'cardanoSignMessage'> & SignVerifyReporterDep;
 
@@ -97,7 +97,7 @@ export const createCardanoSign =
                   address: response.payload.headers.protected.address,
               })
             : err(connectErrorToSignVerifyError(response.error));
-        deps.signVerifyReporter.reportSign({ symbol: networkSymbol, hex }, result);
+        deps.signVerifyReporter.reportSign({ networkSymbol, hex }, result);
 
         return result;
     };

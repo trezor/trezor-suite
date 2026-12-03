@@ -2,9 +2,8 @@ import { events } from '@suite-common/analytics';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import {
-    type SignError,
     type SignReportParams,
-    type VerifyError,
+    type SignVerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err, ok } from '@trezor/type-utils';
@@ -30,11 +29,11 @@ describe(createSignVerifyReporter.name, () => {
     describe('reportSign', () => {
         const reportSign = (
             deps: MockDeps,
-            result: Result<unknown, SignError>,
+            result: Result<unknown, SignVerifyError>,
             { hex = false, signatureFormat }: Partial<SignReportParams> = {},
         ) =>
             createSignVerifyReporter(deps).reportSign(
-                { symbol: SYMBOL, hex, signatureFormat },
+                { networkSymbol: SYMBOL, hex, signatureFormat },
                 result,
             );
 
@@ -120,8 +119,8 @@ describe(createSignVerifyReporter.name, () => {
     });
 
     describe('reportVerify', () => {
-        const reportVerify = (deps: MockDeps, result: Result<void, VerifyError>, hex = false) =>
-            createSignVerifyReporter(deps).reportVerify({ symbol: SYMBOL, hex }, result);
+        const reportVerify = (deps: MockDeps, result: Result<void, SignVerifyError>, hex = false) =>
+            createSignVerifyReporter(deps).reportVerify({ networkSymbol: SYMBOL, hex }, result);
 
         it('reports a successful verify', () => {
             const deps = createDeps();

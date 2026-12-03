@@ -1,24 +1,24 @@
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import type { Result } from '@trezor/type-utils';
 
-import type { SignError, VerifyError } from './SignVerifyResult';
+import type { SignVerifyError } from './SignVerifyResult';
 
 export type SignReportParams = {
-    symbol: NetworkSymbol;
+    networkSymbol: NetworkSymbol;
     hex: boolean;
     // Only for analytics: the network's own signature format, sent as is.
     signatureFormat?: string;
 };
 
 export type VerifyReportParams = {
-    symbol: NetworkSymbol;
+    networkSymbol: NetworkSymbol;
     hex: boolean;
 };
 
 /** @serviceContract */
 export type SignVerifyReporter = {
-    reportSign: (params: SignReportParams, result: Result<unknown, SignError>) => void;
-    reportVerify: (params: VerifyReportParams, result: Result<void, VerifyError>) => void;
+    reportSign: (params: SignReportParams, result: Result<unknown, SignVerifyError>) => void;
+    reportVerify: (params: VerifyReportParams, result: Result<void, SignVerifyError>) => void;
 };
 
 export type SignVerifyReporterDep = {

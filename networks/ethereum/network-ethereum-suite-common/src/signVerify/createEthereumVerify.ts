@@ -1,8 +1,8 @@
 import { type DeviceIdentity, type GetTrezorConnectDep } from '@trezor/connect-common';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import {
+    type SignVerifyError,
     type SignVerifyReporterDep,
-    type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
@@ -20,7 +20,7 @@ export type EthereumVerifyParams = {
     hex: boolean;
 };
 
-export type EthereumVerifyResult = Result<void, VerifyError>;
+export type EthereumVerifyResult = Result<void, SignVerifyError>;
 
 export type EthereumVerifyDeps = GetTrezorConnectDep<'ethereumVerifyMessage'> &
     SignVerifyReporterDep;
@@ -47,7 +47,7 @@ export const createEthereumVerify =
         const result: EthereumVerifyResult = response.success
             ? ok()
             : err(connectErrorToSignVerifyError(response.error));
-        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
+        deps.signVerifyReporter.reportVerify({ networkSymbol, hex }, result);
 
         return result;
     };

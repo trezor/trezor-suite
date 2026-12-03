@@ -9,7 +9,7 @@ import type {
 } from '@trezor/network-bitcoin-types';
 import {
     type AccountType,
-    type SignError,
+    type SignVerifyError,
     type SignVerifyReporterDep,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
@@ -31,7 +31,7 @@ export type BitcoinSignParams = {
     format: BitcoinSignatureFormat;
 };
 
-export type BitcoinSignResult = Result<{ signature: string }, SignError>;
+export type BitcoinSignResult = Result<{ signature: string }, SignVerifyError>;
 
 export type BitcoinSignDeps = GetTrezorConnectDep<'signMessage'> & SignVerifyReporterDep;
 
@@ -62,7 +62,7 @@ export const createBitcoinSign =
         const formats = getBitcoinSignatureFormats(networkSymbol, accountType);
         deps.signVerifyReporter.reportSign(
             {
-                symbol: networkSymbol,
+                networkSymbol,
                 hex,
                 // Only an account offering the choice reports the picked format.
                 signatureFormat: formats.length > 1 ? format : undefined,

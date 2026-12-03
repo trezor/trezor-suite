@@ -3,8 +3,8 @@ import { type Dispatch } from 'redux';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type ToastPayload, notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type SignVerifyError,
     type SignVerifyReporter,
-    type VerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -14,7 +14,7 @@ export type SignVerifyReporterDeps = AnalyticsDep & {
     dispatch: Dispatch;
 };
 
-const getVerifyErrorToast = (error: VerifyError): ToastPayload => {
+const getVerifyErrorToast = (error: SignVerifyError): ToastPayload => {
     switch (error.type) {
         // Backing out on the device says nothing about the signature. Still say so: the prompt
         // disappearing with the form untouched leaves no other sign the check was dropped.
@@ -28,7 +28,7 @@ const getVerifyErrorToast = (error: VerifyError): ToastPayload => {
 };
 
 export const createSignVerifyReporter = (deps: SignVerifyReporterDeps): SignVerifyReporter => ({
-    reportSign: ({ symbol, hex, signatureFormat }, result) => {
+    reportSign: ({ networkSymbol, hex, signatureFormat }, result) => {
         const formatAttributes = signatureFormat ? { signatureFormat } : {};
 
         if (!result.success) {
@@ -36,7 +36,7 @@ export const createSignVerifyReporter = (deps: SignVerifyReporterDeps): SignVeri
                 type: events.coinSignMessageEvent.name,
                 payload: {
                     ...getFailureAttributes(result.error),
-                    symbol,
+                    symbol: networkSymbol,
                     hex,
                     ...formatAttributes,
                 },
@@ -53,16 +53,16 @@ export const createSignVerifyReporter = (deps: SignVerifyReporterDeps): SignVeri
 
         deps.analytics.report({
             type: events.coinSignMessageEvent.name,
-            payload: { status: 'success', symbol, hex, ...formatAttributes },
+            payload: { status: 'success', symbol: networkSymbol, hex, ...formatAttributes },
         });
         deps.dispatch(notificationsActions.addToast({ type: 'sign-message-success' }));
     },
 
-    reportVerify: ({ symbol, hex }, result) => {
+    reportVerify: ({ networkSymbol, hex }, result) => {
         if (!result.success) {
             deps.analytics.report({
                 type: events.coinVerifyMessageEvent.name,
-                payload: { ...getFailureAttributes(result.error), symbol, hex },
+                payload: { ...getFailureAttributes(result.error), symbol: networkSymbol, hex },
             });
             deps.dispatch(notificationsActions.addToast(getVerifyErrorToast(result.error)));
 
@@ -71,7 +71,7 @@ export const createSignVerifyReporter = (deps: SignVerifyReporterDeps): SignVeri
 
         deps.analytics.report({
             type: events.coinVerifyMessageEvent.name,
-            payload: { status: 'success', symbol, hex },
+            payload: { status: 'success', symbol: networkSymbol, hex },
         });
         deps.dispatch(notificationsActions.addToast({ type: 'verify-message-success' }));
     },

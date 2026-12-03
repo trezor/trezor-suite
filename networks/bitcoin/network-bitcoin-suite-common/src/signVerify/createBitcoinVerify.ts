@@ -5,8 +5,8 @@ import {
 } from '@trezor/connect-common';
 import type { BitcoinLikeAddress, BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import {
+    type SignVerifyError,
     type SignVerifyReporterDep,
-    type VerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
@@ -26,7 +26,7 @@ export type BitcoinVerifyParams = {
     hex: boolean;
 };
 
-export type BitcoinVerifyResult = Result<void, VerifyError>;
+export type BitcoinVerifyResult = Result<void, SignVerifyError>;
 
 export type BitcoinVerifyDeps = GetTrezorConnectDep<'verifyMessage'> & SignVerifyReporterDep;
 
@@ -53,7 +53,7 @@ export const createBitcoinVerify =
         const result: BitcoinVerifyResult = response.success
             ? ok()
             : err(connectErrorToSignVerifyError(response.error));
-        deps.signVerifyReporter.reportVerify({ symbol: networkSymbol, hex }, result);
+        deps.signVerifyReporter.reportVerify({ networkSymbol, hex }, result);
 
         return result;
     };

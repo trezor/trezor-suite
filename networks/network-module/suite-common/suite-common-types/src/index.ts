@@ -6,7 +6,7 @@ export type {
     NamedAddressResolver,
 } from './namedAddressResolver/NamedAddressResolver';
 export type { IsWrappedNativeToken } from './IsWrappedNativeToken';
-export type { SignError, SignVerifyError, VerifyError } from './signVerify/SignVerifyResult';
+export type { SignVerifyError } from './signVerify/SignVerifyResult';
 export { connectErrorToSignVerifyError } from './signVerify/signVerifyErrors';
 export type {
     SignReportParams,
