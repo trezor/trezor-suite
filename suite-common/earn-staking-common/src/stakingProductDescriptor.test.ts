@@ -47,6 +47,16 @@ describe('stakingProductDescriptorSchema', () => {
         expect(result.error?.issues[0]?.path).toEqual(['id']);
     });
 
+    it('rejects a network type outside the staking kits', () => {
+        const result = stakingProductDescriptorSchema.safeParse({
+            ...mockStakingProductDescriptor(),
+            networkType: 'bitcoin',
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['networkType']);
+    });
+
     it('rejects a limit that is not a base-unit string', () => {
         const descriptor = mockStakingProductDescriptor();
         const result = stakingProductDescriptorSchema.safeParse({

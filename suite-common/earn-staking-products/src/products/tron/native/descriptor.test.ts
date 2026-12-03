@@ -17,6 +17,7 @@ describe('createTronNativeProductDescriptor', () => {
             id: 'trx:trx:curated:native',
             name: 'Tron Native Staking',
             networkSymbol: 'trx',
+            networkType: 'tron',
             asset: { kind: 'native' },
             providerId: 'curated',
             type: 'native',

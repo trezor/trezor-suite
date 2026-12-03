@@ -147,6 +147,11 @@ export {
     type StakingProductAssetParams,
 } from './stakingProductAsset';
 export {
+    STAKING_NETWORK_TYPES,
+    stakingNetworkTypeSchema,
+    type StakingNetworkType,
+} from './stakingNetworkType';
+export {
     STAKING_OPTION_KINDS,
     STAKING_PRODUCT_EXCLUSIVITIES,
     STAKING_RATE_KINDS,

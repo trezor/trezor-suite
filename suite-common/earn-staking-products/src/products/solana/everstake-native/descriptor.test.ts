@@ -22,6 +22,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
             id,
             name: 'Everstake Native Staking',
             networkSymbol: symbol,
+            networkType: 'solana',
             asset: { kind: 'native' },
             providerId: 'everstake',
             type: 'native',
