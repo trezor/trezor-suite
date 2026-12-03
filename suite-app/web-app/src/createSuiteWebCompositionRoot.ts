@@ -1,6 +1,7 @@
 import { createBrowserHistory } from 'history';
 
 import {
+    WEBAUTHN_STRATEGY_ID,
     createBrowserWebauthnAuthenticator,
     createNavigatorWebauthnDeps,
     createStorageCredentialIdStorage,
@@ -62,14 +63,14 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
     const platformEncryption = createStrategyPlatformEncryption({
         strategies: [
             {
-                id: 'webauthn',
+                id: WEBAUTHN_STRATEGY_ID,
                 encryption: webauthnPlatformEncryption,
                 isAvailable: webauthnAuthenticator.isAvailable,
                 isEnrolled: () => credentialIdStorage.getCredentialId() !== null,
                 isEnabled: bioAuth.isEnabled,
             },
         ],
-        legacyStrategyId: 'webauthn',
+        legacyStrategyId: WEBAUTHN_STRATEGY_ID,
     });
     const reloadApp = () => window.location.reload();
 
@@ -116,7 +117,10 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
     });
-    const preloadStore = createPreloadStore({ db, platformEncryption });
+    const preloadStore = createPreloadStore({
+        db,
+        walletRecordStorage: suiteServices.walletRecordStorage,
+    });
     const hydrateReduxStore = createHydrateReduxStore({
         store,
         reducer: rootReducer,

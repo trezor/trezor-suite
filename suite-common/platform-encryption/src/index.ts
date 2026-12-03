@@ -18,12 +18,19 @@ export type {
     WebauthnAuthenticator,
     WebauthnAuthenticatorDep,
     WebauthnCredential,
+    WebauthnCredentialIdHex,
     EvaluateWebauthnPrfParams,
 } from './webauthnAuthenticator';
-export { injectWebauthnAuthenticator } from './webauthnAuthenticator';
 export {
+    asWebauthnCredentialIdHex,
+    injectWebauthnAuthenticator,
+    isWebauthnCredentialIdHex,
+} from './webauthnAuthenticator';
+export {
+    asPlatformEncryptionStrategyId,
     createStrategyPlatformEncryption,
     type PlatformEncryptionStrategy,
+    type PlatformEncryptionStrategyId,
     type StrategyPlatformEncryption,
     type StrategyPlatformEncryptionDeps,
 } from './strategyPlatformEncryption';

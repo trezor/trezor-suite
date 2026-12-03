@@ -45,7 +45,7 @@ import { type FirmwareChannel } from '@trezor/connect-common/src/types/firmware'
 import type { BioAuthState } from '#src/reducers/bioAuth/bioAuthReducer';
 import type { EvmSettings } from '#src/reducers/suite/evmSettings';
 
-import { type EncryptedWalletRecord } from './encryptedWalletRecords';
+import { type EncryptedWalletRecord } from './walletRecordStorage';
 import { type GraphData } from '../types/wallet/graph';
 
 export interface DBWalletAccountTransaction {

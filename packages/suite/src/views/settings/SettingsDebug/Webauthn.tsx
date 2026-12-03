@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
-import { injectWebauthnAuthenticator } from '@suite-common/platform-encryption';
+import {
+    type WebauthnCredentialIdHex,
+    injectWebauthnAuthenticator,
+} from '@suite-common/platform-encryption';
 import { Button, ButtonGroup, Column, Textarea } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem, SettingsSection } from '@trezor/product-components';
@@ -13,7 +16,7 @@ const WAITING_MESSAGE = 'Waiting for the authenticator…';
 
 export const Webauthn = () => {
     const isBelowLaptop = useIsContentBelowBreakpoint(breakpoints.laptop);
-    const [credentialIdHex, setCredentialIdHex] = useState<string>();
+    const [credentialIdHex, setCredentialIdHex] = useState<WebauthnCredentialIdHex>();
     const [output, setOutput] = useState('');
     const [isPending, setIsPending] = useState(false);
 

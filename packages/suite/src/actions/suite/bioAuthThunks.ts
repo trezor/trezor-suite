@@ -1,18 +1,13 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { type DbDep } from '#src/storage/Db';
-import {
-    encryptPlaintextWalletRecords,
-    loadEncryptedWalletRecords,
-} from '#src/storage/encryptedWalletRecords';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
 import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { bioAuthActions } from './bioAuthActions';
-import { resaveWalletRecords } from './storageActions';
 
 const BIO_AUTH_PREFIX = '@suite/bioAuth';
 
@@ -70,7 +65,7 @@ interface RequestBioAuthChangeThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep & DbDep & PlatformEncryptionDep>;
+type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep & DbDep & WalletRecordStorageDep>;
 
 export const requestBioAuthChangeThunk = createThunk<
     void,
@@ -97,16 +92,18 @@ export const requestBioAuthChangeThunk = createThunk<
             return handleError(result.message, dispatch, messageError);
         }
 
-        const { bioAuth, db } = extra.services;
+        const { bioAuth, db, walletRecordStorage } = extra.services;
         if (payload) {
             await bioAuth.setEnabled(true);
 
             // The wallets saved so far are in plaintext, so they are encrypted with the new key
             // right away instead of at the next startup.
             if (db.isAccessible()) {
-                await encryptPlaintextWalletRecords(extra.services).catch(error =>
-                    console.error('Bio auth: encrypting the stored wallets failed', error),
-                );
+                await walletRecordStorage
+                    .encryptPlaintext()
+                    .catch(error =>
+                        console.error('Bio auth: encrypting the stored wallets failed', error),
+                    );
             }
 
             return;
@@ -120,15 +117,15 @@ export const requestBioAuthChangeThunk = createThunk<
 
         // Once turned off, the passkey no longer decrypts, so the wallets are decrypted while it does
         // and stored again with what remains: the keychain on desktop, plaintext on web.
-        const walletRecords = await loadEncryptedWalletRecords(extra.services);
+        const walletRecords = await walletRecordStorage.loadEncrypted();
         if (!walletRecords.success) {
             return handleError(walletRecords.error.type, dispatch, messageError);
         }
 
         await bioAuth.setEnabled(false);
-        await resaveWalletRecords(extra.services, walletRecords.payload).catch(error =>
-            console.error('Bio auth: storing the wallets again failed', error),
-        );
+        await walletRecordStorage
+            .resave(walletRecords.payload)
+            .catch(error => console.error('Bio auth: storing the wallets again failed', error));
     },
 );
 

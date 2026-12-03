@@ -47,7 +47,7 @@ import {
     type PersistentDeviceDataRootState,
     selectPersistentDeviceData,
 } from '@suite-common/persistent-device-data';
-import { type EncryptedHex, type PlatformEncryptionDep } from '@suite-common/platform-encryption';
+import { type EncryptedHex } from '@suite-common/platform-encryption';
 import { type ReceiveRootState, selectReceiveAccountState } from '@suite-common/receive';
 import {
     type ReferAFriendRootState,
@@ -63,7 +63,7 @@ import {
     selectSuiteSyncQuotaManager,
 } from '@suite-common/suite-sync-quota-manager';
 import { type SuiteSyncOwnerSerialized } from '@suite-common/suite-sync-storage';
-import type { DeviceWithEmptyPath, TrezorDevice } from '@suite-common/suite-types';
+import type { TrezorDevice } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { type ThpRootState, selectThpCredentials } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -117,7 +117,6 @@ import { type WalletConnectStateRootState, selectSessions } from '@suite-common/
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
-import { exhaustive } from '@trezor/type-utils';
 import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
@@ -127,14 +126,7 @@ import {
 } from '#src/selectors/suite/suiteSelectors';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
-import {
-    type WalletRecords,
-    encryptWalletRecord,
-    getEncryptedAccountId,
-    removePlaintextAccount,
-    writeEncryptedAccount,
-    writeEncryptedDevice,
-} from '#src/storage/encryptedWalletRecords';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
 import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
 import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
@@ -354,53 +346,15 @@ const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, account
     return deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
 };
 
-type WalletRecordsDeps = DbDep & PlatformEncryptionDep;
+type WalletRecordsDeps = DbDep & WalletRecordStorageDep;
 
-const saveSerializedDevice = async (
-    deps: WalletRecordsDeps,
-    serializedDevice: DeviceWithEmptyPath,
-    staticSessionId: StaticSessionId,
-) => {
-    const result = await encryptWalletRecord(deps, {
-        store: 'encryptedDevices',
-        id: staticSessionId,
-        deviceState: staticSessionId,
-        value: serializedDevice,
-    });
-
-    if (result.success) {
-        return writeEncryptedDevice(deps, result.payload);
-    }
-
-    const errorType = result.error.type;
-    switch (errorType) {
-        // Nothing can encrypt on this platform, so the device is stored as it was before.
-        case 'EncryptionUnavailable':
-            await deps.db.addItem('devices', serializedDevice, staticSessionId, true);
-
-            return deps.db.removeItemByPK('encryptedDevices', staticSessionId);
-        // The stored record stays as it is until the encryption is unlocked.
-        case 'EncryptionLocked':
-            return;
-        default:
-            return exhaustive(errorType);
-    }
-};
-
-export const saveDevice = (deps: WalletRecordsDeps, device: TrezorDevice) => {
-    if (!deps.db.isAccessible()) return;
+export const saveDevice = (deps: WalletRecordStorageDep, device: TrezorDevice) => {
     if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
 
-    return saveSerializedDevice(deps, serializeDevice(device), device.state.staticSessionId);
-};
-
-const removeAccount = async (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return;
-
-    await Promise.all([
-        removePlaintextAccount(deps, account),
-        deps.db.removeItemByPK('encryptedAccounts', getEncryptedAccountId(account.key)),
-    ]);
+    return deps.walletRecordStorage.saveDevice(
+        serializeDevice(device),
+        device.state.staticSessionId,
+    );
 };
 
 export const removeAccountTransactions = async (deps: DbDep, account: Account) => {
@@ -440,7 +394,7 @@ export const removeAccountStellarContractTokens = (deps: DbDep, accountKey: Acco
     return deps.db.removeItemByPK('stellarContractTokens', accountKey);
 };
 
-type RemoveAccountWithDependenciesDeps = DbDep;
+type RemoveAccountWithDependenciesDeps = WalletRecordsDeps;
 
 export const removeAccountWithDependencies =
     (deps: RemoveAccountWithDependenciesDeps) => (account: Account) =>
@@ -453,7 +407,7 @@ export const removeAccountWithDependencies =
             removeAccountTransactions(deps, account),
             removeAccountGraph(deps, account),
             removeCoinjoinAccount(deps, account.key),
-            removeAccount(deps, account),
+            deps.walletRecordStorage.removeAccount(account),
             removeAccountHistoricRates(deps, account.key),
             removeAccountPhishing(deps, account.key),
             removeEarnOnboarding(deps, account.key),
@@ -462,7 +416,7 @@ export const removeAccountWithDependencies =
 
 export type ForgetDeviceThunkState = AccountsRootState & { metadata: MetadataState };
 
-type ForgetDeviceThunkDeps = WithServices<DbDep>;
+type ForgetDeviceThunkDeps = WithServices<WalletRecordsDeps>;
 
 export const forgetDeviceThunk =
     (device: TrezorDevice) =>
@@ -489,101 +443,18 @@ export const forgetDeviceThunk =
         delete error?.[staticSessionId];
 
         return Promise.all([
-            extra.services.db.removeItemByPK('devices', staticSessionId),
-            extra.services.db.removeItemByPK('encryptedDevices', staticSessionId),
-            extra.services.db.removeItemByIndex(
-                'encryptedAccounts',
-                'deviceState',
-                staticSessionId,
-            ),
+            extra.services.walletRecordStorage.removeDevice(staticSessionId),
             extra.services.db.removeItemByPK('suiteSyncOwners', staticSessionId),
-            extra.services.db.removeItemByIndex('accounts', 'deviceState', staticSessionId),
             extra.services.db.removeItemByIndex('txs', 'deviceState', staticSessionId),
             extra.services.db.removeItemByIndex('graph', 'deviceState', staticSessionId),
-            ...accounts.map(removeAccountWithDependencies({ db: extra.services.db })),
+            ...accounts.map(removeAccountWithDependencies(extra.services)),
             // eslint-disable-next-line @typescript-eslint/no-use-before-define
             saveMetadata(extra.services, { error, hasLegacyLabelsMigrated }),
         ]);
     };
 
-// The 'accounts' store keys records by these fields (its IndexedDB keyPath). `satisfies` ensures
-// they stay valid account fields, so a rename/typo is a compile error here rather than at runtime.
-const ACCOUNT_KEY_PATH_FIELDS = [
-    'descriptor',
-    'symbol',
-    'deviceState',
-] as const satisfies readonly (keyof SuccessfulAccount)[];
-
-const savePlaintextAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) => {
-    try {
-        return await deps.db.addItems('accounts', accounts, true);
-    } catch (error) {
-        // IndexedDB throws an opaque "Evaluating the object store's key path did not yield a value"
-        // DataError when a keyPath field is missing. Report only WHICH key fields are missing - never
-        // their values (descriptor / deviceState etc. are sensitive and must not reach Sentry/logs).
-        const missingKeyPathFields = ACCOUNT_KEY_PATH_FIELDS.filter(field =>
-            accounts.some(account => !account[field]),
-        );
-
-        throw new Error(
-            missingKeyPathFields.length
-                ? `Cannot save account(s) to storage, missing keyPath field(s): ${missingKeyPathFields.join(', ')}`
-                : `Cannot save account(s) to storage: ${error?.message ?? ''}`,
-            { cause: error },
-        );
-    }
-};
-
-const saveAccount = async (deps: WalletRecordsDeps, account: SuccessfulAccount) => {
-    const id = getEncryptedAccountId(account.key);
-    const result = await encryptWalletRecord(deps, {
-        store: 'encryptedAccounts',
-        id,
-        deviceState: account.deviceState,
-        value: account,
-    });
-
-    if (result.success) {
-        return writeEncryptedAccount(deps, account, result.payload);
-    }
-
-    const errorType = result.error.type;
-    switch (errorType) {
-        // Nothing can encrypt on this platform, so the account is stored as it was before.
-        case 'EncryptionUnavailable':
-            await savePlaintextAccounts(deps, [account]);
-
-            return deps.db.removeItemByPK('encryptedAccounts', id);
-        // The stored record stays as it is until the encryption is unlocked.
-        case 'EncryptionLocked':
-            return;
-        default:
-            return exhaustive(errorType);
-    }
-};
-
-export const saveAccounts = async (deps: WalletRecordsDeps, accounts: SuccessfulAccount[]) => {
-    if (!deps.db.isAccessible()) return;
-
-    await Promise.all(accounts.map(account => saveAccount(deps, account)));
-};
-
-/** Stores the wallet records again with what encrypts now, or in plaintext when nothing does. */
-export const resaveWalletRecords = async (
-    deps: WalletRecordsDeps,
-    { devices, accounts }: WalletRecords,
-) => {
-    if (!deps.db.isAccessible()) return;
-
-    await Promise.all([
-        ...devices.map(device => {
-            const staticSessionId = device.state?.staticSessionId;
-
-            return staticSessionId && saveSerializedDevice(deps, device, staticSessionId);
-        }),
-        ...accounts.filter(isAccountSuccessful).map(account => saveAccount(deps, account)),
-    ]);
-};
+export const saveAccounts = (deps: WalletRecordStorageDep, accounts: SuccessfulAccount[]) =>
+    deps.walletRecordStorage.saveAccounts(accounts);
 
 export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) => {
     if (!deps.db.isAccessible()) return;

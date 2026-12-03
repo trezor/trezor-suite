@@ -20,7 +20,6 @@ import {
     type EncryptParams,
     type EncryptableBranded,
     type PlatformEncryption,
-    type PlatformEncryptionDep,
     asEncryptedHex,
 } from '@suite-common/platform-encryption';
 import { prepareReceiveReducer } from '@suite-common/receive';
@@ -68,6 +67,10 @@ import {
 import suiteReducer, { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
 import graphReducer from '#src/reducers/wallet/graphReducer';
 import { type Db, type DbDep } from '#src/storage/Db';
+import {
+    type WalletRecordStorageDep,
+    createWalletRecordStorage,
+} from '#src/storage/walletRecordStorage';
 import { type PreloadStore, createPreloadStore } from '#src/support/suite/createPreloadStore';
 
 import * as storageActions from './storageActions';
@@ -259,9 +262,10 @@ const mockStore = (
     db: Db,
     preloadedState: State,
     platformEncryption: PlatformEncryption = createFakePlatformEncryption(),
+    walletRecordStorage = createWalletRecordStorage({ db, platformEncryption }),
 ) =>
-    createTestCompositionRoot<WithServices<DbDep & PlatformEncryptionDep>, State>({
-        middleware: [prepareStorageMiddleware(() => ({ services: { db, platformEncryption } }))],
+    createTestCompositionRoot<WithServices<DbDep & WalletRecordStorageDep>, State>({
+        middleware: [prepareStorageMiddleware(() => ({ services: { db, walletRecordStorage } }))],
         reducer: (state = preloadedState, action) => {
             const nextState = getInitialState(state, action);
 
@@ -277,7 +281,7 @@ const mockStore = (
             };
         },
         preloadedState,
-        services: () => ({ db, platformEncryption }),
+        services: () => ({ db, walletRecordStorage }),
     }).services.store;
 
 const mockFetch = (data: any) =>
@@ -296,7 +300,10 @@ describe('Storage actions', () => {
         db = createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
         preloadStore = createPreloadStore({
             db,
-            platformEncryption: createFakePlatformEncryption(),
+            walletRecordStorage: createWalletRecordStorage({
+                db,
+                platformEncryption: createFakePlatformEncryption(),
+            }),
         });
     });
 

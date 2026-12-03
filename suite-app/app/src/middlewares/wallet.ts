@@ -4,7 +4,6 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { coinjoinMiddleware } from '@suite/coinjoin';
 import { prepareDiscoveryMiddleware } from '@suite/discovery';
 import { type StakingDep, prepareStakingMiddleware } from '@suite-common/earn-staking';
-import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { type QueryClientDep } from '@suite-common/react-query';
 import { prepareSuiteSyncMiddleware } from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
@@ -26,6 +25,7 @@ import {
 } from '@suite-common/walletconnect';
 import {
     type DbDep,
+    type WalletRecordStorageDep,
     graphMiddleware,
     prepareStorageMiddleware,
     replaceByFeeErrorMiddleware,
@@ -37,7 +37,7 @@ export type GetWalletMiddlewaresDeps = WalletConnectMiddlewareDeps &
     TokenDefinitionsMiddlewareDeps & {
         services: SuiteSyncDep &
             DbDep &
-            PlatformEncryptionDep &
+            WalletRecordStorageDep &
             DesktopAnalyticsDep &
             StakingDep &
             QueryClientDep;

@@ -71,7 +71,12 @@ import { createRippleSuiteNetworkModule } from '@trezor/network-ripple-suite';
 import { createSolanaSuiteNetworkModule } from '@trezor/network-solana-suite';
 import { createStellarSuiteNetworkModule } from '@trezor/network-stellar-suite';
 import { createTronSuiteNetworkModule } from '@trezor/network-tron-suite';
-import { type DbDep, reportSecurityCheck, selectIsWindowVisible } from '@trezor/suite';
+import {
+    type DbDep,
+    createWalletRecordStorage,
+    reportSecurityCheck,
+    selectIsWindowVisible,
+} from '@trezor/suite';
 
 import { createConnectInitDeviceEventHooks } from './createConnectInitDeviceEventHooks';
 import { createConnectInitUIEventHooks } from './createConnectInitUIEventHooks';
@@ -217,6 +222,10 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
 
     return {
         db: deps.db,
+        walletRecordStorage: createWalletRecordStorage({
+            db: deps.db,
+            platformEncryption: deps.platformEncryption,
+        }),
         desktopApi: deps.desktopApi,
         networks,
         signVerify: createSignVerify({

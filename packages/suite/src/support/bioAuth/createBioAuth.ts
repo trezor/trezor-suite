@@ -5,54 +5,86 @@ import {
     type BioAuthVerifier,
 } from './bioAuth';
 
-const BLUR_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
-const MASTER_LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000;
-const AVAILABILITY_POLL_INTERVAL_MS = 10_000;
+const BLUR_LOCK_AFTER_MS = 5 * 60 * 1000;
+const MASTER_LOCK_AFTER_MS = 24 * 60 * 60 * 1000;
+const AVAILABILITY_CHECK_AFTER_MS = 10_000;
 
 export type BioAuthDeps = {
     verifier: BioAuthVerifier;
     settingsStorage: BioAuthSettingsStorage;
-    window: Pick<Window, 'addEventListener' | 'removeEventListener'>;
+    window: Pick<
+        Window,
+        | 'addEventListener'
+        | 'removeEventListener'
+        | 'requestAnimationFrame'
+        | 'cancelAnimationFrame'
+    >;
     now: () => number;
 };
 
-/** The app lock shared by desktop and web, which differ only in how the user is verified. */
+/**
+ * The app lock shared by desktop and web, which differ only in how the user is verified.
+ *
+ * Timers are not reliable for minutes or hours, as a suspended computer or a background tab delays
+ * them, so every frame compares timestamps instead. Frames stop while the window is hidden, which is
+ * why focusing the window checks again before anything shows.
+ */
 export const createBioAuth = (deps: BioAuthDeps): BioAuth => {
     const listeners = new Set<BioAuthListener>();
     let isEnabled = false;
     let isAvailable: boolean | undefined;
     let validatedAt: number | undefined;
-    let blurTimeout: ReturnType<typeof setTimeout> | undefined;
-    let masterTimeout: ReturnType<typeof setTimeout> | undefined;
-    let availabilityInterval: ReturnType<typeof setInterval> | undefined;
+    let blurredAt: number | undefined;
+    let availabilityCheckedAt = Number.NEGATIVE_INFINITY;
+    let frameId: number | undefined;
+
+    const notify = (notifyListener: (listener: BioAuthListener) => void) =>
+        listeners.forEach(notifyListener);
+
+    const hasElapsed = (since: number | undefined, durationMs: number) =>
+        since !== undefined && deps.now() - since >= durationMs;
 
     const isValidated = () =>
-        validatedAt !== undefined && deps.now() < validatedAt + MASTER_LOCK_TIMEOUT_MS;
-
-    const clearLockTimeouts = () => {
-        clearTimeout(blurTimeout);
-        clearTimeout(masterTimeout);
-    };
+        validatedAt !== undefined && !hasElapsed(validatedAt, MASTER_LOCK_AFTER_MS);
 
     const lock = () => {
-        clearLockTimeouts();
         validatedAt = undefined;
-        listeners.forEach(listener => listener.onValidationChanged(false));
+        notify(listener => listener.onValidationChanged(false));
     };
 
-    const onBlur = () => {
-        if (!isEnabled) return;
-        clearTimeout(blurTimeout);
-        blurTimeout = setTimeout(lock, BLUR_LOCK_TIMEOUT_MS);
-    };
+    const lockIfExpired = () => {
+        if (validatedAt === undefined) return;
 
-    const onFocus = () => clearTimeout(blurTimeout);
+        const isBlurredTooLong = isEnabled && hasElapsed(blurredAt, BLUR_LOCK_AFTER_MS);
+        if (!isValidated() || isBlurredTooLong) {
+            lock();
+        }
+    };
 
     const checkAvailability = async () => {
+        availabilityCheckedAt = deps.now();
         const nextIsAvailable = await deps.verifier.isAvailable().catch(() => false);
         if (nextIsAvailable === isAvailable) return;
         isAvailable = nextIsAvailable;
-        listeners.forEach(listener => listener.onAvailabilityChanged(nextIsAvailable));
+        notify(listener => listener.onAvailabilityChanged(nextIsAvailable));
+    };
+
+    const onFrame = () => {
+        lockIfExpired();
+        // Biometrics can be turned off in the system settings while the app runs.
+        if (hasElapsed(availabilityCheckedAt, AVAILABILITY_CHECK_AFTER_MS)) {
+            checkAvailability();
+        }
+        frameId = deps.window.requestAnimationFrame(onFrame);
+    };
+
+    const onBlur = () => {
+        blurredAt = deps.now();
+    };
+
+    const onFocus = () => {
+        lockIfExpired();
+        blurredAt = undefined;
     };
 
     const start = async () => {
@@ -60,13 +92,13 @@ export const createBioAuth = (deps: BioAuthDeps): BioAuth => {
         isEnabled = (await deps.settingsStorage.load()).enabled === true;
         deps.window.addEventListener('blur', onBlur);
         deps.window.addEventListener('focus', onFocus);
-        // Biometrics can be turned off in the system settings while the app runs.
-        availabilityInterval = setInterval(checkAvailability, AVAILABILITY_POLL_INTERVAL_MS);
+        frameId = deps.window.requestAnimationFrame(onFrame);
     };
 
     const dispose = () => {
-        clearLockTimeouts();
-        clearInterval(availabilityInterval);
+        if (frameId !== undefined) {
+            deps.window.cancelAnimationFrame(frameId);
+        }
         deps.window.removeEventListener('blur', onBlur);
         deps.window.removeEventListener('focus', onFocus);
         listeners.clear();
@@ -75,10 +107,7 @@ export const createBioAuth = (deps: BioAuthDeps): BioAuth => {
     const setEnabled = async (enabled: boolean) => {
         await deps.settingsStorage.save({ enabled });
         isEnabled = enabled;
-        if (!enabled) {
-            clearLockTimeouts();
-        }
-        listeners.forEach(listener => listener.onSettingsChanged({ enabled }));
+        notify(listener => listener.onSettingsChanged({ enabled }));
     };
 
     const validate = async (params: { message: string }) => {
@@ -88,9 +117,8 @@ export const createBioAuth = (deps: BioAuthDeps): BioAuth => {
         }
 
         validatedAt = deps.now();
-        clearTimeout(masterTimeout);
-        masterTimeout = setTimeout(lock, MASTER_LOCK_TIMEOUT_MS);
-        listeners.forEach(listener => listener.onValidationChanged(true));
+        blurredAt = undefined;
+        notify(listener => listener.onValidationChanged(true));
 
         return result;
     };

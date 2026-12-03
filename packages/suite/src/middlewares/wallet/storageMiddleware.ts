@@ -32,7 +32,6 @@ import { discreetModeActions } from '@suite-common/discreet-mode';
 import { firmwareActions } from '@suite-common/firmware';
 import { messageSystemActions } from '@suite-common/message-system';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
-import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { receiveActions } from '@suite-common/receive';
 import { referAFriendActions } from '@suite-common/refer-a-friend';
 import {
@@ -98,9 +97,10 @@ import { accountGraphFail, accountGraphSuccess } from '#src/actions/wallet/graph
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
 import { type GraphState } from '#src/types/wallet/graph';
 
-type StorageMiddlewareDeps = WithServices<DbDep & PlatformEncryptionDep>;
+type StorageMiddlewareDeps = WithServices<DbDep & WalletRecordStorageDep>;
 
 export type StorageMiddlewareState = AccountsRootState &
     DeviceRootState &
@@ -127,7 +127,7 @@ type RememberedDeviceSaveParams<TAction> = {
 };
 
 type RememberedDeviceSaveDeps = DbDep &
-    PlatformEncryptionDep & {
+    WalletRecordStorageDep & {
         dispatch: Dispatch;
         getState: () => StorageMiddlewareState;
     };
@@ -375,7 +375,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
                 { action, device },
                 {
                     db: api.extra.services.db,
-                    platformEncryption: api.extra.services.platformEncryption,
+                    walletRecordStorage: api.extra.services.walletRecordStorage,
                     dispatch: api.dispatch,
                     getState: api.getState,
                 },
@@ -384,9 +384,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
     });
 
     if (accountsActions.removeAccount.match(action)) {
-        action.payload.forEach(
-            storageActions.removeAccountWithDependencies({ db: api.extra.services.db }),
-        );
+        action.payload.forEach(storageActions.removeAccountWithDependencies(api.extra.services));
     }
 
     if (changeNetworks.match(action)) {

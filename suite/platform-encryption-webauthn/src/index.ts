@@ -1,4 +1,5 @@
 export {
+    WEBAUTHN_STRATEGY_ID,
     createWebauthnPlatformEncryption,
     type LockablePlatformEncryption,
     type WebauthnPlatformEncryptionDeps,

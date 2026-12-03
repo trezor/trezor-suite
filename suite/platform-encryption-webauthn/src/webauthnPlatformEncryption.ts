@@ -10,12 +10,17 @@ import {
     EncryptionUnavailable,
     type PlatformEncryption,
     type WebauthnAuthenticatorDep,
+    type WebauthnCredentialIdHex,
     asEncryptedHex,
+    asPlatformEncryptionStrategyId,
+    asWebauthnCredentialIdHex,
 } from '@suite-common/platform-encryption';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type WebauthnCredentialIdStorage } from './credentialIdStorage';
 import { bytesToHex, getRandomBytes, hexToBytes } from './hex';
+
+export const WEBAUTHN_STRATEGY_ID = asPlatformEncryptionStrategyId('webauthn');
 
 const FORMAT_VERSION = 2;
 const CREDENTIAL_ID_LENGTH_BYTES = 2;
@@ -42,12 +47,12 @@ export type LockablePlatformEncryption = PlatformEncryption & {
 
 type RootKey = {
     key: CryptoKey;
-    credentialIdHex: string;
+    credentialIdHex: WebauthnCredentialIdHex;
 };
 
 type ParsedCiphertext = {
     /** The passkey that encrypted the value, so no other passkey is asked to decrypt it. */
-    credentialIdHex: string;
+    credentialIdHex: WebauthnCredentialIdHex;
     salt: Uint8Array<ArrayBuffer>;
     iv: Uint8Array<ArrayBuffer>;
     ciphertext: Uint8Array<ArrayBuffer>;
@@ -67,7 +72,9 @@ const parseCiphertext = (value: string): ParsedCiphertext | undefined => {
     }
 
     return {
-        credentialIdHex: bytesToHex(bytes.slice(1 + CREDENTIAL_ID_LENGTH_BYTES, offset)),
+        credentialIdHex: asWebauthnCredentialIdHex(
+            bytesToHex(bytes.slice(1 + CREDENTIAL_ID_LENGTH_BYTES, offset)),
+        ),
         salt: bytes.slice(offset, offset + KEY_SALT_LENGTH),
         iv: bytes.slice(offset + KEY_SALT_LENGTH, headerLength),
         ciphertext: bytes.slice(headerLength),
@@ -88,7 +95,7 @@ const deriveMessageKey = ({ rootKey, salt }: DeriveMessageKeyParams) =>
         ['encrypt', 'decrypt'],
     );
 
-const getAdditionalData = (credentialIdHex: string, context: string | undefined) =>
+const getAdditionalData = (credentialIdHex: WebauthnCredentialIdHex, context: string | undefined) =>
     new TextEncoder().encode(`${FORMAT_VERSION}:${credentialIdHex}:${context ?? ''}`);
 
 export const createWebauthnPlatformEncryption = (
@@ -98,7 +105,7 @@ export const createWebauthnPlatformEncryption = (
     let cooldownUntil = 0;
 
     const evaluateRootKey = async (
-        credentialIdHex: string,
+        credentialIdHex: WebauthnCredentialIdHex,
     ): Promise<Result<RootKey, EncryptionError>> => {
         const prfResult = await deps.webauthnAuthenticator.evaluatePrf({
             credentialIdHex,
@@ -119,7 +126,7 @@ export const createWebauthnPlatformEncryption = (
     };
 
     const createRootKey = async (
-        ciphertextCredentialIdHex?: string,
+        ciphertextCredentialIdHex?: WebauthnCredentialIdHex,
     ): Promise<Result<RootKey, EncryptionError>> => {
         const storedCredentialIdHex = deps.credentialIdStorage.getCredentialId();
         if (storedCredentialIdHex !== null) {
@@ -157,7 +164,7 @@ export const createWebauthnPlatformEncryption = (
 
     // The passkey is asked once per session: the root key stays in memory, non-extractable.
     const getRootKey = async (
-        ciphertextCredentialIdHex?: string,
+        ciphertextCredentialIdHex?: WebauthnCredentialIdHex,
         isRequestedByUser = false,
     ): Promise<Result<RootKey, EncryptionError>> => {
         if (rootKeyPromise === undefined && !isRequestedByUser && deps.now() < cooldownUntil) {

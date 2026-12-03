@@ -2,6 +2,7 @@ import {
     type EncryptionUnavailable,
     type EvaluateWebauthnPrfParams,
     type WebauthnCredential,
+    isWebauthnCredentialIdHex,
 } from '@suite-common/platform-encryption';
 import { type Result } from '@trezor/type-utils';
 
@@ -32,7 +33,7 @@ export const isHex = (value: unknown): value is string =>
 
 export const isWebauthnCredential = (value: unknown): value is WebauthnCredential =>
     isRecord(value) &&
-    isHex(value.credentialIdHex) &&
+    isWebauthnCredentialIdHex(value.credentialIdHex) &&
     (value.isPrfEnabled === undefined || typeof value.isPrfEnabled === 'boolean');
 
 export const isWebauthnFrameRequest = (value: unknown): value is WebauthnFrameRequest => {
@@ -51,7 +52,7 @@ export const isWebauthnFrameRequest = (value: unknown): value is WebauthnFrameRe
     return (
         value.method === 'evaluatePrf' &&
         isRecord(value.params) &&
-        isHex(value.params.credentialIdHex) &&
+        isWebauthnCredentialIdHex(value.params.credentialIdHex) &&
         isHex(value.params.saltHex)
     );
 };

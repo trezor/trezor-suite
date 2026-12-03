@@ -22,6 +22,7 @@ import { isValidProtocol } from './libs/protocol';
 import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
 import { initSentry } from './libs/sentry';
 import { Store } from './libs/store';
+import { type SystemBioAuth } from './libs/system-bio-auth';
 import { clearAppCache } from './libs/user-data';
 import { initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
@@ -29,12 +30,17 @@ import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
 import { mainThreadEmitter } from './modules/module';
 import { init as initTorModule } from './modules/tor';
+import { type WebauthnModuleDeps, initWebauthnModule } from './modules/webauthn';
 
-type DesktopMainAppDeps = {
+type DesktopMainAppDeps = Pick<
+    WebauthnModuleDeps,
+    'nativeWebauthnAuthenticator' | 'getWebauthnTransport'
+> & {
     logger: ILogger;
     mainWindowProxy: MainWindowProxy;
     powerSaveBlocker: PowerSaveBlocker;
     randomBytes: (size: number) => Buffer;
+    systemBioAuth: SystemBioAuth;
 };
 
 export type DesktopMainApp = () => Promise<void>;
@@ -181,6 +187,13 @@ export const createDesktopMainApp =
         };
         deps.logger.debug('init', `Create Browser Window (${winBounds.width}x${winBounds.height})`);
 
+        initWebauthnModule({
+            mainWindowProxy: deps.mainWindowProxy,
+            interceptor,
+            nativeWebauthnAuthenticator: deps.nativeWebauthnAuthenticator,
+            getWebauthnTransport: deps.getWebauthnTransport,
+        });
+
         // init modules
         const { loadModules, quitModules } = initModules({
             mainWindowProxy: deps.mainWindowProxy,
@@ -260,6 +273,7 @@ export const createDesktopMainApp =
         const { onLoad: loadBioAuthModule, onQuit: quitBioAuthModule } = initBioAuthModule({
             store,
             logger: deps.logger,
+            systemBioAuth: deps.systemBioAuth,
         });
 
         ipcMain.handle('browser-window/reload', () => {

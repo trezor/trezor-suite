@@ -1,3 +1,8 @@
+import {
+    type WebauthnCredentialIdHex,
+    isWebauthnCredentialIdHex,
+} from '@suite-common/platform-encryption';
+
 const CREDENTIAL_ID_STORAGE_KEY = 'trezor-suite-webauthn-credential-id';
 
 export type StorageCredentialIdStorageDeps = {
@@ -6,14 +11,18 @@ export type StorageCredentialIdStorageDeps = {
 
 /** @serviceContract */
 export type WebauthnCredentialIdStorage = {
-    getCredentialId: () => string | null;
-    setCredentialId: (credentialIdHex: string) => void;
+    getCredentialId: () => WebauthnCredentialIdHex | null;
+    setCredentialId: (credentialIdHex: WebauthnCredentialIdHex) => void;
 };
 
 export const createStorageCredentialIdStorage = (
     deps: StorageCredentialIdStorageDeps,
 ): WebauthnCredentialIdStorage => ({
-    getCredentialId: () => deps.storage.getItem(CREDENTIAL_ID_STORAGE_KEY),
+    getCredentialId: () => {
+        const credentialIdHex = deps.storage.getItem(CREDENTIAL_ID_STORAGE_KEY);
+
+        return isWebauthnCredentialIdHex(credentialIdHex) ? credentialIdHex : null;
+    },
     setCredentialId: credentialIdHex =>
         deps.storage.setItem(CREDENTIAL_ID_STORAGE_KEY, credentialIdHex),
 });

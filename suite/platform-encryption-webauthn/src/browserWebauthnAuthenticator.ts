@@ -2,6 +2,7 @@ import {
     EncryptionUnavailable,
     type WebauthnAuthenticator,
     type WebauthnCredential,
+    asWebauthnCredentialIdHex,
 } from '@suite-common/platform-encryption';
 import { type Result, err, ok } from '@trezor/type-utils';
 
@@ -89,7 +90,9 @@ export const createBrowserWebauthnAuthenticator = (
         }
 
         return ok({
-            credentialIdHex: bytesToHex(new Uint8Array(credential.rawId)),
+            credentialIdHex: asWebauthnCredentialIdHex(
+                bytesToHex(new Uint8Array(credential.rawId)),
+            ),
             isPrfEnabled: credential.getClientExtensionResults().prf?.enabled,
         });
     };

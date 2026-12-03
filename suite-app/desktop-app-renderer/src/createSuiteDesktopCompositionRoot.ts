@@ -3,10 +3,12 @@ import { createMemoryHistory } from 'history';
 import { WEBAUTHN_FRAME_ORIGIN } from '@suite/desktop-app-api';
 import { createElectronDesktopApi } from '@suite/desktop-app-api-electron';
 import {
+    SAFE_STORAGE_STRATEGY_ID,
     createDesktopWebauthnAuthenticator,
     createElectronPlatformEncryption,
 } from '@suite/platform-encryption-electron';
 import {
+    WEBAUTHN_STRATEGY_ID,
     createFrameWebauthnAuthenticator,
     createIframeWebauthnDeps,
     createStorageCredentialIdStorage,
@@ -57,7 +59,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
     const platformEncryption = createStrategyPlatformEncryption({
         strategies: [
             {
-                id: 'webauthn',
+                id: WEBAUTHN_STRATEGY_ID,
                 encryption: createWebauthnPlatformEncryption({
                     webauthnAuthenticator,
                     credentialIdStorage,
@@ -70,12 +72,12 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
                 isEnabled: bioAuth.isEnabled,
             },
             {
-                id: 'safeStorage',
+                id: SAFE_STORAGE_STRATEGY_ID,
                 encryption: createElectronPlatformEncryption({ desktopApi }),
                 isAvailable: desktopApi.safeStoreIsAvailable,
             },
         ],
-        legacyStrategyId: 'safeStorage',
+        legacyStrategyId: SAFE_STORAGE_STRATEGY_ID,
     });
     const reloadApp = desktopApi.appRestart;
 
@@ -112,7 +114,10 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
     });
-    const preloadStore = createPreloadStore({ db, platformEncryption });
+    const preloadStore = createPreloadStore({
+        db,
+        walletRecordStorage: suiteServices.walletRecordStorage,
+    });
     const hydrateReduxStore = createHydrateReduxStore({
         store,
         reducer: rootReducer,

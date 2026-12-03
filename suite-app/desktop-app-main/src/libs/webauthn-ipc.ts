@@ -2,6 +2,7 @@ import { isHex } from '@suite/platform-encryption-webauthn';
 import {
     EncryptionUnavailable,
     type WebauthnAuthenticator,
+    isWebauthnCredentialIdHex,
 } from '@suite-common/platform-encryption';
 import { err } from '@trezor/type-utils';
 
@@ -20,7 +21,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const createEvaluatePrfFromIpc =
     (deps: EvaluatePrfFromIpcDeps): EvaluatePrfFromIpc =>
     params => {
-        if (!isRecord(params) || !isHex(params.credentialIdHex) || !isHex(params.saltHex)) {
+        if (
+            !isRecord(params) ||
+            !isWebauthnCredentialIdHex(params.credentialIdHex) ||
+            !isHex(params.saltHex)
+        ) {
             return Promise.resolve(err(EncryptionUnavailable('Invalid WebAuthn PRF parameters')));
         }
 

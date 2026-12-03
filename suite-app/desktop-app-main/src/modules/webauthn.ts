@@ -1,16 +1,12 @@
-import { randomBytes } from 'crypto';
 import { net, session } from 'electron';
 import { promises as fs } from 'fs';
-import { release } from 'os';
 import path from 'path';
 
 import type { WebauthnTransport } from '@suite/desktop-app-api';
-import { isMacOs } from '@trezor/env-utils';
+import { type WebauthnAuthenticator } from '@suite-common/platform-encryption';
 
-import { webauthnRelyingPartyId } from '../config';
-import type { ModuleInit } from './module';
 import { ipcMain } from '../ipcMain';
-import { createNativeWebauthnAuthenticator } from '../libs/native-webauthn-authenticator';
+import { type Dependencies } from './module';
 import {
     createActivateWebauthnFrame,
     createWebauthnFrameProtocolHandler,
@@ -18,12 +14,17 @@ import {
 } from '../libs/webauthn-frame';
 import { createEvaluatePrfFromIpc } from '../libs/webauthn-ipc';
 
-export const SERVICE_NAME = 'webauthn';
+export type WebauthnModuleDeps = Pick<Dependencies, 'mainWindowProxy' | 'interceptor'> & {
+    /** The operating system's passkey API, used where Chromium's passkeys ignore PRF. */
+    nativeWebauthnAuthenticator: WebauthnAuthenticator;
+    getWebauthnTransport: () => Promise<WebauthnTransport>;
+};
 
-export const init: ModuleInit = ({ mainWindowProxy, interceptor }) => {
-    interceptor.onBeforeRequest(
+/** Registered before the window loads, as the renderer embeds the WebAuthn frame right away. */
+export const initWebauthnModule = (deps: WebauthnModuleDeps) => {
+    deps.interceptor.onBeforeRequest(
         createWebauthnFrameRequestGuard({
-            getMainWindowTopFrame: () => mainWindowProxy.getInstance()?.webContents.mainFrame,
+            getMainWindowTopFrame: () => deps.mainWindowProxy.getInstance()?.webContents.mainFrame,
         }),
     );
 
@@ -39,41 +40,17 @@ export const init: ModuleInit = ({ mainWindowProxy, interceptor }) => {
     );
 
     const activateWebauthnFrame = createActivateWebauthnFrame({
-        getChildFrames: () => mainWindowProxy.getInstance()?.webContents.mainFrame.frames ?? [],
+        getChildFrames: () =>
+            deps.mainWindowProxy.getInstance()?.webContents.mainFrame.frames ?? [],
+    });
+    const evaluatePrfFromIpc = createEvaluatePrfFromIpc({
+        webauthnAuthenticator: deps.nativeWebauthnAuthenticator,
     });
 
     ipcMain.handle('webauthn/activate-frame', () => activateWebauthnFrame());
-
-    const nativeWebauthnAuthenticator = createNativeWebauthnAuthenticator({
-        relyingPartyId: webauthnRelyingPartyId,
-        // The passkey API evaluates PRF from macOS 15, which runs Darwin 24.
-        isPlatformSupported: () => isMacOs() && Number(release().split('.')[0]) >= 24,
-        getNativeWindowHandle: () => mainWindowProxy.getInstance()?.getNativeWindowHandle(),
-        createCredential: async (publicKeyOptions, additionalOptions) =>
-            (await import('electron-webauthn')).createCredential(
-                publicKeyOptions,
-                additionalOptions,
-            ),
-        getCredential: async (publicKeyOptions, additionalOptions) =>
-            (await import('electron-webauthn')).getCredential(publicKeyOptions, additionalOptions),
-        getRandomBytes: length => new Uint8Array(randomBytes(length)),
-    });
-
-    // Electron's own macOS authenticators ignore PRF, so macOS uses the system passkey API, and on
-    // macOS before 15 nothing does.
-    ipcMain.handle('webauthn/get-transport', async (): Promise<WebauthnTransport> => {
-        if (!isMacOs()) return 'frame';
-
-        return (await nativeWebauthnAuthenticator.isAvailable()) ? 'native' : 'unavailable';
-    });
-
+    ipcMain.handle('webauthn/get-transport', () => deps.getWebauthnTransport());
     ipcMain.handle('webauthn/create-credential', () =>
-        nativeWebauthnAuthenticator.createCredential(),
+        deps.nativeWebauthnAuthenticator.createCredential(),
     );
-
-    const evaluatePrfFromIpc = createEvaluatePrfFromIpc({
-        webauthnAuthenticator: nativeWebauthnAuthenticator,
-    });
-
     ipcMain.handle('webauthn/evaluate-prf', (_, params) => evaluatePrfFromIpc(params));
 };

@@ -8,6 +8,7 @@ import type {
 import {
     EncryptionUnavailable,
     type WebauthnAuthenticator,
+    asWebauthnCredentialIdHex,
 } from '@suite-common/platform-encryption';
 import { type Result, err, ok } from '@trezor/type-utils';
 
@@ -117,7 +118,9 @@ export const createNativeWebauthnAuthenticator = (
             }
 
             return ok({
-                credentialIdHex: base64UrlToHex(result.data.credentialId),
+                credentialIdHex: asWebauthnCredentialIdHex(
+                    base64UrlToHex(result.data.credentialId),
+                ),
                 isPrfEnabled: result.data.extensions.prf?.enabled,
             });
         },
