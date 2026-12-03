@@ -6,8 +6,23 @@ import TrezorConnect, {
 } from '@trezor/connect';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
+import {
+    describeCall,
+    getCoinPermissions,
+    getEthereumCoinInfo,
+    getNetworkLabel,
+} from '../methodInfo';
 
 export class EthereumSignTypedData extends AbstractSignTransactionFlow<'ethereumSignTypedData'> {
+    protected getMethodInfo = async () => {
+        const network = await getEthereumCoinInfo(this.payload);
+
+        return describeCall(
+            getNetworkLabel('Sign #NETWORK typed data', network),
+            getCoinPermissions('sign', [network]),
+        );
+    };
+
     protected async prepareSigning() {
         const { path, data } = this.payload;
 

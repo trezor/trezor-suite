@@ -2,8 +2,12 @@ import { getNetwork } from '@suite-common/wallet-config';
 import TrezorConnect from '@trezor/connect';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
+import { describeCall, getCoinPermission } from '../methodInfo';
 
 export class SolanaSignTransaction extends AbstractSignTransactionFlow<'solanaSignTransaction'> {
+    protected getMethodInfo = () =>
+        describeCall('Sign Solana transaction', [getCoinPermission('sol', 'sign')]);
+
     protected async prepareSigning() {
         const { path, additionalInfo } = this.payload;
 
