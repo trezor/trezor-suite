@@ -52,7 +52,13 @@ import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
-export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
+type UseTradingExchangeFormProps = {
+    isDexOnly?: boolean;
+};
+
+export const useTradingExchangeForm = ({
+    isDexOnly,
+}: UseTradingExchangeFormProps = {}): TradingExchangeFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed. A swap amount above the balance would keep the
@@ -184,6 +190,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
         composeRequestCallback: () => {
             composeRequest(TRADING_FORM_OUTPUT_AMOUNT);
         },
+        isDexOnly,
     });
 
     const isFormLoading = isFormLoadingBase || isScheduledQuotesRefresh;

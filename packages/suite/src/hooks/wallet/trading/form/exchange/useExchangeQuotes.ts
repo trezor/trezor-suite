@@ -45,6 +45,7 @@ type UseExchangeQuotesProps = {
     receiveAccountKey?: AccountKey;
     receiveAccountSymbol?: NetworkSymbol;
     composeRequestCallback: () => void;
+    isDexOnly?: boolean;
 };
 
 const EXCHANGE_IMMEDIATE_FIELDS = [] as const;
@@ -60,6 +61,7 @@ export const useExchangeQuotes = ({
     receiveAccountKey,
     receiveAccountSymbol,
     composeRequestCallback,
+    isDexOnly,
 }: UseExchangeQuotesProps) => {
     const { addressValidator, analytics, dispatch } = useServices(
         injectAddressValidator,
@@ -107,6 +109,7 @@ export const useExchangeQuotes = ({
                     network: network!,
                     shouldSendInSats,
                     composeRequestCallback,
+                    isDexOnly,
                 }),
             ),
         stopScheduler: () => dispatch(tradingActions.stopRefetchQuotes()),
@@ -185,7 +188,10 @@ export const useExchangeQuotes = ({
         const isSelectedCexButFoundOnlyDex =
             exchangeType === TRADING_EXCHANGE_FORM_CEX && dexQuotes.length && !cexQuotes.length;
         const isSelectedDexButNotFoundAny =
-            exchangeType === TRADING_EXCHANGE_FORM_DEX && !dexQuotes.length && !cexQuotes.length;
+            !isDexOnly &&
+            exchangeType === TRADING_EXCHANGE_FORM_DEX &&
+            !dexQuotes.length &&
+            !cexQuotes.length;
 
         if (isSelectedDexButFoundOnlyCex) {
             methods.setValue(TRADING_EXCHANGE_FORM, TRADING_EXCHANGE_FORM_CEX);
@@ -194,7 +200,7 @@ export const useExchangeQuotes = ({
         } else if (isSelectedDexButNotFoundAny) {
             methods.setValue(TRADING_EXCHANGE_FORM, TRADING_EXCHANGE_FORM_CEX);
         }
-    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, methods]);
+    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, methods, isDexOnly]);
 
     return {
         cexQuotes,
