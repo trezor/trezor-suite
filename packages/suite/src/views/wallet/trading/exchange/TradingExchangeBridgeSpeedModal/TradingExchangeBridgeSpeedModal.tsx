@@ -1,11 +1,11 @@
-import { type CryptoId } from 'invity-api';
+import {
+    type CryptoId,
+    type ExchangeBridgeSpeed,
+    type ExchangeBridgeSpeedOption,
+} from 'invity-api';
 
 import { Translation } from '@suite/intl';
-import {
-    type TradingBridgeSpeed,
-    type TradingBridgeSpeedOption,
-    cryptoIdToNetworkSymbolAndContractAddress,
-} from '@suite-common/trading';
+import { cryptoIdToNetworkSymbolAndContractAddress } from '@suite-common/trading';
 import { Column, Icon, Modal, RadioCard, Row, Text } from '@trezor/components';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
@@ -14,11 +14,11 @@ import { TradingExchangeBridgeSpeedFee } from './TradingExchangeBridgeSpeedFee';
 import { BRIDGE_SPEED_OPTIONS } from './bridgeSpeedOptions';
 
 type TradingExchangeBridgeSpeedModalProps = {
-    bridgeSpeed: TradingBridgeSpeed;
-    bridgeSpeedOptions: TradingBridgeSpeedOption[];
+    bridgeSpeed: ExchangeBridgeSpeed;
+    bridgeSpeedOptions: ExchangeBridgeSpeedOption[];
     sendCryptoId: CryptoId | undefined;
     receiveSymbol?: string;
-    onSelect: (bridgeSpeed: TradingBridgeSpeed) => void;
+    onSelect: (bridgeSpeed: ExchangeBridgeSpeed) => void;
     onClose: () => void;
 };
 

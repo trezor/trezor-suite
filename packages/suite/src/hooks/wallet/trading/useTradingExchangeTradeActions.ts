@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { selectHasExperimentalFeature } from '@suite/settings';
@@ -12,7 +12,6 @@ import {
 } from '@suite-common/message-system';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    type TradingBridgeSpeed,
     type TradingSignAndPushSendFormTransactionProps,
     exchangeThunks,
     isTradingError,
@@ -22,7 +21,6 @@ import {
     selectTradingExchangeSelectedQuoteTimestamp,
     selectTradingIsSlip24Allowed,
     tradingExchangeActions,
-    withQuotesRequestBridgeSpeed,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
@@ -262,17 +260,13 @@ export const useTradingExchangeTradeActions = () => {
         return isConfirmed;
     };
 
-    const changeBridgeSpeed = async (bridgeSpeed: TradingBridgeSpeed) => {
+    const changeBridgeSpeed = async (bridgeSpeed: ExchangeBridgeSpeed) => {
         if (!quotesRequest) {
             return false;
         }
 
         dispatch(tradingExchangeActions.setIsLoading(true));
-        dispatch(
-            tradingExchangeActions.saveQuoteRequest(
-                withQuotesRequestBridgeSpeed({ request: quotesRequest, bridgeSpeed }),
-            ),
-        );
+        dispatch(tradingExchangeActions.saveQuoteRequest({ ...quotesRequest, bridgeSpeed }));
 
         const isConfirmed = await refreshSelectedQuote();
 
