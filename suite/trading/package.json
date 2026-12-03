@@ -30,6 +30,6 @@
         "styled-components": "^6.6.0"
     },
     "devDependencies": {
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }
