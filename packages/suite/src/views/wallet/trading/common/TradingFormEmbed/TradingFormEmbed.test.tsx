@@ -95,6 +95,7 @@ const previousAccountKey = mockAccountKey({ descriptor: 'previousaccount' });
 type RenderEmbedParams = {
     type: TradingType;
     onTypeChange?: (type: TradingType) => void;
+    isExchangeDexOnly?: boolean;
     isRegionRestricted?: boolean;
     disabledTypes?: TradingType[];
 };
@@ -102,6 +103,7 @@ type RenderEmbedParams = {
 const renderEmbed = ({
     type,
     onTypeChange,
+    isExchangeDexOnly,
     isRegionRestricted = false,
     disabledTypes = [],
 }: RenderEmbedParams) => {
@@ -150,7 +152,12 @@ const renderEmbed = ({
 
     renderWithProviders(
         services,
-        <TradingFormEmbed type={type} account={HOST_ACCOUNT} onTypeChange={onTypeChange} />,
+        <TradingFormEmbed
+            type={type}
+            account={HOST_ACCOUNT}
+            onTypeChange={onTypeChange}
+            isExchangeDexOnly={isExchangeDexOnly}
+        />,
     );
 
     return services.store;
@@ -217,4 +224,15 @@ describe('TradingFormEmbed', () => {
 
         expect(onTypeChange).toHaveBeenCalledWith('sell');
     });
+
+    it.each([true, undefined])(
+        'passes the DEX-only preset %s to the swap form',
+        isExchangeDexOnly => {
+            renderEmbed({ type: 'exchange', isExchangeDexOnly });
+
+            expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
+                isDexOnly: isExchangeDexOnly,
+            });
+        },
+    );
 });

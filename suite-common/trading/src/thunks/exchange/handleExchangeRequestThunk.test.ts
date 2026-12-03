@@ -231,6 +231,22 @@ describe('handleExchangeRequestThunk', () => {
         expect(state.exchange.isLoading).toBe(false);
     });
 
+    it('requests only DEX quotes when the request is DEX-only', async () => {
+        const { input, store } = getMocks();
+        const getExchangeQuotes = jest.fn(() => Promise.resolve(cloneExchangeQuotes()));
+        tradeApi.getExchangeQuotes = getExchangeQuotes;
+
+        await store
+            .dispatch(exchangeThunks.handleRequestThunk({ ...input, isDexOnly: true }))
+            .unwrap();
+
+        expect(getExchangeQuotes).toHaveBeenCalledWith(
+            expect.objectContaining({ dex: 'exclusively' }),
+            expect.anything(),
+        );
+        expect(store.getState().wallet.trading.exchange.quotesRequest?.dex).toBe('exclusively');
+    });
+
     describe('should not save quotes when', () => {
         const { input, store } = getMocks();
         const overrideInput = (overrides: { formValues?: Record<string, unknown> }) =>

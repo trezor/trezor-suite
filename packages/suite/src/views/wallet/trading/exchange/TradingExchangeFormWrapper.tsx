@@ -5,8 +5,12 @@ import { TradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCom
 import { TradingExchangeFormInputs } from '#src/views/wallet/trading/common/TradingForm/TradingExchangeFormInputs';
 import { TradingFormLayout } from '#src/views/wallet/trading/common/TradingForm/TradingFormLayout';
 
-export const TradingExchangeFormWrapper = () => {
-    const tradingExchangeContextValue = useTradingExchangeForm();
+type TradingExchangeFormWrapperProps = {
+    isDexOnly?: boolean;
+};
+
+export const TradingExchangeFormWrapper = ({ isDexOnly }: TradingExchangeFormWrapperProps) => {
+    const tradingExchangeContextValue = useTradingExchangeForm({ isDexOnly });
 
     const { formState } = tradingExchangeContextValue.methods;
 

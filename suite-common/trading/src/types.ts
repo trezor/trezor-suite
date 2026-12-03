@@ -377,6 +377,7 @@ export type HandleExchangeRequestThunkProps = {
     shouldSendInSats: boolean | undefined;
     composeRequestCallback: () => void;
     resolveFromAddress?: () => Promise<string | undefined>;
+    isDexOnly?: boolean;
 };
 
 export type HandleSellRequestThunkProps = {

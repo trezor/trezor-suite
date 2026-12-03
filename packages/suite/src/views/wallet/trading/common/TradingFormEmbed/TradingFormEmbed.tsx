@@ -18,22 +18,32 @@ type TradingFormEmbedProps = {
     type: TradingType;
     account: Account;
     onTypeChange?: (type: TradingType) => void;
+    isExchangeDexOnly?: boolean;
 };
 
-const formWrapperByType: Record<TradingType, ComponentType> = {
+const formWrapperByType: Record<TradingType, ComponentType<{ isDexOnly?: boolean }>> = {
     buy: TradingBuyFormWrapper,
     sell: TradingSellFormWrapper,
     exchange: TradingExchangeFormWrapper,
 };
 
-const TradingFormEmbedForm = ({ type, account }: Omit<TradingFormEmbedProps, 'onTypeChange'>) => {
+const TradingFormEmbedForm = ({
+    type,
+    account,
+    isExchangeDexOnly,
+}: Omit<TradingFormEmbedProps, 'onTypeChange'>) => {
     const isBoundToAccount = useBoundTradingAccount(type, account);
     const FormWrapper = formWrapperByType[type];
 
-    return isBoundToAccount && <FormWrapper key={account.key} />;
+    return isBoundToAccount && <FormWrapper key={account.key} isDexOnly={isExchangeDexOnly} />;
 };
 
-export const TradingFormEmbed = ({ type, account, onTypeChange }: TradingFormEmbedProps) => {
+export const TradingFormEmbed = ({
+    type,
+    account,
+    onTypeChange,
+    isExchangeDexOnly,
+}: TradingFormEmbedProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAllTradingDisabled = useSelector(selectIsAllTradingDisabled);
 
@@ -48,7 +58,11 @@ export const TradingFormEmbed = ({ type, account, onTypeChange }: TradingFormEmb
             )}
             <ContextMessage context={Context.getTrading(type)} />
             <TradingAvailabilityGuard type={type}>
-                <TradingFormEmbedForm type={type} account={account} />
+                <TradingFormEmbedForm
+                    type={type}
+                    account={account}
+                    isExchangeDexOnly={isExchangeDexOnly}
+                />
             </TradingAvailabilityGuard>
         </Column>
     );
