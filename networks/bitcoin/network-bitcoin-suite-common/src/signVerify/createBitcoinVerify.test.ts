@@ -12,35 +12,32 @@ const SIGNATURE = 'SIGNATURE' as BitcoinLikeSignature;
 
 const DEVICE = { path: asDeviceUniquePath('DEVICE_PATH') };
 
-describe(createBitcoinVerify.name, () => {
-    let verifyMessage: jest.MockedFunction<TrezorConnectCallable['verifyMessage']>;
-    let deps: BitcoinVerifyDeps;
-
-    beforeEach(() => {
-        verifyMessage = mock<TrezorConnectCallable['verifyMessage']>();
-        deps = createMockDeps<BitcoinVerifyDeps>({
-            getTrezorConnect: () => ({ verifyMessage }),
-            signVerifyReporter: { reportSign: jest.fn(), reportVerify: jest.fn() },
-        });
+const createDeps = () => {
+    const verifyMessage = mock<TrezorConnectCallable['verifyMessage']>(() =>
+        Promise.resolve({
+            success: true,
+            payload: { message: MESSAGE },
+        }),
+    );
+    const deps = createMockDeps<BitcoinVerifyDeps>({
+        getTrezorConnect: () => ({ verifyMessage }),
+        signVerifyReporter: { reportSign: jest.fn(), reportVerify: jest.fn() },
     });
 
-    const connect = () => ({ verifyMessage });
+    return { deps, verifyMessage };
+};
 
+describe(createBitcoinVerify.name, () => {
     describe('hex format', () => {
         it('verifies against the same reading of the message', async () => {
-            verifyMessage.mockResolvedValue({ success: true, payload: { message: MESSAGE } });
+            const { deps, verifyMessage } = createDeps();
 
             await createBitcoinVerify(deps)(
                 { networkSymbol: asNetworkSymbol('btc'), device: DEVICE },
-                {
-                    address: ADDRESS,
-                    message: MESSAGE,
-                    signature: SIGNATURE,
-                    hex: true,
-                },
+                { address: ADDRESS, message: MESSAGE, signature: SIGNATURE, hex: true },
             );
 
-            expect(connect().verifyMessage).toHaveBeenLastCalledWith(
+            expect(verifyMessage).toHaveBeenLastCalledWith(
                 expect.objectContaining({
                     address: ADDRESS,
                     message: MESSAGE,

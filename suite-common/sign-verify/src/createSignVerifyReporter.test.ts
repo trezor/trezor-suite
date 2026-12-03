@@ -16,22 +16,20 @@ const SIGNATURE = 'SIGNATURE';
 const SYMBOL = asNetworkSymbol('btc');
 const SIGNED_MESSAGE = { address: ADDRESS, signature: SIGNATURE };
 
+const createDeps = () =>
+    ({ analytics: mockAnalytics(), dispatch: jest.fn() }) satisfies SignVerifyReporterDeps;
+
+type MockDeps = ReturnType<typeof createDeps>;
+
+const dispatchedToastTypes = ({ dispatch }: MockDeps) =>
+    dispatch.mock.calls
+        .map(([action]) => action?.payload?.type)
+        .filter((type): type is string => typeof type === 'string');
+
 describe(createSignVerifyReporter.name, () => {
-    let dispatch: jest.Mock;
-    let deps: SignVerifyReporterDeps & { analytics: ReturnType<typeof mockAnalytics> };
-
-    beforeEach(() => {
-        dispatch = jest.fn();
-        deps = { analytics: mockAnalytics(), dispatch };
-    });
-
-    const dispatchedToastTypes = () =>
-        dispatch.mock.calls
-            .map(([action]) => action?.payload?.type)
-            .filter((type): type is string => typeof type === 'string');
-
     describe('reportSign', () => {
         const reportSign = (
+            deps: MockDeps,
             result: Result<unknown, SignError>,
             { hex = false, signatureFormat }: Partial<SignReportParams> = {},
         ) =>
@@ -41,7 +39,8 @@ describe(createSignVerifyReporter.name, () => {
             );
 
         it('reports which reading was used', () => {
-            reportSign(ok(SIGNED_MESSAGE), { hex: true });
+            const deps = createDeps();
+            reportSign(deps, ok(SIGNED_MESSAGE), { hex: true });
 
             expect(deps.analytics.report).toHaveBeenCalledWith(
                 expect.objectContaining({ payload: expect.objectContaining({ hex: true }) }),
@@ -49,7 +48,8 @@ describe(createSignVerifyReporter.name, () => {
         });
 
         it('reports a successful sign with the input format and the signature format', () => {
-            reportSign(ok(SIGNED_MESSAGE), { hex: true, signatureFormat: 'electrum' });
+            const deps = createDeps();
+            reportSign(deps, ok(SIGNED_MESSAGE), { hex: true, signatureFormat: 'electrum' });
 
             expect(deps.analytics.report).toHaveBeenCalledTimes(1);
             expect(deps.analytics.report).toHaveBeenCalledWith({
@@ -64,7 +64,9 @@ describe(createSignVerifyReporter.name, () => {
         });
 
         it('reports a failed sign with the error code', () => {
+            const deps = createDeps();
             reportSign(
+                deps,
                 err(
                     connectErrorToSignVerifyError({
                         message: 'Signing failed',
@@ -90,7 +92,8 @@ describe(createSignVerifyReporter.name, () => {
         it.each(['Method_Cancel', 'Failure_ActionCancelled'])(
             'reports a sign rejected with %s as cancelled',
             code => {
-                reportSign(err(connectErrorToSignVerifyError({ message: 'Canceled', code })));
+                const deps = createDeps();
+                reportSign(deps, err(connectErrorToSignVerifyError({ message: 'Canceled', code })));
 
                 expect(deps.analytics.report).toHaveBeenCalledTimes(1);
                 expect(deps.analytics.report).toHaveBeenCalledWith(
@@ -106,7 +109,8 @@ describe(createSignVerifyReporter.name, () => {
         );
 
         it('never reports the address or the signature', () => {
-            reportSign(ok(SIGNED_MESSAGE));
+            const deps = createDeps();
+            reportSign(deps, ok(SIGNED_MESSAGE));
 
             const reported = JSON.stringify(deps.analytics.report.mock.calls);
 
@@ -116,11 +120,12 @@ describe(createSignVerifyReporter.name, () => {
     });
 
     describe('reportVerify', () => {
-        const reportVerify = (result: Result<void, VerifyError>, hex = false) =>
+        const reportVerify = (deps: MockDeps, result: Result<void, VerifyError>, hex = false) =>
             createSignVerifyReporter(deps).reportVerify({ symbol: SYMBOL, hex }, result);
 
         it('reports a successful verify', () => {
-            reportVerify(ok(), true);
+            const deps = createDeps();
+            reportVerify(deps, ok(), true);
 
             expect(deps.analytics.report).toHaveBeenCalledTimes(1);
             expect(deps.analytics.report).toHaveBeenCalledWith({
@@ -130,7 +135,9 @@ describe(createSignVerifyReporter.name, () => {
         });
 
         it('reports a failed verify with the error code', () => {
+            const deps = createDeps();
             reportVerify(
+                deps,
                 err(
                     connectErrorToSignVerifyError({
                         message: 'Invalid signature',
@@ -152,7 +159,9 @@ describe(createSignVerifyReporter.name, () => {
         });
 
         it('reports a verify rejected on the device as cancelled', () => {
+            const deps = createDeps();
             reportVerify(
+                deps,
                 err(
                     connectErrorToSignVerifyError({
                         message: 'Canceled',
@@ -172,14 +181,20 @@ describe(createSignVerifyReporter.name, () => {
         it.each(['Method_Cancel', 'Failure_ActionCancelled'])(
             'says a verify rejected with %s was cancelled, not that it failed',
             code => {
-                reportVerify(err(connectErrorToSignVerifyError({ message: 'Canceled', code })));
+                const deps = createDeps();
+                reportVerify(
+                    deps,
+                    err(connectErrorToSignVerifyError({ message: 'Canceled', code })),
+                );
 
-                expect(dispatchedToastTypes()).toEqual(['verify-message-cancelled']);
+                expect(dispatchedToastTypes(deps)).toEqual(['verify-message-cancelled']);
             },
         );
 
         it('says a signature that does not verify failed', () => {
+            const deps = createDeps();
             reportVerify(
+                deps,
                 err(
                     connectErrorToSignVerifyError({
                         message: 'Invalid signature',
@@ -188,7 +203,7 @@ describe(createSignVerifyReporter.name, () => {
                 ),
             );
 
-            expect(dispatchedToastTypes()).toEqual(['verify-message-error']);
+            expect(dispatchedToastTypes(deps)).toEqual(['verify-message-error']);
         });
     });
 });
