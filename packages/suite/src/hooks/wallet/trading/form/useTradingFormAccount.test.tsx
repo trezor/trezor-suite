@@ -1,11 +1,20 @@
+import { type CryptoId } from 'invity-api';
+
+import { deviceReducerInitialState } from '@suite-common/device';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
+import {
+    type TradingFormAccountRootState,
+    prepareTradingReducer,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
 
 import { useTradingFormAccount } from './useTradingFormAccount';
-import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
+import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtraDependenciesForReducers';
 
 const ethSymbol = asNetworkSymbol('eth');
 
@@ -33,25 +42,52 @@ const INELIGIBLE_TRADE_ACCOUNT: Account = mockWalletAccount({
     tokens: [],
 });
 
-const buildState = (accounts: Account[], sellTradingAccountKey?: string) => ({
-    device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+const USDT_CONTRACT = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+const USDT_CRYPTO_ID = `ethereum--${USDT_CONTRACT}` as CryptoId;
+
+const TOKEN_ACCOUNT: Account = mockWalletAccount({
+    symbol: ethSymbol,
+    descriptor: asAccountDescriptor('0xTokenAccount'),
+    balance: '1000000000000000000',
+    tokens: [
+        {
+            standard: 'ERC20',
+            contract: USDT_CONTRACT,
+            symbol: 'usdt',
+            name: 'Tether USD',
+            decimals: 6,
+            balance: '10000000',
+        },
+    ],
+});
+
+const buildState = (
+    accounts: Account[],
+    sellTradingAccountKey?: AccountKey,
+): TradingFormAccountRootState => ({
+    device: {
+        ...deviceReducerInitialState,
+        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+    },
     tokenDefinitions: {},
     wallet: {
         accounts,
+        selectedAccount: { status: 'none' },
         trading: {
-            sell: { tradingAccountKey: sellTradingAccountKey },
-            buy: { tradingAccountKey: undefined },
-            exchange: { tradingAccountKey: undefined },
+            ...tradingInitialState,
+            sell: { ...tradingInitialState.sell, tradingAccountKey: sellTradingAccountKey },
+            buy: { ...tradingInitialState.buy, tradingAccountKey: undefined },
+            exchange: { ...tradingInitialState.exchange, tradingAccountKey: undefined },
             prefilledFromAccount: { key: undefined, cryptoId: undefined },
         },
     },
 });
 
 const renderForSell = (
-    sellTradingAccountKey?: string,
+    sellTradingAccountKey?: AccountKey,
     accounts: Account[] = [FIRST_ELIGIBLE_ACCOUNT, TRADE_ACCOUNT],
 ) => {
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({
+    const { services } = createTestCompositionRoot<void, TradingFormAccountRootState>({
         preloadedState: buildState(accounts, sellTradingAccountKey),
     });
     const { result } = renderHookWithStoreProvider(() => useTradingFormAccount('sell'), {
@@ -94,5 +130,49 @@ describe('useTradingFormAccount – sell account across redirect', () => {
         const result = renderForSell(INELIGIBLE_TRADE_ACCOUNT.key, [INELIGIBLE_TRADE_ACCOUNT]);
 
         expect(result.current.account).toBeUndefined();
+    });
+});
+
+describe('useTradingFormAccount – prefilled token', () => {
+    it('keeps the prefilled token as the default crypto id after the prefill is consumed', () => {
+        const tradingReducer = prepareTradingReducer(mockExtraDependenciesForReducers);
+        const baseState = buildState([TOKEN_ACCOUNT]);
+        const state: TradingFormAccountRootState = {
+            ...baseState,
+            tokenDefinitions: {
+                [ethSymbol]: {
+                    coin: {
+                        error: false,
+                        isLoading: false,
+                        data: [USDT_CONTRACT],
+                        hide: [],
+                        show: [],
+                    },
+                },
+            },
+            wallet: {
+                ...baseState.wallet,
+                trading: {
+                    ...baseState.wallet.trading,
+                    prefilledFromAccount: { key: TOKEN_ACCOUNT.key, cryptoId: USDT_CRYPTO_ID },
+                },
+            },
+        };
+        const { services } = createTestCompositionRoot<void, TradingFormAccountRootState>({
+            reducer: (currentState: TradingFormAccountRootState = state, action) => ({
+                ...currentState,
+                wallet: {
+                    ...currentState.wallet,
+                    trading: tradingReducer(currentState.wallet.trading, action),
+                },
+            }),
+            preloadedState: state,
+        });
+        const { result } = renderHookWithStoreProvider(() => useTradingFormAccount('exchange'), {
+            services,
+        });
+
+        expect(services.store.getState().wallet.trading.prefilledFromAccount.key).toBeUndefined();
+        expect(result.current.defaultCryptoId).toBe(USDT_CRYPTO_ID);
     });
 });
