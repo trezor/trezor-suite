@@ -161,6 +161,17 @@ Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
 `budgets.ts`. Until the first baseline is sealed, `fetchBaselineDocument` reports `absent` and the
 committed values stand — as they do whenever the object cannot be read.
 
+## Wallet credentials
+
+The e2e runs hold wallet credentials in their environment (`PASSPHRASE`, `PASSPHRASE_LIVE`,
+`TEST_ENV_LOG_MNEMONIC`, …), and everything performance code writes leaves the runner: S3 is public,
+and the Lighthouse report is attached to the test in Currents. So every writer passes its output
+through `findLeakedCredential` (`packages/perf-e2e/src/credentialGuard.ts`) first: the history and
+flow files, the Lighthouse report, the job summaries, the pull request comment and the Android
+report. An output holding the value of any variable named like a passphrase or a mnemonic, raw or
+JSON-, URL- or HTML-encoded, is dropped with a `::warning` that names the variable, never the
+value. The publish job holds no credentials, so it cannot check; the writers are the only gate.
+
 ## Where things live
 
 | Path                                   | What                                                            |
