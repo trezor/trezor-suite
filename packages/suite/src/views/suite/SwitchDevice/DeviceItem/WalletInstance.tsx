@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { selectFullSelectedAccount } from '@suite/account';
+import { WalletLabeling, selectFullSelectedAccount } from '@suite/account';
 import { Translation, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { selectIsLegacyLabelingVisible, selectMetadataEditing } from '@suite/metadata';
@@ -34,7 +34,6 @@ import { AsteriskIcon, EjectIcon, XIcon } from '@trezor/icons';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { redirectAfterWalletSelectedThunk } from '#src/actions/wallet/addWalletThunk';
-import { WalletLabeling } from '#src/components/suite/labeling/WalletLabeling';
 import { FiatHeader } from '#src/components/wallet/FiatHeader';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTotalFiatBalance } from '#src/hooks/wallet/useTotalFiatBalance';

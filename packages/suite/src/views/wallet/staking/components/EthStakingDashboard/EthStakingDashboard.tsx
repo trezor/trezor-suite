@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { DiscoveryWarning } from '@suite/discovery';
 import { useStakingActivationDays } from '@suite-common/earn';
 import {
     selectIsStakingAccountActive,
@@ -26,7 +27,6 @@ import { InstantStakeBanner } from './InstantStakeBanner';
 import { selectAccountInstantStakeTransactions } from './ethStakingDashboardSelectors';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
 import { ClaimCard } from '../StakingDashboard/components/ClaimCard';
-import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardNextRewards } from '../StakingDashboard/components/PayoutCardNextRewards';
 import { RateCard } from '../StakingDashboard/components/RateCard';

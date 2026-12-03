@@ -1,3 +1,4 @@
+import { AccountLabeling } from '@suite/account';
 import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
@@ -9,7 +10,6 @@ import type { NotificationViewProps } from '#src/components/suite/notifications/
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';
-import { AccountLabeling } from '../../labeling/AccountLabeling';
 
 type ExchangeInfoRendererProps = Omit<NotificationViewProps, 'messageValues'> &
     NotificationRendererProps<'tx-exchange'>;

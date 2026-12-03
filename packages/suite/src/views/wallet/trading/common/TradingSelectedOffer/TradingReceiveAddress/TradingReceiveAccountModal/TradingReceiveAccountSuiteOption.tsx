@@ -1,3 +1,4 @@
+import { AccountLabeling } from '@suite/account';
 import { Address } from '@suite/address';
 import { AssetItemBalance, AssetItemIdentityLayout } from '@suite/assets';
 import { getUnusedAddressFromAccount } from '@suite-common/trading';
@@ -8,7 +9,6 @@ import { Icon, Row } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 
-import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingReceiveOptionRow } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/TradingReceiveOptionRow';
 import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/useReceiveAddressModalControls';
