@@ -20,7 +20,9 @@ export type ChangeServerModalFields = {
     customRelayUrl: string | null;
 };
 
-const httpUrlSchema = z.url({ protocol: /^https?$/ });
+// The URL parser trims and percent-encodes whitespace, so a URL containing it is rejected beforehand
+// instead of being stored as typed.
+const httpUrlSchema = z.url({ protocol: /^https?$/ }).refine(value => !/\s/.test(value));
 
 const customRelayUrlSchema = withChecks(z.string().nullable(), {
     required: (value): value is string => value !== null && value !== '',
