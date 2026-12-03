@@ -154,16 +154,17 @@ export const selectBuyFormReceiveAccount = createMemoizedSelector(
         receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
 );
 
+export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
+    !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
+
 export const selectBuyFormReceiveAddress = createMemoizedSelector(
-    [selectBuyFormReceive, selectBuyFormReceiveAccount],
-    (receive, receiveAccount) => getReceiveAddress({ receive, receiveAccount }),
+    [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
+    (receive, receiveAccount, canUseExternalAddress) =>
+        getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
 );
 
 export const selectBuyFormReceiveExtraField = (state: TradingBuyFormRootState) =>
     getReceiveExtraField(selectBuyFormReceive(state));
-
-export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
-    !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
 
 // TODO: @suite/discovery is desktop-only; inject it per platform when the state moves to suite-common.
 export const selectBuyFormCanAddReceiveAccount = (state: BuyFormSelectorState) => {

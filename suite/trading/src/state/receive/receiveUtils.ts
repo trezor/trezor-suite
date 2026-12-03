@@ -35,14 +35,16 @@ const isAccountAddress = (account: Account, address: string) =>
 type GetReceiveAddressParams = {
     receive: TradingFormReceive | undefined;
     receiveAccount: Account | null;
+    canUseExternalAddress: boolean;
 };
 
 export const getReceiveAddress = ({
     receive,
     receiveAccount,
+    canUseExternalAddress,
 }: GetReceiveAddressParams): string | undefined => {
     if (receive?.type === 'external') {
-        return receive.address;
+        return canUseExternalAddress ? receive.address : undefined;
     }
 
     if (!receiveAccount) {
