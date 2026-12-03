@@ -1,20 +1,16 @@
-import { Controller, useWatch } from 'react-hook-form';
-
 import {
     type CustomRelayUrlError,
     SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP,
     type SuiteSyncServerTypeSelectValue,
 } from '@suite-common/suite-sync';
-import { Button, Card, Input, InputWrapper, Select, VStack } from '@suite-native/atoms';
+import { Button, Card, Select, VStack } from '@suite-native/atoms';
+import { Form, TextInputField, useWatch } from '@suite-native/forms';
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 
 import { useSuiteSyncRelayUrlForm } from '../hooks/useSuiteSyncRelayUrlForm';
 
-const getCustomRelayUrlErrorKey = (message: string | undefined): TxKeyPath => {
-    // TODO: react-hook-form types a field error message as `string` whatever its resolver reports, so the
-    // code the schema reported is cast back here; remove the cast once react-hook-form infers the field
-    // errors from the resolver.
-    switch (message as CustomRelayUrlError) {
+const getCustomRelayUrlErrorKey = (error: CustomRelayUrlError): TxKeyPath => {
+    switch (error) {
         case 'required':
             return 'moduleSettings.items.features.suiteSync.relayUrl.customUrlInput.required';
         case 'invalidUrl':
@@ -33,46 +29,33 @@ export const SuiteSyncRelayUrlCard = () => {
 
     return (
         <Card>
-            <VStack spacing="sp16">
-                <Select<SuiteSyncServerTypeSelectValue>
-                    title={
-                        <Translation id="moduleSettings.items.features.suiteSync.relayUrl.serverType.label" />
-                    }
-                    items={serverTypes}
-                    value={server}
-                    onSelectItem={setServer}
-                    labelType="innerLabel"
-                />
-                {server === SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP.custom.value && (
-                    <Controller
-                        name="customRelayUrl"
-                        control={form.control}
-                        render={({ field, fieldState }) => (
-                            <InputWrapper
-                                error={
-                                    fieldState.error &&
-                                    getCustomRelayUrlErrorKey(fieldState.error.message)
-                                }
-                            >
-                                <Input
-                                    label={translate(
-                                        'moduleSettings.items.features.suiteSync.relayUrl.customUrlInput.label',
-                                    )}
-                                    value={field.value ?? ''}
-                                    onChangeText={field.onChange}
-                                    onBlur={field.onBlur}
-                                    hasError={!!fieldState.error}
-                                    autoCapitalize="none"
-                                    keyboardType="url"
-                                />
-                            </InputWrapper>
-                        )}
+            <Form form={form}>
+                <VStack spacing="sp16">
+                    <Select<SuiteSyncServerTypeSelectValue>
+                        title={
+                            <Translation id="moduleSettings.items.features.suiteSync.relayUrl.serverType.label" />
+                        }
+                        items={serverTypes}
+                        value={server}
+                        onSelectItem={setServer}
+                        labelType="innerLabel"
                     />
-                )}
-                <Button onPress={() => submit()}>
-                    <Translation id="generic.buttons.confirm" />
-                </Button>
-            </VStack>
+                    {server === SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP.custom.value && (
+                        <TextInputField
+                            name="customRelayUrl"
+                            label={translate(
+                                'moduleSettings.items.features.suiteSync.relayUrl.customUrlInput.label',
+                            )}
+                            autoCapitalize="none"
+                            keyboardType="url"
+                            getErrorKey={getCustomRelayUrlErrorKey}
+                        />
+                    )}
+                    <Button onPress={() => submit()}>
+                        <Translation id="generic.buttons.confirm" />
+                    </Button>
+                </VStack>
+            </Form>
         </Card>
     );
 };

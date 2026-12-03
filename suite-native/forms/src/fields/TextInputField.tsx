@@ -7,6 +7,7 @@ import {
     InputWrapper,
     type InputWrapperProps,
 } from '@suite-native/atoms';
+import { type TxKeyPath } from '@suite-native/intl';
 
 import { CopyButton } from '../components/CopyButton';
 import { useField } from '../hooks/useField';
@@ -31,7 +32,12 @@ export type FieldProps = RequireOneOrNone<
     'rightIcon' | 'showCopyButton'
 >;
 
-export const TextInputField = ({
+type TextInputFieldProps<TError extends string> = FieldProps & {
+    // Maps the error code a schema reports (`InferErrors` from `@trezor/zod`) to its translation.
+    getErrorKey?: (error: TError) => TxKeyPath;
+};
+
+export const TextInputField = <TError extends string = string>({
     name,
     hint,
     label,
@@ -45,8 +51,9 @@ export const TextInputField = ({
     rightIcon,
     showCopyButton = false,
     ref,
+    getErrorKey,
     ...otherProps
-}: FieldProps) => {
+}: TextInputFieldProps<TError>) => {
     const field = useField({
         name,
         defaultValue,
@@ -64,12 +71,20 @@ export const TextInputField = ({
         onChangeText?.(text);
     };
 
+    // TODO: react-hook-form types a field error message as `string` whatever its resolver reports, so the
+    // code the schema reported is cast back here; remove the cast once react-hook-form infers the field
+    // errors from the resolver.
+    const error =
+        getErrorKey && errorMessage !== undefined
+            ? getErrorKey(errorMessage as TError)
+            : errorMessage;
+
     const innerLabelOrPlaceholderProps =
         labelType === 'innerLabel' ? { labelType, label } : { labelType, placeholder };
     const wrapperLabel = labelType === 'outsideLabel' ? label : undefined;
 
     return (
-        <InputWrapper error={errorMessage} hint={hint} label={wrapperLabel}>
+        <InputWrapper error={error} hint={hint} label={wrapperLabel}>
             <Input
                 {...otherProps}
                 {...innerLabelOrPlaceholderProps}
