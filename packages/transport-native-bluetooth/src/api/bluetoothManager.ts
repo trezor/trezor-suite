@@ -71,6 +71,7 @@ const errorLog = (...args: any[]) => {
 class BluetoothManager {
     private bleManager: BleManager | null = null;
     private eventEmitter: EventEmitter = new EventEmitter();
+    private scanQueue: Promise<void> = Promise.resolve();
     private nearbyDevices: BluetoothDevice[] = [];
     private nearbyDevicesRemovalId: TimerId | null = null;
     private connectedDevices: Record<DeviceId, BleDeviceWithMetadata> = {};
@@ -144,46 +145,62 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = (errorHandler?: (error: BleError) => void) => {
-        this.getBleManager().startDeviceScan(
-            [TrezorService.uuid],
-            { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
-            (error, scannedDevice) => {
-                if (error) {
-                    errorLog('Scan error', error);
-                    this.stopStaleNearbyDevicesRemoval();
-                    errorHandler?.(error);
-                }
-                if (scannedDevice) {
-                    debugLog(`Scanned device ${scannedDevice}`);
-                    const nearbyDevice = toBluetoothDevice(scannedDevice);
-                    const nearbyDeviceIndex = this.nearbyDevices.findIndex(
-                        d => d.id === nearbyDevice.id,
-                    );
-                    if (nearbyDeviceIndex >= 0) {
-                        const { nearbyDevices } = this;
-                        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                        const oldNearbyDevice: BluetoothDevice = nearbyDevices[nearbyDeviceIndex];
-                        nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
-                        this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
-                        if (
-                            nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]
-                        ) {
+    public startDeviceScan = (errorHandler?: (error: BleError) => void) =>
+        this.enqueueScanOperation(async () => {
+            // Stopping potentially ongoing scan ensures previous event listener is properly removed.
+            await this.getBleManager().stopDeviceScan();
+            await this.getBleManager().startDeviceScan(
+                [TrezorService.uuid],
+                { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
+                (error, scannedDevice) => {
+                    if (error) {
+                        errorLog('Scan error', error);
+                        this.stopStaleNearbyDevicesRemoval();
+                        errorHandler?.(error);
+                    }
+                    if (scannedDevice) {
+                        debugLog(`Scanned device ${scannedDevice}`);
+                        const nearbyDevice = toBluetoothDevice(scannedDevice);
+                        const nearbyDeviceIndex = this.nearbyDevices.findIndex(
+                            d => d.id === nearbyDevice.id,
+                        );
+                        if (nearbyDeviceIndex >= 0) {
+                            const { nearbyDevices } = this;
+                            // @ts-expect-error: indexing with noUncheckedIndexedAccess
+                            const oldNearbyDevice: BluetoothDevice =
+                                nearbyDevices[nearbyDeviceIndex];
+                            nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
+                            this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
+                            if (
+                                nearbyDevice.manufacturerData[0] !==
+                                oldNearbyDevice.manufacturerData[0]
+                            ) {
+                                this.emitNearbyDevicesChange();
+                            }
+                        } else {
+                            this.nearbyDevices.unshift(nearbyDevice);
                             this.emitNearbyDevicesChange();
                         }
-                    } else {
-                        this.nearbyDevices.unshift(nearbyDevice);
-                        this.emitNearbyDevicesChange();
                     }
-                }
-            },
-        );
-        this.startStaleNearbyDevicesRemoval();
-    };
+                },
+            );
+            this.startStaleNearbyDevicesRemoval();
+        });
 
-    public stopDeviceScan = () => {
-        this.stopStaleNearbyDevicesRemoval();
-        this.getBleManager().stopDeviceScan();
+    public stopDeviceScan = () =>
+        this.enqueueScanOperation(async () => {
+            this.stopStaleNearbyDevicesRemoval();
+            await this.getBleManager().stopDeviceScan();
+        });
+
+    // The Android scanner rejects a new scan while the previous one is still being torn down.
+    // To prevent scan operations from interleaving, we have to serialize them.
+    private enqueueScanOperation = (operation: () => Promise<void>): Promise<void> => {
+        this.scanQueue = this.scanQueue.then(operation).catch(error => {
+            errorLog('Scan operation failed', error);
+        });
+
+        return this.scanQueue;
     };
 
     private startStaleNearbyDevicesRemoval = () => {
