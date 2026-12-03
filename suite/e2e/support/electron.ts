@@ -41,6 +41,20 @@ const formatErrorLogMessage = (data: string) => {
     return `${timestamp} - ${bold}${red}ERROR${unbold}: ${data}${reset}`;
 };
 
+const inheritedEnvNamePattern =
+    /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR|TMP|TEMP|DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|XDG_[A-Z_]+|DBUS_SESSION_BUS_ADDRESS|ELECTRON_DISABLE_SANDBOX|LIBGL_[A-Z_]+|CI|SYSTEMROOT|WINDIR|SYSTEMDRIVE|HOMEDRIVE|HOMEPATH|APPDATA|LOCALAPPDATA|USERPROFILE|ALLUSERSPROFILE|PROGRAMDATA|PROGRAMFILES(\(X86\))?|COMSPEC|PATHEXT|NUMBER_OF_PROCESSORS|PROCESSOR_[A-Z_]+|COMPUTERNAME|USERNAME|OS)$/i;
+
+const buildEnv = () => {
+    const env: Record<string, string> = { PLAYWRIGHT_RUN: 'true' };
+    for (const [name, value] of Object.entries(process.env)) {
+        if (value !== undefined && inheritedEnvNamePattern.test(name)) {
+            env[name] = value;
+        }
+    }
+
+    return env;
+};
+
 const buildArgs = (params: LaunchSuiteParams) => {
     const args = [
         // This needs to be just path to the app root, so it is same as for production builds,
@@ -99,10 +113,7 @@ export const launchSuiteElectronApp = async (params: LaunchSuiteParams) => {
     const electronApp = await electron.launch({
         cwd: appDir,
         args: buildArgs(params),
-        env: {
-            ...process.env,
-            PLAYWRIGHT_RUN: 'true',
-        },
+        env: buildEnv(),
         colorScheme: params.colorScheme,
         locale: params.locale,
         recordVideo: { dir: params.artefactFolder, size: params.viewport },
