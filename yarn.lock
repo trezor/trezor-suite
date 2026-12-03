@@ -2795,6 +2795,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@electron/notarize@npm:3.1.2":
+  version: 3.1.2
+  resolution: "@electron/notarize@npm:3.1.2"
+  dependencies:
+    debug: "npm:^4.4.0"
+    promise-retry: "npm:^2.0.1"
+  checksum: 10/9c996f42ccc48d86b54e6095b7c5d9633871fdcfa6db9ac4e8a97009532c642ab9cc87b1522f107b2231e801a1bac7ec3a84c06a341ea3d1ba3c05c3889328de
+  languageName: node
+  linkType: hard
+
 "@electron/osx-sign@npm:2.4.0":
   version: 2.4.0
   resolution: "@electron/osx-sign@npm:2.4.0"
@@ -11603,7 +11613,7 @@ __metadata:
   resolution: "@suite-app/desktop-app-main@workspace:suite-app/desktop-app-main"
   dependencies:
     "@electron/fuses": "npm:^2.1.3"
-    "@electron/notarize": "npm:3.1.1"
+    "@electron/notarize": "npm:3.1.2"
     "@sentry/electron": "npm:^7.20.1"
     "@sentry/webpack-plugin": "npm:^5.4.1"
     "@suite-common/apps-embedding": "workspace:*"
@@ -11644,10 +11654,10 @@ __metadata:
     "@trezor/utils": "workspace:*"
     "@types/electron-localshortcut": "npm:^3.1.3"
     chalk: "npm:^6.0.1"
-    electron: "npm:44.11.2"
+    electron: "npm:45.4.1"
     electron-devtools-installer: "npm:^4.0.0"
     electron-localshortcut: "npm:^3.2.1"
-    electron-store: "npm:11.0.2"
+    electron-store: "npm:12.0.0"
     electron-updater: "npm:7.0.0-alpha.9"
     glob: "npm:^14.0.6"
     lodash: "npm:^4.18.1"
@@ -11729,7 +11739,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/desktop-app@workspace:suite-app/desktop-app"
   dependencies:
-    electron: "npm:44.11.2"
+    electron: "npm:45.4.1"
     electron-builder: "npm:27.0.0-alpha.10"
     node-hid: "npm:3.4.0"
     openpgp: "npm:^6.3.2"
@@ -17805,7 +17815,7 @@ __metadata:
   dependencies:
     "@suite-common/apps-embedding": "workspace:*"
     "@suite/desktop-app-api": "workspace:*"
-    electron: "npm:44.11.2"
+    electron: "npm:45.4.1"
   languageName: unknown
   linkType: soft
 
@@ -17828,7 +17838,7 @@ __metadata:
   resolution: "@suite/desktop-app-native-bindings@workspace:suite/desktop-app-native-bindings"
   dependencies:
     "@types/node": "npm:22.13.10"
-    electron: "npm:44.11.2"
+    electron: "npm:45.4.1"
     node-addon-api: "npm:8.9.2"
     node-gyp: "npm:13.1.0"
   languageName: unknown
@@ -24802,13 +24812,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"atomically@npm:^2.0.3":
-  version: 2.1.0
-  resolution: "atomically@npm:2.1.0"
+"atomically@npm:^2.0.3, atomically@npm:^2.1.1":
+  version: 2.1.1
+  resolution: "atomically@npm:2.1.1"
   dependencies:
     stubborn-fs: "npm:^2.0.0"
     when-exit: "npm:^2.1.4"
-  checksum: 10/1f66d2fd2375b6a3ecdf29690dd14daa9c05eb3ce0fd266d36b3fe2bc43b3957336390334a2bfa56cd79d23817d5f6c6bb3cb56a58302bed141ec1af00c5e65f
+  checksum: 10/e034a570e6da08ef6e556b5de4c28d5af27cf77250948124d6e98b6cd692114bf38d8a8492bb72bc570139d7c76c0398361c0cf96621aee2e59920d0de2bc909
   languageName: node
   linkType: hard
 
@@ -26993,20 +27003,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"conf@npm:^15.0.2":
-  version: 15.0.2
-  resolution: "conf@npm:15.0.2"
+"conf@npm:^16.0.0":
+  version: 16.0.0
+  resolution: "conf@npm:16.0.0"
   dependencies:
-    ajv: "npm:^8.17.1"
+    ajv: "npm:^8.20.0"
     ajv-formats: "npm:^3.0.1"
-    atomically: "npm:^2.0.3"
+    atomically: "npm:^2.1.1"
     debounce-fn: "npm:^6.0.0"
-    dot-prop: "npm:^10.0.0"
-    env-paths: "npm:^3.0.0"
-    json-schema-typed: "npm:^8.0.1"
-    semver: "npm:^7.7.2"
+    dot-prop: "npm:^10.2.0"
+    env-paths: "npm:^4.0.0"
+    json-schema-typed: "npm:^8.0.2"
+    semver: "npm:^7.8.5"
     uint8array-extras: "npm:^1.5.0"
-  checksum: 10/a80c21e9325af20d5d86a9e85f1cd75e1797e0390af605016a2de4925338bec1d8e1dd1540c5a68a8a106fa17f4737633e09b1322f1c85f05649cd5190387d49
+  checksum: 10/0546c41554e65c9c12021124aac004239e169610bdc90afe2208e8e0c15233289a1cdd6c7404f86ab3aa3e78030a9d12dfb021ade72067d6ee9032f7d68d921c
   languageName: node
   linkType: hard
 
@@ -27028,7 +27038,7 @@ __metadata:
   dependencies:
     "@trezor/connect": "workspace:*"
     "@trezor/eslint": "workspace:*"
-    electron: "npm:44.11.2"
+    electron: "npm:45.4.1"
     electron-builder: "npm:27.0.0-alpha.10"
   languageName: unknown
   linkType: soft
@@ -28972,12 +28982,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dot-prop@npm:^10.0.0":
-  version: 10.1.0
-  resolution: "dot-prop@npm:10.1.0"
+"dot-prop@npm:^10.2.0":
+  version: 10.2.0
+  resolution: "dot-prop@npm:10.2.0"
   dependencies:
     type-fest: "npm:^5.0.0"
-  checksum: 10/3692cee5b06ce5ba306da571aa0304a4dd76053595785d2bceb00d866302584ba27f38bb56faa5d5411c3481402a9d096146a2af18f648edef4202ad9b56b4df
+  checksum: 10/a63940cee92fd701c8a1802ac65da33cc1f699e7f2a791e09cd5db907853f57fdf556b401f321119a719cfce58c3a075b5a2b04b76af27a73c7753fc76fcada2
   languageName: node
   linkType: hard
 
@@ -29200,13 +29210,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron-store@npm:11.0.2":
-  version: 11.0.2
-  resolution: "electron-store@npm:11.0.2"
+"electron-store@npm:12.0.0":
+  version: 12.0.0
+  resolution: "electron-store@npm:12.0.0"
   dependencies:
-    conf: "npm:^15.0.2"
-    type-fest: "npm:^5.0.1"
-  checksum: 10/e95d4ec1df2891b68d68b659e0b3aac903bb28c0810be10408e1fb1d8c169a91e0ae306032fa1bccc8930f1f178ceffb1a4ba619f4ad188347079d34989c32e7
+    conf: "npm:^16.0.0"
+    type-fest: "npm:^5.10.0"
+  checksum: 10/7a810bddae2c92a1c34be912c15ec226d098baac965edff5e8898825cb8af7c9f11bb168dde2911385524575c3f447d7ab74e895f9f98e185b475f6a54dc77b2
   languageName: node
   linkType: hard
 
@@ -29233,9 +29243,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron@npm:44.11.2":
-  version: 44.11.2
-  resolution: "electron@npm:44.11.2"
+"electron@npm:45.4.1":
+  version: 45.4.1
+  resolution: "electron@npm:45.4.1"
   dependencies:
     "@electron-internal/extract-zip": "npm:^1.0.1"
     "@electron/get": "npm:^5.0.0"
@@ -29243,7 +29253,7 @@ __metadata:
   bin:
     electron: cli.js
     install-electron: install.js
-  checksum: 10/4b7c3d77650a9a99206dada2d09517d9494a6f31837ea596d6def310b07e7864545f3204063450fbb55595af4755a1729bcb7d3e59d1c0f4b9d9dd539d2ea264
+  checksum: 10/548239e702e9dc99dabcd797d4b1b983b9ea4c8850ae466e4dfac7c113c7a8c13de9ea783e71543414c4bb82a05e627a2d7e80877569558aeaa135ed1c883fdf
   languageName: node
   linkType: hard
 
@@ -29421,6 +29431,15 @@ __metadata:
   version: 3.0.0
   resolution: "env-paths@npm:3.0.0"
   checksum: 10/b2b0a0d0d9931a13d279c22ed94d78648a1cc5f408f05d47ff3e0c1616f0aa0c38fb33deec5e5be50497225d500607d57f9c8652c4d39c2f2b7608cd45768128
+  languageName: node
+  linkType: hard
+
+"env-paths@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "env-paths@npm:4.0.0"
+  dependencies:
+    is-safe-filename: "npm:^0.1.0"
+  checksum: 10/97a6ef4f7e05e9e7b464645c0539a31889947b8fe14545332af47ea61bb3556ce47f6d17491a5959c098a1ce0605d4f494e4c837f8fbc1f0a60b8201d8b19ce7
   languageName: node
   linkType: hard
 
@@ -34863,6 +34882,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"is-safe-filename@npm:^0.1.0":
+  version: 0.1.1
+  resolution: "is-safe-filename@npm:0.1.1"
+  checksum: 10/476f9a523810457df79575566820ddec29354d004d3a8ff02b8df281a56dde22bbb2eecbec2e79bd89ea9303028a22a3db56e00646002169ed9bb25dd3721e86
+  languageName: node
+  linkType: hard
+
 "is-set@npm:^2.0.2, is-set@npm:^2.0.3":
   version: 2.0.3
   resolution: "is-set@npm:2.0.3"
@@ -36454,7 +36480,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"json-schema-typed@npm:^8.0.1, json-schema-typed@npm:^8.0.2":
+"json-schema-typed@npm:^8.0.2":
   version: 8.0.2
   resolution: "json-schema-typed@npm:8.0.2"
   checksum: 10/fa866d1fe91e3a94aa4fe007861475cd03dcaf47b719861cab171ef2f8598478007c634d29ae45de94ee34ddff4e13414c63ea5ff06c5b868b613142c699d511
