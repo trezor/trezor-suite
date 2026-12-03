@@ -52,7 +52,7 @@ export const getFreePort = () =>
             const address = server.address();
             if (address === null || typeof address === 'string') {
                 server.close();
-                reject(new Error('Could not determine a free port for anvil'));
+                reject(new Error('Could not determine a free port'));
 
                 return;
             }
