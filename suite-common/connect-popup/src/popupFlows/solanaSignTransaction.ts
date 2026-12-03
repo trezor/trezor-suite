@@ -2,10 +2,14 @@ import { getNetwork } from '@suite-common/wallet-config';
 import TrezorConnect from '@trezor/connect';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
+import { describeCall, getCoinPermission } from '../methodInfo';
 
 export class SolanaSignTransaction extends AbstractSignTransactionFlow<'solanaSignTransaction'> {
     // The countdown of a blockhash runs from the start of the call, before the permission prompt.
     private readonly startedAt = Date.now();
+
+    protected getMethodInfo = () =>
+        describeCall('Sign Solana transaction', [getCoinPermission('sol', 'sign')]);
 
     protected async prepareSigning() {
         const { path, additionalInfo } = this.payload;

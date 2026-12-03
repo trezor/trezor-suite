@@ -109,33 +109,30 @@ const initPopupCalls = ({ shouldReplacePendingCalls }: InitPopupCallsParams) => 
 
 type ConnectCall = { params: Record<string, unknown>; answer: (response: unknown) => void };
 
-// Connect answers a method info at once, unless `methodInfos` is given to answer it by hand.
+// Connect resolves the coin of a call at once, unless `coinInfos` is given to answer it by hand.
 // A call for the device is always answered by hand.
-const mockConnect = (methodInfos?: ConnectCall[]) => {
+const mockConnect = (coinInfos?: ConnectCall[]) => {
     const deviceCalls: ConnectCall[] = [];
-    const methodInfo = {
+    const coinInfo = {
         success: true,
-        payload: { info: 'Sign message', requiredPermissions: [], useUi: true },
+        payload: { type: 'bitcoin', shortcut: 'BTC', label: 'Bitcoin' },
     };
-    jest.spyOn(TrezorConnect, 'call').mockImplementation((params: object) => {
+    const answerByHand = (calls: ConnectCall[]) => (params: object) => {
         let answer!: (response: unknown) => void;
-        const promise = new Promise<unknown>(resolve => {
+        const promise = new Promise<any>(resolve => {
             answer = resolve;
         });
-        const call = { params: { ...params }, answer };
-        if (!('__info' in params)) {
-            deviceCalls.push(call);
-        } else if (methodInfos) {
-            methodInfos.push(call);
-        } else {
-            answer(methodInfo);
-        }
+        calls.push({ params: { ...params }, answer });
 
-        return promise as ReturnType<typeof TrezorConnect.call>;
-    });
+        return promise;
+    };
+    jest.spyOn(TrezorConnect, 'call').mockImplementation(answerByHand(deviceCalls));
+    jest.spyOn(TrezorConnect, 'getCoinInfo').mockImplementation(
+        coinInfos ? answerByHand(coinInfos) : () => Promise.resolve(coinInfo as any),
+    );
     const cancel = jest.spyOn(TrezorConnect, 'cancel').mockImplementation(() => {});
 
-    return { deviceCalls, methodInfo, cancel };
+    return { deviceCalls, coinInfo, cancel };
 };
 
 // Lets the popup flows run until they wait for the user, for the device or for their turn.
@@ -304,7 +301,8 @@ describe('createRequestPopupCall', () => {
         await expect(running).resolves.toEqual(signed('for the dapp'));
         await flush();
         // The cancelled call has never started.
-        expect(TrezorConnect.call).toHaveBeenCalledTimes(2);
+        expect(TrezorConnect.getCoinInfo).toHaveBeenCalledTimes(1);
+        expect(TrezorConnect.call).toHaveBeenCalledTimes(1);
     });
 
     it('does not start a call whose signal is aborted already', async () => {
@@ -368,8 +366,8 @@ describe('createRequestPopupCall', () => {
     });
 
     it('neither opens the popup nor asks the device for a call cancelled while it started', async () => {
-        const methodInfos: ConnectCall[] = [];
-        const { deviceCalls, methodInfo } = mockConnect(methodInfos);
+        const coinInfos: ConnectCall[] = [];
+        const { deviceCalls, coinInfo } = mockConnect(coinInfos);
         const { requestPopupCall, getActiveCall } = initPopupCalls({
             shouldReplacePendingCalls: false,
         });
@@ -383,7 +381,7 @@ describe('createRequestPopupCall', () => {
         abortController.abort();
         await expect(response).resolves.toEqual(failed('Method_Interrupted'));
 
-        methodInfos[0]!.answer(methodInfo);
+        coinInfos[0]!.answer(coinInfo);
         await flush();
 
         expect(getActiveCall()).toBeUndefined();

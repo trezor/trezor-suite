@@ -7,8 +7,28 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 import { selectConnectPopupCall } from '../connectPopupReducer';
+import {
+    describeCall,
+    getCoinPermissions,
+    getEthereumCoinInfo,
+    getNetworkLabel,
+} from '../methodInfo';
 
 export class EthereumSignTransaction extends AbstractSignTransactionFlow<'ethereumSignTransaction'> {
+    protected getMethodInfo = async () => {
+        const { transaction } = this.payload;
+        const network = await getEthereumCoinInfo(this.payload);
+
+        return describeCall(
+            // The chain of the transaction names the network better than its path.
+            getNetworkLabel(
+                'Sign #NETWORK transaction',
+                getNetworkByEvmChainId(transaction.chainId) ?? network,
+            ),
+            getCoinPermissions('sign', [network]),
+        );
+    };
+
     protected async prepareSigning() {
         const { path, transaction } = this.payload;
         const chainId = transaction.chainId || 1;
