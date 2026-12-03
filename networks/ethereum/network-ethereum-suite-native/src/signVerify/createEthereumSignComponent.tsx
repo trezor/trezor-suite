@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
     type SignAddressGroup,
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
@@ -40,15 +39,11 @@ type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
-type EthereumSignComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type EthereumSignComponent = FunctionComponent<EthereumSignComponentProps>;
+export type EthereumSignComponent = FunctionComponent<SignVerifyProps<EthereumNetworkSymbol>>;
 
 export const createEthereumSignComponent =
     (deps: EthereumSignComponentDeps): EthereumSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account }) => {
         // Ethereum signs with the account itself, it has no address list.
         const addressGroups: SignAddressGroup[] = [
             { addresses: [{ path: account.path, address: account.descriptor }] },
@@ -88,7 +83,6 @@ export const createEthereumSignComponent =
         return (
             <SignVerifyForm
                 page="sign"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
                 getSubmitHandler={waitForDevice =>

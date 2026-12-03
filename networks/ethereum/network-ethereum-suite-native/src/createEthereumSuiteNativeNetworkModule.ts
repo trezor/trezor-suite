@@ -13,7 +13,8 @@ import {
     createNetworkModuleSuiteNative,
 } from '@trezor/network-module-suite-native-types';
 
-import { createEthereumSignVerifyComponent } from './signVerify/createEthereumSignVerifyComponent';
+import { createEthereumSignComponent } from './signVerify/createEthereumSignComponent';
+import { createEthereumVerifyComponent } from './signVerify/createEthereumVerifyComponent';
 
 export type EthereumSuiteNativeNetworkModuleDeps = EthereumSuiteCommonNetworkModuleDeps &
     EthereumSignDeps &
@@ -30,8 +31,8 @@ export const createEthereumSuiteNativeNetworkModule = (
         supportedEthereumNetworks,
         {
             signVerify: {
-                Component: createEthereumSignVerifyComponent({
-                    ethereumSign: createEthereumSign(deps),
+                Sign: createEthereumSignComponent({ ethereumSign: createEthereumSign(deps) }),
+                Verify: createEthereumVerifyComponent({
                     ethereumVerify: createEthereumVerify(deps),
                 }),
             },

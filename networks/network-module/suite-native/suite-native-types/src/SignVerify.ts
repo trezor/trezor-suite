@@ -9,7 +9,9 @@ export type SignVerifyProps<TNetworkSymbol extends string = NetworkSymbol> = {
 };
 
 export type SignVerify<TNetworkSymbol extends string = NetworkSymbol> = {
-    Component: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
+    Sign: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
+    // Missing when the network cannot verify a message, as on Cardano.
+    Verify?: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
 };
 
 /** @serviceContract */

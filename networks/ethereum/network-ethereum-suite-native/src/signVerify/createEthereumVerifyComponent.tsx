@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     createAddressSchema,
     flattenMessage,
     messageSchema,
@@ -54,15 +53,11 @@ type EthereumVerifyOutput = z.output<ReturnType<typeof createEthereumVerifySchem
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
-type EthereumVerifyComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type EthereumVerifyComponent = FunctionComponent<EthereumVerifyComponentProps>;
+export type EthereumVerifyComponent = FunctionComponent<SignVerifyProps<EthereumNetworkSymbol>>;
 
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol }) => {
         const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
@@ -97,7 +92,6 @@ export const createEthereumVerifyComponent =
         return (
             <SignVerifyForm
                 page="verify"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}

@@ -13,7 +13,6 @@ import {
 import {
     type SignAddressesRootState,
     type SignVerifyMessageValue,
-    type SignVerifyPage,
     createPathSchema,
     flattenMessage,
     messageSchema,
@@ -67,15 +66,11 @@ type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
-type BitcoinSignComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type BitcoinSignComponent = FunctionComponent<BitcoinSignComponentProps>;
+export type BitcoinSignComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
-    ({ networkSymbol, account, device, onPageChange }) => {
+    ({ networkSymbol, account, device }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -120,7 +115,6 @@ export const createBitcoinSignComponent =
         return (
             <SignVerifyForm
                 page="sign"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
                 onSubmit={form.handleSubmit(sign)}
