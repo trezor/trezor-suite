@@ -5,7 +5,9 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 
 import {
+    type TradingBridgeSpeed,
     type TradingRootState,
+    exchangeThunks,
     hasEip712SignData,
     isFinalStatus,
     selectTradingExchangeFormStep,
@@ -19,7 +21,9 @@ import {
     selectExchangeSelectedSendAccount,
 } from '@suite-native/trading-state';
 import { useSubscribeForSolanaBlockUpdates } from '@suite-native/transaction-management';
+import { useServices } from '@trezor/dependency-injection';
 import { useDebounce } from '@trezor/react-utils';
+import { injectDispatch } from '@trezor/redux-utils';
 
 import { useExchangeFlow } from './useExchangeFlow';
 import { getReceiveAccountAddressText } from '../../utils/general/receiveAccountUtils';
@@ -31,6 +35,7 @@ type UseExchangePreviewStepParams = {
 
 export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePreviewStepParams) => {
     const { showAlert } = useAlert();
+    const { dispatch } = useServices(injectDispatch);
     const closeTradingFlow = useCloseTradingFlow();
     const debounce = useDebounce();
     const { isInternetReachable } = useNetInfo();
@@ -55,6 +60,7 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
 
     const [isConfirmationErrorRequested, setIsConfirmationErrorRequested] =
         useState<boolean>(false);
+    const [isConfirmingTrade, setIsConfirmingTrade] = useState(false);
 
     const isFinalized = isFinalStatus('exchange', quote?.status);
 
@@ -64,9 +70,11 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
 
         if (!addressText) {
             console.warn('receiveAddress is not defined', currentQuote);
+            setIsConfirmingTrade(false);
 
             return;
         }
+        setIsConfirmingTrade(true);
         try {
             const success = await confirmTrade({
                 receiveAddress: addressText,
@@ -81,7 +89,9 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
                     await composeTradingTransaction();
                 }
             }
+            setIsConfirmingTrade(false);
         } catch (e) {
+            setIsConfirmingTrade(false);
             debounce(() => {
                 setIsConfirmationErrorRequested(true);
             });
@@ -89,6 +99,19 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
             console.error('Failed to confirm trade', e);
         }
     }, [confirmTrade, debounce, composeTradingTransaction, store, toAccount]);
+
+    const handleBridgeSpeedChange = async (bridgeSpeed: TradingBridgeSpeed) => {
+        setIsConfirmingTrade(true);
+        const result = await dispatch(exchangeThunks.setBridgeSpeedThunk({ bridgeSpeed }));
+
+        if (!exchangeThunks.setBridgeSpeedThunk.fulfilled.match(result)) {
+            setIsConfirmingTrade(false);
+
+            return;
+        }
+
+        await handleConfirmTrade();
+    };
 
     const onSignTransactionNavigation = useCallback(() => {
         hasRequestedTradeConfirmation.current = false;
@@ -156,5 +179,12 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
     // (e.g. insufficient gas) are irrelevant.
     const errorString = hasEip712SignData(quote) ? null : (txnErrorString ?? quote?.error);
 
-    return { quote, errorString, handleConfirmTrade, onSignTransactionNavigation };
+    return {
+        quote,
+        errorString,
+        isConfirmingTrade,
+        handleConfirmTrade,
+        handleBridgeSpeedChange,
+        onSignTransactionNavigation,
+    };
 };

@@ -7,11 +7,13 @@ import { useExchangeReceiveAmount } from '../../../hooks/exchange/useExchangeRec
 type ExchangeSlippagePickerProps = {
     quote: ExchangeTrade | undefined;
     onSlippageConfirmed: () => Promise<void>;
+    isLoading: boolean;
 };
 
 export const ExchangeSlippagePicker = ({
     quote,
     onSlippageConfirmed,
+    isLoading,
 }: ExchangeSlippagePickerProps) => {
     const { receiveAmount } = useExchangeReceiveAmount(quote);
 
@@ -20,6 +22,10 @@ export const ExchangeSlippagePicker = ({
     }
 
     return (
-        <SlippagePicker receiveAmount={receiveAmount} onSlippageConfirmed={onSlippageConfirmed} />
+        <SlippagePicker
+            receiveAmount={receiveAmount}
+            onSlippageConfirmed={onSlippageConfirmed}
+            isLoading={isLoading}
+        />
     );
 };
