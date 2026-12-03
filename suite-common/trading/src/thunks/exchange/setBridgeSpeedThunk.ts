@@ -7,16 +7,16 @@ import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import { selectTradingExchangeQuotesRequest } from '../../selectors/tradingSelectors';
-import { type TradingSendRejectedProps } from '../../types';
-import { type BridgeSpeed } from '../../types/bridgeSpeed';
+import { type TradingBridgeSpeed, type TradingError } from '../../types';
+import { withQuotesRequestBridgeSpeed } from '../../utils/exchange/bridgeSpeedUtils';
 
-const setBridgeSpeedRejectedValue: TradingSendRejectedProps = {
+const setBridgeSpeedRejectedValue: TradingError = {
     type: 'error',
-    error: { id: 'TR_TRADING_REFRESH_TRANSACTION_FAILED' },
+    code: 'refresh-transaction-failed',
 };
 
 export type SetBridgeSpeedThunkProps = {
-    bridgeSpeed: BridgeSpeed;
+    bridgeSpeed: TradingBridgeSpeed;
 };
 
 export type SetBridgeSpeedThunkState = TradingRootState;
@@ -24,7 +24,7 @@ export type SetBridgeSpeedThunkState = TradingRootState;
 export const setBridgeSpeedThunk = createThunk<
     ExchangeTrade,
     SetBridgeSpeedThunkProps,
-    { rejectValue: TradingSendRejectedProps; state: SetBridgeSpeedThunkState }
+    { rejectValue: TradingError; state: SetBridgeSpeedThunkState }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/setBridgeSpeed`,
     async ({ bridgeSpeed }, { dispatch, getState, rejectWithValue, fulfillWithValue }) => {
@@ -34,7 +34,11 @@ export const setBridgeSpeedThunk = createThunk<
             return rejectWithValue(setBridgeSpeedRejectedValue);
         }
 
-        dispatch(tradingExchangeActions.saveQuoteRequest({ ...quotesRequest, bridgeSpeed }));
+        dispatch(
+            tradingExchangeActions.saveQuoteRequest(
+                withQuotesRequestBridgeSpeed({ request: quotesRequest, bridgeSpeed }),
+            ),
+        );
 
         const result = await dispatch(fetchSelectedProviderQuoteThunk());
 

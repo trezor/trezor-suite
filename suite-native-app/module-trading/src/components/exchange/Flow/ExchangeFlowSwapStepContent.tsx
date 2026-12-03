@@ -72,10 +72,7 @@ export const ExchangeFlowSwapStepContent = ({
                     />
                 </>
             )}
-            <BridgeSpeedPicker
-                providerId={quote?.exchange}
-                onBridgeSpeedConfirmed={onBridgeSpeedConfirmed}
-            />
+            <BridgeSpeedPicker onBridgeSpeedConfirmed={onBridgeSpeedConfirmed} />
             <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
             <ExchangeFlowSwapStepBanners
                 exchange={quote?.exchange}

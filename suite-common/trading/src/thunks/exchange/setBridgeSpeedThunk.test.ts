@@ -9,6 +9,7 @@ import { type TradingRootState, initialState } from '../../reducers/tradingCommo
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { selectTradingExchangeBridgeSpeed } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
+import { withQuotesRequestBridgeSpeed } from '../../utils/exchange/bridgeSpeedUtils';
 
 jest.mock('../../tradeApi');
 
@@ -16,16 +17,18 @@ const tradingReducer = prepareTradingReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
 });
 
-const quotesRequest: ExchangeTradeQuoteRequest = {
-    send: 'base--0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as CryptoId,
-    receive: 'arbitrum--0xaf88d065e77c8cc2239327c5edb3a432268e5831' as CryptoId,
-    sendStringAmount: '800',
-    dex: 'enable',
+const quotesRequest: ExchangeTradeQuoteRequest = withQuotesRequestBridgeSpeed({
+    request: {
+        send: 'base--0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as CryptoId,
+        receive: 'arbitrum--0xaf88d065e77c8cc2239327c5edb3a432268e5831' as CryptoId,
+        sendStringAmount: '800',
+        dex: 'enable',
+    },
     bridgeSpeed: 'standard',
-};
+});
 
 const selectedQuote = {
-    exchange: 'circle-cctp',
+    exchange: 'circlecctp',
     send: quotesRequest.send,
     receive: quotesRequest.receive,
     sendStringAmount: quotesRequest.sendStringAmount,
@@ -83,7 +86,7 @@ describe('setBridgeSpeedThunk', () => {
             expect.objectContaining({ bridgeSpeed: 'fast' }),
             expect.anything(),
         );
-        expect(state.quotesRequest?.bridgeSpeed).toBe('fast');
+        expect(state.quotesRequest).toEqual(expect.objectContaining({ bridgeSpeed: 'fast' }));
         expect(state.selectedQuote).toEqual(refreshedQuote);
         expect(selectTradingExchangeBridgeSpeed(store.getState())).toBe('fast');
         expect(quote).toEqual(refreshedQuote);
