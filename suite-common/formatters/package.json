@@ -22,7 +22,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@formatjs/intl": "6.1.3",
+        "@formatjs/intl": "6.2.0",
         "@mobily/ts-belt": "^3.13.1",
         "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/locale": "workspace:*",
@@ -39,7 +39,7 @@
         "@trezor/utils": "workspace:*",
         "date-fns": "^4.1.0",
         "react": "19.3.0",
-        "react-intl": "^12.1.4",
+        "react-intl": "^12.2.0",
         "react-redux": "9.3.1"
     }
 }

@@ -48,7 +48,7 @@
         "@trezor/redux-utils": "workspace:*",
         "@trezor/suite": "workspace:*",
         "@trezor/theme": "workspace:*",
-        "framer-motion": "^14.0.0",
+        "framer-motion": "^14.14.0",
         "react": "19.3.0"
     },
     "devDependencies": {

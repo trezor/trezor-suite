@@ -42,7 +42,7 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "core-js": "^3.50.0",
+        "core-js": "^3.51.0",
         "fake-indexeddb": "^6.2.5",
         "react": "19.3.0",
         "react-redux": "9.3.1",
