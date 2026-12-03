@@ -2547,6 +2547,10 @@ export const messages = {
             yieldBanner: {
                 description: 'Deposit your {symbol} in a yield vault and earn rewards on it.',
             },
+            discoveryFailedBanner: {
+                title: 'Some accounts couldn’t be loaded',
+                description: 'Failed to load some accounts. Check your connection and try again.',
+            },
             hiddenBanner: {
                 suspiciousTitle: 'Flagged as suspicious',
                 suspiciousDescription:
