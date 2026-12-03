@@ -55,12 +55,12 @@
         "@trezor/theme": "workspace:*",
         "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "core-js": "^3.50.0",
+        "core-js": "^3.51.0",
         "history": "^5.3.0",
         "react": "19.3.0",
         "react-dom": "19.3.0",
         "react-redux": "9.3.1",
-        "styled-components": "^6.5.3"
+        "styled-components": "^6.6.0"
     },
     "devDependencies": {
         "@suite-common/flags": "workspace:*",
@@ -69,7 +69,7 @@
         "@types/react-dom": "19.3.0",
         "copy-webpack-plugin": "^14.0.0",
         "html-webpack-plugin": "5.6.8",
-        "postcss-styled-syntax": "^0.7.3",
+        "postcss-styled-syntax": "^0.7.4",
         "stylelint": "^18.0.0",
         "stylelint-config-standard": "^41.0.0",
         "webpack": "5.112.2",

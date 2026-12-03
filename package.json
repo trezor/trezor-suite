@@ -177,7 +177,7 @@
         "jest-expo": "~58.0.13",
         "node-gyp": "13.1.0",
         "nx": "24.0.5",
-        "postcss-styled-syntax": "^0.7.3",
+        "postcss-styled-syntax": "^0.7.4",
         "postcss-value-parser": "^4.2.0",
         "prettier": "^3.10.1",
         "rimraf": "^6.1.2",
