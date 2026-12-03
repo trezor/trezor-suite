@@ -22,6 +22,7 @@
         "@suite-native/navigation": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-module-suite-native-types": "workspace:*",
+        "@trezor/styles-native": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     }
