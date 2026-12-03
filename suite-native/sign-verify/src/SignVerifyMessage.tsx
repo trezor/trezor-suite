@@ -4,11 +4,10 @@ import {
     type SignVerifyPage,
 } from '@suite-common/sign-verify';
 import { Box, HStack, Input, InputWrapper, Switch, Text } from '@suite-native/atoms';
-import { Translation, useTranslate } from '@suite-native/intl';
+import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { getValidationErrorKey } from './getValidationErrorKey';
 
 const hexSwitchStyle = prepareNativeStyle(() => ({
     position: 'absolute',
@@ -17,6 +16,7 @@ const hexSwitchStyle = prepareNativeStyle(() => ({
 }));
 
 type SignVerifyMessageProps = SignVerifyFieldProps<SignVerifyMessageValue> & {
+    error?: TxKeyPath;
     page: SignVerifyPage;
     isCompleted: boolean;
     hasFailedVerification?: boolean;
@@ -48,10 +48,7 @@ export const SignVerifyMessage = ({
                     />
                 </HStack>
             )}
-            <InputWrapper
-                label={translate('signAndVerify.message.label')}
-                error={getValidationErrorKey(error)}
-            >
+            <InputWrapper label={translate('signAndVerify.message.label')} error={error}>
                 <Input
                     labelType="outsideLabel"
                     value={value.text}

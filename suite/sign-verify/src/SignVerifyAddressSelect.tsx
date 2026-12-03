@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { Address } from '@suite/address';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import {
@@ -11,7 +13,6 @@ import { Box, Row, Select, Text } from '@trezor/components';
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { WrappingSingleValue } from './WrappingSingleValue';
-import { getValidationErrorKey } from './getValidationErrorKey';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
     fresh: 'TR_ADDRESSES_FRESH',
@@ -33,6 +34,7 @@ const getPathPattern = (addresses: SignAddress[]) => `m/${addresses[0]?.path.spl
 
 // The picked path, empty until an address is picked.
 type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
+    error?: ReactNode;
     addressGroups: SignAddressGroup[];
     isFixed?: boolean;
     isCompleted: boolean;
@@ -47,7 +49,6 @@ export const SignVerifyAddressSelect = ({
     isFixed = false,
     isCompleted,
 }: SignVerifyAddressSelectProps) => {
-    const errorKey = getValidationErrorKey(error);
     const { translationString } = useTranslation();
 
     const addresses = addressGroups.flatMap(group => group.addresses);
@@ -86,7 +87,7 @@ export const SignVerifyAddressSelect = ({
             isMenuOpen={isFixed ? false : undefined}
             components={isFixed ? FIXED_COMPONENTS : SELECTABLE_COMPONENTS}
             hasError={error !== undefined}
-            bottomText={errorKey && <Translation id={errorKey} />}
+            bottomText={error}
             data-testid="@sign-verify/sign-address"
         />
     );

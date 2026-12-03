@@ -1,11 +1,11 @@
 import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input, InputWrapper } from '@suite-native/atoms';
-import { useTranslate } from '@suite-native/intl';
+import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { getValidationErrorKey } from './getValidationErrorKey';
 
 type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
+    error?: TxKeyPath;
     page: SignVerifyPage;
     isCompleted: boolean;
     hasFailedVerification?: boolean;
@@ -26,10 +26,7 @@ export const SignVerifySignature = ({
     const isReadOnly = isSignPage || isCompleted;
 
     return (
-        <InputWrapper
-            label={translate('signAndVerify.signature.label')}
-            error={getValidationErrorKey(error)}
-        >
+        <InputWrapper label={translate('signAndVerify.signature.label')} error={error}>
             <Input
                 labelType="outsideLabel"
                 // Forces a native layout reset of the multiline read-only input after a Clear.

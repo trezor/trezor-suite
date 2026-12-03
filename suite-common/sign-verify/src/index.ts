@@ -17,11 +17,7 @@ export {
     createSignatureSchema,
     signatureSchema,
 } from './signVerifySignature';
-export {
-    isSignVerifyValidationError,
-    requiredStringSchema,
-    type SignVerifyValidationError,
-} from './signVerifyValidation';
+export { requiredStringSchema, type SignVerifyValidationError } from './signVerifyValidation';
 export {
     selectAccountSignAddresses,
     type SignAddress,

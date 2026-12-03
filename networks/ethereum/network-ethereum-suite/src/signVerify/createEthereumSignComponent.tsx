@@ -1,8 +1,9 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
@@ -12,6 +13,7 @@ import {
 import {
     type SignAddressGroup,
     type SignVerifyMessageValue,
+    type SignVerifyValidationError,
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
@@ -35,6 +37,25 @@ const ethereumSignSchema = z
     .transform(flattenMessage);
 
 type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
+
+const getErrorKey = (error: SignVerifyValidationError): TranslationKey => {
+    switch (error) {
+        case 'required':
+            return 'TR_REQUIRED_FIELD';
+        case 'tooLong':
+            return 'TR_TOO_LONG';
+        case 'invalidHex':
+            return 'DATA_NOT_VALID_HEX';
+        case 'invalidAddress':
+            return 'TR_ADD_TOKEN_ADDRESS_NOT_VALID';
+        case 'invalidSignature':
+            return 'TR_SIGNATURE_NOT_VALID';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const renderError = (error?: FieldError) =>
+    error && <Translation id={getErrorKey(error.message as SignVerifyValidationError)} />;
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -100,7 +121,7 @@ export const createEthereumSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderError(fieldState.error)}
                             addressGroups={addressGroups}
                             isFixed
                             isCompleted={isSubmitSuccessful}
@@ -117,7 +138,7 @@ export const createEthereumSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}
