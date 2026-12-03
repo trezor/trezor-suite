@@ -3,7 +3,6 @@ import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import {
     type SignError,
     type SignVerifyReporterDep,
-    type SignedMessage,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
 import { type Result, err, ok } from '@trezor/type-utils';
@@ -20,7 +19,7 @@ export type EthereumSignParams = {
     hex: boolean;
 };
 
-export type EthereumSignResult = Result<SignedMessage, SignError>;
+export type EthereumSignResult = Result<{ signature: string }, SignError>;
 
 export type EthereumSignDeps = GetTrezorConnectDep<'ethereumSignMessage'> & SignVerifyReporterDep;
 
