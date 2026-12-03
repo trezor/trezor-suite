@@ -7,8 +7,14 @@ import {
     type TradingCountryCode,
     type TradingPaymentMethodProps,
     getCryptoId,
+    tradingActions,
 } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
+
+import {
+    type ExternalReceiveChange,
+    type ReceiveSelection,
+} from '../../../state/receive/receiveTypes';
 
 const sliceName = 'tradingForms/buy';
 
@@ -19,7 +25,7 @@ export type BuyFormState = {
     amountInput: BuyFormAmountInput;
     fiatCurrency: FiatCurrencyCode | undefined;
     cryptoId: CryptoId | undefined;
-    receiveAccountKey: AccountKey | undefined;
+    receive: ReceiveSelection | undefined;
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
     paymentMethod: TradingPaymentMethodProps;
@@ -33,6 +39,11 @@ export type BuyFormRootState = {
 
 export type BuyFormAmountChange = Pick<BuyFormState, 'amount' | 'amountInput'>;
 
+export type BuyFormReceiveAccountAddressChange = {
+    accountKey: AccountKey;
+    address: string;
+};
+
 export type BuyFormCountrySubdivisionChange = {
     country: TradingCountryCode;
     countrySubdivision: string;
@@ -43,7 +54,7 @@ const buyFormInitialState: BuyFormState = {
     amountInput: 'fiat',
     fiatCurrency: undefined,
     cryptoId: undefined,
-    receiveAccountKey: undefined,
+    receive: undefined,
     country: undefined,
     countrySubdivision: undefined,
     paymentMethod: TRADING_DEFAULT_PAYMENT_METHOD,
@@ -68,10 +79,22 @@ const buyFormSlice = createSlice({
         },
         assetChanged(state: BuyFormState, action: PayloadAction<CryptoId>) {
             state.cryptoId = action.payload;
-            state.receiveAccountKey = undefined;
+            state.receive = undefined;
         },
         receiveAccountChanged(state: BuyFormState, action: PayloadAction<AccountKey>) {
-            state.receiveAccountKey = action.payload;
+            state.receive = { type: 'account', accountKey: action.payload };
+        },
+        receiveAccountAddressChanged(
+            state: BuyFormState,
+            action: PayloadAction<BuyFormReceiveAccountAddressChange>,
+        ) {
+            state.receive = { type: 'account', ...action.payload };
+        },
+        externalReceiveAddressChanged(
+            state: BuyFormState,
+            action: PayloadAction<ExternalReceiveChange>,
+        ) {
+            state.receive = { type: 'external', ...action.payload };
         },
         fiatCurrencyChanged(state: BuyFormState, action: PayloadAction<FiatCurrencyCode>) {
             state.fiatCurrency = action.payload;
@@ -109,15 +132,28 @@ const buyFormSlice = createSlice({
         selectCryptoId: (state: BuyFormState) =>
             state.cryptoId ?? getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY),
     },
-    // TEMPORARY(POC): clear on tab switch disabled so testers can verify the form restores from the
-    // slice (simulates returning from confirm). Restore once the confirm flow is wired.
-    // extraReducers: builder => {
-    //     builder.addCase(tradingBuyActions.clearQuotesAndParams, (state: BuyFormState) => ({
-    //         ...buyFormInitialState,
-    //         isOpen: state.isOpen,
-    //         isFetchingQuotes: state.isFetchingQuotes,
-    //     }));
-    // },
+    extraReducers: builder => {
+        builder.addCase(
+            tradingActions.setTradingFromPrefilledAccount,
+            (state: BuyFormState, { payload: { key, cryptoId } }) => {
+                if (!key) {
+                    return;
+                }
+
+                if (cryptoId) {
+                    state.cryptoId = cryptoId;
+                }
+                state.receive = { type: 'account', accountKey: key };
+            },
+        );
+        // TEMPORARY(POC): clear on tab switch disabled so testers can verify the form restores from the
+        // slice (simulates returning from confirm). Restore once the confirm flow is wired.
+        // builder.addCase(tradingBuyActions.clearQuotesAndParams, (state: BuyFormState) => ({
+        //     ...buyFormInitialState,
+        //     isOpen: state.isOpen,
+        //     isFetchingQuotes: state.isFetchingQuotes,
+        // }));
+    },
 });
 
 export const buyFormActions = buyFormSlice.actions;

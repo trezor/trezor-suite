@@ -11,12 +11,14 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { type ExternalReceiveChange } from '../../../state/receive/receiveTypes';
 import {
     type BuyFormAmountChange,
     type BuyFormCountrySubdivisionChange,
+    type BuyFormReceiveAccountAddressChange,
     buyFormActions,
 } from '../state/buyFormSlice';
-import { submitBuyFormThunk } from '../state/buyFormThunks';
+import { restoreBuyFormReceiveAddressThunk, submitBuyFormThunk } from '../state/buyFormThunks';
 
 export const useBuyFormActions = () => {
     const { dispatch } = useServices(injectDispatch);
@@ -26,6 +28,7 @@ export const useBuyFormActions = () => {
             open: () => {
                 dispatch(buyFormActions.opened());
                 dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'buy' }));
+                dispatch(restoreBuyFormReceiveAddressThunk());
             },
             close: () => dispatch(buyFormActions.closed()),
             changeAmount: (change: BuyFormAmountChange) =>
@@ -35,6 +38,10 @@ export const useBuyFormActions = () => {
             changeAsset: (cryptoId: CryptoId) => dispatch(buyFormActions.assetChanged(cryptoId)),
             changeReceiveAccount: (accountKey: AccountKey) =>
                 dispatch(buyFormActions.receiveAccountChanged(accountKey)),
+            changeReceiveAccountAddress: (change: BuyFormReceiveAccountAddressChange) =>
+                dispatch(buyFormActions.receiveAccountAddressChanged(change)),
+            changeExternalReceiveAddress: (change: ExternalReceiveChange) =>
+                dispatch(buyFormActions.externalReceiveAddressChanged(change)),
             changeFiatCurrency: (fiatCurrency: FiatCurrencyCode) =>
                 dispatch(buyFormActions.fiatCurrencyChanged(fiatCurrency)),
             changeCountry: (country: TradingCountryCode) =>
