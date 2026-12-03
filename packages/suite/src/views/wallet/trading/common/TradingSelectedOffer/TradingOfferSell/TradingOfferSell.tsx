@@ -1,9 +1,13 @@
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
+import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingRootState,
+    cryptoIdToNetworkSymbolAndContractAddress,
     selectTradingComposedTransactionInfo,
     selectTradingDisplayComposedFee,
     selectTradingProviderCompanyName,
@@ -14,11 +18,9 @@ import {
     selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
     sellUtils,
-    useTradingUtils,
 } from '@suite-common/trading';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
-import { Card, Column, H2, Text } from '@trezor/components';
+import { Card, Column, H2, Skeleton, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowSquareOutIcon } from '@trezor/icons';
 import { useAsyncClickHandler } from '@trezor/react-utils';
@@ -46,7 +48,6 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const { analytics } = useServices(injectDesktopAnalytics);
     const { handleClick: handleRequestClick, disabled: isRequesting } = useAsyncClickHandler();
     const { handleClick: handleSendClick, disabled: isSending } = useAsyncClickHandler();
-    const { cryptoIdToSymbolAndContractAddress } = useTradingUtils();
     const { account, confirmTrade, addBankAccount, sendTransaction } = useTradingSellTradeActions();
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account?.deviceState);
     const formStep = useSelector(selectTradingSellFormStep);
@@ -56,6 +57,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const shouldAnimateSkeleton = useSelector(selectShouldAnimateLoadingSkeleton);
     const { composed } = useSelector(selectTradingComposedTransactionInfo);
     const networkFee = useSelector((state: TradingRootState) =>
         selectTradingDisplayComposedFee(state, undefined),
@@ -89,12 +91,17 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const isProviderLoaded = !!selectedTrade.exchange && !!providers?.[selectedTrade.exchange];
     const isSendDisabled = isLoading || !isProviderLoaded || isDiscoveryRunning || isSending;
 
-    const { coinSymbol, contractAddress } = cryptoIdToSymbolAndContractAddress(
+    const { networkSymbol, contractAddress } = cryptoIdToNetworkSymbolAndContractAddress(
         selectedTrade.cryptoCurrency,
     );
     const translationValues = {
         providerName: providerName ?? '',
-        displaySymbol: coinSymbol ? getDisplaySymbol(coinSymbol, contractAddress) : '',
+        displaySymbol: networkSymbol ? (
+            <AssetSymbol
+                networkSymbol={networkSymbol}
+                contractAddress={contractAddress ? toTokenAddress(contractAddress) : undefined}
+            />
+        ) : null,
     };
 
     const quoteAmounts: TradingGetCryptoQuoteAmountProps = {
@@ -149,28 +156,35 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
         <Column width="100%" alignItems="center">
             <Card width="100%" maxWidth="440px" data-testid="@trading/selected-offer">
                 <Column gap={20}>
-                    <Column gap={4} alignItems="start">
-                        <H2 typographyStyle="headline-sm">
-                            <Translation
-                                id={
-                                    isPreviewStep
-                                        ? 'TR_TRADING_SELL_CONFIRM_TITLE'
-                                        : 'TR_TRADING_SELL_SEND_TITLE'
-                                }
-                                values={translationValues}
-                            />
-                        </H2>
-                        <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                            <Translation
-                                id={
-                                    isPreviewStep
-                                        ? 'TR_TRADING_SELL_CONFIRM_DESCRIPTION'
-                                        : 'TR_TRADING_SELL_SEND_DESCRIPTION'
-                                }
-                                values={translationValues}
-                            />
-                        </Text>
-                    </Column>
+                    {isProviderLoaded ? (
+                        <Column gap={4} alignItems="start">
+                            <H2 typographyStyle="headline-sm">
+                                <Translation
+                                    id={
+                                        isPreviewStep
+                                            ? 'TR_TRADING_SELL_CONFIRM_TITLE'
+                                            : 'TR_TRADING_SELL_SEND_TITLE'
+                                    }
+                                    values={translationValues}
+                                />
+                            </H2>
+                            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                                <Translation
+                                    id={
+                                        isPreviewStep
+                                            ? 'TR_TRADING_SELL_CONFIRM_DESCRIPTION'
+                                            : 'TR_TRADING_SELL_SEND_DESCRIPTION'
+                                    }
+                                    values={translationValues}
+                                />
+                            </Text>
+                        </Column>
+                    ) : (
+                        <Column gap={8} alignItems="start">
+                            <Skeleton width="80%" height={28} animate={shouldAnimateSkeleton} />
+                            <Skeleton width="100%" height={20} animate={shouldAnimateSkeleton} />
+                        </Column>
+                    )}
 
                     <TradingSelectedOfferInfo
                         type="sell"
@@ -209,7 +223,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                         <Column gap={12}>
                             <TradingFormOfferConfirmButton
                                 translationId="TR_TRADING_SELL_VIA"
-                                translationValues={translationValues}
+                                translationValues={{ providerName: translationValues.providerName }}
                                 iconRight={ArrowSquareOutIcon}
                                 testId="@trading/offer/sell-button"
                                 isDisabled={isRequestDisabled || isRequesting}
@@ -223,13 +237,13 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
 
                     {isBankAccountStep && (
                         <TradingOfferSellSendButton
-                            isLoading={isLoading || isSending}
+                            isLoading={isLoading || isSending || !isProviderLoaded}
                             isDisabled={isSendDisabled || !selectedBankAccount}
                             onClick={() => sendWithDevice(onConfirmBankAccountClick)}
                         />
                     )}
 
-                    {isSendStep && !isPartnerReadyToReceive && (
+                    {isSendStep && !isPartnerReadyToReceive && isProviderLoaded && (
                         <TradingOfferSellWaitingForProvider
                             providerName={translationValues.providerName}
                             displaySymbol={translationValues.displaySymbol}
@@ -238,7 +252,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
 
                     {isSendStep && isPartnerReadyToReceive && (
                         <TradingOfferSellSendButton
-                            isLoading={isLoading || isSending}
+                            isLoading={isLoading || isSending || !isProviderLoaded}
                             isDisabled={isSendDisabled}
                             onClick={() => sendWithDevice(onConfirmAndSendClick)}
                         />
