@@ -88,7 +88,6 @@ export const createBitcoinSignComponent =
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
         const sign = async (values: BitcoinSignOutput) => {
-            // The submit is disabled until a device is ready.
             if (device === undefined) {
                 return;
             }

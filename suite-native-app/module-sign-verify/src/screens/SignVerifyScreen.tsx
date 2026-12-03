@@ -18,7 +18,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SignVerifyTabs } from '../SignVerifyTabs';
 
-// The inactive page stays mounted, so switching tabs keeps what each form holds.
 const pageStyle = prepareNativeStyle<{ isActive: boolean }>((_, { isActive }) => ({
     display: isActive ? 'flex' : 'none',
 }));

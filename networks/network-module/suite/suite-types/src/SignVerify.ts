@@ -7,7 +7,6 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 export type SignVerifyProps<TNetworkSymbol extends string = NetworkSymbol> = {
     networkSymbol: NetworkSymbol & TNetworkSymbol;
     account: Account;
-    /** Undefined while no device is ready; the form stays usable but cannot be submitted. */
     device: DeviceIdentity | undefined;
 };
 

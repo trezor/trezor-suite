@@ -91,7 +91,6 @@ export const createCardanoSignComponent =
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
         const sign = async (values: CardanoSignOutput) => {
-            // The submit is disabled until a device is ready.
             if (device === undefined) {
                 return;
             }

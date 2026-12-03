@@ -70,7 +70,6 @@ export const createEthereumVerifyComponent =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
         const verify = async (values: EthereumVerifyOutput) => {
-            // The submit is disabled until a device is ready.
             if (device === undefined) {
                 return;
             }

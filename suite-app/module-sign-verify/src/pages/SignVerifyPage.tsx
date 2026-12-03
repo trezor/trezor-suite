@@ -44,7 +44,6 @@ export const SignVerifyPage = () => {
         <WalletLayout title={title} isSubpage account={selectedAccount}>
             <WalletSubpageHeading title={title} />
 
-            {/* The form stays mounted while the device is away, so a signature or typed message survives it. */}
             {readyDevice === undefined && <ConnectDeviceGenericPromo />}
             <Card>
                 <SignVerifyTabs

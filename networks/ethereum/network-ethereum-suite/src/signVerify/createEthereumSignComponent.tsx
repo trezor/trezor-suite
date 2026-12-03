@@ -59,7 +59,6 @@ export const createEthereumSignComponent =
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
         const sign = async (values: EthereumSignOutput) => {
-            // The submit is disabled until a device is ready.
             if (device === undefined) {
                 return;
             }
