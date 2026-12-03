@@ -21,8 +21,5 @@
         "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*"
-    },
-    "devDependencies": {
-        "@trezor/dependency-injection": "workspace:*"
     }
 }
