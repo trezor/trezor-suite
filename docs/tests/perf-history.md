@@ -172,6 +172,19 @@ committed values stand — as they do whenever the object cannot be read.
 A baseline holds only untraced measurements, the way pull requests measure. A publish that measured
 nothing untraced on a platform leaves that platform's previous baseline in place.
 
+## Wallet credentials
+
+The e2e runs hold wallet credentials in their environment (`PASSPHRASE`, `PASSPHRASE_LIVE`,
+`TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE`, …), and everything performance code writes leaves the
+runner: S3 is public, and the per-scenario report and the Lighthouse report are attached to the test
+in Currents. So every writer passes its output through `findLeakedCredential`
+(`packages/perf-e2e/src/credentialGuard.ts`) first: the history and flow files, the per-scenario
+attachment, the Lighthouse report, the desktop job summary, the pull request comment and the
+Android report. An output holding the value of any variable named like a passphrase or a mnemonic,
+raw or JSON-, URL- or HTML-encoded, is dropped with a `::warning` that names the variable, never the
+value. Base64 payloads such as screenshots are not searched. The publish job and the Android
+summary step hold no credentials, so they cannot check; the writers are the only gate.
+
 ## Where things live
 
 | Path                                   | What                                                            |

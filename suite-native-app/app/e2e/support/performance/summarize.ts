@@ -1,6 +1,8 @@
 /* eslint-disable no-console */
 import { appendFileSync, existsSync, readFileSync } from 'fs';
 
+import { findLeakedCredential, formatCredentialWarning } from '@trezor/perf-e2e';
+
 import { summarizeReport } from './summary';
 import type { PerformanceReport } from './types';
 
@@ -32,6 +34,13 @@ const main = () => {
 
     const report = JSON.parse(readFileSync(PERF_REPORT, 'utf8')) as PerformanceReport;
     const { markdown, overLimit } = summarizeReport(report, SHARD);
+    const leakedCredential = findLeakedCredential(markdown);
+
+    if (leakedCredential) {
+        console.log(formatCredentialWarning(leakedCredential, 'The performance summary'));
+
+        return;
+    }
 
     if (process.env.GITHUB_STEP_SUMMARY) {
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
