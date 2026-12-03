@@ -4,11 +4,7 @@ import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type DeviceRootState, selectDeviceButtonRequests } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkByEvmChainId,
-} from '@suite-common/wallet-config';
+import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAddressByNetworkAndPath,
@@ -23,6 +19,8 @@ import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { getSignMessageReview } from './signMessageReview';
+
 const MessageText = styled.pre`
     font-family: monospace;
     white-space: pre-wrap;
@@ -33,20 +31,15 @@ const MessageText = styled.pre`
 interface SignMessageModalProps {
     device: TrezorDevice;
     message: string;
+    requestType?: string;
     coin?: string;
     serializedPath?: string;
 }
 
-export const simplifyJSON = (object: any) =>
-    JSON.stringify(object, null, 2)
-        .replace(/[{}",[\]]/g, '')
-        .replace(/^\s{2}/gm, '')
-        .replace(/\n\s*\n/gm, '\n')
-        .trim();
-
 export const SignMessageModal = ({
     device,
     message,
+    requestType,
     coin,
     serializedPath,
 }: SignMessageModalProps) => {
@@ -58,21 +51,15 @@ export const SignMessageModal = ({
         TrezorConnect.cancel();
     };
 
-    // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase)
+    const { isTypedData, domainText, messageText } = getSignMessageReview({
+        requestType,
+        message,
+    });
+
+    // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase). The network comes
+    // from the request, never from a value inside the signed data.
     const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
-    const eip712parsed = () => {
-        try {
-            return JSON.parse(message);
-        } catch {
-            return undefined;
-        }
-    };
-    const isEip712 =
-        eip712parsed()?.primaryType && eip712parsed()?.domain && eip712parsed()?.message;
-    const eip712ChainId = eip712parsed()?.domain?.chainId;
-    const network = eip712ChainId
-        ? getNetworkByEvmChainId(eip712ChainId)
-        : getNetwork(networkSymbol ?? 'eth');
+    const network = getNetwork(networkSymbol ?? 'eth');
 
     const address = useSelector((state: AccountsRootState & DeviceRootState) =>
         selectAddressByNetworkAndPath(state, network, serializedPath),
@@ -94,7 +81,7 @@ export const SignMessageModal = ({
             <Modal.ModalBase
                 width={600}
                 heading={
-                    isEip712 ? (
+                    isTypedData ? (
                         <Translation id="TR_SIGN_EIP712_TYPED_DATA" />
                     ) : (
                         <Translation id="TR_SIGN_MESSAGE" />
@@ -139,7 +126,7 @@ export const SignMessageModal = ({
                             </MessageText>
                         </Card>
                     )}
-                    {isEip712 && (
+                    {isTypedData && (
                         <Card
                             header={
                                 <Row gap={12}>
@@ -152,7 +139,7 @@ export const SignMessageModal = ({
                             paddingType="small"
                         >
                             <MessageText data-testid="@sign-message-modal/domain">
-                                {simplifyJSON(eip712parsed()?.domain)}
+                                {domainText}
                             </MessageText>
                         </Card>
                     )}
@@ -160,7 +147,7 @@ export const SignMessageModal = ({
                         header={
                             <Row gap={12}>
                                 <DotIndicator
-                                    isActive={buttonRequestsCount === (isEip712 ? 3 : 2)}
+                                    isActive={buttonRequestsCount === (isTypedData ? 3 : 2)}
                                 />
                                 <H4 margin={{ left: 4 }} typographyStyle="body-sm-strong">
                                     <Translation id="TR_MESSAGE" />
@@ -170,7 +157,7 @@ export const SignMessageModal = ({
                         paddingType="small"
                     >
                         <MessageText data-testid="@sign-message-modal/message">
-                            {isEip712 ? simplifyJSON(eip712parsed()?.message) : message}
+                            {messageText}
                         </MessageText>
                     </Card>
                 </Column>

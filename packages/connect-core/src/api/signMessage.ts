@@ -72,6 +72,7 @@ export default class SignMessage extends AbstractMethod<'signMessage', Params> {
         if (code === 'ButtonRequest_Other' && name === 'sign_message') {
             return {
                 type: 'message' as const,
+                requestType: 'signMessage' as const,
                 serializedPath: getSerializedPath(this.params.proto.address_n),
                 coin: this.coinInfo?.shortcut ?? 'BTC',
                 message: this.params.readableMessage,
