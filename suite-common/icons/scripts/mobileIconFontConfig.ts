@@ -58,6 +58,7 @@ const iconNames = [
     'clipboard',
     'clock',
     'clockClockwise',
+    'clockCountdown',
     'code',
     'coin',
     'coinSlash',
