@@ -3,7 +3,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import type { PerfRun, PerfRunContext, PerfUploadFile } from './store';
-import { STORE_PREFIX, buildUploadBundle, indexKey, isRollingIndex, publicUrl } from './store';
+import {
+    STORE_PREFIX,
+    baselineKey,
+    buildUploadBundle,
+    indexKey,
+    isRollingIndex,
+    publicUrl,
+} from './store';
 import { fetchStoreText } from './storeReader';
 
 /**
@@ -158,6 +165,22 @@ export const publishRuns = async ({
 
     for (const url of indexUrls) {
         log(`[performance] Index: ${url}`);
+    }
+    if (sealBaseline) {
+        const baselines = new Map(
+            runs.map(({ context }) => [
+                baselineKey(context.platform, context.branch),
+                context.platform,
+            ]),
+        );
+
+        for (const [key, platform] of baselines) {
+            if (!files.some(file => file.path === key)) {
+                log(
+                    `[performance] Nothing untraced measured on ${platform}; its previous baseline stays.`,
+                );
+            }
+        }
     }
 
     return { status: 'written', files, indexUrls };
