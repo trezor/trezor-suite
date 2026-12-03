@@ -4,6 +4,11 @@ import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
 import { type TradingCountryCode, type TradingPaymentMethodProps } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
 
+import {
+    type TradingFormExternalReceiveChange,
+    type TradingFormReceive,
+} from '../../../state/receive/receiveTypes';
+
 const sliceName = 'tradingBuyForm';
 
 export type BuyFormAmountInput = 'fiat' | 'crypto' | 'baseCurrency';
@@ -13,7 +18,7 @@ export type TradingBuyFormState = {
     amountInput: BuyFormAmountInput;
     fiatCurrency: FiatCurrencyCode | undefined;
     cryptoId: CryptoId | undefined;
-    receiveAccountKey: AccountKey | undefined;
+    receive: TradingFormReceive | undefined;
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
     paymentMethod: TradingPaymentMethodProps | undefined;
@@ -27,6 +32,11 @@ export type TradingBuyFormRootState = {
 
 export type BuyFormAmountChange = Pick<TradingBuyFormState, 'amount' | 'amountInput'>;
 
+export type BuyFormReceiveAccountAddressChange = {
+    accountKey: AccountKey;
+    address: string;
+};
+
 export type BuyFormCountrySubdivisionChange = {
     country: TradingCountryCode;
     countrySubdivision: string;
@@ -37,7 +47,7 @@ const buyFormInitialState: TradingBuyFormState = {
     amountInput: 'fiat',
     fiatCurrency: undefined,
     cryptoId: undefined,
-    receiveAccountKey: undefined,
+    receive: undefined,
     country: undefined,
     countrySubdivision: undefined,
     paymentMethod: undefined,
@@ -62,10 +72,22 @@ const buyFormSlice = createSlice({
         },
         assetChanged(state: TradingBuyFormState, action: PayloadAction<CryptoId>) {
             state.cryptoId = action.payload;
-            state.receiveAccountKey = undefined;
+            state.receive = undefined;
         },
         receiveAccountChanged(state: TradingBuyFormState, action: PayloadAction<AccountKey>) {
-            state.receiveAccountKey = action.payload;
+            state.receive = { type: 'account', accountKey: action.payload };
+        },
+        receiveAccountAddressChanged(
+            state: TradingBuyFormState,
+            action: PayloadAction<BuyFormReceiveAccountAddressChange>,
+        ) {
+            state.receive = { type: 'account', ...action.payload };
+        },
+        externalReceiveAddressChanged(
+            state: TradingBuyFormState,
+            action: PayloadAction<TradingFormExternalReceiveChange>,
+        ) {
+            state.receive = { type: 'external', ...action.payload };
         },
         fiatCurrencyChanged(state: TradingBuyFormState, action: PayloadAction<FiatCurrencyCode>) {
             state.fiatCurrency = action.payload;

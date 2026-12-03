@@ -17,9 +17,7 @@
             "path": "../../suite-common/geolocation"
         },
         { "path": "../../suite-common/icons" },
-        {
-            "path": "../../suite-common/networks"
-        },
+        { "path": "../../suite-common/networks" },
         { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-config"
@@ -33,8 +31,10 @@
         {
             "path": "../../suite-common/wallet-utils"
         },
+        { "path": "../account" },
         { "path": "../assets" },
         { "path": "../debug" },
+        { "path": "../discovery" },
         { "path": "../intl" },
         { "path": "../router" },
         { "path": "../settings" },
