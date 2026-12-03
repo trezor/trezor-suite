@@ -8,6 +8,7 @@ import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { type TradingRootState, initialState as tradingInitialState } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
@@ -76,8 +77,7 @@ const DEFAULTS = {
     accounts: [ACCOUNT],
 } satisfies StateOverrides;
 
-// The hook reads trading and account selectors in addition to dispatching gotoThunk.
-type State = GotoThunkState & TradingRootState & AccountsRootState;
+type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
 
 const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
     const {
@@ -130,6 +130,7 @@ const renderConfirm = (overrides?: StateOverrides) => {
             locks: locksReducer,
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
+            tradingFlow: tradingFlowReducer,
         },
         services: () => ({
             analytics: mockDesktopAnalytics(),

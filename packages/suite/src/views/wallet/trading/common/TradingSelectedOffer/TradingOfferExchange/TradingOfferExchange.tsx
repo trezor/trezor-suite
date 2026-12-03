@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type TradeExchangeAction, events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     Feature,
     type MessageSystemRootState,
@@ -174,7 +174,11 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
 
     const onBackToTradeFormClick = () => {
         reportConfirmAndSendStep('cancel');
-        dispatch(gotoThunk({ routeName: 'wallet-trading-exchange', preserveParams: true }));
+        dispatch(
+            leaveTradingFlowThunk({
+                fallback: { routeName: 'wallet-trading-exchange', preserveParams: true },
+            }),
+        );
     };
 
     return (

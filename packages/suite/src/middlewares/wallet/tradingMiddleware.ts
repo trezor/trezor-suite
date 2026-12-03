@@ -8,6 +8,7 @@ import {
     routerLocationChange,
     selectRouteName,
 } from '@suite/router';
+import { type TradingFlowRootState, selectTradingFlowReturnRoute } from '@suite/trading';
 import {
     type TradingRootState,
     selectTradingAccountAccordingActiveSection,
@@ -28,6 +29,7 @@ import { type Dispatch } from '@trezor/redux-utils';
 type TradingMiddlewareState = SelectedAccountRootState &
     RouterRootState &
     TradingRootState &
+    TradingFlowRootState &
     AccountsRootState;
 
 const TRADING_ENTRY_ROUTES: Route['name'][] = [
@@ -147,7 +149,11 @@ export const tradingMiddleware =
                 api.dispatch(tradingExchangeActions.saveTransactionId(undefined));
             }
 
-            if (isExchangeForm) {
+            const returnRoute = selectTradingFlowReturnRoute(prevState);
+            const hasReturnedFromTradingFlow =
+                returnRoute !== undefined && returnRoute.routeName === routeName;
+
+            if (isExchangeForm || hasReturnedFromTradingFlow) {
                 api.dispatch(tradingExchangeActions.clearApprovalFlow());
             }
 
@@ -155,7 +161,7 @@ export const tradingMiddleware =
                 isTradingSectionRoute(selectRouteName(prevState)) &&
                 !isTradingSectionRoute(routeName);
 
-            if (hasLeftTradingSection) {
+            if (hasLeftTradingSection && !hasReturnedFromTradingFlow) {
                 resetTradingAccountKeys(api.dispatch);
                 api.dispatch(
                     tradingActions.setTradingFromPrefilledAccount({

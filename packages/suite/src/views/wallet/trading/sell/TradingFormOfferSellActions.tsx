@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { useStartTradingFlow } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     selectIsTradingNetworkFeeMissing,
@@ -24,6 +25,7 @@ export const TradingFormOfferSellActions = () => {
     'use no memo';
 
     const { dispatch } = useServices(injectDispatch);
+    const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'sell'>();
     const {
         watch,
@@ -61,6 +63,7 @@ export const TradingFormOfferSellActions = () => {
     const onSelectQuote = () => {
         if (!quote) return;
 
+        startTradingFlow();
         dispatch(tradingSellActions.saveFormValues(getValues()));
         dispatch(selectSellQuoteThunk({ quote, fractionButton: helpers.fractionButton }));
     };

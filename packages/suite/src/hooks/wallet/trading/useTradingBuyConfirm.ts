@@ -6,6 +6,7 @@ import type { BuyTrade, BuyTradeResponse } from 'invity-api';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     type TradingRootState,
     buyThunks,
@@ -49,7 +50,11 @@ export const useTradingBuyConfirm = () => {
 
     useEffect(() => {
         if (!isReady) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-buy' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-buy' },
+                }),
+            );
         }
     }, [isReady, dispatch]);
 

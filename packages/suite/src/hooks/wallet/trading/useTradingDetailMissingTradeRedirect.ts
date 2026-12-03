@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { type TradingTransaction, type TradingType } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -15,7 +15,11 @@ export const useTradingDetailMissingTradeRedirect = (
 
     useEffect(() => {
         if (!trade) {
-            dispatch(gotoThunk({ routeName: getTradingFormRoute(tradeType) }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: getTradingFormRoute(tradeType) },
+                }),
+            );
         }
     }, [dispatch, trade, tradeType]);
 };

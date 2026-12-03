@@ -10,6 +10,7 @@ import {
     routerReducer,
 } from '@suite/router';
 import { getRequiredRoute } from '@suite/router/mocks';
+import { type TradingFlowState, tradingFlowActions, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type ApprovalFlowState,
@@ -57,6 +58,7 @@ type StoreState = {
         accounts: AccountsState;
     };
     suite: SuiteState;
+    tradingFlow: TradingFlowState;
     router: RouterState;
     modal: ModalState;
 };
@@ -120,6 +122,7 @@ const initStore = (state: State) => {
                 accounts: accountsReducer,
             }),
             suite: suiteReducer,
+            tradingFlow: tradingFlowReducer,
             router: routerReducer,
             modal: modalReducer,
         }),
@@ -135,6 +138,7 @@ const initStore = (state: State) => {
             suite: {
                 settings,
             },
+            tradingFlow: { returnRoute: undefined },
             router: state.router ? { ...state.router } : {},
             modal: state.modal ? { ...state.modal } : {},
         },
@@ -277,6 +281,42 @@ describe('tradingMiddleware', () => {
         );
     });
 
+    it('should keep trading account keys when the trading flow returns to its return route', () => {
+        const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, tradingAccountKey: boundAccountKey },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_CONFIRM_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-index' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.tradingAccountKey).toBe(boundAccountKey);
+    });
+
+    it('should reset trading account keys when the trading flow is left to another route', () => {
+        const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, tradingAccountKey: boundAccountKey },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_CONFIRM_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-trade' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.tradingAccountKey).toBeUndefined();
+    });
+
     it('should reset trading account keys when a trading form is entered from outside the trading section', () => {
         const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
         const prefilledAccountKey = mockAccountKey({ descriptor: 'prefilledaccountkey' });
@@ -351,6 +391,23 @@ describe('tradingMiddleware', () => {
             expect(store.getState().wallet.trading.exchange.approvalFlow).toEqual(expected);
         },
     );
+
+    it('clears the approval flow when the trading flow returns to its return route', () => {
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, approvalFlow },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_APPROVAL_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-index' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.approvalFlow).toBeUndefined();
+    });
 
     it('should reset trading account keys when the trading redirect is entered from outside the trading section', () => {
         const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
