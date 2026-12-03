@@ -7,24 +7,23 @@ import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
+    renderSignVerifyError,
+} from '@suite/sign-verify';
+import {
+    type SignVerifyMessageValue,
     createAddressSchema,
     flattenMessage,
     messageSchema,
     requiredStringSchema,
-} from '@suite/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
-import { ethereumValidator } from '@trezor/network-ethereum-suite-common';
+} from '@suite-common/sign-verify';
+import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
     type EthereumNetworkSymbol,
 } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type EthereumVerifyDep } from './createEthereumVerify';
 
 type EthereumVerifyValues = {
     address: string;
@@ -53,15 +52,11 @@ type EthereumVerifyOutput = z.output<ReturnType<typeof createEthereumVerifySchem
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
-type EthereumVerifyComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type EthereumVerifyComponent = FunctionComponent<EthereumVerifyComponentProps>;
+export type EthereumVerifyComponent = FunctionComponent<SignVerifyProps<EthereumNetworkSymbol>>;
 
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol, device }) => {
         const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
@@ -74,7 +69,14 @@ export const createEthereumVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (values: EthereumVerifyOutput, device: TrezorDevice | undefined) => {
+        const verify = async (values: EthereumVerifyOutput) => {
+            if (device === undefined) {
+                // A plain return would count as a successful submit and show the form as completed.
+                form.setError('root', { type: 'DeviceCancelled' });
+
+                return;
+            }
+
             const result = await deps.ethereumVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -96,12 +98,12 @@ export const createEthereumVerifyComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="verify"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => verify(values, device))}
+                onSubmit={form.handleSubmit(verify)}
                 onClear={() => form.reset()}
             >
                 <Controller
@@ -114,7 +116,7 @@ export const createEthereumVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -131,7 +133,7 @@ export const createEthereumVerifyComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -147,7 +149,7 @@ export const createEthereumVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}

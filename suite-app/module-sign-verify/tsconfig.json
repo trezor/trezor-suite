@@ -3,8 +3,14 @@
     "compilerOptions": { "outDir": "./libDev" },
     "include": [".", "**/*.json"],
     "references": [
+        { "path": "../../suite-common/device" },
+        {
+            "path": "../../suite-common/sign-verify"
+        },
         { "path": "../../suite/account" },
         { "path": "../../suite/device" },
+        { "path": "../../suite/intl" },
+        { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"
         },

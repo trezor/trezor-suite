@@ -5,9 +5,6 @@
         {
             "path": "../../../suite-common/sign-verify"
         },
-        {
-            "path": "../../../suite-common/suite-types"
-        },
         { "path": "../../../suite/sign-verify" },
         {
             "path": "../network-ethereum-suite-common"

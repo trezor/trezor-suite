@@ -1,11 +1,14 @@
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { type ReactNode } from 'react';
+
+import { useTranslation } from '@suite/intl';
 import { MAX_LENGTH_SIGNATURE } from '@suite-common/sign-verify';
+import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
-import { type SignVerifyFieldProps, type SignVerifyPage } from './types';
 
 type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
+    error?: ReactNode;
     page: SignVerifyPage;
     isCompleted: boolean;
     hasFailedVerification?: boolean;
@@ -38,7 +41,7 @@ export const SignVerifySignature = ({
                 isSignPage ? translationString('TR_SIGNATURE_AFTER_SIGNING_PLACEHOLDER') : undefined
             }
             hasError={error !== undefined || hasFailedVerification}
-            bottomText={error && <Translation id={error as TranslationKey} />}
+            bottomText={error}
             rightContent={
                 isCompleted ? (
                     <SignVerifyCopyButton value={value} data-testid="@sign-verify/copy-signature" />

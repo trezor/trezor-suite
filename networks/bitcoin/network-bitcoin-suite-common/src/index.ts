@@ -1,6 +1,5 @@
 export {
     type BitcoinSuiteCommonNetworkModule,
-    type BitcoinSuiteCommonNetworkModuleDeps,
     createBitcoinSuiteCommonNetworkModule,
 } from './BitcoinNetworkSuiteCommonNetworkModule';
 
@@ -19,23 +18,21 @@ export {
 } from './signVerify/bitcoinLikeSignature';
 
 export {
-    createSignBitcoinMessage,
-    injectSignBitcoinMessage,
-    type SignBitcoinMessage,
-    type BitcoinSignResult,
-    type SignBitcoinMessageDep,
-    type SignBitcoinMessageDeps,
-    type SignBitcoinMessageParams,
+    createBitcoinSign,
+    type BitcoinSign,
+    type BitcoinSignContext,
+    type BitcoinSignDep,
+    type BitcoinSignDeps,
     type BitcoinSignParams,
-} from './signVerify/createSignBitcoinMessage';
+    type BitcoinSignResult,
+} from './signVerify/createBitcoinSign';
 export {
-    createVerifyBitcoinMessage,
-    injectVerifyBitcoinMessage,
-    type VerifyBitcoinMessage,
-    type BitcoinVerifyResult,
-    type VerifyBitcoinMessageDep,
-    type VerifyBitcoinMessageDeps,
-    type VerifyBitcoinMessageParams,
+    createBitcoinVerify,
+    type BitcoinVerify,
+    type BitcoinVerifyContext,
+    type BitcoinVerifyDep,
+    type BitcoinVerifyDeps,
     type BitcoinVerifyParams,
-} from './signVerify/createVerifyBitcoinMessage';
+    type BitcoinVerifyResult,
+} from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
