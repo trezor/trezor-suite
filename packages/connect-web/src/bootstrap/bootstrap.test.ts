@@ -58,7 +58,10 @@ beforeEach(() => {
 const POPUP_URL = 'https://suite.trezor.io/connect-popup/';
 const OWNER_ORIGIN = 'https://thirdparty.example.com';
 
-const startHandshake = (origin: string = OWNER_ORIGIN) => {
+const startHandshake = (
+    origin: string = OWNER_ORIGIN,
+    source: MessageEventSource | null = window.parent,
+) => {
     window.dispatchEvent(
         new MessageEvent('message', {
             data: {
@@ -69,6 +72,7 @@ const startHandshake = (origin: string = OWNER_ORIGIN) => {
                 },
             },
             origin,
+            source,
         }),
     );
 };
@@ -261,6 +265,88 @@ describe('bootstrap (iframe mode)', () => {
         );
     });
 
+    it('ignores a handshake request from a window other than its parent', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        const requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+        (document as any).requestStorageAccess = requestStorageAccess;
+
+        bootstrap();
+        startHandshake(OWNER_ORIGIN, window);
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(requestStorageAccess).not.toHaveBeenCalled();
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalled();
+    });
+
+    it('stamps forwarded messages with its page id and drops replies addressed to another page', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        (document as any).requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+
+        const promise = bootstrap();
+        startHandshake();
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        fakeBc.emit({
+            type: 'channel-handshake-confirm',
+            channel: {
+                here: '@trezor/connect-bootstrap-popup',
+                peer: '@trezor/connect-bootstrap-iframe',
+            },
+        });
+
+        await promise;
+
+        const handshakeRequest = fakeBc.postMessage.mock.calls
+            .map(([message]) => message)
+            .find(message => message.type === 'channel-handshake-request');
+        const pageId = handshakeRequest?.pageId;
+        expect(typeof pageId).toBe('string');
+
+        // A message from the page to the popup carries the page id.
+        fakeBc.postMessage.mockClear();
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                data: {
+                    type: 'CORE_CALL',
+                    channel: { here: '@trezor/connect-web', peer: '@trezor/connect-popup' },
+                },
+                origin: OWNER_ORIGIN,
+            }),
+        );
+        expect(fakeBc.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'CORE_CALL', pageId }),
+        );
+
+        // A reply addressed to another page never reaches this page's owner.
+        const reply = {
+            type: 'channel-handshake-confirm',
+            channel: { here: '@trezor/connect-popup', peer: '@trezor/connect-web' },
+        };
+        mockParentWindow.postMessage.mockClear();
+        fakeBc.emit({ ...reply, pageId: `${pageId}-another` });
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalled();
+
+        fakeBc.emit({ ...reply, pageId });
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: reply.type, pageId }),
+            OWNER_ORIGIN,
+        );
+
+        // A message without a page id is meant for every page on the channel.
+        mockParentWindow.postMessage.mockClear();
+        fakeBc.emit(reply);
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: reply.type }),
+            OWNER_ORIGIN,
+        );
+    });
+
     it('handles requestStorageAccess failure', async () => {
         (document as any).requestStorageAccess = jest.fn().mockRejectedValue(new Error('denied'));
 
@@ -385,13 +471,15 @@ describe('bootstrap (iframe mode)', () => {
             },
         });
 
-        expect(fakeBc.postMessage).toHaveBeenCalledWith({
-            type: 'channel-handshake-request',
-            channel: {
-                here: '@trezor/connect-bootstrap-iframe',
-                peer: '@trezor/connect-bootstrap-popup',
-            },
-        });
+        expect(fakeBc.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: 'channel-handshake-request',
+                channel: {
+                    here: '@trezor/connect-bootstrap-iframe',
+                    peer: '@trezor/connect-bootstrap-popup',
+                },
+            }),
+        );
     });
 
     it('stops pinging the popup once it confirms', async () => {

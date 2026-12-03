@@ -29,17 +29,23 @@ export const useConnectPopupWeb = () => {
     // '*' until the bootstrap iframe stamps a message with the origin it verified. A call that
     // arrives before that keeps '*' as its source: it is processed, but never remembered.
     const originRef = useRef<string>('*');
+    // The bootstrap iframe stamps every message with its own page id. The first one names the
+    // page; a message from another page on the same channel is not the caller's.
+    const pageIdRef = useRef<string | undefined>(undefined);
     const initialUrl = useRef<string>(window.location.href.split('?')[1] ?? '');
     const [broadcast, setBroadcast] = useState<BroadcastChannel | null>(null);
 
     // Replies leave over the same-origin BroadcastChannel; the bootstrap iframe picks the target
-    // origin to forward them to.
+    // origin to forward them to, and the page id keeps them from other pages on the channel.
     const popupLink = useMemo<ConnectPopupLink | null>(() => {
         if (!broadcast) return null;
 
         return {
             sendMessage: (message: ConnectPopupOutgoingMessage) => {
                 message.channel = webChannel;
+                if (pageIdRef.current) {
+                    message.pageId = pageIdRef.current;
+                }
                 broadcast.postMessage(message);
             },
             get origin() {
@@ -137,14 +143,37 @@ export const useConnectPopupWeb = () => {
             return true;
         };
 
+        // A page is named by the id its bootstrap iframe stamped on the message. Only a handshake
+        // or a call may establish it; a close or a cancel must not.
+        const acceptsCallerPage = (pageId: unknown) => {
+            // An older bootstrap does not stamp a page id; such a message is passed on as before.
+            if (typeof pageId !== 'string' || pageId === '') return true;
+            if (!pageIdRef.current) {
+                pageIdRef.current = pageId;
+
+                return true;
+            }
+
+            return pageIdRef.current === pageId;
+        };
+
+        // A close or a cancel may only end the calls of the page that owns the channel.
+        const isFromCallerPage = (pageId: unknown) =>
+            !pageIdRef.current ||
+            typeof pageId !== 'string' ||
+            pageId === '' ||
+            pageId === pageIdRef.current;
+
         const onMessage = (event: MessageEvent) => {
             const { data } = event;
             if (!data?.type) return;
 
-            // Another popup with this channel peer takes over the call.
+            // Another popup with this channel peer takes over the call. Only the page that owns the
+            // channel may replace its popup; a handshake from another page must not close this one.
             if (
                 data.type === 'channel-handshake-request' &&
-                data.channel?.peer === '@trezor/connect-bootstrap-popup'
+                data.channel?.peer === '@trezor/connect-bootstrap-popup' &&
+                (!pageIdRef.current || data.pageId === pageIdRef.current)
             ) {
                 window.close();
 
@@ -158,7 +187,14 @@ export const useConnectPopupWeb = () => {
                 (data.type === 'channel-handshake-request' ||
                     data.type === POPUP.HANDSHAKE ||
                     data.type === CORE_CALL) &&
-                !acceptsCallerOrigin(data.origin)
+                (!acceptsCallerOrigin(data.origin) || !acceptsCallerPage(data.pageId))
+            ) {
+                return;
+            }
+
+            if (
+                (data.type === POPUP.CLOSED || data.type === CORE_CALL_CANCEL) &&
+                !isFromCallerPage(data.pageId)
             ) {
                 return;
             }
