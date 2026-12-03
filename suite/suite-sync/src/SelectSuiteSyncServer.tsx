@@ -18,8 +18,11 @@ import { injectChangeRelayUrl } from '@suite-common/suite-sync-types';
 import { Card, Column, Input, Modal, Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
-const getCustomRelayUrlErrorKey = (error: CustomRelayUrlError): TranslationKey => {
-    switch (error) {
+const getCustomRelayUrlErrorKey = (message: string | undefined): TranslationKey => {
+    // TODO: react-hook-form types a field error message as `string` whatever its resolver reports, so the
+    // code the schema reported is cast back here; remove the cast once react-hook-form infers the field
+    // errors from the resolver.
+    switch (message as CustomRelayUrlError) {
         case 'required':
             return 'TR_REQUIRED_FIELD';
         case 'invalidUrl':
@@ -134,10 +137,8 @@ export const SelectSuiteSyncServer = ({ onCancel }: SelectSuiteSyncServerProps) 
                                         bottomText={
                                             fieldState.error && (
                                                 <Translation
-                                                    // The form library hands back the code the schema reported as the field's message.
                                                     id={getCustomRelayUrlErrorKey(
-                                                        fieldState.error
-                                                            .message as CustomRelayUrlError,
+                                                        fieldState.error.message,
                                                     )}
                                                 />
                                             )
