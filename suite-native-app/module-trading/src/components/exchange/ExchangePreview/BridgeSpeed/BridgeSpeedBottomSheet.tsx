@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import {
     type TradingBridgeSpeed,
+    type TradingBridgeSpeedOption,
     type TradingRootState,
     exchangeThunks,
     selectTradingCoinSymbolByCryptoId,
@@ -14,10 +15,13 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { BridgeSpeedOptionCard } from './BridgeSpeedOptionCard';
+import { BRIDGE_SPEED_OPTION_CONFIGS } from './bridgeSpeedOptionConfigs';
+import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
 
 export type BridgeSpeedBottomSheetProps = {
     isVisible: boolean;
     selectedBridgeSpeed: TradingBridgeSpeed;
+    bridgeSpeedOptions: TradingBridgeSpeedOption[];
     onClose: () => void;
     onBridgeSpeedConfirmed: () => Promise<void>;
 };
@@ -26,6 +30,7 @@ export const BridgeSpeedBottomSheet = memo(
     ({
         isVisible,
         selectedBridgeSpeed,
+        bridgeSpeedOptions,
         onClose,
         onBridgeSpeedConfirmed,
     }: BridgeSpeedBottomSheetProps) => {
@@ -34,6 +39,7 @@ export const BridgeSpeedBottomSheet = memo(
         const [pendingSpeed, setPendingSpeed] = useState(selectedBridgeSpeed);
         const [isSubmitting, setIsSubmitting] = useState(false);
         const quote = useSelector(selectTradingExchangeSelectedQuote);
+        const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
         const coinSymbol = useSelector((state: TradingRootState) =>
             selectTradingCoinSymbolByCryptoId(state, quote?.send),
         );
@@ -80,34 +86,27 @@ export const BridgeSpeedBottomSheet = memo(
                 testID="@trading/exchange/bridge-speed-sheet"
             >
                 <VStack spacing="sp12" paddingBottom="sp12">
-                    <BridgeSpeedOptionCard
-                        icon="lightning"
-                        titleId="moduleTrading.bridgeSpeed.fast.title"
-                        feeId="moduleTrading.bridgeSpeed.fast.fee"
-                        descriptionId="moduleTrading.bridgeSpeed.fast.description"
-                        coinSymbol={coinSymbol}
-                        isChecked={pendingSpeed === 'fast'}
-                        onChange={() => {
-                            if (!isSubmitting) {
-                                handleSelect('fast');
-                            }
-                        }}
-                        testID="@trading/exchange/bridge-speed-option-fast"
-                    />
-                    <BridgeSpeedOptionCard
-                        icon="timer"
-                        titleId="moduleTrading.bridgeSpeed.standard.title"
-                        feeId="moduleTrading.bridgeSpeed.standard.fee"
-                        descriptionId="moduleTrading.bridgeSpeed.standard.description"
-                        coinSymbol={coinSymbol}
-                        isChecked={pendingSpeed === 'standard'}
-                        onChange={() => {
-                            if (!isSubmitting) {
-                                handleSelect('standard');
-                            }
-                        }}
-                        testID="@trading/exchange/bridge-speed-option-standard"
-                    />
+                    {bridgeSpeedOptions.map(({ speed, feePercent }) => {
+                        const { icon, titleId, descriptionId } = BRIDGE_SPEED_OPTION_CONFIGS[speed];
+
+                        return (
+                            <BridgeSpeedOptionCard
+                                key={speed}
+                                icon={icon}
+                                titleId={titleId}
+                                fee={formatBridgeSpeedFee(feePercent)}
+                                descriptionId={descriptionId}
+                                coinSymbol={coinSymbol}
+                                isChecked={pendingSpeed === speed}
+                                onChange={() => {
+                                    if (!isSubmitting) {
+                                        handleSelect(speed);
+                                    }
+                                }}
+                                testID={`@trading/exchange/bridge-speed-option-${speed}`}
+                            />
+                        );
+                    })}
                 </VStack>
             </BottomSheetModal>
         );

@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { type TradingBridgeSpeed, selectTradingExchangeBridgeSpeed } from '@suite-common/trading';
+import {
+    getTradeBridgeSpeedOptions,
+    selectTradingExchangeBridgeSpeed,
+    selectTradingExchangeSelectedQuote,
+} from '@suite-common/trading';
 import { HStack, Text, useBottomSheetControls } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
@@ -8,6 +12,8 @@ import { TradeInfoRow } from '@suite-native/trading-atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { BridgeSpeedBottomSheet } from './BridgeSpeedBottomSheet';
+import { BRIDGE_SPEED_OPTION_CONFIGS } from './bridgeSpeedOptionConfigs';
+import { useFormatBridgeSpeedFee } from '../../../../hooks/exchange/useFormatBridgeSpeedFee';
 
 export const BRIDGE_SPEED_PICKER_TEST_ID = '@trading/exchange/bridge-speed-picker';
 
@@ -19,34 +25,24 @@ const bridgeSpeedPickerStyle = prepareNativeStyle(({ spacings }) => ({
     height: spacings.sp56,
 }));
 
-const getBridgeSpeedTranslationIds = (bridgeSpeed: TradingBridgeSpeed) => {
-    if (bridgeSpeed === 'fast') {
-        return {
-            titleId: 'moduleTrading.bridgeSpeed.fast.title',
-            feeId: 'moduleTrading.bridgeSpeed.fast.fee',
-        } as const;
-    }
-
-    return {
-        titleId: 'moduleTrading.bridgeSpeed.standard.title',
-        feeId: 'moduleTrading.bridgeSpeed.standard.fee',
-    } as const;
-};
-
 export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerProps) => {
     const { isSheetVisible, showSheet, hideSheet } = useBottomSheetControls();
     const bridgeSpeed = useSelector(selectTradingExchangeBridgeSpeed);
+    const quote = useSelector(selectTradingExchangeSelectedQuote);
+    const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
     const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
 
-    if (bridgeSpeed === undefined) {
+    const bridgeSpeedOptions = getTradeBridgeSpeedOptions(quote);
+    const selectedOption = bridgeSpeedOptions.find(({ speed }) => speed === bridgeSpeed);
+
+    if (!selectedOption || bridgeSpeedOptions.length <= 1) {
         return null;
     }
 
-    const { titleId, feeId } = getBridgeSpeedTranslationIds(bridgeSpeed);
     const summary = translate('moduleTrading.bridgeSpeed.summary', {
-        title: translate(titleId),
-        fee: translate(feeId),
+        title: translate(BRIDGE_SPEED_OPTION_CONFIGS[selectedOption.speed].titleId),
+        fee: formatBridgeSpeedFee(selectedOption.feePercent),
     });
 
     return (
@@ -68,7 +64,8 @@ export const BridgeSpeedPicker = ({ onBridgeSpeedConfirmed }: BridgeSpeedPickerP
             </TradeInfoRow>
             <BridgeSpeedBottomSheet
                 isVisible={isSheetVisible}
-                selectedBridgeSpeed={bridgeSpeed}
+                selectedBridgeSpeed={selectedOption.speed}
+                bridgeSpeedOptions={bridgeSpeedOptions}
                 onClose={hideSheet}
                 onBridgeSpeedConfirmed={onBridgeSpeedConfirmed}
             />

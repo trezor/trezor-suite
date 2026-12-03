@@ -8,7 +8,7 @@ import { Translation, type TxKeyPath } from '@suite-native/intl';
 export type BridgeSpeedOptionCardProps = {
     icon: IconName;
     titleId: TxKeyPath;
-    feeId: TxKeyPath;
+    fee: string;
     descriptionId: TxKeyPath;
     coinSymbol: string | undefined;
     isChecked: boolean;
@@ -20,7 +20,7 @@ export const BridgeSpeedOptionCard = memo(
     ({
         icon,
         titleId,
-        feeId,
+        fee,
         descriptionId,
         coinSymbol,
         isChecked,
@@ -38,7 +38,7 @@ export const BridgeSpeedOptionCard = memo(
                                     <Translation id={titleId} />
                                 </Text>
                                 <Text variant="body-md" color="contentSecondary">
-                                    <Translation id={feeId} />
+                                    {fee}
                                 </Text>
                             </HStack>
                         </HStack>
