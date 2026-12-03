@@ -1,6 +1,6 @@
 import type { ExchangeTrade } from 'invity-api';
 
-import { type TradingBridgeSpeed } from '@suite-common/trading';
+import { type TradingBridgeSpeedFields } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
 
 import { BRIDGE_SPEED_PICKER_TEST_ID, BridgeSpeedPicker } from './BridgeSpeedPicker';
@@ -14,52 +14,62 @@ const bridgeQuote = {
     receiveStringAmount: '800',
 } as ExchangeTrade;
 
+const fastOption = { speed: 'fast', feePercent: 0.01, forwardFee: '0.2' } as const;
+const standardOption = { speed: 'standard', feePercent: 0, forwardFee: '0.1' } as const;
+
 describe('BridgeSpeedPicker', () => {
-    const renderBridgeSpeedPicker = (bridgeSpeed: TradingBridgeSpeed | undefined) =>
+    const renderBridgeSpeedPicker = (bridgeFields: TradingBridgeSpeedFields) =>
         renderWithTradingProvider(<BridgeSpeedPicker onBridgeSpeedConfirmed={jest.fn()} />, {
             tradeType: 'exchange',
             overrides: {
                 wallet: {
                     trading: {
                         exchange: {
-                            selectedQuote: { ...bridgeQuote, bridgeSpeed } as ExchangeTrade,
+                            selectedQuote: { ...bridgeQuote, ...bridgeFields } as ExchangeTrade,
                         },
                     },
                 },
             },
         });
 
-    it('should render null when the selected quote has no bridge speed', async () => {
-        const { toJSON } = await renderBridgeSpeedPicker(undefined);
+    const getSummary = (titleId: 'fast' | 'standard', fee: string) =>
+        getTranslation('moduleTrading.bridgeSpeed.summary', {
+            title: getTranslation(`moduleTrading.bridgeSpeed.${titleId}.title`),
+            fee,
+        });
+
+    it.each<[string, TradingBridgeSpeedFields]>([
+        ['the selected quote has no bridge speed', { bridgeSpeeds: [fastOption, standardOption] }],
+        ['the selected quote has no bridge speed options', { bridgeSpeed: 'standard' }],
+        [
+            'the selected quote offers a single bridge speed option',
+            { bridgeSpeed: 'standard', bridgeSpeeds: [standardOption] },
+        ],
+    ])('should render null when %s', async (_, bridgeFields) => {
+        const { toJSON } = await renderBridgeSpeedPicker(bridgeFields);
 
         expect(toJSON()).toBeNull();
     });
 
-    it('should render picker with standard summary', async () => {
-        const { getByTestId, getByText } = await renderBridgeSpeedPicker('standard');
+    it('should render the free standard summary when standard is selected', async () => {
+        const { getByTestId, getByText } = await renderBridgeSpeedPicker({
+            bridgeSpeed: 'standard',
+            bridgeSpeeds: [fastOption, standardOption],
+        });
 
         expect(getByTestId(BRIDGE_SPEED_PICKER_TEST_ID)).toBeOnTheScreen();
         expect(getByText(getTranslation('moduleTrading.bridgeSpeed.label'))).toBeOnTheScreen();
         expect(
-            getByText(
-                getTranslation('moduleTrading.bridgeSpeed.summary', {
-                    title: getTranslation('moduleTrading.bridgeSpeed.standard.title'),
-                    fee: getTranslation('moduleTrading.bridgeSpeed.standard.fee'),
-                }),
-            ),
+            getByText(getSummary('standard', getTranslation('moduleTrading.bridgeSpeed.feeFree'))),
         ).toBeOnTheScreen();
     });
 
-    it('should render fast summary when bridgeSpeed is fast', async () => {
-        const { getByText } = await renderBridgeSpeedPicker('fast');
+    it('should render the fee of the selected option from the quote', async () => {
+        const { getByText } = await renderBridgeSpeedPicker({
+            bridgeSpeed: 'fast',
+            bridgeSpeeds: [fastOption, standardOption],
+        });
 
-        expect(
-            getByText(
-                getTranslation('moduleTrading.bridgeSpeed.summary', {
-                    title: getTranslation('moduleTrading.bridgeSpeed.fast.title'),
-                    fee: getTranslation('moduleTrading.bridgeSpeed.fast.fee'),
-                }),
-            ),
-        ).toBeOnTheScreen();
+        expect(getByText(getSummary('fast', '0.01%'))).toBeOnTheScreen();
     });
 });

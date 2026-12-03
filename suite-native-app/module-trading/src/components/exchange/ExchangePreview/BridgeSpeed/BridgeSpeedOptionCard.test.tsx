@@ -8,7 +8,7 @@ describe('BridgeSpeedOptionCard', () => {
             <BridgeSpeedOptionCard
                 icon="lightning"
                 titleId="moduleTrading.bridgeSpeed.fast.title"
-                feeId="moduleTrading.bridgeSpeed.fast.fee"
+                fee="0.01%"
                 descriptionId="moduleTrading.bridgeSpeed.fast.description"
                 coinSymbol="USDC"
                 isChecked={false}
