@@ -148,7 +148,6 @@ import { type ExchangeInfo, exchangeInitialState } from '../reducers/exchangeRed
 import { type SellInfo, sellInitialState } from '../reducers/sellReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import type { TradingTransactionExchange, TradingTransactionSell, TradingType } from '../types';
-import { BRIDGE_SPEED, DEFAULT_BRIDGE_SPEED } from '../types/bridgeSpeed';
 
 const supportedCoins: readonly NetworkSymbol[] = [
     asNetworkSymbol('btc'),
@@ -1067,19 +1066,17 @@ describe('tradingSelectors', () => {
         it('should return the bridge speed of the selected quote', () => {
             const fastQuote = {
                 ...tradeApiFixtures.exchangeTrade,
-                bridgeSpeed: BRIDGE_SPEED.FAST,
+                bridgeSpeed: 'fast',
             } as ExchangeTrade;
 
-            expect(selectTradingExchangeBridgeSpeed(buildState(fastQuote))).toBe(BRIDGE_SPEED.FAST);
+            expect(selectTradingExchangeBridgeSpeed(buildState(fastQuote))).toBe('fast');
         });
 
         it.each<[string, ExchangeTrade | undefined]>([
             ['no quote is selected', undefined],
             ['the selected quote has no bridge speed', tradeApiFixtures.exchangeTrade],
-        ])('should return the default bridge speed when %s', (_, selectedQuote) => {
-            expect(selectTradingExchangeBridgeSpeed(buildState(selectedQuote))).toBe(
-                DEFAULT_BRIDGE_SPEED,
-            );
+        ])('should return undefined when %s', (_, selectedQuote) => {
+            expect(selectTradingExchangeBridgeSpeed(buildState(selectedQuote))).toBeUndefined();
         });
     });
 

@@ -49,10 +49,7 @@ export const ExchangePreviewView = memo(
         const isTxnError = !!txnErrorString;
         const hasEIP712SignData = hasEip712SignData(quote);
         const bridgeSpeedPicker = (
-            <BridgeSpeedPicker
-                providerId={quote?.exchange}
-                onBridgeSpeedConfirmed={onBridgeSpeedConfirmed}
-            />
+            <BridgeSpeedPicker onBridgeSpeedConfirmed={onBridgeSpeedConfirmed} />
         );
 
         const isExchangeInfoVisible = !hasEIP712SignData && !quote?.error;
