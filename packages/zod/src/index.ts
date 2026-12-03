@@ -13,3 +13,11 @@ export * from 'zod';
 export * as z from 'zod';
 export { narrowString } from './narrowString';
 export { type Checked, type InferErrors, type InferShapeErrors, withChecks } from './withChecks';
+export {
+    type InferTypedError,
+    type TypedError,
+    type TypedObject,
+    type TypedSchema,
+    type TypedString,
+    typed,
+} from './typed';
