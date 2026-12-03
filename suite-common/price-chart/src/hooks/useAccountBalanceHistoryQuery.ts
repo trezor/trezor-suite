@@ -5,9 +5,9 @@ import {
     useQuery,
 } from '@suite-common/react-query';
 import type { NetworkSymbol } from '@suite-common/wallet-config';
-import type { AccountBalanceHistory } from '@trezor/blockchain-link-types';
 
 import { fetchAccountBalanceHistory } from '../services/fetchAccountBalanceHistory';
+import { type BalanceMovement, getBalanceMovements } from '../utils/getBalanceMovements';
 
 const ACCOUNT_BALANCE_HISTORY_STALE_TIME_MS = 5 * 60 * 1000;
 
@@ -24,7 +24,7 @@ export const useAccountBalanceHistoryQuery = ({
     descriptors,
     from,
     to,
-}: UseAccountBalanceHistoryQueryParams): UseQueryResult<AccountBalanceHistory[]> =>
+}: UseAccountBalanceHistoryQueryParams): UseQueryResult<BalanceMovement[]> =>
     useQuery({
         queryKey: commonQueryKeys.accountBalanceHistory(symbol, descriptors, from, to),
         queryFn:
@@ -39,5 +39,6 @@ export const useAccountBalanceHistoryQuery = ({
                       return histories.flat();
                   }
                 : skipToken,
+        select: getBalanceMovements,
         staleTime: ACCOUNT_BALANCE_HISTORY_STALE_TIME_MS,
     });

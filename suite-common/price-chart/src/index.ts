@@ -18,3 +18,4 @@ export {
     type UseAccountBalanceHistoryQueryParams,
 } from './hooks/useAccountBalanceHistoryQuery';
 export { useAssetPriceHistoryQuery } from './hooks/useAssetPriceHistoryQuery';
+export type { BalanceMovement } from './utils/getBalanceMovements';
