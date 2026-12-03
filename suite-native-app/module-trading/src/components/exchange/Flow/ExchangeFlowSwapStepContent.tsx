@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
-import { type TradingBridgeSpeed, hasEip712SignData } from '@suite-common/trading';
+import { hasEip712SignData } from '@suite-common/trading';
 import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { CurrentStepCardHeader } from '@suite-native/step-cards';
@@ -24,7 +24,7 @@ export type ExchangeFlowSwapStepContentProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
-    onBridgeSpeedChange: (bridgeSpeed: TradingBridgeSpeed) => void;
+    onBridgeSpeedChange: (bridgeSpeed: ExchangeBridgeSpeed) => void;
     isConfirmingTrade?: boolean;
 };
 

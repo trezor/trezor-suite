@@ -104,7 +104,6 @@ import {
     findPendingApprovalTxid,
     getApprovalFlowStepStatuses,
 } from '../utils/exchange/approvalFlowUtils';
-import { getTradeBridgeSpeed } from '../utils/exchange/bridgeSpeedUtils';
 import {
     getExchangeAllowanceKey,
     isSameExchangeAllowanceKey,
@@ -473,7 +472,7 @@ export const selectTradingExchangeSelectedQuoteIsDex = (state: TradingRootState)
     selectTradingExchangeState(state).selectedQuote?.isDex;
 
 export const selectTradingExchangeBridgeSpeed = (state: TradingRootState) =>
-    getTradeBridgeSpeed(state.wallet.trading.exchange.selectedQuote);
+    state.wallet.trading.exchange.selectedQuote?.bridgeSpeed;
 
 export const selectTradingSellSelectedQuote = (state: TradingRootState) =>
     selectTradingSellState(state).selectedQuote;

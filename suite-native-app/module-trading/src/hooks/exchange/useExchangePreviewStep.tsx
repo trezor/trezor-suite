@@ -3,9 +3,9 @@ import { useSelector, useStore } from 'react-redux';
 
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
+import { type ExchangeBridgeSpeed } from 'invity-api';
 
 import {
-    type TradingBridgeSpeed,
     type TradingRootState,
     exchangeThunks,
     hasEip712SignData,
@@ -100,7 +100,7 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
         }
     }, [confirmTrade, debounce, composeTradingTransaction, store, toAccount]);
 
-    const handleBridgeSpeedChange = async (bridgeSpeed: TradingBridgeSpeed) => {
+    const handleBridgeSpeedChange = async (bridgeSpeed: ExchangeBridgeSpeed) => {
         setIsConfirmingTrade(true);
         const result = await dispatch(exchangeThunks.setBridgeSpeedThunk({ bridgeSpeed }));
 
