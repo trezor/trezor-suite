@@ -60,9 +60,6 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Verify Recipient address', async () => {
                 await tradingPage.sendButton.click();
                 await expect(devicePrompt.header.accountLabel).toHaveText(accountLabel);
-                await expect(devicePrompt.outputValueOf('address')).toHaveText(
-                    formatAddressWithNewlines(recipientAddress),
-                );
                 await expect(device).toShowOnDisplay({
                     [Model.T3W1]: {
                         header: { title: 'Recipient' },
@@ -74,6 +71,10 @@ test.describe('Send SOL on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Verify Amount and Transaction fee', async () => {
+                // Suite lists the outputs only once the device moves past the recipient screen.
+                await expect(devicePrompt.outputValueOf('address')).toHaveText(
+                    formatAddressWithNewlines(recipientAddress),
+                );
                 await expect(devicePrompt.cryptoAmountOf('fee')).toHaveText(fee);
                 await expect(device).toShowOnDisplay({
                     [Model.T3W1]: {

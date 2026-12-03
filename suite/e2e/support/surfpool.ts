@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { type Server, createServer, request } from 'node:http';
-import { connect } from 'node:net';
+import { type Socket, connect } from 'node:net';
 
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { SOLANA_MAINNET_GENESIS_HASH } from '@trezor/network-solana/constants';
@@ -16,6 +16,8 @@ const STARTUP_TIMEOUT_MS = 60_000;
 const STARTUP_POLL_INTERVAL_MS = 250;
 const CONFIRMATION_TIMEOUT_MS = 30_000;
 const OUTPUT_TAIL_LENGTH = 4_000;
+// Surfpool shuts down gracefully on SIGTERM, which can stall; past this it is killed.
+const STOP_GRACE_PERIOD_MS = 5_000;
 
 export type SurfpoolForkOptions = {
     /** Mainnet RPC the fork reads accounts from on demand. Defaults to SURFPOOL_FORK_URL, then to the public endpoint. */
@@ -54,13 +56,18 @@ const getSurfpoolArgs = (config: SurfpoolForkConfig, rpcPort: number, wsPort: nu
     '0',
 ];
 
+type SamePortProxy = { server: Server; upgradedSockets: Set<Socket> };
+
 /**
  * Suite derives the WebSocket URL of a Solana backend from its RPC URL (`http` → `ws`, same port),
  * while Surfpool serves the two on separate ports. One port in front of both lets Suite connect as
  * it does to a real backend.
  */
 const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
-    new Promise<Server>((resolve, reject) => {
+    new Promise<SamePortProxy>((resolve, reject) => {
+        // `closeAllConnections` leaves upgraded sockets alone, and `close` waits for them, so the
+        // proxy tracks the WebSockets Suite keeps open to destroy them on stop.
+        const upgradedSockets = new Set<Socket>();
         const server = createServer((incoming, outgoing) => {
             const upstream = request(
                 {
@@ -82,7 +89,7 @@ const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
             incoming.pipe(upstream);
         });
 
-        server.on('upgrade', (incoming, socket, head) => {
+        server.on('upgrade', (incoming, socket: Socket, head) => {
             const upstream = connect(wsPort, '127.0.0.1', () => {
                 const headerLines = [];
                 for (let i = 0; i < incoming.rawHeaders.length; i += 2) {
@@ -95,12 +102,18 @@ const startSamePortProxy = (port: number, rpcPort: number, wsPort: number) =>
                 upstream.pipe(socket);
                 socket.pipe(upstream);
             });
+            for (const tracked of [socket, upstream]) {
+                upgradedSockets.add(tracked);
+                tracked.once('close', () => upgradedSockets.delete(tracked));
+            }
             upstream.on('error', () => socket.destroy());
             socket.on('error', () => upstream.destroy());
+            upstream.once('close', () => socket.destroy());
+            socket.once('close', () => upstream.destroy());
         });
 
         server.on('error', reject);
-        server.listen(port, '127.0.0.1', () => resolve(server));
+        server.listen(port, '127.0.0.1', () => resolve({ server, upgradedSockets }));
     });
 
 // JSON numbers above 2^53 lose precision as JS numbers, so bigints are written as raw digits.
@@ -137,7 +150,7 @@ export type TimeTravelTarget =
 export class SurfpoolFork {
     private readonly config: SurfpoolForkConfig;
     private process: ChildProcess | undefined;
-    private proxy: Server | undefined;
+    private proxy: SamePortProxy | undefined;
     private port: number | undefined;
     private rpcPort: number | undefined;
     private requestId = 0;
@@ -258,8 +271,10 @@ export class SurfpoolFork {
         const { proxy } = this;
         this.proxy = undefined;
         if (proxy) {
-            proxy.closeAllConnections();
-            await new Promise(resolve => proxy.close(resolve));
+            const closed = new Promise(resolve => proxy.server.close(resolve));
+            proxy.server.closeAllConnections();
+            proxy.upgradedSockets.forEach(socket => socket.destroy());
+            await closed;
         }
 
         const surfpoolProcess = this.process;
@@ -268,7 +283,9 @@ export class SurfpoolFork {
 
         const exited = new Promise(resolve => surfpoolProcess.once('exit', resolve));
         surfpoolProcess.kill();
+        const killTimer = setTimeout(() => surfpoolProcess.kill('SIGKILL'), STOP_GRACE_PERIOD_MS);
         await exited;
+        clearTimeout(killTimer);
     }
 
     // Accounts
