@@ -1,15 +1,20 @@
 import { memo } from 'react';
 import { Pressable } from 'react-native';
 
+import { type TradingBridgeSpeed } from '@suite-common/trading';
 import { Card, HStack, Radio, Text, VStack } from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
-import { Translation, type TxKeyPath } from '@suite-native/intl';
+
+import { BridgeSpeedDescription, BridgeSpeedTitle } from './BridgeSpeedTexts';
+
+const BRIDGE_SPEED_ICONS = {
+    fast: 'lightning',
+    standard: 'timer',
+} as const satisfies Record<TradingBridgeSpeed, IconName>;
 
 export type BridgeSpeedOptionCardProps = {
-    icon: IconName;
-    titleId: TxKeyPath;
+    speed: TradingBridgeSpeed;
     fee: string;
-    descriptionId: TxKeyPath;
     coinSymbol: string | undefined;
     isChecked: boolean;
     onChange: () => void;
@@ -17,25 +22,20 @@ export type BridgeSpeedOptionCardProps = {
 };
 
 export const BridgeSpeedOptionCard = memo(
-    ({
-        icon,
-        titleId,
-        fee,
-        descriptionId,
-        coinSymbol,
-        isChecked,
-        onChange,
-        testID,
-    }: BridgeSpeedOptionCardProps) => (
+    ({ speed, fee, coinSymbol, isChecked, onChange, testID }: BridgeSpeedOptionCardProps) => (
         <Pressable onPress={onChange} testID={testID}>
             <Card>
                 <VStack spacing="sp8">
                     <HStack alignItems="center" justifyContent="space-between">
                         <HStack alignItems="center" spacing="sp12">
-                            <Icon name={icon} size="mediumLarge" color="contentPrimary" />
+                            <Icon
+                                name={BRIDGE_SPEED_ICONS[speed]}
+                                size="mediumLarge"
+                                color="contentPrimary"
+                            />
                             <HStack alignItems="center" spacing="sp8">
                                 <Text variant="body-md-strong" color="contentPrimary">
-                                    <Translation id={titleId} />
+                                    <BridgeSpeedTitle speed={speed} />
                                 </Text>
                                 <Text variant="body-md" color="contentSecondary">
                                     {fee}
@@ -45,7 +45,7 @@ export const BridgeSpeedOptionCard = memo(
                         <Radio value="option" isChecked={isChecked} onPress={onChange} />
                     </HStack>
                     <Text variant="body-sm" color="contentSecondary">
-                        <Translation id={descriptionId} values={{ symbol: coinSymbol }} />
+                        <BridgeSpeedDescription speed={speed} coinSymbol={coinSymbol} />
                     </Text>
                 </VStack>
             </Card>

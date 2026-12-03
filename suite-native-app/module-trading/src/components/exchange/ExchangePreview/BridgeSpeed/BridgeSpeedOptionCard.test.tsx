@@ -6,10 +6,8 @@ describe('BridgeSpeedOptionCard', () => {
     it('should render the coin ticker in the description', async () => {
         const { getByText } = await renderWithBasicProvider(
             <BridgeSpeedOptionCard
-                icon="lightning"
-                titleId="moduleTrading.bridgeSpeed.fast.title"
+                speed="fast"
                 fee="0.01%"
-                descriptionId="moduleTrading.bridgeSpeed.fast.description"
                 coinSymbol="USDC"
                 isChecked={false}
                 onChange={jest.fn()}
