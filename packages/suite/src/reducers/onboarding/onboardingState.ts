@@ -7,7 +7,10 @@ export interface OnboardingRootState {
     onboarding: OnboardingState;
 }
 
+export type SecurityStepStatus = 'initial' | 'in-progress' | 'skipping-backup' | 'finished';
+
 export interface OnboardingState {
+    securityStepStatus: SecurityStepStatus;
     backupType: BackupType;
     backupMedium: BackupMedium | null;
     isActive: boolean;

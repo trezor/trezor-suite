@@ -76,6 +76,7 @@ export class SettingsPage {
     readonly earlyAccessConfirmCheck: Locator;
     readonly earlyAccessConfirmButton: Locator;
     readonly earlyAccessSkipButton: Locator;
+    readonly backToOnboardingButton: Locator;
     readonly settingsCloseButton: Locator;
     readonly modal: Locator;
     readonly modalCloseButton: Locator;
@@ -144,6 +145,7 @@ export class SettingsPage {
         );
         this.earlyAccessSkipButton = this.page.getByTestId('@settings/early-access-skip-button');
         this.settingsCloseButton = this.page.getByTestId('@suite/menu/suite-index');
+        this.backToOnboardingButton = this.page.getByTestId('@settings/back');
         this.modal = this.page.modal;
         this.modalCloseButton = this.page.modalCloseButton;
         this.deviceLabelInput = this.page.getByTestId('@settings/device/label-input');
@@ -213,6 +215,12 @@ export class SettingsPage {
         await this.earlyAccessConfirmCheck.click();
         await this.earlyAccessConfirmButton.click();
         await this.earlyAccessSkipButton.click();
+    }
+
+    @step()
+    async returnToOnboarding() {
+        await this.backToOnboardingButton.click();
+        await this.settingsHeader.waitFor({ state: 'detached' });
     }
 
     @step()

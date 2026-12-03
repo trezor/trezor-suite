@@ -9,6 +9,7 @@ import {
     goToStep,
     removePath,
     resetOnboarding,
+    setSecurityStepStatus,
     updateAnalytics,
     updateBackupMedium,
     updateBackupType,
@@ -32,6 +33,7 @@ const initialState: OnboardingState = {
     onboardingAnalytics: {},
     backupType: 'shamir-single',
     backupMedium: null,
+    securityStepStatus: 'initial',
 };
 
 const addPathToState = (path: AnyPath, state: OnboardingState) => {
@@ -71,6 +73,8 @@ const onboarding = (state: OnboardingState = initialState, action: UnknownAction
             draft.onboardingAnalytics = { ...state.onboardingAnalytics, ...action.payload };
         } else if (updateBackupType.match(action)) {
             draft.backupType = action.payload;
+        } else if (setSecurityStepStatus.match(action)) {
+            draft.securityStepStatus = action.payload;
         } else if (updateBackupMedium.match(action)) {
             draft.backupMedium = action.payload;
         } else if (resetOnboarding.match(action)) {
