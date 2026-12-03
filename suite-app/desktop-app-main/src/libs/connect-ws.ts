@@ -12,9 +12,14 @@ import {
 import { ERRORS } from '@trezor/connect-common';
 import { isLinux } from '@trezor/env-utils';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
-import { createDeferred, resolveAfter } from '@trezor/utils';
 
-import { addMessage, deleteMessage, rejectMessage, setAppInit } from './connect-popup-messages';
+import {
+    addMessage,
+    deleteMessage,
+    rejectMessage,
+    setRendererNotReady,
+    waitForRendererReady,
+} from './connect-popup-messages';
 import { createConnectionSession } from './createConnectionSession';
 import { createProcessLookup } from './createProcessLookup';
 import { type createHttpReceiver } from './http-receiver';
@@ -25,6 +30,8 @@ const LOG_PREFIX = 'connect-ws';
 export const MAX_CONCURRENT_CONNECTIONS = 50;
 export const MAX_CONNECTIONS_PER_ORIGIN = 5;
 const MAX_MESSAGE_SIZE = 2 * 1024 * 1024; // 2 MB
+// How long a call waits for the renderer to say it listens before the caller gets an error.
+const RENDERER_READY_TIMEOUT_MS = 10000;
 
 // A failed call that the main process answers on its own, in the shape the renderer answers with:
 // Connect 10 clients read `error`, Connect 9 clients show `payload.error` and decide about their
@@ -99,6 +106,14 @@ export const exposeConnectWs = ({
     store,
     logger,
 }: ExposeConnectWsParams) => {
+    // A new or reloaded window has no listener until the renderer mounts and calls
+    // connect-popup/ready, so a call that arrives in between has to wait for that.
+    mainWindowProxy.on?.('init', window => {
+        setRendererNotReady();
+        window.webContents.on('did-start-loading', () => setRendererNotReady());
+    });
+    mainWindowProxy.on?.('destroy', () => setRendererNotReady());
+
     const connectionsByOrigin = new Map<string, number>();
     const getActiveConnections = () =>
         Array.from(connectionsByOrigin.values()).reduce((acc, val) => acc + val, 0);
@@ -275,23 +290,20 @@ export const exposeConnectWs = ({
                 session.clearIdleTimeout();
 
                 try {
-                    // check window exists, if not wait for it to be created
+                    // The renderer registers its listener only after it mounts and then calls
+                    // connect-popup/ready. A call that arrives before that is held here instead of
+                    // being sent to a renderer that cannot receive it.
                     if (!mainWindowProxy.getInstance()) {
                         mainThreadEmitter.emit('app/show');
                         logger.info(LOG_PREFIX, 'waiting for window to start');
-                        const appInitDeferred = createDeferred<void>();
-                        setAppInit(appInitDeferred);
-                        // todo: do we actually need to clean this timeout?
-                        const appInitTimeout = resolveAfter(10000);
-                        await Promise.race([appInitDeferred.promise, appInitTimeout]);
-                        setAppInit(undefined);
                     }
 
+                    const isRendererReady = await waitForRendererReady(RENDERER_READY_TIMEOUT_MS);
                     const mainWindow = mainWindowProxy.getInstance();
-                    if (!mainWindow) {
+                    if (!mainWindow || !isRendererReady) {
                         logger.error(
                             LOG_PREFIX,
-                            'Main window not available after initialization timeout',
+                            'Main window not ready after initialization timeout',
                         );
                         deleteMessage(storeId);
                         connectionPendingMessages.delete(storeId);
@@ -299,7 +311,9 @@ export const exposeConnectWs = ({
                             stringifyCallFailure(
                                 message.id,
                                 'Failure_UnknownCode',
-                                'Main window not available',
+                                isRendererReady
+                                    ? 'Main window not available'
+                                    : 'Trezor Suite is not ready to handle the call',
                             ),
                         );
 
