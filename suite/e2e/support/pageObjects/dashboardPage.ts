@@ -50,6 +50,7 @@ export class DashboardPage {
     readonly passphraseInput: Locator;
     readonly passphraseSubmitButton: Locator;
     readonly passphraseShowButton: Locator;
+    readonly enterPassphraseOnDeviceButton: Locator;
     readonly passphraseMismatchStartOverButton: Locator;
     readonly openUnusedWalletButton1: Locator;
     readonly openUnusedWalletButton2: Locator;
@@ -115,6 +116,9 @@ export class DashboardPage {
         this.passphraseInput = this.page.getByTestId('@passphrase/input');
         this.passphraseSubmitButton = this.page.getByTestId('@passphrase/hidden/submit-button');
         this.passphraseShowButton = this.page.getByTestId('@passphrase/show-toggle');
+        this.enterPassphraseOnDeviceButton = this.page.getByTestId(
+            '@passphrase/enter-on-device-button',
+        );
         this.passphraseMismatchStartOverButton = this.page.getByTestId(
             '@passphrase-mismatch/start-over',
         );
@@ -185,11 +189,38 @@ export class DashboardPage {
         await this.page.discoveryShouldFinish();
     }
 
-    @step()
-    async addHiddenWallet(passphrase: string, options?: { skipDiscovery?: boolean }) {
+    @step({ hideParams: true })
+    async addHiddenWallet(
+        passphrase: string,
+        options?: { skipDiscovery?: boolean; entry?: 'device' | 'suite' },
+    ) {
         await this.addHiddenWalletButton.click();
         await this.addExistingHiddenWalletButton.click();
 
+        if (options?.entry === 'suite') {
+            await this.submitPassphraseInSuite(passphrase, options.skipDiscovery);
+        } else {
+            await this.submitPassphraseOnDevice(passphrase, options?.skipDiscovery);
+        }
+    }
+
+    @step({ hideParams: true })
+    private async submitPassphraseOnDevice(passphrase: string, skipDiscovery?: boolean) {
+        await this.enterPassphraseOnDeviceButton.click();
+        await expect(this.passphraseInput).toBeHidden();
+
+        await this.devicePrompt.confirmOnDevicePromptIsShown();
+        await this.device.enterPassphrase(passphrase);
+
+        if (skipDiscovery) {
+            return;
+        }
+
+        await this.page.discoveryShouldFinish();
+    }
+
+    @step()
+    private async submitPassphraseInSuite(passphrase: string, skipDiscovery?: boolean) {
         await this.passphraseInput.fill(passphrase);
         await this.passphraseSubmitButton.click();
         await expect(this.passphraseInput).toBeHidden();
@@ -201,7 +232,7 @@ export class DashboardPage {
         await this.devicePrompt.confirmOnDevicePromptIsShown();
         await this.device.expectPassphraseOnDisplay(passphrase);
 
-        if (options?.skipDiscovery) {
+        if (skipDiscovery) {
             await this.device.pressYes();
 
             return;

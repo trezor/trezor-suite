@@ -122,7 +122,7 @@ test.describe('Passphrase', { tag: ['@T3W1', '@T3T1'] }, () => {
         async ({ dashboardPage, devicePrompt }) => {
             await test.step('Initiate adding passphrase wallet', async () => {
                 await dashboardPage.openDeviceSwitcher();
-                await dashboardPage.addHiddenWallet('abc', { skipDiscovery: true });
+                await dashboardPage.addHiddenWallet('abc', { skipDiscovery: true, entry: 'suite' });
 
                 await dashboardPage.openUnusedWalletButton1.click();
                 await dashboardPage.openUnusedWalletButton2.click();
