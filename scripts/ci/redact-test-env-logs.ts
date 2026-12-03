@@ -54,23 +54,42 @@ export const redactTestEnvLog = (log: string, secrets: readonly string[]): strin
     return log.replace(new RegExp(pattern, 'g'), '<redacted>');
 };
 
-const redactTestEnvLogFiles = (logsDir: string): void => {
+const getSecretsFromEnv = (): string[] => {
     const mnemonic = process.env.TEST_ENV_LOG_MNEMONIC ?? '';
-    const secrets = [
+
+    return [
         process.env.TEST_ENV_LOG_PASSPHRASE ?? '',
         process.env.TEST_ENV_LOG_PASSPHRASE_LIVE ?? '',
         mnemonic,
         // A private mnemonic can also appear one word at a time in backup/recovery output.
         ...mnemonic.split(/\s+/),
     ];
+};
+
+const redactFile = (logPath: string, secrets: readonly string[]): void => {
+    fs.writeFileSync(logPath, redactTestEnvLog(fs.readFileSync(logPath, 'utf8'), secrets));
+};
+
+const redactTestEnvLogFiles = (logsDir: string): void => {
+    const secrets = getSecretsFromEnv();
 
     for (const file of fs.readdirSync(logsDir, { withFileTypes: true })) {
         if (!file.isFile()) {
             throw new Error('Expected regular log files.');
         }
 
-        const logPath = path.join(logsDir, file.name);
-        fs.writeFileSync(logPath, redactTestEnvLog(fs.readFileSync(logPath, 'utf8'), secrets));
+        redactFile(path.join(logsDir, file.name), secrets);
+    }
+};
+
+// Test artifact trees mix logs with screenshots and videos, which must not be rewritten as text.
+const redactLogFilesRecursively = (rootDir: string): void => {
+    const secrets = getSecretsFromEnv();
+
+    for (const file of fs.readdirSync(rootDir, { withFileTypes: true, recursive: true })) {
+        if (file.isFile() && path.extname(file.name) === '.log') {
+            redactFile(path.join(file.parentPath, file.name), secrets);
+        }
     }
 };
 
@@ -79,9 +98,15 @@ if (
     process.argv[1] &&
     fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1])
 ) {
-    const [logsDir] = process.argv.slice(2);
+    const args = process.argv.slice(2);
+    const recursive = args[0] === '--recursive';
+    const [logsDir] = recursive ? args.slice(1) : args;
     if (!logsDir) {
-        throw new Error('Usage: node ./scripts/ci/redact-test-env-logs.ts <logsDir>');
+        throw new Error('Usage: node ./scripts/ci/redact-test-env-logs.ts [--recursive] <logsDir>');
     }
-    redactTestEnvLogFiles(logsDir);
+    if (recursive) {
+        redactLogFilesRecursively(logsDir);
+    } else {
+        redactTestEnvLogFiles(logsDir);
+    }
 }
