@@ -1,5 +1,5 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,13 +13,13 @@ import {
     requiredStringSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
+import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    getSignVerifyErrorKey,
 } from '@suite-native/sign-verify';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
@@ -30,7 +30,7 @@ import {
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { z } from '@trezor/zod';
+import { type InferShapeErrors, z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
 
@@ -48,16 +48,32 @@ const DEFAULT_VALUES: CardanoSignValues = {
     format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const cardanoSignSchema = z
-    .object({
-        path: requiredStringSchema,
-        message: messageSchema,
-        signature: z.string(),
-        format: z.enum(CARDANO_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
+const cardanoSignFields = {
+    path: requiredStringSchema,
+    message: messageSchema,
+    signature: z.string(),
+    format: z.enum(CARDANO_SIGNATURE_FORMATS),
+};
+
+const cardanoSignSchema = z.object(cardanoSignFields).transform(flattenMessage);
 
 type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
+
+type CardanoSignError = InferShapeErrors<typeof cardanoSignFields>;
+
+const getErrorKey = (error: CardanoSignError): TxKeyPath => {
+    switch (error) {
+        case 'required':
+            return 'forms.errors.mixed.required';
+        case 'tooLong':
+            return 'forms.errors.string.max';
+        case 'invalidHex':
+            return 'signAndVerify.hex.invalid';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const toErrorKey = (error?: FieldError) => error && getErrorKey(error.message as CardanoSignError);
 
 export type CardanoSignComponentDeps = CardanoSignDep;
 
@@ -141,7 +157,7 @@ export const createCardanoSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={toErrorKey(fieldState.error)}
                             addressGroups={[stakeGroup, ...addressGroups]}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -153,7 +169,7 @@ export const createCardanoSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={toErrorKey(fieldState.error)}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

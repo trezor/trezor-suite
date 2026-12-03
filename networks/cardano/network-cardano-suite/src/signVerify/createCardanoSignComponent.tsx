@@ -1,16 +1,16 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifyPublicKey,
     SignVerifySignature,
-    renderSignVerifyError,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
@@ -30,7 +30,7 @@ import {
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
+import { type InferShapeErrors, z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
 
@@ -50,17 +50,34 @@ const DEFAULT_VALUES: CardanoSignValues = {
     format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const cardanoSignSchema = z
-    .object({
-        path: requiredStringSchema,
-        message: messageSchema,
-        signature: z.string(),
-        pubKey: z.string(),
-        format: z.enum(CARDANO_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
+const cardanoSignFields = {
+    path: requiredStringSchema,
+    message: messageSchema,
+    signature: z.string(),
+    pubKey: z.string(),
+    format: z.enum(CARDANO_SIGNATURE_FORMATS),
+};
+
+const cardanoSignSchema = z.object(cardanoSignFields).transform(flattenMessage);
 
 type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
+
+type CardanoSignError = InferShapeErrors<typeof cardanoSignFields>;
+
+const getErrorKey = (error: CardanoSignError): TranslationKey => {
+    switch (error) {
+        case 'required':
+            return 'TR_REQUIRED_FIELD';
+        case 'tooLong':
+            return 'TR_TOO_LONG';
+        case 'invalidHex':
+            return 'DATA_NOT_VALID_HEX';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const renderError = (error?: FieldError) =>
+    error && <Translation id={getErrorKey(error.message as CardanoSignError)} />;
 
 export type CardanoSignComponentDeps = CardanoSignDep;
 
@@ -154,7 +171,7 @@ export const createCardanoSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             addressGroups={[stakeGroup, ...addressGroups]}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -170,7 +187,7 @@ export const createCardanoSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}

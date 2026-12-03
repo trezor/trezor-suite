@@ -1,9 +1,6 @@
-import { z } from '@trezor/zod';
+import { withChecks, z } from '@trezor/zod';
 
-/** Why a field failed validation; each network form maps it to its platform's text. */
-export type SignVerifyValidationError =
-    'required' | 'tooLong' | 'invalidHex' | 'invalidAddress' | 'invalidSignature';
+export const isFilled = (value: string) => value !== '';
 
-export const validationError = (error: SignVerifyValidationError) => error;
-
-export const requiredStringSchema = z.string().min(1, validationError('required'));
+/** A typed value that must not be empty. */
+export const requiredStringSchema = withChecks(z.string(), { required: isFilled });

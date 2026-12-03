@@ -1,14 +1,14 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    renderSignVerifyError,
 } from '@suite/sign-verify';
 import {
     type SignAddressGroup,
@@ -19,7 +19,7 @@ import {
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
+import { type InferShapeErrors, z } from '@trezor/zod';
 
 type EthereumSignValues = {
     path: string;
@@ -27,15 +27,32 @@ type EthereumSignValues = {
     signature: string;
 };
 
-const ethereumSignSchema = z
-    .object({
-        path: z.string(),
-        message: messageSchema,
-        signature: z.string(),
-    })
-    .transform(flattenMessage);
+const ethereumSignFields = {
+    path: z.string(),
+    message: messageSchema,
+    signature: z.string(),
+};
+
+const ethereumSignSchema = z.object(ethereumSignFields).transform(flattenMessage);
 
 type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
+
+type EthereumSignError = InferShapeErrors<typeof ethereumSignFields>;
+
+const getErrorKey = (error: EthereumSignError): TranslationKey => {
+    switch (error) {
+        case 'required':
+            return 'TR_REQUIRED_FIELD';
+        case 'tooLong':
+            return 'TR_TOO_LONG';
+        case 'invalidHex':
+            return 'DATA_NOT_VALID_HEX';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const renderError = (error?: FieldError) =>
+    error && <Translation id={getErrorKey(error.message as EthereumSignError)} />;
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -106,7 +123,7 @@ export const createEthereumSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             addressGroups={addressGroups}
                             isFixed
                             isCompleted={isSubmitSuccessful}
@@ -123,7 +140,7 @@ export const createEthereumSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}

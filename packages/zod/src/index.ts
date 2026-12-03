@@ -11,7 +11,6 @@ config({ jitless: true });
 
 export * from 'zod';
 export * as z from 'zod';
-export { narrowString } from './narrowString';
 export { type Checked, type InferErrors, type InferShapeErrors, withChecks } from './withChecks';
 export {
     createErrorRenderer,

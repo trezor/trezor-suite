@@ -1,7 +1,5 @@
 import { isHex } from '@trezor/utils';
-import { z } from '@trezor/zod';
-
-import { validationError } from './signVerifyValidation';
+import { withChecks, z } from '@trezor/zod';
 
 export const MAX_LENGTH_MESSAGE = 1024;
 
@@ -18,12 +16,9 @@ export const flattenMessage = <TValues extends { message: SignVerifyMessageValue
 }: TValues) => ({ ...values, message: text, hex });
 
 /** The message text and its Hex switch; its errors belong to the message field. */
-export const messageSchema = z
-    .object({ text: z.string(), hex: z.boolean() })
-    .refine(({ text }) => text !== '', validationError('required'))
-    .refine(({ text }) => text.length <= MAX_LENGTH_MESSAGE, validationError('tooLong'))
-    .refine(
-        ({ text, hex }) =>
-            !hex || text === '' || isHex(text, { prefix: 'optional', allowEmpty: false }),
-        validationError('invalidHex'),
-    );
+export const messageSchema = withChecks(z.object({ text: z.string(), hex: z.boolean() }), {
+    required: ({ text }) => text !== '',
+    tooLong: ({ text }) => text.length <= MAX_LENGTH_MESSAGE,
+    invalidHex: ({ text, hex }) =>
+        !hex || text === '' || isHex(text, { prefix: 'optional', allowEmpty: false }),
+});

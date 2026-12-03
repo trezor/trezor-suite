@@ -1,5 +1,5 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,13 +12,13 @@ import {
     messageSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
+import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    getSignVerifyErrorKey,
 } from '@suite-native/sign-verify';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
@@ -33,7 +33,7 @@ import {
     isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { z } from '@trezor/zod';
+import { type InferShapeErrors, z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -52,19 +52,35 @@ const DEFAULT_VALUES: BitcoinSignValues = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignSchema = z
-    .object({
-        // Empty until an address is picked.
-        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
-            isBitcoinLikeDerivationPath,
-        ),
-        message: messageSchema,
-        signature: z.string(),
-        format: z.enum(BITCOIN_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
+const bitcoinSignFields = {
+    // Empty until an address is picked.
+    path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+        isBitcoinLikeDerivationPath,
+    ),
+    message: messageSchema,
+    signature: z.string(),
+    format: z.enum(BITCOIN_SIGNATURE_FORMATS),
+};
+
+const bitcoinSignSchema = z.object(bitcoinSignFields).transform(flattenMessage);
 
 type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
+
+type BitcoinSignError = InferShapeErrors<typeof bitcoinSignFields>;
+
+const getErrorKey = (error: BitcoinSignError): TxKeyPath => {
+    switch (error) {
+        case 'required':
+            return 'forms.errors.mixed.required';
+        case 'tooLong':
+            return 'forms.errors.string.max';
+        case 'invalidHex':
+            return 'signAndVerify.hex.invalid';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const toErrorKey = (error?: FieldError) => error && getErrorKey(error.message as BitcoinSignError);
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
@@ -142,7 +158,7 @@ export const createBitcoinSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={toErrorKey(fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -154,7 +170,7 @@ export const createBitcoinSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={toErrorKey(fieldState.error)}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

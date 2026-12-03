@@ -1,15 +1,15 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldError, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    renderSignVerifyError,
 } from '@suite/sign-verify';
 import {
     type SignAddressesRootState,
@@ -32,7 +32,7 @@ import {
     isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
+import { type InferShapeErrors, z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -51,19 +51,36 @@ const DEFAULT_VALUES: BitcoinSignValues = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignSchema = z
-    .object({
-        // Empty until an address is picked.
-        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
-            isBitcoinLikeDerivationPath,
-        ),
-        message: messageSchema,
-        signature: z.string(),
-        format: z.enum(BITCOIN_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
+const bitcoinSignFields = {
+    // Empty until an address is picked.
+    path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+        isBitcoinLikeDerivationPath,
+    ),
+    message: messageSchema,
+    signature: z.string(),
+    format: z.enum(BITCOIN_SIGNATURE_FORMATS),
+};
+
+const bitcoinSignSchema = z.object(bitcoinSignFields).transform(flattenMessage);
 
 type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
+
+type BitcoinSignError = InferShapeErrors<typeof bitcoinSignFields>;
+
+const getErrorKey = (error: BitcoinSignError): TranslationKey => {
+    switch (error) {
+        case 'required':
+            return 'TR_REQUIRED_FIELD';
+        case 'tooLong':
+            return 'TR_TOO_LONG';
+        case 'invalidHex':
+            return 'DATA_NOT_VALID_HEX';
+    }
+};
+
+// The form library hands back the code the schema reported as the field's message.
+const renderError = (error?: FieldError) =>
+    error && <Translation id={getErrorKey(error.message as BitcoinSignError)} />;
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
@@ -151,7 +168,7 @@ export const createBitcoinSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -167,7 +184,7 @@ export const createBitcoinSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}
