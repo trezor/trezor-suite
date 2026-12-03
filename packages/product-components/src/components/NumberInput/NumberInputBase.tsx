@@ -15,9 +15,9 @@ import { Input, type InputProps } from '@trezor/components';
 import { BigNumber, getLocaleSeparators, localizeNumber } from '@trezor/utils';
 
 const isValidDecimalString = (value: string) => /^([^.]*)\.[^.]+$/.test(value);
-const hasLeadingZeroes = (value: string) => /^0+(\d+\.\d*|\d+)$/.test(value);
+const hasLeadingZeroes = (value: string) => /^0\d+(\.\d*)?$/.test(value);
 
-const cleanValueString = (value: string, locale: string) => {
+const cleanString = (value: string, locale: string) => {
     if (value === undefined) {
         return '';
     }
@@ -59,27 +59,32 @@ const cleanValueString = (value: string, locale: string) => {
     return cleanedValue ? new BigNumber(cleanedValue).toFixed() : cleanedValue;
 };
 
+// The browser hands over plain text. Cleaning it is where that text becomes the value of the
+// field it is typed into, so this is the one place its type is asserted.
+const cleanValueString = <TValue = string,>(value: string, locale: string) =>
+    cleanString(value, locale) as TValue & string;
+
 const DECIMAL_SEPARATORS = [',', '.'];
 
-export type NumberInputBaseProps = Omit<
+export type NumberInputBaseProps<TValue = string> = Omit<
     InputProps,
     'defaultValue' | 'value' | 'onChange' | 'style' | 'innerRef'
 > & {
     value: string;
-    onChange: (value: string) => void;
+    onChange: (value: TValue & string) => void;
     innerRef?: RefCallback<HTMLInputElement>;
     locale: Locale;
     style?: CSSProperties | ((displayValue: string) => CSSProperties);
 };
 
-export const NumberInputBase = ({
+export const NumberInputBase = <TValue = string,>({
     value,
     onChange,
     innerRef,
     locale,
     style,
     ...props
-}: NumberInputBaseProps) => {
+}: NumberInputBaseProps<TValue>) => {
     const [pressedKey, setPressedKey] = useState('');
     const [displayValue, setDisplayValue] = useState(localizeNumber(value, locale));
     const [changeHistory, setChangeHistory] = useState<string[]>([value]);
@@ -195,7 +200,7 @@ export const NumberInputBase = ({
                 }
             }
 
-            const cleanInput = cleanValueString(inputValue, locale);
+            const cleanInput = cleanValueString<TValue>(inputValue, locale);
 
             // allow inputs like '.031' or ',1' and disallow anything non-numerical
             if (!(cleanInput === '.') && Number.isNaN(Number(cleanInput))) {

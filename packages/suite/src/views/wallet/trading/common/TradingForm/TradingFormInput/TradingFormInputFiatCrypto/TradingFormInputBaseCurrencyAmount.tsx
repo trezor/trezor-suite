@@ -24,7 +24,7 @@ import {
     parseCryptoToFormattedBaseCurrency,
 } from '@suite-common/wallet-utils';
 import { Row, Skeleton, Text } from '@trezor/components';
-import { NumberInput } from '@trezor/product-components';
+import { NumberInputField } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
 import { useTradingFiatRate } from '#src/hooks/wallet/trading/form/common/useTradingFiatRate';
@@ -225,7 +225,7 @@ export const TradingFormInputBaseCurrencyAmount = ({
             >
                 {currencyLabel}
             </Text>
-            <NumberInput
+            <NumberInputField
                 isClean
                 placeholderColor="contentSecondary"
                 size="small"
