@@ -1,6 +1,6 @@
 import { type Dispatch } from 'redux';
 
-import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type AnalyticsDep, type EventInstance, events } from '@suite-common/analytics';
 import { type ToastPayload, notificationsActions } from '@suite-common/toast-notifications';
 import {
     type SignVerifyError,
@@ -30,7 +30,10 @@ const getVerifyErrorToast = (error: SignVerifyError): ToastPayload => {
 export const createSignVerifyReporter = (deps: SignVerifyReporterDeps): SignVerifyReporter => ({
     reportSign: ({ networkSymbol, hex, signatureFormat }, result) => {
         // The event documents only these values; any other format stays out of it.
-        const formatAttributes =
+        const formatAttributes: Pick<
+            EventInstance<typeof events.coinSignMessageEvent>['payload'],
+            'signatureFormat'
+        > =
             signatureFormat === 'trezor' || signatureFormat === 'electrum'
                 ? { signatureFormat }
                 : {};
