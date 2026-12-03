@@ -2,8 +2,7 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
-    BRIDGE_SPEED,
-    type BridgeSpeed,
+    type TradingBridgeSpeed,
     exchangeThunks,
     selectTradingExchangeSelectedQuote,
     useTradingCoinSymbol,
@@ -17,7 +16,7 @@ import { BridgeSpeedOptionCard } from './BridgeSpeedOptionCard';
 
 export type BridgeSpeedBottomSheetProps = {
     isVisible: boolean;
-    selectedBridgeSpeed: BridgeSpeed;
+    selectedBridgeSpeed: TradingBridgeSpeed;
     onClose: () => void;
     onBridgeSpeedConfirmed: () => Promise<void>;
 };
@@ -44,7 +43,7 @@ export const BridgeSpeedBottomSheet = memo(
         }, [isVisible, openModal, selectedBridgeSpeed]);
 
         const handleSelect = useCallback(
-            async (bridgeSpeed: BridgeSpeed) => {
+            async (bridgeSpeed: TradingBridgeSpeed) => {
                 if (bridgeSpeed === selectedBridgeSpeed) {
                     closeModal();
                     onClose();
@@ -84,10 +83,10 @@ export const BridgeSpeedBottomSheet = memo(
                         feeId="moduleTrading.bridgeSpeed.fast.fee"
                         descriptionId="moduleTrading.bridgeSpeed.fast.description"
                         coinSymbol={coinSymbol}
-                        isChecked={pendingSpeed === BRIDGE_SPEED.FAST}
+                        isChecked={pendingSpeed === 'fast'}
                         onChange={() => {
                             if (!isSubmitting) {
-                                handleSelect(BRIDGE_SPEED.FAST);
+                                handleSelect('fast');
                             }
                         }}
                         testID="@trading/exchange/bridge-speed-option-fast"
@@ -98,10 +97,10 @@ export const BridgeSpeedBottomSheet = memo(
                         feeId="moduleTrading.bridgeSpeed.standard.fee"
                         descriptionId="moduleTrading.bridgeSpeed.standard.description"
                         coinSymbol={coinSymbol}
-                        isChecked={pendingSpeed === BRIDGE_SPEED.STANDARD}
+                        isChecked={pendingSpeed === 'standard'}
                         onChange={() => {
                             if (!isSubmitting) {
-                                handleSelect(BRIDGE_SPEED.STANDARD);
+                                handleSelect('standard');
                             }
                         }}
                         testID="@trading/exchange/bridge-speed-option-standard"

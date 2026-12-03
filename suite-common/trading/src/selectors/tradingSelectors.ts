@@ -60,7 +60,6 @@ import {
     type TradingTransactionSell,
     type TradingType,
 } from '../types';
-import { DEFAULT_BRIDGE_SPEED } from '../types/bridgeSpeed';
 import {
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
@@ -78,6 +77,7 @@ import {
     findPendingApprovalTxid,
     getApprovalFlowStepStatuses,
 } from '../utils/exchange/approvalFlowUtils';
+import { getTradeBridgeSpeed } from '../utils/exchange/bridgeSpeedUtils';
 import {
     getExchangeAllowanceKey,
     isSameExchangeAllowanceKey,
@@ -199,7 +199,7 @@ export const selectTradingExchangeSelectedQuoteIsDex = (state: TradingRootState)
     selectTradingExchangeState(state).selectedQuote?.isDex;
 
 export const selectTradingExchangeBridgeSpeed = (state: TradingRootState) =>
-    state.wallet.trading.exchange.selectedQuote?.bridgeSpeed ?? DEFAULT_BRIDGE_SPEED;
+    getTradeBridgeSpeed(state.wallet.trading.exchange.selectedQuote);
 
 export const selectTradingSellSelectedQuote = (state: TradingRootState) =>
     selectTradingSellState(state).selectedQuote;
