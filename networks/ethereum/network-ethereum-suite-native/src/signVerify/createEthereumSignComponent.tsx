@@ -1,22 +1,21 @@
 import { type FunctionComponent } from 'react';
-import { Controller, type FieldError, useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type SignAddressGroup,
     type SignVerifyMessageValue,
-    type SignVerifyValidationError,
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
-import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
+    getSignVerifyErrorKey,
 } from '@suite-native/sign-verify';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
@@ -38,25 +37,6 @@ const ethereumSignSchema = z
     .transform(flattenMessage);
 
 type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
-
-const getErrorKey = (error: SignVerifyValidationError): TxKeyPath => {
-    switch (error) {
-        case 'required':
-            return 'forms.errors.mixed.required';
-        case 'tooLong':
-            return 'forms.errors.string.max';
-        case 'invalidHex':
-            return 'signAndVerify.hex.invalid';
-        case 'invalidAddress':
-            return 'signAndVerify.address.invalid';
-        case 'invalidSignature':
-            return 'signAndVerify.signature.invalid';
-    }
-};
-
-// The form library hands back the code the schema reported as the field's message.
-const toErrorKey = (error?: FieldError) =>
-    error && getErrorKey(error.message as SignVerifyValidationError);
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -117,7 +97,7 @@ export const createEthereumSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            error={toErrorKey(fieldState.error)}
+                            error={getSignVerifyErrorKey(fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -129,7 +109,7 @@ export const createEthereumSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyMessage
                             {...field}
-                            error={toErrorKey(fieldState.error)}
+                            error={getSignVerifyErrorKey(fieldState.error)}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

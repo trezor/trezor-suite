@@ -1,23 +1,22 @@
 import { type FunctionComponent } from 'react';
-import { Controller, type FieldError, useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
     type SignVerifyMessageValue,
-    type SignVerifyValidationError,
     createAddressSchema,
     createSignatureSchema,
     flattenMessage,
     messageSchema,
 } from '@suite-common/sign-verify';
-import { type TxKeyPath } from '@suite-native/intl';
 import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
+    getSignVerifyErrorKey,
 } from '@suite-native/sign-verify';
 import {
     type BitcoinVerifyDep,
@@ -53,25 +52,6 @@ const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
         .transform(flattenMessage);
 
 type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>>;
-
-const getErrorKey = (error: SignVerifyValidationError): TxKeyPath => {
-    switch (error) {
-        case 'required':
-            return 'forms.errors.mixed.required';
-        case 'tooLong':
-            return 'forms.errors.string.max';
-        case 'invalidHex':
-            return 'signAndVerify.hex.invalid';
-        case 'invalidAddress':
-            return 'signAndVerify.address.invalid';
-        case 'invalidSignature':
-            return 'signAndVerify.signature.invalid';
-    }
-};
-
-// The form library hands back the code the schema reported as the field's message.
-const toErrorKey = (error?: FieldError) =>
-    error && getErrorKey(error.message as SignVerifyValidationError);
 
 export type BitcoinVerifyComponentDeps = BitcoinVerifyDep;
 
@@ -132,7 +112,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={toErrorKey(fieldState.error)}
+                            error={getSignVerifyErrorKey(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -148,7 +128,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(message);
                             }}
-                            error={toErrorKey(fieldState.error)}
+                            error={getSignVerifyErrorKey(fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
@@ -165,7 +145,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={toErrorKey(fieldState.error)}
+                            error={getSignVerifyErrorKey(fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
