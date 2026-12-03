@@ -70,8 +70,8 @@
         "copy-webpack-plugin": "^14.0.0",
         "html-webpack-plugin": "5.6.8",
         "postcss-styled-syntax": "^0.7.3",
-        "stylelint": "^17.16.0",
-        "stylelint-config-standard": "^40.0.0",
+        "stylelint": "^18.0.0",
+        "stylelint-config-standard": "^41.0.0",
         "webpack": "5.112.2",
         "webpack-cli": "^7.3.1",
         "webpack-merge": "^6.0.1"

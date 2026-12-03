@@ -19,8 +19,8 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@crowdin/cli": "5.3.0",
-        "@formatjs/cli": "6.16.34",
+        "@crowdin/cli": "5.6.0",
+        "@formatjs/cli": "6.20.0",
         "@suite-common/locale": "workspace:*",
         "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
