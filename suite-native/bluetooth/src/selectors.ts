@@ -1,3 +1,5 @@
+import { shallowEqual } from 'react-redux';
+
 import {
     selectAdapterStatus,
     selectAutoConnectPolicy,
@@ -26,6 +28,12 @@ export const selectBluetoothAdapterStatus = (state: NativeBluetoothRootState) =>
 
 export const selectKnownBluetoothDevices = (state: NativeBluetoothRootState) =>
     selectKnownDevices(state);
+
+export const selectKnownBluetoothDeviceIds = createMemoizedSelector(
+    [selectKnownBluetoothDevices],
+    knownBluetoothDevices => knownBluetoothDevices.map(device => device.id),
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
 
 export const selectHasKnownBluetoothDevices = createMemoizedSelector(
     [selectKnownBluetoothDevices],

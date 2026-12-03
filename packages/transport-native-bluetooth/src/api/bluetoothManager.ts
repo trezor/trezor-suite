@@ -23,11 +23,16 @@ import {
     type DeviceId,
     type DevicePushNotificationEvent,
 } from './types';
-import { base64ToByteArray, toBluetoothDevice } from './utils';
+import { base64ToByteArray, isRelevantScannedDevice, toBluetoothDevice } from './utils';
 
 type BleDeviceWithMetadata = {
     bleDevice: Device;
     writeCharacteristic: Characteristic;
+};
+
+type StartDeviceScanParams = {
+    knownDeviceIds: DeviceId[];
+    errorHandler?: (error: BleError) => void;
 };
 
 const eventNames = {
@@ -127,47 +132,45 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = (errorHandler?: (error: BleError) => void) =>
-        this.enqueueScanOperation(async () => {
+    public startDeviceScan = ({ knownDeviceIds, errorHandler }: StartDeviceScanParams) => {
+        const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
+            if (error) {
+                errorLog('Scan error', error);
+                this.stopStaleNearbyDevicesRemoval();
+                errorHandler?.(error);
+            }
+            if (scannedDevice && isRelevantScannedDevice(scannedDevice, knownDeviceIds)) {
+                debugLog(`Scanned device ${scannedDevice}`);
+                const nearbyDevice = toBluetoothDevice(scannedDevice);
+                const nearbyDeviceIndex = this.nearbyDevices.findIndex(
+                    d => d.id === nearbyDevice.id,
+                );
+                if (nearbyDeviceIndex >= 0) {
+                    // @ts-expect-error: indexing with noUncheckedIndexedAccess
+                    const oldNearbyDevice: BluetoothDevice = this.nearbyDevices[nearbyDeviceIndex];
+                    nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
+                    this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
+                    if (nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]) {
+                        this.emitNearbyDevicesChange();
+                    }
+                } else {
+                    this.nearbyDevices.unshift(nearbyDevice);
+                    this.emitNearbyDevicesChange();
+                }
+            }
+        };
+
+        return this.enqueueScanOperation(async () => {
             // Stopping potentially ongoing scan ensures previous event listener is properly removed.
             await this.getBleManager().stopDeviceScan();
             await this.getBleManager().startDeviceScan(
-                [TrezorService.uuid],
+                null, // new firmware versions don't advertise service UUIDs unless in pairing mode
                 { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
-                (error, scannedDevice) => {
-                    if (error) {
-                        errorLog('Scan error', error);
-                        this.stopStaleNearbyDevicesRemoval();
-                        errorHandler?.(error);
-                    }
-                    if (scannedDevice) {
-                        debugLog(`Scanned device ${scannedDevice}`);
-                        const nearbyDevice = toBluetoothDevice(scannedDevice);
-                        const nearbyDeviceIndex = this.nearbyDevices.findIndex(
-                            d => d.id === nearbyDevice.id,
-                        );
-                        if (nearbyDeviceIndex >= 0) {
-                            const { nearbyDevices } = this;
-                            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                            const oldNearbyDevice: BluetoothDevice =
-                                nearbyDevices[nearbyDeviceIndex];
-                            nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
-                            this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
-                            if (
-                                nearbyDevice.manufacturerData[0] !==
-                                oldNearbyDevice.manufacturerData[0]
-                            ) {
-                                this.emitNearbyDevicesChange();
-                            }
-                        } else {
-                            this.nearbyDevices.unshift(nearbyDevice);
-                            this.emitNearbyDevicesChange();
-                        }
-                    }
-                },
+                scanListener,
             );
             this.startStaleNearbyDevicesRemoval();
         });
+    };
 
     public stopDeviceScan = () =>
         this.enqueueScanOperation(async () => {

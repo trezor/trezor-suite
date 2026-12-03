@@ -1,6 +1,65 @@
 import { type Device } from 'react-native-ble-plx';
 
-import { base64ToByteArray, toBluetoothDevice } from './utils';
+import { base64ToByteArray, isRelevantScannedDevice, toBluetoothDevice } from './utils';
+
+describe(isRelevantScannedDevice.name, () => {
+    test.each([
+        [
+            'Trezor device with a name',
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                serviceUUIDs: ['8c000001-a59b-4d58-a9ad-073df69fa1b1'],
+                localName: 'Trezor Safe 7',
+            },
+            [],
+            true,
+        ],
+        [
+            'Trezor device without a name',
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                serviceUUIDs: ['8c000001-a59b-4d58-a9ad-073df69fa1b1'],
+                localName: null,
+            },
+            [],
+            false,
+        ],
+        [
+            'known device with a name but no Trezor service UUID',
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                serviceUUIDs: ['0000180f-0000-1000-8000-00805f9b34fb'],
+                localName: 'Some other device',
+            },
+            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            false,
+        ],
+        [
+            'known device with a name but no service UUIDs',
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                serviceUUIDs: null,
+                localName: 'Some other device',
+            },
+            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            false,
+        ],
+        [
+            'known device without a name',
+            { id: 'b59b57fe-b677-487f-81b2-12f315b3f27e', serviceUUIDs: null, localName: null },
+            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            true,
+        ],
+        [
+            'unknown device without a name',
+            { id: 'b59b57fe-b677-487f-81b2-12f315b3f27e', serviceUUIDs: null, localName: null },
+            [],
+            false,
+        ],
+    ])('%s', (_, device, knownDeviceIds, expectedResult) => {
+        expect(isRelevantScannedDevice(device as Device, knownDeviceIds)).toBe(expectedResult);
+    });
+});
 
 describe(base64ToByteArray.name, () => {
     test.each([
