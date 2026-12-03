@@ -333,37 +333,48 @@
                     : [plot, axis];
             };
 
-            const metricRow = (metric, last) =>
+            const metricRow = (metric, source) =>
                 el('tr', {}, [
                     el('td', { text: metric }),
-                    el('td', { class: 'n', text: fmt(last.metrics[metric]) }),
+                    el('td', { class: 'n', text: fmt(source.metrics[metric]) }),
                     el(
                         'td',
                         {},
                         // The key is a path under this prefix, never a whole URL, so a stored value
                         // cannot choose the scheme.
-                        last.blob
-                            ? [el('a', { href: `../${last.blob.key}`, text: last.blob.kind })]
+                        source.blob
+                            ? [el('a', { href: `../${source.blob.key}`, text: source.blob.kind })]
                             : [],
                     ),
                 ]);
 
-            const card = (name, rows) => {
-                const points = rows.map(r => ({
+            const card = (name, rows, isReplaced) => {
+                const plotted = rows.filter(r => !isReplaced(r));
+                const points = plotted.map(r => ({
                     value: r.metrics?.[state.metric] ?? null,
                     commitId: r.commitId ?? '',
                     run: r.run ?? '',
                     profiled: r.profiled === true,
                 }));
-                const last = rows.at(-1);
-                const metrics = Object.keys(last.metrics ?? {});
+                // The latest run may have a traced and an untraced row: the table shows both, the
+                // untraced number where both carry a metric, each linked to its own artifact.
+                const latestRun = rows.at(-1).run;
+                const latest = [
+                    ...rows.filter(r => r.run === latestRun && r.profiled === true),
+                    ...rows.filter(r => r.run === latestRun && r.profiled !== true),
+                ];
+                const last = latest.at(-1);
+                const sourceOf = new Map(
+                    latest.flatMap(r => Object.keys(r.metrics ?? {}).map(metric => [metric, r])),
+                );
+                const metrics = [...sourceOf.keys()].sort();
                 const when = ((last.ts ?? '').slice(0, 19) || '?').replace('T', ' ');
 
                 return el('section', { class: 'card' }, [
                     el('h2', { text: name }),
                     el('p', {
                         class: 'meta',
-                        text: `${rows.length} run(s) · last ${when}Z · ${last.samples ?? '?'} sample(s) · shard ${last.shard ?? '?'}`,
+                        text: `${new Set(plotted.map(r => r.run)).size} run(s) · last ${when}Z · ${last.samples ?? '?'} sample(s) · shard ${last.shard ?? '?'}`,
                     }),
                     ...chart(points),
                     el('table', {}, [
@@ -372,7 +383,7 @@
                             el('th', { style: 'text-align:right', text: 'latest' }),
                             el('th'),
                         ]),
-                        ...metrics.map(metric => metricRow(metric, last)),
+                        ...metrics.map(metric => metricRow(metric, sourceOf.get(metric))),
                     ]),
                 ]);
             };
@@ -392,6 +403,16 @@
                     return;
                 }
 
+                // The desktop nightly measures a scenario traced and again untraced in one run; one
+                // point per run, the untraced one, keeps the trend from zig-zagging between them.
+                // Only for a metric the untraced row carries: `lh:` numbers exist only traced.
+                const runKey = row => `${row.run}\u0000${key(row)}`;
+                const untracedRuns = new Set(
+                    state.rows
+                        .filter(row => row.profiled !== true && row.metrics?.[state.metric] != null)
+                        .map(runKey),
+                );
+                const isReplaced = row => row.profiled === true && untracedRuns.has(runKey(row));
                 const groups = new Map();
                 for (const row of state.rows) {
                     const k = key(row);
@@ -399,7 +420,7 @@
                 }
 
                 out.replaceChildren(
-                    ...[...groups.entries()].map(([name, rows]) => card(name, rows)),
+                    ...[...groups.entries()].map(([name, rows]) => card(name, rows, isReplaced)),
                 );
             };
 
