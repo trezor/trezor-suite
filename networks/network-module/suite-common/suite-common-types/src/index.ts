@@ -6,26 +6,14 @@ export type {
     NamedAddressResolver,
 } from './namedAddressResolver/NamedAddressResolver';
 export type { IsWrappedNativeToken } from './IsWrappedNativeToken';
-export type { NetworkSignVerify, SignVerifyError } from './signVerify/NetworkSignVerify';
-export {
-    SignatureFormatNotSupportedError,
-    type NetworkSignMessage,
-    type SignError,
-    type SignMessageParams,
-    type SignatureFormat,
-    type SignatureFormatNotSupportedErrorType,
-    type SignedMessage,
-} from './signVerify/NetworkSignMessage';
-export {
-    SignVerifyNotSupportedError,
-    type SignVerifyNotSupportedErrorType,
-    connectErrorToSignVerifyError,
-} from './signVerify/signVerifyErrors';
+export type { SignVerifyError } from './signVerify/SignVerifyResult';
+export { connectErrorToSignVerifyError } from './signVerify/signVerifyErrors';
 export type {
-    NetworkVerifyMessage,
-    VerifyError,
-    VerifyMessageParams,
-} from './signVerify/NetworkVerifyMessage';
+    SignReportParams,
+    SignVerifyReporter,
+    SignVerifyReporterDep,
+    VerifyReportParams,
+} from './signVerify/SignVerifyReporter';
 export { createNetworkModule } from './createNetworkModule';
 export type { NetworkModuleDefinition } from './createNetworkModule';
 export { asDisplayOrderKey } from './DisplayOrderKey';

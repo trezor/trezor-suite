@@ -7,21 +7,24 @@ import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
+    renderSignVerifyError,
+} from '@suite/sign-verify';
+import {
+    type SignVerifyMessageValue,
     createAddressSchema,
     createSignatureSchema,
     flattenMessage,
     messageSchema,
-} from '@suite/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
-import { bitcoinValidator, isBitcoinLikeSignature } from '@trezor/network-bitcoin-suite-common';
+} from '@suite-common/sign-verify';
+import {
+    type BitcoinVerifyDep,
+    bitcoinValidator,
+    isBitcoinLikeSignature,
+} from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type BitcoinVerifyDep } from './createBitcoinVerify';
 
 type BitcoinVerifyValues = {
     address: string;
@@ -51,15 +54,11 @@ type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>
 
 export type BitcoinVerifyComponentDeps = BitcoinVerifyDep;
 
-type BitcoinVerifyComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type BitcoinVerifyComponent = FunctionComponent<BitcoinVerifyComponentProps>;
+export type BitcoinVerifyComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
 export const createBitcoinVerifyComponent =
     (deps: BitcoinVerifyComponentDeps): BitcoinVerifyComponent =>
-    ({ networkSymbol, onPageChange }) => {
+    ({ networkSymbol, device }) => {
         const form = useForm<BitcoinVerifyValues, unknown, BitcoinVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
@@ -72,7 +71,14 @@ export const createBitcoinVerifyComponent =
         const hasFailedVerification =
             errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
 
-        const verify = async (values: BitcoinVerifyOutput, device: TrezorDevice | undefined) => {
+        const verify = async (values: BitcoinVerifyOutput) => {
+            if (device === undefined) {
+                // A plain return would count as a successful submit and show the form as completed.
+                form.setError('root', { type: 'DeviceCancelled' });
+
+                return;
+            }
+
             const result = await deps.bitcoinVerify({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -94,12 +100,12 @@ export const createBitcoinVerifyComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="verify"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => verify(values, device))}
+                onSubmit={form.handleSubmit(verify)}
                 onClear={() => form.reset()}
             >
                 <Controller
@@ -112,7 +118,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -129,7 +135,7 @@ export const createBitcoinVerifyComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -145,7 +151,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}

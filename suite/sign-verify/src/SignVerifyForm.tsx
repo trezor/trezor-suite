@@ -1,12 +1,12 @@
 import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { type TrezorDevice } from '@suite-common/suite-types';
-import { Button, Card, Column } from '@trezor/components';
+import { selectIsDeviceOrUiLocked } from '@suite/locks';
+import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
+import { Button, Column, Row } from '@trezor/components';
 
-import { SignVerifyTabs } from './SignVerifyTabs';
-import { type SignVerifyOutcome, type SignVerifyPage } from './types';
+import { OutcomeBadge } from './OutcomeBadge';
 
 type OutcomeParams = {
     isSignPage: boolean;
@@ -28,28 +28,28 @@ const getOutcome = ({
 
 type SignVerifyFormProps = {
     page: SignVerifyPage;
-    // Without it the open page is the only one, as when the network cannot verify.
-    onPageChange?: (page: SignVerifyPage) => void;
     // Signed or verified: the fields turn read-only and offer copying.
     isCompleted: boolean;
     hasFailedVerification?: boolean;
     isSubmitting: boolean;
-    getSubmitHandler: (device: TrezorDevice | undefined) => FormEventHandler<HTMLFormElement>;
+    isDeviceReady: boolean;
+    onSubmit: FormEventHandler<HTMLFormElement>;
     onClear: () => void;
     children: ReactNode;
 };
 
 export const SignVerifyForm = ({
     page,
-    onPageChange,
     isCompleted,
     hasFailedVerification = false,
     isSubmitting,
-    getSubmitHandler,
+    isDeviceReady,
+    onSubmit,
     onClear,
     children,
 }: SignVerifyFormProps) => {
-    const { device, isLocked } = useDevice();
+    const isLocked = useSelector(selectIsDeviceOrUiLocked);
+    const outcome = getOutcome({ isSignPage: page === 'sign', isCompleted, hasFailedVerification });
 
     // The same <button> becomes the submit button during the Clear click, so the click has to be
     // cancelled, otherwise the browser submits the cleared form.
@@ -59,17 +59,13 @@ export const SignVerifyForm = ({
     };
 
     return (
-        <Card>
-            <SignVerifyTabs
-                page={page}
-                outcome={getOutcome({
-                    isSignPage: page === 'sign',
-                    isCompleted,
-                    hasFailedVerification,
-                })}
-                onPageChange={onPageChange}
-            />
-            <form onSubmit={getSubmitHandler(device)}>
+        <>
+            {outcome !== 'idle' && (
+                <Row justifyContent="flex-end" margin={{ bottom: 16 }}>
+                    <OutcomeBadge outcome={outcome} />
+                </Row>
+            )}
+            <form onSubmit={onSubmit}>
                 <Column gap={16} margin={{ bottom: 32 }}>
                     {children}
                 </Column>
@@ -88,7 +84,7 @@ export const SignVerifyForm = ({
                     <Button
                         type="submit"
                         intent="brand"
-                        isDisabled={isLocked()}
+                        isDisabled={isLocked || !isDeviceReady}
                         isLoading={isSubmitting}
                         data-testid="@sign-verify/submit"
                         minWidth={200}
@@ -97,6 +93,6 @@ export const SignVerifyForm = ({
                     </Button>
                 )}
             </form>
-        </Card>
+        </>
     );
 };

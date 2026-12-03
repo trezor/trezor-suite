@@ -7,19 +7,19 @@ import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
+    renderSignVerifyError,
+} from '@suite/sign-verify';
+import {
+    type SignAddressGroup,
+    type SignVerifyMessageValue,
     flattenMessage,
     messageSchema,
-} from '@suite/sign-verify';
-import { type SignAddressGroup } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+} from '@suite-common/sign-verify';
+import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 import { z } from '@trezor/zod';
-
-import { type EthereumSignDep } from './createEthereumSign';
 
 type EthereumSignValues = {
     path: string;
@@ -39,15 +39,11 @@ type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
-type EthereumSignComponentProps = SignVerifyProps<EthereumNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type EthereumSignComponent = FunctionComponent<EthereumSignComponentProps>;
+export type EthereumSignComponent = FunctionComponent<SignVerifyProps<EthereumNetworkSymbol>>;
 
 export const createEthereumSignComponent =
     (deps: EthereumSignComponentDeps): EthereumSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account, device }) => {
         // Ethereum signs with the account itself, it has no address list.
         const addressGroups: SignAddressGroup[] = [
             { addresses: [{ path: account.path, address: account.descriptor }] },
@@ -62,7 +58,14 @@ export const createEthereumSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (values: EthereumSignOutput, device: TrezorDevice | undefined) => {
+        const sign = async (values: EthereumSignOutput) => {
+            if (device === undefined) {
+                // A plain return would count as a successful submit and show the form as completed.
+                form.setError('root', { type: 'DeviceCancelled' });
+
+                return;
+            }
+
             const result = await deps.ethereumSign({ networkSymbol, device }, values);
 
             if (!result.success) {
@@ -87,11 +90,11 @@ export const createEthereumSignComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="sign"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onSubmit={form.handleSubmit(sign)}
                 onClear={() => form.reset()}
             >
                 <Controller
@@ -106,7 +109,7 @@ export const createEthereumSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             addressGroups={addressGroups}
                             isFixed
                             isCompleted={isSubmitSuccessful}
@@ -123,7 +126,7 @@ export const createEthereumSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}

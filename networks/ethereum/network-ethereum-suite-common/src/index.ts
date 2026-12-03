@@ -34,23 +34,21 @@ export {
 } from './calldata/clearSigningSwap';
 
 export {
-    createSignEthereumMessage,
-    injectSignEthereumMessage,
-    type SignEthereumMessage,
-    type EthereumSignResult,
-    type SignEthereumMessageDep,
-    type SignEthereumMessageDeps,
-    type SignEthereumMessageParams,
+    createEthereumSign,
+    type EthereumSign,
+    type EthereumSignContext,
+    type EthereumSignDep,
+    type EthereumSignDeps,
     type EthereumSignParams,
-} from './signVerify/createSignEthereumMessage';
+    type EthereumSignResult,
+} from './signVerify/createEthereumSign';
 export {
-    createVerifyEthereumMessage,
-    injectVerifyEthereumMessage,
-    type VerifyEthereumMessage,
-    type EthereumVerifyResult,
-    type VerifyEthereumMessageDep,
-    type VerifyEthereumMessageDeps,
-    type VerifyEthereumMessageParams,
+    createEthereumVerify,
+    type EthereumVerify,
+    type EthereumVerifyContext,
+    type EthereumVerifyDep,
+    type EthereumVerifyDeps,
     type EthereumVerifyParams,
-} from './signVerify/createVerifyEthereumMessage';
+    type EthereumVerifyResult,
+} from './signVerify/createEthereumVerify';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';

@@ -6,22 +6,17 @@
             "path": "../../suite-common/sign-verify"
         },
         {
-            "path": "../../suite-common/suite-types"
-        },
-        {
             "path": "../../suite-common/toast-notifications"
         },
         { "path": "../address" },
-        { "path": "../device" },
         { "path": "../intl" },
+        { "path": "../locks" },
         { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/dom-utils" },
         { "path": "../../packages/icons" },
-        { "path": "../../packages/redux-utils" },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/redux-utils" }
     ]
 }

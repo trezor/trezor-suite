@@ -9,7 +9,8 @@ export type SignVerifyProps<TNetworkSymbol extends string = NetworkSymbol> = {
 };
 
 export type SignVerify<TNetworkSymbol extends string = NetworkSymbol> = {
-    Component: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
+    Sign: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
+    Verify?: FunctionComponent<SignVerifyProps<TNetworkSymbol>>;
 };
 
 /** @serviceContract */

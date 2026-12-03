@@ -1,16 +1,18 @@
+import { type ReactNode } from 'react';
+
 import { Address } from '@suite/address';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import {
     type SignAddress,
     type SignAddressCategory,
     type SignAddressGroup,
+    type SignVerifyFieldProps,
 } from '@suite-common/sign-verify';
 import { Box, Row, Select, Text } from '@trezor/components';
 
 import { HiddenDropdownIndicator } from './HiddenDropdownIndicator';
 import { SignVerifySubmittedAddress } from './SignVerifySubmittedAddress';
 import { WrappingSingleValue } from './WrappingSingleValue';
-import { type SignVerifyFieldProps } from './types';
 
 const CATEGORY_LABELS: Record<SignAddressCategory, TranslationKey> = {
     fresh: 'TR_ADDRESSES_FRESH',
@@ -32,6 +34,7 @@ const getPathPattern = (addresses: SignAddress[]) => `m/${addresses[0]?.path.spl
 
 // The picked path, empty until an address is picked.
 type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
+    error?: ReactNode;
     addressGroups: SignAddressGroup[];
     isFixed?: boolean;
     isCompleted: boolean;
@@ -84,7 +87,7 @@ export const SignVerifyAddressSelect = ({
             isMenuOpen={isFixed ? false : undefined}
             components={isFixed ? FIXED_COMPONENTS : SELECTABLE_COMPONENTS}
             hasError={error !== undefined}
-            bottomText={error && <Translation id={error as TranslationKey} />}
+            bottomText={error}
             data-testid="@sign-verify/sign-address"
         />
     );

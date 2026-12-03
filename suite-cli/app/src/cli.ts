@@ -1,11 +1,9 @@
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import TrezorConnect from '@trezor/connect';
 
 import { createCliCompositionRoot } from './createCliCompositionRoot';
 
 const logger = console;
 const { cliApp } = createCliCompositionRoot({
-    getTrezorConnect: () => TrezorConnect,
     getTrezorBlockchain: () => TrezorBlockchain,
     logger,
 });

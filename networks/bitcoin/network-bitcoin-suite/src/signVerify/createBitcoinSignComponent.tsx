@@ -4,22 +4,25 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { type TranslationKey } from '@suite/intl';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
-    type SignVerifyMessageValue,
-    type SignVerifyPage,
     SignVerifySignature,
+    renderSignVerifyError,
+} from '@suite/sign-verify';
+import {
+    type SignAddressesRootState,
+    type SignVerifyMessageValue,
+    createPathSchema,
     flattenMessage,
     messageSchema,
-} from '@suite/sign-verify';
-import { type SignAddressesRootState, selectAccountSignAddresses } from '@suite-common/sign-verify';
-import { type TrezorDevice } from '@suite-common/suite-types';
+    selectAccountSignAddresses,
+} from '@suite-common/sign-verify';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
+    type BitcoinSignDep,
     type BitcoinSignatureFormat,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
@@ -29,10 +32,9 @@ import {
     isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { narrowString, z } from '@trezor/zod';
+import { z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
-import { type BitcoinSignDep } from './createBitcoinSign';
 
 type BitcoinSignValues = {
     // Empty until an address is picked.
@@ -52,9 +54,8 @@ const DEFAULT_VALUES: BitcoinSignValues = {
 const bitcoinSignSchema = z
     .object({
         // Empty until an address is picked.
-        path: narrowString<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
+        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
             isBitcoinLikeDerivationPath,
-            'TR_REQUIRED_FIELD' satisfies TranslationKey,
         ),
         message: messageSchema,
         signature: z.string(),
@@ -66,15 +67,11 @@ type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
-type BitcoinSignComponentProps = SignVerifyProps<BitcoinNetworkSymbol> & {
-    onPageChange: (page: SignVerifyPage) => void;
-};
-
-export type BitcoinSignComponent = FunctionComponent<BitcoinSignComponentProps>;
+export type BitcoinSignComponent = FunctionComponent<SignVerifyProps<BitcoinNetworkSymbol>>;
 
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
-    ({ networkSymbol, account, onPageChange }) => {
+    ({ networkSymbol, account, device }) => {
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
@@ -90,8 +87,18 @@ export const createBitcoinSignComponent =
 
         const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
 
-        const sign = async (values: BitcoinSignOutput, device: TrezorDevice | undefined) => {
-            const result = await deps.bitcoinSign({ networkSymbol, account, device }, values);
+        const sign = async (values: BitcoinSignOutput) => {
+            if (device === undefined) {
+                // A plain return would count as a successful submit and show the form as completed.
+                form.setError('root', { type: 'DeviceCancelled' });
+
+                return;
+            }
+
+            const result = await deps.bitcoinSign(
+                { networkSymbol, accountType: account.accountType, device },
+                values,
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a
@@ -115,11 +122,11 @@ export const createBitcoinSignComponent =
 
         return (
             <SignVerifyForm
+                isDeviceReady={device !== undefined}
                 page="sign"
-                onPageChange={onPageChange}
                 isCompleted={isSubmitSuccessful}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={device => form.handleSubmit(values => sign(values, device))}
+                onSubmit={form.handleSubmit(sign)}
                 onClear={() => form.reset()}
             >
                 {formats.length > 1 && (
@@ -147,7 +154,7 @@ export const createBitcoinSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -163,7 +170,7 @@ export const createBitcoinSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={fieldState.error?.message}
+                            error={renderSignVerifyError(fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}

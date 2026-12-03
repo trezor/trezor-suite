@@ -15,7 +15,6 @@
         "@suite-common/icons": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",
-        "@trezor/connect": "workspace:*",
         "@trezor/logger": "workspace:*",
         "@trezor/network-bitcoin-suite-common": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",

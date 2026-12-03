@@ -1,6 +1,5 @@
 export {
     type CardanoSuiteCommonNetworkModule,
-    type CardanoSuiteCommonNetworkModuleDeps,
     createCardanoSuiteCommonNetworkModule,
 } from './CardanoNetworkSuiteCommonNetworkModule';
 
@@ -20,13 +19,12 @@ export {
     type CardanoSignatureFormat,
 } from './signVerify/cardanoSignatureFormats';
 export {
-    createSignCardanoMessage,
-    injectSignCardanoMessage,
-    type CardanoSignedMessage,
-    type SignCardanoMessage,
-    type CardanoSignResult,
-    type SignCardanoMessageDep,
-    type SignCardanoMessageDeps,
-    type SignCardanoMessageParams,
+    createCardanoSign,
+    type CardanoSign,
+    type CardanoSignContext,
+    type CardanoSignDep,
+    type CardanoSignDeps,
     type CardanoSignParams,
-} from './signVerify/createSignCardanoMessage';
+    type CardanoSignResult,
+    type CardanoSignedMessage,
+} from './signVerify/createCardanoSign';
