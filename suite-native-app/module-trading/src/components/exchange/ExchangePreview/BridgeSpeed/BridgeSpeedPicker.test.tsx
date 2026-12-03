@@ -1,7 +1,8 @@
 import type { ExchangeTrade } from 'invity-api';
 
-import { type TradingBridgeSpeedFields } from '@suite-common/trading';
+import { type TradingBridgeSpeed, type TradingBridgeSpeedFields } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
+import { within } from '@suite-native/test-utils-store';
 
 import { BRIDGE_SPEED_PICKER_TEST_ID, BridgeSpeedPicker } from './BridgeSpeedPicker';
 import { renderWithTradingProvider } from '../../../../test-utils/tradingTestUtils';
@@ -32,12 +33,6 @@ describe('BridgeSpeedPicker', () => {
             },
         });
 
-    const getSummary = (titleId: 'fast' | 'standard', fee: string) =>
-        getTranslation('moduleTrading.bridgeSpeed.summary', {
-            title: getTranslation(`moduleTrading.bridgeSpeed.${titleId}.title`),
-            fee,
-        });
-
     it.each<[string, TradingBridgeSpeedFields]>([
         ['the selected quote has no bridge speed', { bridgeSpeeds: [fastOption, standardOption] }],
         ['the selected quote has no bridge speed options', { bridgeSpeed: 'standard' }],
@@ -51,25 +46,20 @@ describe('BridgeSpeedPicker', () => {
         expect(toJSON()).toBeNull();
     });
 
-    it('should render the free standard summary when standard is selected', async () => {
-        const { getByTestId, getByText } = await renderBridgeSpeedPicker({
-            bridgeSpeed: 'standard',
+    it.each<[TradingBridgeSpeed, string]>([
+        ['standard', 'Standard'],
+        ['fast', 'Fast'],
+    ])('should render only the title of the selected %s option', async (bridgeSpeed, title) => {
+        const { getByTestId } = await renderBridgeSpeedPicker({
+            bridgeSpeed,
             bridgeSpeeds: [fastOption, standardOption],
         });
+        const picker = within(getByTestId(BRIDGE_SPEED_PICKER_TEST_ID));
 
-        expect(getByTestId(BRIDGE_SPEED_PICKER_TEST_ID)).toBeOnTheScreen();
-        expect(getByText(getTranslation('moduleTrading.bridgeSpeed.label'))).toBeOnTheScreen();
         expect(
-            getByText(getSummary('standard', getTranslation('moduleTrading.bridgeSpeed.feeFree'))),
+            picker.getByText(getTranslation('moduleTrading.bridgeSpeed.label')),
         ).toBeOnTheScreen();
-    });
-
-    it('should render the fee of the selected option from the quote', async () => {
-        const { getByText } = await renderBridgeSpeedPicker({
-            bridgeSpeed: 'fast',
-            bridgeSpeeds: [fastOption, standardOption],
-        });
-
-        expect(getByText(getSummary('fast', '0.01%'))).toBeOnTheScreen();
+        expect(picker.getByText(title)).toBeOnTheScreen();
+        expect(picker.queryByText(/%|Free/)).toBeNull();
     });
 });
