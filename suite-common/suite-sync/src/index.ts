@@ -49,10 +49,12 @@ export type {
     SuiteSyncServerTypeSelectValue,
     SuiteSyncServerTypeOption,
     ChangeServerModalFields,
+    ChangeSuiteSyncServerValues,
+    CustomRelayUrlError,
 } from './relay/relayServerSettings';
 export {
     SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP,
-    createChangeSuiteSyncServerSchema,
+    changeSuiteSyncServerSchema,
 } from './relay/relayServerSettings';
 export { prepareSuiteSyncMiddleware } from './suiteSyncMiddleware';
 export {

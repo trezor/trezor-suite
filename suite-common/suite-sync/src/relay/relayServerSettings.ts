@@ -1,4 +1,4 @@
-import * as yup from 'yup';
+import { type InferErrors, withChecks, z } from '@trezor/zod';
 
 export type SuiteSyncServerTypeOption<T> = {
     label: T;
@@ -20,29 +20,18 @@ export type ChangeServerModalFields = {
     customRelayUrl: string | null;
 };
 
-type CreateChangeSuiteSyncServerSchemaProps = {
-    requiredTranslation: string;
-    invalidUrlTranslation: string;
-};
+const httpUrlSchema = z.url({ protocol: /^https?$/ });
 
-// NOTE: translations should not be passed as params, but rather we should return generic ERR from validation
-export const createChangeSuiteSyncServerSchema = ({
-    requiredTranslation,
-    invalidUrlTranslation,
-}: CreateChangeSuiteSyncServerSchemaProps): yup.ObjectSchema<ChangeServerModalFields> =>
-    yup.object({
-        server: yup
-            .mixed<SuiteSyncServerTypeSelectValue>()
-            .oneOf(['default', 'custom'] satisfies SuiteSyncServerTypeSelectValue[])
-            .required(),
-        customRelayUrl: yup
-            .string()
-            .nullable()
-            .default(null)
-            .when('server', {
-                is: (server: SuiteSyncServerTypeSelectValue) =>
-                    server === SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP.custom.value,
-                then: schema => schema.required(requiredTranslation).url(invalidUrlTranslation),
-                otherwise: schema => schema.nullable().default(null),
-            }),
-    });
+const customRelayUrlSchema = withChecks(z.string().nullable(), {
+    required: (value): value is string => value !== null && value !== '',
+    invalidUrl: value => value === null || httpUrlSchema.safeParse(value).success,
+});
+
+export type CustomRelayUrlError = InferErrors<typeof customRelayUrlSchema>;
+
+export const changeSuiteSyncServerSchema = z.discriminatedUnion('server', [
+    z.object({ server: z.literal('default'), customRelayUrl: z.string().nullable() }),
+    z.object({ server: z.literal('custom'), customRelayUrl: customRelayUrlSchema }),
+]);
+
+export type ChangeSuiteSyncServerValues = z.output<typeof changeSuiteSyncServerSchema>;

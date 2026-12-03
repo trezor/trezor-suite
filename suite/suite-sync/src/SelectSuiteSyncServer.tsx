@@ -2,19 +2,30 @@ import { useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { yupResolver } from '@hookform/resolvers/yup';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import {
     type ChangeServerModalFields,
+    type ChangeSuiteSyncServerValues,
+    type CustomRelayUrlError,
     SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP,
     type SuiteSyncServerTypeOption,
-    createChangeSuiteSyncServerSchema,
+    changeSuiteSyncServerSchema,
     selectSuiteSyncCustomRelayUrl,
 } from '@suite-common/suite-sync';
 import { injectChangeRelayUrl } from '@suite-common/suite-sync-types';
 import { Card, Column, Input, Modal, Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+
+const getCustomRelayUrlErrorKey = (error: CustomRelayUrlError): TranslationKey => {
+    switch (error) {
+        case 'required':
+            return 'TR_REQUIRED_FIELD';
+        case 'invalidUrl':
+            return 'TR_CUSTOM_BACKEND_INVALID_URL';
+    }
+};
 
 type SelectSuiteSyncServerProps = {
     onCancel: () => void;
@@ -26,15 +37,6 @@ export const SelectSuiteSyncServer = ({ onCancel }: SelectSuiteSyncServerProps) 
     const { changeRelayUrl } = useServices(injectChangeRelayUrl);
 
     const customRelayUrl = useSelector(selectSuiteSyncCustomRelayUrl);
-
-    const formSchema = useMemo(
-        () =>
-            createChangeSuiteSyncServerSchema({
-                requiredTranslation: translationString('TR_REQUIRED_FIELD'),
-                invalidUrlTranslation: translationString('TR_CUSTOM_BACKEND_INVALID_URL'),
-            }),
-        [translationString],
-    );
 
     const translatedOptionsMap = useMemo(
         () => [
@@ -50,8 +52,8 @@ export const SelectSuiteSyncServer = ({ onCancel }: SelectSuiteSyncServerProps) 
         [translationString],
     );
 
-    const form = useForm<ChangeServerModalFields>({
-        resolver: yupResolver(formSchema),
+    const form = useForm<ChangeServerModalFields, unknown, ChangeSuiteSyncServerValues>({
+        resolver: zodResolver(changeSuiteSyncServerSchema),
         defaultValues: {
             server: customRelayUrl
                 ? SUITE_SYNC_SERVER_TYPE_OPTIONS_MAP.custom.value
@@ -129,7 +131,17 @@ export const SelectSuiteSyncServer = ({ onCancel }: SelectSuiteSyncServerProps) 
                                         value={field.value ?? ''}
                                         onChange={field.onChange}
                                         hasError={!!fieldState.error}
-                                        bottomText={fieldState.error?.message}
+                                        bottomText={
+                                            fieldState.error && (
+                                                <Translation
+                                                    // The form library hands back the code the schema reported as the field's message.
+                                                    id={getCustomRelayUrlErrorKey(
+                                                        fieldState.error
+                                                            .message as CustomRelayUrlError,
+                                                    )}
+                                                />
+                                            )
+                                        }
                                         data-testid="@settings/custom-relay-url-input"
                                     />
                                 )}

@@ -41,6 +41,6 @@
         "@trezor/type-utils": "workspace:*",
         "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "yup": "1.7.1"
+        "@trezor/zod": "workspace:*"
     }
 }
