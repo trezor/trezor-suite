@@ -97,6 +97,7 @@ export {
     selectIsStakingManageableSymbol,
     selectIsStakingOperationDisabled,
     selectIsStakingPromotedSymbol,
+    selectResolvedStakingProductDescriptor,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountProductDescriptor,
@@ -120,6 +121,7 @@ export {
     selectIsStakingAccountActive,
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
+    selectStakingAccountAmountStakedElsewhere,
     selectStakingAccountFiatAmount,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
@@ -127,7 +129,6 @@ export {
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
     type StakingAccountFiatRootState,
-    type StakingPositionDetailsOfKind,
     type StakingPositionEntry,
     type StakingPositionNotice,
 } from './state/stakingAccountSelectors';
@@ -243,6 +244,18 @@ export {
     type GetPotentialStakingRewardsParams,
     type PotentialStakingRewardsAccount,
 } from './utils/getPotentialStakingRewards';
+export {
+    getStakingPositionDetails,
+    type StakingPositionDetailsOfKind,
+} from './utils/getStakingPositionDetails';
+export {
+    getStakingPositionTotalRewards,
+    type GetStakingPositionTotalRewardsParams,
+} from './utils/getStakingPositionTotalRewards';
+export {
+    getStakingPositionYearlyRewards,
+    type GetStakingPositionYearlyRewardsParams,
+} from './utils/getStakingPositionYearlyRewards';
 export { getStakeableBalance, type GetStakeableBalanceParams } from './utils/getStakeableBalance';
 export { getStakingDaysUntil } from './utils/getStakingDaysUntil';
 export {
@@ -260,6 +273,10 @@ export {
     isStakingOperationAvailable,
     type IsStakingOperationAvailableParams,
 } from './utils/isStakingOperationAvailable';
+export {
+    isStakingPositionDelegatedOutside,
+    type IsStakingPositionDelegatedOutsideParams,
+} from './utils/isStakingPositionDelegatedOutside';
 export {
     settleTronUnlocks,
     TRON_UNLOCKS_REFRESH_INTERVAL_MS,

@@ -33,6 +33,7 @@ import {
     selectIsStakingAccountActive,
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
+    selectStakingAccountAmountStakedElsewhere,
     selectStakingAccountFiatAmount,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
@@ -555,6 +556,43 @@ describe('selectStakingAccountAmount', () => {
 
     it('is zero without a position', () => {
         expect(selectStakingAccountAmount(createState(), unknownAccountKey)).toBe('0');
+    });
+});
+
+describe('selectStakingAccountAmountStakedElsewhere', () => {
+    it('is what the account holds in the products that count in no total', () => {
+        expect(selectStakingAccountAmountStakedElsewhere(createState(), solAccount.key)).toBe(
+            '10000000000',
+        );
+    });
+
+    it('adds every bucket of such a position, as the stake leaving a validator is still there', () => {
+        const state = createState({
+            positions: {
+                [solAccount.key]: [
+                    {
+                        ...solExternalPosition,
+                        balances: balances({
+                            staked: amount('10000000000'),
+                            pending: amount('1000000000'),
+                            unstaking: amount('2000000000'),
+                            withdrawable: amount('3000000000'),
+                        }),
+                    },
+                ],
+            },
+        });
+
+        expect(selectStakingAccountAmountStakedElsewhere(state, solAccount.key)).toBe(
+            '16000000000',
+        );
+    });
+
+    it('is zero for an account staked with counted products only, or without a position', () => {
+        const state = createState();
+
+        expect(selectStakingAccountAmountStakedElsewhere(state, ethAccount.key)).toBe('0');
+        expect(selectStakingAccountAmountStakedElsewhere(state, unknownAccountKey)).toBe('0');
     });
 });
 
