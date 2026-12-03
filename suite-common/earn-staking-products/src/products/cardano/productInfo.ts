@@ -51,7 +51,7 @@ export const fetchCardanoProductInfo = async (
             const target = {
                 address: id,
                 providerId: provider.id,
-                name: provider.name,
+                ...(provider.name === undefined ? {} : { name: provider.name }),
                 rate: apy,
                 saturation,
             };

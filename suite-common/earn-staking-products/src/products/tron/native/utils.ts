@@ -282,7 +282,9 @@ export const getPositionTargets = ({
             return {
                 address,
                 providerId: provider.id,
-                ...(provider.status === 'external' ? {} : { name: provider.name }),
+                ...(provider.status === 'external' || provider.name === undefined
+                    ? {}
+                    : { name: provider.name }),
                 amount,
             };
         });

@@ -20,7 +20,7 @@ export type StakingProviderLinks = z.infer<typeof stakingProviderLinksSchema>;
 
 const stakingProviderBaseSchema = z.strictObject({
     id: stakingProviderIdSchema,
-    name: z.string().min(1),
+    name: z.string().min(1).optional(),
     identities: z.partialRecord(networkSymbolSchema, z.array(z.string()).readonly()),
 });
 

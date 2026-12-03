@@ -245,7 +245,9 @@ export const getPositionTargets = ({
     return Array.from(activeStakesByVoteAccount, ([address, stakes]) => ({
         address,
         providerId: provider.id,
-        ...(provider.status === 'external' ? {} : { name: provider.name }),
+        ...(provider.status === 'external' || provider.name === undefined
+            ? {}
+            : { name: provider.name }),
         amount: sumStakingAmounts(stakes),
     })).filter(({ amount }) => isPositiveStakingAmount(amount));
 };
