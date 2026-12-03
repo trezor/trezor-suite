@@ -36,7 +36,6 @@ export const SignVerifyPage = () => {
 
     const { Sign, Verify } = signVerify;
     const title = Verify ? 'TR_NAV_SIGN_VERIFY' : 'TR_SIGN_MESSAGE';
-    // A network without Verify, as Cardano, keeps the Sign page even after another account had Verify open.
     const activePage = Verify ? page : 'sign';
     const Form = activePage === 'verify' && Verify ? Verify : Sign;
     const readyDevice = toReadyDevice(device);
