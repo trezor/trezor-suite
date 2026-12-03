@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo } from 'react';
 
-import { selectFullSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
+import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
@@ -17,7 +17,7 @@ import {
     selectVotingDelegationOption,
     stakeActions,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { type Account, type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { Banner, Card, Column, Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -38,7 +38,7 @@ import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
 import { CurrentVotingPreference } from './CurrentVotingPreference';
 
-interface StakeChangeDelegateModalProps {
+interface StakeChangeDelegateModalLoadedProps {
     onCancel?: () => void;
     selectedAccount: SelectedAccountLoaded;
 }
@@ -46,7 +46,7 @@ interface StakeChangeDelegateModalProps {
 export const StakeChangeDelegateModalLoaded = ({
     onCancel,
     selectedAccount,
-}: StakeChangeDelegateModalProps) => {
+}: StakeChangeDelegateModalLoadedProps) => {
     const { account } = selectedAccount;
     const deviceStatus = useEarnDeviceStatus();
 
@@ -257,16 +257,24 @@ export const StakeChangeDelegateModalLoaded = ({
     );
 };
 
-export const StakeChangeDelegateModal = ({
-    onCancel,
-}: Omit<StakeChangeDelegateModalProps, 'selectedAccount'>) => {
-    const selectedAccount = useSelector(selectFullSelectedAccount);
-
-    if (selectedAccount.status !== 'loaded' || !selectedAccount.account) {
-        onCancel?.();
-
-        return null;
-    }
-
-    return <StakeChangeDelegateModalLoaded onCancel={onCancel} selectedAccount={selectedAccount} />;
+type StakeChangeDelegateModalProps = {
+    onCancel?: () => void;
+    account: Account;
 };
+
+// The modal also opens from the earn pages, where the router keeps no selected account.
+export const StakeChangeDelegateModal = ({ onCancel, account }: StakeChangeDelegateModalProps) => (
+    <StakeChangeDelegateModalLoaded
+        onCancel={onCancel}
+        selectedAccount={{
+            status: 'loaded',
+            account,
+            network: getNetwork(account.symbol),
+            params: {
+                symbol: account.symbol,
+                accountIndex: account.index,
+                accountType: account.accountType,
+            },
+        }}
+    />
+);

@@ -241,7 +241,7 @@ export const StakingCard = ({
                 option: { type: 'current' },
             }),
         );
-        dispatch(openModal({ type: 'change-delegate' }));
+        dispatch(openModal({ type: 'change-delegate', account }));
 
         analytics.report({
             type: events.stakingChangeDelegateEvent.name,

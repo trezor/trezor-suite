@@ -196,6 +196,7 @@ export type UserContextPayload =
       }
     | {
           type: 'change-delegate';
+          account: Account;
       }
     | {
           type: 'copy-address';
