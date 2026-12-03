@@ -7,8 +7,8 @@ import {
 } from '@suite-common/trading';
 import { CardList, Modal, Row, Skeleton } from '@trezor/components';
 
-import { PaymentMethodIcon } from '../../ui/payment-methods/PaymentMethodIcon';
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
+import { PaymentMethodIcon } from '../PaymentMethod/PaymentMethodIcon';
 
 export type PaymentMethodSelectValue = TradingPaymentMethodProps;
 

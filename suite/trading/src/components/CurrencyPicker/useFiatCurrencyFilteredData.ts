@@ -1,6 +1,6 @@
 import { useListDataFilter } from '@suite-common/trading';
 
-import { type CurrencyPickerOption } from '../types/currencyPickerTypes';
+import { type CurrencyPickerOption } from './currencyPickerTypes';
 
 const filterCallback = ({ label, value }: CurrencyPickerOption, filterValue: string): boolean =>
     label.toLowerCase().includes(filterValue.toLowerCase()) ||

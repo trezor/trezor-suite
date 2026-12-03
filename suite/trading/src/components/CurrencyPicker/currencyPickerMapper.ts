@@ -1,7 +1,7 @@
 import { type TradingFiatCurrencyOption } from '@suite-common/trading';
 import { type BaseCurrencyOption } from '@trezor/network-module-suite-common-types';
 
-import { type CurrencyPickerOption } from '../types/currencyPickerTypes';
+import { type CurrencyPickerOption } from './currencyPickerTypes';
 
 export const mapCurrencyToCurrencyPickerOption = (
     currency: TradingFiatCurrencyOption | BaseCurrencyOption,

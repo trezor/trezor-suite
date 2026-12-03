@@ -6,7 +6,7 @@ import { type TradingCountryCode, getDefaultCountry } from '@suite-common/tradin
 import { Flag, Row } from '@trezor/components';
 
 import { useGetCountryName } from '../../hooks/useGetCountryName';
-import { CountrySelectModal } from '../../ui/Country/CountrySelectModal';
+import { CountrySelectModal } from './CountrySelectModal';
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
 
 export type CountrySelectValue = TradingCountryCode;
