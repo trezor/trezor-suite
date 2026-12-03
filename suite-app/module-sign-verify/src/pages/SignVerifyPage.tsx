@@ -1,6 +1,6 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
-import { toReadyDevice } from '@suite-common/sign-verify';
+import { toReadyDevice } from '@suite-common/device';
 import { useServices } from '@trezor/dependency-injection';
 import { injectGetSignVerify } from '@trezor/network-module-suite-types';
 import {

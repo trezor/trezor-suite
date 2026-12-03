@@ -1,6 +1,7 @@
 import { type TrezorConnectCallable, asDeviceUniquePath } from '@trezor/connect-common';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
 import type { BitcoinLikeDerivationPath } from '@trezor/network-bitcoin-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type BitcoinSignatureFormat } from './bitcoinSignatureFormats';
 import { type BitcoinSignDeps, createBitcoinSign } from './createBitcoinSign';
@@ -28,7 +29,7 @@ describe(createBitcoinSign.name, () => {
 
     const sign = (hex = false, format: BitcoinSignatureFormat = 'trezor') =>
         createBitcoinSign(deps)(
-            { networkSymbol: 'btc', accountType: 'normal', device: DEVICE },
+            { networkSymbol: asNetworkSymbol('btc'), accountType: 'normal', device: DEVICE },
             {
                 path: PATH,
                 message: MESSAGE,

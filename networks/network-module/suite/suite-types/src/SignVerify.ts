@@ -8,7 +8,6 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 export type SignVerifyProps<TNetworkSymbol extends string = NetworkSymbol> = {
     networkSymbol: NetworkSymbol & TNetworkSymbol;
     account: Account;
-    // Ready to sign or verify: the page renders the component only with such a device.
     device: DeviceIdentity;
 };
 
