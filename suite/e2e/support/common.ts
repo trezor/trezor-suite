@@ -29,8 +29,15 @@ export const getUrl = (testInfo: TestInfo, target: PlaywrightTarget) => {
     return apiURL;
 };
 
+type StepOptions = {
+    name?: string;
+    hideParams?: boolean;
+};
+
 // Wraps whole page object methods with test.step
-export function step(stepName?: string) {
+export function step(nameOrOptions?: string | StepOptions) {
+    const options = typeof nameOrOptions === 'string' ? { name: nameOrOptions } : nameOrOptions;
+
     /* eslint-disable @typescript-eslint/no-unsafe-function-type */
     return function decorator(target: Function, context: ClassMethodDecoratorContext) {
         return function replacementMethod(this: any, ...args: any) {
@@ -40,15 +47,17 @@ export function step(stepName?: string) {
             // race conditions, so we return their result untouched.
             if (result instanceof Promise) {
                 const name =
-                    stepName || `${this.constructor.name + '.' + (context.name as string)}`;
+                    options?.name || `${this.constructor.name + '.' + (context.name as string)}`;
                 // JSON.stringify throws on bigint, which on-chain amounts are.
-                const params = args
-                    .map((arg: any) =>
-                        JSON.stringify(arg, (_key, value) =>
-                            typeof value === 'bigint' ? `${value}n` : value,
-                        ),
-                    )
-                    .join(', ');
+                const params = options?.hideParams
+                    ? '…'
+                    : args
+                          .map((arg: any) =>
+                              JSON.stringify(arg, (_key, value) =>
+                                  typeof value === 'bigint' ? `${value}n` : value,
+                              ),
+                          )
+                          .join(', ');
 
                 return test.step(`${name}(${params})`, async () => await result);
             }

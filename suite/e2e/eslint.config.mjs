@@ -33,6 +33,11 @@ export default [
         },
     },
     {
+        rules: {
+            'local-rules/restrict-secret-passphrase-usage': 'error',
+        },
+    },
+    {
         files: ['**/tests/**/*.test.ts'],
         rules: {
             'local-rules/enforce-e2e-test-stream': 'error',

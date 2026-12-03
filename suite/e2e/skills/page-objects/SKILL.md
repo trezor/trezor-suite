@@ -49,6 +49,7 @@ Playwright does not type-check. Follow the existing
 ❌ **Passing `page` or page objects as method arguments** — they are constructor dependencies.
 ❌ **Methods that do multiple unrelated things.**
 ❌ **Public methods without `@step()`.**
+❌ **A secret in anything Playwright records.** `fill()`, `type()`, `page.evaluate()` arguments, step titles and DOM snapshots all land in the trace that CI uploads. A method that receives a secret (wallet passphrase, private mnemonic) hides its arguments from the step title with `@step({ hideParams: true })`. `process.env.*PASSPHRASE*` goes only to `dashboardPage.addHiddenWallet()`, which enters it on the device; `entry: 'suite'` is for throwaway passphrases. Enforced by `local-rules/restrict-secret-passphrase-usage`.
 
 ---
 
