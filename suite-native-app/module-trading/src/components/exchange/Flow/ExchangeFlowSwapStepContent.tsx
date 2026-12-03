@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
-import { hasEip712SignData } from '@suite-common/trading';
+import { type TradingBridgeSpeed, hasEip712SignData } from '@suite-common/trading';
 import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { CurrentStepCardHeader } from '@suite-native/step-cards';
@@ -24,7 +24,8 @@ export type ExchangeFlowSwapStepContentProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
-    onBridgeSpeedConfirmed: () => Promise<void>;
+    onBridgeSpeedChange: (bridgeSpeed: TradingBridgeSpeed) => void;
+    isConfirmingTrade?: boolean;
 };
 
 export const ExchangeFlowSwapStepContent = ({
@@ -32,7 +33,8 @@ export const ExchangeFlowSwapStepContent = ({
     txnErrorString,
     onSignTransactionNavigation,
     onSlippageConfirmed,
-    onBridgeSpeedConfirmed,
+    onBridgeSpeedChange,
+    isConfirmingTrade = false,
 }: ExchangeFlowSwapStepContentProps) => {
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
     const { payAsset, getAsset } = useExchangeSwapAssets(quote);
@@ -72,8 +74,15 @@ export const ExchangeFlowSwapStepContent = ({
                     />
                 </>
             )}
-            <BridgeSpeedPicker onBridgeSpeedConfirmed={onBridgeSpeedConfirmed} />
-            <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
+            <BridgeSpeedPicker
+                onBridgeSpeedChange={onBridgeSpeedChange}
+                isLoading={isConfirmingTrade}
+            />
+            <ExchangeSlippagePicker
+                quote={quote}
+                onSlippageConfirmed={onSlippageConfirmed}
+                isLoading={isConfirmingTrade}
+            />
             <ExchangeFlowSwapStepBanners
                 exchange={quote?.exchange}
                 txnErrorString={txnErrorString}

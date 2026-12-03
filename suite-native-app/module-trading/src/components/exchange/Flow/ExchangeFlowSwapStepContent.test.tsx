@@ -76,7 +76,7 @@ describe('ExchangeFlowSwapStepContent', () => {
                 txnErrorString={txnErrorString}
                 onSignTransactionNavigation={jest.fn()}
                 onSlippageConfirmed={jest.fn()}
-                onBridgeSpeedConfirmed={jest.fn()}
+                onBridgeSpeedChange={jest.fn()}
             />,
             { services: { store, networks: mockNetworksServices() }, tradeType: 'exchange' },
         );

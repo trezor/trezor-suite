@@ -8,7 +8,7 @@ import {
 import { HStack, Text, useBottomSheetControls } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation, selectLocale } from '@suite-native/intl';
-import { TradeInfoRow } from '@suite-native/trading-atoms';
+import { OverviewValueSkeleton, TradeInfoRow } from '@suite-native/trading-atoms';
 
 import { SlippageBottomSheet } from './SlippageBottomSheet';
 
@@ -17,9 +17,14 @@ export const SLIPPAGE_PICKER_TEST_ID = '@trading/exchange/slippage-picker';
 type SlippagePickerProps = {
     receiveAmount: string;
     onSlippageConfirmed: () => Promise<void>;
+    isLoading?: boolean;
 };
 
-export const SlippagePicker = ({ receiveAmount, onSlippageConfirmed }: SlippagePickerProps) => {
+export const SlippagePicker = ({
+    receiveAmount,
+    onSlippageConfirmed,
+    isLoading = false,
+}: SlippagePickerProps) => {
     const { isSheetVisible, showSheet, hideSheet } = useBottomSheetControls();
     const isDex = useSelector(selectTradingExchangeSelectedQuoteIsDex);
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
@@ -34,19 +39,23 @@ export const SlippagePicker = ({ receiveAmount, onSlippageConfirmed }: SlippageP
     return (
         <>
             <TradeInfoRow
-                onPress={showSheet}
+                onPress={isLoading ? undefined : showSheet}
                 testID={SLIPPAGE_PICKER_TEST_ID}
                 verticalPadding="sp18"
             >
                 <Text variant="body-sm" color="contentSecondary">
                     <Translation id="moduleTrading.slippage.maxSlippageLabel" />
                 </Text>
-                <HStack alignItems="center" spacing="sp4">
-                    <Text variant="body-sm" color="contentPrimary">
-                        {percent}
-                    </Text>
-                    <Icon name="caretDown" size="medium" color="contentSecondary" />
-                </HStack>
+                {isLoading ? (
+                    <OverviewValueSkeleton />
+                ) : (
+                    <HStack alignItems="center" spacing="sp4">
+                        <Text variant="body-sm" color="contentPrimary">
+                            {percent}
+                        </Text>
+                        <Icon name="caretDown" size="medium" color="contentSecondary" />
+                    </HStack>
+                )}
             </TradeInfoRow>
             <SlippageBottomSheet
                 isVisible={isSheetVisible}

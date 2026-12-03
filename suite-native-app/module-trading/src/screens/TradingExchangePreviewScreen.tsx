@@ -29,11 +29,17 @@ export const TradingExchangePreviewScreen = ({
         useSelector(selectExchangeFlowApprovalStatus) ??
         (isApproved ? 'needs_approval' : undefined);
     const { dispatch } = useServices(injectDispatch);
-    const { quote, errorString, handleConfirmTrade, onSignTransactionNavigation } =
-        useExchangePreviewStep({
-            onApprovalRequired: () =>
-                navigation.navigate(TradingStackRoutes.TradingExchangeApproval, {}),
-        });
+    const {
+        quote,
+        errorString,
+        isConfirmingTrade,
+        handleConfirmTrade,
+        handleBridgeSpeedChange,
+        onSignTransactionNavigation,
+    } = useExchangePreviewStep({
+        onApprovalRequired: () =>
+            navigation.navigate(TradingStackRoutes.TradingExchangeApproval, {}),
+    });
 
     useEffect(
         () => () => {
@@ -55,7 +61,8 @@ export const TradingExchangePreviewScreen = ({
             txnErrorString={errorString}
             onSignTransactionNavigation={onSignTransactionNavigation}
             onSlippageConfirmed={handleConfirmTrade}
-            onBridgeSpeedConfirmed={handleConfirmTrade}
+            onBridgeSpeedChange={handleBridgeSpeedChange}
+            isConfirmingTrade={isConfirmingTrade}
         />
     );
 
