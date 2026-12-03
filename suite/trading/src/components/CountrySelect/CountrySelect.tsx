@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { getCountryFlag } from '@suite-common/flags';
 import { type TradingCountryCode, getDefaultCountry } from '@suite-common/trading';
-import { Flag, Row } from '@trezor/components';
+import { Flag, Row, Skeleton } from '@trezor/components';
 
-import { useGetCountryName } from '../../hooks/useGetCountryName';
 import { CountrySelectModal } from './CountrySelectModal';
+import { useGetCountryName } from '../../hooks/useGetCountryName';
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
 
 export type CountrySelectValue = TradingCountryCode;
@@ -15,9 +15,15 @@ type CountrySelectProps = {
     value: CountrySelectValue;
     onChange: (country: CountrySelectValue) => void;
     label: TranslationKey;
+    isLoading?: boolean;
 };
 
-export const CountrySelect = ({ value, onChange, label }: CountrySelectProps) => {
+export const CountrySelect = ({
+    value,
+    onChange,
+    label,
+    isLoading = false,
+}: CountrySelectProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const getCountryName = useGetCountryName();
 
@@ -29,12 +35,17 @@ export const CountrySelect = ({ value, onChange, label }: CountrySelectProps) =>
             <FormSelectRow
                 label={<Translation id={label} />}
                 onClick={() => setIsModalOpen(true)}
+                isDisabled={isLoading}
                 data-testid="@trading/form/country-select"
             >
-                <Row gap={8} alignItems="center">
-                    {!!countryFlag && <Flag country={countryFlag} size={20} />}
-                    {getCountryName(countryOption)}
-                </Row>
+                {isLoading ? (
+                    <Skeleton animate />
+                ) : (
+                    <Row gap={8} alignItems="center">
+                        {!!countryFlag && <Flag country={countryFlag} size={20} />}
+                        {getCountryName(countryOption)}
+                    </Row>
+                )}
             </FormSelectRow>
             {isModalOpen && (
                 <CountrySelectModal
