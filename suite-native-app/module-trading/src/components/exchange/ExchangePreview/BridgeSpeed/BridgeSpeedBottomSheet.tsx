@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
@@ -24,82 +24,75 @@ export type BridgeSpeedBottomSheetProps = {
     onSelect: (bridgeSpeed: TradingBridgeSpeed) => void;
 };
 
-export const BridgeSpeedBottomSheet = memo(
-    ({
-        isVisible,
-        selectedBridgeSpeed,
-        bridgeSpeedOptions,
-        onClose,
-        onSelect,
-    }: BridgeSpeedBottomSheetProps) => {
-        const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
-        const quote = useSelector(selectTradingExchangeSelectedQuote);
-        const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
-        const coinSymbol = useSelector((state: TradingRootState) =>
-            selectTradingCoinSymbolByCryptoId(state, quote?.send),
-        );
-        const selectedOption = bridgeSpeedOptions.find(
-            ({ speed }) => speed === selectedBridgeSpeed,
-        );
+export const BridgeSpeedBottomSheet = ({
+    isVisible,
+    selectedBridgeSpeed,
+    bridgeSpeedOptions,
+    onClose,
+    onSelect,
+}: BridgeSpeedBottomSheetProps) => {
+    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
+    const quote = useSelector(selectTradingExchangeSelectedQuote);
+    const formatBridgeSpeedFee = useFormatBridgeSpeedFee();
+    const coinSymbol = useSelector((state: TradingRootState) =>
+        selectTradingCoinSymbolByCryptoId(state, quote?.send),
+    );
+    const selectedOption = bridgeSpeedOptions.find(({ speed }) => speed === selectedBridgeSpeed);
 
-        useEffect(() => {
-            if (isVisible) {
-                openModal();
-            }
-        }, [isVisible, openModal]);
+    useEffect(() => {
+        if (isVisible) {
+            openModal();
+        }
+    }, [isVisible, openModal]);
 
-        const handleSelect = useCallback(
-            (bridgeSpeed: TradingBridgeSpeed) => {
-                closeModal();
-                onClose();
+    const handleSelect = (bridgeSpeed: TradingBridgeSpeed) => {
+        closeModal();
+        onClose();
 
-                if (bridgeSpeed !== selectedBridgeSpeed) {
-                    onSelect(bridgeSpeed);
-                }
-            },
-            [closeModal, onClose, onSelect, selectedBridgeSpeed],
-        );
+        if (bridgeSpeed !== selectedBridgeSpeed) {
+            onSelect(bridgeSpeed);
+        }
+    };
 
-        return (
-            <BottomSheetModal
-                ref={bottomSheetRef}
-                title={<Translation id="moduleTrading.bridgeSpeed.title" />}
-                onDismiss={onClose}
-                isCloseDisplayed
-                testID="@trading/exchange/bridge-speed-sheet"
-            >
-                <TradingTokenMetadataProvider>
-                    <VStack spacing="sp12" paddingBottom="sp12">
-                        {bridgeSpeedOptions.map(({ speed, feePercent }) => (
-                            <BridgeSpeedOptionCard
-                                key={speed}
-                                speed={speed}
-                                fee={formatBridgeSpeedFee(feePercent)}
-                                coinSymbol={coinSymbol}
-                                onChange={() => handleSelect(speed)}
-                                testID={`@trading/exchange/bridge-speed-option-${speed}`}
+    return (
+        <BottomSheetModal
+            ref={bottomSheetRef}
+            title={<Translation id="moduleTrading.bridgeSpeed.title" />}
+            onDismiss={onClose}
+            isCloseDisplayed
+            testID="@trading/exchange/bridge-speed-sheet"
+        >
+            <TradingTokenMetadataProvider>
+                <VStack spacing="sp12" paddingBottom="sp12">
+                    {bridgeSpeedOptions.map(({ speed, feePercent }) => (
+                        <BridgeSpeedOptionCard
+                            key={speed}
+                            speed={speed}
+                            fee={formatBridgeSpeedFee(feePercent)}
+                            coinSymbol={coinSymbol}
+                            onChange={() => handleSelect(speed)}
+                            testID={`@trading/exchange/bridge-speed-option-${speed}`}
+                        />
+                    ))}
+                    {selectedOption && (
+                        <Text variant="body-sm" color="contentSecondary" textAlign="center">
+                            <Translation
+                                id="moduleTrading.bridgeSpeed.forwardingFeeNote"
+                                values={{
+                                    fee: (
+                                        <TradingCoinAmountFormatter
+                                            cryptoId={quote?.send}
+                                            amount={selectedOption.forwardFee}
+                                            variant="body-sm"
+                                            color="contentSecondary"
+                                        />
+                                    ),
+                                }}
                             />
-                        ))}
-                        {selectedOption && (
-                            <Text variant="body-sm" color="contentSecondary" textAlign="center">
-                                <Translation
-                                    id="moduleTrading.bridgeSpeed.forwardingFeeNote"
-                                    values={{
-                                        fee: (
-                                            <TradingCoinAmountFormatter
-                                                cryptoId={quote?.send}
-                                                amount={selectedOption.forwardFee}
-                                                variant="body-sm"
-                                                color="contentSecondary"
-                                            />
-                                        ),
-                                    }}
-                                />
-                            </Text>
-                        )}
-                    </VStack>
-                </TradingTokenMetadataProvider>
-            </BottomSheetModal>
-        );
-    },
-);
+                        </Text>
+                    )}
+                </VStack>
+            </TradingTokenMetadataProvider>
+        </BottomSheetModal>
+    );
+};
