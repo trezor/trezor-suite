@@ -311,10 +311,12 @@ export const publishFromCi = async (
             console.log(`[performance] Dashboard (${entry.platform}): ${entry.dashboardUrl}`);
         }
         writeStepSummary(
-            published.map(
-                entry =>
-                    `- **${entry.platform}**: ${entry.measurementCount} measurement(s) — [dashboard](${entry.dashboardUrl})`,
-            ),
+            published.length > 0
+                ? published.map(
+                      entry =>
+                          `- **${entry.platform}**: ${entry.measurementCount} measurement(s) — [dashboard](${entry.dashboardUrl})`,
+                  )
+                : ['No index updated: none could be read back. See the warnings above.'],
         );
 
         // The comment links what the upload step is about to write: the bundle is uploaded right

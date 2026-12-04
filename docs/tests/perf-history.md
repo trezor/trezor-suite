@@ -73,11 +73,23 @@ pull request on the dashboard. The caller grants the job `pull-requests: write` 
 
 A page is served from the store itself, so it needs nothing installed and no credentials:
 
-**<https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html>** — pick a platform, a branch or a
-pull request (`?pr=<number>`) and a metric; each scenario gets its own trend and links through to the artifact behind its latest point.
-It reads the same rolling index described above, with relative URLs, and is redeployed whenever a
-run publishes. A branch with no run yet simply reports that its index does not exist. Points from
-profiled runs are drawn hollow.
+**<https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html>** — pick a platform, a branch and a
+metric; each scenario gets its own trend over time, a table of every metric's latest value against
+the median of the last five runs, and a **Data points** table with one row per point: time, commit,
+CI run, shard, sample count, the change from the previous point and the artifact behind it. Clicking
+a point on the chart opens its row. It reads the same rolling index described above, with relative
+URLs, and is redeployed whenever a run publishes. A branch with no run yet simply reports that its
+index does not exist. Points from profiled runs are drawn hollow. Where a run has both a traced and an
+untraced row, as the desktop nightly does, each metric counts once per run: the untraced number, or
+the traced one where only that row carries it (`lh:`).
+
+Fill in **Pull request** (or open `?platform=<platform>&pr=<number>`, the link the PR comment
+carries) to track one pull request: its runs are drawn as squares over the base branch's trend
+(`develop` unless **Compare with branch** says otherwise), and a table compares its latest push
+with the median of the branch's last five comparable runs and with its own first push, marking a
+change beyond ±5 % as better or worse. Only branch runs recorded the way the PR's were — profiled or
+not — count as comparable; the rest are hidden and the card says how many. The address always
+reflects the current view, so it can be pasted as is.
 
 For anything else, the rows are plain text:
 
