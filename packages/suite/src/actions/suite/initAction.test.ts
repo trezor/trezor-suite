@@ -62,11 +62,13 @@ import {
 } from '@suite-common/token-definitions';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
-    type InitBlockchainThunkDeps,
+    type ConfigureBlockchainThunkDeps,
+    type ConnectAccountBackendsThunkDeps,
     type PeriodicFetchFiatRatesThunkDeps,
+    configureBlockchainThunk,
+    connectAccountBackendsThunk,
     feesActions,
     fetchFiatRatesThunk,
-    initBlockchainThunk,
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     preloadFeeInfoThunk,
@@ -181,11 +183,13 @@ const fixtures: Fixture[] = [
             connectInitThunk.pending.type,
             initialRedirectionThunk.fulfilled.type,
             connectInitThunk.fulfilled.type,
-            initBlockchainThunk.pending.type,
+            configureBlockchainThunk.pending.type,
+            configureBlockchainThunk.fulfilled.type,
+            connectAccountBackendsThunk.pending.type,
             preloadFeeInfoThunk.pending.type,
             feesActions.updateMultipleFees.type,
             preloadFeeInfoThunk.fulfilled.type,
-            initBlockchainThunk.fulfilled.type,
+            connectAccountBackendsThunk.fulfilled.type,
             periodicCheckTokenDefinitionsThunk.pending.type,
             initTokenDefinitionsThunk.pending.type,
             initTokenDefinitionsThunk.fulfilled.type,
@@ -229,11 +233,13 @@ const fixtures: Fixture[] = [
             connectInitThunk.pending.type,
             initialRedirectionThunk.fulfilled.type,
             connectInitThunk.fulfilled.type,
-            initBlockchainThunk.pending.type,
+            configureBlockchainThunk.pending.type,
+            configureBlockchainThunk.fulfilled.type,
+            connectAccountBackendsThunk.pending.type,
             preloadFeeInfoThunk.pending.type,
             feesActions.updateMultipleFees.type,
             preloadFeeInfoThunk.fulfilled.type,
-            initBlockchainThunk.fulfilled.type,
+            connectAccountBackendsThunk.fulfilled.type,
             periodicCheckTokenDefinitionsThunk.pending.type,
             initTokenDefinitionsThunk.pending.type,
             initTokenDefinitionsThunk.fulfilled.type,
@@ -299,9 +305,10 @@ const createDesktopApiDep = (): InitThunkDesktopApiDep => ({
     },
 });
 
-type InitActionTestDeps = ConnectInitThunkDeps &
+type InitActionTestDeps = ConfigureBlockchainThunkDeps &
+    ConnectInitThunkDeps &
     GotoThunkDeps &
-    InitBlockchainThunkDeps &
+    ConnectAccountBackendsThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &

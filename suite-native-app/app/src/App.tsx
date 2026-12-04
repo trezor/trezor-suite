@@ -12,7 +12,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { FormatterProvider } from '@suite-common/formatters';
 import { type QueryClientDep } from '@suite-common/react-query';
 import { ReactNativeQueryProvider } from '@suite-common/react-query/react-native';
-import { selectIsAppInitFinished } from '@suite-native-app/app-init';
 import { selectShouldUserBeAuthenticated } from '@suite-native/biometrics';
 import { useFormattersConfig } from '@suite-native/formatters-config';
 import { IntlProvider } from '@suite-native/intl';
@@ -23,6 +22,7 @@ import {
     type NativeReduxStoreDep,
     type StorePersistorDep,
     StoreProvider,
+    selectIsAppBootstrapped,
 } from '@suite-native-app/state';
 
 import { BannersRenderer } from './BannersRenderer';
@@ -34,19 +34,19 @@ import { RootStackNavigator } from './navigation/RootStackNavigator';
 
 const AppComponent = () => {
     const formattersConfig = useFormattersConfig();
-    const isAppInitFinished = useSelector(selectIsAppInitFinished);
+    const isAppBootstrapped = useSelector(selectIsAppBootstrapped);
     const shouldUserBeAuthenticated = useSelector(selectShouldUserBeAuthenticated);
 
     useReportAppInitToAnalytics();
 
     useEffect(() => {
-        if (isAppInitFinished) {
+        if (isAppBootstrapped) {
             // Report the first usable frame even if the native splash API fails to resolve.
             void SplashScreen.hideAsync().then(reportStartupAppLoaded, reportStartupAppLoaded);
         }
-    }, [isAppInitFinished]);
+    }, [isAppBootstrapped]);
 
-    if (!isAppInitFinished) return null;
+    if (!isAppBootstrapped) return null;
 
     return (
         <FormatterProvider config={formattersConfig}>

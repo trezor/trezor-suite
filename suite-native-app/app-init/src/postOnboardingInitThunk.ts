@@ -1,4 +1,9 @@
 import {
+    type ConnectInitThunkDeps,
+    type ConnectInitThunkState,
+    connectInitThunk,
+} from '@suite-common/connect-init';
+import {
     type MessageSystemRootState,
     selectActiveKillswitchMessage,
 } from '@suite-common/message-system';
@@ -8,10 +13,11 @@ import {
     periodicCheckTokenDefinitionsThunk,
 } from '@suite-common/token-definitions';
 import {
-    type InitStakeDataThunkState,
+    type ConnectAccountBackendsThunkDeps,
+    type ConnectAccountBackendsThunkState,
     type PeriodicFetchFiatRatesThunkDeps,
     type PeriodicFetchFiatRatesThunkState,
-    initStakeDataThunk,
+    connectAccountBackendsThunk,
     periodicFetchFiatRatesThunk,
     selectBaseCurrency,
 } from '@suite-common/wallet-core';
@@ -23,66 +29,55 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import { APP_INIT_ACTION_PREFIX } from './appInitConstants';
-import {
-    type ConnectAndBlockchainInitializationResult,
-    ConnectAndBlockchainInitializationStatus,
-} from './appTypes';
-import {
-    type ConnectAndBlockchainInitThunkDeps,
-    type ConnectAndBlockchainInitThunkState,
-    connectAndBlockchainInitThunk,
-} from './connectAndBlockchainInitThunk';
 
 export type PostOnboardingInitThunkState = MessageSystemRootState &
-    ConnectAndBlockchainInitThunkState &
+    ConnectInitThunkState &
+    ConnectAccountBackendsThunkState &
     InitTokenDefinitionsThunkState &
-    InitStakeDataThunkState &
     PeriodicFetchFiatRatesThunkState &
     WalletConnectInitThunkState;
 
-export type PostOnboardingInitThunkDeps = ConnectAndBlockchainInitThunkDeps &
+export type PostOnboardingInitThunkDeps = ConnectInitThunkDeps &
+    ConnectAccountBackendsThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps;
 
 export const postOnboardingInitThunk = createThunk<
-    ConnectAndBlockchainInitializationResult,
     void,
-    {
-        state: PostOnboardingInitThunkState;
-        extra: PostOnboardingInitThunkDeps;
-        rejectValue: ConnectAndBlockchainInitializationStatus.Unavailable;
+    void,
+    { state: PostOnboardingInitThunkState; extra: PostOnboardingInitThunkDeps }
+>(`${APP_INIT_ACTION_PREFIX}/postOnboardingInitThunk`, async (_, { dispatch, getState }) => {
+    // Do not initialize Connect or related services when message-system has an app-wide killswitch.
+    const activeKillswitchMessage = selectActiveKillswitchMessage(getState());
+    if (activeKillswitchMessage) return;
+
+    // The backends are configured before the app renders, so nothing here waits for Connect.
+    const connectInit = dispatch(connectInitThunk());
+    const accountBackends = dispatch(connectAccountBackendsThunk());
+
+    dispatch(periodicCheckTokenDefinitionsThunk());
+    dispatch(
+        periodicFetchFiatRatesThunk({
+            rateType: 'current',
+            localCurrency: selectBaseCurrency(getState()),
+        }),
+    );
+
+    dispatch(walletConnectInitThunk());
+
+    const [connectResult, accountBackendsResult] = await Promise.all([
+        connectInit,
+        accountBackends,
+    ]);
+
+    if (connectInitThunk.rejected.match(connectResult)) {
+        // connectInitThunk formats the error as `code: message`, which carries no wallet data.
+        console.error(`Connect init error: ${connectResult.error.message}`);
     }
->(
-    `${APP_INIT_ACTION_PREFIX}/postOnboardingInit`,
-    async (_, { dispatch, getState, rejectWithValue }) => {
-        // Do not initialize Connect or related services when message-system has an
-        // app-wide killswitch.
-        const activeKillswitchMessage = selectActiveKillswitchMessage(getState());
-        if (activeKillswitchMessage) {
-            return ConnectAndBlockchainInitializationStatus.Unavailable;
-        }
 
-        const connectAndBlockchainResult = await dispatch(connectAndBlockchainInitThunk());
-
-        dispatch(periodicCheckTokenDefinitionsThunk());
-        dispatch(initStakeDataThunk());
-
-        // These initializers could be skipped after
-        // a Connect or blockchain failure if their dependent call sites were guarded individually.
-        dispatch(
-            periodicFetchFiatRatesThunk({
-                rateType: 'current',
-                localCurrency: selectBaseCurrency(getState()),
-            }),
-        );
-
-        dispatch(walletConnectInitThunk());
-
-        if (connectAndBlockchainInitThunk.rejected.match(connectAndBlockchainResult)) {
-            return rejectWithValue(ConnectAndBlockchainInitializationStatus.Unavailable);
-        }
-
-        return ConnectAndBlockchainInitializationStatus.Ready;
-    },
-);
+    if (connectAccountBackendsThunk.rejected.match(accountBackendsResult)) {
+        // The error can carry backend URLs, so only the reason goes to Sentry.
+        console.error('Account backends connection failed');
+    }
+});

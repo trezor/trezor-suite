@@ -5,7 +5,6 @@
         {
             "path": "../../suite-common/connect-init"
         },
-        { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/earn-stablecoin-api"
         },
@@ -24,6 +23,7 @@
         {
             "path": "../../suite-common/walletconnect"
         },
+        { "path": "../state" },
         {
             "path": "../../suite-native/analytics-redux"
         },

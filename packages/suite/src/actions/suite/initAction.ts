@@ -47,13 +47,15 @@ import {
     periodicCheckTokenDefinitionsThunk,
 } from '@suite-common/token-definitions';
 import {
-    type InitBlockchainThunkDeps,
-    type InitBlockchainThunkState,
+    type ConfigureBlockchainThunkDeps,
+    type ConnectAccountBackendsThunkDeps,
+    type ConnectAccountBackendsThunkState,
     type PeriodicFetchFiatRatesThunkDeps,
     type PeriodicFetchFiatRatesThunkState,
     type UpdateMissingTxFiatRatesThunkState,
     type WalletSettingsRootState,
-    initBlockchainThunk,
+    configureBlockchainThunk,
+    connectAccountBackendsThunk,
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     selectBaseCurrency,
@@ -79,7 +81,7 @@ export type InitThunkState = ConnectInitThunkState &
     DeviceRootState &
     FlagsRootState &
     GotoThunkState &
-    InitBlockchainThunkState &
+    ConnectAccountBackendsThunkState &
     InitTokenDefinitionsThunkState &
     MessageSystemRootState &
     MetadataRootState &
@@ -90,9 +92,10 @@ export type InitThunkState = ConnectInitThunkState &
     WalletConnectInitThunkState &
     WalletSettingsRootState;
 
-type InitThunkDeps = ConnectInitThunkDeps &
+type InitThunkDeps = ConfigureBlockchainThunkDeps &
+    ConnectInitThunkDeps &
     GotoThunkDeps &
-    InitBlockchainThunkDeps &
+    ConnectAccountBackendsThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
@@ -171,9 +174,11 @@ export const initThunk =
         }
 
         // 7. init backends
-        const backendsInitialized = dispatch(initBlockchainThunk())
-            .unwrap()
-            .catch(err => console.error(err));
+        const initBackends = async () => {
+            await dispatch(configureBlockchainThunk()).unwrap();
+            await dispatch(connectAccountBackendsThunk()).unwrap();
+        };
+        const backendsInitialized = initBackends().catch(err => console.error(err));
 
         // Blockbook rates go through the backend connection, so they wait for the custom backends to be set.
         const initRates = async () => {
