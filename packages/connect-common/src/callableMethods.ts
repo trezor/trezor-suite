@@ -27,6 +27,8 @@ export const connectManagementMethods = [
     'evoluGetDelegatedIdentityKey',
     // Suite's own Bitcoin transactions.
     'describeTransaction',
+    // Suite's own Solana transactions.
+    'solanaDescribeTransaction',
 ] as const;
 
 const connectPublicCallableMethodGroups = {
