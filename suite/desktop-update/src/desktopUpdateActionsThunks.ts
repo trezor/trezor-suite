@@ -45,6 +45,19 @@ export const notAvailableThunk = (info: UpdateInfo) => (dispatch: Dispatch) => {
     dispatch(desktopUpdateActions.notAvailable(info));
 };
 
+export const notSupportedThunk = (info: UpdateInfo) => (dispatch: Dispatch) => {
+    if (info.isManualCheck) {
+        dispatch(
+            notificationsActions.addToast({
+                type: 'auto-updater-os-not-supported',
+                version: info.version,
+            }),
+        );
+    }
+
+    dispatch(desktopUpdateActions.notSupported(info));
+};
+
 type DownloadThunkState = DesktopUpdateRootState;
 
 type DownloadThunkDeps = WithServices<DesktopAnalyticsDep>;

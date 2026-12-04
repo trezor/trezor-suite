@@ -8,6 +8,14 @@ The package `electron-updater` (part of `electron-builder`) is used to manage up
 
 In addition of what `electron-updater` provides us, we check signatures of downloaded files. For this to work, all files uploaded on Github need to have a signature attached with them. The signature will be checked against the SL signing key which is included in the application at build time. The key is located in `suite-app/desktop-app-main/scripts/app-key.asc` and should be updated if the private key is changed.
 
+## Minimum supported OS versions
+
+The oldest supported OS kernel versions are defined in `../../suite-app/desktop-app-main/scripts/minimumSystemKernelVersions.mjs`.
+
+- The `build:mac` and `build:win` scripts of `@suite-app/desktop-app` write `minimumSystemVersion` into `latest-mac.yml` and `latest.yml`.
+    - Built-in `electron-updater` validation does not offer an update if the users' OS doesn't support it.
+    - Linux has no requirements, because support is not so much dependent on kernel version, but other factors like glibc, x11/wayland etc.
+
 ## Development
 
 ### Running a custom update server locally

@@ -377,6 +377,13 @@ export const NotificationRenderer = ({
                 values: { version: notification.version },
             });
 
+        case 'auto-updater-os-not-supported':
+            return renderNotificationView(render, notification, {
+                variant: 'warning',
+                message: 'TOAST_AUTO_UPDATER_OS_NOT_SUPPORTED',
+                values: { version: notification.version },
+            });
+
         case 'add-token-success':
             return renderNotificationView(render, notification, {
                 variant: 'success',

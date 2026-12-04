@@ -4,6 +4,7 @@ export enum DesktopAppUpdateState {
     Checking = 'checking', // Checking Github for newer releases
     Available = 'available', // Newer version is available
     NotAvailable = 'not-available', // Currently on the latest version
+    NotSupported = 'not-supported', // Newer version exists, but the OS does not support it
     Downloading = 'downloading', // Currently downloading the latest version
     Ready = 'ready', // Latest version is downloaded and going to be installed on the next restart
 
