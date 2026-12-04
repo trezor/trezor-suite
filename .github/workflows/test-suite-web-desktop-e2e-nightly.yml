@@ -1,6 +1,7 @@
 name: "[Test] Nightly Suite Web & Desktop e2e tests"
 # Scheduled Mon-Fri on develop branch
-# Builds the desktop app and deploys the web app to dev.suite.sldev.cz/suite-web/develop/web
+# Builds the desktop app and deploys the web app to dev.suite.sldev.cz/suite-web/develop/web,
+# plus an uninstrumented copy to .../develop/web-perf for the @perf tests
 # Runs full e2e test suite for Suite Desktop and Suite Web with all supported device models and latest firmware
 
 permissions:
@@ -74,6 +75,17 @@ jobs:
     with:
       instrument-code: "true"
 
+  # The build above carries coverage counters, so the @perf tests measure nothing on it. This one,
+  # served from web-perf/ beside it, is what web's performance history comes from.
+  build-web-perf:
+    permissions:
+      id-token: write
+      contents: read
+    if: github.repository == 'trezor/trezor-suite'
+    uses: ./.github/workflows/build-suite-web-e2e.yml
+    with:
+      deploy-dir: "web-perf"
+
   build-connect:
     if: github.repository == 'trezor/trezor-suite'
     permissions:
@@ -104,6 +116,28 @@ jobs:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
       e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
       e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+
+  run-e2e-suite-web-perf-tests:
+    if: github.repository == 'trezor/trezor-suite'
+    needs:
+      - build-web-perf
+      - build-connect
+    uses: ./.github/workflows/template-suite-run-e2e.yml
+    with:
+      target: "web"
+      pw-config: "./playwright-config/playwright-web-nightly-perf.config.ts"
+      test-group: "perf"
+      fail-fast: "false"
+      currents-project-id: "Og0NOQ"
+      # Its own build id: machines sharing one draw from the same orchestration queue.
+      currents-ci-build-id: "nightly-web-perf-run-${{ github.run_id }}-${{ github.run_attempt }}"
+      base-url: "https://dev.suite.sldev.cz/suite-web/${{ github.ref_name }}/web-perf/"
+      download-artifact-name: "connect-explorer-webextension-dev.suite.sldev.cz"
+      lighthouse: "false"
+    # No live passphrase: the @perf tests open no hidden wallet. The template requires the other.
+    secrets:
+      currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
+      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
 
   build-and-publish-coverage-map:
     if: ${{ !cancelled() && github.repository == 'trezor/trezor-suite' && github.ref == 'refs/heads/develop' && needs.run-e2e-suite-web-tests.result != 'skipped' }}
@@ -177,6 +211,7 @@ jobs:
     needs:
       - run-e2e-suite-desktop-tests
       - run-e2e-suite-web-tests
+      - run-e2e-suite-web-perf-tests
     permissions:
       id-token: write # to assume the dev-deploy role
       contents: read

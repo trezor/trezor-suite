@@ -7,6 +7,11 @@ on:
         required: false
         default: "false"
         type: string
+      deploy-dir:
+        description: "Directory under suite-web/<branch>/ the build is served from, so two builds of one branch can sit side by side."
+        required: false
+        default: "web"
+        type: string
 
 jobs:
   build-web:
@@ -71,7 +76,7 @@ jobs:
       - name: Build Suite Web
         shell: bash
         env:
-          ASSET_PREFIX: /suite-web/${{ env.branch }}/web
+          ASSET_PREFIX: /suite-web/${{ env.branch }}/${{ inputs.deploy-dir }}
           DESKTOP_APP_NAME: "Trezor-Suite"
           INSTRUMENT_CODE: ${{ inputs.instrument-code }}
         run: |
@@ -82,6 +87,12 @@ jobs:
       - name: Upload Suite Web to S3
         shell: bash
         env:
-          DEPLOY_PATH: s3://dev.suite.sldev.cz/suite-web/${{ env.branch }}
+          DEPLOY_DIR: ${{ inputs.deploy-dir }}
+          DEPLOY_PATH: s3://dev.suite.sldev.cz/suite-web/${{ env.branch }}/${{ inputs.deploy-dir }}
         run: |
-          aws s3 sync --delete ./suite-app/web-app/build ${DEPLOY_PATH}/web
+          # Empty, the --delete sync would target the branch root and wipe the builds beside this one.
+          if [[ -z "${DEPLOY_DIR}" || "${DEPLOY_DIR}" == */* ]]; then
+            echo "::error::deploy-dir must be a single non-empty directory name, got '${DEPLOY_DIR}'"
+            exit 1
+          fi
+          aws s3 sync --delete ./suite-app/web-app/build "${DEPLOY_PATH}"
