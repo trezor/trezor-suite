@@ -1,9 +1,8 @@
 import { type ReactNode } from 'react';
 
-import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { CurrentStepCardHeader } from '@suite-native/step-cards';
 
+import { ExchangeFlowApprovalStepLayout } from './ExchangeFlowApprovalStepLayout';
 import { OriginalLimit } from '../Approval/OriginalLimit';
 
 export type ExchangeFlowIncreaseStepContentProps = {
@@ -21,22 +20,23 @@ export const ExchangeFlowIncreaseStepContent = ({
     feeRow,
     children,
 }: ExchangeFlowIncreaseStepContentProps) => (
-    <>
-        <CurrentStepCardHeader>
-            <Text variant="headline-sm">
-                <Translation id="moduleTrading.tradingExchangeFlowScreen.increaseStep.title" />
-            </Text>
-            <Text variant="body-sm" color="contentSecondary">
-                <Translation
-                    id="moduleTrading.tradingExchangeFlowScreen.increaseStep.description"
-                    values={{ symbol: coinSymbol }}
-                />
-            </Text>
-        </CurrentStepCardHeader>
-        <OriginalLimit isCompact={isCompact} />
-        {limitRow}
-        {!isCompact && <Divider testID="@exchange-flow/increase/fee-divider" />}
-        {feeRow}
+    <ExchangeFlowApprovalStepLayout
+        title={<Translation id="moduleTrading.tradingExchangeFlowScreen.increaseStep.title" />}
+        description={
+            <Translation
+                id="moduleTrading.tradingExchangeFlowScreen.increaseStep.description"
+                values={{ symbol: coinSymbol }}
+            />
+        }
+        isCompact={isCompact}
+        limitContent={
+            <>
+                <OriginalLimit isCompact={isCompact} />
+                {limitRow}
+            </>
+        }
+        feeRow={feeRow}
+    >
         {children}
-    </>
+    </ExchangeFlowApprovalStepLayout>
 );

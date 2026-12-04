@@ -181,7 +181,7 @@ describe('TradingExchangeRevokeScreen', () => {
         ).toBeOnTheScreen();
         expect(queryByText(getTranslation('generic.buttons.continue'))).toBeNull();
         expect(errorSpy).toHaveBeenCalledTimes(1);
-        expect(errorSpy).toHaveBeenCalledWith('No quote to revoke approval');
+        expect(errorSpy).toHaveBeenCalledWith('No quote to confirm approval');
     });
 
     it.each(['GO_BACK', 'POP'])('should clear selected quote on %s', async actionType => {

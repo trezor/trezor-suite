@@ -9,8 +9,11 @@ import { act } from '@suite-native/test-utils-store';
 import { mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
-import { type useEvmApprovalFees } from './useEvmApprovalFees';
-import { useExchangeApprovalStep } from './useExchangeApprovalStep';
+import { useEvmApprovalFees } from './useEvmApprovalFees';
+import {
+    type ExchangeApprovalStepVariant,
+    useExchangeApprovalStep,
+} from './useExchangeApprovalStep';
 import {
     createTradingTestStore,
     renderHookWithTradingProvider,
@@ -34,23 +37,35 @@ jest.mock('./useApprovalFlow', () => ({
     }),
 }));
 
-let mockEvmApprovalFees: Pick<
-    ReturnType<typeof useEvmApprovalFees>,
-    'fee' | 'isLoading' | 'error' | 'isFeeUnavailable'
->;
-
 jest.mock('./useEvmApprovalFees', () => ({
-    useEvmApprovalFees: () => ({ ...mockEvmApprovalFees, composeFees: jest.fn() }),
+    useEvmApprovalFees: jest.fn(),
 }));
 
+const mockedUseEvmApprovalFees = jest.mocked(useEvmApprovalFees);
 const mockedUseOnNavigationRemove = jest.mocked(useOnNavigationRemove);
 const mockAnalyticsReport = jest.fn();
+
+type EvmApprovalFees = ReturnType<typeof useEvmApprovalFees>;
 
 describe('useExchangeApprovalStep', () => {
     let store: Store<TradingRootState>;
 
-    const renderApprovalStepHook = (isRevoked: boolean | undefined) =>
-        renderHookWithTradingProvider(() => useExchangeApprovalStep({ isRevoked }), {
+    const mockFees = (overrides: Partial<EvmApprovalFees> = {}) => {
+        mockedUseEvmApprovalFees.mockReturnValue({
+            fee: '100000',
+            isLoading: false,
+            error: null,
+            isFeeUnavailable: false,
+            composeFees: jest.fn(),
+            ...overrides,
+        });
+    };
+
+    const renderApprovalStepHook = (
+        isRevoked: boolean | undefined,
+        variant: ExchangeApprovalStepVariant = 'approve',
+    ) =>
+        renderHookWithTradingProvider(() => useExchangeApprovalStep({ variant, isRevoked }), {
             services: {
                 analytics: mockNativeAnalytics(mockAnalyticsReport),
                 store,
@@ -61,12 +76,7 @@ describe('useExchangeApprovalStep', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockEvmApprovalFees = {
-            fee: '100000',
-            isLoading: false,
-            error: null,
-            isFeeUnavailable: false,
-        };
+        mockFees();
 
         store = createTradingTestStore({ tradeType: 'exchange' });
         store.dispatch(tradingExchangeActions.saveSelectedQuote(mercuryoFixedWorstQuote));
@@ -82,7 +92,7 @@ describe('useExchangeApprovalStep', () => {
         expect(result.current).toEqual(
             expect.objectContaining({
                 quote: expect.objectContaining({ approvalType: 'MINIMAL' }),
-                isApprovalReady: true,
+                isReady: true,
                 isDisabled: false,
             }),
         );
@@ -175,16 +185,16 @@ describe('useExchangeApprovalStep', () => {
     });
 
     it('is not ready while the fees are being composed', async () => {
-        mockEvmApprovalFees = { ...mockEvmApprovalFees, fee: undefined, isLoading: true };
+        mockFees({ fee: undefined, isLoading: true });
 
         const { result } = await renderApprovalStepHook(undefined);
 
-        expect(result.current.isApprovalReady).toBe(false);
+        expect(result.current.isReady).toBe(false);
         expect(result.current.isDisabled).toBe(false);
     });
 
     it('is disabled when the fee is unavailable', async () => {
-        mockEvmApprovalFees = { ...mockEvmApprovalFees, fee: undefined, isFeeUnavailable: true };
+        mockFees({ fee: undefined, isFeeUnavailable: true });
 
         const { result } = await renderApprovalStepHook(undefined);
 
@@ -216,5 +226,31 @@ describe('useExchangeApprovalStep', () => {
         );
 
         expect(selectTradingExchangeSelectedQuote(store.getState())).toBeUndefined();
+    });
+
+    it('composes minimal fees without an approval type override', async () => {
+        await renderApprovalStepHook(undefined);
+
+        expect(mockedUseEvmApprovalFees).toHaveBeenCalledWith({ approvalTypeOverride: undefined });
+    });
+
+    describe('revoke variant', () => {
+        it('confirms a zero approval once, composes zero fees and reports the visit', async () => {
+            const { result } = await renderApprovalStepHook(undefined, 'revoke');
+
+            expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
+            expect(mockConfirmApproval).toHaveBeenCalledWith(
+                expect.objectContaining({ approvalType: 'ZERO' }),
+            );
+            expect(mockedUseEvmApprovalFees).toHaveBeenCalledWith({ approvalTypeOverride: 'ZERO' });
+            expect(selectTradingExchangeSelectedQuote(store.getState())?.approvalType).toBe('ZERO');
+            expect(result.current).toEqual(
+                expect.objectContaining({ isReady: true, isDisabled: false }),
+            );
+            expect(mockAnalyticsReport).toHaveBeenCalledWith({
+                type: events.tradingExchangeEvent.name,
+                payload: expect.objectContaining({ step: 'revoke-preview', action: 'visit' }),
+            });
+        });
     });
 });

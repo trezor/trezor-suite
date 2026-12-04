@@ -18,7 +18,7 @@ import { ExchangeFlowApprovalFeeSelectorRow } from '../components/exchange/Flow/
 import { ExchangeFlowRevokeStepContent } from '../components/exchange/Flow/ExchangeFlowRevokeStepContent';
 import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
 import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
-import { useExchangeRevokeStep } from '../hooks/exchange/Approval/useExchangeRevokeStep';
+import { useExchangeApprovalStep } from '../hooks/exchange/Approval/useExchangeApprovalStep';
 
 type TradingExchangeRevokeScreenProps =
     TradingStackScreenProps<TradingStackRoutes.TradingExchangeRevoke>;
@@ -36,7 +36,9 @@ export const TradingExchangeRevokeScreen = ({
     route: { params },
 }: TradingExchangeRevokeScreenProps) => {
     const { shouldIncreaseLimit } = params;
-    const { quote, coinSymbol, isRevokeReady, isDisabled } = useExchangeRevokeStep();
+    const { quote, coinSymbol, isReady, isDisabled } = useExchangeApprovalStep({
+        variant: 'revoke',
+    });
     const account = useSelector(selectExchangeSelectedSendAccount);
 
     useEffect(() => {
@@ -71,11 +73,7 @@ export const TradingExchangeRevokeScreen = ({
                     />
                 }
                 footer={
-                    <ApprovalButton
-                        isReady={isRevokeReady}
-                        isDisabled={isDisabled}
-                        flowType="revoke"
-                    />
+                    <ApprovalButton isReady={isReady} isDisabled={isDisabled} flowType="revoke" />
                 }
             >
                 <VStack spacing="sp12">
@@ -96,7 +94,7 @@ export const TradingExchangeRevokeScreen = ({
             header={<ExchangeFlowScreenHeader />}
             footer={
                 <ApprovalButton
-                    isReady={isRevokeReady}
+                    isReady={isReady}
                     isDisabled={isDisabled}
                     flowType="revoke-and-approve"
                 />

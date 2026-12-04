@@ -30,8 +30,8 @@ export const TradingExchangeApprovalScreen = ({
     const paramsApprovalStatus = getExchangeApprovalFlowStatus({ isRevoked, shouldIncreaseLimit });
     // The status stored on quote selection covers the steps of the whole flow.
     const approvalStatus = useSelector(selectExchangeFlowApprovalStatus) ?? paramsApprovalStatus;
-    const { quote, coinSymbol, isApprovalReady, isDisabled, onApprovalTypeChange } =
-        useExchangeApprovalStep({ isRevoked });
+    const { quote, coinSymbol, isReady, isDisabled, onApprovalTypeChange } =
+        useExchangeApprovalStep({ variant: 'approve', isRevoked });
     const account = useSelector(selectExchangeSelectedSendAccount);
 
     useEffect(() => {
@@ -61,13 +61,7 @@ export const TradingExchangeApprovalScreen = ({
             approvalStatus={approvalStatus}
             currentStep="approval"
             header={<ExchangeFlowScreenHeader />}
-            footer={
-                <ApprovalButton
-                    isReady={isApprovalReady}
-                    isDisabled={isDisabled}
-                    flowType="approve"
-                />
-            }
+            footer={<ApprovalButton isReady={isReady} isDisabled={isDisabled} flowType="approve" />}
         >
             {paramsApprovalStatus === 'needs_increase' ? (
                 <ExchangeFlowIncreaseStepContent

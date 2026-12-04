@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
-import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { CurrentStepCardHeader } from '@suite-native/step-cards';
+
+import { ExchangeFlowApprovalStepLayout } from './ExchangeFlowApprovalStepLayout';
 
 export type ExchangeFlowApproveStepContentProps = {
     coinSymbol?: string;
@@ -19,21 +19,18 @@ export const ExchangeFlowApproveStepContent = ({
     feeRow,
     children,
 }: ExchangeFlowApproveStepContentProps) => (
-    <>
-        <CurrentStepCardHeader>
-            <Text variant="headline-sm">
-                <Translation id="moduleTrading.tradingExchangeFlowScreen.approveStep.title" />
-            </Text>
-            <Text variant="body-sm" color="contentSecondary">
-                <Translation
-                    id="moduleTrading.tradingExchangeFlowScreen.approveStep.description"
-                    values={{ symbol: coinSymbol }}
-                />
-            </Text>
-        </CurrentStepCardHeader>
-        {limitRow}
-        {!isCompact && <Divider testID="@exchange-flow/approve/fee-divider" />}
-        {feeRow}
+    <ExchangeFlowApprovalStepLayout
+        title={<Translation id="moduleTrading.tradingExchangeFlowScreen.approveStep.title" />}
+        description={
+            <Translation
+                id="moduleTrading.tradingExchangeFlowScreen.approveStep.description"
+                values={{ symbol: coinSymbol }}
+            />
+        }
+        isCompact={isCompact}
+        limitContent={limitRow}
+        feeRow={feeRow}
+    >
         {children}
-    </>
+    </ExchangeFlowApprovalStepLayout>
 );

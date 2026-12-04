@@ -17,18 +17,40 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useApprovalFlow } from './useApprovalFlow';
 import { useEvmApprovalFees } from './useEvmApprovalFees';
 
+export type ExchangeApprovalStepVariant = 'approve' | 'revoke';
+
 type UseExchangeApprovalStepParams = {
-    isRevoked: boolean | undefined;
+    variant: ExchangeApprovalStepVariant;
+    isRevoked?: boolean;
 };
 
-export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepParams) => {
+const getStepApprovalType = (
+    quote: ExchangeTrade,
+    { variant, isRevoked }: UseExchangeApprovalStepParams,
+): DexApprovalType => {
+    if (variant === 'revoke') {
+        return 'ZERO';
+    }
+
+    // When arriving from a revoke-and-approve flow the quote still carries approvalType: 'ZERO'
+    // from the revoke step. Reset it to 'MINIMAL' so we sign an approval, not another revoke.
+    if (!quote.approvalType || isRevoked) {
+        return 'MINIMAL';
+    }
+
+    return quote.approvalType;
+};
+
+export const useExchangeApprovalStep = ({ variant, isRevoked }: UseExchangeApprovalStepParams) => {
     const { dispatch } = useServices(injectDispatch);
-    const reportToAnalytics = useExchangeAnalyticsStepReport('approval-preview');
+    const reportToAnalytics = useExchangeAnalyticsStepReport(
+        variant === 'revoke' ? 'revoke-preview' : 'approval-preview',
+    );
 
     const quote = useSelector(selectTradingExchangeSelectedQuote);
 
     const {
-        isReady,
+        isReady: isFlowReady,
         isConfirming,
         error: confirmError,
         confirmApproval,
@@ -44,11 +66,13 @@ export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepPa
         isLoading: isComposingFees,
         error: feeError,
         isFeeUnavailable,
-    } = useEvmApprovalFees();
+    } = useEvmApprovalFees({
+        approvalTypeOverride: variant === 'revoke' ? 'ZERO' : undefined,
+    });
 
     const isLoading = isConfirming || isComposingFees;
     const error = confirmError || feeError;
-    const isApprovalReady = !isLoading && !error && fee !== undefined;
+    const isReady = !isLoading && !error && fee !== undefined;
 
     const hasConfirmedRef = useRef(false);
 
@@ -63,27 +87,26 @@ export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepPa
             return;
         }
 
-        if (!isReady) {
+        if (!isFlowReady) {
             return;
         }
 
         hasConfirmedRef.current = true;
 
-        // When arriving from a revoke-and-approve flow the quote still carries approvalType: 'ZERO'
-        // from the revoke step. Reset it to 'MINIMAL' so we sign an approval, not another revoke.
-        const needsTypeReset = !quote.approvalType || isRevoked;
-        const quoteWithType = needsTypeReset
-            ? ({ ...quote, approvalType: 'MINIMAL' } satisfies ExchangeTrade)
-            : quote;
+        const approvalType = getStepApprovalType(quote, { variant, isRevoked });
+        const quoteWithType =
+            quote.approvalType === approvalType
+                ? quote
+                : ({ ...quote, approvalType } satisfies ExchangeTrade);
 
-        if (needsTypeReset) {
+        if (quoteWithType !== quote) {
             dispatch(tradingExchangeActions.saveSelectedQuote(quoteWithType));
         }
 
         confirmApproval(quoteWithType);
 
         reportToAnalytics('visit');
-    }, [quote, isReady, isRevoked, dispatch, confirmApproval, reportToAnalytics]);
+    }, [quote, isFlowReady, variant, isRevoked, dispatch, confirmApproval, reportToAnalytics]);
 
     useOnNavigationRemove({
         actionTypes: DEFAULT_BACK_NAVIGATION_ACTIONS,
@@ -101,7 +124,7 @@ export const useExchangeApprovalStep = ({ isRevoked }: UseExchangeApprovalStepPa
     return {
         quote,
         coinSymbol,
-        isApprovalReady,
+        isReady,
         isDisabled: !!error || isFeeUnavailable,
         onApprovalTypeChange: onApprovalTypeChangeWithAnalytics,
     };
