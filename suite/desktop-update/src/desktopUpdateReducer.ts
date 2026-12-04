@@ -62,6 +62,10 @@ const desktopUpdateSlice = createSlice({
             state.state = UpdateState.NotAvailable;
             state.latest = action.payload;
         },
+        notSupported: (state: DesktopUpdateState, action: PayloadAction<UpdateInfo>) => {
+            state.state = UpdateState.NotSupported;
+            state.latest = action.payload;
+        },
         download: (state: DesktopUpdateState) => {
             state.state = UpdateState.Downloading;
         },

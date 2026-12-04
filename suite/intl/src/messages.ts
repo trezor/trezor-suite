@@ -4468,6 +4468,10 @@ export const messages = defineMessages({
         defaultMessage: 'Ready to install: {version}',
         id: 'TR_YOUR_NEW_VERSION_IS_READY',
     },
+    TR_YOUR_NEW_VERSION_REQUIRES_NEWER_OS: {
+        defaultMessage: 'New version {version} requires a newer operating system',
+        id: 'TR_YOUR_NEW_VERSION_REQUIRES_NEWER_OS',
+    },
     TR_YOUR_TREZOR_IS_NOT_BACKED_UP: {
         defaultMessage: "Your Trezor isn't backed up.",
         id: 'TR_YOUR_TREZOR_IS_NOT_BACKED_UP',
@@ -4933,6 +4937,10 @@ export const messages = defineMessages({
     TOAST_AUTO_UPDATER_NEW_VERSION_FIRST_RUN: {
         id: 'TOAST_AUTO_UPDATER_NEW_VERSION_FIRST_RUN',
         defaultMessage: 'New version ({version}) installed successfully',
+    },
+    TOAST_AUTO_UPDATER_OS_NOT_SUPPORTED: {
+        id: 'TOAST_AUTO_UPDATER_OS_NOT_SUPPORTED',
+        defaultMessage: 'New version ({version}) requires a newer operating system',
     },
     TOAST_GENERIC_ERROR: {
         id: 'TOAST_GENERIC_ERROR',
