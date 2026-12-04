@@ -2,8 +2,12 @@ import type {
     PrecomposedResult,
     SignedTransaction,
     TrezorConnectPrivilegedAPI as TrezorConnect,
+    TrezorConnectPublicAPI,
 } from '../../index';
 import { asDeviceUniquePath } from '../../index';
+
+// Served by Trezor Suite to hosts only.
+type HostApi = TrezorConnectPublicAPI<Record<string, any>>;
 
 export const getAddress = async (api: TrezorConnect) => {
     // regular
@@ -488,7 +492,7 @@ export const signTransaction = async (api: TrezorConnect) => {
     });
 };
 
-export const pushTransaction = async (api: TrezorConnect) => {
+export const pushTransaction = async (api: HostApi) => {
     const push = await api.pushTransaction({ tx: 'serializedTX', coin: 'btc' });
     if (push.success) {
         push.payload.txid.toLowerCase();
@@ -501,7 +505,7 @@ export const pushTransaction = async (api: TrezorConnect) => {
     api.pushTransaction({ coin: 'btc' });
 };
 
-export const sendTransaction = async (api: TrezorConnect) => {
+export const sendTransaction = async (api: HostApi) => {
     const send = await api.sendTransaction({
         outputs: [],
         coin: 'btc',
@@ -580,7 +584,7 @@ export const composeTransaction = async (api: TrezorConnect) => {
     }
 };
 
-export const getAccountInfo = async (api: TrezorConnect) => {
+export const getAccountInfo = async (api: HostApi) => {
     // minimum required params
     api.getAccountInfo({ coin: 'btc' });
 

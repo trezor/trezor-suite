@@ -33,7 +33,14 @@ export const connectPrivilegedMethods = [
     'ethereumDescribeTransaction',
 ] as const;
 
-const connectPublicCallableMethodGroups = {
+// Served by Trezor Suite itself, see TrezorConnectPopup.
+export const connectPopupMethods = [
+    'pushTransaction',
+    'getAccountInfo',
+    'sendTransaction',
+] as const;
+
+const connectCallableMethodGroups = {
     device: [
         'getFeatures',
         'getDeviceState',
@@ -45,11 +52,9 @@ const connectPublicCallableMethodGroups = {
         'getOwnershipId',
         'getOwnershipProof',
     ],
-    blockchain: ['pushTransaction'],
     account: [
         'getAddress',
         'getPublicKey',
-        'getAccountInfo',
         'discoverAccounts',
         'selectAccount',
         'signMessage',
@@ -57,7 +62,6 @@ const connectPublicCallableMethodGroups = {
         'getCoinInfo',
     ],
     bitcoin: [
-        'sendTransaction',
         'signTransaction',
         'composePsbt',
         'composeTransaction',
@@ -99,9 +103,11 @@ const connectPublicCallableMethodGroups = {
     nostr: ['nostrGetPublicKey', 'nostrSignEvent'],
 } as const;
 
-export const connectPublicCallableMethods = Object.values(connectPublicCallableMethodGroups).flat();
+// Implemented by Connect core for every API, see TrezorConnectCallable.
+export const connectCallableMethods = Object.values(connectCallableMethodGroups).flat();
 
-export const connectCallableMethods = [
-    ...connectPublicCallableMethods,
-    ...connectPrivilegedMethods,
-];
+// The methods hosts call, see TrezorConnectHostMethods.
+export const connectHostMethods = [...connectCallableMethods, ...connectPopupMethods];
+
+// The methods Connect core implements, see TrezorConnectCoreMethods.
+export const connectCoreMethods = [...connectCallableMethods, ...connectPrivilegedMethods];

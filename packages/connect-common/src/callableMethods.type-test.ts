@@ -1,5 +1,10 @@
-import type { connectPrivilegedMethods, connectPublicCallableMethods } from './callableMethods';
-import type { CallMethodKeys } from './events/call';
+import type {
+    connectCallableMethods,
+    connectPopupMethods,
+    connectPrivilegedMethods,
+} from './callableMethods';
+import type { TrezorConnectCallable } from './types/api/callable';
+import type { TrezorConnectPopup } from './types/api/popup';
 import type { TrezorConnectPrivileged } from './types/api/privileged';
 
 type AssertNever<T extends never> = T;
@@ -9,7 +14,12 @@ type PrivilegedItem = (typeof connectPrivilegedMethods)[number];
 export type PrivilegedMissingGuard = AssertNever<Exclude<PrivilegedKey, PrivilegedItem>>;
 export type PrivilegedExtraGuard = AssertNever<Exclude<PrivilegedItem, PrivilegedKey>>;
 
-type PublicKey = Exclude<CallMethodKeys, keyof TrezorConnectPrivileged>;
-type PublicItem = (typeof connectPublicCallableMethods)[number];
-export type PublicMissingGuard = AssertNever<Exclude<PublicKey, PublicItem>>;
-export type PublicExtraGuard = AssertNever<Exclude<PublicItem, PublicKey>>;
+type PopupKey = keyof TrezorConnectPopup;
+type PopupItem = (typeof connectPopupMethods)[number];
+export type PopupMissingGuard = AssertNever<Exclude<PopupKey, PopupItem>>;
+export type PopupExtraGuard = AssertNever<Exclude<PopupItem, PopupKey>>;
+
+type CallableKey = keyof TrezorConnectCallable;
+type CallableItem = (typeof connectCallableMethods)[number];
+export type CallableMissingGuard = AssertNever<Exclude<CallableKey, CallableItem>>;
+export type CallableExtraGuard = AssertNever<Exclude<CallableItem, CallableKey>>;

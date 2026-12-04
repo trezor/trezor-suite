@@ -1,6 +1,6 @@
 import { getSynchronize, isArrayMember, typedObjectValues } from '@trezor/utils';
 
-import { connectPublicCallableMethods } from '../callableMethods';
+import { connectHostMethods } from '../callableMethods';
 import { ERRORS } from '../constants';
 import type { SerializedError } from '../constants/errors';
 import { parseManifest, parseVersion } from '../data/connectSettings';
@@ -106,7 +106,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
     }
 
     public async call(params: CallMethodPayload) {
-        if (!isArrayMember(params.method, connectPublicCallableMethods)) {
+        if (!isArrayMember(params.method, connectHostMethods)) {
             return Promise.resolve(
                 createErrorMessage(
                     ERRORS.TypedError(

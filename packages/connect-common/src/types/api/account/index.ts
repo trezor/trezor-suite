@@ -1,5 +1,4 @@
 import type { discoverAccounts } from './discoverAccounts';
-import type { getAccountInfo } from './getAccountInfo';
 import type { getAddress } from './getAddress';
 import type { getCoinInfo } from './getCoinInfo';
 import type { getPublicKey } from './getPublicKey';
@@ -11,7 +10,6 @@ import type { selectAccount } from '../selectAccount';
 export type TrezorConnectAccount = {
     getAddress: typeof getAddress;
     getPublicKey: typeof getPublicKey;
-    getAccountInfo: typeof getAccountInfo;
     discoverAccounts: typeof discoverAccounts;
     selectAccount: typeof selectAccount;
     signMessage: typeof signMessage;

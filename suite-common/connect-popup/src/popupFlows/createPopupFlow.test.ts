@@ -1,5 +1,5 @@
 import TrezorConnect, { type CallMethodKeys, createErrorMessage } from '@trezor/connect';
-import { connectPublicCallableMethods } from '@trezor/connect-common/src/callableMethods';
+import { connectHostMethods } from '@trezor/connect-common/src/callableMethods';
 import GetCoinInfo from '@trezor/connect-core/src/api/getCoinInfo';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { isArrayMember } from '@trezor/utils';
@@ -31,7 +31,7 @@ const getMethodInfo = (method: CallMethodKeys, payload: PopupFlowPayload<CallMet
 };
 
 // The other methods are rejected before their calls are described.
-const HOST_METHODS = connectPublicCallableMethods.filter(
+const HOST_METHODS = connectHostMethods.filter(
     method => !isArrayMember(method, SUITE_ONLY_METHODS),
 );
 

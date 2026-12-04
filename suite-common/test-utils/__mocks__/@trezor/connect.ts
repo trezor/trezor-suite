@@ -4,13 +4,7 @@
 // `'@trezor/connect` module will be automatically mocked in all tests
 // https://jestjs.io/docs/manual-mocks#mocking-node-modules
 
-import {
-    CallMethodPayload,
-    TrezorConnectCallable,
-    TrezorConnectPrivilegedAPI,
-    connectCallableMethods,
-} from '@trezor/connect';
-import { typedObjectFromEntries } from '@trezor/utils';
+import { CallMethodPayload, factoryPrivileged } from '@trezor/connect';
 
 const connect = jest.requireActual('@trezor/connect');
 
@@ -85,7 +79,7 @@ const composeTransaction = jest.fn(async _params => {
     return { success: false, error: { message: 'error' }, ...fixture, _params };
 });
 
-const mock: TrezorConnectPrivilegedAPI = {
+const core = {
     init,
     call,
     on,
@@ -96,14 +90,16 @@ const mock: TrezorConnectPrivilegedAPI = {
     uiResponse: () => {},
     updateConnectSettings: () =>
         Promise.resolve({ success: true, payload: { message: 'success' } } as const),
-    ...(typedObjectFromEntries(
-        connectCallableMethods.map(method => [
-            method,
-            jest.fn().mockImplementation((params: any) => mock.call({ ...params, method })),
-        ]),
-    ) as TrezorConnectCallable),
-    composeTransaction,
 };
+const coreKeys = Object.keys(core);
+const mock = factoryPrivileged(core);
+// Tests assert on the methods, so each method the factory adds becomes a jest mock calling through.
+for (const [key, method] of Object.entries(mock)) {
+    if (!coreKeys.includes(key)) {
+        Object.assign(mock, { [key]: jest.fn().mockImplementation(method) });
+    }
+}
+mock.composeTransaction = composeTransaction;
 
 // Add custom methods
 const emitTestEvent = (event: string, data: any) =>
