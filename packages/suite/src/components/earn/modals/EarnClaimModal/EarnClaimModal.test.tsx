@@ -9,21 +9,21 @@ import { stakingActions } from '@suite-common/earn-staking';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
 
-import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
-import { useStakeCompose } from '#src/hooks/wallet/form/useStakeCompose';
 import {
     ZERO_BALANCES,
     adaAccount,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethAccount,
     ethProduct,
     mockPosition,
-    renderStakingDashboardComponent,
+    renderStakingTestComponent,
     solAccount,
     solProduct,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
+import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
+import { useStakeCompose } from '#src/hooks/wallet/form/useStakeCompose';
 
 import { EarnClaimModal } from './EarnClaimModal';
 
@@ -41,8 +41,8 @@ jest.mock('@suite/form', () => ({
 }));
 
 const renderModal = (account: Account, position: StakingPosition) =>
-    renderStakingDashboardComponent(<EarnClaimModal account={account} />, {
-        state: createStakingDashboardState({
+    renderStakingTestComponent(<EarnClaimModal account={account} />, {
+        state: createStakingTestState({
             accounts: [account],
             positions: { [account.key]: [position] },
         }),

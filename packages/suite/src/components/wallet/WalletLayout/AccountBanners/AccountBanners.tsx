@@ -1,12 +1,6 @@
 import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
-import {
-    isSupportedAdaStakingNetworkSymbol,
-    isSupportedEthStakingNetworkSymbol,
-    isSupportedSolStakingNetworkSymbol,
-    isSupportedTronStakingNetworkSymbol,
-} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -33,26 +27,6 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
 
     return (
         <Column gap={12}>
-            {account?.symbol &&
-                isSupportedEthStakingNetworkSymbol(account.symbol) &&
-                routeName === 'wallet-staking' && (
-                    <ContextMessage context={Context.getStaking('eth')} />
-                )}
-            {account?.symbol &&
-                isSupportedSolStakingNetworkSymbol(account.symbol) &&
-                routeName === 'wallet-staking' && (
-                    <ContextMessage context={Context.getStaking('sol')} />
-                )}
-            {account?.symbol &&
-                isSupportedTronStakingNetworkSymbol(account.symbol) &&
-                routeName === 'wallet-staking' && (
-                    <ContextMessage context={Context.getStaking('trx')} />
-                )}
-            {account?.symbol &&
-                isSupportedAdaStakingNetworkSymbol(account.symbol) &&
-                routeName === 'wallet-staking' && (
-                    <ContextMessage context={Context.getStaking('ada')} />
-                )}
             <BackendDisconnected />
             <DeviceUnavailable />
             <TorDisconnected accountType={account?.accountType} />

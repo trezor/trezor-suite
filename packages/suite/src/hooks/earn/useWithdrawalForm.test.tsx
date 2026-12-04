@@ -12,18 +12,18 @@ import { type Account } from '@suite-common/wallet-types';
 import { fromEther } from '@suite-common/wallet-utils';
 import { createDeferred } from '@trezor/utils';
 
-import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 import {
     adaAccount,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethAccount,
     ethProduct,
     mockPosition,
     solAccount,
     solProduct,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
+import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { useWithdrawalForm } from './useWithdrawalForm';
 import { type MockSuiteState } from '../../../mocks/mockInitialAppState';
@@ -55,7 +55,7 @@ const zeroBalances = {
 
 const renderForm = (account: Account, position: StakingPosition | null) => {
     const { services } = createTestCompositionRoot<{ services: StakingDep }, MockSuiteState>({
-        preloadedState: createStakingDashboardState({
+        preloadedState: createStakingTestState({
             accounts: [account],
             positions: position === null ? {} : { [account.key]: [position] },
         }),
@@ -75,7 +75,7 @@ const stakedEthPosition = (staked: string) =>
 
 // The position syncs must reach the staking slice; the rest of the state stays.
 const renderFormWithPositionSync = (staked: string) => {
-    const initialState = createStakingDashboardState({
+    const initialState = createStakingTestState({
         accounts: [ethAccount],
         positions: { [ethAccount.key]: [stakedEthPosition(staked)] },
     });
@@ -188,7 +188,7 @@ describe('useWithdrawalForm', () => {
             operations: ['stake', 'unstake'],
         });
         const { services } = createTestCompositionRoot<{ services: StakingDep }, MockSuiteState>({
-            preloadedState: createStakingDashboardState({
+            preloadedState: createStakingTestState({
                 accounts: [ethAccount],
                 positions: { [ethAccount.key]: [position] },
             }),

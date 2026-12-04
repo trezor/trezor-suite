@@ -9,13 +9,15 @@ import { type VersionArray } from '@trezor/utils';
 import { TronResourceModal } from './TronResourceModal';
 import {
     TRON_DETAILS,
+    ZERO_BALANCES,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     mockPosition,
-    renderStakingDashboardComponent,
+    renderStakingTestComponent,
     trxAccount,
     trxProduct,
-} from '../stakingDashboardTestState';
+} from '../../../stakingTestState';
+import { StakingPositionDetailProvider } from '../../useStakingPositionDetail';
 
 const DIALOG = '@modal/tron-resource';
 const GET_MORE_BUTTON = '@modal/tron-resource/get-more-button';
@@ -26,21 +28,17 @@ const firmwarePromptHeading = () =>
 const renderDialog = (firmware?: VersionArray) => {
     const onClose = jest.fn();
 
-    renderStakingDashboardComponent(
-        <TronResourceModal account={trxAccount} resourceType="energy" onClose={onClose} />,
+    renderStakingTestComponent(
+        <StakingPositionDetailProvider account={trxAccount} descriptor={trxProduct}>
+            <TronResourceModal resourceType="energy" onClose={onClose} />
+        </StakingPositionDetailProvider>,
         {
-            state: createStakingDashboardState({
+            state: createStakingTestState({
                 accounts: [trxAccount],
                 positions: {
                     [trxAccount.key]: [
                         mockPosition(trxProduct.id, {
-                            balances: {
-                                staked: amount('100000000'),
-                                pending: amount('0'),
-                                unstaking: amount('0'),
-                                withdrawable: amount('0'),
-                                rewards: amount('0'),
-                            },
+                            balances: { ...ZERO_BALANCES, staked: amount('100000000') },
                             operations: ['stake', 'unstake', 'vote'],
                             details: TRON_DETAILS,
                         }),

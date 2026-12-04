@@ -33,7 +33,6 @@ const SIGN_TX_NETWORK_TYPES = ['cardano', 'ethereum', 'stellar', 'tron'] as cons
 
 const SIGN_TX_ROUTES = [
     'wallet-send',
-    'wallet-staking',
     'wallet-index',
     'wallet-trading-exchange-confirm',
     'wallet-trading-exchange-approval',

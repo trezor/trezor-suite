@@ -7,10 +7,10 @@ import {
     ETH,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethProduct,
     mockPosition,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
 
 import { selectDashboardAssetStakingAmount } from './assetsViewSelectors';
 
@@ -34,7 +34,7 @@ describe('selectDashboardAssetStakingAmount', () => {
     it('sums what the active locked positions of the network hold', () => {
         const first = ethAccount(0);
         const second = ethAccount(1);
-        const state = createStakingDashboardState({
+        const state = createStakingTestState({
             accounts: [first, second],
             positions: {
                 [first.key]: [lockedStake('2000000000000000000')],
@@ -47,7 +47,7 @@ describe('selectDashboardAssetStakingAmount', () => {
 
     it('leaves a liquid Cardano delegation out, as the row always did', () => {
         const account = mockWalletAccount({ symbol: ADA });
-        const state = createStakingDashboardState({
+        const state = createStakingTestState({
             accounts: [account],
             positions: {
                 [account.key]: [
@@ -71,7 +71,7 @@ describe('selectDashboardAssetStakingAmount', () => {
 
     it('leaves an inactive pool entry out', () => {
         const account = ethAccount(0);
-        const state = createStakingDashboardState({
+        const state = createStakingTestState({
             accounts: [account],
             positions: {
                 [account.key]: [
@@ -84,7 +84,7 @@ describe('selectDashboardAssetStakingAmount', () => {
     });
 
     it('answers zero for a network without positions', () => {
-        const state = createStakingDashboardState({ accounts: [ethAccount(0)] });
+        const state = createStakingTestState({ accounts: [ethAccount(0)] });
 
         expect(selectDashboardAssetStakingAmount(state, ETH)).toBe('0');
     });

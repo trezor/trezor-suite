@@ -1,31 +1,21 @@
 import { isStakingPositionDelegatedOutside } from '@suite-common/earn-staking';
-import { getTxStakeType, selectAccountStakeTypeTransactions } from '@suite-common/wallet-core';
-import { isPending, isPositiveBalance } from '@suite-common/wallet-utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { useNow } from '@trezor/react-utils';
 
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 
 /** `confirming`: the stake transaction is not mined yet. `activating`: it is, without a reward yet. */
 export type CardanoActivationStatus = 'confirming' | 'activating';
 
-// Cardano dates no activation, so a delegation to an offered pool counts as activating until its
-// first reward, as legacy read it. A claim empties the reward balance of an active delegation too,
-// which the last confirmed staking transaction tells apart.
+const ACTIVATION_REFRESH_INTERVAL_MS = 60_000;
+
+// The position dates the activation of a delegation from its mined transaction to the longest
+// activation, and leaves it there, so the status settles it by the time: a delegation that earns
+// nothing past it is not activating any more.
 export const useCardanoActivationStatus = (): CardanoActivationStatus | null => {
-    const { account, descriptor, position } = useStakingPositionDetail();
+    const { descriptor, position } = useStakingPositionDetail();
 
-    const isLastStakingTransactionClaim = useSelector(state => {
-        const lastConfirmedTransaction = selectAccountStakeTypeTransactions(
-            state,
-            account.key,
-        ).find(transaction => !isPending(transaction));
-
-        return (
-            lastConfirmedTransaction !== undefined &&
-            getTxStakeType(lastConfirmedTransaction) === 'claim'
-        );
-    });
+    const activation = position?.activations[0] ?? null;
+    const now = useNow(activation?.availableAt == null ? null : ACTIVATION_REFRESH_INTERVAL_MS);
 
     if (descriptor.networkType !== 'cardano' || position === null) {
         return null;
@@ -44,9 +34,8 @@ export const useCardanoActivationStatus = (): CardanoActivationStatus | null => 
 
     const isDelegatedToOfferedPool =
         position.targets.length > 0 && !isStakingPositionDelegatedOutside({ position, descriptor });
-    const hasEarnedReward = isPositiveBalance(position.balances.rewards);
+    const isActivating =
+        activation !== null && (activation.availableAt === null || now < activation.availableAt);
 
-    return isDelegatedToOfferedPool && !hasEarnedReward && !isLastStakingTransactionClaim
-        ? 'activating'
-        : null;
+    return isDelegatedToOfferedPool && isActivating ? 'activating' : null;
 };

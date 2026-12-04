@@ -93,7 +93,6 @@ export type {
 } from './stakingServices';
 export {
     selectIsStakingAccountDelegatedOutside,
-    selectIsStakingAccountStakedWithOfferedProvider,
     selectIsStakingManageableSymbol,
     selectIsStakingOperationDisabled,
     selectIsStakingPromotedSymbol,
@@ -236,10 +235,6 @@ export {
     type SyncStakingPositionsThunkState,
 } from './state/stakingThunks';
 export { formatStakingAmount, type FormatStakingAmountParams } from './utils/formatStakingAmount';
-export {
-    getSolanaStakeAccountsStatus,
-    type SolanaStakeAccountsStatus,
-} from './utils/getSolanaStakeAccountsStatus';
 export {
     getPotentialStakingRewards,
     type GetPotentialStakingRewardsParams,

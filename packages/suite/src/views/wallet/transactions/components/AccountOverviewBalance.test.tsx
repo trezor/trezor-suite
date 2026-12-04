@@ -8,19 +8,19 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
-import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 import {
     ADA,
     ETH,
     adaAccount,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethAccount,
     ethProduct,
     mockPosition,
-    renderStakingDashboardComponent,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+    renderStakingTestComponent,
+} from '#src/components/earn/staking/stakingTestState';
+import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 
 import { AccountOverviewBalance } from './AccountOverviewBalance';
 
@@ -59,12 +59,12 @@ const renderBalance = (account: Account, positions: readonly StakingPosition[]) 
         params: undefined,
     };
 
-    return renderStakingDashboardComponent(
+    return renderStakingTestComponent(
         <AccountHeaderProvider>
             <AccountOverviewBalance selectedAccount={selectedAccount} />
         </AccountHeaderProvider>,
         {
-            state: createStakingDashboardState({
+            state: createStakingTestState({
                 accounts: [account],
                 positions: { [account.key]: positions },
             }),

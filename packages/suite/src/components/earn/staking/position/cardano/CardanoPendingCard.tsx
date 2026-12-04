@@ -1,10 +1,6 @@
 import { Translation } from '@suite/intl';
-import { formatStakingAmount } from '@suite-common/earn-staking';
+import { formatStakingAmount, useStakingPeriods } from '@suite-common/earn-staking';
 import { ZERO_STAKING_AMOUNT, getStakingEarningAmount } from '@suite-common/earn-staking-common';
-import {
-    CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
-    CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
-} from '@suite-common/wallet-constants';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { StepList } from '@trezor/components';
@@ -21,9 +17,12 @@ const TEST_ID = '@earn/staking-position/cardano-pending-card';
 // A Cardano delegation covers the whole balance and earns one to two epochs after its
 // transaction, so the whole stake waits through the activation.
 export const CardanoPendingCard = () => {
-    const { account, position } = useStakingPositionDetail();
+    const { account, descriptor, position } = useStakingPositionDetail();
 
     const activationStatus = useCardanoActivationStatus();
+    // The activation runs from one reward period to the entry period, so the range names both;
+    // until the product info is cached, the step names no days.
+    const { entryPeriodDays, rewardPeriodDays } = useStakingPeriods(descriptor.id);
 
     const pendingAmount = formatStakingAmount({
         amount:
@@ -40,6 +39,14 @@ export const CardanoPendingCard = () => {
     }
 
     const isStakeConfirming = activationStatus === 'confirming';
+
+    const days =
+        entryPeriodDays === null || rewardPeriodDays === null ? null : (
+            <Translation
+                id="TR_EARN_APPROXIMATE_DAYS_RANGE"
+                values={{ minDays: rewardPeriodDays, maxDays: entryPeriodDays }}
+            />
+        );
 
     return (
         <StakingPositionDetailCollapsibleCard
@@ -65,15 +72,8 @@ export const CardanoPendingCard = () => {
                     state={isStakeConfirming ? 'default' : 'active'}
                     title={
                         <>
-                            <Translation id="TR_STAKE_ACTIVATION_PERIOD" /> (
-                            <Translation
-                                id="TR_EARN_APPROXIMATE_DAYS_RANGE"
-                                values={{
-                                    minDays: CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
-                                    maxDays: CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
-                                }}
-                            />
-                            )
+                            <Translation id="TR_STAKE_ACTIVATION_PERIOD" />
+                            {days !== null && <> ({days})</>}
                         </>
                     }
                     data-testid={`${TEST_ID}/activation-step`}

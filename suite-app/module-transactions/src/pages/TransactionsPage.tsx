@@ -9,7 +9,6 @@ import { Column } from '@trezor/components';
 import {
     AccountEmpty,
     AccountOverviewBalance,
-    CardanoNewProviderCard,
     CoinjoinAccountDiscoveryProgress,
     NoTransactions,
     SingleAccountTransactionList,
@@ -116,7 +115,6 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     if (isTransactionListShown) {
         return (
             <Layout selectedAccount={selectedAccount}>
-                <CardanoNewProviderCard account={account} />
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
                 <SolanaLimitedHistoryBanner account={account} />
