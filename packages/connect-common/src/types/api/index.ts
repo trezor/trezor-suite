@@ -1,6 +1,6 @@
 import type { TrezorConnectCallable } from './callable';
 import type { TrezorConnectInternal } from './internal';
-import type { TrezorConnectManagement } from './management';
+import type { TrezorConnectPrivileged } from './privileged';
 import type { CallMethodPayload } from '../../events/call';
 import type { ConnectSettings, Manifest } from '../settings';
 
@@ -14,7 +14,7 @@ export interface TrezorConnectCore<InitSettings extends Record<string, any>> {
 }
 
 export type TrezorConnectPublicAPI<InitSettings extends Record<string, any>> =
-    TrezorConnectCore<InitSettings> & Omit<TrezorConnectCallable, keyof TrezorConnectManagement>;
+    TrezorConnectCore<InitSettings> & Omit<TrezorConnectCallable, keyof TrezorConnectPrivileged>;
 
 export type TrezorConnectPrivilegedAPI = TrezorConnectCore<ConnectSettings> &
     TrezorConnectInternal &
