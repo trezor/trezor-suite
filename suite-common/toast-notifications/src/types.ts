@@ -221,7 +221,7 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
           state: DesktopAppUpdateState;
       }
     | {
-          type: 'auto-updater-new-version-first-run';
+          type: 'auto-updater-new-version-first-run' | 'auto-updater-os-not-supported';
           version: string;
       }
     | {

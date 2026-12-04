@@ -10,6 +10,7 @@ import {
     errorThunk,
     getAppUpdatePayload,
     notAvailableThunk,
+    notSupportedThunk,
     readyThunk,
     selectDesktopUpdate,
     selectDesktopUpdateAllowPrerelease,
@@ -66,6 +67,7 @@ export const DesktopUpdater = () => {
             desktopApi.on('update/checking', () => dispatch(desktopUpdateActions.checking()));
             desktopApi.on('update/available', params => dispatch(availableThunk(params)));
             desktopApi.on('update/not-available', params => dispatch(notAvailableThunk(params)));
+            desktopApi.on('update/not-supported', params => dispatch(notSupportedThunk(params)));
             desktopApi.on('update/downloaded', params => dispatch(readyThunk(params)));
             desktopApi.on('update/downloading', params =>
                 dispatch(desktopUpdateActions.downloading(params)),
@@ -90,6 +92,7 @@ export const DesktopUpdater = () => {
             desktopApi.removeAllListeners('update/checking');
             desktopApi.removeAllListeners('update/available');
             desktopApi.removeAllListeners('update/not-available');
+            desktopApi.removeAllListeners('update/not-supported');
             desktopApi.removeAllListeners('update/downloaded');
             desktopApi.removeAllListeners('update/downloading');
             desktopApi.removeAllListeners('update/error');
@@ -128,6 +131,7 @@ export const DesktopUpdater = () => {
         'early-access-enable': <EarlyAccessEnable hideWindow={hideWindow} />,
         'just-updated': <JustUpdated onCancel={hideWindow} />,
         'not-available': null,
+        'not-supported': null,
         available: <Available onCancel={hideWindow} latest={desktopUpdate.latest} />,
         checking: null,
         downloading: <Downloading hideWindow={hideWindow} progress={progress} />,

@@ -69,6 +69,8 @@ export interface RendererChannels {
     'update/checking': void;
     'update/available': UpdateInfo;
     'update/not-available': UpdateInfo;
+    // A newer version exists, but its update manifest requires a newer OS.
+    'update/not-supported': UpdateInfo;
     'update/error': void;
     'update/downloading': UpdateProgress;
     'update/downloaded': UpdateInfo;

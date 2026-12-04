@@ -86,6 +86,12 @@ const Description = ({ desktopUpdateState, openUpdateModal }: DescriptionProps) 
                         }}
                     />
                 )}
+            {desktopUpdateState.state === UpdateState.NotSupported && desktopUpdateState.latest && (
+                <Translation
+                    id="TR_YOUR_NEW_VERSION_REQUIRES_NEWER_OS"
+                    values={{ version: desktopUpdateState.latest.version }}
+                />
+            )}
         </Row>
     );
 };
@@ -122,6 +128,7 @@ export const VersionWithUpdate = () => {
                                     </SectionItem.Button>
                                 )}
                                 {(desktopUpdateState.state === UpdateState.NotAvailable ||
+                                    desktopUpdateState.state === UpdateState.NotSupported ||
                                     desktopUpdateState.state ===
                                         UpdateState.EarlyAccessDisable) && (
                                     <SectionItem.Button onClick={checkForUpdates} intent="brand">
