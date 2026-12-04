@@ -1,7 +1,7 @@
 import { getOrThrow } from '@evolu/common';
 
 import type { resilientStakingBatchResponse as importedSchema } from './resilientStakingBatchResponse';
-import { type StakingBatchDataItem, type StakingBatchErrorsItem } from '../../api/types';
+import { type StakingBatchDataItem, type StakingBatchErrorsItem } from '../types';
 import type { earnStakingWorkerBaseUrl as importedBaseUrlContext } from '../../context';
 
 const mockCaptureException = jest.fn();

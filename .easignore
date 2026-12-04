@@ -63,6 +63,7 @@
 !/packages/lazy-loading
 !/packages/logger
 !/packages/node-utils
+!/packages/openapi-evolu
 !/packages/perf-e2e
 !/packages/protobuf
 !/packages/protocol

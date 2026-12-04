@@ -14,6 +14,7 @@
         "api:update": "yarn api:generate && yarn lint:js --fix && yarn format"
     },
     "devDependencies": {
+        "@trezor/openapi-evolu": "workspace:*",
         "prettier": "^3.10.1"
     },
     "dependencies": {

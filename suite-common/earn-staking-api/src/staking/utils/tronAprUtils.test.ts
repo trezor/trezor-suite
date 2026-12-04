@@ -1,5 +1,5 @@
 import { formatTronApr, getTronVotedApr } from './tronAprUtils';
-import { type TrxStats } from '../../api/types';
+import { type TrxStats } from '../../api';
 
 describe('formatTronApr', () => {
     it.each([

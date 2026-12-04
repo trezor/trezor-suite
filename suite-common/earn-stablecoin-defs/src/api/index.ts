@@ -2054,20 +2054,23 @@ export const MerklUserRewardsResponse: ApiType<MerklUserRewardsResponse> =
     MerklUserRewardsResponseType;
 
 const MerklUsersRewardsResponseType = array(
-    object({
-        chainId: Int,
-        address: minLength(1)(String),
-        rewards: array(
-            object(
-                {
-                    ...MerklClaimableRewardType.props,
-                    claimable: String,
-                },
-                record(String, Unknown),
+    object(
+        {
+            chainId: Int,
+            address: minLength(1)(String),
+            rewards: array(
+                object(
+                    {
+                        ...MerklClaimableRewardType.props,
+                        claimable: String,
+                    },
+                    record(String, Unknown),
+                ),
             ),
-        ),
-        totalClaimable: String,
-    }),
+            totalClaimable: String,
+        },
+        record(String, Unknown),
+    ),
 );
 export type MerklUsersRewardsResponse = ReadonlyArray<{
     readonly chainId: number;

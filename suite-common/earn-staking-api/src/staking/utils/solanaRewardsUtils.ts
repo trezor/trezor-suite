@@ -1,6 +1,6 @@
 import { type Account } from '@suite-common/wallet-types';
 
-import { type SolRewardsHistory } from '../../api/types';
+import { type SolRewardsHistory } from '../../api';
 
 // Everstake publishes the reward for an epoch only after the epoch ends, so the latest
 // reward being one or two epochs behind the active epoch is expected; a bigger lag means

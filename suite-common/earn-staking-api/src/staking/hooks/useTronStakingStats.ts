@@ -1,7 +1,7 @@
 import { type ResponseError, type ResponseValidationError } from '@suite-common/http-client';
 import { type UseQueryOptions, commonQueryKeys, useQuery } from '@suite-common/react-query';
 
-import { type TrxStats } from '../../api/types';
+import { type TrxStats } from '../../api';
 import { getTronStakingStats } from '../services';
 import { formatTronApr } from '../utils/tronAprUtils';
 

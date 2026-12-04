@@ -1,14 +1,28 @@
-import { String, Unknown, array, object, ok, record, transform } from '@evolu/common';
+import { String, Unknown, array, object, record } from '@evolu/common';
 import { captureException, withScope } from '@sentry/core';
 
-import { stakingBatchResponse } from '../../api/schemas';
+import { StakingBatch } from '../../api';
 import { earnStakingWorkerBaseUrl } from '../../context';
+import type { StakingBatchDataItem, StakingBatchErrorsItem } from '../types';
 
-// Derived from the generated schema rather than restated, so a regenerated shape flows through.
-const stakingBatchDataItem = stakingBatchResponse.props.data.element;
-const stakingBatchErrorsItem = stakingBatchResponse.props.errors.element;
+const UnparsedStakingBatch = object(
+    { data: array(Unknown), errors: array(Unknown) },
+    record(String, Unknown),
+);
 
-type StakingBatchResponse = typeof stakingBatchResponse.Output;
+// The generated Types do not expose their fields, so an entry is checked by parsing a batch that
+// holds only that entry.
+const parseDataItem = (item: unknown) => {
+    const result = StakingBatch.fromUnknown({ data: [item], errors: [] });
+
+    return result.ok ? result.value.data[0] : undefined;
+};
+
+const parseErrorsItem = (item: unknown) => {
+    const result = StakingBatch.fromUnknown({ data: [], errors: [item] });
+
+    return result.ok ? result.value.errors[0] : undefined;
+};
 
 const getDroppedItemLabel = (item: unknown, index: number) => {
     const result = object({ symbol: String }, record(String, Unknown)).fromUnknown(item);
@@ -37,50 +51,54 @@ const reportStakingBatchSchemaDrift = async (labels: string[]) => {
     });
 };
 
-export const resilientStakingBatchResponse = transform(
-    'ResilientStakingBatch',
-    object({ data: array(Unknown), errors: array(Unknown) }, record(String, Unknown)),
-    stakingBatchResponse,
-    {
-        from: ({ data, errors }) => {
-            const parsedData: StakingBatchResponse['data'][number][] = [];
-            const droppedLabels: string[] = [];
+const salvageEntries = ({ data, errors }: typeof UnparsedStakingBatch.Output) => {
+    const parsedData: StakingBatchDataItem[] = [];
+    const droppedLabels: string[] = [];
 
-            data.forEach((item, index) => {
-                const result = stakingBatchDataItem.fromUnknown(item);
+    data.forEach((item, index) => {
+        const parsedItem = parseDataItem(item);
 
-                if (result.ok) {
-                    parsedData.push(result.value);
-                } else {
-                    droppedLabels.push(getDroppedItemLabel(item, index));
-                }
-            });
+        if (parsedItem) {
+            parsedData.push(parsedItem);
+        } else {
+            droppedLabels.push(getDroppedItemLabel(item, index));
+        }
+    });
 
-            if (droppedLabels.length) {
-                void reportStakingBatchSchemaDrift(droppedLabels);
-            }
+    if (droppedLabels.length) {
+        void reportStakingBatchSchemaDrift(droppedLabels);
+    }
 
-            // An error code the generated enum does not know yet must not fail the whole batch either.
-            const parsedErrors = errors.map((value): StakingBatchResponse['errors'][number] => {
-                const result = stakingBatchErrorsItem.fromUnknown(value);
+    // An error code the generated enum does not know yet must not fail the whole batch either.
+    const parsedErrors = errors.map(
+        (value): StakingBatchErrorsItem =>
+            parseErrorsItem(value) ?? {
+                code: 'upstream_unknown_error',
+                message: `Unrecognized error entry: ${JSON.stringify(value)}`,
+            },
+    );
 
-                return result.ok
-                    ? result.value
-                    : {
-                          code: 'upstream_unknown_error',
-                          message: `Unrecognized error entry: ${JSON.stringify(value)}`,
-                      };
-            });
+    const validationErrors = droppedLabels.map(
+        (label): StakingBatchErrorsItem => ({
+            code: 'upstream_validation_error',
+            message: `Suite schema mismatch, dropped ${label}`,
+        }),
+    );
 
-            const validationErrors = droppedLabels.map(
-                (label): StakingBatchResponse['errors'][number] => ({
-                    code: 'upstream_validation_error',
-                    message: `Suite schema mismatch, dropped ${label}`,
-                }),
-            );
+    return { data: parsedData, errors: [...parsedErrors, ...validationErrors] };
+};
 
-            return ok({ data: parsedData, errors: [...parsedErrors, ...validationErrors] });
-        },
-        to: batch => batch,
+// A value without the batch shape is passed on unchanged, so the generated Type reports why.
+const salvageStakingBatch = (value: unknown) => {
+    const batch = UnparsedStakingBatch.fromUnknown(value);
+
+    return batch.ok ? salvageEntries(batch.value) : value;
+};
+
+export const resilientStakingBatchResponse: typeof StakingBatch = {
+    fromUnknown: value => StakingBatch.fromUnknown(salvageStakingBatch(value)),
+    '~standard': {
+        ...StakingBatch['~standard'],
+        validate: value => StakingBatch['~standard'].validate(salvageStakingBatch(value)),
     },
-);
+};
