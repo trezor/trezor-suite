@@ -4,7 +4,14 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { DISCOVERY_MODULE_PREFIX } from './discoveryActions';
 import { isDiscoveryInProgress, selectDiscoveryByDevicePath } from './discoverySelectors';
-import { cancelDiscoveryForRestartThunk, startDiscoveryThunk } from './discoveryThunks';
+import {
+    type CancelDiscoveryForRestartThunkDeps,
+    type CancelDiscoveryForRestartThunkState,
+    type StartDiscoveryThunkDeps,
+    type StartDiscoveryThunkState,
+    cancelDiscoveryForRestartThunk,
+    startDiscoveryThunk,
+} from './discoveryThunks';
 import { type DiscoveryRootState } from './discoveryTypes';
 import { forgetDisconnectedDevicesThunk } from '../device/deviceThunks';
 
@@ -12,7 +19,12 @@ type EjectAllWalletsThunkParams = {
     device: TrezorDevice;
 };
 
-export type EjectAllWalletsThunkState = DeviceRootState & DiscoveryRootState;
+export type EjectAllWalletsThunkState = DeviceRootState &
+    DiscoveryRootState &
+    CancelDiscoveryForRestartThunkState &
+    StartDiscoveryThunkState;
+
+export type EjectAllWalletsThunkDeps = CancelDiscoveryForRestartThunkDeps & StartDiscoveryThunkDeps;
 
 /**
  * Ejects all wallets of the device (standard as well as passphrases, but persistentDeviceData are kept).
@@ -28,7 +40,7 @@ export type EjectAllWalletsThunkState = DeviceRootState & DiscoveryRootState;
 export const ejectAllWalletsThunk = createThunk<
     void,
     EjectAllWalletsThunkParams,
-    { state: EjectAllWalletsThunkState }
+    { state: EjectAllWalletsThunkState; extra: EjectAllWalletsThunkDeps }
 >(`${DISCOVERY_MODULE_PREFIX}/ejectAllWallets`, async ({ device }, { dispatch, getState }) => {
     // Cancel, so that the running discovery doesn't recreate accounts of the ejected wallets.
     if (isDiscoveryInProgress(selectDiscoveryByDevicePath(getState(), device.path))) {

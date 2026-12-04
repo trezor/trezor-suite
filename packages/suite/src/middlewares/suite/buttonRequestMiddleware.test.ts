@@ -29,7 +29,7 @@ import {
     observeSelectedDeviceThunk,
 } from '@suite-common/wallet-core';
 import { UI_EVENT, UI_EVENTS, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
-import { mock } from '@trezor/dependency-injection';
+import { asGetter, mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 
 import * as deviceSettingsActions from '#src/actions/settings/deviceSettingsActions';
@@ -49,6 +49,7 @@ const createTestRoot = (lockDevice = mock<LockDevice>()) =>
     createTestCompositionRoot<ConnectInitThunkDeps, ConnectInitThunkState>({
         services: () => ({
             analytics: mockDesktopAnalytics(),
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),
             connectInitUIEventHooks: mockConnectInitUIEventHooks(),

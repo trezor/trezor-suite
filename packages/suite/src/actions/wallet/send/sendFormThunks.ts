@@ -29,6 +29,7 @@ import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import {
     type CancelSignSendFormTransactionThunkDeps,
     type CancelSignSendFormTransactionThunkState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
@@ -275,6 +276,7 @@ export type SignAndPushSendFormTransactionThunkDeps = ApplySendFormMetadataLabel
     CancelSignSendFormTransactionThunkDeps &
     PushSendFormTransactionThunkDeps &
     UpdateRbfLabelsThunkDeps &
+    EnhancePrecomposedTransactionThunkDeps &
     WithServices<DesktopAnalyticsDep>;
 
 export const signAndPushSendFormTransactionThunk = createThunk<

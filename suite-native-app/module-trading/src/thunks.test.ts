@@ -27,6 +27,7 @@ import { type Ok, ok } from '@trezor/type-utils';
 import { createTradingTestStore } from './test-utils/tradingTestUtils';
 import {
     type ComposeEvmApprovalFeeLevelsThunkState,
+    type ComposeTradingTransactionThunkDeps,
     type ComposeTradingTransactionThunkState,
     type SignAndPushSendFormTransactionThunkDeps,
     type SignAndPushSendFormTransactionThunkState,
@@ -428,7 +429,7 @@ describe('thunks', () => {
             // Blockchain state is only read by the mocked compose thunk.
             const thunkStore = store as unknown as ReduxStoreWithThunk<
                 ComposeTradingTransactionThunkState,
-                Record<never, never>
+                ComposeTradingTransactionThunkDeps
             >;
 
             const result = await thunkStore.dispatch(
@@ -478,7 +479,7 @@ describe('thunks', () => {
             // Blockchain state is only read by the mocked compose thunk.
             const thunkStore = store as unknown as ReduxStoreWithThunk<
                 ComposeTradingTransactionThunkState,
-                Record<never, never>
+                ComposeTradingTransactionThunkDeps
             >;
 
             const result = await thunkStore.dispatch(
@@ -542,6 +543,7 @@ describe('signAndPushSendFormTransactionThunk', () => {
                 networks: createMockDeps<
                     SignAndPushSendFormTransactionThunkDeps['services']['networks']
                 >({ getAccountSyncInterval: null }),
+                getDebugSettings: asGetter(() => ({})),
                 getIsWindowVisible: asGetter(() => true),
                 getTradedAccountKeys: asGetter(() => []),
                 suiteSync: mockSuiteSync(),

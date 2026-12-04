@@ -18,6 +18,8 @@ import {
 import { type GetThpSettingsDep, type ThpHostNameDep } from '@suite-common/thp';
 import {
     type DefaultTrezorUIEventHandlerThunkDeps,
+    type DeviceConnectThunkDeps,
+    type DeviceConnectThunkState,
     type WalletSettingsRootState,
     defaultTrezorUIEventHandlerThunk,
     deviceConnectThunk,
@@ -53,7 +55,8 @@ const CONNECT_INIT_MODULE = '@common/connect-init';
 export type ConnectInitThunkState = DeviceRootState &
     FirmwareRootState &
     MessageSystemRootState &
-    WalletSettingsRootState;
+    WalletSettingsRootState &
+    DeviceConnectThunkState;
 
 export type ConnectInitThunkDeps = {
     services: {
@@ -68,7 +71,8 @@ export type ConnectInitThunkDeps = {
         LockDeviceDep &
         ThpHostNameDep &
         TransportsDep;
-} & DefaultTrezorUIEventHandlerThunkDeps;
+} & DefaultTrezorUIEventHandlerThunkDeps &
+    DeviceConnectThunkDeps;
 
 export type ConnectInitThunkDispatch = ThunkDispatch<
     ConnectInitThunkState,

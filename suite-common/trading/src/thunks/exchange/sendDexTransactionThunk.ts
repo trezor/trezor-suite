@@ -5,7 +5,11 @@ import { type Account } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { buildExchangeComposeInputs } from './buildExchangeComposeInputs';
-import { confirmExchangeTradeThunk } from './confirmExchangeTradeThunk';
+import {
+    type ConfirmExchangeTradeThunkDeps,
+    type ConfirmExchangeTradeThunkState,
+    confirmExchangeTradeThunk,
+} from './confirmExchangeTradeThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
@@ -20,7 +24,10 @@ import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
-import { type RecomposeAndSignTxThunkProps } from '../common/recomposeAndSignTxThunk';
+import {
+    type RecomposeAndSignTxThunkProps,
+    type RecomposeAndSignTxThunkState,
+} from '../common/recomposeAndSignTxThunk';
 
 export type SendDexTransactionThunkProps = {
     account: Account;
@@ -36,7 +43,11 @@ export type SendDexTransactionThunkProps = {
     signAndPushSendFormTransaction: RecomposeAndSignTxThunkProps['signAndPushSendFormTransaction'];
 };
 
-export type SendDexTransactionThunkState = TradingRootState;
+export type SendDexTransactionThunkState = TradingRootState &
+    RecomposeAndSignTxThunkState &
+    ConfirmExchangeTradeThunkState;
+
+export type SendDexTransactionThunkDeps = ConfirmExchangeTradeThunkDeps;
 
 export const sendDexTransactionThunk = createThunk<
     undefined,
@@ -44,6 +55,7 @@ export const sendDexTransactionThunk = createThunk<
     {
         rejectValue: TradingError;
         state: SendDexTransactionThunkState;
+        extra: SendDexTransactionThunkDeps;
     }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/sendDexTransaction`,

@@ -16,6 +16,8 @@ import {
     blockchainInitialState,
     discoveryInitialState,
     initialWalletSettingsState,
+    stellarContractTokensInitialState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { asGetter } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
@@ -47,7 +49,10 @@ const getInitialState = (
             blockchain: blockchainInitialState,
             settings: initialWalletSettingsState,
             discovery: discoveryInitialState,
+            stellarContractTokens: stellarContractTokensInitialState,
+            transactions: transactionsInitialState,
         },
+        notifications: [],
         onboarding: {
             ...onboarding,
             isActive: true,
@@ -72,6 +77,7 @@ const createStore = (initialState: GoToNextStepThunkState) =>
         services: () => ({
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
+            reportSecurityCheck: jest.fn(),
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),

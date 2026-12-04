@@ -7,6 +7,7 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import {
+    type SignEthereumStakingTransactionThunkDeps,
     type SignEthereumStakingTransactionThunkState,
     signEthereumStakingTransactionThunk,
 } from './ethereumStakingThunks';
@@ -24,7 +25,8 @@ export type SignStakeTransactionThunkState = AccountsRootState &
     SignEthereumStakingTransactionThunkState &
     SignSolanaStakingTransactionThunkState;
 
-export type SignStakeTransactionThunkDeps = SignSolanaStakingTransactionThunkDeps;
+export type SignStakeTransactionThunkDeps = SignEthereumStakingTransactionThunkDeps &
+    SignSolanaStakingTransactionThunkDeps;
 
 export const signStakeTransactionThunk = createThunk<
     void,

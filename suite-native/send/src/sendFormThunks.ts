@@ -9,6 +9,7 @@ import {
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
@@ -53,6 +54,8 @@ export type SignTransactionNativeThunkState = SendRootState &
     EnhancePrecomposedTransactionThunkState &
     SignTransactionThunkState;
 
+export type SignTransactionNativeThunkDeps = EnhancePrecomposedTransactionThunkDeps;
+
 export const signTransactionNativeThunk = createThunk<
     BlockbookTransaction | undefined,
     {
@@ -66,6 +69,7 @@ export const signTransactionNativeThunk = createThunk<
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError | undefined;
         state: SignTransactionNativeThunkState;
+        extra: SignTransactionNativeThunkDeps;
     }
 >(
     `${SEND_MODULE_PREFIX}/signTransactionNativeThunk`,
