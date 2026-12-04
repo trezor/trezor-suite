@@ -12,6 +12,7 @@ import {
     earnStakingWorkerBaseUrl,
 } from '@suite-common/earn-staking-api';
 import {
+    type InitMessageSystemThunkDeps,
     type MessageSystemRootState,
     initMessageSystemThunk,
     prepareCachedEnvData,
@@ -110,7 +111,9 @@ type ApplicationInitThunkState = SettingsSliceRootState &
     InitAnalyticsThunkState &
     PostOnboardingInitThunkState;
 
-type ApplicationInitThunkDeps = InitAnalyticsThunkDeps & PostOnboardingInitThunkDeps;
+type ApplicationInitThunkDeps = InitAnalyticsThunkDeps &
+    InitMessageSystemThunkDeps &
+    PostOnboardingInitThunkDeps;
 
 export const applicationInitThunk = createThunk<
     void,

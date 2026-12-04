@@ -30,6 +30,7 @@ import {
 } from '@suite-common/earn-staking';
 import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
+import { messageSystemBundledConfigJws } from '@suite-common/message-system';
 import {
     createNetworkModuleRepository,
     createNetworksCompositionRoot,
@@ -283,6 +284,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             knownCredentials: selectThpCredentials(state),
         })),
         getAllowPrerelease: toGetter(deps.getState, selectDesktopUpdateAllowPrerelease),
+        messageSystemLocalConfigJws: messageSystemBundledConfigJws,
         shouldRetryFirmwareRevisionCheckError: toGetter(
             deps.getState,
             selectShouldRetryFirmwareRevisionCheckError,

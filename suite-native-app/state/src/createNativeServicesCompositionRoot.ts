@@ -19,6 +19,7 @@ import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend'
 import { createSignVerify } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { type MessageSystemLocalConfigJwsDep } from '@suite-common/suite-types';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -71,6 +72,7 @@ const transports = transportsPerDeviceType[deviceType];
 
 type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
     EnsureEncryptionKeyDep &
+    MessageSystemLocalConfigJwsDep &
     MMKVStorageDep &
     GetTrezorConnectPrivilegedDep;
 
@@ -221,6 +223,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             knownCredentials: state.thp?.credentials,
         })),
         getAllowPrerelease: toGetter(deps.getState, () => false),
+        messageSystemLocalConfigJws: deps.messageSystemLocalConfigJws,
         shouldRetryFirmwareRevisionCheckError: toGetter(
             deps.getState,
             selectShouldRetryFirmwareRevisionCheckError,

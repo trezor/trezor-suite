@@ -1,4 +1,4 @@
-import { type MessageSystem } from '@suite-common/suite-types';
+import { type MessageSystem, type MessageSystemLocalConfigJwsDep } from '@suite-common/suite-types';
 import { PollingController, decodeJws, verifyJws } from '@suite-common/suite-utils';
 import { isCodesignBuild, isNative } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
@@ -21,11 +21,10 @@ import {
     selectMessageSystemTimestamp,
 } from './messageSystemSelectors';
 import { type MessageSystemRootState } from './messageSystemTypes';
-import { jws as configJwsLocal } from '../files/config.v1';
 
 const messageSystemPolling = new PollingController();
 
-const getConfigJws = async (forceLocalJws: boolean) => {
+const getConfigJws = async (forceLocalJws: boolean, configJwsLocal: string) => {
     if (forceLocalJws) {
         return {
             configJws: configJwsLocal,
@@ -73,71 +72,79 @@ const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number) => {
 
 type FetchConfigThunkState = MessageSystemRootState;
 
-export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThunkState }>(
-    `${ACTION_PREFIX}/fetchConfig`,
-    async (_, { dispatch, getState }) => {
-        const timestamp = selectMessageSystemTimestamp(getState());
-        const currentSequence = selectMessageSystemCurrentSequence(getState());
-        const configSource = selectMessageSystemConfigSource(getState());
-        const useLocalConfig = configSource === 'local';
+export type FetchConfigThunkDeps = { services: MessageSystemLocalConfigJwsDep };
 
-        if (shouldFetchConfig(useLocalConfig, timestamp)) {
-            try {
-                const { configJws, isRemote } = await getConfigJws(useLocalConfig);
+export const fetchConfigThunk = createThunk<
+    void,
+    void,
+    { state: FetchConfigThunkState; extra: FetchConfigThunkDeps }
+>(`${ACTION_PREFIX}/fetchConfig`, async (_, { dispatch, getState, extra }) => {
+    const timestamp = selectMessageSystemTimestamp(getState());
+    const currentSequence = selectMessageSystemCurrentSequence(getState());
+    const configSource = selectMessageSystemConfigSource(getState());
+    const useLocalConfig = configSource === 'local';
 
-                const decodedJws = decodeJws(configJws);
+    if (shouldFetchConfig(useLocalConfig, timestamp)) {
+        try {
+            const { configJws, isRemote } = await getConfigJws(
+                useLocalConfig,
+                extra.services.messageSystemLocalConfigJws,
+            );
 
-                if (!decodedJws) {
-                    throw Error('Decoding of config failed');
-                }
+            const decodedJws = decodeJws(configJws);
 
-                const algorithmInHeader = decodedJws?.header.alg;
-                if (algorithmInHeader !== JWS_SIGN_ALGORITHM) {
-                    throw Error(`Wrong algorithm in JWS config header: ${algorithmInHeader}`);
-                }
-
-                const isAuthenticityValid = verifyJws(configJws, JWS_SIGN_ALGORITHM);
-
-                if (!isAuthenticityValid) {
-                    throw Error('Config authenticity is invalid');
-                }
-
-                const config: MessageSystem = JSON.parse(decodedJws.payload);
-
-                if (VERSION !== config.version) {
-                    throw Error('Config version is not supported');
-                }
-
-                const timestampNew = isRemote ? Date.now() : 0;
-
-                if (currentSequence < config.sequence || useLocalConfig) {
-                    dispatch(
-                        messageSystemActions.fetchSuccessUpdate({
-                            config,
-                            timestamp: timestampNew,
-                        }),
-                    );
-                } else if (currentSequence === config.sequence) {
-                    dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
-                } else {
-                    throw Error(
-                        `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,
-                    );
-                }
-            } catch (error) {
-                console.error(error);
-                await dispatch(messageSystemActions.fetchError());
+            if (!decodedJws) {
+                throw Error('Decoding of config failed');
             }
+
+            const algorithmInHeader = decodedJws?.header.alg;
+            if (algorithmInHeader !== JWS_SIGN_ALGORITHM) {
+                throw Error(`Wrong algorithm in JWS config header: ${algorithmInHeader}`);
+            }
+
+            const isAuthenticityValid = verifyJws(configJws, JWS_SIGN_ALGORITHM);
+
+            if (!isAuthenticityValid) {
+                throw Error('Config authenticity is invalid');
+            }
+
+            const config: MessageSystem = JSON.parse(decodedJws.payload);
+
+            if (VERSION !== config.version) {
+                throw Error('Config version is not supported');
+            }
+
+            const timestampNew = isRemote ? Date.now() : 0;
+
+            if (currentSequence < config.sequence || useLocalConfig) {
+                dispatch(
+                    messageSystemActions.fetchSuccessUpdate({
+                        config,
+                        timestamp: timestampNew,
+                    }),
+                );
+            } else if (currentSequence === config.sequence) {
+                dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
+            } else {
+                throw Error(
+                    `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,
+                );
+            }
+        } catch (error) {
+            console.error(error);
+            await dispatch(messageSystemActions.fetchError());
         }
-    },
-);
+    }
+});
 
 type InitMessageSystemThunkState = FetchConfigThunkState;
+
+export type InitMessageSystemThunkDeps = FetchConfigThunkDeps;
 
 export const initMessageSystemThunk = createThunk<
     void,
     void,
-    { state: InitMessageSystemThunkState }
+    { state: InitMessageSystemThunkState; extra: InitMessageSystemThunkDeps }
 >(`${ACTION_PREFIX}/init`, async (_, { dispatch }) => {
     const run = async () => {
         await dispatch(fetchConfigThunk()).unwrap();

@@ -36,6 +36,7 @@ import { type DeviceRootState } from '@suite-common/device';
 import { earnYieldWorkerBaseUrl } from '@suite-common/earn-stablecoin-api';
 import { earnStakingWorkerBaseUrl } from '@suite-common/earn-staking-api';
 import {
+    type InitMessageSystemThunkDeps,
     type MessageSystemRootState,
     initMessageSystemThunk,
     prepareCachedEnvData,
@@ -93,6 +94,7 @@ export type InitThunkState = ConnectInitThunkState &
 type InitThunkDeps = ConnectInitThunkDeps &
     GotoThunkDeps &
     InitBlockchainThunkDeps &
+    InitMessageSystemThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &

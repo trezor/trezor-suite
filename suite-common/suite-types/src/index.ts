@@ -10,6 +10,7 @@ export * from './firmware';
 export * from './connectInit';
 export type * from './guide';
 export type * from './messageSystem';
+export type * from './messageSystemConfig';
 export type * from './modal';
 export * from './reload';
 export * from './staking';
