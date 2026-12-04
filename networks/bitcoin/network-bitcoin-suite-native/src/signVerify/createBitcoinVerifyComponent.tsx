@@ -1,23 +1,20 @@
 import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { object } from '@evolu/common';
 
-import {
-    type SignVerifyMessageValue,
-    createAddressSchema,
-    createSignatureSchema,
-    flattenMessage,
-    messageSchema,
-} from '@suite-common/sign-verify';
+import { Message, createAddress, createSignature } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    getSignVerifyErrorKey,
+    defaultAddressErrorRenderers,
+    defaultMessageErrorRenderers,
+    defaultNetworkSignatureErrorRenderers,
 } from '@suite-native/sign-verify';
+import { createFormValidation } from '@trezor/form-validation';
 import {
     type BitcoinVerifyDep,
     bitcoinValidator,
@@ -26,13 +23,8 @@ import {
 import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { z } from '@trezor/zod';
 
-type BitcoinVerifyValues = {
-    address: string;
-    message: SignVerifyMessageValue;
-    signature: string;
-};
+type BitcoinVerifyValues = ReturnType<typeof createBitcoinVerifySchema>['Input'];
 
 const DEFAULT_VALUES: BitcoinVerifyValues = {
     address: '',
@@ -40,19 +32,23 @@ const DEFAULT_VALUES: BitcoinVerifyValues = {
     signature: '',
 };
 
-// The form keeps the typed strings, the submitted values are the validated Bitcoin types.
 const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
-    z
-        .object({
-            address: createAddressSchema((value): value is BitcoinLikeAddress =>
-                bitcoinValidator.isAddressValid(networkSymbol, value),
-            ),
-            message: messageSchema,
-            signature: createSignatureSchema(isBitcoinLikeSignature),
-        })
-        .transform(flattenMessage);
+    object({
+        address: createAddress((value): value is BitcoinLikeAddress =>
+            bitcoinValidator.isAddressValid(networkSymbol, value),
+        ),
+        message: Message,
+        signature: createSignature(isBitcoinLikeSignature),
+    });
 
-type BitcoinVerifyOutput = z.output<ReturnType<typeof createBitcoinVerifySchema>>;
+type BitcoinVerifyOutput = ReturnType<typeof createBitcoinVerifySchema>['Output'];
+
+const createBitcoinVerifyValidation = (networkSymbol: BitcoinNetworkSymbol) =>
+    createFormValidation(createBitcoinVerifySchema(networkSymbol), {
+        address: defaultAddressErrorRenderers,
+        message: defaultMessageErrorRenderers,
+        signature: defaultNetworkSignatureErrorRenderers,
+    });
 
 export type BitcoinVerifyComponentDeps = BitcoinVerifyDep & SignVerifyReporterDep;
 
@@ -61,10 +57,12 @@ export type BitcoinVerifyComponent = FunctionComponent<SignVerifyProps<BitcoinNe
 export const createBitcoinVerifyComponent =
     (deps: BitcoinVerifyComponentDeps): BitcoinVerifyComponent =>
     ({ networkSymbol }) => {
+        const { resolver, renderError } = createBitcoinVerifyValidation(networkSymbol);
+
         const form = useForm<BitcoinVerifyValues, unknown, BitcoinVerifyOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
-            resolver: zodResolver(createBitcoinVerifySchema(networkSymbol)),
+            resolver,
             defaultValues: DEFAULT_VALUES,
         });
 
@@ -85,7 +83,7 @@ export const createBitcoinVerifyComponent =
 
             if (!readyDevice.success) {
                 deps.signVerifyReporter.reportVerify(
-                    { networkSymbol, hex: values.hex },
+                    { networkSymbol, hex: values.message.hex },
                     readyDevice,
                 );
                 form.setError('root', { type: readyDevice.error.type });
@@ -95,7 +93,12 @@ export const createBitcoinVerifyComponent =
 
             const result = await deps.bitcoinVerify(
                 { networkSymbol, device: readyDevice.payload },
-                values,
+                {
+                    address: values.address,
+                    signature: values.signature,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                },
             );
 
             if (!result.success) {
@@ -126,7 +129,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -142,7 +145,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(message);
                             }}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
@@ -159,7 +162,7 @@ export const createBitcoinVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}

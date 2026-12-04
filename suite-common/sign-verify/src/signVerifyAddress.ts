@@ -1,11 +1,14 @@
-import { narrowString } from '@trezor/zod';
+import { createType, err, ok } from '@evolu/common';
 
-import { requiredStringSchema, validationError } from './signVerifyValidation';
+import { RequiredString } from './signVerifyValidation';
 
 /** A typed address, narrowed to the network's address type by its validator. */
-export const createAddressSchema = <TAddress extends string>(
+export const createAddress = <TAddress extends string>(
     isAddress: (value: string) => value is TAddress,
 ) =>
-    requiredStringSchema.pipe(
-        narrowString<string, TAddress>(isAddress, validationError('invalidAddress')),
+    createType(
+        'Address',
+        RequiredString,
+        value => (isAddress(value) ? ok(value) : err({ type: 'Address' as const, value })),
+        () => 'The address is not valid.',
     );

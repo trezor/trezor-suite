@@ -1,14 +1,26 @@
+import { type ReactNode } from 'react';
+
 import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input, InputWrapper } from '@suite-native/atoms';
-import { type TxKeyPath, useTranslate } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
 
 type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
-    error?: TxKeyPath;
+    error?: ReactNode;
     page: SignVerifyPage;
     isCompleted: boolean;
     hasFailedVerification?: boolean;
+};
+
+export const defaultSignatureErrorRenderers = {
+    MinLength1: () => <Translation id="forms.errors.mixed.required" />,
+    MaxLength255: () => <Translation id="forms.errors.string.max" />,
+};
+
+export const defaultNetworkSignatureErrorRenderers = {
+    ...defaultSignatureErrorRenderers,
+    NetworkSignature: () => <Translation id="signAndVerify.signature.invalid" />,
 };
 
 export const SignVerifySignature = ({

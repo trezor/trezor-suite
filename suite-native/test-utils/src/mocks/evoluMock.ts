@@ -26,6 +26,15 @@ export const object = jest.fn((_props: any) => ({
     from: jest.fn((value: any) => ({ ok: true, value })),
     fromUnknown: jest.fn((value: any) => ({ ok: true, value })),
 }));
+const createMockType = () => ({
+    from: jest.fn((value: any) => ({ ok: true, value })),
+    fromUnknown: jest.fn((value: any) => ({ ok: true, value })),
+});
+export const createType = jest.fn(createMockType);
+export const minLength = jest.fn(() => jest.fn(createMockType));
+export const maxLength = jest.fn(() => jest.fn(createMockType));
+export const ok = jest.fn((value: any) => ({ ok: true, value }));
+export const err = jest.fn((error: any) => ({ ok: false, error }));
 export const createQueryBuilder = jest.fn(() => jest.fn(() => ({})));
 export const createIdFromString = jest.fn((str: string) => str);
 export const createConsoleFormatter = jest.fn(() => jest.fn(() => ({})));
