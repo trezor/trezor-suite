@@ -35,30 +35,46 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
-        with:
-          node-version-file: ".nvmrc"
-          cache: yarn
-
-      - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
-      - name: Install dependencies
-        env:
-          WORKSPACE: ${{ inputs.workspace }}
-        run: yarn workspaces focus "$WORKSPACE"
-
+      # Before the install: most web and desktop pull request runs measure nothing and need none.
       - name: Download performance artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: ${{ inputs.artifact-pattern }}
           path: perf-artifacts
 
+      - name: Check for performance artifacts
+        id: artifacts
+        run: |
+          if [ -n "$(find perf-artifacts -type f -print -quit 2>/dev/null)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "[performance] No performance artifacts in this run; nothing to publish."
+          fi
+
+      - name: Setup Node.js
+        if: steps.artifacts.outputs.found == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          node-version-file: ".nvmrc"
+          cache: yarn
+
+      - name: Install SafeDep PMG
+        if: steps.artifacts.outputs.found == 'true'
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+        continue-on-error: true
+        with:
+          version: v0.32.0
+          config-file: .github/pmg-config.yml
+      - name: Install dependencies
+        if: steps.artifacts.outputs.found == 'true'
+        env:
+          WORKSPACE: ${{ inputs.workspace }}
+          # Publishing only reads JSON; the e2e workspace would otherwise download Chromium.
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: yarn workspaces focus "$WORKSPACE"
+
       - name: Build the upload bundle
+        if: steps.artifacts.outputs.found == 'true'
         env:
           PERF_ARTIFACTS_DIR: ${{ github.workspace }}/perf-artifacts
           PERF_BUNDLE_DIR: ${{ github.workspace }}/perf-upload

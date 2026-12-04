@@ -60,6 +60,10 @@ Publishing never gates a run: a missing artifact, an unset environment or an unk
 end in a printed status and exit 0. An index that cannot be read back is left as it is, with a
 warning on the job, rather than rewritten with only this run's lines.
 
+The job downloads the artifacts before anything else, and a run that measured nothing — most web and
+desktop pull requests, which select no `@perf` test — stops there, without installing dependencies.
+When it does install, it skips the Playwright browsers: publishing only reads JSON.
+
 ## Reading it back
 
 A page is served from the store itself, so it needs nothing installed and no credentials:
