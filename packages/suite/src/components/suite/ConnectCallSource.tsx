@@ -41,7 +41,15 @@ export const ConnectCallSource = ({ 'data-testid': dataTestId }: ConnectCallSour
             >
                 <Translation id="TR_CONNECTED_TO" />
                 {': '}
-                <Text intent="neutral">{getCallSourceName(connectPopupCall.source)}</Text>
+                <Text intent="neutral" overflowWrap="anywhere">
+                    {getCallSourceName(connectPopupCall.source)}
+                </Text>
+                {connectPopupCall.source?.manifest?.appName && (
+                    <Text intent="neutral" priority="secondary" overflowWrap="anywhere">
+                        {' '}
+                        {connectPopupCall.source.origin}
+                    </Text>
+                )}
             </Text>
         </Row>
     );
