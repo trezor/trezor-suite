@@ -16,7 +16,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type FormState, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { mock } from '@trezor/dependency-injection';
+import { asGetter, mock } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -110,6 +110,7 @@ const signAndPush = async ({
         actions: { onModalCancel: closeModal },
         services: {
             analytics,
+            getDebugSettings: asGetter(() => ({})),
             suiteSync: mockSuiteSync(),
             migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
             getIsWindowVisible: mockGetIsWindowVisible(),

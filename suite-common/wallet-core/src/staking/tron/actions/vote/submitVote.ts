@@ -9,7 +9,10 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { type VoteThunkArguments, composeTronVoteFeeLevelsThunk } from './composeVote';
 import { buildVoteContract, buildVoteReviewForm } from './voteContract';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -30,7 +33,8 @@ interface SubmitVoteThunkArguments extends VoteThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronVoteThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronVoteThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronVoteThunkDeps = WithServices<AnalyticsDep>;
 

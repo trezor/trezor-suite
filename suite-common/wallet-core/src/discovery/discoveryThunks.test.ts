@@ -36,6 +36,8 @@ import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '../settings/walletSettingsReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 
 jest.mock('@trezor/connect', () => {
     const actual = jest.requireActual('@trezor/connect');
@@ -176,6 +178,8 @@ const createState = (
         blockchain: blockchainInitialState,
         discovery: { [devicePath]: discovery },
         settings: initialWalletSettingsState,
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [existingWallet, statelessDevice],
@@ -185,6 +189,7 @@ const createState = (
     persistentDeviceData: persistentDeviceDataInitialState,
     tokenDefinitions: tokenDefinitionsInitialState,
     networks: mockNetworksState([asNetworkSymbol('btc')]),
+    notifications: [],
 });
 
 const createExtra = (): RunDiscoveryThunkDeps => ({

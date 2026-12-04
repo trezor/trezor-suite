@@ -20,7 +20,7 @@ import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/su
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { DEVICE_EVENT, TRANSPORT_EVENT, UI_EVENT } from '@trezor/connect';
-import { mock } from '@trezor/dependency-injection';
+import { asGetter, mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 
 const getInitialState = (): ConnectInitThunkState => ({
@@ -34,6 +34,7 @@ const createTestRoot = (lockDevice = mock<LockDevice>()) =>
     createTestCompositionRoot<ConnectInitThunkDeps, ConnectInitThunkState>({
         services: () => ({
             analytics: mockDesktopAnalytics(),
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),
             connectInitUIEventHooks: mockConnectInitUIEventHooks(),
