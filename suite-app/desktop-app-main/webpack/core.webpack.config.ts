@@ -164,9 +164,9 @@ const config: webpack.Configuration = {
     },
     optimization: {
         /**
-         * Production's default. Without it, webpack 5.112+ builds some modules behind side-effect-free
-         * barrels without their imports, and the development app.js throws "Cannot find module"
-         * at start (webpack/webpack#23557).
+         * Production's default. Works around webpack/webpack#23557 (5.112+, fixed upstream but unreleased):
+         * without it, a module behind an `export *` barrel of a side-effect-free package runs with its
+         * imports stubbed, and the development app.js throws "Cannot find module" at start.
          */
         usedExports: true,
         splitChunks: {
