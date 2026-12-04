@@ -24,6 +24,9 @@
         { "path": "../module-trading" },
         { "path": "../module-transactions" },
         {
+            "path": "../../suite-common/platform-encryption"
+        },
+        {
             "path": "../../suite-common/react-query"
         },
         { "path": "../../suite/analytics" },
@@ -38,6 +41,9 @@
         { "path": "../../suite/intl" },
         {
             "path": "../../suite/platform-encryption-electron"
+        },
+        {
+            "path": "../../suite/platform-encryption-webauthn"
         },
         { "path": "../../suite/router" },
         { "path": "../../suite/sentry" },

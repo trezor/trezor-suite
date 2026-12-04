@@ -43,6 +43,7 @@ import {
 
 import { AnalyticsConsentScreen } from './AnalyticsConsentScreen';
 import { DatabaseCorruptedModal } from './DatabaseCorruptedModal';
+import { DatabaseLockedScreen } from './DatabaseLockedScreen';
 import { DatabaseUpgradeModal } from './DatabaseUpgradeModal';
 import { DeviceCompromisedScreen } from './DeviceCompromisedScreen';
 import { InitialLoading } from './InitialLoading';
@@ -128,6 +129,9 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     // Show the failure before consent so it cannot hide the database error.
     if (lifecycle.status === 'db-corrupted') {
         return <DatabaseCorruptedModal />;
+    }
+    if (lifecycle.status === 'db-locked') {
+        return <DatabaseLockedScreen />;
     }
     if (lifecycle.status === 'db-error') {
         return <DatabaseUpgradeModal variant={lifecycle.error} />;

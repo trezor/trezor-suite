@@ -50,9 +50,6 @@ const validChannels: Array<keyof RendererChannels> = [
     'guide/open',
     'guide/open-support-feedback',
     'guide/open-shortcuts',
-    'bio-auth/validation-status-changed',
-    'bio-auth/bio-auth-availability-changed',
-    'bio-auth/settings-changed',
     'theme/system-change',
     'in-app-browser/event',
 ];

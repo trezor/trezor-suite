@@ -97,9 +97,10 @@ import { accountGraphFail, accountGraphSuccess } from '#src/actions/wallet/graph
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
 import { type GraphState } from '#src/types/wallet/graph';
 
-type StorageMiddlewareDeps = WithServices<DbDep>;
+type StorageMiddlewareDeps = WithServices<DbDep & WalletRecordStorageDep>;
 
 export type StorageMiddlewareState = AccountsRootState &
     DeviceRootState &
@@ -125,10 +126,11 @@ type RememberedDeviceSaveParams<TAction> = {
     device: TrezorDevice;
 };
 
-type RememberedDeviceSaveDeps = DbDep & {
-    dispatch: Dispatch;
-    getState: () => StorageMiddlewareState;
-};
+type RememberedDeviceSaveDeps = DbDep &
+    WalletRecordStorageDep & {
+        dispatch: Dispatch;
+        getState: () => StorageMiddlewareState;
+    };
 
 type RememberedDeviceHandler = {
     match: ReadonlyArray<(action: UnknownAction) => boolean>;
@@ -371,15 +373,18 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         if (device && getIsDeviceRemembered(device)) {
             save(
                 { action, device },
-                { db: api.extra.services.db, dispatch: api.dispatch, getState: api.getState },
+                {
+                    db: api.extra.services.db,
+                    walletRecordStorage: api.extra.services.walletRecordStorage,
+                    dispatch: api.dispatch,
+                    getState: api.getState,
+                },
             );
         }
     });
 
     if (accountsActions.removeAccount.match(action)) {
-        action.payload.forEach(
-            storageActions.removeAccountWithDependencies({ db: api.extra.services.db }),
-        );
+        action.payload.forEach(storageActions.removeAccountWithDependencies(api.extra.services));
     }
 
     if (changeNetworks.match(action)) {
@@ -559,6 +564,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             persistentDeviceDataActions.setDiscoveryEntropyCheckResult,
             persistentDeviceDataActions.setDeviceAuthenticityResult,
             persistentDeviceDataActions.setManualDeviceCheckSuccess,
+            persistentDeviceDataActions.setDelegatedIdentityKey,
             persistentDeviceDataActions.clearDevicePersistentData,
             persistentDeviceDataActions.forgetDevicePersistentData,
         )(action)

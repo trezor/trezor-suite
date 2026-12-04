@@ -12,12 +12,15 @@ import { ReactQueryProvider } from '@suite-common/react-query/react';
 import TrezorConnect from '@trezor/connect-electron';
 import { ServicesProvider } from '@trezor/dependency-injection';
 import {
+    type BioAuthDep,
     ConnectedIntlProvider,
     ErrorScreen,
     LoadingScreen,
     storageConstants as STORAGE,
     desktopHandshake,
+    resetSuiteAppThunk,
     selectIsBioAuthEnabled,
+    waitForStartupUnlock,
 } from '@trezor/suite';
 
 import { MainDesktop } from './MainDesktop';
@@ -25,7 +28,7 @@ import { initSentry } from './sentry';
 import { TorLoadingScreen } from './support/screens/TorLoadingScreen';
 
 type DesktopAppDeps = DesktopApiDep & {
-    services: SuiteServices & SuiteReduxStoreDep & HydrateReduxStoreDep;
+    services: SuiteServices & SuiteReduxStoreDep & HydrateReduxStoreDep & BioAuthDep;
 };
 
 export type DesktopApp = (container: HTMLElement) => Promise<void>;
@@ -39,6 +42,14 @@ export const createDesktopApp =
 
         // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);
+        root.render(<LoadingScreen />);
+
+        await waitForStartupUnlock({
+            root,
+            bioAuth: deps.services.bioAuth,
+            queryClient: deps.services.queryClient,
+            onDeleteLocalData: () => deps.services.store.dispatch(resetSuiteAppThunk()),
+        });
         root.render(<LoadingScreen />);
 
         const preloadAction = await deps.services.hydrateReduxStore();

@@ -211,11 +211,18 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     getBioAuthSettings: () => ipcRenderer.invoke('bio-auth/get-bio-auth-settings'),
     validateBioAuth: payload => ipcRenderer.invoke('bio-auth/validate-bio-auth', payload),
     isBioAuthAvailable: () => ipcRenderer.invoke('bio-auth/is-bio-auth-available'),
-    getBioAuthStatus: () => ipcRenderer.invoke('bio-auth/get-validation-status'),
 
     // safeStorage
     safeStoreEncrypt: ({ value }) => ipcRenderer.invoke('safe-storage/encrypt', { value }),
     safeStoreDecrypt: ({ value }) => ipcRenderer.invoke('safe-storage/decrypt', { value }),
+    safeStoreIsAvailable: () => ipcRenderer.invoke('safe-storage/is-available'),
+
+    // WebAuthn
+    webauthnGetTransport: () => ipcRenderer.invoke('webauthn/get-transport'),
+    webauthnActivateFrame: () => ipcRenderer.invoke('webauthn/activate-frame'),
+    webauthnCreateCredential: () => ipcRenderer.invoke('webauthn/create-credential'),
+    webauthnEvaluatePrf: ({ credentialIdHex, saltHex }) =>
+        ipcRenderer.invoke('webauthn/evaluate-prf', { credentialIdHex, saltHex }),
 
     // MCP server
     mcpGetSettings: () => ipcRenderer.invoke('mcp/get-settings'),

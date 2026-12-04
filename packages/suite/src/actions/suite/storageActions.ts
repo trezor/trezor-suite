@@ -130,6 +130,7 @@ import {
 } from '#src/selectors/suite/suiteSelectors';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
 import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
 import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
@@ -349,21 +350,15 @@ const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, account
     return deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
 };
 
-export const saveDevice = (deps: DbDep, device: TrezorDevice) => {
-    if (!deps.db.isAccessible()) return;
+type WalletRecordsDeps = DbDep & WalletRecordStorageDep;
+
+export const saveDevice = (deps: WalletRecordStorageDep, device: TrezorDevice) => {
     if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
 
-    return deps.db.addItem('devices', serializeDevice(device), device.state.staticSessionId, true);
-};
-
-const removeAccount = (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('accounts', [
-        account.descriptor,
-        account.symbol,
-        account.deviceState,
-    ]);
+    return deps.walletRecordStorage.saveDevice(
+        serializeDevice(device),
+        device.state.staticSessionId,
+    );
 };
 
 export const removeAccountTransactions = async (deps: DbDep, account: Account) => {
@@ -403,7 +398,7 @@ export const removeAccountStellarContractTokens = (deps: DbDep, accountKey: Acco
     return deps.db.removeItemByPK('stellarContractTokens', accountKey);
 };
 
-type RemoveAccountWithDependenciesDeps = DbDep;
+type RemoveAccountWithDependenciesDeps = WalletRecordsDeps;
 
 export const removeAccountWithDependencies =
     (deps: RemoveAccountWithDependenciesDeps) => (account: Account) =>
@@ -416,7 +411,7 @@ export const removeAccountWithDependencies =
             removeAccountTransactions(deps, account),
             removeAccountGraph(deps, account),
             removeCoinjoinAccount(deps, account.key),
-            removeAccount(deps, account),
+            deps.walletRecordStorage.removeAccount(account),
             removeAccountHistoricRates(deps, account.key),
             removeAccountPhishing(deps, account.key),
             removeEarnOnboarding(deps, account.key),
@@ -425,7 +420,7 @@ export const removeAccountWithDependencies =
 
 export type ForgetDeviceThunkState = AccountsRootState & { metadata: MetadataState };
 
-type ForgetDeviceThunkDeps = WithServices<DbDep>;
+type ForgetDeviceThunkDeps = WithServices<WalletRecordsDeps>;
 
 export const forgetDeviceThunk =
     (device: TrezorDevice) =>
@@ -452,46 +447,18 @@ export const forgetDeviceThunk =
         delete error?.[staticSessionId];
 
         return Promise.all([
-            extra.services.db.removeItemByPK('devices', staticSessionId),
+            extra.services.walletRecordStorage.removeDevice(staticSessionId),
             extra.services.db.removeItemByPK('suiteSyncOwners', staticSessionId),
-            extra.services.db.removeItemByIndex('accounts', 'deviceState', staticSessionId),
             extra.services.db.removeItemByIndex('txs', 'deviceState', staticSessionId),
             extra.services.db.removeItemByIndex('graph', 'deviceState', staticSessionId),
-            ...accounts.map(removeAccountWithDependencies({ db: extra.services.db })),
+            ...accounts.map(removeAccountWithDependencies(extra.services)),
             // eslint-disable-next-line @typescript-eslint/no-use-before-define
             saveMetadata(extra.services, { error, hasLegacyLabelsMigrated }),
         ]);
     };
 
-// The 'accounts' store keys records by these fields (its IndexedDB keyPath). `satisfies` ensures
-// they stay valid account fields, so a rename/typo is a compile error here rather than at runtime.
-const ACCOUNT_KEY_PATH_FIELDS = [
-    'descriptor',
-    'symbol',
-    'deviceState',
-] as const satisfies readonly (keyof SuccessfulAccount)[];
-
-export const saveAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) => {
-    if (!deps.db.isAccessible()) return;
-
-    try {
-        return await deps.db.addItems('accounts', accounts, true);
-    } catch (error) {
-        // IndexedDB throws an opaque "Evaluating the object store's key path did not yield a value"
-        // DataError when a keyPath field is missing. Report only WHICH key fields are missing - never
-        // their values (descriptor / deviceState etc. are sensitive and must not reach Sentry/logs).
-        const missingKeyPathFields = ACCOUNT_KEY_PATH_FIELDS.filter(field =>
-            accounts.some(account => !account[field]),
-        );
-
-        throw new Error(
-            missingKeyPathFields.length
-                ? `Cannot save account(s) to storage, missing keyPath field(s): ${missingKeyPathFields.join(', ')}`
-                : `Cannot save account(s) to storage: ${error?.message ?? ''}`,
-            { cause: error },
-        );
-    }
-};
+export const saveAccounts = (deps: WalletRecordStorageDep, accounts: SuccessfulAccount[]) =>
+    deps.walletRecordStorage.saveAccounts(accounts);
 
 export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) => {
     if (!deps.db.isAccessible()) return;
@@ -584,7 +551,7 @@ export type RememberDeviceThunkState = AccountsRootState &
         wallet: { graph: GraphState };
     };
 
-type RememberDeviceThunkDeps = WithServices<DbDep>;
+type RememberDeviceThunkDeps = WithServices<WalletRecordsDeps>;
 
 export const rememberDeviceThunk =
     (device: TrezorDevice) =>

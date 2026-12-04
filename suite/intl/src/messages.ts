@@ -1951,6 +1951,10 @@ export const messages = defineMessages({
         defaultMessage: 'Use Touch ID or Windows Hello authentication to access Trezor Suite.',
         id: 'TR_BIO_AUTH_DESCRIPTION',
     },
+    TR_BIO_AUTH_DESCRIPTION_WEB: {
+        defaultMessage: 'Use your passkey to access Trezor Suite.',
+        id: 'TR_BIO_AUTH_DESCRIPTION_WEB',
+    },
     TR_BIO_AUTH_FAILED: {
         defaultMessage: 'Biometric authentication failed',
         id: 'TR_BIO_AUTH_FAILED',
@@ -8628,6 +8632,19 @@ export const messages = defineMessages({
         id: 'TR_DATABASE_CORRUPTED',
         defaultMessage: 'Database is corrupted',
     },
+    TR_DATABASE_LOCKED: {
+        id: 'TR_DATABASE_LOCKED',
+        defaultMessage: 'Your remembered wallets are locked',
+    },
+    TR_DATABASE_LOCKED_DESCRIPTION: {
+        id: 'TR_DATABASE_LOCKED_DESCRIPTION',
+        defaultMessage:
+            'They are encrypted on this computer. Unlock them with your passkey or system keychain, or delete the local data and reconnect your Trezor to load your wallets again. Your funds are not affected.',
+    },
+    TR_DELETE_LOCAL_DATA: {
+        id: 'TR_DELETE_LOCAL_DATA',
+        defaultMessage: 'Delete local data',
+    },
     TR_RUNNING_MULTIPLE_INSTANCES: {
         id: 'TR_RUNNING_MULTIPLE_INSTANCES',
         defaultMessage:
@@ -10259,6 +10276,11 @@ export const messages = defineMessages({
         id: 'TR_BIO_AUTH_LOCKED_TEXT_WIN',
         description: 'Text of the modal saying that bio auth is not available',
         defaultMessage: 'Use Windows Hello to unlock.',
+    },
+    TR_BIO_AUTH_LOCKED_TEXT_WEB: {
+        id: 'TR_BIO_AUTH_LOCKED_TEXT_WEB',
+        description: 'Text of the lock screen in the browser, which unlocks with a passkey',
+        defaultMessage: 'Use your passkey to unlock.',
     },
     TR_BIO_AUTH_UNLOCK: {
         id: 'TR_BIO_AUTH_UNLOCK',

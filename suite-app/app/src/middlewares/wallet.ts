@@ -25,6 +25,7 @@ import {
 } from '@suite-common/walletconnect';
 import {
     type DbDep,
+    type WalletRecordStorageDep,
     graphMiddleware,
     prepareStorageMiddleware,
     replaceByFeeErrorMiddleware,
@@ -34,7 +35,12 @@ import {
 
 export type GetWalletMiddlewaresDeps = WalletConnectMiddlewareDeps &
     TokenDefinitionsMiddlewareDeps & {
-        services: SuiteSyncDep & DbDep & DesktopAnalyticsDep & StakingDep & QueryClientDep;
+        services: SuiteSyncDep &
+            DbDep &
+            WalletRecordStorageDep &
+            DesktopAnalyticsDep &
+            StakingDep &
+            QueryClientDep;
     };
 
 export const getWalletMiddlewares = (

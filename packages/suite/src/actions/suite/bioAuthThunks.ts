@@ -1,14 +1,22 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+
+import { type DbDep } from '#src/storage/Db';
+import { type WalletRecordStorageDep } from '#src/storage/walletRecordStorage';
+import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { bioAuthActions } from './bioAuthActions';
 
 const BIO_AUTH_PREFIX = '@suite/bioAuth';
 
-const KNOWN_ERROR_MESSAGES = ['Authentication canceled.', 'Authentication cancelled.'];
+// NotAllowedError is how a browser reports a dismissed passkey prompt.
+const KNOWN_ERROR_MESSAGES = [
+    'Authentication canceled.',
+    'Authentication cancelled.',
+    'NotAllowedError',
+];
 
 const handleError = (error: string, dispatch: Dispatch<UnknownAction>, message: string) => {
     if (KNOWN_ERROR_MESSAGES.some(knownErrorMessage => error.includes(knownErrorMessage))) {
@@ -23,37 +31,30 @@ const handleError = (error: string, dispatch: Dispatch<UnknownAction>, message: 
     );
 };
 
-type InitBioAuthThunkDeps = WithServices<
-    DesktopApiDep<'getBioAuthSettings' | 'on' | 'getBioAuthStatus' | 'isBioAuthAvailable'>
->;
+type InitBioAuthThunkDeps = WithServices<BioAuthDep>;
 
-export const initBioAuthThunk = createThunk<void, void, { extra: InitBioAuthThunkDeps }>(
+/** Mirrors the bio auth service in the store, returns the unsubscribe. */
+export const initBioAuthThunk = createThunk<() => void, void, { extra: InitBioAuthThunkDeps }>(
     `${BIO_AUTH_PREFIX}/init`,
     (_args, { dispatch, extra }) => {
-        // only fetches settings from electron-store, not dependent on BioAuthModule, see bio-auth/get-bio-auth-settings
-        extra.services.desktopApi.getBioAuthSettings().then(settings => {
-            dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
-        });
-        extra.services.desktopApi.on('bio-auth/settings-changed', settings => {
-            dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
-        });
+        const { bioAuth } = extra.services;
 
-        const onBioAuthAvailable = (available: boolean) => {
+        dispatch(bioAuthActions.setBioAuthEnabled(bioAuth.isEnabled()));
+        dispatch(bioAuthActions.setIsBioAuthValidationRequired(!bioAuth.isValidated()));
+        bioAuth.isAvailable().then(available => {
             dispatch(bioAuthActions.setIsBioAuthAvailable(available));
-            // ensure this api is called regardlesss if the bio auth is available or not
-            extra.services.desktopApi.getBioAuthStatus().then(validated => {
+        });
+
+        return bioAuth.subscribe({
+            onSettingsChanged: settings => {
+                dispatch(bioAuthActions.setBioAuthEnabled(settings.enabled));
+            },
+            onAvailabilityChanged: available => {
+                dispatch(bioAuthActions.setIsBioAuthAvailable(available));
+            },
+            onValidationChanged: validated => {
                 dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
-            });
-        };
-
-        // We don't know what will be faster, BioAuthModule may initialize before or after this thunk.
-        // Fetch api availability if BioAuthModule is initialized (though it may never become available, depending on the system)
-        extra.services.desktopApi.isBioAuthAvailable().then(onBioAuthAvailable);
-
-        // If BioAuthModule initializes later, it will emit an event, which will be caught here
-        extra.services.desktopApi.on('bio-auth/bio-auth-availability-changed', onBioAuthAvailable);
-        extra.services.desktopApi.on('bio-auth/validation-status-changed', validated => {
-            dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
+            },
         });
     },
 );
@@ -64,9 +65,7 @@ interface RequestBioAuthChangeThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthChangeThunkDeps = WithServices<
-    DesktopApiDep<'isBioAuthAvailable' | 'validateBioAuth' | 'setBioAuthSettings'>
->;
+type RequestBioAuthChangeThunkDeps = WithServices<BioAuthDep & DbDep & WalletRecordStorageDep>;
 
 export const requestBioAuthChangeThunk = createThunk<
     void,
@@ -75,7 +74,7 @@ export const requestBioAuthChangeThunk = createThunk<
 >(
     `${BIO_AUTH_PREFIX}/requestBioAuthChangeThunk`,
     async ({ payload, messageSuccess, messageError }, { dispatch, extra }) => {
-        if (!(await extra.services.desktopApi.isBioAuthAvailable())) {
+        if (!(await extra.services.bioAuth.isAvailable())) {
             dispatch(
                 notificationsActions.addToast({
                     type: 'error',
@@ -86,14 +85,47 @@ export const requestBioAuthChangeThunk = createThunk<
             return;
         }
 
-        const result = await extra.services.desktopApi.validateBioAuth({
+        const result = await extra.services.bioAuth.validate({
             message: messageSuccess,
         });
         if (!result.success) {
             return handleError(result.message, dispatch, messageError);
-        } else {
-            await extra.services.desktopApi.setBioAuthSettings({ enabled: payload });
         }
+
+        const { bioAuth, db, walletRecordStorage } = extra.services;
+        if (payload) {
+            await bioAuth.setEnabled(true);
+
+            // The wallets saved so far are in plaintext, so they are encrypted with the new key
+            // right away instead of at the next startup.
+            if (db.isAccessible()) {
+                await walletRecordStorage
+                    .encryptPlaintext()
+                    .catch(error =>
+                        console.error('Bio auth: encrypting the stored wallets failed', error),
+                    );
+            }
+
+            return;
+        }
+
+        if (!db.isAccessible()) {
+            await bioAuth.setEnabled(false);
+
+            return;
+        }
+
+        // Once turned off, the passkey no longer decrypts, so the wallets are decrypted while it does
+        // and stored again with what remains: the keychain on desktop, plaintext on web.
+        const walletRecords = await walletRecordStorage.loadEncrypted();
+        if (!walletRecords.success) {
+            return handleError(walletRecords.error.type, dispatch, messageError);
+        }
+
+        await bioAuth.setEnabled(false);
+        await walletRecordStorage
+            .resave(walletRecords.payload)
+            .catch(error => console.error('Bio auth: storing the wallets again failed', error));
     },
 );
 
@@ -102,9 +134,7 @@ interface RequestBioAuthValidationThunkParams {
     messageError: string;
 }
 
-type RequestBioAuthValidationThunkDeps = WithServices<
-    DesktopApiDep<'isBioAuthAvailable' | 'validateBioAuth'>
->;
+type RequestBioAuthValidationThunkDeps = WithServices<BioAuthDep>;
 
 export const requestBioAuthValidationThunk = createThunk<
     void,
@@ -113,7 +143,7 @@ export const requestBioAuthValidationThunk = createThunk<
 >(
     `${BIO_AUTH_PREFIX}/validateAuth`,
     async ({ messageSuccess, messageError }, { dispatch, extra }) => {
-        if (!(await extra.services.desktopApi.isBioAuthAvailable())) {
+        if (!(await extra.services.bioAuth.isAvailable())) {
             dispatch(
                 notificationsActions.addToast({
                     type: 'error',
@@ -126,7 +156,7 @@ export const requestBioAuthValidationThunk = createThunk<
 
         dispatch(bioAuthActions.setCancelled(false));
 
-        const result = await extra.services.desktopApi.validateBioAuth({
+        const result = await extra.services.bioAuth.validate({
             message: messageSuccess,
         });
         if (!result.success) {

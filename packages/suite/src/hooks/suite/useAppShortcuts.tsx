@@ -12,12 +12,12 @@ import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { isDesktop } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
 import { toggleViewThunk as toggleGuideView } from '#src/actions/suite/guideActions';
 import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth/bioAuthReducer';
+import { injectBioAuth } from '#src/support/bioAuth/bioAuth';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { useSelector } from './useSelector';
@@ -35,7 +35,11 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
 
 export const useAppShortcuts = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
-    const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
+    const { desktopApi, dispatch, bioAuth } = useServices(
+        injectDispatch,
+        injectDesktopApi,
+        injectBioAuth,
+    );
 
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
@@ -147,7 +151,7 @@ export const useAppShortcuts = () => {
         }
 
         // press ALT + L to lock the app with biometric auth (desktop only)
-        if (altOnly && e.code === KEYBOARD_CODE.KEY_L && isDesktop()) {
+        if (altOnly && e.code === KEYBOARD_CODE.KEY_L) {
             e.preventDefault();
 
             if (!isBioAuthEnabled) {
@@ -158,7 +162,7 @@ export const useAppShortcuts = () => {
                 );
             } else {
                 dispatch(bioAuthActions.setCancelled(false));
-                dispatch(bioAuthActions.setIsBioAuthValidationRequired(true));
+                bioAuth.lock();
             }
         }
 

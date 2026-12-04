@@ -5,8 +5,11 @@ import {
     type EncryptableBranded,
     type PlatformEncryption,
     asEncryptedHex,
+    asPlatformEncryptionStrategyId,
 } from '@suite-common/platform-encryption';
 import { ok } from '@trezor/type-utils';
+
+export const SAFE_STORAGE_STRATEGY_ID = asPlatformEncryptionStrategyId('safeStorage');
 
 export type ElectronPlatformEncryptionDeps = {
     desktopApi: DesktopApi;

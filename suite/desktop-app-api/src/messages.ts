@@ -221,6 +221,18 @@ export const inAppBrowserOpenPayload = z.discriminatedUnion('kind', [
 export type InAppBrowserOpenPayload = z.infer<typeof inAppBrowserOpenPayload>;
 
 /**
+ * WebAuthn rejects `file:` pages, so the renderer runs its requests in an iframe that the main
+ * process serves at this origin without opening a port.
+ */
+export const WEBAUTHN_FRAME_ORIGIN = 'http://localhost:21345';
+
+/**
+ * `native` runs WebAuthn through the operating system's passkey API in the main process, `frame`
+ * through Chromium in an iframe of the renderer, `unavailable` where neither evaluates PRF.
+ */
+export type WebauthnTransport = 'native' | 'frame' | 'unavailable';
+
+/**
  * Events forwarded from the main-process WebContentsView host
  */
 export type InAppBrowserHostEvent =

@@ -1,4 +1,8 @@
-import { type DecryptionError, type EncryptionError } from '@suite-common/platform-encryption';
+import {
+    type DecryptionError,
+    type EncryptionError,
+    type WebauthnAuthenticator,
+} from '@suite-common/platform-encryption';
 import { type Result } from '@trezor/type-utils';
 
 import {
@@ -25,6 +29,7 @@ import {
     type TraySettings,
     type UpdateInfo,
     type UpdateProgress,
+    type WebauthnTransport,
 } from './messages';
 import { type InvokeMethod, type ListenerMethod, type SendMethod } from './methods';
 
@@ -110,10 +115,6 @@ export interface RendererChannels {
     'guide/open-support-feedback': void;
     'guide/open-shortcuts': void;
 
-    'bio-auth/validation-status-changed': boolean;
-    'bio-auth/bio-auth-availability-changed': boolean;
-    'bio-auth/settings-changed': BioAuthSettings;
-
     // In-app browser (debug-only)
     'in-app-browser/event': InAppBrowserHostEvent;
 }
@@ -165,9 +166,17 @@ export interface InvokeChannels {
               success: false;
               message: string;
           };
-    'bio-auth/get-validation-status': () => boolean;
     'safe-storage/decrypt': (params: { value: string }) => Result<string, DecryptionError>;
     'safe-storage/encrypt': (params: { value: string }) => Result<string, EncryptionError>;
+    'safe-storage/is-available': () => boolean;
+    'webauthn/get-transport': () => WebauthnTransport;
+    'webauthn/activate-frame': () => boolean;
+    'webauthn/create-credential': () => Awaited<
+        ReturnType<WebauthnAuthenticator['createCredential']>
+    >;
+    'webauthn/evaluate-prf': (
+        params: Parameters<WebauthnAuthenticator['evaluatePrf']>[0],
+    ) => Awaited<ReturnType<WebauthnAuthenticator['evaluatePrf']>>;
 
     // MCP server
     'mcp/get-settings': () => {
@@ -273,10 +282,15 @@ export type DesktopApi = {
     getBioAuthSettings: DesktopApiInvoke<'bio-auth/get-bio-auth-settings'>;
     isBioAuthAvailable: DesktopApiInvoke<'bio-auth/is-bio-auth-available'>;
     validateBioAuth: DesktopApiInvoke<'bio-auth/validate-bio-auth'>;
-    getBioAuthStatus: DesktopApiInvoke<'bio-auth/get-validation-status'>;
     // safeStorage
     safeStoreEncrypt: DesktopApiInvoke<'safe-storage/encrypt'>;
     safeStoreDecrypt: DesktopApiInvoke<'safe-storage/decrypt'>;
+    safeStoreIsAvailable: DesktopApiInvoke<'safe-storage/is-available'>;
+    // WebAuthn
+    webauthnGetTransport: DesktopApiInvoke<'webauthn/get-transport'>;
+    webauthnActivateFrame: DesktopApiInvoke<'webauthn/activate-frame'>;
+    webauthnCreateCredential: DesktopApiInvoke<'webauthn/create-credential'>;
+    webauthnEvaluatePrf: DesktopApiInvoke<'webauthn/evaluate-prf'>;
 
     // MCP server
     mcpGetSettings: DesktopApiInvoke<'mcp/get-settings'>;

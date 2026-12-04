@@ -137,10 +137,6 @@ export class Store {
         });
     }
 
-    public onBioAuthSettingsChange(callback: OnDidChangeCallback<BioAuthSettings>): Unsubscribe {
-        return this.store.onDidChange('bioAuthSettings', callback);
-    }
-
     public getMcpSettings() {
         return this.store.get('mcpSettings', {
             enabled: false,

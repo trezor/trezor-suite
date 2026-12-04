@@ -85,6 +85,8 @@ import { noopCreateLogger } from '@trezor/logger';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
+import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
+import { initBioAuthThunk } from '#src/actions/suite/bioAuthThunks';
 import {
     type InitThunkDesktopApiDep,
     type InitThunkState,
@@ -93,6 +95,7 @@ import {
 import { BACKENDS_INIT_TIMEOUT_MS, BACKENDS_POLL_INTERVAL_MS } from '#src/constants/suite/backends';
 import { prepareSuiteMiddleware } from '#src/middlewares/suite/suiteMiddleware';
 import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
+import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
 
@@ -205,7 +208,11 @@ const fixtures: Fixture[] = [
             routerLocationChange.type,
             routerAppChanged.type,
             walletConnectInitThunk.pending.type,
+            initBioAuthThunk.pending.type,
+            bioAuthActions.setBioAuthEnabled.type,
+            bioAuthActions.setIsBioAuthValidationRequired.type,
             onSuiteReady.type,
+            bioAuthActions.setIsBioAuthAvailable.type,
         ],
     },
     {
@@ -252,7 +259,11 @@ const fixtures: Fixture[] = [
             onLocationChangeThunk.pending.type,
             routerLocationChange.type,
             walletConnectInitThunk.pending.type,
+            initBioAuthThunk.pending.type,
+            bioAuthActions.setBioAuthEnabled.type,
+            bioAuthActions.setIsBioAuthValidationRequired.type,
             onSuiteReady.type,
+            bioAuthActions.setIsBioAuthAvailable.type,
         ],
     },
     {
@@ -289,13 +300,20 @@ const fixtures: Fixture[] = [
     },
 ];
 
-const createDesktopApiDep = (): InitThunkDesktopApiDep => ({
+const createDesktopApiDep = (): InitThunkDesktopApiDep & BioAuthDep => ({
     desktopApi: {
         setAutomaticUpdateEnabled: mock(),
-        getBioAuthSettings: mock(() => Promise.resolve({ enabled: false })),
-        getBioAuthStatus: mock(() => Promise.resolve(false)),
-        isBioAuthAvailable: mock(() => Promise.resolve(false)),
-        on: mock(),
+    },
+    bioAuth: {
+        start: mock(),
+        dispose: mock(),
+        isEnabled: mock(() => false),
+        setEnabled: mock(),
+        isAvailable: mock(() => Promise.resolve(false)),
+        isValidated: mock(() => false),
+        validate: mock(),
+        lock: mock(),
+        subscribe: mock(() => () => {}),
     },
 });
 
@@ -305,7 +323,7 @@ type InitActionTestDeps = ConnectInitThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
-    WithServices<InitThunkDesktopApiDep>;
+    WithServices<InitThunkDesktopApiDep & BioAuthDep>;
 
 const initStore = (state: InitThunkState) => {
     const memoryHistory = createMemoryHistory();

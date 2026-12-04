@@ -48,6 +48,10 @@ export {
 } from './src/support/suite/ResponsiveContext';
 export { createDb } from './src/storage/createDb';
 export { type DbDep } from './src/storage/Db';
+export {
+    createWalletRecordStorage,
+    type WalletRecordStorageDep,
+} from './src/storage/walletRecordStorage';
 export { loadSuiteAutomationTools } from './src/support/automation/loadSuiteAutomationTools';
 export { selectIsWindowVisible } from './src/reducers/suite/windowReducer';
 export { reportSecurityCheck, reportToSentryThunk } from './src/utils/suite/sentry';
@@ -88,6 +92,17 @@ export { ErrorPage } from './src/views/suite/ErrorPage';
 export { ToasterProvider } from './src/components/suite/notifications/Toaster/ToasterProvider';
 export { TrafficLightDraggableWindowHeader } from '@suite/macos';
 export { BioAuthGuard } from './src/components/suite/BioAuthGuard/BioAuthGuard';
+export { LockScreen } from './src/components/suite/LockScreen/LockScreen';
+export { type BioAuth, type BioAuthDep, injectBioAuth } from './src/support/bioAuth/bioAuth';
+export { createBioAuth } from './src/support/bioAuth/createBioAuth';
+export {
+    createDesktopApiBioAuthSettingsStorage,
+    createDesktopApiBioAuthVerifier,
+} from './src/support/bioAuth/createDesktopApiBioAuth';
+export {
+    createLocalBioAuthSettingsStorage,
+    createWebauthnBioAuthVerifier,
+} from './src/support/bioAuth/createWebauthnBioAuth';
 export { FindBar } from './src/components/suite/FindBar/FindBar';
 export { Metadata } from './src/components/suite/Metadata';
 export { ConnectedIntlProvider } from './src/support/suite/ConnectedIntlProvider';
@@ -103,6 +118,7 @@ export { useConnectPopupDesktop } from './src/support/suite/useConnectPopupDeskt
 export { useTor } from './src/support/suite/useTor';
 export { ErrorScreen } from './src/support/suite/screens/ErrorScreen';
 export { LoadingScreen } from './src/support/suite/screens/LoadingScreen';
+export { waitForStartupUnlock } from './src/support/suite/screens/StartupLockScreen';
 export { ThemeProvider } from './src/support/suite/ThemeProvider';
 export { MarkdownWithComponents } from './src/components/suite/MarkdownWithComponents';
 export { CheckItem } from './src/components/suite/CheckItem';
@@ -219,6 +235,7 @@ export { TrezorConnectLogs as DebugTrezorConnectLogs } from './src/views/setting
 export { TriggerHighlight as DebugTriggerHighlight } from './src/views/settings/SettingsDebug/TriggerHighlight';
 export { TriggerToast as DebugTriggerToast } from './src/views/settings/SettingsDebug/TriggerToast';
 export { WipeData as DebugWipeData } from './src/views/settings/SettingsDebug/WipeData';
+export { Webauthn as DebugWebauthn } from './src/views/settings/SettingsDebug/Webauthn';
 export { DeviceBanner } from './src/components/settings/DeviceBanner';
 export { selectHasActiveTransport } from './src/selectors/suite/suiteSelectors';
 export {

@@ -38,6 +38,8 @@ const isEncryptionAvailable = () => {
 };
 
 export const init: ModuleInit = () => {
+    ipcMain.handle('safe-storage/is-available', () => isEncryptionAvailable().success);
+
     ipcMain.handle('safe-storage/decrypt', (_, params) => {
         const isEncryptionAvailableResult = isEncryptionAvailable();
         if (!isEncryptionAvailableResult.success) {

@@ -2,16 +2,23 @@ import {
     type StorageErrorPayload,
     setStorageCorrupted,
     setStorageError,
+    setStorageLocked,
 } from '@suite/suite-lifecycle';
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type DbDep } from '#src/storage/Db';
 import { loadStoragePayload } from '#src/storage/loadStoragePayload';
+import { type WalletRecordStorageDep, mergeWalletRecords } from '#src/storage/walletRecordStorage';
 
-type PreloadStoreDeps = DbDep;
+type PreloadStoreDeps = DbDep & WalletRecordStorageDep;
 
 export type PreloadStoreAction =
-    | ReturnType<typeof storageLoad | typeof setStorageError | typeof setStorageCorrupted>
+    | ReturnType<
+          | typeof storageLoad
+          | typeof setStorageError
+          | typeof setStorageCorrupted
+          | typeof setStorageLocked
+      >
     | undefined;
 
 export type PreloadStore = () => Promise<PreloadStoreAction>;
@@ -49,7 +56,27 @@ export const createPreloadStore =
                 return setStorageError(dbError);
             }
 
-            return storageLoad(await loadStoragePayload(deps.db));
+            const payload = await loadStoragePayload(deps.db);
+            const encryptedWalletRecords = await deps.walletRecordStorage.loadEncrypted();
+            if (!encryptedWalletRecords.success) {
+                console.error(
+                    `Storage: decrypting the remembered wallets failed: ${encryptedWalletRecords.error.type}`,
+                );
+
+                return setStorageLocked();
+            }
+
+            // A failed move must not fail the startup: the records are loaded either way.
+            await deps.walletRecordStorage
+                .encryptPlaintext()
+                .catch(error =>
+                    console.error('Storage: encrypting the plaintext wallets failed', error),
+                );
+
+            return storageLoad({
+                ...payload,
+                ...mergeWalletRecords(payload, encryptedWalletRecords.payload),
+            });
         } catch (error) {
             console.error(error); // Report the error to sentry instead of silently failing
 

@@ -74,6 +74,7 @@ import {
     selectHasConnectedNetworkBackend,
     selectUnreachableCustomBackendSymbol,
 } from '#src/selectors/suite/backendSelectors';
+import { type BioAuthDep } from '#src/support/bioAuth/bioAuth';
 
 export type InitThunkState = ConnectInitThunkState &
     DeviceRootState &
@@ -96,15 +97,9 @@ type InitThunkDeps = ConnectInitThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
-    WithServices<InitThunkDesktopApiDep>;
+    WithServices<InitThunkDesktopApiDep & BioAuthDep>;
 
-export type InitThunkDesktopApiDep = DesktopApiDep<
-    | 'setAutomaticUpdateEnabled'
-    | 'getBioAuthSettings'
-    | 'getBioAuthStatus'
-    | 'isBioAuthAvailable'
-    | 'on'
->;
+export type InitThunkDesktopApiDep = DesktopApiDep<'setAutomaticUpdateEnabled'>;
 
 export const initThunk =
     () =>
@@ -246,9 +241,7 @@ export const initThunk =
         // 13. init wallet connect
         dispatch(walletConnectActions.walletConnectInitThunk());
         // 14. bio auth
-        if (isDesktop()) {
-            dispatch(bioAuthThunks.initBioAuthThunk());
-        }
+        dispatch(bioAuthThunks.initBioAuthThunk());
         // 15. backend connected, suite is ready to use
         dispatch(onSuiteReady());
         markSuiteLifecycle(SuiteLifecycleMark.Ready);

@@ -14,7 +14,14 @@ import { type DesktopSuiteSyncRootState, prepareSuiteSyncReducer } from '@suite/
 import { deviceActions, selectDevices, selectDevicesCount } from '@suite-common/device';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
-import { asEncryptedHex } from '@suite-common/platform-encryption';
+import {
+    type DecryptParams,
+    DecryptionFailed,
+    type EncryptParams,
+    type EncryptableBranded,
+    type PlatformEncryption,
+    asEncryptedHex,
+} from '@suite-common/platform-encryption';
 import { prepareReceiveReducer } from '@suite-common/receive';
 import { setSuiteSyncOwner } from '@suite-common/suite-sync';
 import { type WithSuiteSyncQuotaManagerState } from '@suite-common/suite-sync-quota-manager';
@@ -48,6 +55,7 @@ import { getAccountIdentifier, getAccountTransactions } from '@suite-common/wall
 import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import { err, ok } from '@trezor/type-utils';
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { prepareSuiteSyncQuotaManagerReducer } from '#src/actions/suiteSyncQuotaManager/suiteSyncQuotaManagerSlice';
@@ -59,6 +67,10 @@ import {
 import suiteReducer, { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
 import graphReducer from '#src/reducers/wallet/graphReducer';
 import { type Db, type DbDep } from '#src/storage/Db';
+import {
+    type WalletRecordStorageDep,
+    createWalletRecordStorage,
+} from '#src/storage/walletRecordStorage';
 import { type PreloadStore, createPreloadStore } from '#src/support/suite/createPreloadStore';
 
 import * as storageActions from './storageActions';
@@ -231,9 +243,29 @@ const getInitialState = (prevState?: Partial<PartialState>, action?: any): State
     },
 });
 
-const mockStore = (db: Db, preloadedState: State) =>
-    createTestCompositionRoot<WithServices<DbDep>, State>({
-        middleware: [prepareStorageMiddleware(() => ({ services: { db } }))],
+const createFakePlatformEncryption = (): PlatformEncryption => ({
+    encrypt: <T extends EncryptableBranded>({ value, context }: EncryptParams<T>) =>
+        Promise.resolve(ok(asEncryptedHex<T>(Buffer.from(`${context}|${value}`).toString('hex')))),
+    decrypt: <T extends EncryptableBranded>({ value, context }: DecryptParams<T>) => {
+        const plaintext = Buffer.from(value, 'hex').toString();
+        const prefix = `${context}|`;
+
+        return Promise.resolve(
+            plaintext.startsWith(prefix)
+                ? ok(plaintext.slice(prefix.length) as T)
+                : err(DecryptionFailed()),
+        );
+    },
+});
+
+const mockStore = (
+    db: Db,
+    preloadedState: State,
+    platformEncryption: PlatformEncryption = createFakePlatformEncryption(),
+    walletRecordStorage = createWalletRecordStorage({ db, platformEncryption }),
+) =>
+    createTestCompositionRoot<WithServices<DbDep & WalletRecordStorageDep>, State>({
+        middleware: [prepareStorageMiddleware(() => ({ services: { db, walletRecordStorage } }))],
         reducer: (state = preloadedState, action) => {
             const nextState = getInitialState(state, action);
 
@@ -249,7 +281,7 @@ const mockStore = (db: Db, preloadedState: State) =>
             };
         },
         preloadedState,
-        services: () => ({ db }),
+        services: () => ({ db, walletRecordStorage }),
     }).services.store;
 
 const mockFetch = (data: any) =>
@@ -266,7 +298,13 @@ describe('Storage actions', () => {
 
     beforeEach(() => {
         db = createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
-        preloadStore = createPreloadStore({ db });
+        preloadStore = createPreloadStore({
+            db,
+            walletRecordStorage: createWalletRecordStorage({
+                db,
+                platformEncryption: createFakePlatformEncryption(),
+            }),
+        });
     });
 
     afterEach(async () => {
@@ -480,8 +518,8 @@ describe('Storage actions', () => {
         expect(acc1Txs.length).toEqual(1);
         expect(acc1Txs[0]?.deviceState).toEqual(tx1.deviceState);
         // stored accounts
-        expect(load1.wallet.accounts.length).toEqual(2);
-        expect(load1.wallet.accounts[0]).toEqual(acc1);
+        expect(load1.wallet.accounts).toHaveLength(2);
+        expect(load1.wallet.accounts).toEqual(expect.arrayContaining([acc1, acc2]));
 
         // stored device2
         expect(load1.device.devices[1]?.state).toEqual(dev2.state);
@@ -490,8 +528,6 @@ describe('Storage actions', () => {
 
         expect(acc2Txs.length).toEqual(1);
         expect(acc2Txs[0]?.deviceState).toEqual(tx2.deviceState);
-        // stored 1 account
-        expect(load1.wallet.accounts[1]).toEqual(acc2);
 
         // forget dev1
         await store.dispatch(storageActions.forgetDeviceThunk(dev1));
