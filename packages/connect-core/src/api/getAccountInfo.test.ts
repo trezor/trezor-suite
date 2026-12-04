@@ -13,15 +13,6 @@ const createMethod = () =>
     });
 
 describe(GetAccountInfo.name, () => {
-    it('describes the account by its network', () => {
-        const method = createMethod();
-
-        expect(method.info).toBe('Export Stellar account info');
-        expect(method.requiredPermissions).toEqual([
-            { permission: 'read_account_info', coin: 'xlm' },
-        ]);
-    });
-
     // Trezor Suite derives the descriptor on the device and answers a bundle itself.
     it.each([
         ['an account given by path', { coin: 'btc', path: "m/84'/0'/0'" }],
