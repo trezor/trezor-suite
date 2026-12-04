@@ -2,7 +2,7 @@ import { type PayloadAction, type Reducer, createAction, createSlice } from '@re
 
 import { type LocksRootState, selectIsRouterOrUiLocked } from '@suite/locks';
 import { type ModalRootState, selectHasActiveModal } from '@suite/modal';
-import { createWeakMapSelector } from '@trezor/redux-utils';
+import { lruMemoize } from '@trezor/redux-utils';
 
 import { type AnchorType } from './anchors';
 import { type RouterPath, type RouterPathOptional } from './router';
@@ -39,8 +39,6 @@ export type LocationChangePayload = RouterPathOptional & {
     anchor?: AnchorType;
     settingsBackRoute?: SettingsBackRoute;
 } & RouterAppWithParams;
-
-const createMemoizedSelector = createWeakMapSelector.withTypes<RouterRootState>();
 
 // This action is meant only as an event. Actually no state changes here, it's used as an event and middlewares react to it throughout suite packages.
 export const routerAppChanged = createAction(
@@ -99,10 +97,11 @@ export const selectRouteName = (state: RouterRootState) => state.router.route?.n
 export const selectSettingsBackRoute = (state: RouterRootState) => state.router.settingsBackRoute;
 export const selectRouterUrl = (state: RouterRootState) =>
     `${state.router.pathname}${state.router.search}${state.router.hash}`;
-export const selectURLSearchParams = createMemoizedSelector(
-    [state => state.router.search],
-    (search): URLSearchParams | null => (search ? new URLSearchParams(search) : null),
-);
+// Only the current search is read, so one cached instance is enough.
+const toURLSearchParams = lruMemoize((search: string) => new URLSearchParams(search));
+
+export const selectURLSearchParams = (state: RouterRootState): URLSearchParams | null =>
+    state.router.search ? toURLSearchParams(state.router.search) : null;
 
 export const isAccountTabRoute = (routeName: string | undefined): boolean =>
     routeName !== undefined && ACCOUNT_TABS.includes(routeName);

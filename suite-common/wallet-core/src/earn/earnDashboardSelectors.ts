@@ -24,7 +24,6 @@ import {
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
     type RatesByKey,
-    type TickerId,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -42,7 +41,7 @@ import {
     returnStableArrayIfEmpty,
     weakMapMemoize,
 } from '@trezor/redux-utils';
-import { BigNumber, isNotNull } from '@trezor/utils';
+import { BigNumber, isNotNull, weakRefMemoize } from '@trezor/utils';
 
 import { hasPositiveContractTokenBalance } from './contractTokenBalanceUtils';
 import {
@@ -100,7 +99,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<EarnListRootState
 
 const createStableArray = weakMapMemoize(<T>(...items: T[]) => items);
 
-const createStakingListItem = weakMapMemoize(
+const createStakingListItem = weakRefMemoize(
     (symbol: NetworkSymbol, accountKey: AccountKey, balance: string): StakingListItem => ({
         symbol,
         accountKey,
@@ -571,13 +570,14 @@ export const getStakingPromoListSymbols = weakMapMemoize(
         (areTestnetsEnabled ? STAKING_SYMBOLS : PROD_STAKING_SYMBOLS).map(asNetworkSymbol),
 );
 
-const createStableEarnFiatPosition = weakMapMemoize(
+const createStableEarnFiatPosition = weakRefMemoize(
     (
-        tickerId: TickerId,
+        symbol: NetworkSymbol,
+        contractAddress: TokenAddress | undefined,
         fiatRateKey: CryptoBaseCurrencyPair,
         balance: string,
     ): EarnFiatPosition => ({
-        tickerId,
+        tickerId: createStableTickerId(symbol, contractAddress),
         fiatRateKey,
         balance,
     }),
@@ -599,7 +599,8 @@ const createEarnFiatPosition = ({
     if (new BigNumber(balance).isZero()) return null;
 
     return createStableEarnFiatPosition(
-        createStableTickerId(symbol, contractAddress),
+        symbol,
+        contractAddress,
         getFiatRateKey(symbol, baseCurrency, contractAddress),
         balance,
     );
@@ -642,8 +643,14 @@ export const selectYieldFiatPositions = createMemoizedSelector(
         ),
 );
 
-const selectYieldListItemFiatPosition = (state: EarnListRootState, item: YieldListItem) =>
-    createYieldFiatPosition(item, selectBaseCurrency(state));
+/**
+ * Memoized per item, so the position stays held while the item is.
+ * `createStableEarnFiatPosition` only keeps the instance stable while something holds it.
+ */
+const selectYieldListItemFiatPosition = createMemoizedSelector(
+    [(_state: EarnListRootState, item: YieldListItem) => item, selectBaseCurrency],
+    createYieldFiatPosition,
+);
 
 const selectYieldListItemCurrentFiatRates = (state: EarnListRootState, item: YieldListItem) => {
     const position = selectYieldListItemFiatPosition(state, item);
