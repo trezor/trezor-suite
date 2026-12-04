@@ -19,6 +19,7 @@ import {
 import { tradeApi } from '../../tradeApi';
 import { type TradingError } from '../../types';
 import { getConnectErrorCause } from '../../utils/tradingErrorUtils';
+import { isSigningCancelErrorCode } from '../../utils/typeGuards';
 import { logErrorThunk } from '../common/logErrorThunk';
 
 export type SignDataAndConfirmThunkProps = {
@@ -105,6 +106,14 @@ export const signDataAndConfirmThunk = createThunk<
         });
 
         if (!result.success) {
+            if (isSigningCancelErrorCode(result.error.code)) {
+                return rejectWithValue({
+                    ...signDataRejectedValue,
+                    type: 'sign-cancelled',
+                    cause: getConnectErrorCause(result.error),
+                });
+            }
+
             dispatch(
                 logErrorThunk({
                     errorMessage: result.error.message,
