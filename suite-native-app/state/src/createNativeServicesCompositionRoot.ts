@@ -9,6 +9,7 @@ import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-ide
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
 import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
+import { FETCH_INTERVALS_MOBILE } from '@suite-common/message-system';
 import {
     createNetworkModuleRepository,
     createNetworksCompositionRoot,
@@ -224,6 +225,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         })),
         getAllowPrerelease: toGetter(deps.getState, () => false),
         getMessageSystemConfigJws: deps.getMessageSystemConfigJws,
+        messageSystemFetchIntervals: FETCH_INTERVALS_MOBILE,
         shouldRetryFirmwareRevisionCheckError: toGetter(
             deps.getState,
             selectShouldRetryFirmwareRevisionCheckError,

@@ -30,7 +30,7 @@ import {
 } from '@suite-common/earn-staking';
 import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
-import { createGetMessageSystemConfigJws } from '@suite-common/message-system';
+import { FETCH_INTERVALS, createGetMessageSystemConfigJws } from '@suite-common/message-system';
 import {
     createNetworkModuleRepository,
     createNetworksCompositionRoot,
@@ -285,6 +285,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         })),
         getAllowPrerelease: toGetter(deps.getState, selectDesktopUpdateAllowPrerelease),
         getMessageSystemConfigJws: createGetMessageSystemConfigJws(),
+        messageSystemFetchIntervals: FETCH_INTERVALS,
         shouldRetryFirmwareRevisionCheckError: toGetter(
             deps.getState,
             selectShouldRetryFirmwareRevisionCheckError,

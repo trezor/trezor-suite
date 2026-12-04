@@ -18,6 +18,7 @@ import {
     type GetIsWindowVisibleDep,
     type GetMessageSystemConfigJwsDep,
     type LockDeviceDep,
+    type MessageSystemFetchIntervalsDep,
     type ReloadAppDep,
     type ReportSecurityCheckDep,
     type RerunFwAuthenticityChecksCallDep,
@@ -54,6 +55,7 @@ export type CommonServices = SuiteSyncDep &
     GetLanguageDep &
     LockDeviceDep &
     GetMessageSystemConfigJwsDep &
+    MessageSystemFetchIntervalsDep &
     GetTradedAccountKeysDep & {
         saveAs: (data: Blob, fileName: string) => void;
         // Getters, so a component cannot read them during render and miss later state changes.

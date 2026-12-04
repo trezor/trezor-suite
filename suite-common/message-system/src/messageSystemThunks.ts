@@ -1,17 +1,13 @@
-import { type GetMessageSystemConfigJwsDep, type MessageSystem } from '@suite-common/suite-types';
+import {
+    type GetMessageSystemConfigJwsDep,
+    type MessageSystem,
+    type MessageSystemFetchIntervalsDep,
+} from '@suite-common/suite-types';
 import { PollingController, decodeJws, verifyJws } from '@suite-common/suite-utils';
-import { isNative } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
 
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
-import {
-    FETCH_CHECK_INTERVAL_IN_MS,
-    FETCH_CHECK_INTERVAL_IN_MS_MOBILE,
-    FETCH_INTERVAL_IN_MS,
-    FETCH_INTERVAL_IN_MS_MOBILE,
-    JWS_SIGN_ALGORITHM,
-    VERSION,
-} from './messageSystemConstants';
+import { JWS_SIGN_ALGORITHM, VERSION } from './messageSystemConstants';
 import {
     selectMessageSystemConfigSource,
     selectMessageSystemCurrentSequence,
@@ -21,18 +17,19 @@ import { type MessageSystemRootState } from './messageSystemTypes';
 
 const messageSystemPolling = new PollingController();
 
-const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number) => {
+const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number, interval: number) => {
     if (isLocal) return true;
 
     const now = Date.now();
-    const interval = isNative() ? FETCH_INTERVAL_IN_MS_MOBILE : FETCH_INTERVAL_IN_MS;
 
     return now >= lastTimestamp + interval;
 };
 
 type FetchConfigThunkState = MessageSystemRootState;
 
-export type FetchConfigThunkDeps = { services: GetMessageSystemConfigJwsDep };
+export type FetchConfigThunkDeps = {
+    services: GetMessageSystemConfigJwsDep & MessageSystemFetchIntervalsDep;
+};
 
 export const fetchConfigThunk = createThunk<
     void,
@@ -44,7 +41,13 @@ export const fetchConfigThunk = createThunk<
     const configSource = selectMessageSystemConfigSource(getState());
     const useLocalConfig = configSource === 'local';
 
-    if (shouldFetchConfig(useLocalConfig, timestamp)) {
+    if (
+        shouldFetchConfig(
+            useLocalConfig,
+            timestamp,
+            extra.services.messageSystemFetchIntervals.fetchMs,
+        )
+    ) {
         try {
             const { configJws, isRemote } = await extra.services.getMessageSystemConfigJws({
                 isLocal: useLocalConfig,
@@ -104,11 +107,9 @@ export const initMessageSystemThunk = createThunk<
     void,
     void,
     { state: InitMessageSystemThunkState; extra: InitMessageSystemThunkDeps }
->(`${ACTION_PREFIX}/init`, async (_, { dispatch }) => {
+>(`${ACTION_PREFIX}/init`, async (_, { dispatch, extra }) => {
     const run = async () => {
         await dispatch(fetchConfigThunk()).unwrap();
     };
-    const interval = isNative() ? FETCH_CHECK_INTERVAL_IN_MS_MOBILE : FETCH_CHECK_INTERVAL_IN_MS;
-
-    await messageSystemPolling.restart(run, interval);
+    await messageSystemPolling.restart(run, extra.services.messageSystemFetchIntervals.checkMs);
 });

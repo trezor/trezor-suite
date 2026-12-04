@@ -43,6 +43,7 @@ import {
 import { prepareDeviceReducer } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import {
+    FETCH_INTERVALS,
     type InitMessageSystemThunkDeps,
     createGetMessageSystemConfigJws,
     fetchConfigThunk,
@@ -331,6 +332,7 @@ const initStore = (state: InitThunkState) => {
                 () => state.wallet.settings.enabledNetworks,
             ),
             getMessageSystemConfigJws: createGetMessageSystemConfigJws(),
+            messageSystemFetchIntervals: FETCH_INTERVALS,
             suiteRouterHistory,
             lockDevice: (isLocked: boolean): void => {
                 store.dispatch(lockDevice(isLocked));

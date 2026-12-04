@@ -14,3 +14,12 @@ export type GetMessageSystemConfigJws = (
 export type GetMessageSystemConfigJwsDep = {
     getMessageSystemConfigJws: GetMessageSystemConfigJws;
 };
+
+export type MessageSystemFetchIntervals = {
+    fetchMs: number;
+    checkMs: number;
+};
+
+export type MessageSystemFetchIntervalsDep = {
+    messageSystemFetchIntervals: MessageSystemFetchIntervals;
+};
