@@ -4,6 +4,7 @@ import {
     AppName,
     type Evolu,
     type MutationValues,
+    RelayUrlFromString,
     createOwnerWebSocketTransport,
     createQueryBuilder,
     getOrThrow,
@@ -87,7 +88,7 @@ export class BaseEvoluClient {
                     // later on, so we can change the RelayUrl at any time.
                     transports: [
                         createOwnerWebSocketTransport({
-                            url: relayUrl,
+                            url: RelayUrlFromString.orThrow(relayUrl.replace(/^http/, 'ws')),
                             ownerId: owner.value.id,
                         }),
                     ],

@@ -9,7 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 const {
     '^@evolu/common$': _evoluCommon,
     '^@evolu/common/evolu$': _evoluCommonEvolu,
-    '^@evolu/react-native/expo-sqlite$': _evoluReactNative,
+    '^@evolu/react-native$': _evoluReactNative,
     ...restModuleNameMapper
 } = nativeJestConfig.moduleNameMapper ?? {};
 
