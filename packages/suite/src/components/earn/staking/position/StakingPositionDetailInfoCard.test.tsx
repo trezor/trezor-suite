@@ -140,6 +140,99 @@ const noRateInfo = mockStakingProductInfo({
 });
 
 describe('StakingPositionDetailInfoCard', () => {
+    describe('tooltips', () => {
+        const stakedEth = mockStakedPosition(ethProduct.id, ONE_ETH, {
+            balances: {
+                ...ZERO_BALANCES,
+                staked: amount(ONE_ETH),
+                rewards: amount('250000000000000000'),
+            },
+        });
+
+        it('explains the APY on its label', async () => {
+            renderInfoCard({
+                account: ethAccount,
+                descriptor: ethProduct,
+                position: stakedEth,
+                productInfo: noRateInfo,
+            });
+
+            await userEvent.hover(
+                screen.getByText(messages.TR_EARN_STAKING_DETAIL_APY.defaultMessage),
+            );
+
+            expect(
+                await screen.findByText(messages.TR_EARN_STAKING_DETAIL_APY_TOOLTIP.defaultMessage),
+            ).toBeInTheDocument();
+        });
+
+        it('explains the APR on its label', async () => {
+            renderInfoCard({
+                account: trxAccount,
+                descriptor: trxProduct,
+                position: mockStakedPosition(trxProduct.id, '100000000'),
+                productInfo: noRateInfo,
+            });
+
+            await userEvent.hover(
+                screen.getByText(messages.TR_EARN_STAKING_DETAIL_APR.defaultMessage),
+            );
+
+            expect(
+                await screen.findByText(messages.TR_EARN_STAKING_DETAIL_APR_TOOLTIP.defaultMessage),
+            ).toBeInTheDocument();
+        });
+
+        it('explains the restaked total rewards on their label', async () => {
+            renderInfoCard({
+                account: ethAccount,
+                descriptor: ethProduct,
+                position: stakedEth,
+                productInfo: noRateInfo,
+            });
+
+            await userEvent.hover(screen.getByText(TOTAL_REWARDS));
+
+            expect(
+                await screen.findByText(
+                    messages.TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP.defaultMessage,
+                ),
+            ).toBeInTheDocument();
+        });
+
+        it('explains a pooled product on its name, with the coin', async () => {
+            renderInfoCard({
+                account: ethAccount,
+                descriptor: ethProduct,
+                position: stakedEth,
+                productInfo: noRateInfo,
+            });
+
+            await userEvent.hover(screen.getByText(ethProduct.name));
+
+            expect(
+                await screen.findByText(/Your ETH is deposited into a staking pool/),
+            ).toBeInTheDocument();
+        });
+
+        it('explains a native product on its name', async () => {
+            renderInfoCard({
+                account: adaAccount,
+                descriptor: adaProduct,
+                position: mockStakedPosition(adaProduct.id, '100000000', { lockup: 'liquid' }),
+                productInfo: noRateInfo,
+            });
+
+            await userEvent.hover(screen.getByText(adaProduct.name));
+
+            expect(
+                await screen.findByText(
+                    messages.TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP.defaultMessage,
+                ),
+            ).toBeInTheDocument();
+        });
+    });
+
     describe('total rewards', () => {
         it('shows the restaked rewards of a compounded position with their fiat value', () => {
             renderInfoCard({

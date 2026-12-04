@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 
-import { Translation } from '@suite/intl';
+import { AssetSymbol } from '@suite/assets';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { useStakingActivationDays } from '@suite-common/earn';
 import {
     formatStakingAmount,
@@ -15,13 +16,14 @@ import {
     useStakingRate,
 } from '@suite-common/earn-staking';
 import { useSolanaRewardsTotal } from '@suite-common/earn-staking-api';
-import { type StakingAmount } from '@suite-common/earn-staking-common';
+import { type StakingAmount, type StakingProductType } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { isApyAvailable, isPositiveBalance } from '@suite-common/wallet-utils';
-import { Icon, Row, Skeleton, Text } from '@trezor/components';
+import { Icon, Row, Skeleton, Text, Tooltip } from '@trezor/components';
 import { ArrowsClockwiseIcon, CaretRightIcon } from '@trezor/icons';
+import { exhaustive } from '@trezor/type-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -32,6 +34,21 @@ import { TronVoteAllocationModal } from './tron/TronVoteAllocationModal/TronVote
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 import { EarnPositionInfoCard } from '../../common/position/EarnPositionInfoCard';
 import { EarnStakingRateTooltip } from '../../dashboard/staking/EarnStakingRateTooltip';
+
+// What holding the stake in a product of the type means for the user's keys; a liquid product is
+// not offered yet and says nothing.
+const getProductTooltipId = (type: StakingProductType): TranslationKey | null => {
+    switch (type) {
+        case 'native':
+            return 'TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP';
+        case 'pooled':
+            return 'TR_EARN_STAKING_DETAIL_PRODUCT_POOLED_TOOLTIP';
+        case 'liquid':
+            return null;
+        default:
+            return exhaustive(type);
+    }
+};
 
 type StakingRewardsProps = {
     networkSymbol: NetworkSymbol;
@@ -160,6 +177,8 @@ export const StakingPositionDetailInfoCard = () => {
 
     const { nextRewardAt, rewardPeriodDays } = useStakingPeriods(descriptor.id);
 
+    const productTooltipId = getProductTooltipId(descriptor.type);
+
     const nextRewardInDays = useStakingDaysUntil(nextRewardAt);
     const daysUntilActivation = useStakingActivationDays(account.key, descriptor.id);
 
@@ -176,14 +195,28 @@ export const StakingPositionDetailInfoCard = () => {
                 rows={[
                     {
                         key: 'apy',
+                        // An APY restakes the rewards and an APR does not, which the tooltip tells.
                         label: (
-                            <Translation
-                                id={
-                                    rateKind === 'apy'
-                                        ? 'TR_EARN_STAKING_DETAIL_APY'
-                                        : 'TR_EARN_STAKING_DETAIL_APR'
+                            <Tooltip
+                                hasIcon
+                                content={
+                                    <Translation
+                                        id={
+                                            rateKind === 'apy'
+                                                ? 'TR_EARN_STAKING_DETAIL_APY_TOOLTIP'
+                                                : 'TR_EARN_STAKING_DETAIL_APR_TOOLTIP'
+                                        }
+                                    />
                                 }
-                            />
+                            >
+                                <Translation
+                                    id={
+                                        rateKind === 'apy'
+                                            ? 'TR_EARN_STAKING_DETAIL_APY'
+                                            : 'TR_EARN_STAKING_DETAIL_APR'
+                                    }
+                                />
+                            </Tooltip>
                         ),
                         value: getRateValue(),
                     },
@@ -206,16 +239,22 @@ export const StakingPositionDetailInfoCard = () => {
                             (totalRewards === null && !isTotalRewardsLoading) ||
                             isTron,
                         label: (
-                            <Row alignItems="center" gap={4}>
-                                <Translation id="TR_EARN_STAKING_DETAIL_TOTAL_REWARDS" />
+                            <Tooltip
+                                content={
+                                    <Translation id="TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP" />
+                                }
+                            >
+                                <Row alignItems="center" gap={4}>
+                                    <Translation id="TR_EARN_STAKING_DETAIL_TOTAL_REWARDS" />
 
-                                <Icon
-                                    as={ArrowsClockwiseIcon}
-                                    size={16}
-                                    intent="neutral"
-                                    priority="secondary"
-                                />
-                            </Row>
+                                    <Icon
+                                        as={ArrowsClockwiseIcon}
+                                        size={16}
+                                        intent="neutral"
+                                        priority="secondary"
+                                    />
+                                </Row>
+                            </Tooltip>
                         ),
                         value: (
                             <StakingRewards
@@ -291,7 +330,26 @@ export const StakingPositionDetailInfoCard = () => {
                     {
                         key: 'product',
                         label: <Translation id="TR_EARN_STAKING_DETAIL_PRODUCT" />,
-                        value: descriptor.name,
+                        value:
+                            productTooltipId === null ? (
+                                descriptor.name
+                            ) : (
+                                <Tooltip
+                                    hasIcon
+                                    content={
+                                        <Translation
+                                            id={productTooltipId}
+                                            values={{
+                                                symbol: (
+                                                    <AssetSymbol networkSymbol={account.symbol} />
+                                                ),
+                                            }}
+                                        />
+                                    }
+                                >
+                                    {descriptor.name}
+                                </Tooltip>
+                            ),
                     },
                     {
                         key: 'voting-delegation',

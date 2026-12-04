@@ -11269,6 +11269,30 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_PRODUCT',
         defaultMessage: 'Product',
     },
+    TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_PRODUCT_NATIVE_TOOLTIP',
+        defaultMessage:
+            'Your coins stay in your wallet, secured by your own keys. You only delegate staking rights to a validator, and it can never move or spend your funds.',
+    },
+    TR_EARN_STAKING_DETAIL_PRODUCT_POOLED_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_PRODUCT_POOLED_TOOLTIP',
+        defaultMessage:
+            'Your {symbol} is deposited into a staking pool’s smart contract and combined with other stakers’ funds. You can withdraw it at any time, but you rely on the pool’s contract and operator to stay secure.',
+    },
+    TR_EARN_STAKING_DETAIL_APY_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_APY_TOOLTIP',
+        defaultMessage:
+            'Expected yearly return with rewards restaked. The rate isn’t fixed and can change.',
+    },
+    TR_EARN_STAKING_DETAIL_APR_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_APR_TOOLTIP',
+        defaultMessage:
+            'Expected yearly return without rewards restaked. The rate isn’t fixed and can change.',
+    },
+    TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP: {
+        id: 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP',
+        defaultMessage: 'Automatically restaked and already counted in your staked balance.',
+    },
     TR_EARN_STAKING_DETAIL_VOTING_DELEGATION: {
         id: 'TR_EARN_STAKING_DETAIL_VOTING_DELEGATION',
         defaultMessage: 'Voting delegation',
