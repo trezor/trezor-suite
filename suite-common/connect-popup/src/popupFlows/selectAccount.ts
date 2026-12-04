@@ -24,6 +24,12 @@ import {
     type SelectAccountTypeTab,
     isUtxoNetwork,
 } from '../connectPopupTypes';
+import {
+    describeCall,
+    getCoinInfoOrThrow,
+    getCoinPermissions,
+    getNetworkLabel,
+} from '../methodInfo';
 
 // Resolves one of the network's built-in types (bypassing the "publicly available" filter that
 // getAvailableAccountTypes applies) — an app explicitly requesting a debug-only type, e.g.
@@ -138,8 +144,25 @@ export const pickAccounts = async (
 };
 
 export class SelectAccount extends CommonPopupFlow<'selectAccount'> {
+    protected getMethodInfo = async () => {
+        const coinInfo = await getCoinInfoOrThrow(this.payload);
+        // UTXO coins share the whole account as an xpub unless the host picks its addresses.
+        const isUtxoBased =
+            coinInfo.type === 'bitcoin' ||
+            coinInfo.shortcut === 'ADA' ||
+            coinInfo.shortcut === 'tADA';
+        const { addressSelection } = this.payload;
+        const isFullAccount = addressSelection === undefined || addressSelection === 'fullAccount';
+        const permission = isUtxoBased && isFullAccount ? 'read_xpub' : 'read_address';
+
+        return describeCall(
+            getNetworkLabel('Select #NETWORK account', coinInfo),
+            getCoinPermissions(permission, [coinInfo]),
+        );
+    };
+
     // Reject a coin Suite cannot render before the permissions modal, so the user isn't asked to
-    // grant access to a coin that would only crash buildOptions afterwards. Connect's `__info` call
+    // grant access to a coin that would only crash buildOptions afterwards. The method info has
     // already rejected unknown/typo'd coins with Method_UnknownCoin, so a non-network symbol here is
     // a Connect-valid coin this host cannot render — hence a distinct code the caller can act on.
     protected validate() {

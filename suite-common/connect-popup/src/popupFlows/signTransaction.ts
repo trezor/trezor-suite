@@ -7,6 +7,12 @@ import { getOriginalTxids, getPreviousTxids } from '@trezor/connect-common';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 import { type PopupFlowPayload, type PopupFlowResponse } from './CommonPopupFlow';
+import {
+    describeCall,
+    getBitcoinCoinInfo,
+    getCoinPermissions,
+    getNetworkLabel,
+} from '../methodInfo';
 
 const fetchRefTransactions = async (
     payload: PopupFlowPayload<'signTransaction'>,
@@ -35,6 +41,20 @@ const fetchRefTransactions = async (
 };
 
 export class SignTransaction extends AbstractSignTransactionFlow<'signTransaction'> {
+    protected getMethodInfo = async () => {
+        const { push, preauthorized } = this.payload;
+        const coinInfo = await getBitcoinCoinInfo(this.payload);
+
+        return describeCall(
+            getNetworkLabel('Sign #NETWORK transaction', coinInfo),
+            getCoinPermissions('sign', [coinInfo]).concat(
+                push ? getCoinPermissions('push_tx', [coinInfo]) : [],
+                // Preauthorized signing runs under the coinjoin authorization of the device session.
+                preauthorized ? getCoinPermissions('internal', [coinInfo]) : [],
+            ),
+        );
+    };
+
     private composedTx?: PrecomposedTransactionFinal;
 
     // A transaction composed before the call is reviewed as it was composed.

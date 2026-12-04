@@ -8,10 +8,9 @@ import TrezorConnect, {
     type CallMethodParams,
     type CallMethodPayload,
     type CallMethodResponse,
-    type MethodInfo,
     type PermissionRequest,
 } from '@trezor/connect';
-import { connectCallableMethods } from '@trezor/connect-common';
+import { connectManagementMethods } from '@trezor/connect-common/src/callableMethods';
 import { type SerializedError, TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type Err, type Ok } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';
@@ -25,6 +24,7 @@ import {
     type ConnectCallSource,
     getCallSourceName,
 } from '../connectPopupTypes';
+import { type MethodInfo, SUITE_ONLY_METHODS } from '../methodInfo';
 import {
     canRememberPermissions,
     deriveCardanoEnabledNetworks,
@@ -33,6 +33,12 @@ import {
     permissionsAreCovered,
     sanitizeRequestedPermissions,
 } from '../permissions';
+
+// Never available to a host, whatever the params.
+const NOT_ALLOWED_METHODS: readonly CallMethodKeys[] = [
+    ...connectManagementMethods,
+    ...SUITE_ONLY_METHODS,
+];
 
 type DistributiveOmit<T, K extends keyof T> = T extends T ? Omit<T, K> : never;
 
@@ -85,10 +91,10 @@ const withCallId = <Payload>(payload: Payload, callId: string | undefined): Payl
 
 /**
  * A Connect call made through the popup. `run()` asks for permissions, waits for the device and
- * calls the method. Used as it is for methods the popup does not adjust, subclasses named after
- * a method adjust its steps by overriding the hooks below.
+ * calls the method. The subclass of a method describes its call, and may adjust its steps by
+ * overriding the hooks below.
  */
-export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implements PopupFlow {
+export abstract class CommonPopupFlow<M extends CallMethodKeys> implements PopupFlow {
     protected readonly method: M;
     protected readonly payload: PopupFlowPayload<M>;
     protected readonly source: ConnectCallSource;
@@ -110,26 +116,8 @@ export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implemen
         this.signal = signal;
     }
 
-    /**
-     * Describes the call: its title and required permissions. Asks the Connect method by default,
-     * a flow not backed by one describes the call itself.
-     */
-    protected async getMethodInfo(): Promise<MethodInfo> {
-        const { method, payload } = this;
-
-        if (!connectCallableMethods.includes(method)) throw TypedError('Method_Unsupported');
-
-        const methodInfo = await TrezorConnect.call({
-            ...payload,
-            method,
-            __info: true,
-        } as CallMethodPayload);
-        if (!methodInfo.success) {
-            throw methodInfo.error;
-        }
-
-        return methodInfo.payload as MethodInfo;
-    }
+    /** Describes the call: its title and required permissions. */
+    protected abstract getMethodInfo: () => MaybePromise<MethodInfo>;
 
     /** Rejects a call this host cannot fulfil, before the user is asked for permissions. */
     protected validate(): void {}
@@ -178,6 +166,8 @@ export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implemen
 
     /** Resolves to the successful response, a failure is thrown. */
     async run() {
+        if (NOT_ALLOWED_METHODS.includes(this.method)) throw TypedError('Method_NotAllowed');
+
         const methodInfo = await this.getMethodInfo();
         // A call cancelled before it reached the popup must not open it.
         this.throwIfCancelled();
