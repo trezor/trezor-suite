@@ -8,7 +8,6 @@ export const blacklist: CoreMethodKeys[] = [
     'composeTransaction',
     'describeTransaction',
     'ethereumDescribeTransaction',
-    'selectAccount',
     'solanaComposeTransaction',
     'solanaDescribeTransaction',
     'tronComposeTransaction',

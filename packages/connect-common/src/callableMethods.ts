@@ -38,6 +38,7 @@ export const connectPopupMethods = [
     'pushTransaction',
     'getAccountInfo',
     'sendTransaction',
+    'selectAccount',
 ] as const;
 
 const connectCallableMethodGroups = {
@@ -56,7 +57,6 @@ const connectCallableMethodGroups = {
         'getAddress',
         'getPublicKey',
         'discoverAccounts',
-        'selectAccount',
         'signMessage',
         'verifyMessage',
         'getCoinInfo',
