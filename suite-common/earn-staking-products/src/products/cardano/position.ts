@@ -11,9 +11,11 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import {
+    getCardanoDelegatedAt,
     getCardanoStakingPendingTransactions,
     getParsedCardanoAvailableBalance,
     getParsedCardanoStakingInfo,
+    getPositionActivations,
     getPositionBalances,
     getPositionOperations,
     getPositionTargets,
@@ -108,7 +110,16 @@ export const getCardanoProductPosition = ({
     const isWithdrawalBlocked = isPositiveStakingAmount(rewards) && drep === null;
 
     const balances = getPositionBalances({ staked, rewards });
+    // The status follows the balances alone: a delegation waiting for its first reward is active
+    // on chain and liquid, so its activation annotates the stake without moving it to pending.
     const status = getStakingPositionStatus({ balances });
+
+    const activations = getPositionActivations({
+        staked,
+        rewards,
+        poolId,
+        delegatedAt: getCardanoDelegatedAt({ transactions }),
+    });
 
     const operations = getPositionOperations({
         operations: descriptor.operations,
@@ -134,7 +145,7 @@ export const getCardanoProductPosition = ({
         status,
         lockup: 'liquid',
         balances,
-        activations: [],
+        activations,
         unlocks: [],
         targets,
         operations,

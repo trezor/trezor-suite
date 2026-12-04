@@ -40,7 +40,7 @@ describe('fetchCardanoProductInfo', () => {
     it('lists the provider pools and promotes the least saturated one', async () => {
         await expect(fetchEverstakeInfo(createDeps())).resolves.toEqual({
             rate: 2.06,
-            entryPeriodDays: null,
+            entryPeriodDays: 10,
             exitPeriodDays: 5,
             rewardPeriodDays: 5,
             nextRewardAt: null,
@@ -166,10 +166,10 @@ describe('fetchCardanoProductInfo', () => {
 });
 
 describe('CARDANO_UNMANAGED_PRODUCT_INFO', () => {
-    it('knows only the exit period', () => {
+    it('knows the periods and no rate', () => {
         expect(stakingProductInfoSchema.parse(CARDANO_UNMANAGED_PRODUCT_INFO)).toEqual({
             rate: null,
-            entryPeriodDays: null,
+            entryPeriodDays: 10,
             exitPeriodDays: 5,
             rewardPeriodDays: 5,
             nextRewardAt: null,
