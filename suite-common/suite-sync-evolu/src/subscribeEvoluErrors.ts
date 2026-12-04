@@ -1,13 +1,22 @@
 import { type EvoluError, type ReadonlyStore } from '@evolu/common';
-import { type SyncState, syncStateToOwnerSyncStatus } from '@evolu/common/local-first';
+import {
+    type SyncRouteError,
+    type SyncState,
+    syncStateToOwnerSyncStatus,
+} from '@evolu/common/local-first';
 
 import { asSuiteSyncOwnerId } from '@suite-common/suite-sync-storage';
-import { type SuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
+import { type Errors, type SuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
 
 export type SubscribeEvoluErrorsDeps = {
     evoluError: ReadonlyStore<EvoluError | null>;
     syncState: ReadonlyStore<SyncState | null>;
 };
+
+const mapSyncRouteErrorToSuiteSyncError = (error: SyncRouteError): Errors =>
+    error.type === 'ProtocolQuotaError'
+        ? { type: 'RelayQuotaExceeded', ownerId: asSuiteSyncOwnerId(error.ownerId) }
+        : { type: 'RelayOther', message: JSON.stringify(error) };
 
 /**
  * Reports Evolu's app errors and each owner's relay errors. Evolu keeps a relay error in the
@@ -52,14 +61,9 @@ export const subscribeEvoluErrors = (
                 if (ownersBeingHandled.has(key)) return;
 
                 ownersBeingHandled.add(key);
-                errorHandler(
-                    status.error.type === 'ProtocolQuotaError'
-                        ? {
-                              type: 'RelayQuotaExceeded',
-                              ownerId: asSuiteSyncOwnerId(status.error.ownerId),
-                          }
-                        : { type: 'RelayOther', message: JSON.stringify(status.error) },
-                ).finally(() => ownersBeingHandled.delete(key));
+                errorHandler(mapSyncRouteErrorToSuiteSyncError(status.error)).finally(() =>
+                    ownersBeingHandled.delete(key),
+                );
             });
         });
     });
