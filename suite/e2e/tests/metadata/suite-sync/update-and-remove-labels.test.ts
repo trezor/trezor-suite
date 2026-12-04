@@ -1,3 +1,5 @@
+import { omit } from 'lodash';
+
 import { mnemonic12Fixtures } from '@suite-common/e2e-evolu-client';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
@@ -29,27 +31,35 @@ const updatedAccountLabel = 'Evolu updated BTC account';
 const updatedWalletLabel = 'Evolu updated wallet';
 const updatedAddressLabel = 'Evolu updated BTC address';
 const updatedOutputLabel = 'Evolu updated output';
-const expectedUpdatedAccount = buildExpectedAccount({ label: updatedAccountLabel });
-const expectedUpdatedWallet = buildExpectedWallet({ label: updatedWalletLabel });
-const expectedUpdatedAddress = buildExpectedAddress({
-    address: addressSeed.address,
-    label: updatedAddressLabel,
-});
-const expectedUpdatedOutput = buildExpectedOutput({
-    txId: outputSeed.txId,
-    outputIndex: outputSeed.outputIndex,
-    label: updatedOutputLabel,
-});
 // Changing a seeded row sets its `updatedAt` to the time of the change, which the test cannot know.
 const changedRowOmittedFields = ['createdAt', 'updatedAt'];
-const expectedAccount = buildExpectedAccount({ label: null });
-const expectedWallet = buildExpectedWallet({ label: null });
-const expectedAddress = buildExpectedAddress({ address: addressSeed.address, label: null });
-const expectedOutput = buildExpectedOutput({
-    txId: outputSeed.txId,
-    outputIndex: outputSeed.outputIndex,
-    label: null,
-});
+const withoutUpdatedAt = <T extends object>(row: T) => omit(row, 'updatedAt');
+const expectedUpdatedAccount = withoutUpdatedAt(
+    buildExpectedAccount({ label: updatedAccountLabel }),
+);
+const expectedUpdatedWallet = withoutUpdatedAt(buildExpectedWallet({ label: updatedWalletLabel }));
+const expectedUpdatedAddress = withoutUpdatedAt(
+    buildExpectedAddress({ address: addressSeed.address, label: updatedAddressLabel }),
+);
+const expectedUpdatedOutput = withoutUpdatedAt(
+    buildExpectedOutput({
+        txId: outputSeed.txId,
+        outputIndex: outputSeed.outputIndex,
+        label: updatedOutputLabel,
+    }),
+);
+const expectedAccount = withoutUpdatedAt(buildExpectedAccount({ label: null }));
+const expectedWallet = withoutUpdatedAt(buildExpectedWallet({ label: null }));
+const expectedAddress = withoutUpdatedAt(
+    buildExpectedAddress({ address: addressSeed.address, label: null }),
+);
+const expectedOutput = withoutUpdatedAt(
+    buildExpectedOutput({
+        txId: outputSeed.txId,
+        outputIndex: outputSeed.outputIndex,
+        label: null,
+    }),
+);
 
 test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ wipeEvoluRelay: true });
