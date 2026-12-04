@@ -63,7 +63,7 @@ jobs:
       - name: Restore develop Yarn cache
         uses: ./.github/actions/restore-yarn-cache
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+        uses: safedep/pmg@089142e28961c08c6f2bde4c4668ca49a3dfa7d6 # v2
         continue-on-error: true
         with:
           version: v0.32.0
