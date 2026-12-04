@@ -133,6 +133,7 @@
         "@suite/github": "workspace:*",
         "@suite/idb-migration-utils": "workspace:*",
         "@suite/intl": "workspace:*",
+        "@suite/key-exposure": "workspace:*",
         "@suite/labeling": "workspace:*",
         "@suite/locks": "workspace:*",
         "@suite/macos": "workspace:*",

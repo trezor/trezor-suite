@@ -26,6 +26,7 @@
         { "path": "../authenticity-checks" },
         { "path": "../device" },
         { "path": "../intl" },
+        { "path": "../key-exposure" },
         { "path": "../labeling" },
         { "path": "../modal" },
         { "path": "../../packages/components" },

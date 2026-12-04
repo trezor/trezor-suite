@@ -1,5 +1,6 @@
 import { AccountLabel } from '@suite/account';
 import { useTranslation } from '@suite/intl';
+import { AccountKeyExposureIcon, useAccountKeyExposure } from '@suite/key-exposure';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import { type Account, type BaseCurrencyAmount } from '@suite-common/wallet-types';
@@ -35,6 +36,7 @@ export const AccountItemContent = ({
     isFocused,
 }: AccountItemContentProps) => {
     const discreetMode = useSelector(selectIsDiscreteModeActive);
+    const hasKeyExposure = useAccountKeyExposure(account) !== null;
     const { translationString } = useTranslation();
     const isFailed = !!account.failed;
     // offline, every backend fails and the custom one is not the problem
@@ -49,6 +51,18 @@ export const AccountItemContent = ({
         canShowBalance &&
         isAccountBalanceOnlyCoin({ shownTokenCount: tokenCount, hasStaking });
 
+    const label = (
+        <Text
+            minWidth={0}
+            maxWidth="100%"
+            typographyStyle="body-sm"
+            ellipsisLineCount={1}
+            data-testid={`${dataTestKey}/label`}
+        >
+            <AccountLabel account={account} />
+        </Text>
+    );
+
     return (
         <Row
             flex="1"
@@ -58,15 +72,15 @@ export const AccountItemContent = ({
             justifyContent="space-between"
         >
             <Column flex="1" minWidth={0} gap={2} alignItems="flex-start">
-                <Text
-                    minWidth={0}
-                    maxWidth="100%"
-                    typographyStyle="body-sm"
-                    ellipsisLineCount={1}
-                    data-testid={`${dataTestKey}/label`}
-                >
-                    <AccountLabel account={account} />
-                </Text>
+                {hasKeyExposure ? (
+                    <Row gap={4} minWidth={0} maxWidth="100%">
+                        {label}
+                        {/* The whole row is a button, so the icon here only informs. */}
+                        <AccountKeyExposureIcon account={account} isActionable={false} />
+                    </Row>
+                ) : (
+                    label
+                )}
                 <AccountItemBadges
                     account={account}
                     tokenCount={tokenCount}

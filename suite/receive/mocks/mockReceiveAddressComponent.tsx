@@ -43,6 +43,8 @@ export const renderReceiveComponent = (component: ReactElement) => {
                 settings: { addressDisplayType: AddressDisplayOptions.ORIGINAL },
             },
             receive: { accounts: {} },
+            // Read by the key-exposure flag check; the feature stays off here.
+            suiteSettings: {},
             device: { selectedDevice: undefined },
         }),
     });

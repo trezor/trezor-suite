@@ -6504,6 +6504,35 @@ export const messages = defineMessages({
         defaultMessage:
             'Allow your Trezor to scan wallet addresses beyond the default 20 unused addresses during recovery if transactions are missing.',
     },
+    TR_EXPERIMENTAL_KEY_EXPOSURE: {
+        id: 'TR_EXPERIMENTAL_KEY_EXPOSURE',
+        defaultMessage: 'Quantum key exposure',
+    },
+    TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION',
+        defaultMessage:
+            'Marks Bitcoin accounts and addresses holding coins whose public key is already on the blockchain, where a future quantum computer could work on it.',
+    },
+    TR_KEY_EXPOSURE_ACCOUNT_TOOLTIP: {
+        id: 'TR_KEY_EXPOSURE_ACCOUNT_TOOLTIP',
+        defaultMessage:
+            'Some coins in this account sit on addresses that have been spent from, so their public key is on the blockchain.',
+    },
+    TR_KEY_EXPOSURE_ADDRESS_TOOLTIP: {
+        id: 'TR_KEY_EXPOSURE_ADDRESS_TOOLTIP',
+        defaultMessage:
+            'This address has been spent from, so its public key is on the blockchain while it still holds coins.',
+    },
+    TR_KEY_EXPOSURE_SEND_HINT: {
+        id: 'TR_KEY_EXPOSURE_SEND_HINT',
+        defaultMessage:
+            'Click to open the send form with all exposed coins of this account selected.',
+    },
+    TR_KEY_EXPOSURE_TAPROOT_TOOLTIP: {
+        id: 'TR_KEY_EXPOSURE_TAPROOT_TOOLTIP',
+        defaultMessage:
+            'Taproot puts the public key on the blockchain as soon as an address receives coins. Moving coins within this account does not change that, only moving them to a SegWit or Legacy account does.',
+    },
     TR_EXPERIMENTAL_MCP_SERVER: {
         id: 'TR_EXPERIMENTAL_MCP_SERVER',
         defaultMessage: 'MCP server',

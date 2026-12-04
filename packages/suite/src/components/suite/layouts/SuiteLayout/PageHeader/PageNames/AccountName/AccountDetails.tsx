@@ -5,7 +5,9 @@ import styled from 'styled-components';
 
 import { AccountTypeBadge, useAccountLabel } from '@suite/account';
 import { useTranslation } from '@suite/intl';
+import { AccountKeyExposureIcon, useAccountKeyExposure } from '@suite/key-exposure';
 import { Labeling } from '@suite/labeling';
+import { selectRouteName } from '@suite/router';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isUtxoBased } from '@suite-common/wallet-utils';
@@ -15,6 +17,7 @@ import { TokenIcon } from '@trezor/product-components';
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
 
 import { AccountAddress } from './AccountAddress';
@@ -42,6 +45,10 @@ export const AccountDetails = ({
 
     const isContentBelowBreakpoint = useIsContentBelowBreakpoint();
     const { translationString } = useTranslation();
+    // The send form reads its draft only on mount, so opening it again from its own page would
+    // change nothing.
+    const isOnSendForm = useSelector(selectRouteName) === 'wallet-send';
+    const hasKeyExposure = useAccountKeyExposure(selectedAccount) !== null;
 
     const {
         symbol,
@@ -127,7 +134,17 @@ export const AccountDetails = ({
                     // To accommodate the labeling component
                     padding={8}
                 >
-                    <H2 typographyStyle={getTypographyStyle()}>{accountNameElement}</H2>
+                    {hasKeyExposure ? (
+                        <Row gap={8} minWidth={0}>
+                            <H2 typographyStyle={getTypographyStyle()}>{accountNameElement}</H2>
+                            <AccountKeyExposureIcon
+                                account={selectedAccount}
+                                isActionable={!isOnSendForm}
+                            />
+                        </Row>
+                    ) : (
+                        <H2 typographyStyle={getTypographyStyle()}>{accountNameElement}</H2>
+                    )}
                     {isAddressShown &&
                         (isUtxoBased(selectedAccount) ? (
                             <AccountFreshAddress account={selectedAccount} />
