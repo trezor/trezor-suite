@@ -12,6 +12,8 @@ export const BootstrapError = {
  */
 export const getPopupErrorURL = (popupPageURL: string, errorCode: string) => {
     const url = new URL(popupPageURL);
+    // Suite Web redirects to the trailing slash path and drops the query.
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
     url.search = '';
     url.searchParams.set('connect-popup-err', errorCode);
 

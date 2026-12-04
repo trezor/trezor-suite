@@ -21,9 +21,9 @@ import { BootstrapError } from '../bootstrap/bootstrap-errors';
 import { type Popup } from '../popup/abstract';
 import { WebPopup } from '../popup/web';
 import {
+    SuiteWebErrorTab,
     WebExtensionPopup,
     canSuiteWebReplyToExtension,
-    openSuiteWebErrorTab,
 } from '../popup/webextension';
 
 /**
@@ -33,11 +33,13 @@ import {
 export class CoreInSuiteWeb implements ConnectImpl {
     private _popupManager?: Popup;
     private isUnreachableFromExtension = false;
+    private readonly suiteWebErrorTab: SuiteWebErrorTab;
 
     protected logger: Log;
 
     public constructor() {
         this.logger = initLog('@trezor/connect-web');
+        this.suiteWebErrorTab = new SuiteWebErrorTab(this.logger);
     }
 
     public dispose() {
@@ -120,7 +122,7 @@ export class CoreInSuiteWeb implements ConnectImpl {
         // Suite desktop is the only option here, so tell the user to start it. The tab opens
         // only for a failed call, because init also runs at extension start.
         if (this.isUnreachableFromExtension && error.code === 'Desktop_ConnectionMissing') {
-            openSuiteWebErrorTab(this.getSuiteUrl(), BootstrapError.ENV_NOT_SUPPORTED);
+            this.suiteWebErrorTab.show(this.getSuiteUrl(), BootstrapError.ENV_NOT_SUPPORTED);
         }
     }
 
