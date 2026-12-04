@@ -2,18 +2,17 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
-    type LoadInitialDataThunkDeps,
-    TRADING_CATALOGS,
-    tradingSellActions,
+    type LoadTradingCatalogsThunkDeps,
+    TRADING_STORE_CATALOGS,
     tradingThunks,
 } from '@suite-common/trading';
-import { mockGetSelectedAccount, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type AccountsRootState,
+    type AccountsState,
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
 import { type LocaleSliceRootState, localeReducer } from '@suite-native/intl';
 import {
     type PreloadedStatePartial,
@@ -21,9 +20,7 @@ import {
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getBtcAccount, getInitializedTradingState } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
-import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useSellData } from './useSellData';
@@ -31,22 +28,12 @@ import { useSellData } from './useSellData';
 // The hook also selects wallet settings and locale while dispatching the trading load thunk.
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState & LocaleSliceRootState;
 
-const btc1Account = getBtcAccount({ descriptor: asAccountDescriptor('btc1normal') });
-const btc2Account = getBtcAccount({ descriptor: asAccountDescriptor('btcAccount2') });
-const btc3Account = getBtcAccount({ descriptor: asAccountDescriptor('btcAccount3') });
-
 describe('useSellData', () => {
-    const accounts = [
-        btc1Account,
-        btc2Account,
-        { ...btc3Account, descriptor: asAccountDescriptor('') },
-    ];
-
     const reducer = {
         locale: localeReducer,
         wallet: combineReducers({
             settings: createStaticReducer(initialWalletSettingsState),
-            accounts: createStaticReducer(accounts),
+            accounts: createStaticReducer<AccountsState>([]),
             trading: tradingSlice.prepareReducer({
                 actionTypes: { storageLoad: mockActionType('storageLoad') },
             }),
@@ -55,27 +42,15 @@ describe('useSellData', () => {
 
     // The hook reads the catalog status from the query client that the thunk loads the catalogs into.
     const createSellDataServices = (preloadedState?: PreloadedStatePartial<State>) =>
-        createTestCompositionRoot<LoadInitialDataThunkDeps, State>({
+        createTestCompositionRoot<LoadTradingCatalogsThunkDeps, State>({
             reducer,
             preloadedState,
             services: () => ({
-                getSelectedAccount: mockGetSelectedAccount(),
                 queryClient: mockTradingQueryClient(),
             }),
         }).services;
 
     type TestServices = ReturnType<typeof createSellDataServices>;
-
-    const getInitializedServices = (tradingAccountKey: AccountKey | undefined) => {
-        const tradingState = getInitializedTradingState('sell');
-        tradingState.sell!.tradingAccountKey = tradingAccountKey;
-
-        return createSellDataServices({
-            wallet: {
-                trading: tradingState,
-            },
-        });
-    };
 
     const renderUseSellData = async (services: TestServices = createSellDataServices()) => {
         const ret = await renderHookWithStoreProvider(useSellData, { services });
@@ -121,146 +96,36 @@ describe('useSellData', () => {
         expect(result.current.lastLoadedTimestamp).toBeGreaterThan(0);
     });
 
-    it('should dispatch loadInitialDataThunk only once', async () => {
-        const initialThunkLoadActionSpy = jest
-            .spyOn(tradingThunks, 'loadInitialDataThunk')
-            .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
-
-        const { rerender } = await renderUseSellData();
-        await rerender({});
-
-        expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('should force reload on refetch and respect the cache on subsequent account changes', async () => {
-        const initialThunkLoadActionSpy = jest
-            .spyOn(tradingThunks, 'loadInitialDataThunk')
-            .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
-
-        const services = createSellDataServices();
-        const { result } = await renderUseSellData(services);
-        await act(async () => {
-            await result.current.refetch();
-        });
-
-        expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(2);
-        expect(initialThunkLoadActionSpy).toHaveBeenNthCalledWith(1, {
-            activeSection: 'sell',
-            catalogs: TRADING_CATALOGS,
-            forceReload: false,
-        });
-        expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-            activeSection: 'sell',
-            catalogs: TRADING_CATALOGS,
-            forceReload: true,
-        });
-
-        await act(() => {
-            services.store.dispatch(tradingSellActions.setTradingAccountKey(btc2Account.key));
-        });
-        expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-            activeSection: 'sell',
-            catalogs: TRADING_CATALOGS,
-            forceReload: false,
-        });
-    });
-
-    describe('on send account descriptor change', () => {
-        let initialThunkLoadActionSpy: jest.SpyInstance;
+    describe('loading the catalogs', () => {
+        let loadTradingCatalogsThunkSpy: jest.SpyInstance;
 
         beforeEach(() => {
-            initialThunkLoadActionSpy = jest
-                .spyOn(tradingThunks, 'loadInitialDataThunk')
+            loadTradingCatalogsThunkSpy = jest
+                .spyOn(tradingThunks, 'loadTradingCatalogsThunk')
                 .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
         });
 
-        it('should dispatch loadInitialDataThunk when account is changed with descriptor', async () => {
-            const services = getInitializedServices(undefined);
-            await renderUseSellData(services);
+        it('loads every store catalog once on mount', async () => {
+            const { rerender } = await renderUseSellData();
+            await rerender({});
 
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingSellActions.setTradingAccountKey(btc2Account.key));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledWith({
-                activeSection: 'sell',
-                catalogs: TRADING_CATALOGS,
+            expect(loadTradingCatalogsThunkSpy).toHaveBeenCalledTimes(1);
+            expect(loadTradingCatalogsThunkSpy).toHaveBeenCalledWith({
+                catalogs: TRADING_STORE_CATALOGS,
                 forceReload: false,
             });
         });
 
-        it('should not dispatch loadInitialDataThunk when descriptor is not changed', async () => {
-            const services = getInitializedServices(btc2Account.key);
-            await renderUseSellData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingSellActions.setTradingAccountKey(btc2Account.key));
-            });
-
-            // Wait for effects to run
+        it('forces a reload on refetch', async () => {
+            const { result } = await renderUseSellData();
             await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await result.current.refetch();
             });
 
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(0);
-        });
-
-        it('should dispatch loadInitialDataThunk without a forced API key when descriptor is empty string', async () => {
-            const services = getInitializedServices(btc1Account.key);
-            await renderUseSellData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingSellActions.setTradingAccountKey(btc3Account.key));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledWith({
-                activeSection: 'sell',
-                catalogs: TRADING_CATALOGS,
-                forceReload: false,
-            });
-        });
-
-        it('should dispatch loadInitialDataThunk without a forced API key when descriptor is undefined', async () => {
-            const services = getInitializedServices(btc1Account.key);
-            await renderUseSellData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingSellActions.setTradingAccountKey(undefined));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
-            expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-                activeSection: 'sell',
-                catalogs: TRADING_CATALOGS,
-                forceReload: false,
+            expect(loadTradingCatalogsThunkSpy).toHaveBeenCalledTimes(2);
+            expect(loadTradingCatalogsThunkSpy).toHaveBeenLastCalledWith({
+                catalogs: TRADING_STORE_CATALOGS,
+                forceReload: true,
             });
         });
     });
