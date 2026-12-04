@@ -103,24 +103,13 @@ export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => 
     }
 };
 
-type GetCardanoStakingPendingTransactionsParams = {
-    transactions: readonly StakingTransaction[];
-};
+// The backend subtypes the certificates of a transaction; a plain transfer has none.
+export const getCardanoStakingOperation = ({
+    cardanoSpecific,
+}: StakingTransaction): StakingOperation | undefined => {
+    const subtype = cardanoSpecific?.subtype;
 
-export const getCardanoStakingPendingTransactions = ({
-    transactions,
-}: GetCardanoStakingPendingTransactionsParams): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
-
-    return pendingStakingTransactions.flatMap(({ txid, cardanoSpecific }) => {
-        const subtype = cardanoSpecific?.subtype;
-
-        if (subtype === undefined) {
-            return [];
-        }
-
-        return [{ txid, operation: CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype] }];
-    });
+    return subtype === undefined ? undefined : CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype];
 };
 
 const isLaterStakingTransaction = (a: StakingTransaction, b: StakingTransaction): boolean => {

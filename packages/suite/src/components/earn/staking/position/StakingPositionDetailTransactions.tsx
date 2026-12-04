@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 
 import { Translation } from '@suite/intl';
+import { selectStakingPositionTransactions } from '@suite-common/earn-staking';
 import {
     fetchAllTransactionsForAccountThunk,
-    selectAccountStakeTypeTransactions,
     selectAccountTransactionsWithNulls,
     selectAreAllTransactionsLoaded,
 } from '@suite-common/wallet-core';
@@ -18,7 +18,7 @@ import { useStakingPositionDetail } from './useStakingPositionDetail';
 export const StakingPositionDetailTransactions = () => {
     const { dispatch } = useServices(injectDispatch);
 
-    const { account } = useStakingPositionDetail();
+    const { account, descriptor } = useStakingPositionDetail();
     const accountKey = account.key;
 
     const areAllTransactionsLoaded = useSelector(
@@ -28,7 +28,7 @@ export const StakingPositionDetailTransactions = () => {
         selectAccountTransactionsWithNulls(state, accountKey),
     );
     const stakeTransactions = useSelector(state =>
-        selectAccountStakeTypeTransactions(state, accountKey),
+        selectStakingPositionTransactions(state, accountKey, descriptor.id),
     );
 
     // The staking history spans the whole account history, not the pages the account loaded.

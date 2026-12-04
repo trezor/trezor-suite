@@ -128,6 +128,7 @@ export {
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
+    selectStakingPositionTransactions,
     type StakingAccountFiatRootState,
     type StakingPositionEntry,
     type StakingPositionNotice,

@@ -36,26 +36,13 @@ export const findEverstakePoolByAccount = (account: StakingAccount): EverstakePo
     return parsedPool.success ? parsedPool.data : undefined;
 };
 
-const getEverstakeOperation = ({
+// The pool contract's method tells the operation; a transfer or a call elsewhere stakes nothing.
+export const getEverstakeOperation = ({
     ethereumSpecific,
 }: StakingTransaction): StakingOperation | undefined => {
     const methodId = ethereumSpecific?.parsedData?.methodId?.toLowerCase() ?? '';
 
     return ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID[methodId];
-};
-
-export const getEverstakePendingTransactions = (
-    transactions: readonly StakingTransaction[],
-): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
-
-    return pendingStakingTransactions.flatMap(transaction => {
-        const operation = getEverstakeOperation(transaction);
-
-        if (operation === undefined) return [];
-
-        return [{ txid: transaction.txid, operation }];
-    });
 };
 
 type EverstakeInstantFillAddresses = {

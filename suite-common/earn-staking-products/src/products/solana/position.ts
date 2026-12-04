@@ -12,10 +12,11 @@ import {
     getPositionOperations,
     getPositionTargets,
     getPositionUnlocks,
-    getSolanaStakingPendingTransactions,
+    getSolanaStakingOperation,
     parseSolanaStakeAccounts,
 } from './utils';
 import { getStakingPositionStatus } from '../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 
 export type GetSolanaProductPositionParams = GetPositionParams & {
     descriptor: StakingProductDescriptor;
@@ -54,11 +55,10 @@ export const getSolanaProductPosition = ({
         balances,
     });
 
-    // Only a product Suite operates on owns the stake operations Suite broadcasts.
-    const pendingTransactions =
-        descriptor.operations.length === 0
-            ? []
-            : getSolanaStakingPendingTransactions({ transactions });
+    // Every Solana product lists the account's staking history, which the backend reads with no
+    // validator, but only a product Suite operates on owns the stake operations Suite broadcasts.
+    const { transactions: stakingTransactions, pendingTransactions } =
+        getStakingPositionTransactions({ transactions, getOperation: getSolanaStakingOperation });
 
     const details: StakingPositionDetails = {
         kind: 'solana-stake-accounts',
@@ -82,7 +82,8 @@ export const getSolanaProductPosition = ({
         unlocks,
         targets,
         operations,
-        pendingTransactions,
+        transactions: stakingTransactions,
+        pendingTransactions: descriptor.operations.length === 0 ? [] : pendingTransactions,
         warnings: [],
         details,
         revalidateAt: null,

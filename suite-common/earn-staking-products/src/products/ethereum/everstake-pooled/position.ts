@@ -8,7 +8,7 @@ import {
     findEverstakePoolByAccount,
     getEverstakeInstantFills,
     getEverstakeLatestTxBlockTimeByOperation,
-    getEverstakePendingTransactions,
+    getEverstakeOperation,
     getEverstakePoolBalances,
     getPeriodEnd,
     getPositionActivations,
@@ -19,6 +19,7 @@ import {
     isEverstakeStakeQueued,
     isStakingOperationPending,
 } from './utils';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 
 export type GetEthereumEverstakePooledPositionParams = GetPositionParams & {
     productId: StakingProductId;
@@ -35,7 +36,8 @@ export const getEthereumEverstakePooledProductPosition = ({
     transactions,
 }: GetEthereumEverstakePooledPositionParams): StakingPosition | null => {
     const pool = findEverstakePoolByAccount(account);
-    const pendingTransactions = getEverstakePendingTransactions(transactions);
+    const { transactions: stakingTransactions, pendingTransactions } =
+        getStakingPositionTransactions({ transactions, getOperation: getEverstakeOperation });
 
     const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
 
@@ -92,6 +94,7 @@ export const getEthereumEverstakePooledProductPosition = ({
         unlocks,
         targets,
         operations,
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details: { kind: 'ethereum-pooled', instantFills },

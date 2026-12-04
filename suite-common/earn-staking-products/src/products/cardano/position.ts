@@ -3,7 +3,7 @@ import {
     type StakingAccount,
     type StakingPosition,
     type StakingPositionDetails,
-    type StakingPositionPendingTransaction,
+    type StakingPositionTransaction,
     type StakingPositionWarning,
     type StakingProductDescriptor,
     type StakingProvider,
@@ -12,7 +12,7 @@ import { BigNumber } from '@trezor/utils';
 
 import {
     getCardanoDelegatedAt,
-    getCardanoStakingPendingTransactions,
+    getCardanoStakingOperation,
     getCardanoVote,
     getParsedCardanoAvailableBalance,
     getParsedCardanoStakingInfo,
@@ -23,6 +23,7 @@ import {
     isCardanoStakeKeyRegistered,
 } from './utils';
 import { getStakingPositionStatus } from '../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -32,7 +33,8 @@ import {
 type GetPendingFirstStakePositionParams = {
     descriptor: StakingProductDescriptor;
     account: StakingAccount;
-    pendingTransactions: readonly StakingPositionPendingTransaction[];
+    stakingTransactions: readonly StakingPositionTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 // Suite stakes with Everstake only, so a stake key whose registration is still pending belongs to
@@ -40,6 +42,7 @@ type GetPendingFirstStakePositionParams = {
 const getPendingFirstStakePosition = ({
     descriptor,
     account,
+    stakingTransactions,
     pendingTransactions,
 }: GetPendingFirstStakePositionParams): StakingPosition | null => {
     const availableBalance = getParsedCardanoAvailableBalance(account);
@@ -66,6 +69,7 @@ const getPendingFirstStakePosition = ({
         unlocks: [],
         targets: [],
         operations: [],
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
@@ -88,14 +92,20 @@ export const getCardanoProductPosition = ({
     ownsPool,
     ownsPendingFirstStake,
 }: GetCardanoProductPositionParams): StakingPosition | null => {
-    const pendingTransactions = getCardanoStakingPendingTransactions({ transactions });
+    const { transactions: stakingTransactions, pendingTransactions } =
+        getStakingPositionTransactions({ transactions, getOperation: getCardanoStakingOperation });
 
     if (!isCardanoStakeKeyRegistered(account)) {
         if (!ownsPendingFirstStake) {
             return null;
         }
 
-        return getPendingFirstStakePosition({ descriptor, account, pendingTransactions });
+        return getPendingFirstStakePosition({
+            descriptor,
+            account,
+            stakingTransactions,
+            pendingTransactions,
+        });
     }
 
     const stakingInfo = getParsedCardanoStakingInfo({ account });
@@ -155,6 +165,7 @@ export const getCardanoProductPosition = ({
         unlocks: [],
         targets,
         operations,
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings,
         details,
