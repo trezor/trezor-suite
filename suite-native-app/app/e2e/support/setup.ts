@@ -141,7 +141,7 @@ export const openApp = async ({
     // On iOS wipe via uninstall+reinstall; on Android pass delete:true directly into the
     // launchApp call so the Expo URL is provided in the same launch that clears data,
     // avoiding the slow/unstable uninstall+reinstall cycle on API 34.
-    if (wipeData && platform !== 'android') {
+    if (wipeData && platform === 'ios') {
         await device.uninstallApp();
         await device.installApp();
     }
