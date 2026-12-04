@@ -16,6 +16,12 @@ const TRADING_ERROR_TYPES = [
 
 const SILENT_TRADING_ERROR_TYPES = ['sign-transaction-timeout', 'sign-cancelled'] as const;
 
+const SIGNING_CANCEL_ERROR_CODES = [
+    'Failure_ActionCancelled',
+    'Failure_PinCancelled',
+    'Method_Cancel',
+] as const;
+
 const TRADING_ERROR_CODES: Record<TradingErrorCode, true> = {
     'cannot-send-transaction': true,
     'sign-transaction-failed': true,
@@ -44,6 +50,9 @@ type SilentTradingError = Extract<
  */
 export const isSilentTradingError = (error: TradingError): error is SilentTradingError =>
     isArrayMember(error.type, SILENT_TRADING_ERROR_TYPES);
+
+export const isSigningCancelErrorCode = (code: string | undefined): boolean =>
+    code !== undefined && isArrayMember(code, SIGNING_CANCEL_ERROR_CODES);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null;
