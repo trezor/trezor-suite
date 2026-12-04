@@ -1,10 +1,20 @@
 import { deviceActions } from '@suite-common/device';
 import type { TrezorDevice } from '@suite-common/suite-types';
+import { tradingExchangeActions, tradingSellActions } from '@suite-common/trading';
 import { formDraftActions } from '@suite-common/wallet-core';
+import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { tradingInitialState } from '@suite-native/trading-consts';
 
 import { buyActions, exchangeActions, sellActions, tradingActions } from '../reducers';
 import { getFormDraftKeyByTradeType } from '../utils';
 import { prepareTradingMiddleware } from './tradingMiddleware';
+
+jest.mock('../thunks/updateTradeApiKeyThunk', () => ({
+    updateTradeApiKeyThunk: () => ({ type: 'UPDATE_TRADE_API_KEY' }),
+}));
+
+const updateTradeApiKeyAction = { type: 'UPDATE_TRADE_API_KEY' };
+const accountKey = mockAccountKey({ descriptor: 'account' });
 
 describe('tradingMiddleware', () => {
     const tradingMiddleware = prepareTradingMiddleware(() => ({}));
@@ -22,6 +32,7 @@ describe('tradingMiddleware', () => {
                     connected: false,
                 } as unknown as TrezorDevice,
             },
+            wallet: { accounts: [], trading: tradingInitialState },
         });
     });
 
@@ -33,15 +44,15 @@ describe('tradingMiddleware', () => {
         expect(next).toHaveBeenCalledTimes(1);
         expect(next).toHaveBeenCalledWith(action);
         expect(dispatch).not.toHaveBeenCalled();
-        expect(getState).not.toHaveBeenCalled();
     });
 
     it.each([
-        tradingActions.setTradingEnvironment('dev'),
-        buyActions.clearState(),
-        exchangeActions.clearState(),
-        sellActions.clearState(),
-    ])('should remove drafts on %s action', action => {
+        // The clear-state actions also update the trade API key.
+        { action: tradingActions.setTradingEnvironment('dev'), dispatchCount: 2 },
+        { action: buyActions.clearState(), dispatchCount: 3 },
+        { action: exchangeActions.clearState(), dispatchCount: 3 },
+        { action: sellActions.clearState(), dispatchCount: 3 },
+    ])('should remove drafts on $action.type action', ({ action, dispatchCount }) => {
         const ret = tradingMiddleware({ dispatch, getState })(next)(action);
 
         expect(ret).toBe(action);
@@ -49,15 +60,13 @@ describe('tradingMiddleware', () => {
         expect(next).toHaveBeenCalledTimes(1);
         expect(next).toHaveBeenCalledWith(action);
 
-        expect(dispatch).toHaveBeenCalledTimes(2);
+        expect(dispatch).toHaveBeenCalledTimes(dispatchCount);
         expect(dispatch).toHaveBeenCalledWith(
             formDraftActions.removeDraft({ key: getFormDraftKeyByTradeType('sell') }),
         );
         expect(dispatch).toHaveBeenCalledWith(
             formDraftActions.removeDraft({ key: getFormDraftKeyByTradeType('exchange') }),
         );
-
-        expect(getState).not.toHaveBeenCalled();
     });
 
     it('should clear form and remove drafts on select device action', () => {
@@ -78,8 +87,6 @@ describe('tradingMiddleware', () => {
             formDraftActions.removeDraft({ key: getFormDraftKeyByTradeType('exchange') }),
         );
         expect(dispatch).toHaveBeenCalledWith(tradingActions.clearSelectedAccounts());
-
-        expect(getState).not.toHaveBeenCalled();
     });
 
     it('should do nothing when selectDevice action is called after device connection', () => {
@@ -130,5 +137,38 @@ describe('tradingMiddleware', () => {
         expect(dispatch).toHaveBeenCalledWith(
             formDraftActions.removeDraft({ key: getFormDraftKeyByTradeType('sell') }),
         );
+    });
+
+    describe('trade API key', () => {
+        it.each([
+            tradingActions.setActiveTradingType('sell'),
+            tradingActions.clearSelectedAccounts(),
+            tradingActions.setReceiveAccount({
+                tradingType: 'buy',
+                accountKey,
+                address: undefined,
+            }),
+            tradingSellActions.setTradingAccountKey(accountKey),
+            tradingExchangeActions.setTradingAccountKey(accountKey),
+            buyActions.clearState(),
+            buyActions.assetChanged(),
+            sellActions.clearState(),
+            exchangeActions.clearState(),
+        ])('updates the key on $type', action => {
+            tradingMiddleware({ dispatch, getState })(next)(action);
+
+            expect(dispatch).toHaveBeenCalledWith(updateTradeApiKeyAction);
+        });
+
+        it('keeps the key when the Swap receive account changes', () => {
+            const action = tradingActions.setReceiveAccount({
+                tradingType: 'exchange',
+                accountKey,
+                address: undefined,
+            });
+            tradingMiddleware({ dispatch, getState })(next)(action);
+
+            expect(dispatch).not.toHaveBeenCalledWith(updateTradeApiKeyAction);
+        });
     });
 });

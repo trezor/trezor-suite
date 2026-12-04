@@ -1,13 +1,36 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
-import { formDraftActions } from '@suite-common/wallet-core';
+import { tradingExchangeActions, tradingSellActions } from '@suite-common/trading';
+import { type AccountsRootState, formDraftActions } from '@suite-common/wallet-core';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
-import { buyActions, exchangeActions, sellActions, tradingActions } from '../reducers';
+import {
+    type TradingRootState,
+    buyActions,
+    exchangeActions,
+    sellActions,
+    tradingActions,
+} from '../reducers';
+import { updateTradeApiKeyThunk } from '../thunks/updateTradeApiKeyThunk';
 import { getFormDraftKeyByTradeType } from '../utils';
 
-type TradingMiddlewareState = DeviceRootState;
+type TradingMiddlewareState = DeviceRootState & TradingRootState & AccountsRootState;
+
+const isTradeApiKeyAccountAction = isAnyOf(
+    tradingActions.setActiveTradingType,
+    tradingActions.clearSelectedAccounts,
+    tradingSellActions.setTradingAccountKey,
+    tradingExchangeActions.setTradingAccountKey,
+    buyActions.clearState,
+    buyActions.assetChanged,
+    sellActions.clearState,
+    exchangeActions.clearState,
+);
+
+const isTradeApiKeyTrigger = (action: UnknownAction) =>
+    isTradeApiKeyAccountAction(action) ||
+    (tradingActions.setReceiveAccount.match(action) && action.payload.tradingType === 'buy');
 
 export const prepareTradingMiddleware = createMiddlewareWithExtraDeps<
     void,
@@ -30,6 +53,10 @@ export const prepareTradingMiddleware = createMiddlewareWithExtraDeps<
     }
 
     next(action);
+
+    if (isTradeApiKeyTrigger(action)) {
+        dispatch(updateTradeApiKeyThunk());
+    }
 
     if (skipRemoveDraftCheck) {
         return action;
