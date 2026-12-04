@@ -21454,6 +21454,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@trezor/ward-core@workspace:*, @trezor/ward-core@workspace:packages/ward-core":
+  version: 0.0.0-use.local
+  resolution: "@trezor/ward-core@workspace:packages/ward-core"
+  dependencies:
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+  languageName: unknown
+  linkType: soft
+
+"@trezor/wardd@workspace:packages/wardd":
+  version: 0.0.0-use.local
+  resolution: "@trezor/wardd@workspace:packages/wardd"
+  dependencies:
+    "@trezor/ward-core": "workspace:*"
+    "@types/ws": "npm:^8.5.13"
+    tsx: "npm:^4.21.0"
+    ws: "npm:^8.20.0"
+  languageName: unknown
+  linkType: soft
+
 "@trezor/webextension-mv3-sw-ts@workspace:packages/connect-examples/webextension":
   version: 0.0.0-use.local
   resolution: "@trezor/webextension-mv3-sw-ts@workspace:packages/connect-examples/webextension"
