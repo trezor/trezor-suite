@@ -8,7 +8,7 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { messages } from '@suite/intl';
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
-    type CardanoDrep,
+    type CardanoVote,
     type StakingPosition,
     type StakingProductDescriptor,
     type StakingProductInfo,
@@ -21,7 +21,6 @@ import {
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { commonQueryKeys } from '@suite-common/react-query';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -50,8 +49,6 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// The Everstake DRep in the CIP-105 spelling, which the backend may still report.
-const EVERSTAKE_DREP_CIP105 = 'drep1ectemlv45xsnvenfgkhwsxncfvxev4qllj7x5w6vlfc7kmd9zcs';
 const ONE_ETH = '1000000000000000000';
 
 const NEXT_PAYOUT = messages.TR_EARN_STAKING_DETAIL_NEXT_REWARD_PAYOUT.defaultMessage;
@@ -513,14 +510,27 @@ describe('StakingPositionDetailInfoCard', () => {
         // The account's own data says nothing of the DRep, so the row can only read the position.
         const everstakeAccount = mockCardanoStakingAccount('everstakeMissingDrep');
 
+        const EVERSTAKE_DREP_ID = 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3';
+        const everstakeVote: CardanoVote = {
+            kind: 'provider',
+            providerId: stakingProviderIdSchema.parse('everstake'),
+            drepId: EVERSTAKE_DREP_ID,
+        };
+
+        // The product classifies the vote, so the row reads it and no DRep id.
         const delegatedPosition = (
-            drep: CardanoDrep | null,
+            vote: CardanoVote | null,
             overrides: Partial<StakingPosition> = {},
         ) =>
             mockStakedPosition(adaProduct.id, '100000000', {
                 lockup: 'liquid',
                 operations: ['unstake', 'claim', 'vote'],
-                details: { kind: 'cardano-delegation', poolId: 'pool1everstake', drep },
+                details: {
+                    kind: 'cardano-delegation',
+                    poolId: 'pool1everstake',
+                    drep: vote === null ? null : { id: vote.drepId, hasScript: false },
+                    vote,
+                },
                 ...overrides,
             });
 
@@ -536,23 +546,36 @@ describe('StakingPositionDetailInfoCard', () => {
         });
 
         it.each([
-            ['Abstain', { id: 'drep_always_abstain', hasScript: false }, 'TR_STAKING_VOTE_ABSTAIN'],
+            [
+                'Abstain',
+                { kind: 'abstain', drepId: 'drep_always_abstain' },
+                'TR_STAKING_VOTE_ABSTAIN',
+            ],
             [
                 'No confidence',
-                { id: 'drep_always_no_confidence', hasScript: false },
+                { kind: 'no-confidence', drepId: 'drep_always_no_confidence' },
                 'TR_STAKING_VOTE_NO_CONFIDENCE',
             ],
             ['None', null, 'TR_STAKE_NONE'],
             [
                 'Custom DRep',
-                { id: 'drep1customdrep', hasScript: false },
+                { kind: 'drep', drepId: 'drep1customdrep' },
                 'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
             ],
-        ] as const)('names the current delegation %s', (_, drep, translationId) => {
+            [
+                'a provider the platform does not register',
+                {
+                    kind: 'provider',
+                    providerId: stakingProviderIdSchema.parse('unknown'),
+                    drepId: 'drep1unknownprovider',
+                },
+                'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
+            ],
+        ] as const)('names the current delegation %s', (_, vote, translationId) => {
             renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition(drep),
+                position: delegatedPosition(vote),
                 productInfo: noRateInfo,
             });
 
@@ -560,10 +583,7 @@ describe('StakingPositionDetailInfoCard', () => {
             expect(screen.getByText(messages[translationId].defaultMessage)).toBeInTheDocument();
         });
 
-        it.each([
-            ['its canonical id', CARDANO_EVERSTAKE_DREP.bech32],
-            ['the legacy spelling the backend may report', EVERSTAKE_DREP_CIP105],
-        ])('names the Everstake DRep from %s', (_, drepId) => {
+        it('names the provider of its DRep', () => {
             const withoutDrep = renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
@@ -577,7 +597,7 @@ describe('StakingPositionDetailInfoCard', () => {
             renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition({ id: drepId, hasScript: false }),
+                position: delegatedPosition(everstakeVote),
                 productInfo: noRateInfo,
             });
 
@@ -589,10 +609,7 @@ describe('StakingPositionDetailInfoCard', () => {
             const { report } = renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition({
-                    id: CARDANO_EVERSTAKE_DREP.bech32,
-                    hasScript: false,
-                }),
+                position: delegatedPosition(everstakeVote),
                 productInfo: noRateInfo,
             });
 

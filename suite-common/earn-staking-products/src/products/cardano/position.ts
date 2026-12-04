@@ -13,6 +13,7 @@ import { BigNumber } from '@trezor/utils';
 import {
     getCardanoDelegatedAt,
     getCardanoStakingPendingTransactions,
+    getCardanoVote,
     getParsedCardanoAvailableBalance,
     getParsedCardanoStakingInfo,
     getPositionActivations,
@@ -67,7 +68,7 @@ const getPendingFirstStakePosition = ({
         operations: [],
         pendingTransactions,
         warnings: [],
-        details: { kind: 'cardano-delegation', poolId: null, drep: null },
+        details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
         revalidateAt: null,
     };
 };
@@ -138,7 +139,12 @@ export const getCardanoProductPosition = ({
         ...(poolId === null ? [{ code: 'no-stake-pool' as const }] : []),
     ];
 
-    const details: StakingPositionDetails = { kind: 'cardano-delegation', poolId, drep };
+    const details: StakingPositionDetails = {
+        kind: 'cardano-delegation',
+        poolId,
+        drep,
+        vote: getCardanoVote(drep),
+    };
 
     return {
         productId: descriptor.id,

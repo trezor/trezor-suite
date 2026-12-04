@@ -5,13 +5,8 @@ import {
     isStakingOperationAvailable,
     useStakingAccess,
 } from '@suite-common/earn-staking';
-import { hasPendingStakingOperation } from '@suite-common/earn-staking-common';
-import {
-    type VotingDelegationOption,
-    getCardanoDrepId,
-    getCardanoVotingOption,
-    stakeActions,
-} from '@suite-common/wallet-core';
+import { type CardanoVote, hasPendingStakingOperation } from '@suite-common/earn-staking-common';
+import { stakeActions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -20,8 +15,8 @@ import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSw
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 
 export type CardanoVotingDelegation = {
-    /** The account's DRep as the backend reports it; undefined without one. */
-    votingOption: VotingDelegationOption | undefined;
+    /** The vote the delegated DRep stands for; null without one. */
+    vote: CardanoVote | null;
     isChangeAvailable: boolean;
     votingMessageContent: string | null;
     openChangeDelegateModal: () => void;
@@ -34,12 +29,7 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
     const access = useStakingAccess(descriptor.id);
     const { message: votingMessageContent } = useStakingOperationSwitch(descriptor.id, 'vote');
 
-    // The position carries the DRep as the backend reports it, and its canonical id tells the option.
-    const drep = getStakingPositionDetails(position, 'cardano-delegation')?.drep ?? null;
-
-    const votingOption = getCardanoVotingOption(
-        drep === null ? null : getCardanoDrepId({ drepId: drep.id, hasScript: drep.hasScript }),
-    );
+    const vote = getStakingPositionDetails(position, 'cardano-delegation')?.vote ?? null;
 
     // A pending transaction locks the change until it confirms, as the legacy dashboard does.
     const isChangeAvailable =
@@ -50,6 +40,8 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
     const openChangeDelegateModal = () => {
         if (!isChangeAvailable) return;
 
+        // The change-delegate form starts from the account's current DRep until the write side
+        // moves onto the engine.
         dispatch(
             stakeActions.setAccountVotingDelegation({
                 accountKey: account.key,
@@ -68,5 +60,5 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
         });
     };
 
-    return { votingOption, isChangeAvailable, votingMessageContent, openChangeDelegateModal };
+    return { vote, isChangeAvailable, votingMessageContent, openChangeDelegateModal };
 };

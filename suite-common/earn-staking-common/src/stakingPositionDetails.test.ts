@@ -23,6 +23,11 @@ const cardanoDetails = {
     kind: 'cardano-delegation',
     poolId: 'pool1xflehvzad4wr6rrvf6eea65jst5af0r4k0rh4xvmnqgvkzt3xjt',
     drep: { id: 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3', hasScript: false },
+    vote: {
+        kind: 'provider',
+        providerId: 'everstake',
+        drepId: 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3',
+    },
 };
 
 const tronDetails = {
@@ -103,7 +108,7 @@ describe('stakingPositionDetailsSchema', () => {
     });
 
     it('parses a Cardano stake key without a pool and without a DRep', () => {
-        const details = { ...cardanoDetails, poolId: null, drep: null };
+        const details = { ...cardanoDetails, poolId: null, drep: null, vote: null };
 
         expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
     });
@@ -123,6 +128,26 @@ describe('stakingPositionDetailsSchema', () => {
 
         expect(result.success).toBe(false);
         expect(result.error?.issues[0]?.path).toEqual(['poolId']);
+    });
+
+    it.each([
+        { kind: 'abstain', drepId: 'drep_always_abstain' },
+        { kind: 'no-confidence', drepId: 'drep_always_no_confidence' },
+        { kind: 'drep', drepId: 'drep1yfpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsqdglp' },
+    ])('parses a Cardano vote of kind $kind', vote => {
+        const details = { ...cardanoDetails, vote };
+
+        expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
+    });
+
+    it('rejects a Cardano vote of an unknown kind', () => {
+        const result = stakingPositionDetailsSchema.safeParse({
+            ...cardanoDetails,
+            vote: { kind: 'everstake', drepId: cardanoDetails.drep.id },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['vote', 'kind']);
     });
 
     it('rejects a Cardano DRep without an id', () => {

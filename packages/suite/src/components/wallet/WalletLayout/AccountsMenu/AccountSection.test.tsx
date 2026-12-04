@@ -9,6 +9,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
     type StakingProductDescriptor,
+    stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -155,6 +156,13 @@ const mockCardanoDelegation = ({
             kind: 'cardano-delegation',
             poolId,
             drep: hasDrep ? { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false } : null,
+            vote: hasDrep
+                ? {
+                      kind: 'provider',
+                      providerId: stakingProviderIdSchema.parse('everstake'),
+                      drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                  }
+                : null,
         },
     });
 

@@ -101,6 +101,7 @@ export {
 } from './stakingPosition';
 export {
     cardanoDrepSchema,
+    cardanoVoteSchema,
     cardanoPoolIdSchema,
     SOLANA_STAKE_ACCOUNT_STATUSES,
     solanaStakeAccountSchema,
@@ -108,6 +109,7 @@ export {
     stakingPositionDetailsSchema,
     tronResourceAmountsSchema,
     type CardanoDrep,
+    type CardanoVote,
     type SolanaStakeAccount,
     type SolanaStakeAccountStatus,
     type StakingPositionDetails,

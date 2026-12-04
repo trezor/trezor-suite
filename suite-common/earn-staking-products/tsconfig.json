@@ -6,6 +6,9 @@
         { "path": "../earn-staking-common" },
         { "path": "../react-query" },
         {
+            "path": "../../networks/cardano/network-cardano-suite-common"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         {

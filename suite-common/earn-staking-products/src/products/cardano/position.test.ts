@@ -142,6 +142,11 @@ describe('getCardanoProductPosition', () => {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_EVERSTAKE_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
+                vote: {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
             },
             revalidateAt: null,
         });
@@ -237,7 +242,10 @@ describe('getCardanoProductPosition', () => {
         ).toMatchObject({
             operations: ['unstake', 'claim', 'vote'],
             warnings: [],
-            details: { drep: { id: 'drep_always_abstain', hasScript: false } },
+            details: {
+                drep: { id: 'drep_always_abstain', hasScript: false },
+                vote: { kind: 'abstain', drepId: 'drep_always_abstain' },
+            },
         });
     });
 
@@ -268,6 +276,11 @@ describe('getCardanoProductPosition', () => {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_FIVE_BINARIES_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
+                vote: {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
             },
             revalidateAt: null,
         });
@@ -305,7 +318,7 @@ describe('getCardanoProductPosition', () => {
             targets: [],
             operations: ['unstake', 'vote'],
             warnings: [{ code: 'no-stake-pool' }],
-            details: { kind: 'cardano-delegation', poolId: null, drep: null },
+            details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
         });
     });
 
@@ -523,7 +536,7 @@ describe('getCardanoProductPosition', () => {
                 operations: [],
                 pendingTransactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 warnings: [],
-                details: { kind: 'cardano-delegation', poolId: null, drep: null },
+                details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
                 revalidateAt: null,
             });
             expect(stakingPositionSchema.safeParse(position).success).toBe(true);

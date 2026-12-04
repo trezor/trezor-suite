@@ -1,24 +1,24 @@
-import { type VotingDelegationOption } from '@suite-common/wallet-core';
+import { type CardanoVote } from '@suite-common/earn-staking-common';
 import { Icon, Row, Text, Tooltip } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
 import { CardanoVotingDelegationName } from './CardanoVotingDelegationName';
 
 type CardanoVotingDelegationValueProps = {
-    votingOption: VotingDelegationOption | undefined;
+    vote: CardanoVote | null;
     isChangeAvailable: boolean;
     votingMessageContent: string | null;
 };
 
 export const CardanoVotingDelegationValue = ({
-    votingOption,
+    vote,
     isChangeAvailable,
     votingMessageContent,
 }: CardanoVotingDelegationValueProps) => (
     <Tooltip content={isChangeAvailable ? null : votingMessageContent}>
         <Row alignItems="center" gap={8}>
             <Text typographyStyle="body-sm">
-                <CardanoVotingDelegationName votingOption={votingOption} />
+                <CardanoVotingDelegationName vote={vote} />
             </Text>
 
             {isChangeAvailable && (

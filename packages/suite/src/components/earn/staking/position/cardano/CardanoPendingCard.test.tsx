@@ -64,7 +64,7 @@ const delegatedPosition = (
         targets: [
             { address: POOL_ID, providerId: descriptor.providerId, amount: amount(HUNDRED_ADA) },
         ],
-        details: { kind: 'cardano-delegation', poolId: POOL_ID, drep: null },
+        details: { kind: 'cardano-delegation', poolId: POOL_ID, drep: null, vote: null },
         ...overrides,
     });
 
@@ -126,7 +126,7 @@ describe('CardanoPendingCard', () => {
                 lockup: 'liquid',
                 balances: { ...ZERO_BALANCES, pending: amount(HUNDRED_ADA) },
                 pendingTransactions: [{ txid: 'stake-txid', operation: 'stake' }],
-                details: { kind: 'cardano-delegation', poolId: null, drep: null },
+                details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
             }),
         });
 

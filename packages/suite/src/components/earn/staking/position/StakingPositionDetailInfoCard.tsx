@@ -302,7 +302,7 @@ export const StakingPositionDetailInfoCard = () => {
                         label: <Translation id="TR_EARN_STAKING_DETAIL_VOTING_DELEGATION" />,
                         value: (
                             <CardanoVotingDelegationValue
-                                votingOption={votingDelegation.votingOption}
+                                vote={votingDelegation.vote}
                                 isChangeAvailable={votingDelegation.isChangeAvailable}
                                 votingMessageContent={votingDelegation.votingMessageContent}
                             />
