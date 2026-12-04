@@ -1,15 +1,15 @@
-// Negative type tests: the public tier must not expose management or internal members.
+// Negative type tests: the public tier must not expose privileged or internal members.
 
 import type { TrezorConnectInternal } from './internal';
-import type { TrezorConnectManagement } from './management';
+import type { TrezorConnectPrivilegedMethods } from './privileged';
 import type { TrezorConnectPrivilegedAPI, TrezorConnectPublicAPI } from '../../index';
 
 type AssertNever<T extends never> = T;
 
 type PublicApiKeys = keyof TrezorConnectPublicAPI<Record<string, any>>;
 
-declare const publicApiHasNoManagementMethods: AssertNever<
-    Extract<PublicApiKeys, keyof TrezorConnectManagement>
+declare const publicApiHasNoPrivilegedMethods: AssertNever<
+    Extract<PublicApiKeys, keyof TrezorConnectPrivilegedMethods>
 >;
 declare const publicApiHasNoInternalMembers: AssertNever<
     Extract<PublicApiKeys, keyof TrezorConnectInternal>
@@ -22,6 +22,6 @@ const privileged = (api: TrezorConnectPrivilegedAPI) => {
     return { on, off, removeAllListeners, uiResponse, updateConnectSettings, wipeDevice };
 };
 
-void publicApiHasNoManagementMethods;
+void publicApiHasNoPrivilegedMethods;
 void publicApiHasNoInternalMembers;
 void privileged;
