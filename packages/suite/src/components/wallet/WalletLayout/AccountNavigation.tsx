@@ -1,13 +1,9 @@
 import { useSelector } from 'react-redux';
 
-import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
-import { gotoThunk, selectRouterParams } from '@suite/router';
-import { type WalletParams } from '@suite/router';
+import { gotoThunk } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
-import { type StakingRootState, selectIsStakingSupportedSymbol } from '@suite-common/earn-staking';
-import { getNetworkOptional } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -25,18 +21,11 @@ type AccountNavigationProps = {
 };
 
 export const AccountNavigation = ({ account }: AccountNavigationProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const routerParams = useSelector(selectRouterParams) as WalletParams;
+    const { dispatch } = useServices(injectDispatch);
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const isAssetFirstHome = useIsAssetFirstHome();
 
-    const isStakingSupported = useSelector(
-        (state: StakingRootState) =>
-            account !== undefined && selectIsStakingSupportedSymbol(state, account.symbol),
-    );
-
-    const network = getNetworkOptional(routerParams?.symbol);
     const goToWithAnalytics = useGoToWithAnalytics(account);
 
     const accountTabs: NavigationItem[] = [
@@ -74,24 +63,6 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 isAssetFirstHome || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
             activeRoutes: ['wallet-nfts', 'wallet-nfts-hidden'],
             'data-testid': '@wallet/menu/wallet-nfts',
-        },
-        {
-            id: 'wallet-staking',
-            callback: () => {
-                goToWithAnalytics({ routeName: 'wallet-staking', preserveParams: true });
-
-                analytics.report({
-                    type: events.stakingNavigateEvent.name,
-                    payload: {
-                        action: 'navigate',
-                        from: 'account/navigation',
-                        networkSymbol: network?.symbol,
-                    },
-                });
-            },
-            title: <Translation id="TR_EARN_STAKING" />,
-            isHidden: !isStakingSupported,
-            'data-testid': '@wallet/menu/staking',
         },
         {
             id: 'wallet-coinjoin',

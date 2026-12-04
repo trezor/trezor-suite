@@ -11817,12 +11817,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/module-earn@workspace:suite-app/module-earn"
   dependencies:
-    "@suite-common/wallet-utils": "workspace:*"
-    "@suite/account": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/router": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
-    "@trezor/icons": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/requirements": "workspace:*"

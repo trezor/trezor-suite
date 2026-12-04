@@ -412,7 +412,7 @@ describe('router', () => {
             'suite-index',
             'suite-earn',
             'wallet-index',
-            'wallet-staking',
+            'earn-staking-position',
             'notifications-index',
         ] as const)('is false for %s', routeName => {
             expect(isTradingRoute(routeName)).toBe(false);

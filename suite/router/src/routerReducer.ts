@@ -20,7 +20,6 @@ const ACCOUNT_TABS = [
     'wallet-tokens-hidden',
     'wallet-tokens-inactive',
     'wallet-tokens-defi',
-    'wallet-staking',
 ];
 
 const ROUTER_PREFIX = 'router';

@@ -10,20 +10,20 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
-import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 import {
     THOD,
     adaAccount,
     adaExternalProduct,
     adaFiveBinariesProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethAccount,
     ethProduct,
     mockPosition,
     products,
     solAccount,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
+import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { useEarnEthBanner } from './useEarnEthBanner';
 import { type StakingBannerAccounts, useStakingBanner } from './useStakingBanner';
@@ -46,7 +46,7 @@ const renderBanner = ({
     isClosed = false,
 }: RenderParams) => {
     const [account] = accounts;
-    const state: MockSuiteState = createStakingDashboardState({
+    const state: MockSuiteState = createStakingTestState({
         accounts: [...accounts],
         descriptors,
         positions: isStaked

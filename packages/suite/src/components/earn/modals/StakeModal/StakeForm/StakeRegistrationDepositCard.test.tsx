@@ -8,11 +8,11 @@ import {
     adaAccount,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     mockPosition,
     products,
-    renderStakingDashboardComponent,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+    renderStakingTestComponent,
+} from '#src/components/earn/staking/stakingTestState';
 
 import { StakeRegistrationDepositCard } from './StakeRegistrationDepositCard';
 
@@ -25,8 +25,8 @@ const adaEverstakeProductWithDeposit = {
 };
 
 const renderCard = (position?: StakingPosition) =>
-    renderStakingDashboardComponent(<StakeRegistrationDepositCard account={adaAccount} />, {
-        state: createStakingDashboardState({
+    renderStakingTestComponent(<StakeRegistrationDepositCard account={adaAccount} />, {
+        state: createStakingTestState({
             accounts: [adaAccount],
             descriptors: products.map(product =>
                 product.id === adaEverstakeProduct.id ? adaEverstakeProductWithDeposit : product,

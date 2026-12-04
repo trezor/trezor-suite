@@ -3,16 +3,11 @@
     "compilerOptions": { "outDir": "./libDev" },
     "include": [".", "**/*.json"],
     "references": [
-        {
-            "path": "../../suite-common/wallet-utils"
-        },
-        { "path": "../../suite/account" },
         { "path": "../../suite/intl" },
         { "path": "../../suite/router" },
         {
             "path": "../../packages/dependency-injection"
         },
-        { "path": "../../packages/icons" },
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
