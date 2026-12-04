@@ -38,7 +38,7 @@ const messageSystemConfigJws = prepareMessageSystemConfigJws({
 describe('Country selection onboarding [@noDevice @iosOnly]', () => {
     beforeEach(async () => {
         await openApp({
-            args: { isTradingResidenceWhitelistRequired: true, messageSystemConfigJws },
+            args: { messageSystemConfigJws },
         });
         await onOnboarding.finishOnboarding();
         await onTradingResidence.expectOnboardingScreenVisible();

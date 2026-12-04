@@ -32,10 +32,8 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isDebugKeysAllowed: true,
     isTradingBuyEnabled: true,
     areDebugOnlyNetworksEnabled: true,
-    isTradingResidenceWhitelistRequired: false,
 };
 
-// The mocked local config keeps remote config changes from altering the UI under tests.
 const localMessageSystemState = { ...messageSystemInitialState, configSource: 'local' } as const;
 
 const MODEL_NAMES: Record<Model, string> = {
@@ -134,7 +132,6 @@ export const openApp = async ({
 }) => {
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
-        // Other slices keep the app's real initial state.
         preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
         ...args,
     };

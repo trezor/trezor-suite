@@ -31,7 +31,6 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../accounts" },
-        { "path": "../config" },
         { "path": "../feature-flags" },
         { "path": "../intl" },
         { "path": "../labeling" },

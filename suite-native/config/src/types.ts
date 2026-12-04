@@ -11,7 +11,6 @@ export type LaunchArguments = {
     preloadedState?: string; // stringified object
     messageSystemConfigJws?: string;
     isFirmwareUpdateEnabled?: boolean;
-    isTradingResidenceWhitelistRequired?: boolean;
     isTradingDebugEnabled?: boolean;
     isN4w1BackupEnabled?: boolean;
 };
