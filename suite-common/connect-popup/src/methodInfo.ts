@@ -1,7 +1,6 @@
 import TrezorConnect, {
     type CoinInfo,
     type DerivationPath,
-    type HostMethodKeys,
     type MethodPermission,
     type PermissionRequest,
     asCoinSymbol,
@@ -21,16 +20,6 @@ export type MethodInfo = {
     requiredPermissions: PermissionRequest[];
     info: string;
 };
-
-/** Calls running under Suite's own firmware update, discovery or coinjoin authorization. */
-export const SUITE_ONLY_METHODS = [
-    'firmwareUpdate',
-    'discoverAccounts',
-    'authorizeCoinjoin',
-    'cancelCoinjoinAuthorization',
-] as const;
-
-export type HostMethod = Exclude<HostMethodKeys, (typeof SUITE_ONLY_METHODS)[number]>;
 
 // An unknown coin leaves the call coin-less, as it leaves the Connect method, but any other failure,
 // like an invalid path, rejects the call before it asks for permissions, as the method rejects it.

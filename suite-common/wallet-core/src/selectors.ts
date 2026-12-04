@@ -20,7 +20,7 @@ import {
     isAccountDiscoverable,
     isAccountFailed,
 } from '@suite-common/wallet-utils';
-import { type StaticSessionId, type TrezorConnectCallable } from '@trezor/connect';
+import { type StaticSessionId, type TrezorConnectCoreMethods } from '@trezor/connect';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { arrayToDictionary } from '@trezor/utils';
 
@@ -79,7 +79,7 @@ export const selectAllSuccessfulAccountsToList = createMemoizedSelector(
     },
 );
 
-type DiscoveryAccountsParam = Parameters<TrezorConnectCallable['discoverAccounts']>[0]['coins'];
+type DiscoveryAccountsParam = Parameters<TrezorConnectCoreMethods['discoverAccounts']>[0]['coins'];
 
 const getDeviceAccountsPerEnabledNetwork = (
     state: WalletCoreCompoundRootState,
