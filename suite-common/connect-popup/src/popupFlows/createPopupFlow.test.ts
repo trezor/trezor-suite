@@ -1,4 +1,4 @@
-import TrezorConnect, { type CallMethodKeys, createErrorMessage } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys, createErrorMessage } from '@trezor/connect';
 import { connectHostMethods } from '@trezor/connect-common/src/callableMethods';
 import GetCoinInfo from '@trezor/connect-core/src/api/getCoinInfo';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
@@ -17,7 +17,7 @@ jest.mock('@trezor/connect', () => ({
 const getState = () => ({});
 const { dispatch } = createMockDispatch({ getState, extra: undefined });
 
-const getMethodInfo = (method: CallMethodKeys, payload: PopupFlowPayload<CallMethodKeys>) => {
+const getMethodInfo = (method: HostMethodKeys, payload: PopupFlowPayload<HostMethodKeys>) => {
     const flow = createPopupFlow(
         {
             method,
@@ -25,7 +25,7 @@ const getMethodInfo = (method: CallMethodKeys, payload: PopupFlowPayload<CallMet
             source: { type: 'web', origin: 'https://app.example', manifest: { appName: 'app' } },
         },
         { dispatch, getState, signal: new AbortController().signal },
-    ) as CommonPopupFlow<CallMethodKeys>;
+    ) as CommonPopupFlow<HostMethodKeys>;
 
     return flow['getMethodInfo']();
 };
@@ -49,7 +49,7 @@ describe('the description of a call', () => {
     });
 
     // Preauthorized calls run under the coinjoin authorization of the device session.
-    it.each<[string, CallMethodKeys, PopupFlowPayload<CallMethodKeys>, Partial<MethodInfo>]>([
+    it.each<[string, HostMethodKeys, PopupFlowPayload<HostMethodKeys>, Partial<MethodInfo>]>([
         [
             'an address',
             'getAddress',
@@ -213,7 +213,7 @@ describe('the description of a call', () => {
     describe('does not crash for any host method', () => {
         it.each(HOST_METHODS)('%s', async method => {
             const result = await Promise.resolve()
-                .then(() => getMethodInfo(method, {} as PopupFlowPayload<CallMethodKeys>))
+                .then(() => getMethodInfo(method, {} as PopupFlowPayload<HostMethodKeys>))
                 .catch(error => error);
 
             expect(result).toBeDefined();

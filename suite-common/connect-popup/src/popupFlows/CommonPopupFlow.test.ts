@@ -1,8 +1,9 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import TrezorConnect, { type PermissionRequest } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys, type PermissionRequest } from '@trezor/connect';
+import { connectPopupMethods } from '@trezor/connect-common/src/callableMethods';
 
-import { CommonPopupFlow, type PopupFlowAnswer } from './CommonPopupFlow';
+import { CommonPopupFlow, type PopupFlowAnswer, type PopupFlowPayload } from './CommonPopupFlow';
 import { createPopupFlow } from './createPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
@@ -144,7 +145,8 @@ describe('CommonPopupFlow', () => {
         async method => {
             const flow = createPopupFlow(
                 {
-                    method,
+                    // Host apps can send any method name.
+                    method: method as HostMethodKeys,
                     payload: {},
                     source: {
                         type: 'walletconnect',
@@ -159,4 +161,22 @@ describe('CommonPopupFlow', () => {
             expect(TrezorConnect.call).not.toHaveBeenCalled();
         },
     );
+
+    // Connect core does not serve them.
+    it.each(connectPopupMethods)('makes the call of %s by itself', method => {
+        const flow = createPopupFlow(
+            {
+                method,
+                payload: {} as PopupFlowPayload<typeof method>,
+                source: {
+                    type: 'walletconnect',
+                    origin: 'https://dapp.example',
+                    manifest: { appName: 'dapp' },
+                },
+            },
+            { dispatch: jest.fn(), getState: jest.fn(), signal: new AbortController().signal },
+        ) as CommonPopupFlow<HostMethodKeys>;
+
+        expect(flow['callMethod']).not.toBe(CommonPopupFlow.prototype['callMethod']);
+    });
 });
