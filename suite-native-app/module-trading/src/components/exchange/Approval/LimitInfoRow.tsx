@@ -1,4 +1,3 @@
-import type { PropsWithChildren } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
@@ -15,20 +14,14 @@ import { UnlimitedAllowanceLabel } from './UnlimitedAllowanceLabel';
 import { hasPreapprovedLimit } from '../../../utils/exchange/quotesUtils';
 import { TradingCoinAmountFormatter } from '../../general/TradingCoinAmountFormatter';
 
-type LimitInfoRowProps = PropsWithChildren<{
+type LimitInfoRowProps = {
     isCompact?: boolean;
     onPress?: () => void;
     testID?: string;
     withCaret?: boolean;
-}>;
+};
 
-export const LimitInfoRow = ({
-    isCompact,
-    onPress,
-    testID,
-    withCaret,
-    children,
-}: LimitInfoRowProps) => {
+export const LimitInfoRow = ({ isCompact, onPress, testID, withCaret }: LimitInfoRowProps) => {
     const { cryptoIdToCoinSymbol, cryptoIdToCoinName } = useTradingUtils();
     const quote = useSelector(selectTradingExchangeSelectedQuote);
 
@@ -72,7 +65,6 @@ export const LimitInfoRow = ({
                         {withCaret && <Icon name="caretDown" size="medium" />}
                     </HStack>
                 </HStack>
-                {children}
             </VStack>
         </TradeInfoRow>
     );
