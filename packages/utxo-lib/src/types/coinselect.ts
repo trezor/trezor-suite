@@ -19,6 +19,7 @@ export interface CoinSelectOptions {
      */
     baseFee?: number;
     sortingStrategy: TransactionInputOutputSortingStrategy;
+    consolidateSpentAddresses?: boolean;
     feePolicy?: ComposeFeePolicy;
 }
 
@@ -32,6 +33,10 @@ export interface CoinSelectInput {
     required?: boolean;
     own?: boolean;
     weight?: number;
+    /** Address controlling this utxo, used to consolidate its siblings. */
+    address?: string;
+    /** Parsed `ComposeInput.exposedAddressAmount`; absent when the address is not exposed. */
+    exposedAddressValue?: bigint;
 }
 
 export interface CoinSelectOutput {

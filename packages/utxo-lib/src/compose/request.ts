@@ -65,6 +65,10 @@ function transformInput(
         i,
         script: { length: INPUT_SCRIPT_LENGTH[txType] },
         value,
+        exposedAddressValue:
+            utxo.exposedAddressAmount === undefined
+                ? undefined
+                : parseBigInt(utxo.exposedAddressAmount),
     };
 }
 
@@ -240,5 +244,6 @@ export function validateAndParseRequest(request: Request): CoinSelectRequest | C
         dustThreshold: request.dustThreshold,
         baseFee: request.baseFee,
         sortingStrategy: request.sortingStrategy,
+        consolidateSpentAddresses: request.consolidateSpentAddresses,
     };
 }

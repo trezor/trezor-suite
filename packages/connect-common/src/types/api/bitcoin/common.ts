@@ -143,4 +143,6 @@ export type ComposeParams = {
     sequence?: number;
     baseFee?: number;
     sortingStrategy?: TransactionInputOutputSortingStrategy;
+    /** See `ComposeRequest.consolidateSpentAddresses` in @trezor/utxo-lib. */
+    consolidateSpentAddresses?: boolean;
 };

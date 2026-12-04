@@ -10,6 +10,14 @@ export interface ComposeInput {
     own: boolean; // is the ORIGIN me (the same account)
     confirmations: number; // might be spent immediately (own) or after 6 conf (not own) see ./coinselect/tryConfirmed
     required?: boolean; // must be included into transaction
+    /** Address controlling this utxo, used to consolidate siblings; see `consolidateSpentAddresses`. */
+    address?: string;
+    /**
+     * Total amount held on this utxo's address, set only when that address has already published
+     * its public key. Quantum-aware coin selection spends these first, largest address first, so
+     * exposed addresses empty out instead of accumulating.
+     */
+    exposedAddressAmount?: string;
 }
 
 // Output parameter of coinselect algorithm which is either:
@@ -96,6 +104,12 @@ export type ComposeRequest<
     dustThreshold: number; // explicit dust threshold, in satoshi
     baseFee?: number; // DOGE or RBF base fee
     skipUtxoSelection?: boolean; // use custom utxo selection, without algorithm
+    /**
+     * Spend every utxo of an address as soon as any one of them is spent, so a transaction never
+     * leaves coins behind on an address whose public key it just published. Costs the fee of the
+     * extra inputs.
+     */
+    consolidateSpentAddresses?: boolean;
     sortingStrategy: TransactionInputOutputSortingStrategy;
 };
 
