@@ -11,16 +11,15 @@ import { TradingTypeDisabled } from '../general/Error/TradingTypeDisabled';
 import { TradingFormSkeleton } from '../general/TradingFormSkeleton';
 
 const BuyTabEnabled = () => {
-    const { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch } = useBuyData();
-    const isLoadingFinished = !isLoading && lastLoadedTimestamp > 0;
-    const wasSkeletonDisplayed = useRef(!isLoadingFinished);
+    const { isLoading, hasProviders, refetch } = useBuyData();
+    const wasSkeletonDisplayed = useRef(!hasProviders);
 
-    if (isLoadingFinished && !isFullyLoaded) {
-        return <ServerOffline onRetryPress={refetch} />;
+    if (isLoading) {
+        return <TradingFormSkeleton hasResidenceField />;
     }
 
-    if (!isFullyLoaded) {
-        return <TradingFormSkeleton hasResidenceField />;
+    if (!hasProviders) {
+        return <ServerOffline onRetryPress={refetch} />;
     }
 
     return (

@@ -1,8 +1,7 @@
 import { type ReactNode } from 'react';
 
-import { type TradingType, selectTradingProviderByNameAndTradeType } from '@suite-common/trading';
+import { type TradingType, useTradingProviderByNameAndTradeType } from '@suite-common/trading';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingDetailContext, useTradingDetail } from '#src/hooks/wallet/trading/useTradingDetail';
 import { TradingContainer } from '#src/views/wallet/trading/common/TradingContainer';
 
@@ -17,12 +16,9 @@ export const TradingDetail = <T extends TradingType>({
 }: TradingDetailProps<T>) => {
     const tradingDetailContext = useTradingDetail({ tradeType });
 
-    const provider = useSelector(reduxState =>
-        selectTradingProviderByNameAndTradeType(
-            reduxState,
-            tradingDetailContext.trade?.data.exchange,
-            tradeType,
-        ),
+    const provider = useTradingProviderByNameAndTradeType(
+        tradingDetailContext.trade?.data.exchange,
+        tradeType,
     );
 
     return (

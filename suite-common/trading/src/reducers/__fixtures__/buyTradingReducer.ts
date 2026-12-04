@@ -1,27 +1,9 @@
-import {
-    type BuyTrade,
-    type BuyTradeQuoteRequest,
-    type CryptoId,
-    type FiatCurrenciesProps,
-} from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import { type TradingAmountLimitProps } from '../../types';
-import { type BuyInfo, buyInitialState, tradingBuyActions } from '../buyReducer';
-
-const buyInfo: BuyInfo = {
-    buyInfo: {
-        country: 'cz',
-        providers: [],
-        defaultAmountsOfFiatCurrencies: {
-            usd: 150,
-        } as FiatCurrenciesProps,
-    },
-    providerInfos: {},
-    supportedCryptoCurrencies: ['bitcoin', 'ethereum'] as CryptoId[],
-    supportedFiatCurrencies: ['usd'],
-};
+import { buyInitialState, tradingBuyActions } from '../buyReducer';
 
 const quotesRequest: BuyTradeQuoteRequest = {
     fiatCurrency: 'EUR',
@@ -73,20 +55,6 @@ const amountLimits: TradingAmountLimitProps = {
 };
 
 export const buyTradingFixtures = [
-    {
-        description: 'should save buy info',
-        initialState: buyInitialState,
-        actions: [
-            {
-                type: tradingBuyActions.saveBuyInfo.type,
-                payload: buyInfo,
-            },
-        ],
-        result: {
-            ...buyInitialState,
-            buyInfo,
-        },
-    },
     {
         description: 'should save quote request',
         initialState: buyInitialState,

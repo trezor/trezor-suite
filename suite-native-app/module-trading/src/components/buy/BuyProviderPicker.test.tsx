@@ -4,9 +4,6 @@ import { Form } from '@suite-native/forms';
 import { getTranslation } from '@suite-native/intl';
 import { act, fireEvent, screen } from '@suite-native/test-utils-store';
 import {
-    buyCexdirect,
-    buyInvity,
-    buyMercuryo,
     cexdirectCreditCardBuyQuote,
     getInitializedTradingStateWithQuotes,
 } from '@suite-native/trading-fixtures';
@@ -73,17 +70,7 @@ describe('BuyProviderPicker', () => {
             wallet: {
                 trading: {
                     ...initializedTrading,
-                    buy: {
-                        ...initializedTrading.buy,
-                        buyInfo: {
-                            ...initializedTrading.buy.buyInfo,
-                            providerInfos: {
-                                invity: buyInvity,
-                                mercuryo: buyMercuryo,
-                                cexdirect: buyCexdirect,
-                            },
-                        },
-                    },
+                    buy: initializedTrading.buy,
                 },
             },
         };

@@ -16,15 +16,11 @@ import {
     type MessageSystemRootState,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
-import { type NetworksRootState } from '@suite-common/networks';
 import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
-import {
-    type TradingRootState,
-    selectIsTradingBuyAvailableForNetworkSymbol,
-} from '@suite-common/trading';
+import { useIsTradingBuyAvailableForNetworkSymbol } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
@@ -95,9 +91,7 @@ export const AssetRow = memo(
         const isBuyDisabled = useSelector((state: MessageSystemRootState) =>
             selectIsFeatureDisabled(state, Feature.trading.buy),
         );
-        const isBuyAvailable = useSelector((state: TradingRootState & NetworksRootState) =>
-            selectIsTradingBuyAvailableForNetworkSymbol(state, symbol),
-        );
+        const isBuyAvailable = useIsTradingBuyAvailableForNetworkSymbol(symbol);
 
         const isStakeNetwork = useSelector(
             (state: StakingDeviceRootState) =>

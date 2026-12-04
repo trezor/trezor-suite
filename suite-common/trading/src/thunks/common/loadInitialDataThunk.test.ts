@@ -15,9 +15,9 @@ import {
     loadInitialDataThunk,
 } from './loadInitialDataThunk';
 import {
-    TRADING_CATALOGS,
     TRADING_CATALOG_STATUS_EVENT_TYPES,
     TRADING_SECTION_CATALOGS,
+    TRADING_STORE_CATALOGS,
     type TradingCatalog,
     getTradingCatalogStatus,
     subscribeToTradingCatalogs,
@@ -90,11 +90,13 @@ const expectCatalogCalls = (counts: Partial<Record<TradingCatalog, number>>) =>
         exchange: jest.mocked(tradeApi.getExchangeList).mock.calls.length,
     }).toEqual({ info: 0, buy: 0, sell: 0, exchange: 0, ...counts });
 
-// Every catalog loaded, as after a visit of each section.
+// Every store catalog loaded, as after a visit of each section.
 const initLoadedTestServices = async () => {
     const { services, getSelectedAccount } = initTestServices();
     await services.store
-        .dispatch(loadInitialDataThunk({ activeSection: 'exchange', catalogs: TRADING_CATALOGS }))
+        .dispatch(
+            loadInitialDataThunk({ activeSection: 'exchange', catalogs: TRADING_STORE_CATALOGS }),
+        )
         .unwrap();
     jest.clearAllMocks();
 
@@ -142,7 +144,6 @@ describe('loadInitialDataThunk catalog cache', () => {
             isLoading: false,
             lastLoadedTimestamp: Date.now(),
         });
-        expect(services.store.getState().wallet.trading.buy.buyInfo).toBeUndefined();
         expect(getExchangeCatalog(services)).toEqual({
             exchangeInfo: undefined,
             isLoading: false,
@@ -152,7 +153,7 @@ describe('loadInitialDataThunk catalog cache', () => {
         expect(tradeApi.setApiKey).not.toHaveBeenCalled();
     });
 
-    it.each(['buy', 'sell', 'exchange'] as const)(
+    it.each(['sell', 'exchange'] as const)(
         'loads only the coin info and the catalog of the %s section',
         async activeSection => {
             const { services } = initTestServices();
@@ -177,15 +178,15 @@ describe('loadInitialDataThunk catalog cache', () => {
         const { services } = initTestServices();
 
         await services.store
-            .dispatch(loadInitialDataThunk({ activeSection: 'exchange', catalogs: ['buy'] }))
+            .dispatch(loadInitialDataThunk({ activeSection: 'exchange', catalogs: ['sell'] }))
             .unwrap();
 
-        expectCatalogCalls({ buy: 1 });
+        expectCatalogCalls({ sell: 1 });
         const { trading } = services.store.getState().wallet;
         expect(trading.activeSection).toBe('exchange');
-        expect(trading.buy.buyInfo).toBeDefined();
+        expect(trading.sell.sellInfo).toBeDefined();
         // Zero until the coin info loads too.
-        expect(getSectionCatalogStatus(services, 'buy')).toEqual({
+        expect(getSectionCatalogStatus(services, 'sell')).toEqual({
             isLoading: false,
             lastLoadedTimestamp: 0,
         });
@@ -194,23 +195,6 @@ describe('loadInitialDataThunk catalog cache', () => {
             isLoading: false,
             lastLoadedTimestamp: 0,
         });
-    });
-
-    it('reuses the buy catalog of the Buy buttons when a section opens', async () => {
-        const { services } = initTestServices();
-        await services.store
-            .dispatch(loadInitialDataThunk({ activeSection: 'buy', catalogs: ['buy'] }))
-            .unwrap();
-        const { buyInfo } = services.store.getState().wallet.trading.buy;
-
-        await services.store.dispatch(loadInitialDataThunk({ activeSection: 'buy' })).unwrap();
-
-        expectCatalogCalls({ info: 1, buy: 1 });
-        expect(getSectionCatalogStatus(services, 'buy')).toEqual({
-            isLoading: false,
-            lastLoadedTimestamp: Date.now(),
-        });
-        expect(services.store.getState().wallet.trading.buy.buyInfo).toBe(buyInfo);
     });
 
     it('keeps the swap catalog on its own lifetime', async () => {
@@ -226,10 +210,10 @@ describe('loadInitialDataThunk catalog cache', () => {
         await loadAt(0, 'buy');
         await loadAt(halfLife, 'exchange');
         expectCatalogCalls({ exchange: 1 });
-        expect(getSectionCatalogStatus(services, 'buy').lastLoadedTimestamp).toBe(start);
+        expect(getCatalogStatus(services, ['info']).lastLoadedTimestamp).toBe(start);
 
         await loadAt(TRADE_API_RELOAD_DATA_AFTER_MS, 'buy');
-        expectCatalogCalls({ info: 1, buy: 1 });
+        expectCatalogCalls({ info: 1 });
 
         await loadAt(TRADE_API_RELOAD_DATA_AFTER_MS + halfLife - 1, 'exchange');
         expectCatalogCalls({});
@@ -244,7 +228,7 @@ describe('loadInitialDataThunk catalog cache', () => {
         async activeSection => {
             const { services } = await initLoadedTestServices();
             const loaded = services.store.getState().wallet.trading;
-            const loadedStatus = getCatalogStatus(services, TRADING_CATALOGS);
+            const loadedStatus = getCatalogStatus(services, TRADING_STORE_CATALOGS);
             jest.spyOn(Date, 'now').mockReturnValue(loadedStatus.lastLoadedTimestamp + 1);
 
             await services.store.dispatch(loadInitialDataThunk({ activeSection })).unwrap();
@@ -252,9 +236,8 @@ describe('loadInitialDataThunk catalog cache', () => {
             const reused = services.store.getState().wallet.trading;
             expect(reused.activeSection).toBe(activeSection);
             expectCatalogCalls({});
-            expect(getCatalogStatus(services, TRADING_CATALOGS)).toEqual(loadedStatus);
+            expect(getCatalogStatus(services, TRADING_STORE_CATALOGS)).toEqual(loadedStatus);
             expect(reused.info).toBe(loaded.info);
-            expect(reused.buy.buyInfo).toBe(loaded.buy.buyInfo);
             expect(reused.sell.sellInfo).toBe(loaded.sell.sellInfo);
             expect(reused.exchange.exchangeInfo).toBe(loaded.exchange.exchangeInfo);
         },
@@ -369,7 +352,7 @@ describe('loadInitialDataThunk catalog cache', () => {
         TRADE_API_RELOAD_DATA_AFTER_MS + 1,
     ])('honors the expiry boundary at an age of %i ms with populated cache entries', async age => {
         const { services } = await initLoadedTestServices();
-        const timestamp = getCatalogStatus(services, TRADING_CATALOGS).lastLoadedTimestamp;
+        const timestamp = getCatalogStatus(services, TRADING_STORE_CATALOGS).lastLoadedTimestamp;
         jest.spyOn(Date, 'now').mockReturnValue(timestamp + age);
 
         await services.store.dispatch(loadInitialDataThunk({ activeSection: 'exchange' })).unwrap();
@@ -380,7 +363,7 @@ describe('loadInitialDataThunk catalog cache', () => {
             isExpired ? Date.now() : timestamp,
         );
         // The catalogs of other sections wait for their readers.
-        expect(getCatalogStatus(services, ['buy', 'sell']).lastLoadedTimestamp).toBe(timestamp);
+        expect(getCatalogStatus(services, ['sell']).lastLoadedTimestamp).toBe(timestamp);
     });
 
     it.each(['sell', 'exchange'] as const)(
@@ -398,7 +381,9 @@ describe('loadInitialDataThunk catalog cache', () => {
             expect(getSectionCatalogStatus(services, activeSection).lastLoadedTimestamp).toBe(
                 Date.now(),
             );
-            expect(getCatalogStatus(services, ['buy']).lastLoadedTimestamp).toBe(timestamp);
+            // The catalog of the other section waits for its readers.
+            const otherCatalog = activeSection === 'sell' ? 'exchange' : 'sell';
+            expect(getCatalogStatus(services, [otherCatalog]).lastLoadedTimestamp).toBe(timestamp);
         },
     );
 
@@ -451,7 +436,7 @@ describe('loadInitialDataThunk catalog cache', () => {
         );
 
         try {
-            expectCatalogCalls({ info: 1, buy: 1, exchange: 1 });
+            expectCatalogCalls({ info: 1, exchange: 1 });
             expect(services.store.getState().wallet.trading.activeSection).toBe('exchange');
             expect(getCatalogStatus(services, ['info']).isLoading).toBe(true);
         } finally {
@@ -465,7 +450,7 @@ describe('loadInitialDataThunk catalog cache', () => {
                 salt: services.store.getState().wallet.trading.tradeApiInstallSalt ?? '',
             }),
         );
-        expectCatalogCalls({ info: 1, buy: 1, exchange: 1 });
+        expectCatalogCalls({ info: 1, exchange: 1 });
         expect(getCatalogStatus(services, ['info']).isLoading).toBe(false);
         expect(getExchangeCatalog(services).lastLoadedTimestamp).toBe(Date.now());
     });
@@ -498,8 +483,7 @@ describe('loadInitialDataThunk catalog cache', () => {
     });
 
     it.each([
-        { request: 'getInfo', catalog: 'info', activeSection: 'buy' },
-        { request: 'getBuyList', catalog: 'buy', activeSection: 'buy' },
+        { request: 'getInfo', catalog: 'info', activeSection: 'exchange' },
         { request: 'getSellList', catalog: 'sell', activeSection: 'sell' },
     ] as const)(
         'releases loading after an unexpected $request rejection without advancing freshness',
@@ -632,33 +616,36 @@ describe('loadInitialDataThunk catalog cache', () => {
 
     it('saves the catalogs before the cache reports the section as loaded', async () => {
         const { services } = initTestServices();
-        const pendingBuyList = createDeferred<undefined>();
-        jest.mocked(tradeApi.getBuyList).mockReturnValueOnce(pendingBuyList.promise);
+        const pendingExchangeList = createDeferred<[]>();
+        jest.mocked(tradeApi.getExchangeList).mockReturnValueOnce(pendingExchangeList.promise);
         const storedCatalogsWhenLoaded: unknown[] = [];
         const unsubscribe = subscribeToTradingCatalogs(
             services.queryClient,
             TRADING_CATALOG_STATUS_EVENT_TYPES,
             () => {
-                const { isLoading, lastLoadedTimestamp } = getSectionCatalogStatus(services, 'buy');
+                const { isLoading, lastLoadedTimestamp } = getSectionCatalogStatus(
+                    services,
+                    'exchange',
+                );
                 if (!isLoading && lastLoadedTimestamp > 0) {
                     const { trading } = services.store.getState().wallet;
                     storedCatalogsWhenLoaded.push({
                         info: trading.info,
-                        buyInfo: trading.buy.buyInfo,
+                        exchangeInfo: trading.exchange.exchangeInfo,
                     });
                 }
             },
         );
-        const load = services.store.dispatch(loadInitialDataThunk({ activeSection: 'buy' }));
+        const load = services.store.dispatch(loadInitialDataThunk({ activeSection: 'exchange' }));
         await settleCatalogLoads();
 
-        pendingBuyList.resolve(undefined);
+        pendingExchangeList.resolve([]);
         await load.unwrap();
         unsubscribe();
 
         expect(storedCatalogsWhenLoaded.at(0)).toEqual({
             info: expect.objectContaining({ coins: info.coins }),
-            buyInfo: expect.objectContaining({ providerInfos: {} }),
+            exchangeInfo: expect.objectContaining({ providerInfos: {} }),
         });
     });
 

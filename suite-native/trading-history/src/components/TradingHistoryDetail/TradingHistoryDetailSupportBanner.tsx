@@ -1,10 +1,4 @@
-import { useSelector } from 'react-redux';
-
-import {
-    type TradingRootState,
-    type TradingType,
-    selectTradingProviderByNameAndTradeType,
-} from '@suite-common/trading';
+import { type TradingType, useTradingProviderByNameAndTradeType } from '@suite-common/trading';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
@@ -18,9 +12,7 @@ export const TradingHistoryDetailSupportBanner = ({
     providerName,
     tradeType,
 }: TradingHistoryDetailSupportBannerProps) => {
-    const provider = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, providerName, tradeType),
-    );
+    const provider = useTradingProviderByNameAndTradeType(providerName, tradeType);
 
     const openLink = useOpenLink();
 

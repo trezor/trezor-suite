@@ -1,4 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
+import { type BuyListResponse, type FiatCurrenciesProps } from 'invity-api';
 
 import { type QueryClientDep, tradingQueryKeys } from '@suite-common/react-query';
 import {
@@ -10,11 +11,16 @@ import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
+import { getTradingBuyCatalogQueryOptions } from './catalogs/useTradingBuyCatalogQuery';
 import { useTradingCatalogStatus } from './useTradingCatalogStatus';
 import { mockTradingQueryClient } from '../../mocks';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../reducers/tradingReducer';
-import { type TradingCatalog, loadTradingCatalog } from '../thunks/common/tradingCatalogs';
+import {
+    type TradingCatalog,
+    type TradingStoreCatalog,
+    loadTradingCatalog,
+} from '../thunks/common/tradingCatalogs';
 import { tradeApi } from '../tradeApi';
 
 jest.mock('../tradeApi');
@@ -25,6 +31,11 @@ const info = {
     coins: {},
     platforms: {},
     config: { btcSwapComposeTemplate: { extraOutputs: [] } },
+};
+const buyList: BuyListResponse = {
+    country: 'CZ',
+    providers: [],
+    defaultAmountsOfFiatCurrencies: {} as FiatCurrenciesProps,
 };
 const tradingReducer = prepareTradingReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -43,7 +54,7 @@ const initServices = () =>
 
 type TestServices = ReturnType<typeof initServices>;
 
-const loadCatalog = (services: TestServices, catalog: TradingCatalog) =>
+const loadCatalog = (services: TestServices, catalog: TradingStoreCatalog) =>
     loadTradingCatalog(catalog, {
         dispatch: services.store.dispatch,
         queryClient: services.queryClient,
@@ -59,6 +70,7 @@ describe('useTradingCatalogStatus', () => {
         jest.spyOn(Date, 'now').mockReturnValue(LOADED_AT);
         jest.mocked(tradeApi.getApiServerUrl).mockReturnValue(SERVER_URL);
         jest.mocked(tradeApi.getInfo).mockResolvedValue(info);
+        jest.mocked(tradeApi.getBuyList).mockResolvedValue(buyList);
         jest.mocked(tradeApi.getExchangeList).mockResolvedValue([]);
     });
 
@@ -117,9 +129,11 @@ describe('useTradingCatalogStatus', () => {
 
     it('is loading by default while only the swap catalog fetches', async () => {
         const services = initServices();
-        await Promise.all(
-            (['info', 'buy', 'sell'] as const).map(catalog => loadCatalog(services, catalog)),
-        );
+        await Promise.all([
+            loadCatalog(services, 'info'),
+            loadCatalog(services, 'sell'),
+            services.queryClient.query(getTradingBuyCatalogQueryOptions()),
+        ]);
         const pendingExchangeList = createDeferred<[]>();
         jest.mocked(tradeApi.getExchangeList).mockReturnValueOnce(pendingExchangeList.promise);
         const { result } = renderCatalogStatus(services);

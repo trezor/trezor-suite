@@ -7,7 +7,7 @@ import { Translation } from '@suite/intl';
 import {
     type TradingTradeType,
     selectTradingExchangeProviders,
-    selectTradingProvidersByTradeType,
+    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { CardList, Column, Skeleton, Text } from '@trezor/components';
 
@@ -35,9 +35,7 @@ type TradingOffersModalItemProps = {
 
 const TradingOffersModalItemInner = ({ quote, onSelect }: TradingOffersModalItemProps) => {
     const context = useTradingFormContext();
-    const providers = useSelector(reduxState =>
-        selectTradingProvidersByTradeType(reduxState, context.type),
-    );
+    const providers = useTradingProvidersByTradeType(context.type);
     const exchangeProviders = useSelector(selectTradingExchangeProviders);
     const {
         form: {

@@ -12,19 +12,32 @@ import { type Dispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { TRADE_API_RELOAD_DATA_AFTER_MS } from '../../constants';
-import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import { tradeApi } from '../../tradeApi';
 import { type TradingType } from '../../types';
-import { loadBuyInfoThunk } from '../buy/loadBuyInfoThunk';
 import { loadExchangeInfoThunk } from '../exchange/loadExchangeInfoThunk';
 import { loadSellInfoThunk } from '../sell/loadSellInfoThunk';
 
 export const TRADING_CATALOGS = ['info', 'buy', 'sell', 'exchange'] as const;
 
 export type TradingCatalog = (typeof TRADING_CATALOGS)[number];
+
+/**
+ * The catalogs that the store still holds, which `loadTradingCatalog` loads.
+ * The others have moved to their own query, which their hooks and readers load.
+ */
+export const TRADING_STORE_CATALOGS = [
+    'info',
+    'sell',
+    'exchange',
+] as const satisfies readonly TradingCatalog[];
+
+export type TradingStoreCatalog = (typeof TRADING_STORE_CATALOGS)[number];
+
+export const isTradingStoreCatalog = (catalog: TradingCatalog): catalog is TradingStoreCatalog =>
+    (TRADING_STORE_CATALOGS as readonly TradingCatalog[]).includes(catalog);
 
 /**
  * The catalogs each section reads: the coin info and the section's own catalog.
@@ -50,7 +63,7 @@ type TradingCatalogLoadContext = {
 };
 
 type CatalogLoad<TData> = Omit<TradingCatalogLoadContext, 'dispatch'> & {
-    catalog: TradingCatalog;
+    catalog: TradingStoreCatalog;
     fetchCatalog: () => Promise<TData>;
     saveCatalog: (catalogData: TData) => void;
 };
@@ -117,7 +130,7 @@ const loadCatalog = async <TData>({
  * Loads a catalog of the trade API server in use through the query cache and saves it to the store.
  */
 export const loadTradingCatalog = (
-    catalog: TradingCatalog,
+    catalog: TradingStoreCatalog,
     { dispatch, ...context }: TradingCatalogLoadContext,
 ): Promise<void> => {
     switch (catalog) {
@@ -133,13 +146,6 @@ export const loadTradingCatalog = (
                         dispatch(tradingActions.saveInfo(info));
                     }
                 },
-            });
-        case 'buy':
-            return loadCatalog({
-                ...context,
-                catalog,
-                fetchCatalog: () => dispatch(loadBuyInfoThunk()).unwrap(),
-                saveCatalog: buyInfo => dispatch(tradingBuyActions.saveBuyInfo(buyInfo)),
             });
         case 'sell':
             return loadCatalog({

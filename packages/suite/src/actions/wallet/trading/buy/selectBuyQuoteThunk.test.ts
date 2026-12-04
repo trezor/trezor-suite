@@ -1,9 +1,19 @@
-import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+import {
+    type BuyProviderInfo,
+    type BuyTrade,
+    type BuyTradeQuoteRequest,
+    type CryptoId,
+} from 'invity-api';
 
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
-import { initialState as tradingInitialState } from '@suite-common/trading';
+import {
+    type TradingBuyCatalog,
+    getTradingBuyCatalogQueryOptions,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -48,12 +58,6 @@ type FixtureState = {
             buy: {
                 receiveAddress: string;
                 quotesRequest?: BuyTradeQuoteRequest;
-                buyInfo: {
-                    buyInfo: { defaultAmountsOfFiatCurrencies: Record<string, never> };
-                    providerInfos: Record<string, { companyName: string }>;
-                    supportedCryptoCurrencies: CryptoId[];
-                    supportedFiatCurrencies: never[];
-                };
             };
         };
     };
@@ -101,21 +105,26 @@ const buildState = (
                 ...tradingInitialState.buy,
                 receiveAddress: '0xReceiveAddress',
                 quotesRequest,
-                buyInfo: {
-                    buyInfo: { defaultAmountsOfFiatCurrencies: {} },
-                    providerInfos: { testExchange: { companyName: 'Test Exchange' } },
-                    supportedCryptoCurrencies: [],
-                    supportedFiatCurrencies: [],
-                },
             },
         },
     },
 });
 
-const initStore = (report: jest.Mock, preloadedState: FixtureState) =>
-    createTestCompositionRoot<SelectBuyQuoteThunkDeps, SelectBuyQuoteThunkState>({
+const BUY_CATALOG: TradingBuyCatalog = {
+    buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
+    providerInfos: { testExchange: { companyName: 'Test Exchange' } as BuyProviderInfo },
+    supportedCryptoCurrencies: new Set(),
+    supportedFiatCurrencies: new Set(),
+};
+
+const initStore = (report: jest.Mock, preloadedState: FixtureState) => {
+    const { store, queryClient } = createTestCompositionRoot<
+        SelectBuyQuoteThunkDeps,
+        SelectBuyQuoteThunkState
+    >({
         preloadedState,
         services: () => ({
+            queryClient: mockTradingQueryClient(),
             desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
             analytics: mockAnalytics(report),
             suiteRouterHistory: {
@@ -126,7 +135,11 @@ const initStore = (report: jest.Mock, preloadedState: FixtureState) =>
                 listen: jest.fn(() => jest.fn()),
             },
         }),
-    }).services.store;
+    }).services;
+    queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, BUY_CATALOG);
+
+    return store;
+};
 
 describe('selectBuyQuoteThunk', () => {
     beforeEach(() => {

@@ -4,13 +4,13 @@ import { useSelector } from 'react-redux';
 
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { HStack } from '@suite-native/atoms';
-import { selectBuyTradeableAssets } from '@suite-native/trading-state';
 import { type TradeableAsset } from '@suite-native/trading-types';
 import { noop } from '@trezor/utils';
 
 import { BuyBaseCurrencyAmountInput } from './BuyBaseCurrencyAmountInput';
 import { BuyCryptoAmountInput } from './BuyCryptoAmountInput';
 import { BuyReceiveAccountCryptoBalance } from './BuyReceiveAccountCryptoBalance';
+import { useBuyTradeableAssets } from '../../hooks/buy/useBuyCatalogSelectors';
 import { useBuyFormContext } from '../../hooks/buy/useBuyFormContext';
 import { useBuyReceiveAssetChange } from '../../hooks/buy/useBuyReceiveAssetChange';
 import { useAssetSelectInputFocus } from '../../hooks/general/useAssetSelectInputFocus';
@@ -26,7 +26,7 @@ export const BuyTradeableAssetPicker = () => {
     const { requestInputFocus, focusRequestedInput } = useAssetSelectInputFocus();
     const { selectedAsset: selectedValue, changeAsset } = useBuyReceiveAssetChange(form);
     const hasBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
-    const assets = useSelector(selectBuyTradeableAssets);
+    const assets = useBuyTradeableAssets();
 
     const btcAsset = useMemo(() => assets.find(asset => asset.cryptoId === 'bitcoin'), [assets]);
 

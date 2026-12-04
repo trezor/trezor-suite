@@ -5,8 +5,8 @@ import {
     type TradingTransactionStatus,
     type TradingType,
     isFinalStatus,
-    selectTradingProviderCompanyName,
     selectTradingTradeByOrderId,
+    useTradingProviderCompanyName,
 } from '@suite-common/trading';
 import {
     AnimatedBox,
@@ -280,9 +280,7 @@ const TradingHistoryDetailHeaderArtwork = ({
 export const TradingHistoryDetailHeader = ({ orderId }: TradingHistoryDetailHeaderProps) => {
     const { translate } = useTranslate();
     const { exchange, headerState, tradeType } = useTradingHistoryDetailHeaderState(orderId);
-    const providerName = useSelector((state: TradingRootState) =>
-        tradeType ? selectTradingProviderCompanyName(state, exchange, tradeType) : undefined,
-    );
+    const providerName = useTradingProviderCompanyName(exchange, tradeType);
 
     if (!headerState) {
         return null;
