@@ -9,6 +9,7 @@ export type LaunchArguments = {
     areDebugOnlyNetworksEnabled?: boolean;
     areExperimentalOnlyNetworksEnabled?: boolean;
     preloadedState?: string; // stringified object
+    messageSystemConfigJws?: string;
     isFirmwareUpdateEnabled?: boolean;
     isTradingResidenceWhitelistRequired?: boolean;
     isTradingDebugEnabled?: boolean;

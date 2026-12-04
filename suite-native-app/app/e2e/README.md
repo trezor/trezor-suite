@@ -119,6 +119,20 @@ export type LaunchArguments = {
 
 - if you want to set a default value for the argument, update `INITIAL_LAUNCH_ARGS` in [e2e setup file](./support/setup.ts)
 
+## Message system
+
+Like desktop E2E, the tests do not load the remote message system config. `openApp` and `preparePreloadedReduxState` switch the config source to `local`, and `openApp` passes an empty config in the `messageSystemConfigJws` launch argument, which the app uses as its local config (see [createSuiteNativeCompositionRoot.ts](../src/createSuiteNativeCompositionRoot.ts)). No banners, features or experiments are active by default.
+
+A test that needs message system content signs its own config with the development key in [messageSystem.ts](./support/messageSystem.ts) and passes it instead:
+
+```
+const messageSystemConfigJws = prepareMessageSystemConfigJws({ actions: [myBannerAction] });
+
+await openApp({ args: { messageSystemConfigJws } });
+```
+
+To load the remote develop config instead, pass the `{ messageSystem: { configSource: 'remote' } }` fragment to `preparePreloadedReduxState`.
+
 ## Working with E2E-Specific Files
 
 - If you need to render different components or screens in the E2E tests, use `e2e` suffix, e.g `MyComponent.e2e.tsx`. This file will be used only in the `E2E` tests and will not affect the production code.

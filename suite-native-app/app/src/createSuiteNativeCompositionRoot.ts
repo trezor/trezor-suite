@@ -1,3 +1,4 @@
+import { messageSystemBundledConfigJws } from '@suite-common/message-system';
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
@@ -40,6 +41,8 @@ export const createSuiteNativeCompositionRoot = (
         getState: store.getState,
         ensureEncryptionKey,
         mmkvStorage,
+        messageSystemLocalConfigJws:
+            launchArguments.messageSystemConfigJws ?? messageSystemBundledConfigJws,
         getTrezorConnect: () => TrezorConnect,
     });
     const storePersistor = createStorePersistor({ store });
