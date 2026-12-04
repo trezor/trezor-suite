@@ -190,6 +190,65 @@ test.describe('TrezorConnect webextension -> Suite Web', { tag: ['@T3T1', '@webO
     );
 
     test(
+        'remembers the extension origin',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Suite Web Connect (webextension): the extension id is an established origin and its grant is remembered.',
+                stream: TestStream.Connect,
+            }),
+        },
+        async ({ model, device, context: defaultContext }) => {
+            const { context, page, suite, connectPermissionsModal } = await setupWebextensionTest(
+                model,
+                device,
+                defaultContext,
+                'connect-explorer-webextension-remember',
+            );
+
+            try {
+                await connectPermissionsModal.rememberCheckbox.click();
+                await connectPermissionsModal.confirmButton.click();
+                await expect(connectPermissionsModal.loadingHeader).toHaveText(
+                    'Export Bitcoin address',
+                );
+
+                await suite.getByTestId('@connect-address-confirmation/confirm-button').click();
+                await expect(
+                    suite.getByTestId('@connect-address-confirmation/verify-button/0'),
+                ).toBeDisabled();
+                await suite.waitForTimeout(1000);
+                await expectPopupAddressOnDisplay(suite, device);
+                await device.pressYes();
+                await expect(
+                    suite.getByTestId('@connect-address-confirmation/verified-badge/0'),
+                ).toBeVisible();
+                await suite.getByTestId('@connect-address-confirmation/close-button').click();
+                await expect(page.getByTestId('@response')).toHaveText(/success: true/);
+
+                const [suite2] = await Promise.all([
+                    context.waitForEvent('page', { timeout: 10_000 }),
+                    page.getByTestId('@submit-button').click(),
+                ]);
+                await suite2.waitForLoadState('domcontentloaded', { timeout: 10_000 });
+                await suite2
+                    .getByTestId('@suite/menu/suite-index')
+                    .waitFor({ state: 'visible', timeout: 15_000 });
+
+                // Reaching the address confirmation without a consent modal means the extension id
+                // matched the remembered grant.
+                await expect(
+                    suite2.getByTestId('@connect-address-confirmation/confirm-button'),
+                ).toBeVisible({ timeout: 15_000 });
+                await expect(new ConnectPermissionsModal(suite2).appName).toBeHidden();
+                await suite2.getByTestId('@connect-address-confirmation/close-button').click();
+            } finally {
+                await context.close();
+            }
+        },
+    );
+
+    test(
         'call cancellation',
         {
             tag: ['@optional'],
