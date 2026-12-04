@@ -1,15 +1,15 @@
-import type { TrezorConnectCallable, TrezorConnectPrivilegedAPI } from './api';
+import type { TrezorConnectCoreMethods, TrezorConnectPrivilegedAPI } from './api';
 
 /**
  * Reads Connect at call time because legacy initialization replaces its methods.
  * The generic limits each consumer to the Connect methods it actually requires.
  */
-export type GetTrezorConnect<TMethod extends keyof TrezorConnectCallable> = () => Pick<
-    TrezorConnectCallable,
+export type GetTrezorConnect<TMethod extends keyof TrezorConnectCoreMethods> = () => Pick<
+    TrezorConnectCoreMethods,
     TMethod
 >;
 
-export type GetTrezorConnectDep<TMethod extends keyof TrezorConnectCallable> = {
+export type GetTrezorConnectDep<TMethod extends keyof TrezorConnectCoreMethods> = {
     getTrezorConnect: GetTrezorConnect<TMethod>;
 };
 

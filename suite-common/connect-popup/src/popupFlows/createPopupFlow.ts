@@ -139,7 +139,7 @@ class UnsupportedFlow extends CommonPopupFlow<CallMethodKeys> {
 }
 
 // Host apps can send any method name, even a non-string one or one of an inherited property.
-const isHostMethod = (method: unknown): method is HostMethod =>
+export const isHostMethod = (method: unknown): method is HostMethod =>
     typeof method === 'string' && Object.hasOwn(POPUP_FLOWS, method);
 
 export const createPopupFlow = (

@@ -1,4 +1,4 @@
-import { connectCallableMethods, connectPublicCallableMethods } from './callableMethods';
+import { connectCoreMethods, connectHostMethods } from './callableMethods';
 import type {
     ConnectSettings,
     TrezorConnectCore,
@@ -13,7 +13,7 @@ type ExtendedPublicAPI<C> =
         : never;
 
 export const factoryPublic = <C extends TrezorConnectCore<any>>(core: C): ExtendedPublicAPI<C> => {
-    for (const method of connectPublicCallableMethods) {
+    for (const method of connectHostMethods) {
         (core as any)[method] = (params: any) => core.call({ ...params, method });
     }
 
@@ -28,7 +28,7 @@ export const factoryPrivileged = <
 >(
     core: C,
 ): ExtendedPrivilegedAPI<C> => {
-    for (const method of connectCallableMethods) {
+    for (const method of connectCoreMethods) {
         (core as any)[method] = (params: any) => core.call({ ...params, method });
     }
 

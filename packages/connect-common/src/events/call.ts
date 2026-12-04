@@ -2,7 +2,8 @@ import type { Ok } from '@trezor/type-utils';
 
 import type { CORE_CALL, CORE_CALL_CANCEL } from './core-call';
 import { type SerializedError, serializeError } from '../constants/errors';
-import type { TrezorConnectCallable } from '../types/api/callable';
+import type { TrezorConnectCoreMethods, TrezorConnectHostMethods } from '../types/api/callable';
+import type { TrezorConnectPrivileged } from '../types/api/privileged';
 import type { DeviceState, DeviceUniquePath } from '../types/device';
 import type { CommonParams, DeviceIdentity } from '../types/params';
 
@@ -15,11 +16,18 @@ type CallSignatures<Method, Params> = Method extends {
     ? ((params: P1 & Params) => R1) | ((params: P2 & Params) => R2)
     : never;
 
+// Every method of any API.
+type TrezorConnectMethods = TrezorConnectHostMethods & TrezorConnectPrivileged;
+
 type CallApi = {
-    [M in CallMethodKeys]: CallSignatures<TrezorConnectCallable[M], { method: M } & CommonParams>;
+    [M in CallMethodKeys]: CallSignatures<TrezorConnectMethods[M], { method: M } & CommonParams>;
 };
 
-export type CallMethodKeys = keyof TrezorConnectCallable;
+export type CallMethodKeys = keyof TrezorConnectMethods;
+// The methods hosts call, all of them served through Trezor Suite.
+export type HostMethodKeys = keyof TrezorConnectHostMethods;
+// The methods Connect core implements.
+export type CoreMethodKeys = keyof TrezorConnectCoreMethods;
 type CallMethodUnion = CallApi[CallMethodKeys];
 export type CallMethodPayload = Parameters<CallMethodUnion>[0];
 export type CallMethodParams<M extends CallMethodKeys> = Parameters<CallApi[M]>[0];

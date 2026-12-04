@@ -38,7 +38,7 @@ import {
     isUtxoNetwork,
 } from './connectPopupTypes';
 import { type PopupFlow, type PopupFlowParams } from './popupFlows/CommonPopupFlow';
-import { createPopupFlow } from './popupFlows/createPopupFlow';
+import { createPopupFlow, isHostMethod } from './popupFlows/createPopupFlow';
 import {
     applyRequestCompatibility,
     applyResponseCompatibility,
@@ -187,7 +187,7 @@ export const connectPopupDeeplinkThunk = createThunk<
         typeof queryParams?.params !== 'string' ||
         typeof queryParams?.method !== 'string' ||
         typeof queryParams?.callback !== 'string' ||
-        !Object.prototype.hasOwnProperty.call(TrezorConnect, queryParams?.method)
+        !isHostMethod(queryParams?.method)
     ) {
         dispatch(
             connectPopupActions.setError(serializeError(TypedError('Method_InvalidParameter'))),
@@ -226,7 +226,7 @@ export const connectPopupDeeplinkThunk = createThunk<
                 appIcon: queryParams.appIcon ?? '',
             },
         },
-        method: method as CallMethodKeys,
+        method,
         payload,
     });
     callbackUrl.searchParams.set('response', JSON.stringify(response));

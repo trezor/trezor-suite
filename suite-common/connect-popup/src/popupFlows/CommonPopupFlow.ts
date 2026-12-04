@@ -6,8 +6,8 @@ import TrezorConnect, {
     type CallMethodAnyResponse,
     type CallMethodKeys,
     type CallMethodParams,
-    type CallMethodPayload,
     type CallMethodResponse,
+    type CoreMethodKeys,
     type PermissionRequest,
 } from '@trezor/connect';
 import { connectPrivilegedMethods } from '@trezor/connect-common/src/callableMethods';
@@ -150,7 +150,7 @@ export abstract class CommonPopupFlow<M extends CallMethodKeys> implements Popup
             device,
             ...payload,
             method: this.method,
-        } as CallMethodPayload);
+        } as CallMethodParams<CoreMethodKeys>);
         response.id = undefined;
 
         return response;
