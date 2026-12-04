@@ -153,8 +153,14 @@ const config: webpack.Configuration = {
         mainFields: ['module', 'main'],
         extensions: ['.ts', '.js'],
         alias: {
-            // The ESM build of Sentry 10.67 leaves import.meta.url in the CommonJS output bundle.
-            '@sentry/electron/main$': require.resolve('@sentry/electron/main'),
+            /**
+             * The ESM build of Sentry 10.67 leaves import.meta.url in the CommonJS output bundle.
+             * Only the development build: production tree-shakes that path, and the CommonJS build
+             * would pull every @sentry/node integration into app.js.
+             */
+            ...(isDev
+                ? { '@sentry/electron/main$': require.resolve('@sentry/electron/main') }
+                : {}),
             '@emurgo/cardano-serialization-lib-nodejs': '@emurgo/cardano-serialization-lib-browser',
             '@trezor/connect$': '@trezor/connect/src/index', // alternative for "module": "src/index" in connect's package.json
         },
@@ -200,6 +206,11 @@ const config: webpack.Configuration = {
             'process.env.NODE_BACKEND': JSON.stringify('js'),
             'process.env.WS_NO_BUFFER_UTIL': true, // ignore bufferutils import in ws lib (https://github.com/trezor/trezor-suite/pull/11225)
         }),
+        // Keeps the build machine's path out of app.js, see sentry-preload-injection.ts.
+        new webpack.NormalModuleReplacementPlugin(
+            /@sentry[\\/]electron[\\/]esm[\\/]main[\\/]integrations[\\/]preload-injection\.js$/,
+            path.join(__dirname, 'sentry-preload-injection.ts'),
+        ),
         ...(!isDev && SENTRY_AUTH_TOKEN
             ? [
                   sentryWebpackPlugin({

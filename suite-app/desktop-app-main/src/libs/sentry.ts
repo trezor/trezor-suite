@@ -51,7 +51,11 @@ const ELECTRON_MAIN_SENTRY_CONFIG = {
     ...(process.env.PLAYWRIGHT_RUN ? SENTRY_E2E_CONFIG : {}),
     // Important: must be a function to keep default Sentry integrations; an array would mean ONLY those specific integrations.
     integrations: defaults => [
-        ...defaults.filter(i => i.name !== 'MainProcessSession'),
+        /**
+         * src/preload.ts imports @sentry/electron/preload itself. In the bundled main process
+         * PreloadInjection finds Sentry's preload only on the machine that built the app.
+         */
+        ...defaults.filter(i => !['MainProcessSession', 'PreloadInjection'].includes(i.name)),
         captureConsoleIntegration({ levels: ['error'] }),
     ],
 
