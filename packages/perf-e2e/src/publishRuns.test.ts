@@ -312,6 +312,16 @@ describe('publishFromCi', () => {
             expect(upsertPrComment).not.toHaveBeenCalled();
         });
 
+        it('says in the job summary when no index could be read back, and does not comment', async () => {
+            const upsertPrComment = jest.fn();
+            respond(503);
+
+            await publishFromCi(() => [prRun], { upsertPrComment });
+
+            expect(readSummary()).toContain('No index updated');
+            expect(upsertPrComment).not.toHaveBeenCalled();
+        });
+
         it('does not comment on a branch run', async () => {
             const upsertPrComment = jest.fn();
             delete process.env.PERF_PR_NUMBER;
