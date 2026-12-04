@@ -4,6 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { type TokenAddress } from '@suite-common/tokens';
+import { getNetwork } from '@suite-common/wallet-config';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import {
@@ -16,6 +18,7 @@ import {
     selectIsTradingBuyEnabled,
     selectIsTradingEnabled,
     selectIsTradingExchangeEnabled,
+    toTokenCryptoId,
 } from '@suite-native/trading-shared';
 
 export type EarnNoBalanceAction = 'buy' | 'swap' | 'receive';
@@ -34,6 +37,9 @@ export const useEarnNoBalanceActions = ({
     onActionPress,
 }: UseEarnNoBalanceActionsParams) => {
     const navigation = useNavigation<NavigationProp>();
+    const account = useSelector((state: AccountsRootState) =>
+        selectAccountByKey(state, accountKey),
+    );
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
     const isBuyEnabled = useSelector(selectIsTradingBuyEnabled);
     const isSwapEnabled = useSelector(selectIsTradingExchangeEnabled);
@@ -41,10 +47,26 @@ export const useEarnNoBalanceActions = ({
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
 
+    const getTradingPreselection = () => {
+        if (!account) {
+            return undefined;
+        }
+
+        const selectedTradeableAssetCryptoId = tokenContract
+            ? toTokenCryptoId(account.symbol, tokenContract)
+            : getNetwork(account.symbol).tradeCryptoId;
+
+        if (!selectedTradeableAssetCryptoId) {
+            return undefined;
+        }
+
+        return { selectedTradeableAssetCryptoId, selectedReceiveAccountKey: account.key };
+    };
+
     const navigateToTrading = (tradingType: 'buy' | 'exchange') => {
         navigation.popTo(RootStackRoutes.AppTabs, {
             screen: AppTabsRoutes.Trading,
-            params: { tradingType },
+            params: { tradingType, ...getTradingPreselection() },
         });
     };
 
