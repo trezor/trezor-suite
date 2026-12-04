@@ -217,7 +217,7 @@ jobs:
       - name: Upload suite-web to staging-suite.trezor.io
         run: |
           cd suite-app/web-app
-          ./scripts/s3sync.sh staging-suite
+          ./scripts/s3sync.sh staging-suite -clear
 
   create-test-releases:
     if: github.repository == 'trezor/trezor-suite-release' && github.event.inputs.createTestRelease == 'true'
