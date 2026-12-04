@@ -154,7 +154,6 @@ const SECTIONS = {
         '/accounts',
         '/accounts/send',
         '/accounts/receive',
-        '/accounts/staking',
         '/accounts/sign-verify',
         '/accounts/details',
         '/accounts/coinjoin',

@@ -37,9 +37,15 @@ type StakingRewardsProps = {
     networkSymbol: NetworkSymbol;
     amount: StakingAmount | null;
     isLoading?: boolean;
+    'data-testid': string;
 };
 
-const StakingRewards = ({ networkSymbol, amount, isLoading = false }: StakingRewardsProps) => {
+const StakingRewards = ({
+    networkSymbol,
+    amount,
+    isLoading = false,
+    'data-testid': dataTestId,
+}: StakingRewardsProps) => {
     const rewards = amount
         ? formatStakingAmount({
               amount,
@@ -64,6 +70,7 @@ const StakingRewards = ({ networkSymbol, amount, isLoading = false }: StakingRew
             cryptoAmount={rewards}
             fiatAmount={fiatAmount}
             symbol={networkSymbol}
+            data-testid={dataTestId}
         />
     );
 };
@@ -185,7 +192,11 @@ export const StakingPositionDetailInfoCard = () => {
                         isHidden: position === null,
                         label: <Translation id="TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS" />,
                         value: (
-                            <StakingRewards networkSymbol={account.symbol} amount={yearlyRewards} />
+                            <StakingRewards
+                                networkSymbol={account.symbol}
+                                amount={yearlyRewards}
+                                data-testid="@earn/staking-position/yearly-rewards"
+                            />
                         ),
                     },
                     {
@@ -211,6 +222,7 @@ export const StakingPositionDetailInfoCard = () => {
                                 networkSymbol={account.symbol}
                                 amount={totalRewards}
                                 isLoading={isTotalRewardsLoading}
+                                data-testid="@earn/staking-position/total-rewards"
                             />
                         ),
                     },

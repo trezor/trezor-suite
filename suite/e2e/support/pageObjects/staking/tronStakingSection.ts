@@ -3,6 +3,9 @@ import { type Locator, type Page } from '@playwright/test';
 import { step } from '../../common';
 import { expect } from '../../testExtends/customMatchers';
 
+// The Tron cards of the staking position page under Earn.
+const POSITION = '@earn/staking-position';
+
 type TronStakingToastType =
     'tx-staked' | 'tx-unstaked' | 'tx-withdrawn' | 'tx-claimed' | 'tx-voted';
 
@@ -163,34 +166,38 @@ export class TronStakingSection {
     readonly toastCloseButton = (type: TronStakingToastType) =>
         this.toast(type).getByTestId(`@toast/${type}/close`);
 
-    // dashboard
-    readonly stakedCard: Locator;
+    // staking position page
+    readonly balanceCard: Locator;
     readonly stakedAmount: Locator;
-    readonly stakedCardApr: Locator;
-    readonly stakedCardAprValue: Locator;
+    readonly aprRow: Locator;
+    readonly aprValue: Locator;
     readonly stakeButton: Locator;
     readonly unstakeButton: Locator;
+    readonly unassignedVotesBanner: Locator;
     readonly voteButton: Locator;
-    readonly votesToAllocateButton: Locator;
-    readonly remainingVotesButton: Locator;
+    readonly representativesRow: Locator;
     readonly resourcesCard: Locator;
     readonly unstakingCard: Locator;
     readonly unstakingToggle: Locator;
     readonly unstakingAmount: Locator;
     readonly unstakingRow = (index: number) =>
-        this.unstakingCard.getByTestId(`@staking/tron-unstaking-card/row-${index}`);
+        this.unstakingCard.getByTestId(`${POSITION}/tron-unstaking-card/row-${index}`);
     readonly unstakingRowAmount = (index: number) =>
-        this.unstakingRow(index).getByTestId(`@staking/tron-unstaking-card/row-${index}/amount`);
+        this.unstakingRow(index).getByTestId(
+            `${POSITION}/tron-unstaking-card/row-${index}/amount/crypto`,
+        );
     readonly unstakingRowTimeLeft = (index: number) =>
-        this.unstakingRow(index).getByTestId(`@staking/tron-unstaking-card/row-${index}/time-left`);
-    readonly withdrawReadyBanner: Locator;
-    readonly withdrawReadyDescription: Locator;
+        this.unstakingRow(index).getByTestId(
+            `${POSITION}/tron-unstaking-card/row-${index}/time-left`,
+        );
+    readonly withdrawReadyCard: Locator;
+    readonly withdrawReadyAmount: Locator;
     readonly withdrawReadyButton: Locator;
     readonly rewardsCard: Locator;
     readonly rewardsAmount: Locator;
     readonly claimButton: Locator;
     readonly resourceValue = (resource: 'bandwidth' | 'energy') =>
-        this.page.getByTestId(`@staking/tron-resources-card/${resource}`);
+        this.page.getByTestId(`${POSITION}/tron-resources-card/${resource}`);
 
     // vote allocation modal opened from the dashboard
     readonly voteAllocationModal: Locator;
@@ -351,41 +358,31 @@ export class TronStakingSection {
             '@staking/tron-complete/back-to-overview-button',
         );
 
-        this.stakedCard = this.page.getByTestId('@staking/tron-staked-card/container');
-        this.stakedAmount = this.stakedCard.getByTestId('@staking/tron-staked-card/staked-amount');
-        this.stakedCardApr = this.stakedCard.getByTestId('@staking/tron-staked-card/apr');
-        this.stakedCardAprValue = this.stakedCardApr.getByTestId(
-            '@staking/tron-staked-card/apr-value',
+        this.balanceCard = this.page.getByTestId(`${POSITION}/balance`);
+        this.stakedAmount = this.page.getByTestId(`${POSITION}/balance/crypto-amount`);
+        this.aprRow = this.page.getByTestId('@earn/position/info-row/apy');
+        this.aprValue = this.page.getByTestId('@earn/position/info-row/apy/value');
+        this.stakeButton = this.page.getByTestId(`${POSITION}/stake-button`);
+        this.unstakeButton = this.page.getByTestId(`${POSITION}/unstake-button`);
+        this.unassignedVotesBanner = this.page.getByTestId(
+            `${POSITION}/tron-unassigned-votes-banner`,
         );
-        this.stakeButton = this.stakedCard.getByTestId('@staking/tron-staked-card/stake-button');
-        this.unstakeButton = this.stakedCard.getByTestId(
-            '@staking/tron-staked-card/unstake-button',
+        this.voteButton = this.page.getByTestId(
+            `${POSITION}/tron-unassigned-votes-banner/vote-button`,
         );
-        this.voteButton = this.stakedCard.getByTestId('@staking/tron-staked-card/vote-button');
-        this.votesToAllocateButton = this.stakedCard.getByTestId(
-            '@staking/tron-staked-card/votes-to-allocate-button',
+        this.representativesRow = this.page.getByTestId('@earn/position/info-row/representatives');
+        this.resourcesCard = this.page.getByTestId(`${POSITION}/tron-resources-card`);
+        this.unstakingCard = this.page.getByTestId(`${POSITION}/tron-unstaking-card`);
+        this.unstakingToggle = this.page.getByTestId(`${POSITION}/tron-unstaking-card/toggle`);
+        this.unstakingAmount = this.page.getByTestId(
+            `${POSITION}/tron-unstaking-card/amount/crypto`,
         );
-        this.remainingVotesButton = this.stakedCard.getByTestId(
-            '@staking/tron-staked-card/remaining-votes-button',
-        );
-        this.resourcesCard = this.page.getByTestId('@staking/tron-resources-card/container');
-        this.unstakingCard = this.page.getByTestId('@staking/tron-unstaking-card/container');
-        this.unstakingToggle = this.unstakingCard.getByTestId(
-            '@staking/tron-unstaking-card/toggle',
-        );
-        this.unstakingAmount = this.unstakingCard.getByTestId(
-            '@staking/tron-unstaking-card/amount',
-        );
-        this.withdrawReadyBanner = this.page.getByTestId('@staking/tron-withdraw-banner/container');
-        this.withdrawReadyDescription = this.withdrawReadyBanner.getByTestId(
-            '@staking/tron-withdraw-banner/description',
-        );
-        this.withdrawReadyButton = this.withdrawReadyBanner.getByTestId(
-            '@staking/tron-withdraw-banner/withdraw-button',
-        );
-        this.rewardsCard = this.page.getByTestId('@staking/tron-rewards-card/container');
-        this.rewardsAmount = this.rewardsCard.getByTestId('@staking/tron-rewards-card/amount');
-        this.claimButton = this.rewardsCard.getByTestId('@staking/tron-rewards-card/claim-button');
+        this.withdrawReadyCard = this.page.getByTestId(`${POSITION}/withdraw-card`);
+        this.withdrawReadyAmount = this.page.getByTestId(`${POSITION}/withdraw-card/amount/crypto`);
+        this.withdrawReadyButton = this.page.getByTestId(`${POSITION}/withdraw-card/button`);
+        this.rewardsCard = this.page.getByTestId(`${POSITION}/claim-card`);
+        this.rewardsAmount = this.page.getByTestId(`${POSITION}/claim-card/amount/crypto`);
+        this.claimButton = this.page.getByTestId(`${POSITION}/claim-card/button`);
 
         this.voteAllocationModal = this.page.getByTestId('@modal/tron-vote-allocation');
         this.voteAllocationAssignedVotes = this.voteAllocationModal.getByTestId(

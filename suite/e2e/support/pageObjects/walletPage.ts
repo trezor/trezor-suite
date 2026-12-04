@@ -80,9 +80,7 @@ export class WalletPage {
     readonly addressCopiedModal: Locator;
     readonly addressCopiedModalVerifyButton: Locator;
     readonly addressCopiedModalSkipButton: Locator;
-    readonly stakingButton: Locator;
     readonly signVerifyButton: Locator;
-    readonly stakingCardano: Locator;
     readonly transactionSummaryTitle: Locator;
     readonly transactionItem: Locator;
     readonly transactionItemHeading = (index: number): Locator =>
@@ -168,9 +166,7 @@ export class WalletPage {
         this.addressCopiedModalSkipButton = this.page.getByTestId(
             '@wallet/receive/address-copied-modal/skip-button',
         );
-        this.stakingButton = this.page.getByTestId('@wallet/menu/staking');
         this.signVerifyButton = this.page.getByTestId('@wallet/menu/wallet-sign-verify');
-        this.stakingCardano = this.page.getByTestId('@wallet/cardano/staking');
         this.transactionSummaryTitle = this.page.getByTestId(
             '@wallet/transactions/summary-card/title',
         );

@@ -159,6 +159,7 @@ export const StakingPositionDetailClaimCard = () => {
 
                     <Row alignItems="center" gap={16}>
                         <StakingPositionAmount
+                            data-testid="@earn/staking-position/claim-card/amount"
                             cryptoAmount={rewardsAmount}
                             fiatAmount={fiatAmount}
                             symbol={account.symbol}

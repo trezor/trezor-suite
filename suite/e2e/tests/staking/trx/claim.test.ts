@@ -16,10 +16,13 @@ const trxSymbol = asNetworkSymbol('trx');
 
 const STAKE_AMOUNT = '100';
 const STAKE_AMOUNT_SUN = trxToSun(STAKE_AMOUNT);
-const STAKE_AMOUNT_FORMATTED = `${STAKE_AMOUNT} TRX`;
+// The cards of the staking position page show amounts in the compact balance format, with two
+// decimals from 1 TRX up.
+const STAKE_AMOUNT_ON_POSITION = '100.00 TRX';
 const REWARD_AMOUNT = '1.5';
 const REWARD_AMOUNT_SUN = trxToSun(REWARD_AMOUNT);
 const REWARD_AMOUNT_FORMATTED = `${REWARD_AMOUNT} TRX`;
+const REWARD_AMOUNT_ON_POSITION = '1.50 TRX';
 const BALANCE_BEFORE_SUN = new BigNumber(TRX_MOCKED_ACCOUNT.balance)
     .minus(STAKE_AMOUNT_SUN)
     .toFixed();
@@ -91,14 +94,22 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             blockbookMock,
             tronEarnApiMock,
         }) => {
-            await test.step('Verify the dashboard with unclaimed rewards', async () => {
+            await test.step('Verify the account balance before the claim', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     BALANCE_BEFORE_FORMATTED,
                 );
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
-                await expect(tronStakingSection.rewardsAmount).toHaveText(REWARD_AMOUNT_FORMATTED);
+            });
+
+            await test.step('Verify the staking position page with unclaimed rewards', async () => {
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
+                await expect(tronStakingSection.rewardsCard).toContainTranslation(
+                    'TR_EARN_TRON_VOTING_REWARDS',
+                );
+                await expect(tronStakingSection.rewardsAmount).toHaveText(
+                    REWARD_AMOUNT_ON_POSITION,
+                );
                 await expect(tronStakingSection.claimButton).toBeEnabled();
             });
 
@@ -165,21 +176,24 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
             });
 
-            await test.step('Verify the claimed dashboard', async () => {
+            await test.step('Verify the claimed staking position page', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
-                    BALANCE_AFTER_FORMATTED,
-                );
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
                 const luganodes = tronEarnApiMock.representatives.find(
                     ({ address }) => address === TRON_LUGANODES_ADDRESS,
                 );
-                await expect(tronStakingSection.stakedCardAprValue).toHaveText(
-                    `${luganodes?.apr}%`,
-                );
+                await expect(tronStakingSection.aprValue).toHaveText(`~${luganodes?.apr}%`);
                 await expect(tronStakingSection.rewardsCard).toBeHidden();
-                await expect(tronStakingSection.withdrawReadyBanner).toBeHidden();
+                await expect(tronStakingSection.withdrawReadyCard).toBeHidden();
                 await expect(tronStakingSection.unstakingCard).toBeHidden();
+            });
+
+            await test.step('Verify the account balance after the claim', async () => {
+                await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
+                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
+                    BALANCE_AFTER_FORMATTED,
+                );
             });
         },
     );

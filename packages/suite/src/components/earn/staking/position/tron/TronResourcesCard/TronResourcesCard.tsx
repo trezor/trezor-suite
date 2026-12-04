@@ -104,6 +104,7 @@ export const TronResourcesCard = () => {
 
             <Card
                 paddingType="normal"
+                data-testid="@earn/staking-position/tron-resources-card"
                 header={
                     <Row gap={8} alignItems="center">
                         <Icon as={LightningIcon} size={20} />
@@ -132,6 +133,7 @@ export const TronResourcesCard = () => {
                         available={bandwidth.available}
                         total={bandwidth.total}
                         onClick={() => setOpenResource('bandwidth')}
+                        data-testid="@earn/staking-position/tron-resources-card/bandwidth"
                     />
 
                     <TronResourcesCardRow
@@ -140,6 +142,7 @@ export const TronResourcesCard = () => {
                         available={energy.available}
                         total={energy.total}
                         onClick={() => setOpenResource('energy')}
+                        data-testid="@earn/staking-position/tron-resources-card/energy"
                     />
                 </Column>
             </Card>

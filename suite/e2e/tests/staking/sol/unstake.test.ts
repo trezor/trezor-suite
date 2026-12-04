@@ -1,3 +1,4 @@
+import { joinAmountWithSymbol } from '@suite-common/formatters';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
 
@@ -7,8 +8,14 @@ import {
     solStakingAccountDeactivating,
     solStakingAccountFirst,
 } from '../../../fixtures/staking/sol-staking-accounts';
+import { toCompactAmount } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
 import { createTestAnnotation } from '../../../support/reporters/annotations';
+
+const solSymbol = asNetworkSymbol('sol');
+
+// The staking position page shows compact amounts joined to their symbol by a non-breaking space.
+const toSolAmount = (amount: string) => joinAmountWithSymbol(toCompactAmount(amount), 'SOL');
 
 // Expected values based on our mocked responses
 const stakedAmount = solStakingAccountFirst.stakeInSol;
@@ -16,6 +23,7 @@ const stakedAmountFormatted = `${stakedAmount} SOL`;
 const unstakingAmount = solStakingAccountDeactivating.stakeInSol;
 const unstakingAmountFormatted = `${unstakingAmount} SOL`;
 const unstakingAndRentFormatted = `${solStakingAccountDeactivating.stakeAndRentInSol} SOL`;
+const zeroOnPage = toSolAmount('0');
 
 test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({
@@ -33,11 +41,13 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
         }) => {
             await solanaStakingMock.setupStakedAccount();
             solanaStakingMock.setSimulatedTransaction(solSimulateUnstakeTransaction);
+            // The account has earned nothing yet, which the staking API tells as a zero total.
+            await solanaStakingMock.mockTotalRewards('0');
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({
                 enableNetworks: [
                     {
-                        symbol: asNetworkSymbol('sol'),
+                        symbol: solSymbol,
                         backend: { type: 'solana', url: solanaStakingMock.url },
                     },
                 ],
@@ -56,27 +66,23 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             }),
         },
         async ({ page, device, walletPage, stakingSection, devicePrompt, solanaStakingMock }) => {
-            await test.step('Check staking dashboard', async () => {
+            await test.step('Check staking position page', async () => {
                 await page.clock.install();
-                await walletPage.openAccount({
-                    symbol: asNetworkSymbol('sol'),
-                    type: 'normal',
-                    atIndex: 0,
-                });
-                await stakingSection.stakingTabButton.click();
+                await walletPage.openAccount({ symbol: solSymbol, type: 'normal', atIndex: 0 });
+                await stakingSection.openStakingPosition({ symbol: solSymbol });
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: stakedAmount,
-                        rewards: '0',
+                        staked: toSolAmount(stakedAmount),
+                        rewards: zeroOnPage,
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.claimCard).toBeHidden();
+                await expect(stakingSection.withdrawCard).toBeHidden();
             });
 
             await test.step('Open unstaking form', async () => {
-                await stakingSection.unstakeToClaimButton.click();
+                await stakingSection.unstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
                     values: { symbol: 'SOL' },
                 });
@@ -87,7 +93,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Initiate unstaking and confirm on device', async () => {
-                await stakingSection.unstakeButton.click();
+                await stakingSection.modalUnstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
                     values: { symbol: 'SOL' },
                 });
@@ -126,7 +132,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await devicePrompt.waitForFinalPromptAndConfirm();
             });
 
-            await test.step('Send Unstake and verify on dashboard', async () => {
+            await test.step('Send Unstake and verify on staking position page', async () => {
                 solanaStakingMock.confirmTransaction();
                 await devicePrompt.sendButton.click();
                 await stakingSection.verifyStakingToast({ type: 'unstaked' });
@@ -134,14 +140,14 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: '0',
-                        rewards: '0',
-                        unstaking: unstakingAmount,
+                        staked: zeroOnPage,
+                        rewards: zeroOnPage,
+                        unstaking: toSolAmount(unstakingAmount),
                     },
                     options: { fastForward: stakingSection.solanaEpochCachePeriod },
                 });
-                await expect(stakingSection.unstakeToClaimButton).toBeDisabled();
-                await expect(stakingSection.stakeMoreButton).toBeEnabled();
+                await expect(stakingSection.unstakeButton).toBeDisabled();
+                await expect(stakingSection.stakeButton).toBeEnabled();
             });
 
             solanaStakingMock.setSimulatedTransaction(solSimulateClaimTransaction);
@@ -151,19 +157,20 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: '0',
-                        rewards: '0',
+                        staked: zeroOnPage,
+                        rewards: zeroOnPage,
                         unstaking: 'hidden',
                     },
                     options: { fastForward: stakingSection.solanaEpochCachePeriod },
                 });
-                await expect(stakingSection.unstakeToClaimButton).toBeDisabled();
-                await expect(stakingSection.stakeMoreButton).toBeEnabled();
-                await expect(stakingSection.claimCard).toBeVisible();
-                await expect(stakingSection.claimBalanceWithSymbol).toHaveText(
-                    unstakingAmountFormatted,
+                await expect(stakingSection.unstakeButton).toBeDisabled();
+                await expect(stakingSection.stakeButton).toBeEnabled();
+                await expect(stakingSection.withdrawCard).toBeVisible();
+                await expect(stakingSection.withdrawAmount).toHaveText(
+                    toSolAmount(unstakingAmount),
                 );
-                await stakingSection.claimButton.click();
+                await expect(stakingSection.withdrawButton).toHaveTranslation('TR_STAKE_CLAIM');
+                await stakingSection.withdrawButton.click();
             });
 
             await test.step('Finish claiming', async () => {
@@ -216,14 +223,22 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.verifyStakingToast({ type: 'claimed' });
             });
 
-            await test.step('Verify dashboard is back to initial state', async () => {
+            await test.step('Verify staking position page is back to initial state', async () => {
                 await solanaStakingMock.advanceEpoch();
-                await expect(async () => {
-                    await page.clock.fastForward(stakingSection.solanaEpochCachePeriod);
-                    await expect(stakingSection.stakingEmptyCard).toBeVisible();
-                    await expect(stakingSection.claimCard).toBeHidden();
-                    await expect(stakingSection.startStakingButton).toBeVisible();
-                }).toPass({ timeout: 10_000 });
+                // Without a position the total rewards row is gone, and the balance card stays at zero.
+                await stakingSection.expectStakingAmounts({
+                    expected: {
+                        pending: 'hidden',
+                        staked: zeroOnPage,
+                        rewards: 'hidden',
+                        unstaking: 'hidden',
+                    },
+                    options: { fastForward: stakingSection.solanaEpochCachePeriod },
+                });
+                await expect(stakingSection.withdrawCard).toBeHidden();
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+                );
             });
         },
     );

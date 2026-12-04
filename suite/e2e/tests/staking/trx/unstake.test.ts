@@ -19,7 +19,11 @@ const STAKE_AMOUNT_SUN = '100000000';
 const UNSTAKE_AMOUNT = '40';
 const UNSTAKE_AMOUNT_SUN = '40000000';
 const UNSTAKE_AMOUNT_FORMATTED = `${UNSTAKE_AMOUNT} TRX`;
-const REMAINING_STAKE_FORMATTED = '60 TRX';
+// The cards of the staking position page show amounts in the compact balance format, with two
+// decimals from 1 TRX up.
+const STAKE_AMOUNT_ON_POSITION = '100.00 TRX';
+const UNSTAKE_AMOUNT_ON_POSITION = '40.00 TRX';
+const REMAINING_STAKE_ON_POSITION = '60.00 TRX';
 const STAKED_BANDWIDTH = getTrxBandwidthGain(STAKE_AMOUNT);
 const BANDWIDTH_REDUCTION = getTrxBandwidthGain(UNSTAKE_AMOUNT);
 const REMAINING_BANDWIDTH = STAKED_BANDWIDTH - BANDWIDTH_REDUCTION;
@@ -86,15 +90,18 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             blockbookMock,
             tronEarnApiMock,
         }) => {
-            await test.step('Verify the staked dashboard', async () => {
+            await test.step('Verify the staking position page with staked TRX', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(tronStakingSection.stakedAmount).toHaveText(`${STAKE_AMOUNT} TRX`);
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
                 await expect(tronStakingSection.unstakingCard).toBeHidden();
-                await expect(tronStakingSection.withdrawReadyBanner).toBeHidden();
+                await expect(tronStakingSection.withdrawReadyCard).toBeHidden();
             });
 
             await test.step('Fill the unstake form', async () => {
+                await expect(tronStakingSection.unstakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_UNSTAKE',
+                );
                 await tronStakingSection.unstakeButton.click();
                 await expect(tronStakingSection.unstakeTitle).toHaveTranslation(
                     'TR_EARN_TRON_UNSTAKE_TITLE',
@@ -185,25 +192,30 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
             });
 
-            await test.step('Verify the unstaking dashboard', async () => {
+            await test.step('Verify the staking position page with unstaking TRX', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(tronStakingSection.stakedAmount).toHaveText(REMAINING_STAKE_FORMATTED);
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(
+                    REMAINING_STAKE_ON_POSITION,
+                );
                 const luganodes = tronEarnApiMock.representatives.find(
                     ({ address }) => address === TRON_LUGANODES_ADDRESS,
                 );
-                await expect(tronStakingSection.stakedCardApr).toContainText(`${luganodes?.apr}%`);
+                await expect(tronStakingSection.aprValue).toHaveText(`~${luganodes?.apr}%`);
+                await expect(tronStakingSection.unstakingCard).toContainTranslation(
+                    'TR_EARN_TRON_UNSTAKING_TITLE',
+                );
                 await expect(tronStakingSection.unstakingAmount).toHaveText(
-                    UNSTAKE_AMOUNT_FORMATTED,
+                    UNSTAKE_AMOUNT_ON_POSITION,
                 );
                 await expect(tronStakingSection.unstakingRow(0)).toBeHidden();
                 await tronStakingSection.unstakingToggle.click();
-                await expect(tronStakingSection.unstakingRowAmount(0)).toHaveText(
-                    UNSTAKE_AMOUNT_FORMATTED,
-                );
+                // The row amount holds the fiat value too, so only its crypto end is matched.
+                await expect(tronStakingSection.unstakingRowAmount(0)).toHaveText('40.00 TRX');
                 await expect(tronStakingSection.unstakingRowTimeLeft(0)).toContainText(
                     UNSTAKING_TIME_LEFT,
                 );
-                await expect(tronStakingSection.withdrawReadyBanner).toBeHidden();
+                await expect(tronStakingSection.withdrawReadyCard).toBeHidden();
                 await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText(
                     `${REMAINING_BANDWIDTH + 600}/${REMAINING_BANDWIDTH + 600}`,
                 );

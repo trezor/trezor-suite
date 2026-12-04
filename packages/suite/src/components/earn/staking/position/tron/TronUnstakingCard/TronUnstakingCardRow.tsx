@@ -50,13 +50,12 @@ export const TronUnstakingCardRow = ({
             </Table.Cell>
 
             <Table.Cell align="end" padding={CELL_PADDING}>
-                <span data-testid={`${testIdPrefix}/amount`}>
-                    <StakingPositionAmount
-                        cryptoAmount={amount}
-                        fiatAmount={fiatAmount}
-                        symbol={symbol}
-                    />
-                </span>
+                <StakingPositionAmount
+                    cryptoAmount={amount}
+                    fiatAmount={fiatAmount}
+                    symbol={symbol}
+                    data-testid={`${testIdPrefix}/amount`}
+                />
             </Table.Cell>
         </Table.Row>
     );

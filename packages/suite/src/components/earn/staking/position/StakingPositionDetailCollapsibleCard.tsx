@@ -43,6 +43,9 @@ export const StakingPositionDetailCollapsibleCard = ({
                                 cryptoAmount={cryptoAmount}
                                 fiatAmount={fiatAmount}
                                 symbol={symbol}
+                                data-testid={
+                                    dataTestId === undefined ? undefined : `${dataTestId}/amount`
+                                }
                             />
                         )}
 

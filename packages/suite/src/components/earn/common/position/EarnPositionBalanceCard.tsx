@@ -21,6 +21,8 @@ type EarnPositionBalanceCardProps = {
     note?: ReactNode;
     actions?: ReactNode;
     bottomContent?: ReactNode;
+    /** Prefixes the test ids of the card, its fiat and its crypto amount. */
+    'data-testid'?: string;
 };
 
 export const EarnPositionBalanceCard = ({
@@ -33,11 +35,12 @@ export const EarnPositionBalanceCard = ({
     note,
     actions,
     bottomContent,
+    'data-testid': dataTestId,
 }: EarnPositionBalanceCardProps) => {
     const { CryptoAmountFormatter } = useFormatters();
 
     return (
-        <Card paddingType="none">
+        <Card paddingType="none" data-testid={dataTestId}>
             <Column width="100%" gap={16} padding={20}>
                 <Column width="100%" gap={8}>
                     <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
@@ -45,6 +48,7 @@ export const EarnPositionBalanceCard = ({
                     </Text>
 
                     <TotalBalanceHeadline
+                        data-testid={dataTestId && `${dataTestId}/fiat-amount`}
                         fiatValue={fiatAmount ?? undefined}
                         fallback={<Translation id="TR_EARN_N_A" />}
                         typographyStyle="headline-lg"
@@ -54,7 +58,12 @@ export const EarnPositionBalanceCard = ({
                         {icon}
 
                         <HiddenPlaceholder>
-                            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                            <Text
+                                typographyStyle="body-sm"
+                                intent="neutral"
+                                priority="secondary"
+                                data-testid={dataTestId && `${dataTestId}/crypto-amount`}
+                            >
                                 <CryptoAmountFormatter
                                     value={cryptoAmount}
                                     symbol={symbol ?? undefined}
@@ -67,7 +76,11 @@ export const EarnPositionBalanceCard = ({
                     </Row>
 
                     {note && (
-                        <Row alignItems="center" gap={6}>
+                        <Row
+                            alignItems="center"
+                            gap={6}
+                            data-testid={dataTestId && `${dataTestId}/note`}
+                        >
                             <Icon as={InfoIcon} size={20} intent="neutral" priority="secondary" />
 
                             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
