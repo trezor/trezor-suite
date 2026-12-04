@@ -51,8 +51,10 @@ Three properties keep this correct without a database:
 
 - **One writer per run**, so no two shards touch an object. Branch runs, which append to one rolling
   index, are additionally serialized by the job's concurrency group.
-- **A re-run replaces its own lines.** Index lines are keyed by platform, run, attempt, shard and
-  measurement, so re-running corrects a point instead of doubling it.
+- **A re-run replaces its own lines** in a branch's rolling index. Its lines are keyed by platform,
+  run, shard and measurement, not attempt, because a re-run's publish job republishes the shards
+  attempt 1 already measured. Re-running corrects a point instead of doubling it. A pull request's
+  per-run files are named by attempt, so a re-run there writes a second file beside the first.
 - **Artifacts upload before the lines that reference them**, in two passes, so a reader never meets
   an index line pointing at an object that is not there yet.
 
@@ -145,10 +147,11 @@ a test that could not attach was not traced:
   number into `budgets.ts` would raise the limit by the overhead and leave every later untraced run
   comfortably under it.
 
-The desktop baseline the nightly seals therefore holds traced `browser:` numbers for the profiled
-scenarios, while a pull request measures them untraced; compare such points through the index rows'
-`profiled` flag, not against the sealed baseline. `budgets.ts` was recorded without a tracer;
-refresh it from an unprofiled run.
+So while Lighthouse is on, the desktop nightly runs the `@perf` tests a second time without it, in
+the `run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.config.ts`, shard
+`desktop-perf`). Its untraced rows are what develop's baseline compares pull requests against, and
+for a metric both rows carry, the dashboard draws a run's untraced point in place of its traced one.
+`budgets.ts` was recorded without a tracer; refresh it from an unprofiled run.
 
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
@@ -160,6 +163,9 @@ Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
 (`PERF_SEAL_BASELINE`), which `mergeStoredBaseline` lets win over the numbers committed in a
 `budgets.ts`. Until the first baseline is sealed, `fetchBaselineDocument` reports `absent` and the
 committed values stand — as they do whenever the object cannot be read.
+
+A baseline holds only untraced measurements, the way pull requests measure. A publish that measured
+nothing untraced on a platform leaves that platform's previous baseline in place.
 
 ## Where things live
 

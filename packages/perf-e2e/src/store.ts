@@ -205,10 +205,11 @@ export const parseNdjson = (text: string): PerfIndexRow[] =>
             }
         });
 
+// No attempt: a re-run's publish job republishes the shards attempt 1 already measured.
 const rowIdentity = (row: PerfIndexRow) =>
-    `${row.platform}/${row.run}/${row.attempt}/${row.shard}/${row.scenario}/${row.variant ?? ''}`;
+    `${row.platform}/${row.run}/${row.shard}/${row.scenario}/${row.variant ?? ''}`;
 
-/** A re-run replaces its own lines, so it corrects a point on the trend instead of doubling it. */
+/** A re-run replaces its run's lines, so it corrects a point on the trend instead of doubling it. */
 export const appendIndexRows = (existing: string, rows: readonly PerfIndexRow[]): string => {
     const incoming = new Set(rows.map(rowIdentity));
     const kept = parseNdjson(existing).filter(row => !incoming.has(rowIdentity(row)));
@@ -232,17 +233,24 @@ const mergeMeasurements = (a: PerfMeasurement, b: PerfMeasurement): PerfMeasurem
     return { ...a, samples: a.samples + b.samples, metrics };
 };
 
-export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocument => {
-    const [first] = runs;
+/**
+ * Seals only untraced measurements, which is how pull requests measure: Lighthouse tracing inflates
+ * in-page numbers. Null when nothing untraced was measured, so the previous baseline stays.
+ */
+export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocument | null => {
+    const untracedOf = (run: PerfRun) =>
+        run.context.profiled ? [] : run.measurements.filter(measurement => !measurement.profiled);
+    const untraced = runs.flatMap(untracedOf);
+    const first = runs.find(run => untracedOf(run).length > 0);
 
     if (!first) {
-        throw new Error('a baseline needs at least one run');
+        return null;
     }
 
     // A scenario measured by several shards is extra samples of the same thing, so it is averaged.
     const byLabel = new Map<string, PerfMeasurement>();
 
-    for (const measurement of runs.flatMap(run => run.measurements)) {
+    for (const measurement of untraced) {
         const label = measurementLabel(measurement);
         const existing = byLabel.get(label);
 
@@ -315,10 +323,12 @@ export const buildUploadBundle = (
         for (const platformRuns of byPlatform.values()) {
             const document = toBaselineDocument(platformRuns);
 
-            files.push({
-                path: baselineKey(document.platform, document.branch),
-                body: `${JSON.stringify(document, null, 2)}\n`,
-            });
+            if (document) {
+                files.push({
+                    path: baselineKey(document.platform, document.branch),
+                    body: `${JSON.stringify(document, null, 2)}\n`,
+                });
+            }
         }
     }
 
