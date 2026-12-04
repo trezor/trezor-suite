@@ -1,5 +1,5 @@
+export * from './createGetMessageSystemConfigJws';
 export * from './messageSystemActions';
-export * from './messageSystemBundledConfig';
 export * from './messageSystemConstants';
 export * from './messageSystemReducer';
 export * from './messageSystemSelectors';

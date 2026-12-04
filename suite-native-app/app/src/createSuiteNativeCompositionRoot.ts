@@ -1,4 +1,4 @@
-import { messageSystemBundledConfigJws } from '@suite-common/message-system';
+import { createGetMessageSystemConfigJws } from '@suite-common/message-system';
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
@@ -23,6 +23,8 @@ export const createSuiteNativeCompositionRoot = (
     // Detox passes a serialized value, but react-native-launch-arguments parses it into an object.
     preloadedState = launchArguments.preloadedState as PreloadedState,
 ): SuiteNativeCompositionRoot => {
+    // E2E tests replace the remote and bundled configs with their own.
+    const e2eMessageSystemConfigJws = launchArguments.messageSystemConfigJws;
     const ensureEncryptionKey = createEnsureEncryptionKey();
     const mmkvStorage = createMMKVStorage({ ensureEncryptionKey });
     const { store, injectServicesIntoReduxExtra } = createReduxStore({
@@ -41,8 +43,9 @@ export const createSuiteNativeCompositionRoot = (
         getState: store.getState,
         ensureEncryptionKey,
         mmkvStorage,
-        messageSystemLocalConfigJws:
-            launchArguments.messageSystemConfigJws ?? messageSystemBundledConfigJws,
+        getMessageSystemConfigJws: e2eMessageSystemConfigJws
+            ? () => Promise.resolve({ configJws: e2eMessageSystemConfigJws, isRemote: false })
+            : createGetMessageSystemConfigJws(),
         getTrezorConnect: () => TrezorConnect,
     });
     const storePersistor = createStorePersistor({ store });

@@ -1,4 +1,16 @@
-// The signed config used when the config source is local or the remote one cannot be fetched.
-export type MessageSystemLocalConfigJwsDep = {
-    messageSystemLocalConfigJws: string;
+export type GetMessageSystemConfigJwsParams = {
+    isLocal: boolean;
+};
+
+export type MessageSystemConfigJws = {
+    configJws: string;
+    isRemote: boolean;
+};
+
+export type GetMessageSystemConfigJws = (
+    params: GetMessageSystemConfigJwsParams,
+) => Promise<MessageSystemConfigJws>;
+
+export type GetMessageSystemConfigJwsDep = {
+    getMessageSystemConfigJws: GetMessageSystemConfigJws;
 };

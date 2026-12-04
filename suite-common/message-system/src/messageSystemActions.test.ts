@@ -9,6 +9,7 @@ import {
     type FetchConfigThunkDeps,
     type MessageSystemRootState,
     type MessageSystemState,
+    createGetMessageSystemConfigJws,
     initMessageSystemThunk,
     messageSystemActions,
     prepareMessageSystemReducer,
@@ -29,8 +30,17 @@ const initStore = (preloadedState: MessageSystemRootState) =>
     createTestCompositionRoot<FetchConfigThunkDeps, MessageSystemRootState>({
         preloadedState,
         reducer: combineReducers({ messageSystem: messageSystemReducer }),
-        services: () => ({ messageSystemLocalConfigJws: fixtures.validJwsWithSequence10 }),
+        services: () => ({ getMessageSystemConfigJws: createGetMessageSystemConfigJws() }),
     }).services.store;
+
+jest.mock('../files/config.v1.ts', () => {
+    const { validJwsWithSequence10 } = require('./__fixtures__/messageSystemActions');
+
+    return {
+        __esModule: true,
+        jws: validJwsWithSequence10,
+    };
+});
 
 describe('Message system actions', () => {
     describe('init - with valid JWS', () => {

@@ -2,7 +2,6 @@ import { expect as jestExpect } from '@jest/globals';
 import fetch from 'cross-fetch';
 import { resolveConfig } from 'detox/internals';
 
-import { messageSystemInitialState } from '@suite-common/message-system';
 import { LaunchArguments } from '@suite-native/config';
 import { PreloadedState } from '@suite-native-app/state';
 import { mockInitialAppState } from '@suite-native-app/state/mocks';
@@ -36,10 +35,6 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isTradingResidenceWhitelistRequired: false,
     messageSystemConfigJws: prepareMessageSystemConfigJws({}),
 };
-
-// The local config (empty unless a test signs its own) keeps remote config changes from altering
-// the UI under tests.
-const localMessageSystemState = { ...messageSystemInitialState, configSource: 'local' } as const;
 
 const MODEL_NAMES: Record<Model, string> = {
     [Model.T1B1]: 'Model One',
@@ -137,8 +132,6 @@ export const openApp = async ({
 }) => {
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
-        // Other slices keep the app's real initial state.
-        preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
         ...args,
     };
 
@@ -169,7 +162,7 @@ export const openApp = async ({
         await onDeviceOnboarding.enterTHPPairingCode();
     }
 
-    if (waitForAppLoaded ?? Boolean(args.preloadedState)) {
+    if (waitForAppLoaded ?? Boolean(launchArgs.preloadedState)) {
         // wait for preloaded state to be applied
         await appIsFullyLoaded();
     }
@@ -229,11 +222,7 @@ export const prepareTrezorEmulator = async ({
  * Be mindful about the order of the fragments, as the later fragments will always override the earlier ones!
  */
 export const preparePreloadedReduxState = (...stateFragments: PreloadedState[]): string => {
-    const initialStateAndFragments = [
-        mockInitialAppState(),
-        { messageSystem: localMessageSystemState },
-        ...stateFragments,
-    ];
+    const initialStateAndFragments = [mockInitialAppState(), ...stateFragments];
     const definedFragments = initialStateAndFragments.filter(
         (fragment): fragment is NonNullable<typeof fragment> => fragment != null,
     );

@@ -1,17 +1,14 @@
-import { type MessageSystem, type MessageSystemLocalConfigJwsDep } from '@suite-common/suite-types';
+import { type GetMessageSystemConfigJwsDep, type MessageSystem } from '@suite-common/suite-types';
 import { PollingController, decodeJws, verifyJws } from '@suite-common/suite-utils';
-import { isCodesignBuild, isNative } from '@trezor/env-utils';
+import { isNative } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
-import { scheduleAction } from '@trezor/utils';
 
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
 import {
-    CONFIG_URL_REMOTE,
     FETCH_CHECK_INTERVAL_IN_MS,
     FETCH_CHECK_INTERVAL_IN_MS_MOBILE,
     FETCH_INTERVAL_IN_MS,
     FETCH_INTERVAL_IN_MS_MOBILE,
-    FETCH_TIMEOUT_IN_MS,
     JWS_SIGN_ALGORITHM,
     VERSION,
 } from './messageSystemConstants';
@@ -24,43 +21,6 @@ import { type MessageSystemRootState } from './messageSystemTypes';
 
 const messageSystemPolling = new PollingController();
 
-const getConfigJws = async (forceLocalJws: boolean, configJwsLocal: string) => {
-    if (forceLocalJws) {
-        return {
-            configJws: configJwsLocal,
-            isRemote: false,
-        };
-    }
-
-    const remoteConfigUrl = isCodesignBuild()
-        ? CONFIG_URL_REMOTE.stable
-        : CONFIG_URL_REMOTE.develop;
-
-    try {
-        const response = await scheduleAction(signal => fetch(remoteConfigUrl, { signal }), {
-            timeout: FETCH_TIMEOUT_IN_MS,
-        });
-
-        if (!response.ok) {
-            throw Error(response.statusText);
-        }
-
-        const configJws = await response.text();
-
-        return {
-            configJws,
-            isRemote: true,
-        };
-    } catch (error) {
-        console.warn(`Fetching of remote JWS config failed: ${error}`);
-
-        return {
-            configJws: configJwsLocal,
-            isRemote: false,
-        };
-    }
-};
-
 const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number) => {
     if (isLocal) return true;
 
@@ -72,7 +32,7 @@ const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number) => {
 
 type FetchConfigThunkState = MessageSystemRootState;
 
-export type FetchConfigThunkDeps = { services: MessageSystemLocalConfigJwsDep };
+export type FetchConfigThunkDeps = { services: GetMessageSystemConfigJwsDep };
 
 export const fetchConfigThunk = createThunk<
     void,
@@ -86,10 +46,9 @@ export const fetchConfigThunk = createThunk<
 
     if (shouldFetchConfig(useLocalConfig, timestamp)) {
         try {
-            const { configJws, isRemote } = await getConfigJws(
-                useLocalConfig,
-                extra.services.messageSystemLocalConfigJws,
-            );
+            const { configJws, isRemote } = await extra.services.getMessageSystemConfigJws({
+                isLocal: useLocalConfig,
+            });
 
             const decodedJws = decodeJws(configJws);
 
