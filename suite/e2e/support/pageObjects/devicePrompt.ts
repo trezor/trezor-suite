@@ -1,4 +1,4 @@
-import { Locator, Page, expect, test } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 
 import { step } from '../common';
 import { DeviceFixture } from '../device';
@@ -122,17 +122,15 @@ export class DevicePrompt {
         await this.confirmOnDeviceIsCompleted();
     }
 
-    // Not a @step: step titles carry method arguments into reports.
+    @step({ hideParams: true })
     async confirmPassphraseOnDevice(passphrase: string) {
-        await test.step('DevicePrompt.confirmPassphraseOnDevice', async () => {
-            await this.confirmOnDevicePromptIsShown();
-            await this.device.expectToContainOnDisplay('The next screen shows your passphrase.');
-            await this.device.pressYes();
+        await this.confirmOnDevicePromptIsShown();
+        await this.device.expectToContainOnDisplay('The next screen shows your passphrase.');
+        await this.device.pressYes();
 
-            await this.confirmOnDevicePromptIsShown();
-            await this.device.expectPassphraseOnDisplay(passphrase);
-            await this.device.pressYes();
-        });
+        await this.confirmOnDevicePromptIsShown();
+        await this.device.expectPassphraseOnDisplay(passphrase);
+        await this.device.pressYes();
     }
 
     @step()

@@ -15,6 +15,7 @@ const { noPackageDeepImportsRule } = require('./no-package-deep-imports/rule');
 const { noSuiteImportsInSuiteCommonRule } = require('./no-suite-imports-in-suite-common/rule');
 const { noUnlimitedDisableRule } = require('./no-unlimited-disable/rule');
 const { noUnusedIntersectionMembersRule } = require('./no-unused-intersection-members/rule');
+const { restrictSecretPassphraseUsageRule } = require('./restrict-secret-passphrase-usage/rule');
 const { enforceThunkNamesRule } = require('./thunk-names/rule');
 
 module.exports = {
@@ -29,4 +30,5 @@ module.exports = {
     'no-suite-imports-in-suite-common': noSuiteImportsInSuiteCommonRule,
     'no-unlimited-disable': noUnlimitedDisableRule,
     'no-unused-intersection-members': noUnusedIntersectionMembersRule,
+    'restrict-secret-passphrase-usage': restrictSecretPassphraseUsageRule,
 };
