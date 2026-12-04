@@ -2577,6 +2577,52 @@ export const messages = defineMessages({
         description: 'Device status of a connected device that waits to be unlocked',
         id: 'TR_DEVICE_STATUS_LOCKED',
     },
+    TR_DEVICE_STATUS_NOT_PAIRED: {
+        defaultMessage: 'Not paired',
+        description:
+            'Device status of a connected device that needs to be paired with this app first',
+        id: 'TR_DEVICE_STATUS_NOT_PAIRED',
+    },
+    TR_DEVICE_STATUS_BUSY: {
+        defaultMessage: 'Busy',
+        description: 'Device status of a connected device that reports it is busy',
+        id: 'TR_DEVICE_STATUS_BUSY',
+    },
+    TR_DEVICE_STATUS_RESTARTING: {
+        defaultMessage: 'Restarting...',
+        description: 'Device status of a connected device that is restarting',
+        id: 'TR_DEVICE_STATUS_RESTARTING',
+    },
+    TR_DEVICE_STATUS_IN_USE_ELSEWHERE: {
+        defaultMessage: 'In use elsewhere',
+        description: 'Device status of a connected device that another app or window is using',
+        id: 'TR_DEVICE_STATUS_IN_USE_ELSEWHERE',
+    },
+    TR_DEVICE_STATUS_NOT_SET_UP: {
+        defaultMessage: 'Not set up',
+        description: 'Device status of a connected device without firmware or without a wallet',
+        id: 'TR_DEVICE_STATUS_NOT_SET_UP',
+    },
+    TR_DEVICE_STATUS_BOOTLOADER_MODE: {
+        defaultMessage: 'Bootloader mode',
+        description: 'Device status of a connected device in bootloader mode',
+        id: 'TR_DEVICE_STATUS_BOOTLOADER_MODE',
+    },
+    TR_DEVICE_STATUS_UPDATE_REQUIRED: {
+        defaultMessage: 'Update required',
+        description: 'Device status of a connected device whose firmware must be updated',
+        id: 'TR_DEVICE_STATUS_UPDATE_REQUIRED',
+    },
+    TR_DEVICE_STATUS_CORRUPT_FIRMWARE: {
+        defaultMessage: 'Corrupt firmware',
+        description: 'Device status of a connected device whose firmware is corrupt',
+        id: 'TR_DEVICE_STATUS_CORRUPT_FIRMWARE',
+    },
+    TR_DEVICE_STATUS_UNREADABLE: {
+        defaultMessage: 'Unreadable',
+        description: 'Device status of a connected device that the app cannot read',
+        id: 'TR_DEVICE_STATUS_UNREADABLE',
+    },
     TR_CONTACT_SUPPORT: {
         defaultMessage: 'Contact Trezor Support',
         description: 'Button to click to contact support',
