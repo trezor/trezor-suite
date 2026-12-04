@@ -9,6 +9,7 @@ import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -169,6 +170,7 @@ describe('recomposeAndSignTxThunk', () => {
                 wallet: combineReducers({
                     accounts: () => [account],
                     blockchain: () => blockchainInitialState,
+                    transactions: () => transactionsInitialState,
                     fees: mockedSuiteReducer,
                     settings: () => initialWalletSettingsState,
                     trading: tradingReducer,

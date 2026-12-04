@@ -9,7 +9,10 @@ import { BigNumber } from '@trezor/utils';
 
 import { type FreezeThunkArguments, composeTronFreezeFeeLevelsThunk } from './composeFreeze';
 import { buildFreezeContract, buildFreezeReviewForm } from './freezeContract';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -27,7 +30,8 @@ interface SubmitFreezeThunkArguments extends FreezeThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronFreezeThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronFreezeThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronFreezeThunkDeps = WithServices<AnalyticsDep>;
 

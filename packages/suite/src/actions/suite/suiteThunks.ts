@@ -12,9 +12,13 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { selectResettableCustomBackendSymbols } from '#src/selectors/suite/backendSelectors';
 import { type DbDep } from '#src/storage/Db';
 
-import { removeDatabaseThunk, saveBackendThunk } from './storageActions';
+import {
+    type RemoveDatabaseThunkState,
+    removeDatabaseThunk,
+    saveBackendThunk,
+} from './storageActions';
 
-type ResetSuiteAppThunkState = GotoThunkState;
+type ResetSuiteAppThunkState = GotoThunkState & RemoveDatabaseThunkState;
 
 type ResetSuiteAppThunkDeps = GotoThunkDeps &
     WithServices<ReloadAppDep & DbDep & DesktopApiDep<'available' | 'clearStore' | 'appAutoStart'>>;

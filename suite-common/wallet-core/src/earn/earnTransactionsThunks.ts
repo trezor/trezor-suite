@@ -24,7 +24,7 @@ import { transactionsActions } from '../transactions/transactionsActions';
 
 const EARN_TRANSACTIONS_MODULE_PREFIX = '@common/wallet-core/earn-transactions';
 
-type NotifyEarnTransactionBroadcastThunkState = NotificationsRootState;
+export type NotifyEarnTransactionBroadcastThunkState = NotificationsRootState;
 
 type NotifyEarnTransactionBroadcastThunkParams = {
     account: Account;

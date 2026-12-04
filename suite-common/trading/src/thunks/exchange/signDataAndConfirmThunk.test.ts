@@ -8,7 +8,10 @@ import TrezorConnect from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type SignDataAndConfirmThunkState } from './signDataAndConfirmThunk';
+import {
+    type SignDataAndConfirmThunkDeps,
+    type SignDataAndConfirmThunkState,
+} from './signDataAndConfirmThunk';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountEth } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -49,7 +52,15 @@ describe('signDataAndConfirmThunk', () => {
             receiveAddress: 'receiveAddress',
             orderId: 'orderId',
         };
-        const { store } = createTestCompositionRoot<void, SignDataAndConfirmThunkState>({
+        const { store } = createTestCompositionRoot<
+            SignDataAndConfirmThunkDeps,
+            SignDataAndConfirmThunkState
+        >({
+            services: () => ({
+                networks: {
+                    addressValidator: { getAddressType: jest.fn(), isAddressValid: jest.fn() },
+                },
+            }),
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,

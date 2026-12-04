@@ -50,7 +50,16 @@ const createThunkDeps = (
     const getState = () => state;
     const extra: ConnectInitThunkDeps = {
         services: {
-            analytics: { report: jest.fn() },
+            analytics: {
+                init: () => {},
+                enable: () => {},
+                disable: () => {},
+                isEnabled: () => true,
+                setUrl: () => {},
+                setLoggerEnabled: () => {},
+                report: jest.fn(),
+            },
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: {},
             connectInitSettings: {
                 manifest: {

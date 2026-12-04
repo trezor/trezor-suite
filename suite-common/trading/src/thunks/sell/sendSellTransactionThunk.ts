@@ -18,7 +18,10 @@ import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
-import { type RecomposeAndSignTxThunkProps } from '../common/recomposeAndSignTxThunk';
+import {
+    type RecomposeAndSignTxThunkProps,
+    type RecomposeAndSignTxThunkState,
+} from '../common/recomposeAndSignTxThunk';
 
 export type SendSellTransactionThunkProps = {
     account: Account;
@@ -31,7 +34,7 @@ export type SendSellTransactionThunkProps = {
     signAndPushSendFormTransaction: RecomposeAndSignTxThunkProps['signAndPushSendFormTransaction'];
 };
 
-export type SendSellTransactionThunkState = TradingRootState;
+export type SendSellTransactionThunkState = TradingRootState & RecomposeAndSignTxThunkState;
 
 export const sendSellTransactionThunk = createThunk<
     undefined,

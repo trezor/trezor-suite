@@ -9,8 +9,10 @@ import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import {
+    type Account,
     type FeesState,
     type PrecomposedLevels,
     type PrecomposedTransaction,
@@ -143,7 +145,9 @@ const getStore = (tradingState?: Partial<TradingState>) =>
     createTestCompositionRoot<void, ComposeSellTradeFeeLevelsThunkState>({
         reducer: combineReducers({
             wallet: combineReducers({
+                accounts: (): Account[] => [],
                 blockchain: () => blockchainInitialState,
+                transactions: () => transactionsInitialState,
                 fees: feesReducer,
                 settings: () => initialWalletSettingsState,
                 trading: tradingReducer,

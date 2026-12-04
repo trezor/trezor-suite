@@ -8,6 +8,7 @@ import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { type Account, type FeesState } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
@@ -133,7 +134,9 @@ const getStore = (tradingState?: Partial<TradingState>) =>
     createTestCompositionRoot<void, ComposeExchangeTradeFeeLevelsThunkState>({
         reducer: combineReducers({
             wallet: combineReducers({
+                accounts: (): Account[] => [],
                 blockchain: () => blockchainInitialState,
+                transactions: () => transactionsInitialState,
                 fees: feesReducer,
                 settings: () => initialWalletSettingsState,
                 trading: tradingReducer,

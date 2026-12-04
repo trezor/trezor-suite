@@ -25,6 +25,7 @@ import {
 import { type Network } from '@suite-common/wallet-config';
 import {
     type ComposeSendFormTransactionFeeLevelsThunkState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type FormDraftRootState,
     type PushSendFormTransactionThunkDeps,
@@ -116,10 +117,16 @@ export type ComposeTradingTransactionThunkState = TradingRootState &
     ComposeSendFormTransactionFeeLevelsThunkState &
     EnhancePrecomposedTransactionThunkState;
 
+export type ComposeTradingTransactionThunkDeps = EnhancePrecomposedTransactionThunkDeps;
+
 export const composeTradingTransactionThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,
     ComposeTradingTransactionThunkParams,
-    { rejectValue: string; state: ComposeTradingTransactionThunkState }
+    {
+        rejectValue: string;
+        state: ComposeTradingTransactionThunkState;
+        extra: ComposeTradingTransactionThunkDeps;
+    }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/composeTransaction`,
     async (
@@ -478,7 +485,8 @@ export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
     AddTransactionLabelingThunkState;
 
 export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThunkDeps &
-    AddTransactionLabelingThunkDeps;
+    AddTransactionLabelingThunkDeps &
+    EnhancePrecomposedTransactionThunkDeps;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
     Ok<{ txid: string }>,
