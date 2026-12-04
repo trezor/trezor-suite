@@ -766,7 +766,7 @@
             };
 
             /** Newest first, one row per point on the chart, each linking to what produced it. */
-            const pointsTable = ({ cardIndex, points }) => {
+            const pointsTable = ({ cardIndex, points, flows = new Map() }) => {
                 const head = [
                     'when (UTC)',
                     'source',
@@ -822,6 +822,13 @@
                                             deltaCell(d),
                                             el('td', {}, [
                                                 blobHref(p) ? link(blobHref(p), p.blob.kind) : null,
+                                                blobHref(p) && flows.has(runOf(p)) ? ' · ' : null,
+                                                flows.has(runOf(p))
+                                                    ? link(
+                                                          viewerHref(flows.get(runOf(p))),
+                                                          'report',
+                                                      )
+                                                    : null,
                                             ]),
                                         ],
                                     ),
@@ -863,6 +870,198 @@
             const limitRange = rows =>
                 state.range === 'all' ? rows : rows.slice(-Number(state.range));
 
+            const VIEWER_URL = 'https://googlechrome.github.io/lighthouse/viewer/';
+            /** Audits listed in a diff; the rest moved less and are only counted. */
+            const DIFF_ROWS = 25;
+
+            const isFlow = row => row.blob?.kind === 'flow-result' && blobHref(row) !== null;
+
+            /** The viewer fetches the report itself, so it gets the stored file's full address. */
+            const viewerHref = row =>
+                isFlow(row)
+                    ? `${VIEWER_URL}?jsonurl=${encodeURIComponent(new URL(blobHref(row), location.href).href)}`
+                    : null;
+
+            /**
+             * Each run's Lighthouse report, whichever of its rows carries it: with a `browser:` metric
+             * selected, a point is the untraced row and the traced one beside it holds the report.
+             */
+            const flowsByRun = rows => new Map(rows.filter(isFlow).map(row => [runOf(row), row]));
+
+            const fetchJson = async url => {
+                try {
+                    const response = await fetch(url);
+
+                    return response.ok ? await response.json() : null;
+                } catch {
+                    return null;
+                }
+            };
+
+            /** The step a timespan recorded for this scenario; a one-step flow is that step. */
+            const stepOf = (flow, scenario) =>
+                flow?.steps?.find(step => step.name === scenario) ??
+                (flow?.steps?.length === 1 ? flow.steps[0] : undefined);
+
+            /** The audit values that moved between two reports, biggest relative change first. */
+            const auditDiff = (baseLhr, lhr) =>
+                Object.entries(lhr?.audits ?? {})
+                    .flatMap(([id, audit]) => {
+                        const before = baseLhr?.audits?.[id]?.numericValue;
+                        const after = audit?.numericValue;
+                        if (
+                            !Number.isFinite(before) ||
+                            !Number.isFinite(after) ||
+                            before === after
+                        ) {
+                            return [];
+                        }
+
+                        return [
+                            {
+                                title: typeof audit.title === 'string' ? audit.title : id,
+                                unit: audit.numericUnit,
+                                before,
+                                after,
+                                size: before === 0 ? Infinity : Math.abs((after - before) / before),
+                            },
+                        ];
+                    })
+                    .toSorted((a, b) => b.size - a.size);
+
+            const withUnit = (value, unit) => {
+                if (unit === 'millisecond') return `${fmt(value)} ms`;
+                if (unit === 'byte') return `${fmt(value / 1024)} KiB`;
+
+                return fmt(value);
+            };
+
+            /**
+             * What a run's Lighthouse report is read against: develop's latest report for the same
+             * scenario and model, or on develop itself the one before it.
+             */
+            const baseFlow = (subject, developRows) => {
+                const onDevelop = !state.pr && state.branch === 'develop';
+
+                return developRows
+                    .filter(
+                        row =>
+                            isFlow(row) &&
+                            key(row) === key(subject) &&
+                            runOf(row) !== runOf(subject) &&
+                            (!onDevelop || time(row) < time(subject)),
+                    )
+                    .toSorted(byTime)
+                    .at(-1);
+            };
+
+            // Fetched only when a diff is opened on a branch other than develop.
+            let developRowsPromise = null;
+            const developRows = () => {
+                if (state.branch === 'develop') return Promise.resolve(state.branchRows);
+                developRowsPromise ??= fetchRows(
+                    `../index/${encodeURIComponent(state.platform)}/develop/index.ndjson`,
+                );
+
+                return developRowsPromise;
+            };
+
+            const reportLabel = row =>
+                `${String(row.commitId ?? '').slice(0, 9) || '?'} (${when(row)} UTC)`;
+
+            const renderLighthouseDiff = async (body, subject) => {
+                body.replaceChildren(el('p', { class: 'note', text: 'Loading both reports…' }));
+                const base = baseFlow(subject, await developRows());
+                if (!base) {
+                    body.replaceChildren(
+                        el('p', { class: 'note' }, [
+                            `No earlier develop Lighthouse report for ${key(subject)} to compare with. This run's: `,
+                            link(viewerHref(subject), reportLabel(subject)),
+                        ]),
+                    );
+
+                    return;
+                }
+                const [baseJson, subjectJson] = await Promise.all([
+                    fetchJson(blobHref(base)),
+                    fetchJson(blobHref(subject)),
+                ]);
+                const baseStep = stepOf(baseJson, subject.scenario);
+                const step = stepOf(subjectJson, subject.scenario);
+                const intro = el('p', {}, [
+                    link(viewerHref(subject), reportLabel(subject)),
+                    ' against develop ',
+                    link(viewerHref(base), reportLabel(base)),
+                ]);
+                if (!baseStep?.lhr || !step?.lhr) {
+                    body.replaceChildren(
+                        intro,
+                        el('p', {
+                            class: 'note',
+                            text: `One of the reports has no ${subject.scenario} step to compare.`,
+                        }),
+                    );
+
+                    return;
+                }
+                const changes = auditDiff(baseStep.lhr, step.lhr);
+                // `replaceChildren` would print a null as text, unlike `el`.
+                body.replaceChildren(
+                    ...[
+                        intro,
+                        changes.length === 0
+                            ? el('p', { class: 'note', text: 'No audit value changed.' })
+                            : el('div', { class: 'table-wrap' }, [
+                                  el('table', {}, [
+                                      el(
+                                          'tr',
+                                          {},
+                                          ['audit', 'develop', 'this run', 'change'].map(
+                                              (text, i) =>
+                                                  el('th', { class: i ? 'n' : null, text }),
+                                          ),
+                                      ),
+                                      ...changes
+                                          .slice(0, DIFF_ROWS)
+                                          .map(change =>
+                                              el('tr', {}, [
+                                                  cell(change.title),
+                                                  cell(withUnit(change.before, change.unit), 'n'),
+                                                  cell(withUnit(change.after, change.unit), 'n'),
+                                                  deltaCell(delta(change.after, change.before)),
+                                              ]),
+                                          ),
+                                  ]),
+                              ]),
+                        changes.length > DIFF_ROWS
+                            ? el('p', {
+                                  class: 'note',
+                                  text: `${changes.length - DIFF_ROWS} smaller change(s) not listed; the reports above hold every audit.`,
+                              })
+                            : null,
+                    ].filter(Boolean),
+                );
+            };
+
+            /** Opened on demand: it downloads two Lighthouse reports of about 200 KB each. */
+            const lighthouseSection = rows => {
+                const subject = rows.filter(isFlow).toSorted(byTime).at(-1);
+                if (!subject) return null;
+                const body = el('div');
+                const details = el('details', {}, [
+                    el('summary', { text: 'Lighthouse against develop' }),
+                    body,
+                ]);
+                let opened = false;
+                details.addEventListener('toggle', () => {
+                    if (!details.open || opened) return;
+                    opened = true;
+                    void renderLighthouseDiff(body, subject);
+                });
+
+                return details;
+            };
+
             const branchCard = (name, rows, cardIndex) => {
                 const runs = onePerRun(rows, state.metric);
                 const shown = limitRange(runs);
@@ -890,7 +1089,8 @@
                         metrics: metricsOf(rows.filter(row => row.run === last.run)),
                         rows: rows.filter(row => shown.some(run => run.run === row.run)),
                     }),
-                    pointsTable({ cardIndex, points }),
+                    lighthouseSection(rows),
+                    pointsTable({ cardIndex, points, flows: flowsByRun(rows) }),
                 ]);
             };
 
@@ -898,7 +1098,9 @@
              * Traced and untraced numbers measure the same thing differently, so the branch is read
              * only through the runs recorded the way the PR's latest one was.
              */
-            const prCard = (name, prRows, branchRows, cardIndex) => {
+            const prCard = (name, prRowsAll, branchRows, cardIndex) => {
+                // One point per push: a re-run can leave an earlier attempt's row on another shard.
+                const prRows = onePerRun(prRowsAll, state.metric);
                 const profiled = prRows.at(-1).profiled === true;
                 // One row per run: a nightly test whose Lighthouse attach failed leaves an untraced
                 // row beside the perf job's, which would count that run twice.
@@ -956,7 +1158,12 @@
                         class: 'note',
                         text: `▼ better, ▲ worse: every metric is a cost. Changes within ±${NOISE_RATIO * 100} % are left unmarked as run-to-run noise.`,
                     }),
-                    pointsTable({ cardIndex, points: [...branchPoints, ...prPoints] }),
+                    lighthouseSection(prRowsAll),
+                    pointsTable({
+                        cardIndex,
+                        points: [...branchPoints, ...prPoints],
+                        flows: flowsByRun([...branchRows, ...prRowsAll]),
+                    }),
                 ]);
             };
 
@@ -982,7 +1189,7 @@
             const prSummary = () => {
                 const runs = new Map();
                 for (const row of state.prRows) {
-                    runs.set(`${row.run}-${row.attempt}`, row);
+                    runs.set(runOf(row), row);
                 }
                 const pushes = [...runs.values()].toSorted(byTime);
 
@@ -1088,8 +1295,11 @@
             };
 
             let loadSequence = 0;
+            let loading = false;
             const load = async () => {
                 const sequence = ++loadSequence;
+                loading = true;
+                developRowsPromise = null;
                 $('out').replaceChildren(el('p', { class: 'empty', text: 'Loading…' }));
                 const [branchRows, prRows] = await Promise.all([
                     fetchRows(branchIndexUrl()),
@@ -1097,6 +1307,7 @@
                 ]);
                 // A slower earlier load must not render its rows under the controls of a later one.
                 if (sequence !== loadSequence) return;
+                loading = false;
                 state.branchRows = branchRows;
                 state.prRows = prRows;
                 fillMetrics();
@@ -1138,7 +1349,8 @@
             addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
                 resizeTimer = setTimeout(() => {
-                    if (innerWidth === renderedWidth) return;
+                    // Mid-load the rows still belong to the previous view, or to none yet.
+                    if (loading || innerWidth === renderedWidth) return;
                     renderedWidth = innerWidth;
                     render();
                 }, 200);
