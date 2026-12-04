@@ -10,7 +10,7 @@ import TrezorConnect, {
     type CallMethodResponse,
     type PermissionRequest,
 } from '@trezor/connect';
-import { connectManagementMethods } from '@trezor/connect-common/src/callableMethods';
+import { connectPrivilegedMethods } from '@trezor/connect-common/src/callableMethods';
 import { type SerializedError, TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type Err, type Ok } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';
@@ -36,7 +36,7 @@ import {
 
 // Never available to a host, whatever the params.
 const NOT_ALLOWED_METHODS: readonly CallMethodKeys[] = [
-    ...connectManagementMethods,
+    ...connectPrivilegedMethods,
     ...SUITE_ONLY_METHODS,
 ];
 

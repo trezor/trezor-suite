@@ -4,17 +4,17 @@ import type { TrezorConnectBlockchain } from './blockchain';
 import type { TrezorConnectCardano } from './cardano';
 import type { TrezorConnectDevice } from './device';
 import type { TrezorConnectEthereum } from './ethereum';
-import type { TrezorConnectManagement } from './management';
 import type { TrezorConnectMonero } from './monero';
 import type { TrezorConnectNostr } from './nostr';
+import type { TrezorConnectPrivileged } from './privileged';
 import type { TrezorConnectRipple } from './ripple';
 import type { TrezorConnectSolana } from './solana';
 import type { TrezorConnectStellar } from './stellar';
 import type { TrezorConnectTron } from './tron';
 
 // The explicit intersection prevents TypeScript from expanding the entire callable API in the
-// generated declaration. Evolu operations are part of `TrezorConnectManagement` (privileged tier).
-export type TrezorConnectCallable = TrezorConnectManagement &
+// generated declaration.
+export type TrezorConnectCallable = TrezorConnectPrivileged &
     TrezorConnectDevice &
     TrezorConnectBlockchain &
     TrezorConnectAccount &

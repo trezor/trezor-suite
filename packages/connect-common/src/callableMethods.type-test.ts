@@ -1,15 +1,15 @@
-import type { connectManagementMethods, connectPublicCallableMethods } from './callableMethods';
+import type { connectPrivilegedMethods, connectPublicCallableMethods } from './callableMethods';
 import type { CallMethodKeys } from './events/call';
-import type { TrezorConnectManagement } from './types/api/management';
+import type { TrezorConnectPrivileged } from './types/api/privileged';
 
 type AssertNever<T extends never> = T;
 
-type ManagementKey = keyof TrezorConnectManagement;
-type ManagementItem = (typeof connectManagementMethods)[number];
-export type ManagementMissingGuard = AssertNever<Exclude<ManagementKey, ManagementItem>>;
-export type ManagementExtraGuard = AssertNever<Exclude<ManagementItem, ManagementKey>>;
+type PrivilegedKey = keyof TrezorConnectPrivileged;
+type PrivilegedItem = (typeof connectPrivilegedMethods)[number];
+export type PrivilegedMissingGuard = AssertNever<Exclude<PrivilegedKey, PrivilegedItem>>;
+export type PrivilegedExtraGuard = AssertNever<Exclude<PrivilegedItem, PrivilegedKey>>;
 
-type PublicKey = Exclude<CallMethodKeys, keyof TrezorConnectManagement>;
+type PublicKey = Exclude<CallMethodKeys, keyof TrezorConnectPrivileged>;
 type PublicItem = (typeof connectPublicCallableMethods)[number];
 export type PublicMissingGuard = AssertNever<Exclude<PublicKey, PublicItem>>;
 export type PublicExtraGuard = AssertNever<Exclude<PublicItem, PublicKey>>;

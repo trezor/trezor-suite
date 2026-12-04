@@ -1,4 +1,4 @@
-export const connectManagementMethods = [
+export const connectPrivilegedMethods = [
     'getFirmwareHash',
     'resetDevice',
     'loadDevice',
@@ -103,5 +103,5 @@ export const connectPublicCallableMethods = Object.values(connectPublicCallableM
 
 export const connectCallableMethods = [
     ...connectPublicCallableMethods,
-    ...connectManagementMethods,
+    ...connectPrivilegedMethods,
 ];
