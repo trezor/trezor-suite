@@ -5,6 +5,7 @@ import {
     CORE_CALL_CANCEL,
     type CoreCallCancelMessage,
     type CoreCallMessage,
+    type HostMethodKeys,
     POPUP,
     type PopupClosedMessage,
     type PopupHandshake,
@@ -49,7 +50,7 @@ let connectionCounter = 0;
  * allowed message from connect-in-suite-desktop implementation
  */
 type IncomingMessage =
-    | (CoreCallMessage & { id: string })
+    | (CoreCallMessage<HostMethodKeys> & { id: string })
     | (PopupHandshake & { id: string })
     | (PopupClosedMessage & { id: string })
     | (CoreCallCancelMessage & { id: string })

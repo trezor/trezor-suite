@@ -1,9 +1,11 @@
 import { ERRORS, UI_EVENTS } from '@trezor/connect-common';
 import type {
+    CallMethodParams,
     CallMethodPayload,
     CallMethodResponse,
     CoinInfo,
     CoreEventMessage,
+    CoreMethodKeys,
     DeviceButtonRequestCode,
     DeviceState,
     FirmwareCapability,
@@ -22,8 +24,10 @@ import { isDebugFirmware } from '../utils/firmwareUtils';
 
 export { DEFAULT_FIRMWARE_RANGE };
 
-export type Payload<M> = Extract<CallMethodPayload, { method: M }> & { override?: boolean };
-export type MethodReturnType<M extends CallMethodPayload['method']> = CallMethodResponse<M>;
+export type Payload<M> = Extract<CallMethodParams<CoreMethodKeys>, { method: M }> & {
+    override?: boolean;
+};
+export type MethodReturnType<M extends CoreMethodKeys> = CallMethodResponse<M>;
 
 export type DeviceMode =
     | typeof UI_EVENTS.DEVICE_SEEDLESS
@@ -35,7 +39,7 @@ export type MethodContext = {
     createUiPromise: UiPromiseCreator;
 };
 
-export type MethodMessage<Name extends CallMethodPayload['method']> = {
+export type MethodMessage<Name extends CoreMethodKeys> = {
     id?: string;
     payload: Payload<Name>;
 };
@@ -92,7 +96,7 @@ function validateDeviceState(device: CallMethodPayload['device']): DeviceState |
     return undefined; // reset device state
 }
 
-export abstract class AbstractMethod<Name extends CallMethodPayload['method'], Params = undefined> {
+export abstract class AbstractMethod<Name extends CoreMethodKeys, Params = undefined> {
     public responseID: string;
 
     public callId?: string;
