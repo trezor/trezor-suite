@@ -24,7 +24,11 @@ const isHistoryFile = (value: unknown): value is PerfHistoryFile =>
     typeof value === 'object' &&
     value !== null &&
     typeof (value as PerfHistoryFile).platform === 'string' &&
-    Array.isArray((value as PerfHistoryFile).measurements);
+    Array.isArray((value as PerfHistoryFile).measurements) &&
+    // Merging pools the samples; one document without them would fail the whole publish.
+    (value as PerfHistoryFile).measurements.every(measurement =>
+        Array.isArray(measurement.runSamples),
+    );
 
 /** Our medians and a Lighthouse flow per profiled test sit side by side, told apart by shape. */
 const readDocuments = (directory: string) => {

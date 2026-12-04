@@ -1,3 +1,5 @@
+import { aggregateSamples } from './aggregate';
+import type { SampledMeasurement } from './aggregate';
 import type { FlowDocument } from './lighthouseFlow';
 import { flowArtifactName } from './lighthouseFlow';
 import type { PerfRunIdentity } from './publishRuns';
@@ -10,9 +12,12 @@ export type PerfHistoryMeasurement = {
     scenario: string;
     /** The Playwright project, i.e. the device model the scenario was measured against. */
     variant: string;
-    /** How many samples the median came from — a retry is another sample of the same measurement. */
+    /** How many samples the median came from: a retry or a repeat is another sample. */
     runs: number;
+    /** The median of `runSamples`. */
     metrics: Partial<PerfMetrics>;
+    /** Every attempt's own numbers, so a merge can take the median again over all of them. */
+    runSamples: PerfMetrics[];
     /** Lighthouse was attached while at least one of the samples was measured. */
     profiled?: boolean;
 };
@@ -35,13 +40,47 @@ const PLATFORMS: Record<string, PerfPlatform> = { web: 'web', desktop: 'desktop'
 export const resolvePlatform = (target: string | undefined): PerfPlatform | null =>
     (target && PLATFORMS[target]) || null;
 
+export const toHistoryMeasurement = ({
+    scenario,
+    project,
+    samples,
+    median,
+    profiled,
+}: SampledMeasurement): PerfHistoryMeasurement => ({
+    scenario,
+    variant: project,
+    runs: samples.length,
+    metrics: median,
+    runSamples: samples,
+    ...(profiled ? { profiled: true } : {}),
+});
+
 export const buildHistoryFile = (
     platform: PerfPlatform,
     measurements: readonly PerfHistoryMeasurement[],
     generatedAt = new Date().toISOString(),
 ): PerfHistoryFile => ({ generatedAt, platform, measurements: [...measurements] });
 
-/** Each Playwright process of a shard writes its own document; a later measurement wins. */
+const poolSamples = (
+    a: PerfHistoryMeasurement,
+    b: PerfHistoryMeasurement,
+): PerfHistoryMeasurement => {
+    const runSamples = [...a.runSamples, ...b.runSamples];
+
+    return {
+        scenario: b.scenario,
+        variant: b.variant,
+        runs: runSamples.length,
+        metrics: aggregateSamples(runSamples),
+        runSamples,
+        ...(a.profiled || b.profiled ? { profiled: true } : {}),
+    };
+};
+
+/**
+ * Each Playwright process of a shard writes its own document, one per orchestrated batch. A test's
+ * repeats and retries can land in different batches, so a measurement found twice is pooled.
+ */
 export const mergeHistories = (files: readonly PerfHistoryFile[]): PerfHistoryFile | null => {
     const [first] = files;
 
@@ -53,7 +92,10 @@ export const mergeHistories = (files: readonly PerfHistoryFile[]): PerfHistoryFi
 
     for (const file of files) {
         for (const measurement of file.measurements) {
-            byMeasurement.set(`${measurement.scenario}\u0000${measurement.variant}`, measurement);
+            const key = `${measurement.scenario}\u0000${measurement.variant}`;
+            const existing = byMeasurement.get(key);
+
+            byMeasurement.set(key, existing ? poolSamples(existing, measurement) : measurement);
         }
     }
 
