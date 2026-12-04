@@ -13,12 +13,8 @@ jest.mock('../Approval/OriginalLimit', () => {
 describe('ExchangeFlowApproveStepContent', () => {
     const renderContent = () =>
         renderWithBasicProvider(
-            <ExchangeFlowApproveStepContent
-                coinSymbol="USDT"
-                limitRow={<Text>Limit row</Text>}
-                feeRow={<Text>Fee row</Text>}
-            >
-                <Text>Extra row</Text>
+            <ExchangeFlowApproveStepContent coinSymbol="USDT" limitRow={<Text>Limit row</Text>}>
+                <Text>Fee row</Text>
             </ExchangeFlowApproveStepContent>,
         );
 
@@ -45,6 +41,5 @@ describe('ExchangeFlowApproveStepContent', () => {
         expect(screen.queryByText('Original limit')).not.toBeOnTheScreen();
         expect(screen.getByText('Limit row')).toBeOnTheScreen();
         expect(screen.getByText('Fee row')).toBeOnTheScreen();
-        expect(screen.getByText('Extra row')).toBeOnTheScreen();
     });
 });

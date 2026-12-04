@@ -33,8 +33,8 @@ export const TradingExchangeApprovalScreen = ({
     });
     // The status stored on quote selection covers the steps of the whole flow.
     const approvalStatus = useSelector(selectExchangeFlowApprovalStatus) ?? paramsApprovalStatus;
-    const { quote, coinSymbol, isApprovalReady, isDisabled, onApprovalTypeChange } =
-        useExchangeApprovalStep({ isAfterRevoke });
+    const { quote, coinSymbol, isReady, isDisabled, onApprovalTypeChange } =
+        useExchangeApprovalStep({ variant: 'approve', isAfterRevoke });
     const account = useSelector(selectExchangeSelectedSendAccount);
 
     useEffect(() => {
@@ -64,26 +64,16 @@ export const TradingExchangeApprovalScreen = ({
             approvalStatus={approvalStatus}
             currentStep="approval"
             header={<ExchangeFlowScreenHeader />}
-            footer={
-                <ApprovalButton
-                    isReady={isApprovalReady}
-                    isDisabled={isDisabled}
-                    flowType="approve"
-                />
-            }
+            footer={<ApprovalButton isReady={isReady} isDisabled={isDisabled} flowType="approve" />}
         >
             {paramsApprovalStatus === 'needs_increase' ? (
-                <ExchangeFlowIncreaseStepContent
-                    coinSymbol={coinSymbol}
-                    limitRow={limitRow}
-                    feeRow={feeRow}
-                />
+                <ExchangeFlowIncreaseStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
+                    {feeRow}
+                </ExchangeFlowIncreaseStepContent>
             ) : (
-                <ExchangeFlowApproveStepContent
-                    coinSymbol={coinSymbol}
-                    limitRow={limitRow}
-                    feeRow={feeRow}
-                />
+                <ExchangeFlowApproveStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
+                    {feeRow}
+                </ExchangeFlowApproveStepContent>
             )}
         </ExchangeFlowStepsLayout>
     );

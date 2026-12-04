@@ -9,10 +9,8 @@ import { type TradingStackScreenProps } from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import {
-    ExchangePreviewFooter,
-    ExchangePreviewScreenHeader,
-} from '../components/exchange/ExchangePreview';
+import { ExchangePreviewFooter } from '../components/exchange/ExchangePreview';
+import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
 import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
 import { ExchangeFlowSwapStepContent } from '../components/exchange/Flow/ExchangeFlowSwapStepContent';
 import { useExchangePreviewStep } from '../hooks/exchange/useExchangePreviewStep';
@@ -65,7 +63,7 @@ export const TradingExchangePreviewScreen = ({
             <ExchangeFlowStepsLayout
                 approvalStatus={flowApprovalStatus}
                 currentStep="preview"
-                header={<ExchangePreviewScreenHeader />}
+                header={<ExchangeFlowScreenHeader closeActionType="close" />}
                 footer={footer}
                 belowCards={<Footer />}
             >
@@ -75,7 +73,7 @@ export const TradingExchangePreviewScreen = ({
     }
 
     return (
-        <Screen header={<ExchangePreviewScreenHeader />} footer={footer}>
+        <Screen header={<ExchangeFlowScreenHeader closeActionType="close" />} footer={footer}>
             {/* A swap without an approval is a single step, so it has no stepper. */}
             <VStack spacing="sp16" flex={1}>
                 <Card noPadding>
