@@ -25,6 +25,15 @@ export type PerfStoredMetricKey = `${'browser' | 'rn' | 'lh'}:${string}`;
 /** Null means not measured. */
 export type PerfStoredMetrics = Record<PerfStoredMetricKey, number | null>;
 
+/** Mean, p75 and p90 of one metric over a measurement's samples. */
+export type PerfMetricSpread = { mean: number; p75: number; p90: number };
+
+/**
+ * Beside `metrics`, never inside it: every reader takes each `metrics` key for a metric and its value
+ * for the median, so a `p90` key there would chart as a metric of its own.
+ */
+export type PerfStoredSpread = Partial<Record<PerfStoredMetricKey, PerfMetricSpread>>;
+
 export type PerfArtifact = {
     kind: PerfArtifactKind;
     /** Key segment under the shard, unique within a run: `wallet-discovery`, `report`, … */
@@ -39,6 +48,8 @@ export type PerfMeasurement = {
     variant?: string;
     samples: number;
     metrics: PerfStoredMetrics;
+    /** Only for a metric measured in two samples or more. */
+    spread?: PerfStoredSpread;
     /** Name of the artifact this was reduced from. Several measurements may share one. */
     artifact?: string;
     /** See `PerfRunContext.profiled`; set per measurement when only some of a run was traced. */
@@ -80,7 +91,10 @@ export type PerfIndexRow = {
     scenario: string;
     variant?: string;
     samples: number;
+    /** The median of each metric over `samples`. */
     metrics: PerfStoredMetrics;
+    /** See `PerfMeasurement.spread`. Absent on single-sample rows and on rows written before it. */
+    spread?: PerfStoredSpread;
     /** See `PerfRunContext.profiled`. */
     profiled?: boolean;
     env?: Record<string, string | undefined>;
@@ -179,6 +193,9 @@ export const toIndexRows = ({ context, artifacts, measurements }: PerfRun): Perf
             ...(measurement.variant ? { variant: measurement.variant } : {}),
             samples: measurement.samples,
             metrics: measurement.metrics,
+            ...(measurement.spread && Object.keys(measurement.spread).length > 0
+                ? { spread: measurement.spread }
+                : {}),
             ...(context.profiled || measurement.profiled ? { profiled: true } : {}),
             ...(context.env ? { env: context.env } : {}),
             ...(measurement.artifact && kind

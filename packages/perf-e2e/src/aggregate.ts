@@ -25,6 +25,53 @@ export const median = (values: readonly number[]): number => {
 };
 
 /**
+ * Linear interpolation between the two nearest ranks, the same rule a spreadsheet's PERCENTILE.INC
+ * uses: p0 is the fastest sample, p100 the slowest.
+ */
+export const percentile = (values: readonly number[], p: number): number => {
+    if (values.length === 0) {
+        throw new Error('Cannot compute a percentile of an empty sample set');
+    }
+
+    const sorted = [...values].sort((a, b) => a - b);
+    const rank = (Math.min(Math.max(p, 0), 100) / 100) * (sorted.length - 1);
+    const lower = sorted[Math.floor(rank)] ?? 0;
+    const upper = sorted[Math.ceil(rank)] ?? lower;
+
+    return lower + (upper - lower) * (rank - Math.floor(rank));
+};
+
+/** How one metric spread over a measurement's samples, beside the median the row carries. */
+export type MetricSpread = { mean: number; p75: number; p90: number };
+
+export type PerfSpread = Partial<Record<keyof PerfMetrics, MetricSpread>>;
+
+/**
+ * The mean, p75 and p90 of every metric measured in at least two samples: one sample has no spread.
+ * With the three samples the nightly takes, p75 and p90 lie between the median and the slowest
+ * sample, closer to the latter; they become informative as the sample count grows.
+ */
+export const spreadOf = (samples: readonly PerfMetrics[]): PerfSpread => {
+    const spread: PerfSpread = {};
+
+    for (const key of METRIC_KEYS) {
+        const values = samples
+            .map(sample => sample[key])
+            .filter((value): value is number => value !== null);
+
+        if (values.length >= 2) {
+            spread[key] = {
+                mean: Math.round(values.reduce((sum, value) => sum + value, 0) / values.length),
+                p75: Math.round(percentile(values, 75)),
+                p90: Math.round(percentile(values, 90)),
+            };
+        }
+    }
+
+    return spread;
+};
+
+/**
  * Reduce N samples of a scenario into a single set of per-metric medians, so that a retried test is
  * judged on its median rather than on its worst attempt.
  */

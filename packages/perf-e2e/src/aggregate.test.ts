@@ -1,4 +1,4 @@
-import { aggregateSamples, groupSamples, median } from './aggregate';
+import { aggregateSamples, groupSamples, median, percentile, spreadOf } from './aggregate';
 import type { MeasuredSample } from './aggregate';
 import { type PerfMetrics } from './types';
 
@@ -26,6 +26,53 @@ describe('median', () => {
 
     it('throws on empty input', () => {
         expect(() => median([])).toThrow();
+    });
+});
+
+describe('percentile', () => {
+    it('interpolates between the nearest ranks', () => {
+        expect(percentile([100, 300, 900], 75)).toBe(600);
+        expect(percentile([100, 300, 900], 90)).toBe(780);
+        expect(percentile([300, 100, 900], 50)).toBe(300);
+    });
+
+    it('takes the fastest and the slowest sample at the ends, whatever the input order', () => {
+        expect(percentile([900, 100, 300], 0)).toBe(100);
+        expect(percentile([900, 100, 300], 100)).toBe(900);
+    });
+
+    it('returns the only sample for every percentile', () => {
+        expect(percentile([42], 90)).toBe(42);
+    });
+
+    it('throws on empty input', () => {
+        expect(() => percentile([], 90)).toThrow();
+    });
+});
+
+describe('spreadOf', () => {
+    it('gives the mean, p75 and p90 of each metric, rounded like the median', () => {
+        const spread = spreadOf([
+            sample({ totalBlockingTimeMs: 100 }),
+            sample({ totalBlockingTimeMs: 900 }),
+            sample({ totalBlockingTimeMs: 301 }),
+        ]);
+
+        expect(spread.totalBlockingTimeMs).toEqual({ mean: 434, p75: 601, p90: 780 });
+    });
+
+    it('has no spread for a single sample', () => {
+        expect(spreadOf([sample({ totalBlockingTimeMs: 100 })])).toEqual({});
+    });
+
+    it('leaves out a metric measured in fewer than two samples', () => {
+        const spread = spreadOf([
+            sample({ interactionDurationMs: null, longTaskCount: 2 }),
+            sample({ interactionDurationMs: 2500, longTaskCount: 4 }),
+        ]);
+
+        expect(spread).not.toHaveProperty('interactionDurationMs');
+        expect(spread.longTaskCount).toEqual({ mean: 3, p75: 4, p90: 4 });
     });
 });
 

@@ -92,6 +92,7 @@ Each line carries the identity, the sample count, the metric map and the key of 
     "variant": "T3W1",
     "samples": 3,
     "metrics": { "browser:totalBlockingTimeMs": 611, "browser:longTaskCount": 22 },
+    "spread": { "browser:totalBlockingTimeMs": { "mean": 640, "p75": 702, "p90": 757 } },
     "blob": { "kind": "browser-report", "key": "runs/web/develop/…/shard-3/history.json" },
 }
 ```
@@ -157,6 +158,12 @@ That job runs each `@perf` test three times (`repeatEach`), each in a fresh app,
 sample swings too much to compare against. A row is the median of its samples, and `samples` says
 how many: the repeats and any retries, pooled across the batches an orchestrated run reports in.
 The history document keeps every sample's own numbers beside the median.
+
+A row measured in two samples or more also carries `spread`: per metric, the mean, p75 and p90
+(linear interpolation between ranks). It sits beside `metrics` rather than in it, because every
+reader takes a `metrics` key for a metric and its value for the median. With three samples, p75 and
+p90 fall between the median and the slowest sample; they say more as the sample count grows. The
+dashboard does not show them yet.
 
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
