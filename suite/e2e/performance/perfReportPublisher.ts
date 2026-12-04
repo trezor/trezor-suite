@@ -4,7 +4,9 @@ import { resolveRunUrl, upsertStickyPrComment } from '@trezor/e2e-utils';
 import {
     PERF_REPORT_MARKER,
     type ReportedMeasurement,
+    findLeakedCredential,
     formatCommentSection,
+    formatCredentialWarning,
     formatMarkdownReport,
     mergeMeasurements,
     perfReportComment,
@@ -65,9 +67,19 @@ const buildCommentSection = (
 export const publishPerfReport = async (args: PublishArgs) => {
     const { measurements, log } = args;
     const label = sectionKey();
+    const summary = formatMarkdownReport(measurements, sectionContext(args));
+    const leakedCredential = findLeakedCredential(
+        `${summary}\n${buildCommentSection(undefined, { ...args, label })}`,
+    );
+
+    if (leakedCredential) {
+        log(formatCredentialWarning(leakedCredential, 'The performance report'));
+
+        return;
+    }
 
     try {
-        writeStepSummary(formatMarkdownReport(measurements, sectionContext(args)));
+        writeStepSummary(summary);
     } catch (error) {
         log(`Failed to write the performance report to the run summary: ${error}`);
     }

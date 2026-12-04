@@ -4,7 +4,12 @@ import type { Flags, startFlow } from 'lighthouse';
 import path from 'path';
 import type { Browser, Page as BrowserPage, ConnectOptions } from 'puppeteer-core';
 
-import { buildFlowDocument, resolvePlatform } from '@trezor/perf-e2e';
+import {
+    buildFlowDocument,
+    findLeakedCredential,
+    formatCredentialWarning,
+    resolvePlatform,
+} from '@trezor/perf-e2e';
 
 import {
     LIGHTHOUSE_PROFILED_ANNOTATION,
@@ -234,6 +239,16 @@ const attachLighthouseFlow = async ({
                 }
 
                 const flowResult = await flow.createFlowResult();
+                // Both outputs below are this flow result: the attached report reaches Currents.
+                const leakedCredential = findLeakedCredential(JSON.stringify(flowResult));
+
+                if (leakedCredential) {
+                    // eslint-disable-next-line no-console
+                    console.log(formatCredentialWarning(leakedCredential, 'The Lighthouse flow'));
+
+                    return;
+                }
+
                 // outputPath creates the directory; outputDir may not exist yet.
                 const reportPath = testInfo.outputPath(FLOW_REPORT_FILE);
 
