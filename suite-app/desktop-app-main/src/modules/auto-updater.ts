@@ -6,6 +6,7 @@ import {
     type UpdateInfo,
     autoUpdater,
 } from 'electron-updater';
+import os from 'os';
 
 import { type HandshakeElectron } from '@suite/desktop-app-api';
 import { isDevEnv, isFeatureFlagEnabled } from '@suite-common/suite-utils';
@@ -13,6 +14,7 @@ import { bytesToHumanReadable, serializeError } from '@trezor/utils';
 
 import { type ModuleInit, mainThreadEmitter } from './module';
 import { ipcMain } from '../ipcMain';
+import { createUnsupportedUpdateTracker } from '../libs/createUnsupportedUpdateTracker';
 import type { ILogger } from '../libs/logger';
 import { parseCustomFeedURL } from '../libs/parseCustomFeedURL';
 import { getSwitchValue, hasSwitch } from '../libs/process-switches';
@@ -101,6 +103,9 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
               updateInfo.stagingPercentage !== 0
             : await isUserWithinRolloutDefaultMethod(updateInfo);
 
+    const unsupportedUpdateTracker = createUnsupportedUpdateTracker(autoUpdater.isUpdateSupported);
+    autoUpdater.isUpdateSupported = unsupportedUpdateTracker.isUpdateSupported;
+
     const updateSettings = store.getUpdateSettings();
     let allowPrerelease = preReleaseFlag || updateSettings.allowPrerelease;
     let { isAutomaticUpdateEnabled } = updateSettings;
@@ -132,6 +137,8 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     logger.info(SERVICE_NAME, `Is looking for pre-releases? (${b2t(allowPrerelease)})`);
 
     autoUpdater.on('checking-for-update', () => {
+        // electron-updater skips the OS check when the update has the current version.
+        unsupportedUpdateTracker.reset();
         logger.info(SERVICE_NAME, 'Checking for update');
         mainWindowProxy.getInstance()?.webContents.send('update/checking');
     });
@@ -184,6 +191,28 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     });
 
     autoUpdater.on('update-not-available', ({ version, releaseDate }: UpdateInfo) => {
+        const unsupportedUpdate = unsupportedUpdateTracker.getUnsupportedUpdate();
+
+        if (unsupportedUpdate) {
+            logger.warn(SERVICE_NAME, [
+                'Update is not supported by this OS:',
+                `- Update version: ${version}`,
+                `- Minimum system version: ${unsupportedUpdate.minimumSystemVersion}`,
+                `- Current system version: ${os.release()}`,
+                `- Manual check: ${b2t(isManualCheck)}`,
+            ]);
+
+            mainWindowProxy.getInstance()?.webContents.send('update/not-supported', {
+                version,
+                releaseDate,
+                isManualCheck,
+            });
+
+            isManualCheck = false;
+
+            return;
+        }
+
         logger.info(SERVICE_NAME, [
             'No new update is available:',
             `- Last version: ${version}`,
