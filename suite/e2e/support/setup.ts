@@ -20,19 +20,19 @@ export const electronSetup = async (
     locale: string | undefined,
     colorScheme: any,
     electronConf: ElectronConf,
+    measurePerf: boolean,
 ) => {
     // Activate the test-runner's TestTracing so test.step(), beforeEach, and
     // fixture events are recorded. Config-level trace: 'off' suppresses this by
     // default for Electron projects (playwright#13180 workaround).
     await (testInfo as any)._tracing.startIfNeeded('on');
 
-    const { measurePerf, ...launchConf } = electronConf;
     const suite = await launchSuite({
         locale,
         colorScheme,
         artefactFolder: testInfo.outputDir,
         viewport: testInfo.project.use.viewport!,
-        ...launchConf,
+        ...electronConf,
     });
 
     // The reload puts the init script in place before the renderer's React loads; the window is
@@ -116,11 +116,11 @@ export const electronTeardown = async (
     }
 };
 
-type WebSetupParams = { webClipboardRead: boolean };
+type WebSetupParams = { webClipboardRead: boolean; measurePerf: boolean };
 
 export const webSetup = async (
     browserContext: BrowserContext,
-    { webClipboardRead }: WebSetupParams,
+    { webClipboardRead, measurePerf }: WebSetupParams,
 ) => {
     await TrezorUserEnvLink.startBridge(BRIDGE_VERSION);
 
@@ -161,6 +161,12 @@ export const webSetup = async (
     }
 
     const page = await browserContext.newPage();
+
+    // Before the app loads, so the hook is in place when React starts. On the page, not the context:
+    // a Connect popup opened from it must not carry the instrumentation.
+    if (measurePerf) {
+        await page.addInitScript(installPerfInstrumentation);
+    }
 
     // Tells the app to attach Redux Store to window object. suite-app/web-app/src/support/usePlaywright.ts
     // Which is needed for methods manupalating Redux store like onboardingPage.disableFirmwareHashCheck

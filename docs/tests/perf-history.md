@@ -162,6 +162,14 @@ The browser history document and its mapping live in `packages/perf-e2e/src/brow
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
 `suite/e2e/performance/publishPerformance.ts`.
 
+## Web
+
+The `@perf` tests set `measurePerf`, which installs the instrumentation on desktop and web alike.
+A coverage-instrumented build, such as the web nightly's, is not measured: its counters inflate every
+number, so `perf.measure` logs why and runs the interaction unmeasured. Web is reported without
+limits, because `budgets.ts` holds desktop numbers: a web measurement is never over a limit and never
+lands in the budgets paste, until web has numbers of its own.
+
 ## Baselines
 
 Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
