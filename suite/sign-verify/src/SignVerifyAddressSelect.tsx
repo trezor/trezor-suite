@@ -40,6 +40,10 @@ type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
     isCompleted: boolean;
 };
 
+export const defaultAddressSelectErrorRenderers = {
+    Path: () => <Translation id="TR_REQUIRED_FIELD" />,
+};
+
 export const SignVerifyAddressSelect = ({
     value,
     onChange,

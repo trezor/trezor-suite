@@ -13076,6 +13076,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/sign-verify@workspace:suite-common/sign-verify"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/analytics": "workspace:*"
     "@suite-common/receive": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
@@ -13086,7 +13087,6 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     redux: "npm:^5.0.1"
   languageName: unknown
   linkType: soft
@@ -20076,6 +20076,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@trezor/form-validation@workspace:*, @trezor/form-validation@workspace:packages/form-validation":
+  version: 0.0.0-use.local
+  resolution: "@trezor/form-validation@workspace:packages/form-validation"
+  dependencies:
+    "@evolu/common": "npm:8.30.0"
+    react-hook-form: "npm:^7.91.0"
+  languageName: unknown
+  linkType: soft
+
 "@trezor/icons@workspace:*, @trezor/icons@workspace:packages/icons":
   version: 0.0.0-use.local
   resolution: "@trezor/icons@workspace:packages/icons"
@@ -20161,15 +20170,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-suite-native@workspace:networks/bitcoin/network-bitcoin-suite-native"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
@@ -20181,14 +20190,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-suite@workspace:networks/bitcoin/network-bitcoin-suite"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
@@ -20248,15 +20257,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-cardano-suite-native@workspace:networks/cardano/network-cardano-suite-native"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
@@ -20268,14 +20277,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-cardano-suite@workspace:networks/cardano/network-cardano-suite"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
@@ -20337,14 +20346,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-ethereum-suite-native@workspace:networks/ethereum/network-ethereum-suite-native"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
@@ -20355,13 +20364,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-ethereum-suite@workspace:networks/ethereum/network-ethereum-suite"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.2"
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/sign-verify": "workspace:*"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"

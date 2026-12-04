@@ -4,20 +4,11 @@ export {
     type SignVerifyOutcome,
     type SignVerifyPage,
 } from './signVerifyFieldTypes';
-export { createAddressSchema } from './signVerifyAddress';
-export {
-    MAX_LENGTH_MESSAGE,
-    flattenMessage,
-    messageSchema,
-    type SignVerifyMessageValue,
-} from './signVerifyMessage';
-export { createPathSchema } from './signVerifyPath';
-export {
-    MAX_LENGTH_SIGNATURE,
-    createSignatureSchema,
-    signatureSchema,
-} from './signVerifySignature';
-export { requiredStringSchema, type SignVerifyValidationError } from './signVerifyValidation';
+export { createAddress } from './signVerifyAddress';
+export { MAX_LENGTH_MESSAGE, Message, type SignVerifyMessageValue } from './signVerifyMessage';
+export { createPath } from './signVerifyPath';
+export { MAX_LENGTH_SIGNATURE, Signature, createSignature } from './signVerifySignature';
+export { RequiredString } from './signVerifyValidation';
 export {
     selectAccountSignAddresses,
     type SignAddress,

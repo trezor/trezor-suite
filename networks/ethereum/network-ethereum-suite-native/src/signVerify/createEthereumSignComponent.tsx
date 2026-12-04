@@ -1,43 +1,38 @@
 import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { String, object } from '@evolu/common';
 
-import {
-    type SignAddressGroup,
-    type SignVerifyMessageValue,
-    flattenMessage,
-    messageSchema,
-} from '@suite-common/sign-verify';
+import { Message, type SignAddressGroup } from '@suite-common/sign-verify';
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    getSignVerifyErrorKey,
+    defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
+import { createFormValidation } from '@trezor/form-validation';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { z } from '@trezor/zod';
 
-type EthereumSignValues = {
-    path: string;
-    message: SignVerifyMessageValue;
-    signature: string;
-};
+type EthereumSignValues = typeof ethereumSignSchema.Input;
 
-const ethereumSignSchema = z
-    .object({
-        path: z.string(),
-        message: messageSchema,
-        signature: z.string(),
-    })
-    .transform(flattenMessage);
+const ethereumSignSchema = object({
+    path: String,
+    message: Message,
+    signature: String,
+});
 
-type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
+type EthereumSignOutput = typeof ethereumSignSchema.Output;
+
+const { resolver, renderError } = createFormValidation(ethereumSignSchema, {
+    path: {},
+    message: defaultMessageErrorRenderers,
+    signature: {},
+});
 
 export type EthereumSignComponentDeps = EthereumSignDep & SignVerifyReporterDep;
 
@@ -54,7 +49,7 @@ export const createEthereumSignComponent =
         const form = useForm<EthereumSignValues, unknown, EthereumSignOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
-            resolver: zodResolver(ethereumSignSchema),
+            resolver,
             defaultValues: { path: account.path, message: { text: '', hex: false }, signature: '' },
         });
 
@@ -71,7 +66,10 @@ export const createEthereumSignComponent =
             }
 
             if (!readyDevice.success) {
-                deps.signVerifyReporter.reportSign({ networkSymbol, hex: values.hex }, readyDevice);
+                deps.signVerifyReporter.reportSign(
+                    { networkSymbol, hex: values.message.hex },
+                    readyDevice,
+                );
                 form.setError('root', { type: readyDevice.error.type });
 
                 return;
@@ -79,7 +77,11 @@ export const createEthereumSignComponent =
 
             const result = await deps.ethereumSign(
                 { networkSymbol, device: readyDevice.payload },
-                values,
+                {
+                    path: values.path,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                },
             );
 
             if (!result.success) {
@@ -105,10 +107,9 @@ export const createEthereumSignComponent =
                 <Controller
                     control={form.control}
                     name="path"
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -127,7 +128,7 @@ export const createEthereumSignComponent =
                                     form.trigger('message');
                                 }
                             }}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

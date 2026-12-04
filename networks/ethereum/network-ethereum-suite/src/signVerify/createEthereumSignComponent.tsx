@@ -1,41 +1,36 @@
 import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { String, object } from '@evolu/common';
 
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    renderSignVerifyError,
+    defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
-import {
-    type SignAddressGroup,
-    type SignVerifyMessageValue,
-    flattenMessage,
-    messageSchema,
-} from '@suite-common/sign-verify';
+import { Message, type SignAddressGroup } from '@suite-common/sign-verify';
+import { createFormValidation } from '@trezor/form-validation';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
 
-type EthereumSignValues = {
-    path: string;
-    message: SignVerifyMessageValue;
-    signature: string;
-};
+type EthereumSignValues = typeof ethereumSignSchema.Input;
 
-const ethereumSignSchema = z
-    .object({
-        path: z.string(),
-        message: messageSchema,
-        signature: z.string(),
-    })
-    .transform(flattenMessage);
+const ethereumSignSchema = object({
+    path: String,
+    message: Message,
+    signature: String,
+});
 
-type EthereumSignOutput = z.output<typeof ethereumSignSchema>;
+type EthereumSignOutput = typeof ethereumSignSchema.Output;
+
+const { resolver, renderError } = createFormValidation(ethereumSignSchema, {
+    path: {},
+    message: defaultMessageErrorRenderers,
+    signature: {},
+});
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -52,7 +47,7 @@ export const createEthereumSignComponent =
         const form = useForm<EthereumSignValues, unknown, EthereumSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
-            resolver: zodResolver(ethereumSignSchema),
+            resolver,
             defaultValues: { path: account.path, message: { text: '', hex: false }, signature: '' },
         });
 
@@ -66,7 +61,14 @@ export const createEthereumSignComponent =
                 return;
             }
 
-            const result = await deps.ethereumSign({ networkSymbol, device }, values);
+            const result = await deps.ethereumSign(
+                { networkSymbol, device },
+                {
+                    path: values.path,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                },
+            );
 
             if (!result.success) {
                 // The root error keeps the cancelled or failed signing from counting as a
@@ -100,16 +102,9 @@ export const createEthereumSignComponent =
                 <Controller
                     control={form.control}
                     name="path"
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            onChange={path => {
-                                // Before the first submit the form validates only on blur, so
-                                // picking an address would otherwise keep the empty picker's error.
-                                form.clearErrors('path');
-                                field.onChange(path);
-                            }}
-                            error={renderSignVerifyError(fieldState.error)}
                             addressGroups={addressGroups}
                             isFixed
                             isCompleted={isSubmitSuccessful}
@@ -126,7 +121,7 @@ export const createEthereumSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}
