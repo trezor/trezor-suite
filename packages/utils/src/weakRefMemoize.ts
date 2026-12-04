@@ -1,15 +1,25 @@
 // Below this size a sweep would run on nearly every insert for little gain.
-const MIN_SWEEP_SIZE = 64;
+const DEFAULT_MIN_SWEEP_SIZE = 64;
 
 type Primitive = string | number | boolean | null | undefined;
+
+export type WeakRefCacheOptions = {
+    /**
+     * Size below which released instances are not swept.
+     * Above it the map is swept whenever it doubles, so this only bounds how many released keys a small cache keeps.
+     */
+    minSweepSize?: number;
+};
 
 /**
  * Returns one instance per key while something still holds it.
  * Released instances are dropped when the map doubles, so it costs O(1) amortized per insert.
  */
-export const createWeakRefCache = <Value extends object>() => {
+export const createWeakRefCache = <Value extends object>({
+    minSweepSize = DEFAULT_MIN_SWEEP_SIZE,
+}: WeakRefCacheOptions = {}) => {
     const instancesByKey = new Map<string, WeakRef<Value>>();
-    let sweepSize = MIN_SWEEP_SIZE;
+    let sweepSize = minSweepSize;
 
     const sweepReleasedInstances = () => {
         instancesByKey.forEach((instance, key) => {
@@ -17,7 +27,7 @@ export const createWeakRefCache = <Value extends object>() => {
                 instancesByKey.delete(key);
             }
         });
-        sweepSize = Math.max(MIN_SWEEP_SIZE, instancesByKey.size * 2);
+        sweepSize = Math.max(minSweepSize, instancesByKey.size * 2);
     };
 
     return (key: string, createInstance: () => Value): Value => {
@@ -48,8 +58,9 @@ const toKey = (args: readonly Primitive[]) =>
  */
 export const weakRefMemoize = <Args extends readonly Primitive[], Value extends object>(
     func: (...args: Args) => Value,
+    options?: WeakRefCacheOptions,
 ): ((...args: Args) => Value) => {
-    const getInstance = createWeakRefCache<Value>();
+    const getInstance = createWeakRefCache<Value>(options);
 
     return (...args: Args) => getInstance(toKey(args), () => func(...args));
 };

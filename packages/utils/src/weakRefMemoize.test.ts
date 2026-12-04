@@ -87,4 +87,21 @@ describe('weakRefMemoize', () => {
         expect(deletedKeys).not.toContain('"held"');
         expect(getItem('held')).toBe(held);
     });
+
+    it('sweeps at the minimum size the cache is given', async () => {
+        const getItem = weakRefMemoize(createItem, { minSweepSize: 2 });
+        const held = getItem('held');
+        getItem('released');
+
+        await collectGarbageAfterCurrentJob();
+
+        const deleteSpy = jest.spyOn(Map.prototype, 'delete');
+        // The third entry exceeds the minimum sweep size of 2 and triggers the sweep.
+        getItem('trigger');
+        const deletedKeys = deleteSpy.mock.calls.map(([key]) => key);
+        deleteSpy.mockRestore();
+
+        expect(deletedKeys).toEqual(['"released"']);
+        expect(getItem('held')).toBe(held);
+    });
 });
