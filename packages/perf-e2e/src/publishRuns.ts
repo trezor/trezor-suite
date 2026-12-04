@@ -149,8 +149,14 @@ export const publishRuns = async ({
         }
     }
 
-    const files = buildUploadBundle(runs, { existingIndex, sealBaseline }).filter(
-        file => !unreadableKeys.has(file.path),
+    // Sealed from the index it could not read, a platform's baseline would hold only this run.
+    const unsealable = new Set(
+        runs
+            .filter(({ context }) => unreadableKeys.has(indexKey(context)))
+            .map(({ context }) => baselineKey(context.platform, context.branch)),
+    );
+    const files = buildUploadBundle(runs, { existingIndex, sealBaseline, log }).filter(
+        file => !unreadableKeys.has(file.path) && !unsealable.has(file.path),
     );
 
     writeBundle(bundleRoot, files);
@@ -175,7 +181,9 @@ export const publishRuns = async ({
         for (const [key, platform] of baselines) {
             if (!files.some(file => file.path === key)) {
                 log(
-                    `[performance] Nothing untraced measured on ${platform}; its previous baseline stays.`,
+                    unsealable.has(key)
+                        ? `[performance] Could not read the ${platform} index to seal from; its previous baseline stays.`
+                        : `[performance] No untraced ${platform} row to seal from; its previous baseline stays.`,
                 );
             }
         }
