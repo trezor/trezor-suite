@@ -17,6 +17,11 @@ export const validateIpcMessage = ({
     platformProvider = () => process.platform,
     pathProvider = path,
 }: ValidateIpcMessageParams) => {
+    if (ipcEvent?.sender && ipcEvent.senderFrame !== ipcEvent.sender.mainFrame) {
+        // The URL below is checked for the app document, but a subframe can load the same file.
+        throw new Error('IPC message must come from the main frame of its window');
+    }
+
     if (ipcEvent?.senderFrame && 'url' in ipcEvent.senderFrame) {
         // Example of `ipcEvent.senderFrame.url` is:
         //      'file:///tmp/.mount_Trezorztdoqo/resources/app.asar/build/index.html'

@@ -77,12 +77,15 @@ export const createDesktopMainApp =
         });
 
         app.on('web-contents-created', (_, contents) => {
-            contents.on('will-navigate', (event, navigationUrl) => {
-                /**
-                 * The apps-embedding module installs its own origin-scoped guard on its view,
-                 * and that guard is what reports a block back to the renderer.
-                 * Deferring keeps the decision in one place.
-                 */
+            /**
+             * The apps-embedding module installs its own origin-scoped guard on its view,
+             * and that guard is what reports a block back to the renderer.
+             * Deferring keeps the decision in one place.
+             */
+            const preventUnexpectedNavigation = (
+                event: { preventDefault: () => void },
+                navigationUrl: string,
+            ) => {
                 if (isWebContentsOfInAppBrowser(contents.id)) {
                     return;
                 }
@@ -91,6 +94,17 @@ export const createDesktopMainApp =
 
                 deps.logger.error('electron', `Prevented unexpected redirect to: ${navigationUrl}`);
                 event.preventDefault();
+            };
+
+            contents.on('will-navigate', preventUnexpectedNavigation);
+            // A server redirect and a subframe navigation do not fire will-navigate.
+            contents.on('will-redirect', preventUnexpectedNavigation);
+            contents.on('will-frame-navigate', details => {
+                if (details.isMainFrame) {
+                    return; // the main frame is covered by will-navigate and will-redirect
+                }
+
+                preventUnexpectedNavigation(details, details.url);
             });
         });
 
