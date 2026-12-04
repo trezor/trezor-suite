@@ -17655,6 +17655,7 @@ __metadata:
     "@suite/settings": "workspace:*"
     "@suite/token": "workspace:*"
     "@trezor/components": "workspace:*"
+    "@trezor/icons": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/product-components": "workspace:*"
     "@trezor/theme": "workspace:*"
