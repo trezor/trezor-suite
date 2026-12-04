@@ -34,6 +34,14 @@ pub async fn write(manager: AdapterManager, params: WriteParams) -> MethodResult
 
     utils::wait_for_characteristics(&peripheral).await?;
 
+    // A write without response must fit one BLE packet; a longer one stalls the stack on macOS.
+    const MAX_WRITE_WITHOUT_RESPONSE_LEN: usize = 244;
+    if !with_response && data.len() > MAX_WRITE_WITHOUT_RESPONSE_LEN {
+        return Err(MethodError::InvalidParams(format!(
+            "write without response is limited to {MAX_WRITE_WITHOUT_RESPONSE_LEN} bytes"
+        )));
+    }
+
     let characteristics = peripheral.characteristics();
     let Some(rx) = characteristics
         .iter()
