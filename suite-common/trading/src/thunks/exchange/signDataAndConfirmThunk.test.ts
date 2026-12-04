@@ -256,6 +256,43 @@ describe('signDataAndConfirmThunk', () => {
         });
     });
 
+    it('should reject with a silent error when signing is cancelled', async () => {
+        const {
+            store,
+            returnUrl,
+            device,
+            account,
+            mockProcessResponseData,
+            mockNextStep,
+            mockTriggerAnalyticsTradeConfirmation,
+        } = getMocks({
+            selectedQuote: {
+                signData: {
+                    type: 'eip712-typed-data',
+                    data: {},
+                },
+            },
+        });
+
+        TrezorConnect.ethereumSignTypedData = jest.fn().mockResolvedValue({
+            success: false,
+            error: { code: 'Failure_ActionCancelled', message: 'Cancelled' },
+        });
+
+        const result = await store.dispatch(
+            exchangeThunks.signDataAndConfirmThunk({
+                account,
+                returnUrl,
+                device,
+                nextStep: mockNextStep,
+                triggerAnalyticsTradeConfirmation: mockTriggerAnalyticsTradeConfirmation,
+                processResponseData: mockProcessResponseData,
+            }),
+        );
+
+        expect(result.payload).toMatchObject({ type: 'sign-cancelled' });
+    });
+
     it('should not continue to confirmation and saving trade when there is not receive address in selected quote', async () => {
         const {
             store,

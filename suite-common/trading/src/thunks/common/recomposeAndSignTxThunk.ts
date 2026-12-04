@@ -39,6 +39,7 @@ import type {
 } from '../../types';
 import { getCryptoId, mapTestnetSymbol } from '../../utils';
 import { toTradingError } from '../../utils/tradingErrorUtils';
+import { isSigningCancelErrorCode } from '../../utils/typeGuards';
 
 export type RecomposeAndSignTxThunkProps = ComposeTradingTransactionThunkProps & {
     /**
@@ -54,12 +55,6 @@ export type RecomposeAndSignTxThunkProps = ComposeTradingTransactionThunkProps &
         paymentRequests,
     }: TradingSignAndPushSendFormTransactionProps) => Promise<TradingFulfillValue>;
 };
-
-const SIGNING_CANCEL_ERROR_CODES = [
-    'Failure_ActionCancelled',
-    'Failure_PinCancelled',
-    'Method_Cancel',
-] as const;
 
 const DEVICE_NOT_CONNECTED_ERROR_CODES = ['Device_Disconnected', 'Device_NotFound'] as const;
 
@@ -90,8 +85,7 @@ const getSignAndPushRejectionType = (
         case 'sign-transaction-timeout':
             return 'sign-transaction-timeout';
         case 'sign-transaction-failed':
-            return signAndPushError.errorCode !== undefined &&
-                isArrayMember(signAndPushError.errorCode, SIGNING_CANCEL_ERROR_CODES)
+            return isSigningCancelErrorCode(signAndPushError.errorCode)
                 ? 'sign-cancelled'
                 : 'sign-tx-error';
         case 'fee-levels-compose-failed':
