@@ -1,6 +1,7 @@
 import {
     type ReportedMeasurement,
     formatCommentSection,
+    formatDashboardSection,
     formatMarkdownReport,
     mergeMeasurements,
     perfReportComment,
@@ -211,5 +212,23 @@ describe('publishing a section twice', () => {
         expect(
             readSectionMeasurements({ body, label: 'web / group 2' }).map(({ key }) => key),
         ).toEqual(['web-scenario']);
+    });
+});
+
+describe(formatDashboardSection.name, () => {
+    it('links the pull request on the dashboard and the commit the numbers came from', () => {
+        const params = {
+            platform: 'desktop',
+            measurementCount: 3,
+            dashboardUrl: 'https://dashboard',
+            commitId: 'ec599e58884046a4',
+        };
+
+        expect(formatDashboardSection(params)).toBe(
+            '- 📊 **desktop**: [this pull request on the dashboard](https://dashboard) — 3 measurement(s) from `ec599e588`',
+        );
+        expect(formatDashboardSection({ ...params, runUrl: 'https://run' })).toMatch(
+            /from \[`ec599e588`\]\(https:\/\/run\)$/,
+        );
     });
 });
