@@ -12,6 +12,7 @@ import {
     CardanoNewProviderCard,
     CoinjoinAccountDiscoveryProgress,
     NoTransactions,
+    RateLimitedHistoryBanner,
     SingleAccountTransactionList,
     SolanaLimitedHistoryBanner,
     TradeBox,
@@ -20,6 +21,7 @@ import {
     WalletLayout,
     isNetworkWithGraphFeature,
     useSelector,
+    useWatchAccountHistory,
 } from '@trezor/suite';
 
 interface LayoutProps {
@@ -78,6 +80,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     const isTransactionListShown = useSelector(state =>
         selectIsAccountTransactionListShown(state, accountKey),
     );
+    useWatchAccountHistory(selectedAccount.account?.key);
 
     if (selectedAccount.status !== 'loaded') {
         return <Layout selectedAccount={selectedAccount} />;
@@ -120,6 +123,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
                 <SolanaLimitedHistoryBanner account={account} />
+                <RateLimitedHistoryBanner account={account} />
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
         );
