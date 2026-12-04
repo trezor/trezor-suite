@@ -12,6 +12,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@expo/material-symbols": "0.1.1",
         "@expo/ui": "58.0.25",
         "@gorhom/bottom-sheet": "5.2.9",
         "@mobily/ts-belt": "^3.13.1",
@@ -33,6 +34,7 @@
         "@trezor/theme": "workspace:*",
         "@trezor/utils": "workspace:*",
         "expo-blur": "~58.0.5",
+        "expo-haptics": "~58.0.7",
         "expo-image": "~58.0.18",
         "expo-linear-gradient": "~58.0.3",
         "jotai": "2.17.1",
