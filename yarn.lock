@@ -15008,6 +15008,7 @@ __metadata:
     "@suite-native/navigation": "workspace:*"
     "@suite-native/regions": "workspace:*"
     "@suite-native/settings": "workspace:*"
+    "@suite-native/step-cards": "workspace:*"
     "@suite-native/test-utils": "workspace:*"
     "@suite-native/test-utils-store": "workspace:*"
     "@suite-native/tokens": "workspace:*"
@@ -16749,7 +16750,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@suite-native/step-cards@workspace:suite-native/step-cards":
+"@suite-native/step-cards@workspace:*, @suite-native/step-cards@workspace:suite-native/step-cards":
   version: 0.0.0-use.local
   resolution: "@suite-native/step-cards@workspace:suite-native/step-cards"
   dependencies:
@@ -17278,7 +17279,6 @@ __metadata:
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/requirements": "workspace:*"
-    "@trezor/styles-native": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"

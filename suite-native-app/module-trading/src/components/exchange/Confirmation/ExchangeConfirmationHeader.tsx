@@ -19,16 +19,11 @@ const HeaderTitle = ({
     flowType: ConfirmingScreenFlowType;
     symbol?: string;
 }) => {
-    if (!symbol) return '';
+    if (!symbol) {
+        return '';
+    }
 
     switch (flowType) {
-        case 'approve':
-            return (
-                <Translation
-                    id="moduleTrading.tradingConfirmationScreen.approveHeaderTitle"
-                    values={{ symbol: symbol ?? '' }}
-                />
-            );
         case 'revoke-and-approve':
         case 'revoke':
             return (

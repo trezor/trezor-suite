@@ -30,16 +30,6 @@ describe('ExchangeConfirmationHeader', () => {
         store.dispatch(tradingExchangeActions.saveSelectedQuote(testQuote));
     });
 
-    it('should render approve title with coin symbol when flowType is approve', async () => {
-        const { getByTestId } = await renderHeader({ flowType: 'approve' });
-
-        expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingConfirmationScreen.approveHeaderTitle', {
-                symbol: 'USDC',
-            }),
-        );
-    });
-
     it('should render revoke title with coin symbol when flowType is revoke', async () => {
         const { getByTestId } = await renderHeader({ flowType: 'revoke' });
 
@@ -53,7 +43,7 @@ describe('ExchangeConfirmationHeader', () => {
     it('should render empty label when quote is not available', async () => {
         store.dispatch(tradingExchangeActions.saveSelectedQuote(undefined));
 
-        const { getByTestId } = await renderHeader({ flowType: 'approve' });
+        const { getByTestId } = await renderHeader({ flowType: 'revoke' });
 
         expect(getByTestId('@screen/sub-header/title')).toHaveTextContent('');
     });

@@ -32,6 +32,9 @@ export { EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE, selectGroupedExchangeQuotes
 
 export type TradingWithFeatureFlagsRootState = TradingRootState & FeatureFlagsRootState;
 
+export const selectExchangeFlowApprovalStatus = (state: TradingRootState) =>
+    state.wallet.trading.exchangeFlowApprovalStatus;
+
 const findAccountByKey = (accounts: Account[], accountKey: string | undefined) => {
     if (!accountKey) return undefined;
 

@@ -18,6 +18,7 @@ import {
 import type { AccountKey, FeeLevelLabel } from '@suite-common/wallet-types';
 import { getFormDraftKeyByTradeType } from '@suite-native/trading-state';
 import { FeeSelectorRow } from '@suite-native/transaction-management';
+import { type NativeSpacing } from '@trezor/theme';
 
 import { useComposeTradingTransaction } from '../../../hooks/general/useComposeTradingTransaction';
 import { updateTradingSelectedFeeLevelThunk } from '../../../thunks';
@@ -26,9 +27,17 @@ export type TradeFeeInfoRowProps = {
     trade: ExchangeTrade | SellFiatTrade | undefined;
     accountKey: AccountKey;
     tradingType: TradingSellType | TradingExchangeType;
+    baseValueOnly?: boolean;
+    verticalPadding?: NativeSpacing;
 };
 
-export const TradeFeeInfoRow = ({ trade, accountKey, tradingType }: TradeFeeInfoRowProps) => {
+export const TradeFeeInfoRow = ({
+    trade,
+    accountKey,
+    tradingType,
+    baseValueOnly = false,
+    verticalPadding,
+}: TradeFeeInfoRowProps) => {
     const { composeTradingTransaction } = useComposeTradingTransaction({ tradeType: tradingType });
     const formDraftKey = getFormDraftKeyByTradeType(tradingType);
     const formDraft = useSelector((state: FormDraftRootState) =>
@@ -52,6 +61,8 @@ export const TradeFeeInfoRow = ({ trade, accountKey, tradingType }: TradeFeeInfo
             formDraftKey={formDraftKey}
             onFeeConfirmed={composeTradingTransaction}
             isReadOnly={isFeeFixed}
+            baseValueOnly={baseValueOnly}
+            verticalPadding={verticalPadding}
         />
     );
 };

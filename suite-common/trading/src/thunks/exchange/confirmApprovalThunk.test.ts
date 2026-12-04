@@ -389,6 +389,57 @@ describe('confirmApprovalThunk', () => {
                 approvalSendTxHash: '0xtxid',
             });
         });
+
+        it('should keep the preapproved amount the response omits', async () => {
+            const { store, receiveAddress, account, trade, mockProcessResponseData } = getMocks();
+            const sentTrade: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                preapprovedStringAmount: '10',
+            };
+            const tradeResponse: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                orderId: 'orderId',
+            };
+
+            tradeApi.doExchangeTrade = () => Promise.resolve(tradeResponse);
+
+            await dispatchThunk(store, {
+                receiveAddress,
+                account,
+                trade: sentTrade,
+                processResponseData: mockProcessResponseData,
+            });
+
+            expect(getExchangeState(store).selectedQuote?.preapprovedStringAmount).toBe('10');
+        });
+
+        it('should prefer the preapproved amount of the response', async () => {
+            const { store, receiveAddress, account, trade, mockProcessResponseData } = getMocks();
+            const sentTrade: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                preapprovedStringAmount: '10',
+            };
+            const tradeResponse: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                orderId: 'orderId',
+                preapprovedStringAmount: '20',
+            };
+
+            tradeApi.doExchangeTrade = () => Promise.resolve(tradeResponse);
+
+            await dispatchThunk(store, {
+                receiveAddress,
+                account,
+                trade: sentTrade,
+                processResponseData: mockProcessResponseData,
+            });
+
+            expect(getExchangeState(store).selectedQuote?.preapprovedStringAmount).toBe('20');
+        });
     });
 
     it('should save quote and set formStep to SIGN_DATA when response status is SIGN_DATA', async () => {
