@@ -12,6 +12,7 @@ import type {
     CallMethodPayload,
     ConnectSettings,
     CoreEventMessage,
+    CoreMethodKeys,
     CoreRequestMessage,
     MethodResponseMessage,
     TrezorConnectCore,
@@ -32,7 +33,7 @@ import { cloneObject } from '@trezor/utils';
 
 import { initCoreState } from '../core';
 
-export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings> {
+export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings, CoreMethodKeys> {
     private readonly eventEmitter = new ConnectEmitter();
 
     public on: ConnectEmitter['on'] = this.eventEmitter.on.bind(this.eventEmitter);
@@ -183,7 +184,7 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
         return { success: true as const, payload: { message: 'success' } } as const;
     }
 
-    public async call(params: CallMethodPayload) {
+    public async call(params: CallMethodPayload<CoreMethodKeys>) {
         try {
             if (!this.settings.manifest) {
                 throw ERRORS.TypedError('Init_ManifestMissing');

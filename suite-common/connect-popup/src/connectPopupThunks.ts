@@ -12,7 +12,7 @@ import {
     getPublicKeyForNetworkType,
     prepareNewAccountPayload,
 } from '@suite-common/wallet-utils';
-import TrezorConnect, { type CallMethodKeys } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys } from '@trezor/connect';
 import { sanitizeName } from '@trezor/connect-common';
 import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { DEEPLINK_VERSION } from '@trezor/connect-common/src/data/version';
@@ -54,7 +54,7 @@ const getCallParamNames = (payload: unknown): string[] =>
         : [];
 
 // Reported with the params as requested by the caller, before applyRequestCompatibility.
-const getCallAttributes = ({ method, payload, source }: PopupFlowParams<CallMethodKeys>) => ({
+const getCallAttributes = ({ method, payload, source }: PopupFlowParams<HostMethodKeys>) => ({
     method,
     origin: source.origin,
     appName: source.manifest.appName,
@@ -92,7 +92,7 @@ export type ConnectPopupCallInnerThunkDeps = {
 // as stored, to retry a call which is not answered yet (a reconnected or switched device).
 export const connectPopupCallInnerThunk = createThunk<
     void,
-    PopupFlowParams<CallMethodKeys>,
+    PopupFlowParams<HostMethodKeys>,
     { state: ConnectPopupCallInnerThunkState; extra: ConnectPopupCallInnerThunkDeps }
 >(`${CONNECT_POPUP_MODULE}/callThunk`, async (declaredParams, { dispatch, getState, extra }) => {
     // Nobody waits for a call which is not in the queue, e.g. one cancelled before its retry.
@@ -226,7 +226,7 @@ export const connectPopupDeeplinkThunk = createThunk<
                 appIcon: queryParams.appIcon ?? '',
             },
         },
-        method: method as CallMethodKeys,
+        method: method as HostMethodKeys,
         payload,
     });
     callbackUrl.searchParams.set('response', JSON.stringify(response));

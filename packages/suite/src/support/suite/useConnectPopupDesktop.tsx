@@ -16,7 +16,7 @@ import {
 } from '@suite-common/connect-popup';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
-    type CallMethodKeys,
+    type HostMethodKeys,
     type PermissionRequest,
     UI_EVENTS,
     UI_REQUESTS,
@@ -73,7 +73,7 @@ export const useConnectPopupDesktop = () => {
                 };
                 pendingPopupCalls.current.add(pendingCall);
                 const response = await requestPopupCall({
-                    method: params.method as CallMethodKeys,
+                    method: params.method as HostMethodKeys,
                     payload: params.payload,
                     source: isMcp
                         ? {

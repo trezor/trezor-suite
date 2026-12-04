@@ -26,6 +26,7 @@ import {
 } from '@suite-common/wallet-core';
 import TrezorConnect, {
     type CallMethodPayload,
+    type CoreMethodKeys,
     DEVICE,
     DEVICE_EVENT,
     TRANSPORT_EVENT,
@@ -151,7 +152,7 @@ export const connectInitThunk = createThunk<
     const synchronize = getSynchronize();
 
     const original = TrezorConnect.call.bind(TrezorConnect);
-    TrezorConnect.call = async (params: CallMethodPayload) => {
+    TrezorConnect.call = async (params: CallMethodPayload<CoreMethodKeys>) => {
         if (isArrayMember(params.method, blacklist)) {
             return original(params);
         }

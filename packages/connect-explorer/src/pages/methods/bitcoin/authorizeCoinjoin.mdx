@@ -2,12 +2,7 @@ import { Callout } from 'nextra/components';
 
 import { AuthorizeCoinjoin } from '@trezor/connect-common/src/types/api/bitcoin/authorizeCoinjoin';
 
-import { ApiPlayground } from '../../../components/ApiPlayground';
 import { ParamsTable } from '../../../components/ParamsTable';
-
-<ApiPlayground
-    options={[{ title: 'Advanced schema', method: 'authorizeCoinjoin', schema: AuthorizeCoinjoin }]}
-/>
 
 export const paramDescriptions = {
     path: '',
@@ -22,6 +17,11 @@ export const paramDescriptions = {
 };
 
 ## Bitcoin: authorize coinjoin
+
+<Callout type="error">
+    **Management command** - this method is restricted to Trezor.io and can't be used in 3rd party
+    applications.
+</Callout>
 
 Allow device to do preauthorized operations in `signTransaction` and `getOwnershipProof` methods without further user interaction.
 

@@ -4,13 +4,13 @@ import { selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, {
     type CallMethodAnyResponse,
-    type CallMethodKeys,
     type CallMethodParams,
     type CallMethodPayload,
     type CallMethodResponse,
+    type CoreMethodKeys,
+    type HostMethodKeys,
     type PermissionRequest,
 } from '@trezor/connect';
-import { connectManagementMethods } from '@trezor/connect-common/src/callableMethods';
 import { type SerializedError, TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type Err, type Ok } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';
@@ -24,7 +24,7 @@ import {
     type ConnectCallSource,
     getCallSourceName,
 } from '../connectPopupTypes';
-import { type MethodInfo, SUITE_ONLY_METHODS } from '../methodInfo';
+import { type MethodInfo } from '../methodInfo';
 import {
     canRememberPermissions,
     deriveCardanoEnabledNetworks,
@@ -34,20 +34,14 @@ import {
     sanitizeRequestedPermissions,
 } from '../permissions';
 
-// Never available to a host, whatever the params.
-const NOT_ALLOWED_METHODS: readonly CallMethodKeys[] = [
-    ...connectManagementMethods,
-    ...SUITE_ONLY_METHODS,
-];
-
 type DistributiveOmit<T, K extends keyof T> = T extends T ? Omit<T, K> : never;
 
-export type PopupFlowPayload<M extends CallMethodKeys> = DistributiveOmit<
+export type PopupFlowPayload<M extends HostMethodKeys> = DistributiveOmit<
     CallMethodParams<M>,
     'method'
 >;
 
-export type PopupFlowParams<M extends CallMethodKeys> = {
+export type PopupFlowParams<M extends HostMethodKeys> = {
     method: M;
     payload: PopupFlowPayload<M>;
     source: ConnectCallSource;
@@ -62,7 +56,7 @@ export type PopupFlowThunkApi = {
     signal: AbortSignal;
 };
 
-export type PopupFlowResponse<M extends CallMethodKeys> =
+export type PopupFlowResponse<M extends HostMethodKeys> =
     Ok<CallMethodResponse<M>> | Err<SerializedError>;
 
 // Any Connect response, in the form the caller is answered with.
@@ -94,7 +88,7 @@ const withCallId = <Payload>(payload: Payload, callId: string | undefined): Payl
  * calls the method. The subclass of a method describes its call, and may adjust its steps by
  * overriding the hooks below.
  */
-export abstract class CommonPopupFlow<M extends CallMethodKeys> implements PopupFlow {
+export abstract class CommonPopupFlow<M extends HostMethodKeys> implements PopupFlow {
     protected readonly method: M;
     protected readonly payload: PopupFlowPayload<M>;
     protected readonly source: ConnectCallSource;
@@ -150,7 +144,7 @@ export abstract class CommonPopupFlow<M extends CallMethodKeys> implements Popup
             device,
             ...payload,
             method: this.method,
-        } as CallMethodPayload);
+        } as CallMethodPayload<CoreMethodKeys>);
         response.id = undefined;
 
         return response;
@@ -166,8 +160,6 @@ export abstract class CommonPopupFlow<M extends CallMethodKeys> implements Popup
 
     /** Resolves to the successful response, a failure is thrown. */
     async run() {
-        if (NOT_ALLOWED_METHODS.includes(this.method)) throw TypedError('Method_NotAllowed');
-
         const methodInfo = await this.getMethodInfo();
         // A call cancelled before it reached the popup must not open it.
         this.throwIfCancelled();

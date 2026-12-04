@@ -1,8 +1,8 @@
 import { getUnusedChangeAddress } from '@suite-common/wallet-utils';
 import type {
     AccountAddresses,
-    CallMethodKeys,
     CardanoPublicKey,
+    HostMethodKeys,
     PrecomposeParams,
 } from '@trezor/connect';
 
@@ -36,8 +36,8 @@ export const isConnectV9Source = ({ manifest }: ConnectCallSource) =>
 // Payloads are untrusted, deeplink ones are even arbitrary JSON. Instead of throwing, an invalid one
 // is left unchanged for Connect to reject.
 const applyComposeTransactionCompatibility = (
-    params: PopupFlowParams<CallMethodKeys>,
-): PopupFlowParams<CallMethodKeys> => {
+    params: PopupFlowParams<HostMethodKeys>,
+): PopupFlowParams<HostMethodKeys> => {
     const payload = params.payload as PrecomposeParams | LegacyPrecomposeParams;
 
     if (!isObject(payload) || isCurrentPrecomposeParams(payload)) {
@@ -69,8 +69,8 @@ const applyComposeTransactionCompatibility = (
  * fallback (e.g. for Ethereum or Tron). A no-op for bitcoin-like calls.
  */
 const applyGetPublicKeyCompatibility = (
-    params: PopupFlowParams<CallMethodKeys>,
-): PopupFlowParams<CallMethodKeys> => {
+    params: PopupFlowParams<HostMethodKeys>,
+): PopupFlowParams<HostMethodKeys> => {
     if (!isConnectV9Source(params.source)) {
         return params;
     }
@@ -82,8 +82,8 @@ const applyGetPublicKeyCompatibility = (
 
 /** Rewrites a call of a host app using a legacy API to its current form. */
 export const applyRequestCompatibility = (
-    params: PopupFlowParams<CallMethodKeys>,
-): PopupFlowParams<CallMethodKeys> => {
+    params: PopupFlowParams<HostMethodKeys>,
+): PopupFlowParams<HostMethodKeys> => {
     switch (params.method) {
         case 'composeTransaction':
             return applyComposeTransactionCompatibility(params);
@@ -127,7 +127,7 @@ const applyCardanoGetPublicKeyResponseCompatibility = (
 
 /** Rewrites a response for a host app using a legacy API. */
 export const applyResponseCompatibility = (
-    params: PopupFlowParams<CallMethodKeys>,
+    params: PopupFlowParams<HostMethodKeys>,
     response: PopupFlowAnswer,
 ): PopupFlowAnswer =>
     params.method === 'cardanoGetPublicKey' && isConnectV9Source(params.source)

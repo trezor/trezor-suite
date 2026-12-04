@@ -1,4 +1,5 @@
-import type { CallMethodKeys } from '@trezor/connect';
+import type { HostMethodKeys } from '@trezor/connect';
+import { connectPrivilegedMethods } from '@trezor/connect-common/src/callableMethods';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 
 import {
@@ -57,16 +58,15 @@ import { TronGetAddress } from './tronGetAddress';
 import { TronSignTransaction } from './tronSignTransaction';
 import { UnlockPath } from './unlockPath';
 import { VerifyMessage } from './verifyMessage';
-import { type HostMethod } from '../methodInfo';
 
-type PopupFlowConstructor<M extends CallMethodKeys> = new (
+type PopupFlowConstructor<M extends HostMethodKeys> = new (
     params: PopupFlowParams<M>,
     thunkApi: PopupFlowThunkApi,
 ) => PopupFlow;
 
 // The flow of every method a host can call, so a new one is described before the popup lets it
 // through.
-const POPUP_FLOWS: { [M in HostMethod]: PopupFlowConstructor<M> } = {
+const POPUP_FLOWS: { [M in HostMethodKeys]: PopupFlowConstructor<M> } = {
     // device
     getFeatures: GetFeatures,
     getDeviceState: GetDeviceState,
@@ -131,24 +131,29 @@ const POPUP_FLOWS: { [M in HostMethod]: PopupFlowConstructor<M> } = {
     nostrSignEvent: NostrSignEvent,
 };
 
+// Never available to a host, whatever the params.
+const NOT_ALLOWED_METHODS: readonly string[] = connectPrivilegedMethods;
+
 // A method no host can call, rejected when the call is run.
-class UnsupportedFlow extends CommonPopupFlow<CallMethodKeys> {
+class UnsupportedFlow extends CommonPopupFlow<HostMethodKeys> {
     protected getMethodInfo = (): never => {
-        throw TypedError('Method_Unsupported');
+        throw TypedError(
+            NOT_ALLOWED_METHODS.includes(this.method) ? 'Method_NotAllowed' : 'Method_Unsupported',
+        );
     };
 }
 
 // Host apps can send any method name, even a non-string one or one of an inherited property.
-const isHostMethod = (method: unknown): method is HostMethod =>
+const isHostMethod = (method: unknown): method is HostMethodKeys =>
     typeof method === 'string' && Object.hasOwn(POPUP_FLOWS, method);
 
 export const createPopupFlow = (
-    params: PopupFlowParams<CallMethodKeys>,
+    params: PopupFlowParams<HostMethodKeys>,
     thunkApi: PopupFlowThunkApi,
 ): PopupFlow => {
     // The flow of a method takes the params of the same method, which TypeScript cannot relate.
     const PopupFlow = isHostMethod(params.method)
-        ? (POPUP_FLOWS[params.method] as PopupFlowConstructor<CallMethodKeys>)
+        ? (POPUP_FLOWS[params.method] as PopupFlowConstructor<HostMethodKeys>)
         : UnsupportedFlow;
 
     return new PopupFlow(params, thunkApi);
