@@ -1,4 +1,4 @@
-import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type AnalyticsDep } from '@suite-common/analytics';
 import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import {
@@ -6,11 +6,7 @@ import {
     notificationsActions,
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
-import {
-    type TokenDefinitionsRootState,
-    selectCoinDefinitions,
-} from '@suite-common/token-definitions';
-import { getNetworkFeatures } from '@suite-common/wallet-config';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import {
     type Account,
     type AccountKey,
@@ -33,6 +29,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
     type AccountInfo,
     type GetAccountInfo as GetAccountInfoParams,
+    type StaticSessionId,
     type TokenInfo,
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
@@ -42,13 +39,10 @@ import { BigNumber } from '@trezor/utils';
 import { reportWalletBalanceDebounced } from './accountBalanceAnalytics';
 import { accountsActions } from './accountsActions';
 import { ACCOUNTS_MODULE_PREFIX } from './accountsConstants';
-import {
-    getAccountInfoAnalyticsPayload,
-    isAccountActiveForAnalytics,
-} from './accountsInfoAnalytics';
+import { reportAccountsInfo } from './accountsInfoAnalytics';
 import { type AccountsRootState } from './accountsReducer';
 import { accountRefreshed } from './accountsRefreshTimeReducer';
-import { selectAccountByKey } from './accountsSelectors';
+import { selectAccountByKey, selectAccountsByDeviceState } from './accountsSelectors';
 import {
     type BlockchainRootState,
     selectBlockchainHeightBySymbol,
@@ -144,22 +138,25 @@ export const reportAccountInfoThunk = createThunk<
     { state: ReportAccountInfoThunkState; extra: ReportAccountInfoThunkDeps }
 >(`${ACCOUNTS_MODULE_PREFIX}/reportAccountInfo`, (accountKey, { getState, extra }) => {
     const account = selectAccountByKey(getState(), accountKey);
-    if (!account || !isAccountActiveForAnalytics(account)) return;
+    if (!account) return;
 
-    const tokenDefinitions = selectCoinDefinitions(getState(), account.symbol);
-    // wait for token definitions before reporting, otherwise the account would be deduped with an
-    // incorrect token list with phishing tokens could be reported
-    const requiresTokenDefinitions = getNetworkFeatures(account.symbol).includes(
-        'coin-definitions',
+    reportAccountsInfo([account], getState(), extra.services);
+});
+
+export type ReportDeviceAccountsInfoThunkState = ReportAccountInfoThunkState;
+
+export type ReportDeviceAccountsInfoThunkDeps = ReportAccountInfoThunkDeps;
+
+export const reportDeviceAccountsInfoThunk = createThunk<
+    void,
+    StaticSessionId,
+    { state: ReportDeviceAccountsInfoThunkState; extra: ReportDeviceAccountsInfoThunkDeps }
+>(`${ACCOUNTS_MODULE_PREFIX}/reportDeviceAccountsInfo`, (staticSessionId, { getState, extra }) => {
+    reportAccountsInfo(
+        selectAccountsByDeviceState(getState(), staticSessionId),
+        getState(),
+        extra.services,
     );
-    if (requiresTokenDefinitions && !tokenDefinitions?.data) return;
-
-    const hasTraded = extra.services.getTradedAccountKeys().includes(account.key);
-
-    extra.services.analytics.report({
-        type: events.accountsInfoEvent.name,
-        payload: getAccountInfoAnalyticsPayload(account, tokenDefinitions, hasTraded),
-    });
 });
 
 // Left here for clarity, but shouldn't be called anywhere but in blockchainActions.syncAccounts
