@@ -38,5 +38,5 @@ jobs:
 
       - name: Run e2e tests
         run: |
-          docker run -d --network=host ghcr.io/trezor/trezor-user-env:7d2b96290c7c230664157039eacb243b3accf473
+          docker run -d --network=host ghcr.io/trezor/trezor-user-env:055e6c99f72490e8e98f78bc7867ed4a76b7c508
           yarn workspace @trezor/trezor-user-env-link test:e2e
