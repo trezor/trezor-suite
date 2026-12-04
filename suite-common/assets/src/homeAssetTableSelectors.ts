@@ -43,7 +43,7 @@ import {
 import { getFiatRateKey, hasNetworkFeatures, toFiatCurrency } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, type TokenInfo } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+import { createWeakMapSelector, lruMemoize, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import {
@@ -376,17 +376,22 @@ const selectUsdToBaseCurrencyRate = createMemoizedSelector(
     },
 );
 
+// Only the current USD rate is read, so one cached threshold is enough.
+const getSmallBalanceFiatThreshold = lruMemoize((usdToBaseCurrencyRate: number) =>
+    SMALL_BALANCE_USD_VALUE.times(usdToBaseCurrencyRate).toFixed(),
+);
+
 /**
  * What a small balance is worth at most, in the selected currency: a dollar. Unknown until the USD
  * rate is, so that nothing is called small by mistake.
  */
-export const selectSmallBalanceFiatThreshold = createMemoizedSelector(
-    [selectUsdToBaseCurrencyRate],
-    (usdToBaseCurrencyRate): string | undefined =>
-        usdToBaseCurrencyRate === undefined
-            ? undefined
-            : SMALL_BALANCE_USD_VALUE.times(usdToBaseCurrencyRate).toFixed(),
-);
+export const selectSmallBalanceFiatThreshold = (state: AssetTableState): string | undefined => {
+    const usdToBaseCurrencyRate = selectUsdToBaseCurrencyRate(state);
+
+    return usdToBaseCurrencyRate === undefined
+        ? undefined
+        : getSmallBalanceFiatThreshold(usdToBaseCurrencyRate);
+};
 
 /**
  * Assets worth under $1 in the selected currency. An unpriced asset is never small, and nothing is
@@ -759,21 +764,38 @@ export const selectWalletAssetUnstakingAmount = (
     assetKey: WalletAssetKey | undefined,
 ) => selectWalletAssetStakingBalances(state, assetKey).unstaking;
 
-export const selectWalletAssetAvailableAmount = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetStakingBalances],
-    (totalAmount, { staked, unstaking }) =>
-        getAvailableAmount(totalAmount, new BigNumber(staked).plus(unstaking).toFixed()),
-);
+export const selectWalletAssetAvailableAmount = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) => {
+    const { staked, unstaking } = selectWalletAssetStakingBalances(state, assetKey);
 
-export const selectWalletAssetStakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetStakingAmount],
-    getStakingRatio,
-);
+    return getAvailableAmount(
+        selectWalletAssetAmount(state, assetKey, isHidden),
+        new BigNumber(staked).plus(unstaking).toFixed(),
+    );
+};
 
-export const selectWalletAssetUnstakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetUnstakingAmount],
-    getStakingRatio,
-);
+export const selectWalletAssetStakingRatio = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) =>
+    getStakingRatio(
+        selectWalletAssetAmount(state, assetKey, isHidden),
+        selectWalletAssetStakingAmount(state, assetKey),
+    );
+
+export const selectWalletAssetUnstakingRatio = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) =>
+    getStakingRatio(
+        selectWalletAssetAmount(state, assetKey, isHidden),
+        selectWalletAssetUnstakingAmount(state, assetKey),
+    );
 
 export const selectWalletAssetTokenSymbol = (
     state: AssetTableState,
