@@ -192,7 +192,7 @@ jobs:
           CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
           CURRENTS_CI_BUILD_ID: pr-run-${{ github.run_id }}-${{ github.run_attempt }}
-        run: yarn test:e2e --config=e2e/trezorDetoxRunner/config/runner-ios-release.config.js --headless e2e/tests/appSettingsPersistence.test.ts --quarantine
+        run: yarn test:e2e --config=e2e/trezorDetoxRunner/config/runner-ios-release.config.js --headless e2e/tests/appSettings.test.ts e2e/tests/appSettingsPersistence.test.ts --quarantine
 
   notify_scheduled_failure_to_slack:
     runs-on: ubuntu-latest
