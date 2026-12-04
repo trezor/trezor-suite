@@ -10,7 +10,7 @@ use log::info;
 use std::sync::Arc;
 use tokio::{
     net::TcpListener,
-    sync::{broadcast::error::RecvError, Mutex},
+    sync::{broadcast::error::RecvError, Mutex, Semaphore},
 };
 
 use crate::server::{
@@ -39,6 +39,13 @@ pub enum ServerError {
     AdapterManager(#[from] AdapterError),
 }
 
+// A websocket peer is one client; more connections than this are refused instead of held open.
+const MAX_CONNECTIONS: usize = 32;
+// Messages of one connection are handled concurrently, but a peer cannot spawn tasks without bound.
+const MAX_IN_FLIGHT_MESSAGES: usize = 16;
+// Refused by the websocket layer before a frame is read into memory.
+const MAX_MESSAGE_SIZE: usize = 2 * 1024 * 1024;
+
 async fn handle_ws_connection(
     peer: String,
     websocket: HyperWebsocket,
@@ -50,6 +57,8 @@ async fn handle_ws_connection(
     let (ws_write, mut ws_read) = websocket.split();
     let broadcast = ConnectionBroadcast::new(peer.clone())?;
     let mut receiver = broadcast.subscribe();
+    // A peer cannot spawn unbounded work by sending messages faster than they are handled.
+    let in_flight = Arc::new(Semaphore::new(MAX_IN_FLIGHT_MESSAGES));
 
     manager.add_listener(broadcast.clone()).await;
 
@@ -103,8 +112,16 @@ async fn handle_ws_connection(
 
         let broadcast_ref = broadcast.clone();
         let manager = manager.clone();
+        let permit = match in_flight.clone().try_acquire_owned() {
+            Ok(permit) => permit,
+            Err(_) => {
+                info!("Too many messages in flight on {peer}, dropping the request");
+                continue;
+            }
+        };
         // spawn new thread and process request
         tokio::spawn(async move {
+            let _permit = permit;
             let response = handle_message(request.clone(), broadcast_ref, manager).await;
             match response {
                 Some(response) => {
@@ -163,7 +180,10 @@ async fn handle_http_request(
     }
 
     if hyper_tungstenite::is_upgrade_request(&req) {
-        let (response, websocket) = match hyper_tungstenite::upgrade(req, None) {
+        let websocket_config = hyper_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+            .max_message_size(Some(MAX_MESSAGE_SIZE))
+            .max_frame_size(Some(MAX_MESSAGE_SIZE));
+        let (response, websocket) = match hyper_tungstenite::upgrade(req, Some(websocket_config)) {
             Ok(r) => r,
             Err(e) => {
                 info!("Failed to upgrade WebSocket: {e:?}");
@@ -219,12 +239,20 @@ pub async fn start_server(address: &str) -> Result<(), ServerError> {
     });
 
     let manager = AdapterManager::new().await?;
+    let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
 
     let mut http = hyper::server::conn::http1::Builder::new();
     http.keep_alive(true);
 
     loop {
         let (stream, _) = tcp_listener.accept().await?;
+        let permit = match connections.clone().try_acquire_owned() {
+            Ok(permit) => permit,
+            Err(_) => {
+                info!("Connection limit reached, refusing a new connection");
+                continue;
+            }
+        };
         let peer = stream.peer_addr()?;
         let manager = manager.clone();
         let ws_token = ws_token.clone();
@@ -237,6 +265,7 @@ pub async fn start_server(address: &str) -> Result<(), ServerError> {
             .with_upgrades();
 
         tokio::spawn(async move {
+            let _permit = permit;
             if let Err(err) = connection.await {
                 info!("HTTP connection error {err:?}");
             }
