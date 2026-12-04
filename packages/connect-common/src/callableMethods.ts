@@ -25,6 +25,11 @@ export const connectPrivilegedMethods = [
     'evoluGetNode',
     'evoluSignRegistrationRequest',
     'evoluGetDelegatedIdentityKey',
+    // Suite's own firmware update, discovery and coinjoin authorization.
+    'firmwareUpdate',
+    'discoverAccounts',
+    'authorizeCoinjoin',
+    'cancelCoinjoinAuthorization',
     // Suite's own Bitcoin transactions.
     'describeTransaction',
     // Suite's own Solana transactions.
@@ -45,7 +50,6 @@ const connectCallableMethodGroups = {
     device: [
         'getFeatures',
         'getDeviceState',
-        'firmwareUpdate',
         'showDeviceTutorial',
         'requestLogin',
         'cipherKeyValue',
@@ -53,21 +57,8 @@ const connectCallableMethodGroups = {
         'getOwnershipId',
         'getOwnershipProof',
     ],
-    account: [
-        'getAddress',
-        'getPublicKey',
-        'discoverAccounts',
-        'signMessage',
-        'verifyMessage',
-        'getCoinInfo',
-    ],
-    bitcoin: [
-        'signTransaction',
-        'composePsbt',
-        'composeTransaction',
-        'authorizeCoinjoin',
-        'cancelCoinjoinAuthorization',
-    ],
+    account: ['getAddress', 'getPublicKey', 'signMessage', 'verifyMessage', 'getCoinInfo'],
+    bitcoin: ['signTransaction', 'composePsbt', 'composeTransaction'],
     ethereum: [
         'ethereumGetAddress',
         'ethereumGetPublicKey',
