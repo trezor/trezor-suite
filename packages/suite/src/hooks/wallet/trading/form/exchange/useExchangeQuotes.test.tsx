@@ -185,6 +185,7 @@ const renderExchangeQuotes = (
         receiveAccountSymbol?: NetworkSymbol;
         quotes?: ExchangeTrade[];
         resolver?: Resolver<TradingExchangeFormProps>;
+        isDexOnly?: boolean;
     } = {},
 ) => {
     const {
@@ -194,6 +195,7 @@ const renderExchangeQuotes = (
         receiveAccountSymbol,
         quotes = [],
         resolver,
+        isDexOnly,
     } = options;
     const network = 'network' in options ? options.network : getNetwork(btcSymbol);
     const report = jest.fn();
@@ -232,6 +234,7 @@ const renderExchangeQuotes = (
                 receiveAccountKey: currentReceiveAccountKey,
                 receiveAccountSymbol,
                 composeRequestCallback: jest.fn(),
+                isDexOnly,
             });
 
             return { methods, quotes };
@@ -515,5 +518,31 @@ describe('useExchangeQuotes', () => {
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+    });
+
+    it('passes the DEX-only preset to the quotes request', async () => {
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            isDexOnly: true,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+
+        expect(mockHandleRequest).toHaveBeenCalledWith(
+            expect.objectContaining({ isDexOnly: true }),
+        );
+    });
+
+    it('keeps DEX without falling back to CEX when DEX-only finds no quotes', () => {
+        const { result } = renderExchangeQuotes(
+            { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
+            { isDexOnly: true },
+        );
+
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 });
