@@ -1,6 +1,32 @@
-import { getLaunchDeeplinkWithTrailingArgs, hasUnpermittedDeeplinkCharacters } from './protocol';
+import {
+    getLaunchDeeplinkWithTrailingArgs,
+    hasUnpermittedDeeplinkCharacters,
+    isValidProtocol,
+} from './protocol';
 
 const PROTOCOLS = ['trezorsuite', 'bitcoin'];
+
+describe('isValidProtocol', () => {
+    it.each([
+        'trezorsuite://walletconnect?uri=wc%3Aabc%402',
+        'bitcoin:bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq?amount=0.0015&label=Coffee%20shop',
+        'TrezorSuite://anchor-@general-settings/tor',
+        'trezorsuite://hid-bridge',
+    ])('accepts %s', uri => {
+        expect(isValidProtocol(uri, PROTOCOLS)).toBe(true);
+    });
+
+    it.each([
+        'trezorsuite://x" -- --open-devtools',
+        'bitcoin:addr?label=Coffee shop',
+        'trezorsuitex://wallet',
+        'https://trezor.io',
+        '',
+        'trezorsuite',
+    ])('rejects %s', uri => {
+        expect(isValidProtocol(uri, PROTOCOLS)).toBe(false);
+    });
+});
 
 describe('hasUnpermittedDeeplinkCharacters', () => {
     it.each([
