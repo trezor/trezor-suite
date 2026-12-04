@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { useTranslation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { MAX_LENGTH_SIGNATURE } from '@suite-common/sign-verify';
 import { type SignVerifyFieldProps, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Input } from '@trezor/components';
@@ -12,6 +12,16 @@ type SignVerifySignatureProps = SignVerifyFieldProps<string> & {
     page: SignVerifyPage;
     isCompleted: boolean;
     hasFailedVerification?: boolean;
+};
+
+export const defaultSignatureErrorRenderers = {
+    MinLength1: () => <Translation id="TR_REQUIRED_FIELD" />,
+    MaxLength255: () => <Translation id="TR_TOO_LONG" />,
+};
+
+export const defaultNetworkSignatureErrorRenderers = {
+    ...defaultSignatureErrorRenderers,
+    NetworkSignature: () => <Translation id="TR_SIGNATURE_NOT_VALID" />,
 };
 
 export const SignVerifySignature = ({

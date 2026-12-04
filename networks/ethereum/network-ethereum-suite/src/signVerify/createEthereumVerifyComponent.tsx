@@ -1,54 +1,50 @@
 import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { String, minLength, object } from '@evolu/common';
 
 import {
     SignVerifyAddressInput,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    renderSignVerifyError,
+    defaultAddressErrorRenderers,
+    defaultMessageErrorRenderers,
+    defaultSignatureErrorRenderers,
 } from '@suite/sign-verify';
-import {
-    type SignVerifyMessageValue,
-    createAddressSchema,
-    flattenMessage,
-    messageSchema,
-    requiredStringSchema,
-} from '@suite-common/sign-verify';
+import { Message, createAddress } from '@suite-common/sign-verify';
+import { createFormValidation } from '@trezor/form-validation';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
     type EthereumNetworkSymbol,
 } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
 
-type EthereumVerifyValues = {
-    address: string;
-    message: SignVerifyMessageValue;
-    signature: string;
-};
+const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
+    object({
+        address: createAddress((value): value is EthereumLikeAddress =>
+            ethereumValidator.isAddressValid(networkSymbol, value),
+        ),
+        message: Message,
+        signature: minLength(1)(String),
+    });
 
-const DEFAULT_VALUES: EthereumVerifyValues = {
+type EthereumVerifyInput = ReturnType<typeof createEthereumVerifySchema>['Input'];
+type EthereumVerifyOutput = ReturnType<typeof createEthereumVerifySchema>['Output'];
+
+const DEFAULT_VALUES: EthereumVerifyInput = {
     address: '',
     message: { text: '', hex: false },
     signature: '',
 };
 
-const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
-    z
-        .object({
-            address: createAddressSchema((value): value is EthereumLikeAddress =>
-                ethereumValidator.isAddressValid(networkSymbol, value),
-            ),
-            message: messageSchema,
-            signature: requiredStringSchema,
-        })
-        .transform(flattenMessage);
-
-type EthereumVerifyOutput = z.output<ReturnType<typeof createEthereumVerifySchema>>;
+const createEthereumVerifyValidation = (networkSymbol: EthereumNetworkSymbol) =>
+    createFormValidation(createEthereumVerifySchema(networkSymbol), {
+        address: defaultAddressErrorRenderers,
+        message: defaultMessageErrorRenderers,
+        signature: { MinLength1: defaultSignatureErrorRenderers.MinLength1 },
+    });
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep;
 
@@ -57,10 +53,12 @@ export type EthereumVerifyComponent = FunctionComponent<SignVerifyProps<Ethereum
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
     ({ networkSymbol, device }) => {
-        const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
+        const { resolver, renderError } = createEthereumVerifyValidation(networkSymbol);
+
+        const form = useForm<EthereumVerifyInput, unknown, EthereumVerifyOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
-            resolver: zodResolver(createEthereumVerifySchema(networkSymbol)),
+            resolver,
             defaultValues: DEFAULT_VALUES,
         });
 
@@ -77,7 +75,15 @@ export const createEthereumVerifyComponent =
                 return;
             }
 
-            const result = await deps.ethereumVerify({ networkSymbol, device }, values);
+            const result = await deps.ethereumVerify(
+                { networkSymbol, device },
+                {
+                    address: values.address,
+                    signature: values.signature,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                },
+            );
 
             if (!result.success) {
                 // The root error keeps the submit from counting as successful and marks a failed
@@ -116,7 +122,7 @@ export const createEthereumVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -133,7 +139,7 @@ export const createEthereumVerifyComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
@@ -149,7 +155,7 @@ export const createEthereumVerifyComponent =
                                 form.clearErrors('root');
                                 field.onChange(value);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             page="verify"
                             isCompleted={isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}

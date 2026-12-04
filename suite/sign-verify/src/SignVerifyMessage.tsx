@@ -16,6 +16,12 @@ type SignVerifyMessageProps = SignVerifyFieldProps<SignVerifyMessageValue> & {
     hasFailedVerification?: boolean;
 };
 
+export const defaultMessageErrorRenderers = {
+    MessageRequired: () => <Translation id="TR_REQUIRED_FIELD" />,
+    MessageTooLong: () => <Translation id="TR_TOO_LONG" />,
+    MessageNotHex: () => <Translation id="DATA_NOT_VALID_HEX" />,
+};
+
 export const SignVerifyMessage = ({
     value,
     onChange,
