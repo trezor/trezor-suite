@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeApprovalFlow,
@@ -51,7 +51,11 @@ export const useTradingExchangeApprovalFlow = () => {
 
     useEffect(() => {
         if (isFlowMissing) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-exchange' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-exchange' },
+                }),
+            );
         }
     }, [isFlowMissing, dispatch]);
 

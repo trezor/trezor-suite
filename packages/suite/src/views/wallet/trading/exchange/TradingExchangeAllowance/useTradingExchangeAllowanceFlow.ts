@@ -5,6 +5,7 @@ import { type ExchangeTrade } from 'invity-api';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { type EventInstance } from '@suite-common/analytics';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
@@ -86,7 +87,11 @@ export const useTradingExchangeAllowanceFlow = () => {
 
     useEffect(() => {
         if (isDataMissing) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-exchange', preserveParams: true }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-exchange', preserveParams: true },
+                }),
+            );
         }
     }, [isDataMissing, dispatch]);
 
@@ -108,7 +113,11 @@ export const useTradingExchangeAllowanceFlow = () => {
             const isBorrowed = await revokeApprovalRef.current(quote);
 
             if (!isBorrowed && !isUnmountedRef.current) {
-                dispatch(gotoThunk({ routeName: 'wallet-trading-exchange', preserveParams: true }));
+                dispatch(
+                    leaveTradingFlowThunk({
+                        fallback: { routeName: 'wallet-trading-exchange', preserveParams: true },
+                    }),
+                );
             }
         };
 

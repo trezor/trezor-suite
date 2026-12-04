@@ -1,5 +1,6 @@
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { type Route, gotoThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { selectTradingActiveSection } from '@suite-common/trading';
 import { Box, Button, IconButton, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -36,6 +37,17 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
         dispatch(gotoThunk({ routeName: route, preserveParams: true }));
     };
 
+    const goBack = () => {
+        const backRoute = getBackRoute(currentRouteName, previousRoute.name, activeSection);
+        const fallback = { routeName: backRoute, preserveParams: true };
+
+        if (isTradingTopLevelRoute(backRoute)) {
+            dispatch(leaveTradingFlowThunk({ fallback }));
+        } else {
+            dispatch(gotoThunk(fallback));
+        }
+    };
+
     return (
         <PageHeader>
             <Row width="100%" gap={16}>
@@ -45,9 +57,7 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
                         intent="neutral"
                         priority="secondary"
                         size="large"
-                        onClick={goToRoute(
-                            getBackRoute(currentRouteName, previousRoute.name, activeSection),
-                        )}
+                        onClick={goBack}
                         data-testid="@account-subpage/back"
                         tooltip={{ content: <Translation id="TR_BACK" /> }}
                     />
