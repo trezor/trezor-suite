@@ -244,7 +244,8 @@ export const TradingConfirmingScreen = ({
             belowCards={debugView}
         >
             {stepApprovalStatus === 'needs_revoke' && (
-                <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} feeRow={feeRow} isCompact>
+                <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} isCompact>
+                    {feeRow}
                     {extraRows}
                 </ExchangeFlowRevokeStepContent>
             )}
@@ -253,8 +254,8 @@ export const TradingConfirmingScreen = ({
                     coinSymbol={coinSymbol}
                     isCompact
                     limitRow={readOnlyLimitRow}
-                    feeRow={feeRow}
                 >
+                    {feeRow}
                     {extraRows}
                 </ExchangeFlowIncreaseStepContent>
             )}
@@ -263,8 +264,8 @@ export const TradingConfirmingScreen = ({
                     coinSymbol={coinSymbol}
                     isCompact
                     limitRow={readOnlyLimitRow}
-                    feeRow={feeRow}
                 >
+                    {feeRow}
                     {extraRows}
                 </ExchangeFlowApproveStepContent>
             )}
