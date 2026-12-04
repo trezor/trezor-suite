@@ -1,7 +1,11 @@
 /* eslint-disable no-console */
 import { uploadToCurrents } from './currentsUpload';
 import { runProjectSafely } from './detox';
-import { findNewDetoxArtifactsRootDir, listDetoxArtifactsRootDirs } from './detoxArtifacts';
+import {
+    findNewDetoxArtifactsRootDir,
+    listDetoxArtifactsRootDirs,
+    redactLogArtifacts,
+} from './detoxArtifacts';
 import { processJUnitReport } from './junitReport';
 import type { Action } from './quarantine';
 import { readTestAttempts } from './testAttempts';
@@ -38,6 +42,9 @@ export const runAllProjects = async (
             project.target,
             previousArtifactsRootDirs,
         );
+        if (artifactsRootDir) {
+            redactLogArtifacts(artifactsRootDir);
+        }
         const hasRemainingFailures = await processJUnitReport({
             projectName: project.projectName,
             detoxFailed,
