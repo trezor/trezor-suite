@@ -12,6 +12,10 @@ import { AbstractMessageChannel, type AbstractMessageChannelConstructorParams } 
  * 2. Popup page receives hashchange event, parses message from URL hash
  * 3. Popup sends response via chrome.runtime.sendMessage()
  * 4. Service worker receives via chrome.runtime.onMessageExternal listener
+ *
+ * Replies are accepted only from the tab this channel opened (when `currentId` is provided).
+ * externally_connectable matches every tab on the popup origin and the channel tags are public
+ * constants, so the origin on its own does not say that the sender is our popup.
  */
 export class ServiceWorkerWindowExtConnectableChannel<
     IncomingMessages extends { type: string },
@@ -181,6 +185,52 @@ export class ServiceWorkerWindowExtConnectableChannel<
         this.sendChain = Promise.resolve();
     }
 
+    /**
+     * Whether a reply came from the tab this channel opened.
+     *
+     * The popup tab is resolved asynchronously: the page sends its handshake request as soon as
+     * it loads, which can be before the tab create callback has resolved. Awaiting the same
+     * promise for every message keeps their order, so a message is never delivered ahead of one
+     * that arrived earlier. `sender.tab.id` is the browser's own account of the sender; the page
+     * cannot supply it.
+     */
+    private async isPopupTab(
+        currentId: () => Promise<number | undefined> | undefined,
+        senderTabId: number | undefined,
+    ): Promise<boolean> {
+        if (senderTabId === undefined) {
+            this.logger?.warn('CHANNEL: Sender without a tab id, ignoring');
+
+            return false;
+        }
+
+        let popupTabId: number | undefined;
+        try {
+            popupTabId = await currentId();
+        } catch (error) {
+            this.logger?.warn('CHANNEL: Could not resolve the popup tab id, ignoring', error);
+
+            return false;
+        }
+
+        // Without a known popup tab nothing can be verified, so a message is not accepted.
+        if (popupTabId === undefined) {
+            this.logger?.warn('CHANNEL: Popup tab id is unknown, ignoring');
+
+            return false;
+        }
+
+        if (popupTabId !== senderTabId) {
+            this.logger?.warn(
+                `CHANNEL: Sender tab ${senderTabId} is not the popup tab ${popupTabId}, ignoring`,
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
     connect() {
         // Prevent duplicate listeners
         if (this.messageListener) {
@@ -247,8 +297,30 @@ export class ServiceWorkerWindowExtConnectableChannel<
                 return false;
             }
 
-            this.logger?.debug('CHANNEL: Processing message through onMessage');
-            this.onMessage(message);
+            // The channel tags are public constants and externally_connectable matches every tab
+            // on the popup origin, so the origin alone does not say that the sender is our popup.
+            // Only the tab this channel opened may speak for it. Without a tab provider nothing
+            // can be checked, so the message is answered as the class always did.
+            const { currentId } = this;
+            if (!currentId) {
+                this.logger?.debug('CHANNEL: No popup tab provider, skipping the sender tab check');
+                this.onMessage(message);
+
+                return false;
+            }
+
+            this.isPopupTab(currentId, sender.tab.id)
+                .then(isPopupTab => {
+                    if (!isPopupTab) return;
+
+                    this.logger?.debug('CHANNEL: Processing message through onMessage');
+                    this.onMessage(message);
+                })
+                // A handler that throws must not become an unhandled rejection in the service
+                // worker; the listener used to run synchronously, where the browser logged it.
+                .catch(error => this.logger?.error('CHANNEL: Failed to handle a message', error));
+
+            return false;
         };
 
         chrome.runtime.onMessageExternal.addListener(this.messageListener);

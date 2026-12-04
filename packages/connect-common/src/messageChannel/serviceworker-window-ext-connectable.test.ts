@@ -53,6 +53,12 @@ const validMessage = {
 const senderWithUrl = (url: string): chrome.runtime.MessageSender =>
     ({ tab: { url } }) as chrome.runtime.MessageSender;
 
+const senderWithUrlAndTab = (url: string, id: number): chrome.runtime.MessageSender =>
+    ({ tab: { url, id } }) as chrome.runtime.MessageSender;
+
+// The sender tab check awaits the popup tab id, so a message is delivered a microtask later.
+const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
+
 describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
     let chromeMock: ReturnType<typeof installChromeMock>;
     let channel: ServiceWorkerWindowExtConnectableChannel<TestMessage>;
@@ -135,6 +141,114 @@ describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
         chromeMock.invoke({} as chrome.runtime.MessageSender, validMessage);
 
         expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+});
+
+describe('ServiceWorkerWindowExtConnectableChannel popup tab binding', () => {
+    const POPUP_TAB_ID = 42;
+    let chromeMock: ReturnType<typeof installChromeMock>;
+    let channel: ServiceWorkerWindowExtConnectableChannel<TestMessage> | undefined;
+    let onMessageSpy: jest.SpyInstance;
+
+    const connectWith = (currentId: () => Promise<number | undefined> | undefined) => {
+        channel = new ServiceWorkerWindowExtConnectableChannel<TestMessage>({
+            channel: {
+                here: '@trezor/connect-webextension',
+                peer: '@trezor/connect-popup',
+            },
+            currentId,
+            allowedOrigin: ALLOWED_ORIGIN,
+        });
+        onMessageSpy = jest.spyOn(channel as any, 'onMessage').mockImplementation(() => undefined);
+        channel.connect();
+    };
+
+    beforeEach(() => {
+        chromeMock = installChromeMock();
+    });
+
+    afterEach(() => {
+        channel?.disconnect();
+        onMessageSpy?.mockRestore();
+        delete (globalThis as any).chrome;
+    });
+
+    it('accepts a reply from the tab the channel opened', async () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID),
+            validMessage,
+        );
+        await flushPromises();
+
+        expect(onMessageSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a reply from another tab on the popup origin', async () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID + 1),
+            validMessage,
+        );
+        await flushPromises();
+
+        expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+
+    it('drops a reply whose sender has no tab id', async () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(senderWithUrl(`${ALLOWED_ORIGIN}/popup.html`), validMessage);
+        await flushPromises();
+
+        expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+
+    it('drops a reply while the popup tab id is not known yet', async () => {
+        connectWith(() => Promise.resolve(undefined));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID),
+            validMessage,
+        );
+        await flushPromises();
+
+        expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+
+    it('drops a reply when the popup tab id cannot be resolved', async () => {
+        connectWith(() => Promise.reject(new Error('popup was never opened')));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID),
+            validMessage,
+        );
+        await flushPromises();
+
+        expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+
+    it('keeps the order of replies that arrive before the popup tab id resolves', async () => {
+        let resolvePopupTab!: (id: number) => void;
+        const popupTab = new Promise<number>(resolve => {
+            resolvePopupTab = resolve;
+        });
+        connectWith(() => popupTab);
+
+        chromeMock.invoke(senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID), {
+            ...validMessage,
+            sequence: 1,
+        });
+        chromeMock.invoke(senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID), {
+            ...validMessage,
+            sequence: 2,
+        });
+        resolvePopupTab(POPUP_TAB_ID);
+        await flushPromises();
+
+        expect(onMessageSpy.mock.calls.map(([message]) => message.sequence)).toEqual([1, 2]);
     });
 });
 
