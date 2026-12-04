@@ -8,29 +8,14 @@ import { hideBin } from 'yargs/helpers';
 
 import { getPrettierConfig } from './utils/getPrettierConfig';
 import { getWorkspacesList } from './utils/getWorkspacesList';
-
-type ProjectReference = { path: string };
-
-type TSConfig = { references?: ProjectReference[]; [key: string]: unknown };
-
-type PlannedFile = {
-    filePath: string;
-    currentContent: string | null;
-    currentReferences: ProjectReference[];
-    nextContent: string;
-    nextReferences: ProjectReference[];
-};
-
-type PlanFileParams = {
-    filePath: string;
-    defaultConfig: TSConfig | null;
-    references: ProjectReference[];
-};
-
-type Plan = {
-    files: PlannedFile[];
-    errors: string[];
-};
+import {
+    PlanTSConfigFileDeps,
+    PlannedFile,
+    ProjectReference,
+    TSConfig,
+    TSConfigPlan,
+    planTSConfigFile,
+} from './utils/planTSConfigFile';
 
 const rootPath = process.cwd();
 
@@ -38,14 +23,6 @@ const rootPath = process.cwd();
 const getRelativePath = (from: string, to: string) => path.relative(from, to).replaceAll('\\', '/');
 
 const getDisplayPath = (filePath: string) => getRelativePath(rootPath, filePath);
-
-const parseConfig = (content: string): TSConfig | null => {
-    try {
-        return JSON.parse(content);
-    } catch {
-        return null;
-    }
-};
 
 const describeChange = ({
     currentContent,
@@ -97,31 +74,12 @@ const describeChange = ({
     const serializeConfig = (config: TSConfig) =>
         prettier.format(JSON.stringify(config), prettierConfig);
 
-    const plan: Plan = { files: [], errors: [] };
-
-    const planFile = async ({ filePath, defaultConfig, references }: PlanFileParams) => {
-        const currentContent = fs.existsSync(filePath)
-            ? fs.readFileSync(filePath).toString()
-            : null;
-
-        const currentConfig = currentContent === null ? defaultConfig : parseConfig(currentContent);
-
-        if (currentConfig === null) {
-            if (currentContent !== null) {
-                plan.errors.push(`Error while parsing file: ${getDisplayPath(filePath)}`);
-            }
-
-            return;
-        }
-
-        plan.files.push({
-            filePath,
-            currentContent,
-            currentReferences: currentConfig.references ?? [],
-            nextContent: await serializeConfig({ ...currentConfig, references }),
-            nextReferences: references,
-        });
+    const planFileDeps: PlanTSConfigFileDeps = {
+        existsSync: fs.existsSync,
+        readFileSync: filePath => fs.readFileSync(filePath, 'utf8'),
+        serializeConfig,
     };
+    const plans: TSConfigPlan[] = [];
 
     const workspaces = Object.values(getWorkspacesList())
         .filter(workspace => workspace.location !== '.')
@@ -151,29 +109,42 @@ const describeChange = ({
         });
 
         // tsconfig.json must exist, so a missing one is planned from a default config.
-        await planFile({
-            filePath: path.resolve(workspacePath, 'tsconfig.json'),
-            defaultConfig: {
-                extends: getRelativePath(workspacePath, path.resolve(rootPath, 'tsconfig.json')),
-                compilerOptions: { outDir: './libDev' },
-                include: ['.'],
+        const configPlan = await planTSConfigFile(
+            {
+                filePath: path.resolve(workspacePath, 'tsconfig.json'),
+                defaultConfig: {
+                    extends: getRelativePath(
+                        workspacePath,
+                        path.resolve(rootPath, 'tsconfig.json'),
+                    ),
+                    compilerOptions: { outDir: './libDev' },
+                    include: ['.'],
+                },
+                references,
             },
-            references,
-        });
+            planFileDeps,
+        );
 
         // tsconfig.lib.json exists only in published packages, so a missing one is skipped.
-        await planFile({
-            filePath: path.resolve(workspacePath, 'tsconfig.lib.json'),
-            defaultConfig: null,
-            references: references.filter(
-                // A reference to schema-utils results in incorrect imports from the
-                // @sinclair/typebox library.
-                reference => reference.path !== '../schema-utils',
-            ),
-        });
+        const libConfigPlan = await planTSConfigFile(
+            {
+                filePath: path.resolve(workspacePath, 'tsconfig.lib.json'),
+                defaultConfig: null,
+                references: references.filter(
+                    // A reference to schema-utils results in incorrect imports from the
+                    // @sinclair/typebox library.
+                    reference => reference.path !== '../schema-utils',
+                ),
+            },
+            planFileDeps,
+        );
+
+        plans.push(configPlan, libConfigPlan);
     }
 
-    const outdatedFiles = plan.files.filter(file => file.currentContent !== file.nextContent);
+    const plannedFiles = plans.flatMap(plan => plan.files);
+    const unparsableFilePaths = plans.flatMap(plan => plan.unparsableFilePaths);
+    const outdatedFiles = plannedFiles.filter(file => file.currentContent !== file.nextContent);
 
     if (isTesting) {
         outdatedFiles.forEach(file => {
@@ -186,7 +157,9 @@ const describeChange = ({
         });
     }
 
-    plan.errors.forEach(error => console.error(chalk.bold.red(error)));
+    unparsableFilePaths.forEach(filePath =>
+        console.error(chalk.bold.red(`Error while parsing file: ${getDisplayPath(filePath)}`)),
+    );
 
     if (isTesting && outdatedFiles.length > 0) {
         console.error(
@@ -197,7 +170,7 @@ const describeChange = ({
         );
     }
 
-    if (plan.errors.length > 0 || (isTesting && outdatedFiles.length > 0)) {
+    if (unparsableFilePaths.length > 0 || (isTesting && outdatedFiles.length > 0)) {
         process.exit(1);
     }
 })();
