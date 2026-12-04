@@ -43,10 +43,14 @@ const { LazyComponent: SignMessageModal } = lazyComponentByName(
     () => import(/* webpackChunkName: "modals-device" */ './SignMessageModal'),
     'SignMessageModal',
 );
+
+const DEVICE_TUTORIAL_BUTTON_REQUEST_NAME = 'tutorial';
+
 /** Modals requested by Device from `trezor-connect` */
 export const DeviceContextModal = ({
     windowType,
     data,
+    name,
 }: ReduxModalProps<typeof MODAL_CONTEXT_DEVICE>) => {
     const device = useSelector(selectSelectedDevice);
     const intl = useIntl();
@@ -76,6 +80,9 @@ export const DeviceContextModal = ({
         }
         case 'ButtonRequest_Other': {
             if (data?.type === 'message') return <SignMessageModal device={device} {...data} />;
+            if (name === DEVICE_TUTORIAL_BUTTON_REQUEST_NAME) {
+                return <ConfirmActionModal device={device} pillTitle="TR_CONTINUE_ON_TREZOR" />;
+            }
 
             return <ConfirmActionModal device={device} />;
         }

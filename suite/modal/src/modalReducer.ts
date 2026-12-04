@@ -6,6 +6,7 @@ import { THP_BUTTON_REQUESTS_NAMES } from '@suite-common/thp';
 import {
     type Device,
     type DeviceButtonRequestCode,
+    type DeviceButtonRequestPayload,
     type PROTO,
     UI_EVENTS,
     UI_REQUESTS,
@@ -49,6 +50,7 @@ export type ModalState =
           device: Device;
           windowType: DeviceContextWindowType;
           data?: UiRequestButtonData;
+          name?: DeviceButtonRequestPayload['name'];
           requestId?: string;
       }
     | {
@@ -126,6 +128,7 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
             device: action.payload.device,
             windowType: action.payload.code,
             data: action.payload.data,
+            name: action.payload.name,
             preserve: state.preserve,
         };
     }
