@@ -1,4 +1,4 @@
-import { compareMetric, compareScenario } from './compare';
+import { changeAgainstBaseline, compareMetric, compareScenario } from './compare';
 import { type MetricDefinition, type PerfMetrics } from './types';
 
 const blockingTime: MetricDefinition = {
@@ -125,5 +125,24 @@ describe(compareScenario.name, () => {
         );
 
         expect(comparison.metrics[0]?.baseline).toBe(50);
+    });
+});
+
+describe(changeAgainstBaseline.name, () => {
+    it('reads more as worse and less as better, since every metric is a cost', () => {
+        expect(changeAgainstBaseline(120, 100)).toEqual({ ratio: 0.2, verdict: 'worse' });
+        expect(changeAgainstBaseline(80, 100)).toEqual({ ratio: -0.2, verdict: 'better' });
+    });
+
+    it('treats a change within 5 % as noise', () => {
+        expect(changeAgainstBaseline(104.9, 100)).toBeNull();
+        expect(changeAgainstBaseline(95.1, 100)).toBeNull();
+        expect(changeAgainstBaseline(105, 100)).not.toBeNull();
+    });
+
+    it('has nothing to say without both numbers or against a zero baseline', () => {
+        expect(changeAgainstBaseline(null, 100)).toBeNull();
+        expect(changeAgainstBaseline(100, null)).toBeNull();
+        expect(changeAgainstBaseline(3, 0)).toBeNull();
     });
 });

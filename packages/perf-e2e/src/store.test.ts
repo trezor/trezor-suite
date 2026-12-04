@@ -243,6 +243,10 @@ describe('toBaselineDocument', () => {
         });
     });
 
+    it('says it holds only untraced numbers, so a reader can tell it from an older one', () => {
+        expect(toBaselineDocument([run])?.untraced).toBe(true);
+    });
+
     it('averages a scenario several shards measured, weighted by their samples', () => {
         const home = (samples: number, metrics: PerfRun['measurements'][number]['metrics']) => ({
             ...run,

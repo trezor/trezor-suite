@@ -1,8 +1,8 @@
 import type { FlowDocument } from './lighthouseFlow';
 import { flowArtifactName } from './lighthouseFlow';
 import type { PerfRunIdentity } from './publishRuns';
-import type { PerfPlatform, PerfRun } from './store';
-import type { PerfMetrics } from './types';
+import type { PerfBaselineDocument, PerfPlatform, PerfRun } from './store';
+import type { Baselines, PerfMetrics } from './types';
 
 /** The history document web and desktop shards write, and its mapping into the store. */
 
@@ -177,3 +177,21 @@ export const historyToPerfRun = (
         measurements: [...measured, ...profiledOnly],
     };
 };
+
+/**
+ * A sealed baseline holds the namespaced metrics of an index row; `budgets.ts` holds the bare in-page
+ * ones. Only `browser:` numbers carry over: `lh:` audits have no counterpart there.
+ */
+export const toBrowserBaselines = (document: PerfBaselineDocument): Baselines =>
+    Object.fromEntries(
+        Object.entries(document.measurements).map(([label, metrics]) => [
+            label,
+            Object.fromEntries(
+                Object.entries(metrics).flatMap(([metric, value]) =>
+                    metric.startsWith(`${BROWSER_METRIC_PREFIX}:`)
+                        ? [[metric.slice(BROWSER_METRIC_PREFIX.length + 1), value]]
+                        : [],
+                ),
+            ),
+        ]),
+    );

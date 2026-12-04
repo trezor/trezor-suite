@@ -3,6 +3,7 @@ import {
     baselineUrl,
     fetchBaselineDocument,
     fetchStoreText,
+    listPlatformsWithHistory,
     mergeStoredBaseline,
 } from './storeReader';
 
@@ -110,5 +111,32 @@ describe('mergeStoredBaseline', () => {
                 measurements: { receive: { 'rn:ttffMs': 300 } },
             }),
         ).toMatchObject({ receive: { 'rn:ttffMs': 300 } });
+    });
+});
+
+describe('listPlatformsWithHistory', () => {
+    const byUrl =
+        (statuses: Record<string, number>) =>
+        (url: string): ReturnType<ReturnType<typeof respondWith>> =>
+            statuses[url] === undefined
+                ? Promise.reject(new Error('offline'))
+                : respondWith(statuses[url] ?? 500, '')();
+    const index = (platform: string) =>
+        `https://dev.suite.sldev.cz/e2e/perf/v1/baseline/${platform}/develop/latest.json`;
+
+    it('drops a platform whose develop baseline does not exist', async () => {
+        await expect(
+            listPlatformsWithHistory(
+                ['web', 'desktop'],
+                'develop',
+                byUrl({ [index('web')]: 404, [index('desktop')]: 200 }),
+            ),
+        ).resolves.toEqual(['desktop']);
+    });
+
+    it('keeps a link it cannot check, rather than hide one that may work', async () => {
+        await expect(
+            listPlatformsWithHistory(['web', 'desktop'], 'develop', byUrl({ [index('web')]: 503 })),
+        ).resolves.toEqual(['web', 'desktop']);
     });
 });
