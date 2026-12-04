@@ -137,6 +137,7 @@ jobs:
             # fails with "Device not configured" (since electron-builder 27). latest-mac.yml lists only arm64 here.
             yarn workspace @suite-app/desktop-app build:app:electron --publish never --mac --x64
             yarn workspace @suite-app/desktop-app build:app:electron --publish never --mac --arm64
+            yarn workspace @suite-app/desktop-app build:app:electron:update-manifests
           else
             yarn workspace @suite-app/desktop-app build:app:electron:${{ matrix.platform }}
           fi
