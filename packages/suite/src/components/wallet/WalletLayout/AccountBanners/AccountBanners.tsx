@@ -18,6 +18,7 @@ import { BackendDisconnected } from './BackendDisconnected';
 import { CardanoLegacyBanner } from './CardanoLegacyBanner';
 import { DeviceUnavailable } from './DeviceUnavailable';
 import { EvmExplanationBanner } from './EvmExplanationBanner';
+import { KeyExposureBanner } from './KeyExposureBanner';
 import { ReserveBanner } from './ReserveBanner';
 import { StakingBanner } from './StakingBanner';
 import { StellarLimitedHistoryBanner } from './StellarLimitedHistoryBanner';
@@ -61,6 +62,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <AccountOutOfSync account={account} />
             <EvmExplanationBanner account={account} />
             <TaprootBanner account={account} />
+            <KeyExposureBanner account={account} />
             <CardanoLegacyBanner account={account} />
             {account?.networkType === 'stellar' && <StellarLimitedHistoryBanner />}
             {account?.symbol && <StakingBanner account={account} />}

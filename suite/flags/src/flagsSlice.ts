@@ -53,6 +53,8 @@ export type FlagsState = {
     showBluetoothDebugInfo: boolean;
     isReferAFriendEnabled: boolean;
     stellarLimitedHistoryBannerClosed: boolean;
+    /** Keyed by account key: the warning is per account, so the dismissal must be too. */
+    closedKeyExposureBanners: Partial<Record<string, true>>;
     solanaLimitedHistoryBannerClosed: boolean;
     hasSeenDisconnectTooltip: boolean;
     showNoDeviceEshopSidebarBanner: boolean;
@@ -107,6 +109,7 @@ export const flagsInitialState: FlagsState = {
     showBluetoothDebugInfo: false,
     isReferAFriendEnabled: false,
     stellarLimitedHistoryBannerClosed: false,
+    closedKeyExposureBanners: {},
     solanaLimitedHistoryBannerClosed: false,
     hasSeenDisconnectTooltip: false,
     showNoDeviceEshopSidebarBanner: true,
@@ -130,6 +133,9 @@ const flagsSlice = createSliceWithExtraDeps({
         },
         closeTokenYieldBanner: (state: FlagsState, { payload }: PayloadAction<string>) => {
             state.closedTokenYieldBanners[payload] = true;
+        },
+        closeKeyExposureBanner: (state: FlagsState, { payload }: PayloadAction<string>) => {
+            state.closedKeyExposureBanners[payload] = true;
         },
         setAssetPriceChartRange: (
             state: FlagsState,
@@ -167,6 +173,7 @@ const flagsSlice = createSliceWithExtraDeps({
 });
 
 export const {
+    closeKeyExposureBanner,
     closeTokenYieldBanner,
     markNewContentIndicatorAsSeen,
     setAssetPriceChartRange,
@@ -179,6 +186,10 @@ export const prepareFlagsReducer = flagsSlice.prepareReducer;
 export const selectFlags = (state: FlagsRootState) => state.flags;
 export const selectIsTokenYieldBannerClosed = (state: FlagsRootState, bannerKey: string) =>
     state.flags.closedTokenYieldBanners[bannerKey] === true;
+// This banner renders on every account page, so the selector has to tolerate a flags slice that
+// predates the record (persisted blobs and hand-built test stores alike).
+export const selectIsKeyExposureBannerClosed = (state: FlagsRootState, accountKey: string) =>
+    state.flags.closedKeyExposureBanners?.[accountKey] === true;
 export const selectAssetPriceChartRange = (state: FlagsRootState) =>
     state.flags.assetPriceChartRange;
 export const selectIsReferAFriendEnabled = (state: FlagsRootState) =>

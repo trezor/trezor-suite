@@ -73,7 +73,7 @@ export const composeBitcoinTransactionFeeLevelsThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/composeBitcoinTransactionFeeLevelsThunk`,
     async ({ formState, composeContext }, { dispatch, getState, rejectWithValue }) => {
-        const { account, excludedUtxos, feeInfo, prison } = composeContext;
+        const { account, excludedUtxos, exposedAddressAmounts, feeInfo, prison } = composeContext;
 
         const areSatsAmountUnit = selectAreSatsAmountUnit(getState());
 
@@ -106,13 +106,22 @@ export const composeBitcoinTransactionFeeLevelsThunk = createThunk<
 
         // exclude unspendable utxos if coin control is not enabled
         // unspendable utxos are defined in `useSendForm` hook
-        const utxo = formState.isCoinControlEnabled
+        const selectableUtxo = formState.isCoinControlEnabled
             ? formState.selectedUtxos?.map(u => ({ ...u, required: true }))
             : account.utxo.filter((u: ComposeUtxo) => {
                   const outpoint = getUtxoOutpoint(u);
 
                   return u.required || (!excludedUtxos?.[outpoint] && !prison?.[outpoint]);
               });
+
+        // Quantum-aware coin selection: tell the composer how much exposed value each utxo's
+        // address holds, so it spends from already-published keys first.
+        const utxo = exposedAddressAmounts
+            ? selectableUtxo?.map((u: ComposeUtxo) => ({
+                  ...u,
+                  exposedAddressAmount: exposedAddressAmounts[u.address],
+              }))
+            : selectableUtxo;
 
         // certain change addresses might be temporary blocked by coinjoin process
         // exclude addresses which exists in "prison" dataset (see coinjoinReducer/selectRegisteredUtxosByAccountKey)
@@ -135,6 +144,9 @@ export const composeBitcoinTransactionFeeLevelsThunk = createThunk<
             sequence,
             outputs: composeOutputs,
             sortingStrategy: formState.rbfParams !== undefined ? 'none' : DEFAULT_SORTING_STRATEGY,
+            // Coin control is the user's explicit choice of inputs, so it is left alone.
+            consolidateSpentAddresses:
+                exposedAddressAmounts !== undefined && !formState.isCoinControlEnabled,
             coin: asCoinSymbol(account.symbol),
         };
 

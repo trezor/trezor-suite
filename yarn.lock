@@ -11670,6 +11670,7 @@ __metadata:
     "@suite/intl": "workspace:*"
     "@suite/receive": "workspace:*"
     "@suite/router": "workspace:*"
+    "@suite/settings": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
@@ -12745,6 +12746,20 @@ __metadata:
     chalk: "npm:^6.0.1"
     prettier: "npm:^3.9.9"
     svgo: "npm:^4.1.0"
+  languageName: unknown
+  linkType: soft
+
+"@suite-common/key-exposure@workspace:*, @suite-common/key-exposure@workspace:suite-common/key-exposure":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/key-exposure@workspace:suite-common/key-exposure"
+  dependencies:
+    "@suite-common/test-utils": "workspace:*"
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/crypto-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -20903,6 +20918,7 @@ __metadata:
     "@suite-common/flags": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/geolocation": "workspace:*"
+    "@suite-common/key-exposure": "workspace:*"
     "@suite-common/locale": "workspace:*"
     "@suite-common/logger": "workspace:*"
     "@suite-common/message-system": "workspace:*"

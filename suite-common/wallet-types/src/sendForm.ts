@@ -14,7 +14,8 @@ export type FormOptions =
     | 'ethereumNonce'
     | 'destinationTag';
 
-export type UtxoSorting = 'newestFirst' | 'oldestFirst' | 'smallestFirst' | 'largestFirst';
+export type UtxoSorting =
+    'newestFirst' | 'oldestFirst' | 'smallestFirst' | 'largestFirst' | 'exposedFirst';
 
 export type TronStakingVoteAllocation = {
     address: string;

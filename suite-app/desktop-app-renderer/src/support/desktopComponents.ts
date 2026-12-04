@@ -1,7 +1,12 @@
 import { type ComponentType } from 'react';
 
 import { type PageName } from '@suite/router';
-import { NftsPage, TokensPage, WalletDetailsPage } from '@suite-app/module-account-detail';
+import {
+    KeyExposurePage,
+    NftsPage,
+    TokensPage,
+    WalletDetailsPage,
+} from '@suite-app/module-account-detail';
 import { NotificationPage } from '@suite-app/module-activity-center';
 import { AppsEmbeddingPage } from '@suite-app/module-apps-embedding';
 import { AssetDetailPage } from '@suite-app/module-assets';
@@ -94,6 +99,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'wallet-index': TransactionsPage,
     'wallet-receive': ReceivePage,
     'wallet-details': WalletDetailsPage,
+    'wallet-key-exposure': KeyExposurePage,
     // Debug only: trading form embed preview
     'wallet-trade': WalletTradePage,
     'wallet-send': WalletSendPage,

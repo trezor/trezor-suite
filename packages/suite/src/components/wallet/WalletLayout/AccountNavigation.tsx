@@ -3,7 +3,7 @@ import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouterParams } from '@suite/router';
 import { type WalletParams } from '@suite/router';
-import { selectIsNftSectionEnabled } from '@suite/settings';
+import { selectHasExperimentalFeature, selectIsNftSectionEnabled } from '@suite/settings';
 import { getNetworkOptional } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
@@ -26,6 +26,9 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const routerParams = useSelector(selectRouterParams) as WalletParams;
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const isKeyExposureEnabled = useSelector(
+        selectHasExperimentalFeature('quantum-aware-coin-selection'),
+    );
     const network = getNetworkOptional(routerParams?.symbol);
     const goToWithAnalytics = useGoToWithAnalytics(account);
 
@@ -92,6 +95,15 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
             isHidden: account?.backendType !== 'coinjoin',
             activeRoutes: ['wallet-coinjoin', 'wallet-anonymize'],
             'data-testid': '@wallet/menu/wallet-coinjoin',
+        },
+        {
+            id: 'wallet-key-exposure',
+            callback: () => {
+                goToWithAnalytics({ routeName: 'wallet-key-exposure', preserveParams: true });
+            },
+            title: <Translation id="TR_NAV_KEY_EXPOSURE" />,
+            isHidden: !isKeyExposureEnabled || account?.networkType !== 'bitcoin',
+            'data-testid': '@wallet/menu/wallet-key-exposure',
         },
         {
             id: 'wallet-details',

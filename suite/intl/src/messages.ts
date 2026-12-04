@@ -6452,6 +6452,97 @@ export const messages = defineMessages({
         defaultMessage:
             'Allow your Trezor to scan wallet addresses beyond the default 20 unused addresses during recovery if transactions are missing.',
     },
+    TR_EXPERIMENTAL_KEY_EXPOSURE: {
+        id: 'TR_EXPERIMENTAL_KEY_EXPOSURE',
+        defaultMessage: 'Quantum-aware coin selection',
+    },
+    TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION',
+        defaultMessage:
+            'Suite prioritizes spending from UTXOs that have revealed their public keys, reducing your long-term exposure to quantum attacks.',
+    },
+    TR_NAV_KEY_EXPOSURE: {
+        id: 'TR_NAV_KEY_EXPOSURE',
+        defaultMessage: 'Quantum exposure',
+    },
+    TR_KEY_EXPOSURE_TITLE: {
+        id: 'TR_KEY_EXPOSURE_TITLE',
+        defaultMessage: 'Quantum exposure',
+    },
+    TR_KEY_EXPOSURE_EXPOSED_AMOUNT: {
+        id: 'TR_KEY_EXPOSURE_EXPOSED_AMOUNT',
+        defaultMessage: 'On exposed addresses',
+    },
+    TR_KEY_EXPOSURE_PROTECTED_AMOUNT: {
+        id: 'TR_KEY_EXPOSURE_PROTECTED_AMOUNT',
+        defaultMessage: 'Behind a key hash',
+    },
+    TR_KEY_EXPOSURE_COIN_COUNT: {
+        id: 'TR_KEY_EXPOSURE_COIN_COUNT',
+        defaultMessage: '{count, plural, one {# coin} other {# coins}}',
+    },
+    TR_KEY_EXPOSURE_ADDRESS_COUNT: {
+        id: 'TR_KEY_EXPOSURE_ADDRESS_COUNT',
+        defaultMessage: '{count, plural, one {# address} other {# addresses}}',
+    },
+    TR_KEY_EXPOSURE_NOTHING_EXPOSED: {
+        id: 'TR_KEY_EXPOSURE_NOTHING_EXPOSED',
+        defaultMessage: 'None of your coins sit on an address that has published its public key.',
+    },
+    TR_KEY_EXPOSURE_UNAVAILABLE: {
+        id: 'TR_KEY_EXPOSURE_UNAVAILABLE',
+        defaultMessage:
+            "Suite hasn't loaded this account's addresses yet, so key exposure can't be determined.",
+    },
+    TR_KEY_EXPOSURE_SPENT_FROM_EXPLANATION: {
+        id: 'TR_KEY_EXPOSURE_SPENT_FROM_EXPLANATION',
+        defaultMessage:
+            'These addresses have been spent from, which publishes their public key on the blockchain. Until the coins are moved, a future quantum attacker could work on cracking that key. Suite spends from these addresses first, so they empty out over time.',
+    },
+    TR_KEY_EXPOSURE_KEY_VISIBLE_EXPLANATION: {
+        id: 'TR_KEY_EXPOSURE_KEY_VISIBLE_EXPLANATION',
+        defaultMessage:
+            'Taproot addresses carry the public key in the output itself, so it is published as soon as the address receives coins. No coin selection within this account can change that — only moving the funds to a SegWit or Legacy account does.',
+    },
+    TR_KEY_EXPOSURE_ADDRESS_LIST_TITLE: {
+        id: 'TR_KEY_EXPOSURE_ADDRESS_LIST_TITLE',
+        defaultMessage: 'Exposed addresses',
+    },
+    TR_KEY_EXPOSURE_BADGE_SPENT_FROM: {
+        id: 'TR_KEY_EXPOSURE_BADGE_SPENT_FROM',
+        defaultMessage: 'Key exposed',
+    },
+    TR_KEY_EXPOSURE_BADGE_KEY_VISIBLE: {
+        id: 'TR_KEY_EXPOSURE_BADGE_KEY_VISIBLE',
+        defaultMessage: 'Key visible',
+    },
+    TR_KEY_EXPOSURE_TOOLTIP_SPENT_FROM: {
+        id: 'TR_KEY_EXPOSURE_TOOLTIP_SPENT_FROM',
+        defaultMessage:
+            'This address has been spent from, so its public key is published on the blockchain. Suite prefers to spend these coins first.',
+    },
+    TR_KEY_EXPOSURE_TOOLTIP_KEY_VISIBLE: {
+        id: 'TR_KEY_EXPOSURE_TOOLTIP_KEY_VISIBLE',
+        defaultMessage:
+            'Taproot outputs carry the public key, so it is published on the blockchain as soon as the address receives coins.',
+    },
+    TR_KEY_EXPOSURE_BANNER_TITLE: {
+        id: 'TR_KEY_EXPOSURE_BANNER_TITLE',
+        defaultMessage: 'Some coins sit on exposed addresses',
+    },
+    TR_KEY_EXPOSURE_BANNER_DESCRIPTION: {
+        id: 'TR_KEY_EXPOSURE_BANNER_DESCRIPTION',
+        defaultMessage:
+            '{amount} is held on addresses that have already published their public key.',
+    },
+    TR_KEY_EXPOSURE_BANNER_BUTTON: {
+        id: 'TR_KEY_EXPOSURE_BANNER_BUTTON',
+        defaultMessage: 'Review',
+    },
+    TR_EXPOSED_FIRST: {
+        id: 'TR_EXPOSED_FIRST',
+        defaultMessage: 'Exposed first',
+    },
     TR_EXPERIMENTAL_MCP_SERVER: {
         id: 'TR_EXPERIMENTAL_MCP_SERVER',
         defaultMessage: 'MCP server',

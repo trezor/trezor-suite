@@ -7,6 +7,7 @@ import { getUtxoOutpoint, isSameUtxo } from '@suite-common/wallet-utils';
 import type { AccountUtxo, PROTO } from '@trezor/connect';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { useExposedAddresses } from '#src/hooks/wallet/useExposedAddresses';
 import {
     type SendContextValues,
     type UseSendFormState,
@@ -43,6 +44,7 @@ export const useUtxoSelection = ({
     const accountTransactions = useSelector(state =>
         selectAccountTransactionsWithNulls(state, account.key),
     );
+    const exposedAddresses = useExposedAddresses(account.key);
 
     // register custom form field (without HTMLElement)
     useEffect(() => {
@@ -111,7 +113,12 @@ export const useUtxoSelection = ({
     // Skip sorting and categorizing UTXOs if coin control is not enabled.
     const utxos =
         options?.includes('utxoSelection') && account?.utxo
-            ? sortUtxos(account?.utxo, utxoSorting, accountTransactions)
+            ? sortUtxos({
+                  utxos: account.utxo,
+                  utxoSorting,
+                  accountTransactions,
+                  exposedAddresses,
+              })
             : account?.utxo;
 
     if (utxos?.length) {

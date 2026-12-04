@@ -34,8 +34,10 @@ import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';
+import { UtxoKeyExposure } from '#src/components/wallet/UtxoKeyExposure';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCoinjoinUnavailableUtxos } from '#src/hooks/wallet/form/useCoinjoinUnavailableUtxos';
+import { useExposedAddresses } from '#src/hooks/wallet/useExposedAddresses';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 type ResolveUtxoSpendableProps = {
@@ -107,10 +109,13 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
         }),
     );
 
+    const exposedAddresses = useExposedAddresses(account.key);
+
     const coinjoinUnavailableMessage = useCoinjoinUnavailableUtxos({ account, utxo });
     const isPendingTransaction = utxo.confirmations === 0;
     const isChangeAddress = utxo.path.split('/').at(-2) === '1'; // change address always has a 1 on the penultimate level of the derivation path
     const anonymity = account.addresses?.anonymitySet?.[utxo.address];
+    const keyExposure = exposedAddresses[utxo.address];
 
     const isChecked = isCoinControlEnabled
         ? selectedUtxoOutpoints.has(getUtxoOutpoint(utxo))
@@ -251,6 +256,9 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
                                 </Tooltip>
                             )}
                             {anonymity && <UtxoAnonymity anonymity={anonymity} />}
+                            {keyExposure !== undefined && (
+                                <UtxoKeyExposure exposure={keyExposure} />
+                            )}
                             {transaction && (
                                 <TextButton
                                     size="small"

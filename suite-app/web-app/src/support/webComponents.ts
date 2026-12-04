@@ -150,6 +150,11 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             /* webpackChunkName: "wallet" */ '@suite-app/module-account-detail/pages/WalletDetailsPage'
         ).then(({ WalletDetailsPage }) => ({ default: WalletDetailsPage })),
     ),
+    'wallet-key-exposure': lazy(() =>
+        import(
+            /* webpackChunkName: "wallet" */ '@suite-app/module-account-detail/pages/KeyExposurePage'
+        ).then(({ KeyExposurePage }) => ({ default: KeyExposurePage })),
+    ),
     // Debug only: trading form embed preview
     'wallet-trade': lazy(() =>
         import(

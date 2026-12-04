@@ -311,6 +311,7 @@ export { TransactionSummary } from './src/views/wallet/transactions/components/T
 export { TronResources } from './src/views/wallet/transactions/components/TronResources/TronResources';
 export { CardanoNewProviderCard } from './src/views/wallet/staking/components/AdaStakingDashboard/CardanoNewProviderCard';
 export { SendForm } from './src/views/wallet/send/SendForm';
+export { KeyExposureView } from './src/views/wallet/key-exposure/KeyExposureView';
 export { AboveTabletOnly } from './src/components/suite/layouts/SuiteLayout/LayoutSizeOnly';
 export { AddPassphraseWalletFlow } from './src/components/suite/layouts/SuiteLayout/AddPassphraseWalletFlow';
 export { AnchorHighlightHandler } from './src/components/suite/layouts/SuiteLayout/AnchorHighlightHandler';

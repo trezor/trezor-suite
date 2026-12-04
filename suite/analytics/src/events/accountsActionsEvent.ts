@@ -19,6 +19,7 @@ export const accountsActionsEvent: EventDef<Attributes, EventType.AccountsAction
 - \`add-token\`: Add token button clicked
 - \`wallet-details\`: account details tab
 - \`wallet-index\`: account overview/index
+- \`wallet-key-exposure\`: public key exposure tab
 - \`wallet-nfts\`: NFTs tab
 - \`wallet-receive\`: receive tab
 - \`wallet-send\`: send form

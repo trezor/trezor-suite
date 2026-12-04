@@ -29,6 +29,7 @@ import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isChanged } from '@trezor/utils';
 
+import { useExposedAddressAmounts } from '#src/hooks/wallet/useExposedAddresses';
 import { type SendContextValues, type UseSendFormState } from '#src/types/wallet/sendForm';
 
 import { useSolanaSubscribeBlocks } from './form/useSolanaSubscribeBlocks';
@@ -63,6 +64,8 @@ export const useSendFormCompose = ({
     prison,
     setShowReserveBanner,
 }: Props) => {
+    const exposedAddressAmounts = useExposedAddressAmounts(account.key);
+
     const [composedLevels, setComposedLevels] =
         useState<SendContextValues['composedLevels']>(undefined);
     const [composeField, setComposeField] = useState<FieldPath<FormState> | undefined>(undefined);
@@ -89,6 +92,7 @@ export const useSendFormCompose = ({
                         network: state.network,
                         feeInfo,
                         excludedUtxos,
+                        exposedAddressAmounts,
                         prison,
                     },
                 }),
@@ -101,7 +105,16 @@ export const useSendFormCompose = ({
                 setLoading(false);
             }
         },
-        [account, dispatch, prison, excludedUtxos, setLoading, state.network, feeInfo],
+        [
+            account,
+            dispatch,
+            prison,
+            excludedUtxos,
+            exposedAddressAmounts,
+            setLoading,
+            state.network,
+            feeInfo,
+        ],
     );
 
     // Create a compose request
@@ -141,6 +154,7 @@ export const useSendFormCompose = ({
                             network: state.network,
                             feeInfo,
                             excludedUtxos,
+                            exposedAddressAmounts,
                             prison,
                         },
                     }),
@@ -173,6 +187,7 @@ export const useSendFormCompose = ({
             state.network,
             feeInfo,
             excludedUtxos,
+            exposedAddressAmounts,
             prison,
         ],
     );

@@ -46,6 +46,11 @@ export interface ComposeActionContext {
     network: Network;
     feeInfo: FeeInfo;
     excludedUtxos?: ExcludedUtxos;
+    /**
+     * Address -> total amount held on it, for addresses whose public key is already on chain.
+     * Drives quantum-aware coin selection; absent when the feature is off.
+     */
+    exposedAddressAmounts?: Record<string, string>;
     prison?: Record<string, unknown>;
     feeEstimationRecipient?: string;
     // Treat the recipient as an account that does not exist yet, without asking the backend.

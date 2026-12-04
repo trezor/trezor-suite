@@ -1,6 +1,8 @@
 import { type DefaultValues, useForm } from 'react-hook-form';
 
 import { type CoinjoinAccount, type CoinjoinState } from '@suite/coinjoin';
+import { type ExperimentalFeature } from '@suite/experimental';
+import { type SuiteSettingsState } from '@suite/settings';
 import {
     act,
     createTestCompositionRoot,
@@ -86,7 +88,9 @@ const mockComposedLevels = (inputs: AccountUtxo[]): PrecomposedLevels => ({
 });
 
 type UtxoSelectionTestState = {
+    suiteSettings: Pick<SuiteSettingsState, 'experimental'>;
     wallet: {
+        accounts: Account[];
         transactions: Pick<TransactionsState, 'transactions'>;
         coinjoin: Pick<CoinjoinState, 'accounts'>;
     };
@@ -101,6 +105,7 @@ type RenderUtxoSelectionParams = UtxoSelectionHookProps & {
     defaultValues: DefaultValues<FormState>;
     excludedUtxos?: ExcludedUtxos;
     coinjoinAccounts?: CoinjoinAccount[];
+    experimentalFeatures?: ExperimentalFeature[];
 };
 
 const renderUtxoSelection = ({
@@ -109,9 +114,14 @@ const renderUtxoSelection = ({
     defaultValues,
     excludedUtxos = {},
     coinjoinAccounts = [],
+    experimentalFeatures,
 }: RenderUtxoSelectionParams) => {
     const preloadedState: UtxoSelectionTestState = {
+        // The hook reads the key-exposure experimental flag before touching exposure data.
+        suiteSettings: { experimental: experimentalFeatures },
         wallet: {
+            // The hook reads key exposure off the account in the store, not off the prop.
+            accounts: [account],
             transactions: { transactions: {} },
             coinjoin: { accounts: coinjoinAccounts },
         },
