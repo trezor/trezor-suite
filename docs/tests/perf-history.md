@@ -160,11 +160,19 @@ a test that could not attach was not traced:
   number into `budgets.ts` would raise the limit by the overhead and leave every later untraced run
   comfortably under it.
 
-So while Lighthouse is on, the desktop nightly runs the `@perf` tests a second time without it, in
-the `run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.config.ts`, shard
+So the desktop nightly runs the `@perf` tests again without it, in the
+`run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.config.ts`, shard
 `desktop-perf`). Its untraced rows are what develop's baseline compares pull requests against, and
 for a metric both rows carry, the dashboard draws a run's untraced point in place of its traced one.
+The job runs with `E2E_NIGHTLY_LIGHTHOUSE` set to `false` as well; the main desktop nightly then
+leaves the `@perf` tests to it.
 `budgets.ts` was recorded without a tracer; refresh it from an unprofiled run.
+
+That job runs each `@perf` test three times (`repeatEach`), each in a fresh app, because a single
+sample swings too much to compare against. A row is the median of its samples, and `samples` says
+how many: the repeats, pooled across the batches an orchestrated run reports in. Only attempts that
+passed count: the web and desktop reporter leaves a failed attempt out, and the job retries it once.
+The history document keeps every sample's own numbers beside the median, in `runSamples`.
 
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in

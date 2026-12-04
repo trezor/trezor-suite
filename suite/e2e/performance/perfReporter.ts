@@ -127,6 +127,9 @@ class PerfReporter implements Reporter {
     }
 
     onTestEnd(test: TestCase, result: TestResult) {
+        // A failed attempt may have measured an app in a broken state; its passing retry is the sample.
+        if (result.status !== 'passed') return;
+
         const project = test.parent?.project()?.name ?? '';
 
         const runs = result.attachments

@@ -51,11 +51,11 @@ jobs:
       e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
       e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
 
-  # The @perf tests again without Lighthouse: the baseline pull requests are compared against has
-  # to be measured the way they measure, and tracing inflates in-page numbers. With Lighthouse off the
-  # main desktop job already measures them untraced.
+  # The @perf tests without Lighthouse, three times each: the baseline pull requests are compared
+  # against has to be measured the way they measure, and tracing inflates in-page numbers. Runs with
+  # Lighthouse off too, when the main desktop job leaves the @perf tests to it.
   run-e2e-suite-desktop-perf-tests:
-    if: github.repository == 'trezor/trezor-suite' && vars.E2E_NIGHTLY_LIGHTHOUSE != 'false'
+    if: github.repository == 'trezor/trezor-suite'
     needs:
       - build-app
     uses: ./.github/workflows/template-suite-run-e2e.yml
