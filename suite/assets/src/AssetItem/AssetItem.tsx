@@ -3,6 +3,7 @@ import { type FrameProps, GhostContainer, Row } from '@trezor/components';
 
 import { AssetItemBalance } from './AssetItemBalance';
 import { AssetItemIdentity, type AssetItemIdentityProps } from './AssetItemIdentity';
+import { AssetItemStakingIdentity } from './AssetItemStakingIdentity';
 import { ASSET_ITEM_HEIGHT } from './assetItemConstants';
 
 export type AssetItemProps = Pick<
@@ -59,4 +60,5 @@ export const AssetItem = ({
 );
 
 AssetItem.Identity = AssetItemIdentity;
+AssetItem.StakingIdentity = AssetItemStakingIdentity;
 AssetItem.Balance = AssetItemBalance;
