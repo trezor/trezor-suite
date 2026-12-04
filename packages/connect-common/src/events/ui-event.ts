@@ -108,6 +108,9 @@ export type UiRequestButtonData =
       }
     | {
           type: 'message';
+          // The Connect method that asked for the signature. The UI must not guess the request
+          // type or the network from the message text.
+          requestType: 'signMessage' | 'ethereumSignMessage' | 'ethereumSignTypedData';
           serializedPath: string;
           coin: string;
           message: string;
