@@ -1,6 +1,47 @@
-import { getDustAmount, getFee, parseBigInt, sumOrNaN } from './coinselectUtils';
+import { type CoinSelectInput } from '../types';
+import { getDustAmount, getFee, parseBigInt, sortByScore, sumOrNaN } from './coinselectUtils';
 
 describe('coinselectUtils', () => {
+    describe('sortByScore', () => {
+        const makeInput = (
+            i: number,
+            value: bigint,
+            exposedAddressValue?: bigint,
+        ): CoinSelectInput => ({
+            type: 'p2wpkh',
+            i,
+            script: { length: 25 },
+            value,
+            confirmations: 10,
+            exposedAddressValue,
+        });
+
+        it('keeps ordering by score when no input carries key exposure', () => {
+            const small = makeInput(0, 1000n);
+            const large = makeInput(1, 5000n);
+
+            expect([small, large].sort(sortByScore(1)).map(input => input.i)).toEqual([1, 0]);
+        });
+
+        it('spends exposed addresses before protected ones regardless of value', () => {
+            const largeProtected = makeInput(0, 100000n);
+            const smallExposed = makeInput(1, 1000n, 1000n);
+
+            expect([largeProtected, smallExposed].sort(sortByScore(1)).map(i => i.i)).toEqual([
+                1, 0,
+            ]);
+        });
+
+        it('retires the largest exposed address first', () => {
+            const smallExposure = makeInput(0, 5000n, 5000n);
+            const largeExposure = makeInput(1, 1000n, 80000n);
+
+            expect([smallExposure, largeExposure].sort(sortByScore(1)).map(i => i.i)).toEqual([
+                1, 0,
+            ]);
+        });
+    });
+
     it('parseBigInt', () => {
         expect(parseBigInt('1')).not.toBeUndefined();
         expect(parseBigInt('1.1')).toBeUndefined();

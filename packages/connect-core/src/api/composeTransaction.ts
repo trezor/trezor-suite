@@ -37,6 +37,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
             { name: 'baseFee', type: 'number' },
             { name: 'sequence', type: 'number' },
             { name: 'sortingStrategy', type: 'string' },
+            { name: 'consolidateSpentAddresses', type: 'boolean' },
         ]);
 
         if (payload.changeAddress) {
@@ -62,6 +63,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
             baseFee: payload.baseFee,
             sequence: payload.sequence,
             sortingStrategy: payload.sortingStrategy,
+            consolidateSpentAddresses: payload.consolidateSpentAddresses,
         };
 
         super(message, params);
@@ -80,6 +82,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
 
     run(): Promise<PrecomposedResult[]> {
         const { coinInfo, outputs, baseFee, sortingStrategy, path, utxo, feeLevels } = this.params;
+        const { consolidateSpentAddresses } = this.params;
         const { changeAddress } = this.params;
         const address_n = pathUtils.validatePath(path);
 
@@ -91,6 +94,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
             outputs,
             baseFee,
             sortingStrategy: sortingStrategy ?? DEFAULT_SORTING_STRATEGY,
+            consolidateSpentAddresses,
         });
 
         const levels = feeLevels.map(level => {

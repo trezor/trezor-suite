@@ -307,6 +307,16 @@ export function utxoScore(x: CoinSelectInput, feeRate: number) {
 
 export function sortByScore(feeRate: number) {
     return (a: CoinSelectInput, b: CoinSelectInput) => {
+        // Quantum-aware preference: a utxo whose address already published its public key is spent
+        // before one that is still protected by the address hash, and addresses holding more
+        // exposed value go first so the largest exposure is retired soonest. Inputs without the
+        // field sort exactly as they did before.
+        const exposureDifference =
+            (a.exposedAddressValue ?? ZERO) - (b.exposedAddressValue ?? ZERO);
+        if (exposureDifference !== ZERO) {
+            return exposureDifference < ZERO ? 1 : -1;
+        }
+
         const difference = utxoScore(a, feeRate) - utxoScore(b, feeRate);
         if (difference === ZERO) {
             return a.i - b.i;
