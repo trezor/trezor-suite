@@ -28,6 +28,7 @@ export type { TransactionNotificationType } from './components/Notifications/not
 export { TransactionNotification } from './components/Notifications/TransactionNotification';
 export type { TransactionNotificationProps } from './components/Notifications/TransactionNotification';
 export { NumberInput } from './components/NumberInput/NumberInput';
+export { NumberInputField } from './components/NumberInput/NumberInputField';
 export {
     NumberInputBase,
     type NumberInputBaseProps,

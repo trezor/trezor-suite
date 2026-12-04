@@ -4,7 +4,7 @@ import { selectLanguage } from '@suite/settings';
 import { TRADING_SECTION_CATALOGS, useTradingCatalogStatus } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Spinner } from '@trezor/components';
-import { NumberInput } from '@trezor/product-components';
+import { NumberInputField } from '@trezor/product-components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
@@ -32,7 +32,7 @@ export const TradingFormInputAmountPlaceholder = ({
     const { control } = useFormContext<TradingAllFormProps>();
 
     return (
-        <NumberInput
+        <NumberInputField
             isClean
             placeholderColor="contentSecondary"
             flex="1"
