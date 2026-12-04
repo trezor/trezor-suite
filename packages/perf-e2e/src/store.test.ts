@@ -1,5 +1,7 @@
-import type { PerfRun, PerfRunContext } from './store';
+import type { PerfIndexRow, PerfRun, PerfRunContext } from './store';
 import {
+    BASELINE_COMMITS,
+    BASELINE_MAX_AGE_DAYS,
     appendIndexRows,
     artifactKey,
     baselineKey,
@@ -207,78 +209,134 @@ describe('appendIndexRows', () => {
 });
 
 describe('toBaselineDocument', () => {
-    it('merges every shard into the document later runs are compared against', () => {
-        expect(
-            toBaselineDocument([run, { ...run, context: { ...context, shard: '2' } }]),
-        ).toMatchObject({
-            platform: 'android',
-            run: '1842',
-            measurements: {
-                home: { 'rn:ttffMs': 412, 'rn:ttiMs': 980 },
-                accounts: { 'rn:ttffMs': null },
-            },
+    const sealer: PerfRunContext = {
+        ...context,
+        branch: 'develop',
+        generatedAt: '2026-09-18T07:30:00.000Z',
+    };
+    const daysAgo = (days: number) =>
+        new Date(Date.parse(sealer.generatedAt) - days * 24 * 60 * 60 * 1000).toISOString();
+    const row = (overrides: Partial<PerfIndexRow> = {}): PerfIndexRow => ({
+        ts: daysAgo(0),
+        platform: 'android',
+        branch: 'develop',
+        commitId: 'c0',
+        run: '1',
+        attempt: '1',
+        shard: '1',
+        scenario: 'home',
+        samples: 3,
+        metrics: { 'rn:ttffMs': 400 },
+        ...overrides,
+    });
+
+    it('takes the median of the newest commits, so one noisy night is not the reference', () => {
+        // Newest first; the two oldest fall outside the newest seven.
+        const values = [100, 900, 300, 500, 700, 200, 600, 5000, 5000];
+        const rows = values.map((value, day) =>
+            row({ ts: daysAgo(day), commitId: `c${day}`, metrics: { 'rn:ttffMs': value } }),
+        );
+
+        const { document } = toBaselineDocument(rows, sealer);
+
+        expect(document?.measurements.home).toEqual({ 'rn:ttffMs': 500 });
+        expect(document?.sources?.home).toEqual({
+            commitId: 'c0',
+            measuredAt: daysAgo(0),
+            commits: BASELINE_COMMITS,
+            samples: 3 * BASELINE_COMMITS,
         });
     });
 
-    it('averages a scenario several shards measured, weighted by their samples', () => {
-        const home = (samples: number, metrics: PerfRun['measurements'][number]['metrics']) => ({
-            ...run,
-            measurements: [{ scenario: 'home', samples, metrics }],
-        });
+    it('counts a commit once, averaging the shards that measured it by their samples', () => {
+        const { document } = toBaselineDocument(
+            [
+                row({ shard: '1', samples: 3, metrics: { 'rn:ttffMs': 400 } }),
+                row({ shard: '2', samples: 1, metrics: { 'rn:ttffMs': 800 } }),
+            ],
+            sealer,
+        );
 
-        expect(
-            toBaselineDocument([
-                home(3, { 'rn:ttffMs': 400, 'rn:ttiMs': null }),
-                home(1, { 'rn:ttffMs': 800, 'rn:ttiMs': 900, 'rn:fidMs': 12 }),
-            ])?.measurements,
-        ).toEqual({ home: { 'rn:ttffMs': 500, 'rn:ttiMs': 900, 'rn:fidMs': 12 } });
+        expect(document?.measurements.home).toEqual({ 'rn:ttffMs': 500 });
+        expect(document?.sources?.home).toMatchObject({ commits: 1, samples: 4 });
+    });
+
+    it('keeps a scenario this run missed, from its earlier rows', () => {
+        const { document, dropped } = toBaselineDocument(
+            [
+                row({ commitId: 'c8', ts: daysAgo(3), scenario: 'accounts' }),
+                row({ commitId: 'c9' }),
+            ],
+            sealer,
+        );
+
+        expect(Object.keys(document?.measurements ?? {}).toSorted()).toEqual(['accounts', 'home']);
+        expect(document?.sources?.accounts?.commitId).toBe('c8');
+        expect(dropped).toEqual([]);
+    });
+
+    it('never counts a traced row: tracing inflates in-page numbers', () => {
+        const { document } = toBaselineDocument(
+            [row(), row({ shard: '2', profiled: true, metrics: { 'rn:ttffMs': 9000 } })],
+            sealer,
+        );
+
+        expect(document?.measurements.home).toEqual({ 'rn:ttffMs': 400 });
+    });
+
+    it('drops a scenario measured untraced only before the window, and names it', () => {
+        const { document, dropped } = toBaselineDocument(
+            [
+                row(),
+                row({
+                    scenario: 'accounts',
+                    commitId: 'old',
+                    ts: daysAgo(BASELINE_MAX_AGE_DAYS + 1),
+                }),
+                // Traced only: it never had an untraced value to lose.
+                row({ scenario: 'flow', profiled: true }),
+            ],
+            sealer,
+        );
+
+        expect(Object.keys(document?.measurements ?? {})).toEqual(['home']);
+        expect(dropped).toEqual(['accounts']);
+    });
+
+    it('stops naming a dropped scenario one window after it left', () => {
+        const { dropped } = toBaselineDocument(
+            [row(), row({ scenario: 'renamed', ts: daysAgo(3 * BASELINE_MAX_AGE_DAYS) })],
+            sealer,
+        );
+
+        expect(dropped).toEqual([]);
     });
 
     it('keys a variant separately', () => {
-        expect(Object.keys(toBaselineDocument([webRun])?.measurements ?? {})).toEqual([
-            'wallet-discovery [T3W1]',
+        const { document } = toBaselineDocument(
+            [row({ variant: 'T3W1' }), row({ variant: 'T3T1' })],
+            sealer,
+        );
+
+        expect(Object.keys(document?.measurements ?? {}).toSorted()).toEqual([
+            'home [T3T1]',
+            'home [T3W1]',
         ]);
     });
 
-    it('seals only untraced measurements, which is how pull requests measure', () => {
-        const tracedShard: PerfRun = {
-            ...run,
-            context: { ...context, shard: '2', profiled: true },
-            measurements: [{ scenario: 'home', samples: 1, metrics: { 'rn:ttffMs': 9000 } }],
-        };
-        const partlyTraced: PerfRun = {
-            ...run,
-            context: { ...context, shard: '3' },
-            measurements: [
-                { scenario: 'home', samples: 1, metrics: { 'rn:ttffMs': 9000 }, profiled: true },
-            ],
-        };
-
-        expect(toBaselineDocument([run, tracedShard, partlyTraced])?.measurements).toEqual({
-            home: { 'rn:ttffMs': 412, 'rn:ttiMs': 980 },
-            accounts: { 'rn:ttffMs': null },
+    it('dates the document by the run that sealed it', () => {
+        expect(toBaselineDocument([row({ ts: daysAgo(2) })], sealer).document).toMatchObject({
+            updatedAt: sealer.generatedAt,
+            commitId: sealer.commitId,
+            run: sealer.runId,
         });
     });
 
-    it('dates the baseline by a run it was sealed from, not by a traced one', () => {
-        const traced: PerfRun = {
-            ...run,
-            context: {
-                ...context,
-                shard: '0',
-                profiled: true,
-                generatedAt: '2026-09-18T06:00:00Z',
-            },
-        };
-
-        expect(toBaselineDocument([traced, run])?.updatedAt).toBe(context.generatedAt);
-    });
-
-    it('seals nothing when nothing untraced was measured', () => {
-        expect(toBaselineDocument([])).toBeNull();
-        expect(toBaselineDocument([{ ...run, measurements: [] }])).toBeNull();
+    it('seals nothing when no untraced row is recent enough', () => {
+        expect(toBaselineDocument([], sealer).document).toBeNull();
+        expect(toBaselineDocument([row({ profiled: true })], sealer).document).toBeNull();
         expect(
-            toBaselineDocument([{ ...run, context: { ...context, profiled: true } }]),
+            toBaselineDocument([row({ ts: daysAgo(BASELINE_MAX_AGE_DAYS + 1) })], sealer).document,
         ).toBeNull();
     });
 });
@@ -326,6 +384,78 @@ describe('buildUploadBundle', () => {
 
         expect(paths).not.toContain(baselineKey('android', context.branch));
         expect(paths).toContain(indexKey(context));
+    });
+
+    it('seals from the rows the index already holds, so a scenario this run missed stays', () => {
+        const yesterday = toIndexRows({
+            ...run,
+            context: { ...context, runId: '1841', commitId: 'yesterday' },
+            measurements: [{ scenario: 'receive', samples: 3, metrics: { 'rn:ttffMs': 300 } }],
+        }).map(row => ({ ...row, ts: '2026-09-17T07:30:00.000Z' }));
+        const baseline = buildUploadBundle([run], {
+            existingIndex: { [indexKey(context)]: renderNdjson(yesterday) },
+            sealBaseline: true,
+        }).find(file => file.path === baselineKey('android', context.branch));
+
+        expect(Object.keys(JSON.parse(baseline?.body ?? '{}').measurements).toSorted()).toEqual([
+            'accounts',
+            'home',
+            'receive',
+        ]);
+    });
+
+    it('dates the baseline by a run it was sealed from, not by a traced shard', () => {
+        const traced: PerfRun = {
+            ...run,
+            context: {
+                ...context,
+                shard: '0',
+                profiled: true,
+                generatedAt: '2026-09-18T06:00:00Z',
+            },
+        };
+        const baseline = buildUploadBundle([traced, run], { sealBaseline: true }).find(
+            file => file.path === baselineKey('android', context.branch),
+        );
+
+        expect(JSON.parse(baseline?.body ?? '{}').updatedAt).toBe(context.generatedAt);
+    });
+
+    it('seals from every shard when each writes its own index file', () => {
+        const prContext = { ...context, prNumber: '32587' };
+        const secondShard: PerfRun = {
+            ...run,
+            context: { ...prContext, shard: '2' },
+            measurements: [{ scenario: 'receive', samples: 3, metrics: { 'rn:ttffMs': 300 } }],
+        };
+        const baseline = buildUploadBundle([{ ...run, context: prContext }, secondShard], {
+            sealBaseline: true,
+        }).find(file => file.path === baselineKey('android', context.branch));
+
+        expect(Object.keys(JSON.parse(baseline?.body ?? '{}').measurements).toSorted()).toEqual([
+            'accounts',
+            'home',
+            'receive',
+        ]);
+    });
+
+    it('warns about a scenario that left the window', () => {
+        const longAgo = toIndexRows({
+            ...run,
+            context: { ...context, runId: '1700', commitId: 'old' },
+            measurements: [{ scenario: 'receive', samples: 3, metrics: { 'rn:ttffMs': 300 } }],
+        }).map(row => ({ ...row, ts: '2026-08-30T07:30:00.000Z' }));
+        const log = jest.fn();
+
+        buildUploadBundle([run], {
+            existingIndex: { [indexKey(context)]: renderNdjson(longAgo) },
+            sealBaseline: true,
+            log,
+        });
+
+        expect(log).toHaveBeenCalledWith(
+            expect.stringMatching(/^::warning::.*receive.*leaves the baseline/),
+        );
     });
 
     it('appends to the index a branch already has', () => {
