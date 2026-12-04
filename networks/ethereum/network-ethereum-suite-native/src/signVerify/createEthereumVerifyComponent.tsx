@@ -23,14 +23,6 @@ import {
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
 
-type EthereumVerifyValues = ReturnType<typeof createEthereumVerifySchema>['Input'];
-
-const DEFAULT_VALUES: EthereumVerifyValues = {
-    address: '',
-    message: { text: '', hex: false },
-    signature: '',
-};
-
 const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
     object({
         address: createAddress((value): value is EthereumLikeAddress =>
@@ -40,7 +32,14 @@ const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
         signature: Signature,
     });
 
+type EthereumVerifyInput = ReturnType<typeof createEthereumVerifySchema>['Input'];
 type EthereumVerifyOutput = ReturnType<typeof createEthereumVerifySchema>['Output'];
+
+const DEFAULT_VALUES: EthereumVerifyInput = {
+    address: '',
+    message: { text: '', hex: false },
+    signature: '',
+};
 
 const createEthereumVerifyValidation = (networkSymbol: EthereumNetworkSymbol) =>
     createFormValidation(createEthereumVerifySchema(networkSymbol), {
@@ -58,7 +57,7 @@ export const createEthereumVerifyComponent =
     ({ networkSymbol }) => {
         const { resolver, renderError } = createEthereumVerifyValidation(networkSymbol);
 
-        const form = useForm<EthereumVerifyValues, unknown, EthereumVerifyOutput>({
+        const form = useForm<EthereumVerifyInput, unknown, EthereumVerifyOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
             resolver,

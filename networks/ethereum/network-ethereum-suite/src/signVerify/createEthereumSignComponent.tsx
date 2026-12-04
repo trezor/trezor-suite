@@ -16,14 +16,13 @@ import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 
-type EthereumSignValues = typeof ethereumSignSchema.Input;
-
 const ethereumSignSchema = object({
     path: String,
     message: Message,
     signature: String,
 });
 
+type EthereumSignInput = typeof ethereumSignSchema.Input;
 type EthereumSignOutput = typeof ethereumSignSchema.Output;
 
 const { resolver, renderError } = createFormValidation(ethereumSignSchema, {
@@ -44,7 +43,7 @@ export const createEthereumSignComponent =
             { addresses: [{ path: account.path, address: account.descriptor }] },
         ];
 
-        const form = useForm<EthereumSignValues, unknown, EthereumSignOutput>({
+        const form = useForm<EthereumSignInput, unknown, EthereumSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
             resolver,
