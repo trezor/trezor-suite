@@ -1,7 +1,7 @@
 import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { object } from '@evolu/common';
+import { String, minLength, object } from '@evolu/common';
 
 import {
     SignVerifyAddressInput,
@@ -12,7 +12,7 @@ import {
     defaultMessageErrorRenderers,
     defaultSignatureErrorRenderers,
 } from '@suite/sign-verify';
-import { Message, RequiredString, createAddress } from '@suite-common/sign-verify';
+import { Message, createAddress } from '@suite-common/sign-verify';
 import { createFormValidation } from '@trezor/form-validation';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
@@ -27,7 +27,7 @@ const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
             ethereumValidator.isAddressValid(networkSymbol, value),
         ),
         message: Message,
-        signature: RequiredString,
+        signature: minLength(1)(String),
     });
 
 type EthereumVerifyInput = ReturnType<typeof createEthereumVerifySchema>['Input'];
