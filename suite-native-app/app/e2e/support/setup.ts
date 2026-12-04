@@ -8,7 +8,7 @@ import { mockInitialAppState } from '@suite-native-app/state/mocks';
 import { MNEMONICS, Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { mergeDeepObject } from '@trezor/utils';
 
-import { enableIOSReducedMotion } from './reducedMotion';
+import { enableIOSReducedMotion, probeIOSReducedMotionRead } from './reducedMotion';
 import { appIsFullyLoaded, getModelFromEnv, platform } from './utils';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onDevicePrompt } from '../pageObjects/devicePromptActions';
@@ -144,6 +144,7 @@ export const openApp = async ({
     if (wipeData && platform !== 'android') {
         await device.uninstallApp();
         await device.installApp();
+        probeIOSReducedMotionRead(device.id, 'after-reinstall');
     }
 
     if (await isDebugTestBuild()) {

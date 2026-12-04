@@ -1,21 +1,9 @@
 name: "[Test] suite-native iOS E2E"
 
 on:
-  schedule:
-    - cron: "0 0 * * 1-5"
   push:
     branches:
-      - release-native/*
-  pull_request:
-    paths:
-      - .github/workflows/test-suite-native-e2e-ios.yml
-  workflow_dispatch:
-    inputs:
-      publish_results_to_github:
-        description: "Publish test report to GitHub Project"
-        required: false
-        default: false
-        type: boolean
+      - tmp/ios-reduced-motion
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
