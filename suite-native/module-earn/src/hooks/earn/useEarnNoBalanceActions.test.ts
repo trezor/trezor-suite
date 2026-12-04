@@ -1,33 +1,61 @@
 import { deviceInitialState } from '@suite-common/device';
 import { Feature } from '@suite-common/message-system';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
-import { type AccountKey } from '@suite-common/wallet-types';
+import { type TokenAddress } from '@suite-common/tokens';
+import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { AppTabsRoutes, RootStackRoutes } from '@suite-native/navigation';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { useEarnNoBalanceActions } from './useEarnNoBalanceActions';
 
+const mockPopTo = jest.fn();
+
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
-    useNavigation: () => ({ popTo: jest.fn(), navigate: jest.fn() }),
+    useNavigation: () => ({ popTo: mockPopTo, navigate: jest.fn() }),
 }));
 
-const accountKey = 'eth-account-key' as AccountKey;
+const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const tokenContract = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
 
-const renderNoBalanceActions = (isRegionRestricted: boolean) =>
-    renderHookWithStoreProvider(() => useEarnNoBalanceActions({ accountKey }), {
-        preloadedState: {
-            device: deviceInitialState,
-            messageSystem: mockMessageSystemStateWithFeatureFlags(
-                { [Feature.regions.presenceRestriction]: isRegionRestricted },
-                { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
-            ),
-            wallet: { trading: { residence: { wasOnboardingVisited: false } } },
+type RenderNoBalanceActionsParams = {
+    isRegionRestricted?: boolean;
+    vaultTokenContract?: TokenAddress;
+};
+
+const renderNoBalanceActions = ({
+    isRegionRestricted = false,
+    vaultTokenContract,
+}: RenderNoBalanceActionsParams = {}) =>
+    renderHookWithStoreProvider(
+        () =>
+            useEarnNoBalanceActions({
+                accountKey: account.key,
+                tokenContract: vaultTokenContract,
+            }),
+        {
+            preloadedState: {
+                device: deviceInitialState,
+                messageSystem: mockMessageSystemStateWithFeatureFlags(
+                    { [Feature.regions.presenceRestriction]: isRegionRestricted },
+                    { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
+                ),
+                wallet: {
+                    accounts: [account],
+                    trading: { residence: { wasOnboardingVisited: false } },
+                },
+            },
         },
-    });
+    );
 
 describe(useEarnNoBalanceActions.name, () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
     it('offers no buy or swap action when the region is restricted', async () => {
-        const { result } = await renderNoBalanceActions(true);
+        const { result } = await renderNoBalanceActions({ isRegionRestricted: true });
 
         expect(result.current.handleBuyPress).toBeUndefined();
         expect(result.current.handleSwapPress).toBeUndefined();
@@ -35,9 +63,39 @@ describe(useEarnNoBalanceActions.name, () => {
     });
 
     it('offers buy and swap actions when the region is not restricted', async () => {
-        const { result } = await renderNoBalanceActions(false);
+        const { result } = await renderNoBalanceActions();
 
         expect(result.current.handleBuyPress).toBeDefined();
         expect(result.current.handleSwapPress).toBeDefined();
+    });
+
+    it('opens buy with the native asset and the account preselected', async () => {
+        const { result } = await renderNoBalanceActions();
+
+        result.current.handleBuyPress?.();
+
+        expect(mockPopTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
+            screen: AppTabsRoutes.Trading,
+            params: {
+                tradingType: 'buy',
+                selectedTradeableAssetCryptoId: getNetwork(account.symbol).tradeCryptoId,
+                selectedReceiveAccountKey: account.key,
+            },
+        });
+    });
+
+    it('opens swap with the vault token and the account preselected', async () => {
+        const { result } = await renderNoBalanceActions({ vaultTokenContract: tokenContract });
+
+        result.current.handleSwapPress?.();
+
+        expect(mockPopTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
+            screen: AppTabsRoutes.Trading,
+            params: {
+                tradingType: 'exchange',
+                selectedTradeableAssetCryptoId: `ethereum--${tokenContract}`,
+                selectedReceiveAccountKey: account.key,
+            },
+        });
     });
 });
