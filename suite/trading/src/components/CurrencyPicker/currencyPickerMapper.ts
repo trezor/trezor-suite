@@ -1,7 +1,7 @@
 import { type TradingFiatCurrencyOption } from '@suite-common/trading';
 import { type BaseCurrencyOption } from '@suite-common/wallet-types';
 
-import { type CurrencyPickerOption } from '../types/currencyPickerTypes';
+import { type CurrencyPickerOption } from './currencyPickerTypes';
 
 export const mapCurrencyToCurrencyPickerOption = (
     currency: TradingFiatCurrencyOption | BaseCurrencyOption,

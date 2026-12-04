@@ -15,8 +15,8 @@ import {
 } from '@trezor/components';
 import { CoinIcon, MagnifyingGlassIcon } from '@trezor/icons';
 
-import { useFiatCurrencyFilteredData } from './hooks/useFiatCurrencyFilteredData';
-import { type CurrencyPickerOption } from './types/currencyPickerTypes';
+import { type CurrencyPickerOption } from './currencyPickerTypes';
+import { useFiatCurrencyFilteredData } from './useFiatCurrencyFilteredData';
 
 type CurrencyPickerModalProps = ModalProps & {
     onCurrencySelect: (currency: CurrencyPickerOption) => void;

@@ -5,7 +5,7 @@ import { Button, Flag, Row } from '@trezor/components';
 import { CaretDownIcon } from '@trezor/icons';
 
 import { CurrencyPickerModal } from './CurrencyPickerModal';
-import { type CurrencyPickerOption } from './types/currencyPickerTypes';
+import { type CurrencyPickerOption } from './currencyPickerTypes';
 
 type CurrencyPickerProps = {
     value: CurrencyPickerOption;
