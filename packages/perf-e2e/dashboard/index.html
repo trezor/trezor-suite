@@ -189,6 +189,10 @@
                     <input id="branch" value="develop" spellcheck="false" />
                 </label>
                 <label
+                    >Pull request
+                    <input id="pr" inputmode="numeric" placeholder="—" spellcheck="false" />
+                </label>
+                <label
                     >Metric
                     <select id="metric"></select>
                 </label>
@@ -204,11 +208,15 @@
                 platform: params.get('platform') || 'web',
                 branch: params.get('branch') || 'develop',
                 metric: params.get('metric') || '',
+                pr: /^\d+$/.test(params.get('pr') ?? '') ? params.get('pr') : '',
                 rows: [],
             };
 
+            // A pull request keeps one index of every run of it, beside the branch indexes.
             const indexUrl = () =>
-                `../index/${encodeURIComponent(state.platform)}/${state.branch.replace(/\//g, '__')}/index.ndjson`;
+                state.pr
+                    ? `../index/${encodeURIComponent(state.platform)}/pr/${state.pr}/index.ndjson`
+                    : `../index/${encodeURIComponent(state.platform)}/${state.branch.replace(/\//g, '__')}/index.ndjson`;
 
             /** A line the file holds that we cannot parse is dropped, never allowed to blank the page. */
             const parse = text =>
@@ -396,7 +404,7 @@
                         el('p', { class: 'empty' }, [
                             'No history at ',
                             el('code', { text: indexUrl() }),
-                            ' yet. A branch gets an index once a run on it publishes; pull request runs write per-run files instead.',
+                            ' yet. A branch or pull request gets an index once a run on it publishes.',
                         ]),
                     );
 
@@ -412,7 +420,17 @@
                         .filter(row => row.profiled !== true && row.metrics?.[state.metric] != null)
                         .map(runKey),
                 );
-                const isReplaced = row => row.profiled === true && untracedRuns.has(runKey(row));
+                const tracedRuns = new Set(
+                    state.rows
+                        .filter(row => row.profiled === true && row.metrics?.[state.metric] != null)
+                        .map(runKey),
+                );
+                // The other way round for a metric only the traced row carries, so the untraced row
+                // does not add an empty point beside it.
+                const isReplaced = row =>
+                    row.profiled === true
+                        ? untracedRuns.has(runKey(row))
+                        : row.metrics?.[state.metric] == null && tracedRuns.has(runKey(row));
                 const groups = new Map();
                 for (const row of state.rows) {
                     const k = key(row);
@@ -452,8 +470,17 @@
                 state.platform = e.target.value;
                 load();
             });
+            $('pr').value = state.pr;
             $('branch').addEventListener('change', e => {
                 state.branch = e.target.value;
+                state.pr = '';
+                $('pr').value = '';
+                load();
+            });
+            $('pr').addEventListener('change', e => {
+                const pr = e.target.value.trim();
+                state.pr = /^\d+$/.test(pr) ? pr : '';
+                e.target.value = state.pr;
                 load();
             });
             $('metric').addEventListener('change', e => {

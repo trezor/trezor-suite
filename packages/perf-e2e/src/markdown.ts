@@ -37,8 +37,8 @@ const DASHBOARD_URL = 'https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.ht
 
 /**
  * Kept low-key until the numbers are trusted: the comment points at where the detail lives rather
- * than repeating it. A pull request's own runs are not on the dashboard, which reads the rolling
- * index of a branch, so it links the develop trend to compare against.
+ * than repeating it. It links the develop trend to compare against; the publish job adds a link to
+ * the pull request's own runs once it has published some.
  */
 const PERF_REPORT_NOTE = [
     '> [!NOTE]',
@@ -349,6 +349,31 @@ export const formatCommentSection = (
         `- ${title}: ${withinLimits}/${measurements.length} flows within limits`,
         encodeMeasurements(measurements),
     ].join('\n');
+};
+
+export type DashboardSectionParams = {
+    platform: string;
+    measurementCount: number;
+    dashboardUrl: string;
+    commitId: string;
+    runUrl?: string;
+};
+
+/**
+ * One line per platform, pointing at every run of this pull request on the dashboard rather than at
+ * this run alone: the page is where a later push can be compared with an earlier one.
+ */
+export const formatDashboardSection = ({
+    platform,
+    measurementCount,
+    dashboardUrl,
+    commitId,
+    runUrl,
+}: DashboardSectionParams): string => {
+    const commit = `\`${commitId.slice(0, 9)}\``;
+    const source = runUrl ? `[${commit}](${runUrl})` : commit;
+
+    return `- 📊 **${escapeHtml(platform)}**: [this pull request on the dashboard](${dashboardUrl}) — ${measurementCount} measurement(s) from ${source}`;
 };
 
 export const perfReportSection = ({
