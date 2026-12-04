@@ -98,30 +98,14 @@ Every change to an event or attribute must be recorded in the **`changelog`** ar
 
 ### Deprecating an event
 
-When the app stops reporting an event, keep its definition so the historical data stays documented. Do not delete it. Mark it as deprecated:
+When the app stops reporting an event, keep its definition so the historical data stays documented. Do not delete it:
 
-1. Add `status: 'deprecated'` to the definition. Events without `status` are `active`, so you never need to set it on other events.
-2. Add a `/** @deprecated ... */` JSDoc to the export, so editors strike out every remaining usage.
-3. Add a changelog entry for the version that stopped reporting the event.
+1. Add `status: 'deprecated'` to the definition. Events without `status` are `active`.
+2. Run `yarn eslint --fix` on the file: the `local-rules/analytics-event-status` rule adds the `/** @deprecated */` JSDoc, so editors strike out remaining usages.
+3. Add an entry to the event's `changelog` for the version that stopped reporting it, with the reason, e.g. `{ version: '26.12.0', notes: 'deprecated; the referral button was removed' }`.
 4. Remove the `analytics.report` calls.
 
-```ts
-/** @deprecated The app no longer reports this event. Kept to document historical data. */
-export const settingsDeviceWipeEvent: EventDef<Attributes, EventType.SettingsDeviceWipe> = {
-    name: EventType.SettingsDeviceWipe,
-    status: 'deprecated',
-    descriptionTrigger: 'User initiates device memory wipe operation from device settings',
-    changelog: [
-        { version: '1.19.0', notes: 'added' },
-        { version: '26.12.0', notes: 'deprecated: replaced by the new wipe flow' },
-    ],
-    attributes: {},
-};
-```
-
-The `local-rules/analytics-event-status` ESLint rule keeps `status` and the JSDoc in sync, and `--fix` adds a missing JSDoc. The analytics docs show deprecated events with a badge and a struck-out name, and the Status filter can show or hide each status.
-
-To add a new status, extend `EVENT_STATUSES` in [`src/eventDefinition.ts`](./src/eventDefinition.ts). The docs filter picks it up automatically, and TypeScript points at the per-status label and badge mappings in `packages/analytics-docs/src/statusConfig.ts` that need a value for it.
+The analytics docs mark deprecated events with a badge and a struck-out name. To add another status, extend `EVENT_STATUSES` in [`src/eventDefinition.ts`](./src/eventDefinition.ts); TypeScript then points at the mappings in `packages/analytics-docs/src/statusConfig.ts` that need a value.
 
 ---
 

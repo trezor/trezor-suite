@@ -1,59 +1,14 @@
 import type { Rule } from 'eslint';
-import type { ExportNamedDeclaration, ObjectExpression } from 'estree';
+import type { ExportNamedDeclaration, Property } from 'estree';
 
-const DEPRECATED_STATUS = 'deprecated';
 const DEPRECATED_JSDOC =
     '/** @deprecated The app no longer reports this event. Kept to document historical data. */';
-const EVENT_DEFINITION_KEYS = ['name', 'changelog'];
-const TYPESCRIPT_WRAPPER_TYPES = ['TSSatisfiesExpression', 'TSAsExpression'];
 
-type ObjectProperty = Extract<ObjectExpression['properties'][number], { type: 'Property' }>;
-
-const isObjectExpression = (node: unknown): node is ObjectExpression =>
-    typeof node === 'object' && node !== null && 'type' in node && node.type === 'ObjectExpression';
-
-// `satisfies` and `as` wrap the object literal in TypeScript-only nodes that estree does not know.
-const isTypeScriptWrapper = (node: unknown): node is { expression: unknown } =>
-    typeof node === 'object' &&
-    node !== null &&
-    'type' in node &&
-    typeof node.type === 'string' &&
-    TYPESCRIPT_WRAPPER_TYPES.includes(node.type) &&
-    'expression' in node;
-
-const unwrapObjectExpression = (node: unknown): ObjectExpression | undefined => {
-    if (isObjectExpression(node)) return node;
-    if (isTypeScriptWrapper(node)) return unwrapObjectExpression(node.expression);
-
-    return undefined;
-};
-
-const getPropertyName = (property: ObjectProperty) => {
-    if (property.computed) return undefined;
-    if (property.key.type === 'Identifier') return property.key.name;
-    if (property.key.type === 'Literal' && typeof property.key.value === 'string') {
-        return property.key.value;
-    }
-
-    return undefined;
-};
-
-const findProperty = (objectExpression: ObjectExpression, name: string) =>
-    objectExpression.properties.find(
-        (property): property is ObjectProperty =>
-            property.type === 'Property' && getPropertyName(property) === name,
-    );
-
-const isEventDefinition = (objectExpression: ObjectExpression) =>
-    EVENT_DEFINITION_KEYS.every(key => findProperty(objectExpression, key) !== undefined);
-
-const isDeprecatedStatus = (property: ObjectProperty | undefined) =>
-    property?.value.type === 'Literal' && property.value.value === DEPRECATED_STATUS;
-
-const isDeprecatedJsDoc = (comment: { type: string; value: string }) =>
-    comment.type === 'Block' &&
-    comment.value.startsWith('*') &&
-    /@deprecated\b/.test(comment.value);
+const isDeprecatedStatusProperty = (property: Property) =>
+    property.key.type === 'Identifier' &&
+    property.key.name === 'status' &&
+    property.value.type === 'Literal' &&
+    property.value.value === 'deprecated';
 
 export const analyticsEventStatusRule: Rule.RuleModule = {
     meta: {
@@ -61,15 +16,13 @@ export const analyticsEventStatusRule: Rule.RuleModule = {
         fixable: 'code',
         docs: {
             description:
-                "Keeps an analytics event's `status: 'deprecated'` and its `@deprecated` JSDoc in sync, so editors strike out usages of events the documentation lists as deprecated.",
+                "Requires a `@deprecated` JSDoc on analytics events with `status: 'deprecated'`, so editors strike out their usages.",
             category: 'Best Practices',
             recommended: false,
         },
         messages: {
             missingDeprecatedJsDoc:
                 "An event with `status: 'deprecated'` needs a `/** @deprecated ... */` JSDoc on its export, so editors strike out its usages.",
-            missingDeprecatedStatus:
-                "An event marked `@deprecated` needs `status: 'deprecated'`, so the analytics documentation lists it as deprecated.",
         },
         schema: [],
     },
@@ -82,26 +35,28 @@ export const analyticsEventStatusRule: Rule.RuleModule = {
 
                 const hasDeprecatedJsDoc = sourceCode
                     .getCommentsBefore(node)
-                    .some(isDeprecatedJsDoc);
+                    .some(
+                        comment =>
+                            comment.type === 'Block' &&
+                            comment.value.startsWith('*') &&
+                            comment.value.includes('@deprecated'),
+                    );
+                if (hasDeprecatedJsDoc) return;
 
-                for (const declarator of node.declaration.declarations) {
-                    const objectExpression = unwrapObjectExpression(declarator.init);
-                    if (!objectExpression || !isEventDefinition(objectExpression)) continue;
+                for (const { init } of node.declaration.declarations) {
+                    if (init?.type !== 'ObjectExpression') continue;
 
-                    const statusProperty = findProperty(objectExpression, 'status');
-                    const isDeprecated = isDeprecatedStatus(statusProperty);
+                    const statusProperty = init.properties.find(
+                        (property): property is Property =>
+                            property.type === 'Property' && isDeprecatedStatusProperty(property),
+                    );
+                    if (!statusProperty) continue;
 
-                    if (isDeprecated && !hasDeprecatedJsDoc && statusProperty) {
-                        context.report({
-                            node: statusProperty,
-                            messageId: 'missingDeprecatedJsDoc',
-                            fix: fixer => fixer.insertTextBefore(node, `${DEPRECATED_JSDOC}\n`),
-                        });
-                    }
-
-                    if (!isDeprecated && hasDeprecatedJsDoc) {
-                        context.report({ node: declarator, messageId: 'missingDeprecatedStatus' });
-                    }
+                    context.report({
+                        node: statusProperty,
+                        messageId: 'missingDeprecatedJsDoc',
+                        fix: fixer => fixer.insertTextBefore(node, `${DEPRECATED_JSDOC}\n`),
+                    });
                 }
             },
         };
