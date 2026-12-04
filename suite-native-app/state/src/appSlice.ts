@@ -1,7 +1,7 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 type AppSliceState = {
-    isAppReady: boolean;
+    isAppShellReady: boolean;
 };
 
 type AppSliceRootState = {
@@ -9,20 +9,20 @@ type AppSliceRootState = {
 };
 
 export const appSliceInitialState: AppSliceState = {
-    isAppReady: false,
+    isAppShellReady: false,
 };
 
 export const appSlice = createSlice({
     name: 'app',
     initialState: appSliceInitialState,
     reducers: {
-        setIsAppReady: (state, { payload }: PayloadAction<boolean>) => {
-            state.isAppReady = payload;
+        setIsAppShellReady: (state, { payload }: PayloadAction<boolean>) => {
+            state.isAppShellReady = payload;
         },
     },
 });
 
-export const selectIsAppReady = (state: AppSliceRootState) => state.app.isAppReady;
+export const selectIsAppShellReady = (state: AppSliceRootState) => state.app.isAppShellReady;
 
-export const { setIsAppReady } = appSlice.actions;
+export const { setIsAppShellReady } = appSlice.actions;
 export const appReducer = appSlice.reducer;

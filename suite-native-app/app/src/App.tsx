@@ -22,7 +22,7 @@ import {
     type NativeReduxStoreDep,
     type StorePersistorDep,
     StoreProvider,
-    selectIsAppReady,
+    selectIsAppShellReady,
 } from '@suite-native-app/state';
 
 import { BannersRenderer } from './BannersRenderer';
@@ -34,19 +34,19 @@ import { RootStackNavigator } from './navigation/RootStackNavigator';
 
 const AppComponent = () => {
     const formattersConfig = useFormattersConfig();
-    const isAppReady = useSelector(selectIsAppReady);
+    const isAppShellReady = useSelector(selectIsAppShellReady);
     const shouldUserBeAuthenticated = useSelector(selectShouldUserBeAuthenticated);
 
     useReportAppInitToAnalytics();
 
     useEffect(() => {
-        if (isAppReady) {
+        if (isAppShellReady) {
             // Report the first usable frame even if the native splash API fails to resolve.
             void SplashScreen.hideAsync().then(reportStartupAppLoaded, reportStartupAppLoaded);
         }
-    }, [isAppReady]);
+    }, [isAppShellReady]);
 
-    if (!isAppReady) return null;
+    if (!isAppShellReady) return null;
 
     return (
         <FormatterProvider config={formattersConfig}>

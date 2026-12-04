@@ -12,4 +12,4 @@ export { createHydrateReduxStore, type HydrateReduxStoreDep } from './createHydr
 export { createStorePersistor, type StorePersistorDep } from './createStorePersistor';
 export { prepareRootReducers } from './reducers';
 export { extraDependencies } from './createNativeExtraDependencies';
-export { selectIsAppReady, setIsAppReady } from './appSlice';
+export { selectIsAppShellReady, setIsAppShellReady } from './appSlice';
