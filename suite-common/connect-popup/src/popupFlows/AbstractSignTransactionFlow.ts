@@ -5,7 +5,7 @@ import {
     sendFormActions,
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
-import type { CallMethodKeys } from '@trezor/connect';
+import type { HostMethodKeys } from '@trezor/connect';
 import {
     type Address,
     type DerivationPath,
@@ -29,7 +29,7 @@ type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
 /** Shows the transaction review modal of the Suite send form instead of the generic popup UI. */
 export abstract class AbstractSignTransactionFlow<
-    M extends CallMethodKeys,
+    M extends HostMethodKeys,
 > extends CommonPopupFlow<M> {
     // Placeholder accounts created for the review modal.
     private temporaryAccounts: Account[] = [];

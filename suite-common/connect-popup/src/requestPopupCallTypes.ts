@@ -1,8 +1,8 @@
-import { type CallMethodKeys } from '@trezor/connect';
+import { type HostMethodKeys } from '@trezor/connect';
 
 import { type PopupFlowParams, type PopupFlowResponse } from './popupFlows/CommonPopupFlow';
 
-export type RequestPopupCallParams<M extends CallMethodKeys> = Omit<
+export type RequestPopupCallParams<M extends HostMethodKeys> = Omit<
     PopupFlowParams<M>,
     'callId'
 > & {
@@ -19,7 +19,7 @@ export type RequestPopupCallParams<M extends CallMethodKeys> = Omit<
  * The answer has the type of the requested method. It is what Connect answered, with no check at
  * run time.
  */
-export type RequestPopupCall = <M extends CallMethodKeys>(
+export type RequestPopupCall = <M extends HostMethodKeys>(
     params: RequestPopupCallParams<M>,
 ) => Promise<PopupFlowResponse<M>>;
 

@@ -11,7 +11,7 @@ import {
 import {
     CORE_CALL,
     CORE_CALL_CANCEL,
-    type CallMethodKeys,
+    type HostMethodKeys,
     POPUP,
     type PermissionRequest,
     RESPONSE_EVENT,
@@ -133,7 +133,7 @@ export const useConnectPopup = (
                 };
                 pendingPopupCalls.current.add(pendingCall);
                 const response = await requestPopupCall({
-                    method: method as CallMethodKeys,
+                    method: method as HostMethodKeys,
                     payload: params,
                     source: {
                         type: CALL_SOURCE_WEB,

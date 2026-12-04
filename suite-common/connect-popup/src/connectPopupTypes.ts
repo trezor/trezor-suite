@@ -1,9 +1,9 @@
 import { type AccountType, getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey, type TxSimulationAction } from '@suite-common/wallet-types';
 import {
-    type CallMethodKeys,
     type DeviceUniquePath,
     type FeeLevel,
+    type HostMethodKeys,
     type PermissionRequest,
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
@@ -192,29 +192,29 @@ type ConnectPopupCallLoaded = {
     callId?: string;
 } & (
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'ongoing';
           selectedAccountKey?: AccountKey;
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'finished';
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'permission-request';
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'deeplink-callback';
           callbackUrl: string;
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'address-confirmation';
           exported: boolean;
           addresses: {
@@ -226,7 +226,7 @@ type ConnectPopupCallLoaded = {
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'select-account';
           payload: any;
           options: SelectAccountOptions;
@@ -260,14 +260,14 @@ type ConnectPopupCallLoaded = {
           loadEpoch?: number;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'call-error';
           error: ConnectSerializedError;
           payload: any;
       }
     | TxSimulationConnectPopupCallLoaded
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'switch-device';
           timestamp: number;
           payload: any;

@@ -7,7 +7,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { accountsInitialState } from '@suite-common/wallet-core';
 import * as walletUtils from '@suite-common/wallet-utils';
-import TrezorConnect, { type CallMethodKeys } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys } from '@trezor/connect';
 import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { mock, mockNotExpected } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
@@ -300,7 +300,7 @@ describe('connectPopupSelectManualAccountThunk — account-only picker', () => {
 
 describe('connectPopupCallInnerThunk', () => {
     // The deprecated interactive composeTransaction, which the popup flow runs as sendTransaction.
-    const interactiveComposeParams: PopupFlowParams<CallMethodKeys> = {
+    const interactiveComposeParams: PopupFlowParams<HostMethodKeys> = {
         method: 'composeTransaction',
         payload: {
             coin: 'btc',
@@ -313,7 +313,7 @@ describe('connectPopupCallInnerThunk', () => {
 
     // Requests the call and waits until its thunk has settled, whether it answered or not.
     const runCallThunk = async (
-        params: PopupFlowParams<CallMethodKeys>,
+        params: PopupFlowParams<HostMethodKeys>,
         { onAction }: RunCallThunkOptions = {},
     ) => {
         const extra: ConnectPopupCallInnerThunkDeps = {
@@ -444,7 +444,7 @@ describe('connectPopupCallInnerThunk', () => {
         const { response } = await runCallThunk({
             ...interactiveComposeParams,
             // Deeplink payloads are arbitrary JSON, not representable by the payload types.
-            payload: null as unknown as PopupFlowPayload<CallMethodKeys>,
+            payload: null as unknown as PopupFlowPayload<HostMethodKeys>,
         });
 
         expect(run.mock.contexts[0]).toMatchObject({ method: 'composeTransaction', payload: null });
@@ -464,7 +464,7 @@ describe('connectPopupCallInnerThunk', () => {
         const { actions, response, lockDevice } = await runCallThunk({
             ...interactiveComposeParams,
             // Host apps can send any method name.
-            method: method as CallMethodKeys,
+            method: method as HostMethodKeys,
         });
 
         expect(actions).toContainEqual(connectPopupActions.finishCall());
@@ -491,7 +491,7 @@ describe('connectPopupCallInnerThunk', () => {
             },
         });
 
-        const { source } = run.mock.contexts[0] as PopupFlowParams<CallMethodKeys>;
+        const { source } = run.mock.contexts[0] as PopupFlowParams<HostMethodKeys>;
         expect(source.manifest.appName).toBe('Clau de Code');
         expect(source.process).toEqual({ name: '', fullPath: '/usr/bin/app', warning: false });
     });

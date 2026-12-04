@@ -1,5 +1,5 @@
 import { deviceActions } from '@suite-common/device';
-import TrezorConnect, { type CallMethodKeys } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys } from '@trezor/connect';
 import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { type Dispatch } from '@trezor/redux-utils';
 import { err } from '@trezor/type-utils';
@@ -78,7 +78,7 @@ export const createRequestPopupCall = (deps: RequestPopupCallDeps): RequestPopup
         answerPopupCall(callId, createCancelledResponse('Method_Interrupted'));
     };
 
-    return <M extends CallMethodKeys>({
+    return <M extends HostMethodKeys>({
         signal,
         ...params
     }: RequestPopupCallParams<M>): Promise<PopupFlowResponse<M>> => {
