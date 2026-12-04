@@ -36,24 +36,22 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-native-types'
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
-type BitcoinSignValues = typeof bitcoinSignSchema.Input;
-
-const DEFAULT_VALUES: BitcoinSignValues = {
-    path: '',
-    message: { text: '', hex: false },
-    signature: '',
-    format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
-};
-
 const bitcoinSignSchema = object({
-    // Empty until an address is picked.
     path: createPath(isBitcoinLikeDerivationPath),
     message: Message,
     signature: String,
     format: createOneOf(BITCOIN_SIGNATURE_FORMATS),
 });
 
+type BitcoinSignInput = typeof bitcoinSignSchema.Input;
 type BitcoinSignOutput = typeof bitcoinSignSchema.Output;
+
+const DEFAULT_VALUES: BitcoinSignInput = {
+    path: '',
+    message: { text: '', hex: false },
+    signature: '',
+    format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
+};
 
 const { resolver, renderError } = createFormValidation(bitcoinSignSchema, {
     path: defaultAddressSelectErrorRenderers,
@@ -75,7 +73,7 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = useForm<BitcoinSignValues, unknown, BitcoinSignOutput>({
+        const form = useForm<BitcoinSignInput, unknown, BitcoinSignOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
             resolver,

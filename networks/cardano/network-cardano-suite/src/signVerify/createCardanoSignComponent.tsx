@@ -33,16 +33,6 @@ import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
 
-type CardanoSignValues = typeof cardanoSignSchema.Input;
-
-const DEFAULT_VALUES: CardanoSignValues = {
-    path: '',
-    message: { text: '', hex: false },
-    signature: '',
-    pubKey: '',
-    format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
-};
-
 const cardanoSignSchema = object({
     path: createPath((value): value is string => value !== ''),
     message: Message,
@@ -51,7 +41,16 @@ const cardanoSignSchema = object({
     format: createOneOf(CARDANO_SIGNATURE_FORMATS),
 });
 
+type CardanoSignInput = typeof cardanoSignSchema.Input;
 type CardanoSignOutput = typeof cardanoSignSchema.Output;
+
+const DEFAULT_VALUES: CardanoSignInput = {
+    path: '',
+    message: { text: '', hex: false },
+    signature: '',
+    pubKey: '',
+    format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
+};
 
 const { resolver, renderError } = createFormValidation(cardanoSignSchema, {
     path: defaultAddressSelectErrorRenderers,
@@ -72,7 +71,7 @@ export const createCardanoSignComponent =
             selectAccountSignAddresses(state, account),
         );
 
-        const form = useForm<CardanoSignValues, unknown, CardanoSignOutput>({
+        const form = useForm<CardanoSignInput, unknown, CardanoSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
             resolver,

@@ -24,14 +24,6 @@ import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/netw
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
 
-type BitcoinVerifyValues = ReturnType<typeof createBitcoinVerifySchema>['Input'];
-
-const DEFAULT_VALUES: BitcoinVerifyValues = {
-    address: '',
-    message: { text: '', hex: false },
-    signature: '',
-};
-
 const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
     object({
         address: createAddress((value): value is BitcoinLikeAddress =>
@@ -41,7 +33,14 @@ const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
         signature: createSignature(isBitcoinLikeSignature),
     });
 
+type BitcoinVerifyInput = ReturnType<typeof createBitcoinVerifySchema>['Input'];
 type BitcoinVerifyOutput = ReturnType<typeof createBitcoinVerifySchema>['Output'];
+
+const DEFAULT_VALUES: BitcoinVerifyInput = {
+    address: '',
+    message: { text: '', hex: false },
+    signature: '',
+};
 
 const createBitcoinVerifyValidation = (networkSymbol: BitcoinNetworkSymbol) =>
     createFormValidation(createBitcoinVerifySchema(networkSymbol), {
@@ -59,7 +58,7 @@ export const createBitcoinVerifyComponent =
     ({ networkSymbol }) => {
         const { resolver, renderError } = createBitcoinVerifyValidation(networkSymbol);
 
-        const form = useForm<BitcoinVerifyValues, unknown, BitcoinVerifyOutput>({
+        const form = useForm<BitcoinVerifyInput, unknown, BitcoinVerifyOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
             resolver,
