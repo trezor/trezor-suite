@@ -1,4 +1,4 @@
-import { type CallMethodKeys, type CardanoPublicKey } from '@trezor/connect';
+import { type CardanoPublicKey, type HostMethodKeys } from '@trezor/connect';
 import { type Ok } from '@trezor/type-utils';
 
 import { type PopupFlowParams, type PopupFlowPayload } from '../CommonPopupFlow';
@@ -9,7 +9,7 @@ import { type ManifestPartial } from '../../connectPopupTypes';
 const v9Manifest: ManifestPartial = { appName: 'app', npmVersion: '9.4.2' };
 
 type CreateParamsParams = {
-    method: CallMethodKeys;
+    method: HostMethodKeys;
     // Legacy and malformed payloads are not representable by the current payload types.
     payload: unknown;
     manifest?: ManifestPartial;
@@ -19,9 +19,9 @@ const createParams = ({
     method,
     payload,
     manifest = v9Manifest,
-}: CreateParamsParams): PopupFlowParams<CallMethodKeys> => ({
+}: CreateParamsParams): PopupFlowParams<HostMethodKeys> => ({
     method,
-    payload: payload as PopupFlowPayload<CallMethodKeys>,
+    payload: payload as PopupFlowPayload<HostMethodKeys>,
     source: { type: 'web', origin: 'https://app.example', manifest },
 });
 
