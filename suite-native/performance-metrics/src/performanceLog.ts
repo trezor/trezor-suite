@@ -3,8 +3,24 @@ import { isDetoxTestBuild } from '@suite-native/config';
 import { PERFORMANCE_LOG_PREFIX } from './constants';
 import { type PerformanceSample } from './types';
 
-export const formatPerformanceLogLine = (sample: PerformanceSample) =>
-    `${PERFORMANCE_LOG_PREFIX} ${JSON.stringify(sample)}`;
+// Picked field by field so nothing else on the object reaches the device log; `satisfies` makes a
+// field added to PerformanceSample fail to compile until it is picked here.
+export const formatPerformanceLogLine = ({
+    screen,
+    ttffMs,
+    ttiMs,
+    fidMs,
+    score,
+    timestamp,
+}: PerformanceSample) =>
+    `${PERFORMANCE_LOG_PREFIX} ${JSON.stringify({
+        screen,
+        ttffMs,
+        ttiMs,
+        fidMs,
+        score,
+        timestamp,
+    } satisfies Record<keyof PerformanceSample, unknown>)}`;
 
 export const logPerformanceSample = (sample: PerformanceSample) => {
     if (!isDetoxTestBuild()) return;
