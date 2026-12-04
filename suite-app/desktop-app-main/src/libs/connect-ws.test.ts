@@ -5,7 +5,7 @@ import { CORE_CALL, POPUP } from '@trezor/connect';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
 import { createDeferred } from '@trezor/utils';
 
-import { rejectMessage } from './connect-popup-messages';
+import { markRendererReady, rejectMessage, setRendererNotReady } from './connect-popup-messages';
 import {
     MAX_CONCURRENT_CONNECTIONS,
     MAX_CONNECTIONS_PER_ORIGIN,
@@ -105,6 +105,9 @@ describe('connect-ws', () => {
             store: {} as ExposeConnectWsParams['store'],
             ...dependencies,
         });
+        // The renderer mounts and calls connect-popup/ready; a test that needs the time before
+        // that calls setRendererNotReady().
+        markRendererReady();
 
         return startResult.payload.port;
     };
@@ -245,6 +248,40 @@ describe('connect-ws', () => {
                 }),
                 manifest: expect.objectContaining({ appName: 'App' }),
             }),
+        );
+    });
+
+    it('holds a call until the renderer says it listens', async () => {
+        const rendererCall = createDeferred<unknown>();
+        const send = jest.fn((_channel: string, call: unknown) => rendererCall.resolve(call));
+        const port = await startServer({
+            mainWindowProxy: {
+                getInstance: () => ({ webContents: { send } }),
+            } as unknown as ExposeConnectWsParams['mainWindowProxy'],
+            store: {
+                setConnectSettings: () => {},
+            } as unknown as ExposeConnectWsParams['store'],
+        });
+        // The window exists, but the renderer has not mounted its listener yet.
+        setRendererNotReady();
+
+        const client = await openClient(port, 'https://app.test');
+        jest.mocked(findProcessFromIncomingPort).mockResolvedValueOnce({
+            name: 'app',
+            pid: '1',
+            fullPath: '/Applications/App.app/',
+        });
+        expect(await request(client, handshake)).toMatchObject({ payload: 'ok' });
+
+        void request(client, { type: CORE_CALL, payload: { method: 'getFeatures' } });
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(send).not.toHaveBeenCalled();
+
+        markRendererReady();
+        await rendererCall.promise;
+        expect(send).toHaveBeenCalledWith(
+            'connect-popup/call',
+            expect.objectContaining({ method: 'getFeatures' }),
         );
     });
 
