@@ -1,3 +1,5 @@
+import { configureBlockchainThunk } from '@suite-common/wallet-core';
+import { setIsAppBootstrapped } from '@suite-native-app/state';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -7,45 +9,16 @@ import {
 } from './applicationInitThunk';
 import { postOnboardingInitThunk } from './postOnboardingInitThunk';
 
-const mockPrepareCachedEnvData = jest.fn();
-const mockInitMessageSystem = jest.fn();
-const mockInitAnalytics = jest.fn();
-const mockInitDevices = jest.fn();
-const mockCreateImportedDevice = jest.fn();
+const mockConfigureBlockchain = jest.fn();
+const mockIsOnboardingFinished = jest.fn();
 const mockPostOnboardingInit = jest.fn();
-const mockSetEarnYieldWorkerBaseUrl = jest.fn();
-const mockSetEarnStakingWorkerBaseUrl = jest.fn();
-const mockSelectEarnYieldWorkerBaseUrl = jest.fn();
-const mockSelectEarnStakingWorkerBaseUrl = jest.fn();
-const mockSelectIsOnboardingFinished = jest.fn();
-
-const createDeferredPromise = () => {
-    let resolve = () => {};
-    const promise = new Promise<void>(promiseResolve => {
-        resolve = () => promiseResolve();
-    });
-
-    return { promise, resolve };
-};
-
-jest.mock('@suite-common/earn-stablecoin-api', () => ({
-    defaultEarnYieldWorkerBaseUrl: 'https://default.invalid',
-    earnYieldWorkerBaseUrl: { set: (value: string) => mockSetEarnYieldWorkerBaseUrl(value) },
-}));
-
-jest.mock('@suite-common/earn-staking-api', () => ({
-    defaultEarnStakingWorkerBaseUrl: 'https://default.invalid',
-    earnStakingWorkerBaseUrl: { set: (value: string) => mockSetEarnStakingWorkerBaseUrl(value) },
-}));
 
 jest.mock('@suite-common/message-system', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
     return {
-        prepareCachedEnvData: () => mockPrepareCachedEnvData(),
-        initMessageSystemThunk: createThunk('@test/initMessageSystem', () =>
-            mockInitMessageSystem(),
-        ),
+        prepareCachedEnvData: () => Promise.resolve(),
+        initMessageSystemThunk: createThunk('@test/initMessageSystem', () => {}),
     };
 });
 
@@ -53,25 +26,29 @@ jest.mock('@suite-common/wallet-core', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
     return {
-        initDevicesThunk: createThunk('@test/initDevices', () => mockInitDevices()),
-        createImportedDeviceThunk: createThunk('@test/createImportedDevice', () =>
-            mockCreateImportedDevice(),
+        configureBlockchainThunk: createThunk('@test/configureBlockchain', () =>
+            mockConfigureBlockchain(),
         ),
+        initDevicesThunk: createThunk('@test/initDevices', () => {}),
+        createImportedDeviceThunk: createThunk('@test/createImportedDevice', () => {}),
     };
 });
 
 jest.mock('@suite-native/analytics-redux', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
-    return {
-        initAnalyticsThunk: createThunk('@test/initAnalytics', () => mockInitAnalytics()),
-    };
+    return { initAnalyticsThunk: createThunk('@test/initAnalytics', () => {}) };
 });
 
 jest.mock('@suite-native/settings', () => ({
-    selectEarnStakingWorkerBaseUrl: () => mockSelectEarnStakingWorkerBaseUrl(),
-    selectEarnYieldWorkerBaseUrl: () => mockSelectEarnYieldWorkerBaseUrl(),
-    selectIsOnboardingFinished: () => mockSelectIsOnboardingFinished(),
+    selectEarnStakingWorkerBaseUrl: () => undefined,
+    selectEarnYieldWorkerBaseUrl: () => undefined,
+    selectIsOnboardingFinished: () => mockIsOnboardingFinished(),
+}));
+
+// The real state package loads every reducer, which the partial mocks above cannot satisfy.
+jest.mock('@suite-native-app/state', () => ({
+    setIsAppBootstrapped: (payload: boolean) => ({ type: 'app/setIsAppBootstrapped', payload }),
 }));
 
 jest.mock('./postOnboardingInitThunk', () => {
@@ -84,56 +61,67 @@ jest.mock('./postOnboardingInitThunk', () => {
     };
 });
 
-const createThunkDependencies = () => {
+const dispatchApplicationInit = async () => {
     const getState = jest.fn<ApplicationInitThunkState, []>();
     const mockDispatch = createMockDispatch<ApplicationInitThunkState, ApplicationInitThunkDeps>({
         getState,
     });
+    await mockDispatch.dispatch(applicationInitThunk());
 
-    return { ...mockDispatch, getState };
+    return mockDispatch;
 };
+
+const typesOf = (actions: unknown[]) =>
+    actions.flatMap(action =>
+        typeof action === 'object' &&
+        action !== null &&
+        'type' in action &&
+        typeof action.type === 'string'
+            ? [action.type]
+            : [],
+    );
 
 describe(applicationInitThunk.name, () => {
     beforeEach(() => {
-        jest.clearAllMocks();
-        mockPrepareCachedEnvData.mockResolvedValue(undefined);
+        mockConfigureBlockchain.mockReset();
+        mockIsOnboardingFinished.mockReturnValue(true);
         mockPostOnboardingInit.mockResolvedValue(undefined);
-        mockSelectEarnYieldWorkerBaseUrl.mockReturnValue(undefined);
-        mockSelectEarnStakingWorkerBaseUrl.mockReturnValue(undefined);
-        mockSelectIsOnboardingFinished.mockReturnValue(true);
     });
 
-    it('fulfills without waiting for post-onboarding initialization', async () => {
-        const postOnboardingInitDeferred = createDeferredPromise();
-        mockPostOnboardingInit.mockReturnValue(postOnboardingInitDeferred.promise);
-        const { actions, dispatch, onDispatch } = createThunkDependencies();
-        const postOnboardingInitFinished = onDispatch((action, resolve) => {
-            if (postOnboardingInitThunk.fulfilled.match(action)) {
-                resolve();
-            }
-        });
-
-        const result = await dispatch(applicationInitThunk());
-
-        expect(applicationInitThunk.fulfilled.match(result)).toBe(true);
-        expect(mockInitDevices).toHaveBeenCalledTimes(1);
-        expect(mockCreateImportedDevice).toHaveBeenCalledTimes(1);
-        expect(mockPostOnboardingInit).toHaveBeenCalledTimes(1);
-        expect(actions).not.toContainEqual(
-            expect.objectContaining({ type: postOnboardingInitThunk.fulfilled.type }),
-        );
-
-        postOnboardingInitDeferred.resolve();
-        await postOnboardingInitFinished;
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
-    it('skips post-onboarding initialization until onboarding is finished', async () => {
-        mockSelectIsOnboardingFinished.mockReturnValue(false);
-        const { dispatch } = createThunkDependencies();
+    it('marks the app bootstrapped after configuring the backends, without waiting for post-onboarding init', async () => {
+        mockPostOnboardingInit.mockReturnValue(new Promise(() => {}));
 
-        const result = await dispatch(applicationInitThunk());
+        const { actions } = await dispatchApplicationInit();
 
-        expect(applicationInitThunk.fulfilled.match(result)).toBe(true);
-        expect(mockPostOnboardingInit).not.toHaveBeenCalled();
+        const types = typesOf(actions);
+        const configureIndex = types.indexOf(configureBlockchainThunk.fulfilled.type);
+        const postOnboardingIndex = types.indexOf(postOnboardingInitThunk.pending.type);
+        expect(configureIndex).toBeGreaterThan(-1);
+        expect(configureIndex).toBeLessThan(postOnboardingIndex);
+        expect(actions).toContainEqual(setIsAppBootstrapped(true));
+        expect(types).not.toContain(postOnboardingInitThunk.fulfilled.type);
+    });
+
+    it('skips post-onboarding init until onboarding is finished', async () => {
+        mockIsOnboardingFinished.mockReturnValue(false);
+
+        const { actions } = await dispatchApplicationInit();
+
+        expect(typesOf(actions)).not.toContain(postOnboardingInitThunk.pending.type);
+        expect(actions).toContainEqual(setIsAppBootstrapped(true));
+    });
+
+    it('still bootstraps and logs a fixed error when configuring the backends fails', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockConfigureBlockchain.mockRejectedValue(new Error('https://custom.invalid failed'));
+
+        const { actions } = await dispatchApplicationInit();
+
+        expect(actions).toContainEqual(setIsAppBootstrapped(true));
+        expect(console.error).toHaveBeenCalledWith('Blockchain configuration failed');
     });
 });

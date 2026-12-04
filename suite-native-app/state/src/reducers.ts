@@ -44,7 +44,6 @@ import {
     yieldReducer,
 } from '@suite-common/wallet-core';
 import { prepareWalletConnectReducer } from '@suite-common/walletconnect';
-import { appInitReducer } from '@suite-native-app/app-init';
 import { bannerFlagsPersistWhitelist, bannerFlagsReducer } from '@suite-native/banners';
 import { biometricsPersistWhitelist, biometricsSlice } from '@suite-native/biometrics';
 import { prepareBluetoothReducer } from '@suite-native/bluetooth';
@@ -92,6 +91,7 @@ import {
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
+import { appReducer } from './appSlice';
 import { extraDependencies } from './createNativeExtraDependencies';
 import { receivePersistTransform } from './receivePersistTransform';
 
@@ -554,7 +554,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         reducer: combineReducers({
             networks: networksReducer,
             analytics: analyticsPersistedReducer,
-            appInit: appInitReducer,
+            app: appReducer,
             appSettings: appSettingsPersistedReducer,
             biometrics: biometricsPersistedReducer,
             bannerFlags: bannerFlagsPersistedReducer,

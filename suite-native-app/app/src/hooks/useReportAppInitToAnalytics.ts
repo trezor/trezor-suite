@@ -20,17 +20,17 @@ import {
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { selectIsAppInitFinished } from '@suite-native-app/app-init';
 import { selectIsBiometricsEnabled } from '@suite-native/biometrics';
 import { selectSupportedLanguageLocale } from '@suite-native/intl';
 import { selectIsOnboardingFinished } from '@suite-native/settings';
 import { useUserColorScheme } from '@suite-native/theme';
+import { selectIsAppBootstrapped } from '@suite-native-app/state';
 import { useServices } from '@trezor/dependency-injection';
 
 export const useReportAppInitToAnalytics = () => {
     const [initWasReported, setInitWasReported] = useState(false);
     const { analytics } = useServices(injectNativeAnalytics);
-    const isAppInitFinished = useSelector(selectIsAppInitFinished);
+    const isAppBootstrapped = useSelector(selectIsAppBootstrapped);
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
     const { userColorScheme } = useUserColorScheme();
     const { isDiscreetMode } = useDiscreetMode();
@@ -46,7 +46,7 @@ export const useReportAppInitToAnalytics = () => {
     const activeExperimentsWithVariants = useSelector(selectActiveExperimentsWithVariants);
 
     useEffect(() => {
-        if (isAppInitFinished && isOnboardingFinished && !initWasReported) {
+        if (isAppBootstrapped && isOnboardingFinished && !initWasReported) {
             setInitWasReported(true);
             analytics.report({
                 type: events.appReadyEvent.name,
@@ -75,7 +75,7 @@ export const useReportAppInitToAnalytics = () => {
             });
         }
     }, [
-        isAppInitFinished,
+        isAppBootstrapped,
         isOnboardingFinished,
         initWasReported,
         currencyCode,
