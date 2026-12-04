@@ -1,6 +1,8 @@
 import { randomBytes } from 'crypto';
-import { powerSaveBlocker as electronPowerSaveBlocker } from 'electron';
+import { powerSaveBlocker as electronPowerSaveBlocker, net, session } from 'electron';
+import { promises as fs } from 'fs';
 import { release } from 'os';
+import path from 'path';
 
 import type { WebauthnTransport } from '@suite/desktop-app-api';
 import {
@@ -12,6 +14,7 @@ import { err } from '@trezor/type-utils';
 
 import { webauthnRelyingPartyId } from './config';
 import { type DesktopMainApp, createDesktopMainApp } from './createDesktopMainApp';
+import { ipcMain } from './ipcMain';
 import { createPowerSaveBlocker } from './libs/createPowerSaveBlocker';
 import { type ILogger, Logger } from './libs/logger';
 import { MainWindowProxy } from './libs/main-window-proxy';
@@ -92,6 +95,13 @@ export const createDesktopMainCompositionRoot = (): DesktopMainCompositionRoot =
             powerSaveBlocker,
             randomBytes,
             systemBioAuth: createPlatformSystemBioAuth(logger),
+            ipcMain,
+            // The session exists only once the app is ready, so it is read when the handler is set.
+            handleHttpRequests: handler => session.defaultSession.protocol.handle('http', handler),
+            passThroughHttpRequest: request =>
+                net.fetch(request, { bypassCustomProtocolHandlers: true }),
+            readWebauthnFrameScript: () =>
+                fs.readFile(path.join(__dirname, 'webauthn-frame.js'), 'utf8'),
             ...createPlatformWebauthn(mainWindowProxy),
         }),
     };

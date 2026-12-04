@@ -32,10 +32,7 @@ import { mainThreadEmitter } from './modules/module';
 import { init as initTorModule } from './modules/tor';
 import { type WebauthnModuleDeps, initWebauthnModule } from './modules/webauthn';
 
-type DesktopMainAppDeps = Pick<
-    WebauthnModuleDeps,
-    'nativeWebauthnAuthenticator' | 'getWebauthnTransport'
-> & {
+type DesktopMainAppDeps = Omit<WebauthnModuleDeps, 'mainWindowProxy' | 'interceptor'> & {
     logger: ILogger;
     mainWindowProxy: MainWindowProxy;
     powerSaveBlocker: PowerSaveBlocker;
@@ -190,6 +187,10 @@ export const createDesktopMainApp =
         initWebauthnModule({
             mainWindowProxy: deps.mainWindowProxy,
             interceptor,
+            ipcMain: deps.ipcMain,
+            handleHttpRequests: deps.handleHttpRequests,
+            passThroughHttpRequest: deps.passThroughHttpRequest,
+            readWebauthnFrameScript: deps.readWebauthnFrameScript,
             nativeWebauthnAuthenticator: deps.nativeWebauthnAuthenticator,
             getWebauthnTransport: deps.getWebauthnTransport,
         });
