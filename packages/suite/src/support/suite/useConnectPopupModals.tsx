@@ -122,6 +122,20 @@ export const useConnectPopupModals = () => {
             }
             case 'error':
             case 'call-error': {
+                // A wallet added in the device list of the error modal is authorized by a
+                // discovery, which asks for its PIN or passphrase. Continue waits for it.
+                if (
+                    isInDiscoveryFlow &&
+                    (modalContext === MODAL_CONTEXT_DEVICE ||
+                        modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION)
+                ) {
+                    // The prompt inherits preserve from the error modal, which would keep it on
+                    // screen after the discovery's call has ended.
+                    dispatch(removePreserveModal());
+
+                    return;
+                }
+
                 return openIfNeeded('connect-error');
             }
             case 'deeplink-callback': {
