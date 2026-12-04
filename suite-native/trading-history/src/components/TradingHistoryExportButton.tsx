@@ -6,6 +6,7 @@ import {
     prepareTradingHistoryCsv,
     selectDeviceHasTradingTrades,
     selectDeviceTradingTradesOrderedByDate,
+    useTradingBuyCatalogQuery,
 } from '@suite-common/trading';
 import { useAlert } from '@suite-native/alerts';
 import { IconButton } from '@suite-native/atoms';
@@ -24,6 +25,7 @@ export const TradingHistoryExportButton = () => {
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
+    const { data: buyCatalog } = useTradingBuyCatalogQuery();
     const [isExporting, setIsExporting] = useState(false);
     const hasTrades = useSelector(selectDeviceHasTradingTrades);
     const columnLabels = useTradingHistoryCsvColumnLabels();
@@ -43,7 +45,7 @@ export const TradingHistoryExportButton = () => {
 
             const state = store.getState();
             const trades = selectDeviceTradingTradesOrderedByDate(state);
-            const csvContent = prepareTradingHistoryCsv(columnLabels)(state, trades);
+            const csvContent = prepareTradingHistoryCsv(columnLabels)(state, trades, buyCatalog);
 
             result = await exportTradingHistoryCsv(csvContent);
             // eslint-disable-next-line @typescript-eslint/no-unused-vars

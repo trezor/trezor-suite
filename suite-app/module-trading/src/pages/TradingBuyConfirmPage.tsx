@@ -1,7 +1,7 @@
 import {
     TradingTokenMetadataProvider,
     selectTradingBuySelectedQuote,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
@@ -17,9 +17,7 @@ import {
 export const TradingBuyConfirmPage = () => {
     const { confirmTrade, isConfirmDisabled } = useTradingBuyConfirm();
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
-    const provider = useSelector(state =>
-        selectTradingProviderByNameAndTradeType(state, selectedQuote?.exchange, 'buy'),
-    );
+    const provider = useTradingProviderByNameAndTradeType(selectedQuote?.exchange, 'buy');
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     useTradingPageHeader();
 

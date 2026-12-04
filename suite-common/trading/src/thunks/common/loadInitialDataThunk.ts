@@ -6,7 +6,11 @@ import {
     loadTradingCatalogsThunk,
 } from './loadTradingCatalogsThunk';
 import { type SetTradeApiKeyThunkState, setTradeApiKeyThunk } from './setTradeApiKeyThunk';
-import { TRADING_SECTION_CATALOGS, type TradingCatalog } from './tradingCatalogs';
+import {
+    TRADING_SECTION_CATALOGS,
+    type TradingStoreCatalog,
+    isTradingStoreCatalog,
+} from './tradingCatalogs';
 import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX } from '../../constants';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import {
@@ -19,10 +23,10 @@ import { type TradingType } from '../../types';
 export interface LoadInitialDataThunkProps {
     activeSection: TradingType;
     /**
-     * The catalogs the caller reads, by default those of `activeSection` in `TRADING_SECTION_CATALOGS`.
-     * The coin info and the swap catalog are megabytes each, so only their readers load them.
+     * The catalogs the caller reads, by default those of `activeSection` in `TRADING_SECTION_CATALOGS`
+     * that the store holds. The coin info and the swap catalog are megabytes each, so only their readers load them.
      */
-    catalogs?: readonly TradingCatalog[];
+    catalogs?: readonly TradingStoreCatalog[];
     forcedAnonymousId?: string;
     forceReload?: boolean;
 }
@@ -43,7 +47,7 @@ export const loadInitialDataThunk = createThunk<
     async (
         {
             activeSection,
-            catalogs = TRADING_SECTION_CATALOGS[activeSection],
+            catalogs = TRADING_SECTION_CATALOGS[activeSection].filter(isTradingStoreCatalog),
             forcedAnonymousId,
             forceReload = false,
         },

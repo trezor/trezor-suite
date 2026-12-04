@@ -10,15 +10,16 @@ import {
     TRADING_FORM_FIAT_INPUT,
     type TradingAmountLimitProps,
     type TradingBuyFormProps,
+    hasTradingBuyProviders,
     mapFiatCurrencyCodeToBaseCurrencyCode,
     selectTradingBuyAmountLimits,
     selectTradingBuyFormValues,
-    selectTradingBuyInfo,
     selectTradingBuyIsLoading,
     selectTradingBuyQuotesRequest,
     selectTradingBuySelectedQuote,
     tradingBuyActions,
     tradingThunks,
+    useTradingBuyCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
@@ -49,7 +50,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const type = 'buy';
     const { dispatch } = useServices(injectDispatch);
 
-    const buyInfo = useSelector(selectTradingBuyInfo);
+    const { data: buyCatalog, isError: hasBuyCatalogFailed } = useTradingBuyCatalogQuery();
     const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const savedFormValues = useSelector(selectTradingBuyFormValues);
@@ -72,7 +73,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
           };
     useTradingFiatValues(fiatTradingValuesParams);
 
-    const { defaultValues } = useTradingBuyFormDefaultValues(defaultCryptoId, buyInfo);
+    const { defaultValues } = useTradingBuyFormDefaultValues(defaultCryptoId, buyCatalog);
     const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingBuyFormProps>({
         mode: 'onChange',
@@ -102,7 +103,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const isReceiveAddressFormValid =
         Object.keys(tradingReceiveAddress.form.formState.errors).length === 0;
 
-    const noProviders = buyInfo?.buyInfo?.providers.length === 0;
+    const noProviders = !hasTradingBuyProviders(buyCatalog);
     const formIsValid = Object.keys(formState.errors).length === 0;
     const hasValues = (fiatInput || cryptoInput) && !!currencySelect?.value;
     const isFormLoadingBase = formState.isSubmitting || isLoading;
@@ -138,7 +139,8 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     useTradingFormReset({
         // The default asset is built from the coin info, which can arrive after the buy catalog.
-        isInfoReady: !!buyInfo && isCoinInfoSettled,
+        // A failed buy catalog still lets the form reset, to the defaults that need no catalog.
+        isInfoReady: (!!buyCatalog || hasBuyCatalogFailed) && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
         getPreservedValues: () => ({ receiveAddress: getValues('receiveAddress') }),

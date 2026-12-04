@@ -4,16 +4,20 @@ import {
     type BuyTradeQuoteRequest,
     type BuyTradeResponse,
     type CryptoId,
-    type FiatCurrenciesProps,
     type FiatCurrencyCode,
 } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type SelectBuyQuoteThunkState } from './selectBuyQuoteThunk';
+import { type SelectBuyQuoteThunkDeps, type SelectBuyQuoteThunkState } from './selectBuyQuoteThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/buyUtils';
-import { type BuyInfo, type TradingBuyState } from '../../reducers/buyReducer';
+import {
+    type TradingBuyCatalog,
+    getTradingBuyCatalogQueryOptions,
+} from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import { type TradingBuyState } from '../../reducers/buyReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { tradeApi } from '../../tradeApi';
@@ -49,14 +53,12 @@ describe('selectBuyQuoteThunk', () => {
         const country = quote.country as TradingCountryCode;
         const cryptoStringAmount = quote.receiveStringAmount as string;
 
-        const buyInfo: BuyInfo = {
+        const buyCatalog: TradingBuyCatalog = {
             buyInfo: {
                 country,
                 suggestedFiatCurrency: fiat,
                 providers: [],
-                defaultAmountsOfFiatCurrencies: {
-                    czk: 2500,
-                } as FiatCurrenciesProps,
+                defaultAmountsOfFiatCurrencies: new Map([['czk', '2500']]),
             },
             providerInfos: {
                 [quoteExchange]: {
@@ -71,8 +73,8 @@ describe('selectBuyQuoteThunk', () => {
                     supportedSubdivisions: {},
                 },
             },
-            supportedFiatCurrencies: [fiat],
-            supportedCryptoCurrencies: [tradedCoin],
+            supportedFiatCurrencies: new Set([fiat]),
+            supportedCryptoCurrencies: new Set([tradedCoin]),
         };
 
         const quotesRequest: BuyTradeQuoteRequest = {
@@ -99,15 +101,22 @@ describe('selectBuyQuoteThunk', () => {
             quote,
             tradeForm,
 
+            buyCatalog,
             state: {
-                buyInfo,
                 quotesRequest,
             },
         };
     };
 
-    const getMocks = (initialBuyState?: Partial<TradingBuyState>) => {
-        const { store } = createTestCompositionRoot<void, SelectBuyQuoteThunkState>({
+    const getMocks = (
+        initialBuyState?: Partial<TradingBuyState>,
+        // `null` leaves the buy catalog unloaded.
+        buyCatalog: TradingBuyCatalog | null = getDataMocks().buyCatalog,
+    ) => {
+        const { store, queryClient } = createTestCompositionRoot<
+            SelectBuyQuoteThunkDeps,
+            SelectBuyQuoteThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -124,7 +133,11 @@ describe('selectBuyQuoteThunk', () => {
                     },
                 },
             },
+            services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
+        if (buyCatalog) {
+            queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, buyCatalog);
+        }
 
         const mockNextStep = jest.fn();
         const mockLoginRequest = jest.fn();
@@ -156,12 +169,9 @@ describe('selectBuyQuoteThunk', () => {
     });
 
     describe('should not be possible to save selected quote', () => {
-        it('when buyInfo is undefined', async () => {
+        it('when the buy catalog is not loaded', async () => {
             const { quote, state } = getDataMocks();
-            const { store, mockNextStep, mockLoginRequest } = getMocks({
-                ...state,
-                buyInfo: undefined,
-            });
+            const { store, mockNextStep, mockLoginRequest } = getMocks(state, null);
 
             await store
                 .dispatch(

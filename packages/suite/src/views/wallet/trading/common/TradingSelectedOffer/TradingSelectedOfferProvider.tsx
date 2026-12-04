@@ -3,13 +3,12 @@ import { type ComponentType, type ReactNode, useCallback, useState } from 'react
 import { Translation } from '@suite/intl';
 import {
     type TradingType,
-    selectTradingProvidersByTradeType,
     useProviderMetadataChangeEffect,
+    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { Column, GhostContainer, Icon, Row, Skeleton, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import {
     isTradingBuyContext,
@@ -47,9 +46,7 @@ export const TradingSelectedOfferProvider = () => {
     const { isAmountEmpty, form, type } = context;
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const providers = useSelector(reduxState =>
-        selectTradingProvidersByTradeType(reduxState, type),
-    );
+    const providers = useTradingProvidersByTradeType(type);
     const quote = useTradingSelectedQuote(type);
 
     const OffersModal = offersModalComponents[type];

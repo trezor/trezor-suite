@@ -1,12 +1,12 @@
 import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
-import { type TradingCatalog, loadTradingCatalog } from './tradingCatalogs';
+import { type TradingStoreCatalog, loadTradingCatalog } from './tradingCatalogs';
 import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX } from '../../constants';
 import { tradeApi } from '../../tradeApi';
 
 export interface LoadTradingCatalogsThunkProps {
-    catalogs: readonly TradingCatalog[];
+    catalogs: readonly TradingStoreCatalog[];
     forceReload?: boolean;
 }
 

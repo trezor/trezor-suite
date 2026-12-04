@@ -1,14 +1,13 @@
 import { type BuyTrade, type FormResponse } from 'invity-api';
 
-import { createThunk } from '@trezor/redux-utils';
+import { type QueryClientDep } from '@suite-common/react-query';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_BUY_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingBuyProvider } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import {
-    selectTradingBuyInfo,
-    selectTradingBuyQuotesRequest,
-} from '../../selectors/tradingSelectors';
+import { selectTradingBuyQuotesRequest } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { logErrorThunk } from '../common/logErrorThunk';
 
@@ -22,17 +21,17 @@ export type SelectBuyQuoteThunkProps = {
 
 export type SelectBuyQuoteThunkState = TradingRootState;
 
+export type SelectBuyQuoteThunkDeps = WithServices<QueryClientDep>;
+
 export const selectBuyQuoteThunk = createThunk<
     void,
     SelectBuyQuoteThunkProps,
-    { state: SelectBuyQuoteThunkState }
+    { state: SelectBuyQuoteThunkState; extra: SelectBuyQuoteThunkDeps }
 >(
     `${TRADING_BUY_THUNK_PREFIX}/selectQuote`,
-    async ({ quote, returnUrl, loginRequest, nextStep }, { dispatch, getState }) => {
-        const buyInfo = selectTradingBuyInfo(getState());
+    async ({ quote, returnUrl, loginRequest, nextStep }, { dispatch, getState, extra }) => {
         const quotesRequest = selectTradingBuyQuotesRequest(getState());
-
-        const provider = buyInfo && quote.exchange ? buyInfo.providerInfos[quote.exchange] : null;
+        const provider = getCachedTradingBuyProvider(extra.services.queryClient, quote.exchange);
 
         if (!quotesRequest || !quote.receiveCurrency || !provider) return;
 

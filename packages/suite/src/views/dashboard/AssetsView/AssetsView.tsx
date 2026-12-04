@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
@@ -7,14 +6,9 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { type FlagsRootState, selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectIsRegionRestricted } from '@suite/regions';
 import { type AssetFiatBalance } from '@suite-common/assets';
-import {
-    selectHasTradingBuyProviders,
-    selectTradingActiveSection,
-    tradingThunks,
-} from '@suite-common/trading';
 import { getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
     selectBaseCurrency,
@@ -107,23 +101,6 @@ export const AssetsView = () => {
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const currentFiatRates = useSelector(selectCurrentFiatRates);
-    const isRegionRestricted = useSelector(selectIsRegionRestricted);
-    const tradingActiveSection = useSelector(selectTradingActiveSection);
-    const hasBuyProviders = useSelector(selectHasTradingBuyProviders);
-
-    useEffect(() => {
-        if (isRegionRestricted) return;
-
-        // A failed request caches the catalog without providers, so reload it until it lists some.
-        dispatch(
-            tradingThunks.loadInitialDataThunk({
-                activeSection: tradingActiveSection,
-                // The Buy buttons read only the buy catalog, not the coin info or the swap catalog.
-                catalogs: ['buy'],
-                forceReload: !hasBuyProviders,
-            }),
-        );
-    }, [dispatch, hasBuyProviders, isRegionRestricted, tradingActiveSection]);
 
     const hasMainnetNetworksToEnable = supportedMainnets.some(
         network => !enabledNetworks.includes(network.symbol),

@@ -27,6 +27,7 @@ import {
     TradingTokenMetadataProvider,
     type TradingType,
 } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type FeesRootState,
@@ -62,7 +63,7 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getWalletState } from '@suite-native/trading-fixtures';
+import { getBuyCatalog, getWalletState } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import {
     type NativeSendRootState,
@@ -131,6 +132,12 @@ type TradingProviderOptions = {
     overrides?: PreloadedStatePartial<TradingTestPreloadedState>;
     tradeType?: TradingType;
 };
+
+/**
+ * A query client holding the buy catalog, which the buy screens read from its query.
+ */
+export const createTradingTestQueryClient = () =>
+    mockTradingQueryClient({ buyCatalog: getBuyCatalog() });
 
 export const createTradingFeatureFlags = (
     overrides: Partial<FeatureFlagsState> = {},
@@ -216,6 +223,7 @@ export const renderWithTradingProvider = <TServices extends object>(
                 Wrapper ? createElement(Wrapper, null, children) : children,
             ),
         services: {
+            queryClient: createTradingTestQueryClient(),
             ...services,
             store: services?.store ?? createTradingTestStore({ overrides, tradeType }),
         },
@@ -234,6 +242,7 @@ export const renderHookWithTradingProvider = <Result, Props, TServices extends o
     renderHookWithStoreProvider(callback, {
         ...options,
         services: {
+            queryClient: createTradingTestQueryClient(),
             ...services,
             store: services?.store ?? createTradingTestStore({ overrides, tradeType }),
         },

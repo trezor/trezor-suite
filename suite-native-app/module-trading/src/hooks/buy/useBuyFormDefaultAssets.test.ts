@@ -1,12 +1,13 @@
 import type { CryptoId } from 'invity-api';
 
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider, screen } from '@suite-native/test-utils-store';
 import {
     MOCK_ACCOUNT_DEVICE_SESSION_ID,
     ethAsset,
-    getInitializedTradingState,
+    getBuyCatalog,
 } from '@suite-native/trading-fixtures';
 import { buyActions, tradingActions } from '@suite-native/trading-state';
 import { FirmwareType } from '@trezor/connect';
@@ -27,7 +28,6 @@ const services: NativeAnalyticsDep = {
 
 describe('useBuyFormDefaultAssets', () => {
     const renderBuyFormWithDefaults = async (supportedCryptoCurrencies: CryptoId[]) => {
-        const tradingState = getInitializedTradingState('buy');
         const store = createTradingTestStore({
             overrides: {
                 device: {
@@ -37,16 +37,6 @@ describe('useBuyFormDefaultAssets', () => {
                     },
                 },
                 featureFlags: createTradingFeatureFlags(),
-                wallet: {
-                    trading: {
-                        buy: {
-                            buyInfo: {
-                                ...tradingState.buy.buyInfo!,
-                                supportedCryptoCurrencies,
-                            },
-                        },
-                    },
-                },
             },
         });
 
@@ -57,7 +47,18 @@ describe('useBuyFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store } },
+            {
+                services: {
+                    ...services,
+                    store,
+                    queryClient: mockTradingQueryClient({
+                        buyCatalog: {
+                            ...getBuyCatalog(),
+                            supportedCryptoCurrencies: new Set(supportedCryptoCurrencies),
+                        },
+                    }),
+                },
+            },
         );
 
         return { ...rendered, store };

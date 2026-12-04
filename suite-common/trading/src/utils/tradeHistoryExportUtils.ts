@@ -2,6 +2,8 @@ import { type CryptoId } from 'invity-api';
 
 import { CSV_NEWLINE, CSV_SEPARATOR, sanitizeCsvValue } from '@trezor/utils';
 
+import { getTradeOperationData } from './tradeOperationUtils';
+import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
 import {
     selectTradingCoinSymbolByCryptoId,
@@ -9,7 +11,6 @@ import {
 } from '../selectors/tradingSelectors';
 import { type TradingTransaction, type TradingType } from '../types';
 import { cryptoIdToNetwork, isBuyTrade, isExchangeTrade } from '../utils';
-import { getTradeOperationData } from './tradeOperationUtils';
 
 const CSV_BOM = '\uFEFF';
 
@@ -118,9 +119,15 @@ export const buildTradingHistoryCsv =
 
 export const prepareTradingHistoryCsv =
     (labels: TradingHistoryCsvColumnLabels) =>
-    (state: TradingRootState, trades: TradingTransaction[]): string =>
+    (
+        state: TradingRootState,
+        trades: TradingTransaction[],
+        buyCatalog: TradingBuyCatalog | undefined,
+    ): string =>
         buildTradingHistoryCsv(labels)(trades, {
             getCoinSymbol: cryptoId => selectTradingCoinSymbolByCryptoId(state, cryptoId),
             getProviderName: (name, tradeType) =>
-                selectTradingProviderCompanyName(state, name, tradeType),
+                tradeType === 'buy'
+                    ? ((name && buyCatalog?.providerInfos[name]?.companyName) ?? name)
+                    : selectTradingProviderCompanyName(state, name, tradeType),
         });

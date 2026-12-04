@@ -1,8 +1,6 @@
-import { useSelector } from 'react-redux';
-
 import {
     type TradingTransactionExchange,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { Translation } from '@suite-native/intl';
 import {
@@ -10,7 +8,6 @@ import {
     type TradeStatusStep,
     TradeStatusSubItem,
 } from '@suite-native/trading-atoms';
-import { type TradingRootState } from '@suite-native/trading-state';
 
 import { useOpenTradeTransaction } from './useOpenTradeTransaction';
 import {
@@ -21,9 +18,7 @@ import {
 
 export const useExchangeTradeStatusSteps = (trade: TradingTransactionExchange) => {
     const progressId = getExchangeTradeProgress(trade.data.status);
-    const provider = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, trade.data.exchange ?? '', trade.tradeType),
-    );
+    const provider = useTradingProviderByNameAndTradeType(trade.data.exchange, trade.tradeType);
     const providerName = provider?.companyName ?? trade.data.exchange ?? '';
     const statusUrl = getTradeStatusUrl(trade) ?? '';
     const isDex = trade.data?.isDex ?? false;

@@ -1,44 +1,34 @@
-import { useCallback, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useEffect } from 'react';
 
 import {
-    TRADING_CATALOGS,
-    TRADING_SECTION_CATALOGS,
-    selectIsTradingBuyFullyLoaded,
+    hasTradingBuyProviders,
     tradingThunks,
-    useTradingCatalogStatus,
+    useTradingBuyCatalogQuery,
 } from '@suite-common/trading';
-import { selectBuySelectedReceiveAccount } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const useBuyData = () => {
     const { dispatch } = useServices(injectDispatch);
-    const selectedReceiveAccount = useSelector(selectBuySelectedReceiveAccount);
-
-    const descriptor = selectedReceiveAccount?.account?.descriptor;
-
-    const loadData = useCallback(
-        (forceReload = true) =>
-            dispatch(
-                tradingThunks.loadInitialDataThunk({
-                    activeSection: 'buy',
-                    // Every catalog, so that switching the trading tabs is instant.
-                    catalogs: TRADING_CATALOGS,
-                    forceReload,
-                }),
-            ),
-        [dispatch],
-    );
+    const {
+        data: hasProviders = false,
+        isPending,
+        isFetching,
+        refetch: refetchBuyCatalog,
+    } = useTradingBuyCatalogQuery({ select: hasTradingBuyProviders });
 
     useEffect(() => {
-        loadData(false);
-    }, [descriptor, loadData]);
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'] }));
+    }, [dispatch]);
 
-    const { isLoading, lastLoadedTimestamp } = useTradingCatalogStatus(
-        TRADING_SECTION_CATALOGS.buy,
-    );
-    const isFullyLoaded = useSelector(selectIsTradingBuyFullyLoaded);
+    const refetch = () => {
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'], forceReload: true }));
+        refetchBuyCatalog();
+    };
 
-    return { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch: loadData };
+    return {
+        isLoading: !hasProviders && (isPending || isFetching),
+        hasProviders,
+        refetch,
+    };
 };

@@ -1,12 +1,10 @@
 import { Pressable } from 'react-native';
-import { useSelector } from 'react-redux';
 
 import {
     type TradingProviderInfo,
-    type TradingRootState,
     type TradingTradeType,
     type TradingType,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -41,9 +39,8 @@ export const ProviderListItem = <T extends TradingTradeType>({
     const { applyStyle } = useNativeStyles();
 
     const provider =
-        useSelector((state: TradingRootState) =>
-            selectTradingProviderByNameAndTradeType(state, quote.exchange, tradingType),
-        ) ?? ({ companyName: '', logo: '' } as TradingProviderInfo);
+        useTradingProviderByNameAndTradeType(quote.exchange, tradingType) ??
+        ({ companyName: '', logo: '' } as TradingProviderInfo);
 
     const { orderId } = quote;
     const { companyName, logo } = provider;

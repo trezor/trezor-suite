@@ -2,12 +2,16 @@ import { renderWithStoreProvider, screen } from '@suite-native/test-utils-store'
 import { getWalletState } from '@suite-native/trading-fixtures';
 
 import { BuyFiatCurrencySheet } from './BuyFiatCurrencySheet';
+import { createTradingTestQueryClient } from '../../test-utils/tradingTestUtils';
 
 describe('BuyFiatCurrencySheet', () => {
     const renderBuyFiatCurrencySheet = () =>
         renderWithStoreProvider(
             <BuyFiatCurrencySheet onFiatSelect={jest.fn()} onClose={jest.fn()} isVisible={true} />,
-            { preloadedState: { wallet: getWalletState({ tradeType: 'buy' }) } },
+            {
+                preloadedState: { wallet: getWalletState({ tradeType: 'buy' }) },
+                services: { queryClient: createTradingTestQueryClient() },
+            },
         );
 
     afterEach(async () => {
