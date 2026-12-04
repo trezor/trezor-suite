@@ -1,18 +1,47 @@
 import { type AnchorType, type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     type StakingAccountProductRootState,
     selectStakingAccountShownProductDescriptor,
 } from '@suite-common/earn-staking';
-import { selectAccountByKey } from '@suite-common/wallet-core';
-import type { AccountKey } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectVisibleDeviceAccounts,
+} from '@suite-common/wallet-core';
+import type { Account, AccountKey } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
-type GoToStakingPositionThunkState = GotoThunkState & StakingAccountProductRootState;
+const findStakingAccountBySymbol = (
+    state: GoToStakingPositionThunkState,
+    symbol: NetworkSymbol,
+): Account | undefined => {
+    const accounts = selectVisibleDeviceAccounts(state).filter(
+        account => account.symbol === symbol,
+    );
+
+    return (
+        accounts.find(account => account.accountType === 'normal' && account.index === 0) ??
+        accounts.find(account => account.accountType === 'normal') ??
+        accounts[0]
+    );
+};
+
+type GoToStakingPositionThunkState = GotoThunkState &
+    StakingAccountProductRootState &
+    AccountsRootState &
+    DeviceRootState;
 
 type GoToStakingPositionThunkDeps = GotoThunkDeps;
 
-type GoToStakingPositionThunkParams = {
-    accountKey: AccountKey;
+type GoToStakingPositionThunkParams = (
+    | { accountKey: AccountKey }
+    | {
+          /** The first normal account of the network, as the buy does; else any account of it. */
+          symbol: NetworkSymbol;
+      }
+) & {
     anchor?: AnchorType;
 };
 
@@ -23,13 +52,17 @@ export const goToStakingPositionThunk = createThunk<
     void,
     GoToStakingPositionThunkParams,
     { state: GoToStakingPositionThunkState; extra: GoToStakingPositionThunkDeps }
->('@earn/goToStakingPosition', ({ accountKey, anchor }, { dispatch, getState }) => {
-    const account = selectAccountByKey(getState(), accountKey);
-    const descriptor = selectStakingAccountShownProductDescriptor(getState(), accountKey);
+>('@earn/goToStakingPosition', (params, { dispatch, getState }) => {
+    const account =
+        'accountKey' in params
+            ? selectAccountByKey(getState(), params.accountKey)
+            : findStakingAccountBySymbol(getState(), params.symbol);
 
-    if (!account || descriptor === null) {
-        return;
-    }
+    if (!account) return;
+
+    const descriptor = selectStakingAccountShownProductDescriptor(getState(), account.key);
+
+    if (descriptor === null) return;
 
     dispatch(
         gotoThunk({
@@ -40,7 +73,7 @@ export const goToStakingPositionThunk = createThunk<
                 accountType: account.accountType,
                 productId: descriptor.id,
             },
-            anchor,
+            anchor: params.anchor,
         }),
     );
 });

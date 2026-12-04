@@ -209,6 +209,19 @@ describe('StakingPositionDetailClaimCard', () => {
         expect(screen.getByTestId(BUTTON)).toBeDisabled();
     });
 
+    it('disables the claim of a product the platform only shows', () => {
+        renderCard({
+            account: adaAccount,
+            descriptor: {
+                ...adaProduct,
+                platforms: { desktop: { access: 'read-only' }, mobile: { access: 'read-only' } },
+            },
+            position: cardanoPosition(),
+        });
+
+        expect(screen.getByTestId(BUTTON)).toBeDisabled();
+    });
+
     it('disables the Cardano claim when the message system switches it off', () => {
         renderCard({
             account: adaAccount,

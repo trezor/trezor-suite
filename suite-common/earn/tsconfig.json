@@ -4,7 +4,6 @@
     "references": [
         { "path": "../earn-staking" },
         { "path": "../earn-staking-api" },
-        { "path": "../wallet-config" },
         { "path": "../wallet-core" },
         { "path": "../../packages/redux-utils" },
         { "path": "../earn-stablecoin-api" },

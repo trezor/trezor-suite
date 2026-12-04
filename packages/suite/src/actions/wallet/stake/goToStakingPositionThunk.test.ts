@@ -3,7 +3,7 @@ import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
@@ -34,9 +34,20 @@ const solExternalProduct = mockStakingProductDescriptor({
     isCountedInAccountTotals: false,
 });
 
-const goTo = (accountKey: AccountKey) => {
+// A second normal account of Ethereum, after the first in the list, which has no position.
+const ethFirstAccount = mockAccount({ symbol: ETH, descriptor: 'ETH0', index: 0 });
+const ethLedgerAccount = mockAccount({
+    symbol: ETH,
+    descriptor: 'ETHLEDGER',
+    accountType: 'ledger',
+});
+
+const goTo = (
+    params: { accountKey: AccountKey } | { symbol: NetworkSymbol },
+    accounts = [ethAccount, solAccount, btcAccount],
+) => {
     const initialState: MockSuiteState = createEarnStakingTableState({
-        accounts: [ethAccount, solAccount, btcAccount],
+        accounts,
         descriptors: [...products, solExternalProduct],
         positions: {
             [ethAccount.key]: [mockStakedPosition(ethProduct.id, '1000000000000000000')],
@@ -53,7 +64,7 @@ const goTo = (accountKey: AccountKey) => {
     });
     const { actions, dispatch } = createMockDispatch({ getState: services.store.getState, extra });
 
-    dispatch(goToStakingPositionThunk({ accountKey, anchor: '@test/anchor' }));
+    dispatch(goToStakingPositionThunk({ ...params, anchor: '@test/anchor' }));
 
     return actions;
 };
@@ -72,7 +83,7 @@ const gotoPending = (params: object) =>
 
 describe('goToStakingPositionThunk', () => {
     it('opens the product of the account counted position', () => {
-        expect(goTo(ethAccount.key)).toContainEqual(
+        expect(goTo({ accountKey: ethAccount.key })).toContainEqual(
             gotoPending({
                 symbol: ETH,
                 accountIndex: 1,
@@ -83,7 +94,7 @@ describe('goToStakingPositionThunk', () => {
     });
 
     it('opens the product the network stakes on without a counted position', () => {
-        expect(goTo(solAccount.key)).toContainEqual(
+        expect(goTo({ accountKey: solAccount.key })).toContainEqual(
             gotoPending({
                 symbol: SOL,
                 accountIndex: 0,
@@ -97,8 +108,40 @@ describe('goToStakingPositionThunk', () => {
         ['an account of a network without staking', btcAccount.key],
         ['an unknown account', 'unknown-account-key' as AccountKey],
     ])('opens nothing for %s', (_name, accountKey) => {
-        expect(goTo(accountKey)).not.toContainEqual(
+        expect(goTo({ accountKey })).not.toContainEqual(
             expect.objectContaining({ type: gotoThunk.pending.type }),
         );
+    });
+
+    describe('by symbol', () => {
+        it('opens the first normal account of the network, as the buy does', () => {
+            expect(
+                goTo({ symbol: ETH }, [ethLedgerAccount, ethAccount, ethFirstAccount]),
+            ).toContainEqual(
+                gotoPending({
+                    symbol: ETH,
+                    accountIndex: 0,
+                    accountType: 'normal',
+                    productId: ethProduct.id,
+                }),
+            );
+        });
+
+        it('falls back to another normal account of the network before any other', () => {
+            expect(goTo({ symbol: ETH }, [ethLedgerAccount, ethAccount])).toContainEqual(
+                gotoPending({
+                    symbol: ETH,
+                    accountIndex: 1,
+                    accountType: 'normal',
+                    productId: ethProduct.id,
+                }),
+            );
+        });
+
+        it('opens nothing for a network without an account', () => {
+            expect(goTo({ symbol: ETH }, [solAccount])).not.toContainEqual(
+                expect.objectContaining({ type: gotoThunk.pending.type }),
+            );
+        });
     });
 });

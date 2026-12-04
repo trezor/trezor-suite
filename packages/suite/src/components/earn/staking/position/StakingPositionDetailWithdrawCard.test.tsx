@@ -88,7 +88,11 @@ const renderCard = ({ account, descriptor, position, messageSystem, firmware }: 
     const initialState: MockSuiteState = createEarnStakingTableState({
         accounts: [account],
         positions: { [account.key]: [position] },
-        descriptors: [...products, solExternalProduct],
+        descriptors: [
+            ...products.filter(({ id }) => id !== descriptor.id),
+            descriptor,
+            solExternalProduct,
+        ],
         messageSystem,
         firmware,
     });
@@ -179,6 +183,19 @@ describe('StakingPositionDetailWithdrawCard', () => {
         });
 
         expect(screen.getByText(READY_TO_CLAIM)).toBeInTheDocument();
+        expect(screen.getByTestId(BUTTON)).toBeDisabled();
+    });
+
+    it('disables the claim of a product the platform only shows', () => {
+        renderCard({
+            account: ethAccount,
+            descriptor: {
+                ...ethProduct,
+                platforms: { desktop: { access: 'read-only' }, mobile: { access: 'read-only' } },
+            },
+            position: withdrawableEthPosition(),
+        });
+
         expect(screen.getByTestId(BUTTON)).toBeDisabled();
     });
 

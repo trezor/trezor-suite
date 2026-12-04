@@ -45,15 +45,9 @@ export const AssetActionButton = ({
         );
 
         switch (routeName) {
-            case 'earn-staking-position': {
-                // The first normal account stakes, as it buys; without one, any account of the coin.
-                const stakingAccount = account ?? accounts.find(a => a.symbol === symbol);
-
-                if (stakingAccount) {
-                    dispatch(goToStakingPositionThunk({ accountKey: stakingAccount.key }));
-                }
+            case 'earn-staking-position':
+                dispatch(goToStakingPositionThunk({ symbol }));
                 break;
-            }
             case 'wallet-trading-buy':
                 if (account) {
                     dispatch(

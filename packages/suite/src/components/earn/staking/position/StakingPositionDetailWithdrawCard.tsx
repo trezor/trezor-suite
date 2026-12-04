@@ -26,6 +26,7 @@ import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgr
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakingPositionAmount } from './StakingPositionAmount';
+import { getStakingPositionOperationState } from './getStakingPositionOperationState';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 
 type GetWithdrawableAmountParams = {
@@ -59,7 +60,7 @@ export const StakingPositionDetailWithdrawCard = () => {
     // networks claim the unstaked principal in the claim modal.
     const isTron = descriptor.networkType === 'tron';
 
-    const { disabled } = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id);
 
     const { message: withdrawMessageContent } = useStakingOperationSwitch(
         descriptor.id,
@@ -88,14 +89,23 @@ export const StakingPositionDetailWithdrawCard = () => {
     }
 
     const isWithdrawPending = hasPendingStakingOperation(position, 'withdraw');
-    const isWithdrawSwitchedOff = disabled.withdraw?.kind === 'message-system';
-    const isFirmwareOutdated = disabled.withdraw?.kind === 'firmware';
-    const isWithdrawDisabled = isWithdrawSwitchedOff || isWithdrawPending;
+
+    // An unlock that matured since the last sync is withdrawable here, as the amount counts it.
+    const isSettledHere = isTron && !position.operations.includes('withdraw');
+
+    const withdraw = getStakingPositionOperationState({
+        position: isSettledHere
+            ? { ...position, operations: [...position.operations, 'withdraw'] }
+            : position,
+        access,
+        operation: 'withdraw',
+    });
+    const isWithdrawDisabled = withdraw.isDisabled || isWithdrawPending;
 
     const onWithdrawClick = () => {
         if (isWithdrawDisabled) return;
 
-        if (isFirmwareOutdated) {
+        if (withdraw.isFirmwareOutdated) {
             openFirmwareModal(isTron ? 'TR_EARN_TRON_WITHDRAW_TITLE' : 'TR_STAKE_CLAIM');
 
             return;
@@ -137,9 +147,19 @@ export const StakingPositionDetailWithdrawCard = () => {
         });
     };
 
-    const tooltipContent =
-        withdrawMessageContent ??
-        (isWithdrawPending ? <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" /> : null);
+    const getTooltipContent = () => {
+        if (withdraw.availability === 'withheld') {
+            return withdrawMessageContent;
+        }
+
+        if (isWithdrawPending) {
+            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+        }
+
+        return null;
+    };
+
+    const tooltipContent = getTooltipContent();
 
     return (
         <>

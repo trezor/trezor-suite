@@ -24,6 +24,7 @@ import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaim
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakingPositionAmount } from './StakingPositionAmount';
+import { getStakingPositionOperationState } from './getStakingPositionOperationState';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 
 // Only Tron claims on a cooldown, whose end the position reports with its details.
@@ -39,7 +40,7 @@ export const StakingPositionDetailClaimCard = () => {
     // modal.
     const isTron = descriptor.networkType === 'tron';
 
-    const { disabled } = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id);
     const { message: claimMessageContent } = useStakingOperationSwitch(descriptor.id, 'claim');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
@@ -65,16 +66,23 @@ export const StakingPositionDetailClaimCard = () => {
         return null;
     }
 
-    const isClaimSwitchedOff = disabled.claim?.kind === 'message-system';
-    const isFirmwareOutdated = disabled.claim?.kind === 'firmware';
     const isDrepDelegationRequired = hasStakingPositionWarning(position, 'missing-drep');
     const isClaimPending = hasPendingStakingOperation(position, 'claim');
-    // The Cardano position withholds the claim while any transaction is pending; the Tron cooldown
-    // is the card's own, so Tron asks the position nothing.
-    const isClaimOffered = isTron || position.operations.includes('claim');
 
-    const isClaimBlocked =
-        isClaimSwitchedOff || isDrepDelegationRequired || isClaimPending || !isClaimOffered;
+    // The Tron position withholds the claim through the cooldown, which the countdown settles here
+    // once it ends; the Cardano position withholds it while any transaction is pending.
+    const isSettledHere =
+        isTron && claimCooldownEndsAt !== null && !position.operations.includes('claim');
+
+    const claim = getStakingPositionOperationState({
+        position: isSettledHere
+            ? { ...position, operations: [...position.operations, 'claim'] }
+            : position,
+        access,
+        operation: 'claim',
+    });
+
+    const isClaimBlocked = claim.isDisabled || isDrepDelegationRequired || isClaimPending;
     const isClaimDisabled = isClaimBlocked || isClaimOnCooldown;
 
     const labelTranslationId = isTron
@@ -84,7 +92,7 @@ export const StakingPositionDetailClaimCard = () => {
     const onClaimClick = () => {
         if (isClaimDisabled) return;
 
-        if (isFirmwareOutdated) {
+        if (claim.isFirmwareOutdated) {
             openFirmwareModal(isTron ? 'TR_EARN_TRON_CLAIM_TITLE' : 'TR_EARN_CLAIM_REWARDS');
 
             return;
@@ -116,12 +124,19 @@ export const StakingPositionDetailClaimCard = () => {
     };
 
     const getClaimBlockedReason = (): ReactNode => {
-        if (isClaimSwitchedOff) return claimMessageContent;
+        if (claim.availability === 'withheld') {
+            return claimMessageContent;
+        }
+
         if (isDrepDelegationRequired) {
             return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
         }
 
-        return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+        if (hasPendingStakingOperation(position)) {
+            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+        }
+
+        return null;
     };
 
     const claimButtonTooltipProps = isClaimBlocked

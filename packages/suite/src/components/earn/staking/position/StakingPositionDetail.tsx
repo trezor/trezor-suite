@@ -39,12 +39,9 @@ export const StakingPositionDetail = () => {
             : selectResolvedStakingProductDescriptor(state, account.key, productId),
     );
 
-    const accountSymbol = account?.symbol;
-    const accountIndex = account?.index;
-    const accountType = account?.accountType;
     const redirectProductId =
         descriptor !== null &&
-        descriptor.networkSymbol === accountSymbol &&
+        descriptor.networkSymbol === account?.symbol &&
         descriptor.id !== productId
             ? descriptor.id
             : null;
@@ -55,13 +52,7 @@ export const StakingPositionDetail = () => {
     // The address follows the product the page shows. It replaces the stale entry, which a back
     // would otherwise return to only to be sent forward again.
     useEffect(() => {
-        if (
-            !canNavigate ||
-            redirectProductId === null ||
-            accountSymbol === undefined ||
-            accountIndex === undefined ||
-            accountType === undefined
-        ) {
+        if (!canNavigate || redirectProductId === null || account === undefined) {
             return;
         }
 
@@ -69,15 +60,15 @@ export const StakingPositionDetail = () => {
             gotoThunk({
                 routeName: 'earn-staking-position',
                 params: {
-                    symbol: accountSymbol,
-                    accountIndex,
-                    accountType,
+                    symbol: account.symbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
                     productId: redirectProductId,
                 },
                 replace: true,
             }),
         );
-    }, [accountIndex, accountSymbol, accountType, canNavigate, dispatch, redirectProductId]);
+    }, [account, canNavigate, dispatch, redirectProductId]);
 
     if (!routeParams) {
         return (
