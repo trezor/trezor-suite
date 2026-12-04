@@ -28,10 +28,10 @@
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
-        "react": "19.2.3",
-        "react-redux": "9.3.0"
+        "react": "19.3.0",
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
-        "@types/react": "19.2.14"
+        "@types/react": "19.3.0"
     }
 }
