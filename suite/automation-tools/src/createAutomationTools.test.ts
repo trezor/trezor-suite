@@ -144,7 +144,7 @@ describe(createAutomationTools.name, () => {
         const deps = createDeps(createTestStore());
 
         expect(() => getTool(deps, 'suite.state').execute({ path: 'router', depth: 1 })).toThrow(
-            'suite.state: ✖ Unrecognized key: "depth"',
+            'suite.state: ✖ The property "depth" is not allowed',
         );
     });
 
@@ -307,7 +307,7 @@ describe(createAutomationTools.name, () => {
         expect(tool.execute({ name: 'desktopApi' })).toBe(liveServices.desktopApi);
         expect(tool.execute({ name: 'history' })).toBe(liveServices.history);
         expect(() => tool.execute({ name: 'db' })).toThrow(
-            /suite\.services: .*expected one of "store"\|"connect"\|"desktopApi"\|"history"/,
+            /suite\.services: .*literal: store.*literal: connect.*literal: desktopApi.*literal: history/s,
         );
     });
 

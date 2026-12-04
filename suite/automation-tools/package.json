@@ -14,13 +14,13 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@reduxjs/toolkit": "2.13.0",
         "@suite/router": "workspace:*",
         "@suite/router-config": "workspace:*",
         "@suite/suite-lifecycle": "workspace:*",
         "@trezor/env-utils": "workspace:*",
-        "@trezor/redux-utils": "workspace:*",
-        "@trezor/zod": "workspace:*"
+        "@trezor/redux-utils": "workspace:*"
     },
     "devDependencies": {
         "@suite/locks": "workspace:*",

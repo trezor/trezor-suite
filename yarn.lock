@@ -17366,6 +17366,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/automation-tools@workspace:suite/automation-tools"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite/locks": "workspace:*"
     "@suite/modal": "workspace:*"
@@ -17375,7 +17376,6 @@ __metadata:
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/env-utils": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 

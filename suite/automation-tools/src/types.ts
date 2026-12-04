@@ -1,24 +1,39 @@
-import { type z } from '@trezor/zod';
+import { type AnyType, type ObjectProps } from '@evolu/common';
 
 /**
- * A tool's input: one zod object, sent to the MCP as JSON Schema.
+ * A tool's input: one Evolu object Type, sent to the MCP as JSON Schema.
  */
-export type ToolInputSchema = z.ZodObject;
+export type ToolInputSchema = AnyType & { readonly name: 'Object'; readonly props: ObjectProps };
 
 /**
- * One tool; `execute` gets arguments already parsed by its zod schema.
+ * One tool; `execute` gets arguments already parsed by its Type.
  */
 export type Tool<TInputSchema extends ToolInputSchema = ToolInputSchema> = {
     name: string;
     description: string;
     inputSchema: TInputSchema;
-    execute: (args: z.output<TInputSchema>) => unknown;
+    inputDescriptions?: Partial<Record<keyof TInputSchema['props'], string>>;
+    execute: (args: TInputSchema['Output']) => unknown;
 };
 
 /**
- * A tool's input as JSON Schema, rendered by `z.toJSONSchema`.
+ * A tool's input, or one of its values, as draft-07 JSON Schema.
  */
-export type ToolInputJsonSchema = z.core.JSONSchema.BaseSchema;
+export type ToolInputJsonSchema = {
+    $schema?: string;
+    type?: string;
+    description?: string;
+    const?: unknown;
+    enum?: unknown[];
+    anyOf?: ToolInputJsonSchema[];
+    minimum?: number;
+    exclusiveMinimum?: number;
+    maximum?: number;
+    properties?: Record<string, ToolInputJsonSchema>;
+    required?: string[];
+    propertyNames?: ToolInputJsonSchema;
+    additionalProperties?: boolean | ToolInputJsonSchema;
+};
 
 /**
  * One tool as chrome-devtools-mcp reads it.
