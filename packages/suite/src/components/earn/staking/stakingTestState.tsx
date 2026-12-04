@@ -39,7 +39,7 @@ import { type VersionArray } from '@trezor/utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
-import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
+import { type MockSuiteState, mockInitialAppState } from '../../../../mocks/mockInitialAppState';
 
 export const ETH = asNetworkSymbol('eth');
 export const SOL = asNetworkSymbol('sol');
@@ -202,7 +202,7 @@ type CreateStateParams = {
     firmware?: VersionArray;
 };
 
-export const createStakingDashboardState = ({
+export const createStakingTestState = ({
     accounts = [],
     positions = {},
     descriptors = products,
@@ -247,7 +247,7 @@ type RenderStakingDashboardResult = RenderResult & {
     store: TestCompositionStore<MockSuiteState, StakingDashboardDeps>;
 };
 
-export const renderStakingDashboardComponent = (
+export const renderStakingTestComponent = (
     element: ReactElement,
     { state, productInfo }: RenderParams,
 ): RenderStakingDashboardResult => {

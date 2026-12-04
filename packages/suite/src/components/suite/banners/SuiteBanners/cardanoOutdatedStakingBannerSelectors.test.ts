@@ -8,10 +8,10 @@ import {
     ZERO_BALANCES,
     adaFiveBinariesProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     mockPosition,
     trxProduct,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
 
 import { selectIsCardanoOutdatedStakingBannerShown } from './cardanoOutdatedStakingBannerSelectors';
 
@@ -36,7 +36,7 @@ const retiredPosition = (available: string) =>
     });
 
 const createState = (account: Account, position: StakingPosition) =>
-    createStakingDashboardState({ accounts: [account], positions: { [account.key]: [position] } });
+    createStakingTestState({ accounts: [account], positions: { [account.key]: [position] } });
 
 describe('selectIsCardanoOutdatedStakingBannerShown', () => {
     it('shows the banner for a retired delegation with spendable ADA', () => {

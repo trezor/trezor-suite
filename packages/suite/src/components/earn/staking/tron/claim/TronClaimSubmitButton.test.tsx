@@ -8,12 +8,12 @@ import {
     TRON_DETAILS,
     ZERO_BALANCES,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     mockPosition,
-    renderStakingDashboardComponent,
+    renderStakingTestComponent,
     trxAccount,
     trxProduct,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
 
 import { TronClaimSubmitButton } from './TronClaimSubmitButton';
 import { useTronStakeContext } from '../TronStakeContext';
@@ -34,8 +34,8 @@ const rewardsPosition = (rewardClaimAvailableAt: number | null): StakingPosition
     });
 
 const renderButton = (position: StakingPosition) =>
-    renderStakingDashboardComponent(<TronClaimSubmitButton />, {
-        state: createStakingDashboardState({
+    renderStakingTestComponent(<TronClaimSubmitButton />, {
+        state: createStakingTestState({
             accounts: [trxAccount],
             positions: { [trxAccount.key]: [position] },
         }),

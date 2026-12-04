@@ -1,11 +1,6 @@
 import { Translation } from '@suite/intl';
-import { formatStakingAmount } from '@suite-common/earn-staking';
+import { formatStakingAmount, useStakingPeriods } from '@suite-common/earn-staking';
 import { ZERO_STAKING_AMOUNT, getStakingEarningAmount } from '@suite-common/earn-staking-common';
-import {
-    CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
-    CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
-    CARDANO_EPOCH_DAYS,
-} from '@suite-common/wallet-constants';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { StepList, Text } from '@trezor/components';
@@ -13,18 +8,20 @@ import { ClockIcon } from '@trezor/icons';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { useCardanoActivationStatus } from './useCardanoActivationStatus';
+import {
+    useCardanoActivationStatus,
+    useCardanoFirstRewardDays,
+} from './useCardanoActivationStatus';
 import { StakingPositionDetailCollapsibleCard } from '../StakingPositionDetailCollapsibleCard';
 import { StakingPositionDetailTransactionStep } from '../StakingPositionDetailTransactionStep';
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 
 const TEST_ID = '@earn/staking-position/cardano-pending-card';
 
-// The rewards of an epoch are paid two epochs after it, so a delegation's first reward comes two
-// epochs after its activation.
-const FIRST_REWARD_DELAY_DAYS = 2 * CARDANO_EPOCH_DAYS;
-
-type DaysAfterDelegationProps = { minDays: number; maxDays: number };
+type DaysAfterDelegationProps = {
+    minDays: number;
+    maxDays: number;
+};
 
 const DaysAfterDelegation = ({ minDays, maxDays }: DaysAfterDelegationProps) => (
     <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
@@ -39,9 +36,13 @@ const DaysAfterDelegation = ({ minDays, maxDays }: DaysAfterDelegationProps) => 
 // transaction and pays its first reward two epochs later, so the card follows it to that reward:
 // the step it waits on has a clock, a step still to come a hollow dot.
 export const CardanoPendingCard = () => {
-    const { account, position } = useStakingPositionDetail();
+    const { account, descriptor, position } = useStakingPositionDetail();
 
     const activationStatus = useCardanoActivationStatus();
+    const firstRewardDays = useCardanoFirstRewardDays();
+    // The activation runs from one reward period to the entry period; until the product info is
+    // cached, the steps name no days.
+    const { entryPeriodDays, rewardPeriodDays } = useStakingPeriods(descriptor.id);
 
     const pendingAmount = formatStakingAmount({
         amount:
@@ -58,10 +59,19 @@ export const CardanoPendingCard = () => {
     }
 
     const isStakeConfirming = activationStatus === 'confirming';
+    const isAwaitingFirstReward = activationStatus === 'awaiting-first-reward';
 
     return (
         <StakingPositionDetailCollapsibleCard
-            title={<Translation id="TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING" />}
+            title={
+                <Translation
+                    id={
+                        isAwaitingFirstReward
+                            ? 'TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD'
+                            : 'TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING'
+                    }
+                />
+            }
             cryptoAmount={isPositiveBalance(pendingAmount) ? pendingAmount : null}
             fiatAmount={fiatAmount}
             symbol={account.symbol}
@@ -79,27 +89,35 @@ export const CardanoPendingCard = () => {
                     data-testid={`${TEST_ID}/transaction-step`}
                 />
 
-                <StepList.Item
-                    state={isStakeConfirming ? 'pending' : 'default'}
-                    icon={isStakeConfirming ? undefined : ClockIcon}
-                    title={<Translation id="TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE" />}
-                    data-testid={`${TEST_ID}/activation-step`}
-                >
-                    <DaysAfterDelegation
-                        minDays={CARDANO_ACTIVATION_PERIOD_MIN_DAYS}
-                        maxDays={CARDANO_ACTIVATION_PERIOD_MAX_DAYS}
+                {isAwaitingFirstReward ? (
+                    <StepList.Item
+                        state="done"
+                        title={<Translation id="TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED" />}
+                        data-testid={`${TEST_ID}/activation-step`}
                     />
-                </StepList.Item>
+                ) : (
+                    <StepList.Item
+                        state={isStakeConfirming ? 'pending' : 'default'}
+                        icon={isStakeConfirming ? undefined : ClockIcon}
+                        title={<Translation id="TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE" />}
+                        data-testid={`${TEST_ID}/activation-step`}
+                    >
+                        {entryPeriodDays !== null && rewardPeriodDays !== null && (
+                            <DaysAfterDelegation
+                                minDays={rewardPeriodDays}
+                                maxDays={entryPeriodDays}
+                            />
+                        )}
+                    </StepList.Item>
+                )}
 
                 <StepList.Item
-                    state="pending"
+                    state={isAwaitingFirstReward ? 'default' : 'pending'}
+                    icon={isAwaitingFirstReward ? ClockIcon : undefined}
                     title={<Translation id="TR_EARN_STAKING_DETAIL_FIRST_REWARD" />}
                     data-testid={`${TEST_ID}/earning-step`}
                 >
-                    <DaysAfterDelegation
-                        minDays={CARDANO_ACTIVATION_PERIOD_MIN_DAYS + FIRST_REWARD_DELAY_DAYS}
-                        maxDays={CARDANO_ACTIVATION_PERIOD_MAX_DAYS + FIRST_REWARD_DELAY_DAYS}
-                    />
+                    {firstRewardDays !== null && <DaysAfterDelegation {...firstRewardDays} />}
                 </StepList.Item>
             </StepList>
         </StakingPositionDetailCollapsibleCard>

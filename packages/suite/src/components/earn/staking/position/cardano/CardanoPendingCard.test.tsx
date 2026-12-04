@@ -10,10 +10,13 @@ import {
     type StakingProductDescriptor,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
-import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import {
+    mockStakingProductDescriptor,
+    mockStakingProductInfo,
+} from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type Account } from '@suite-common/wallet-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -61,46 +64,38 @@ const delegatedPosition = (
         ...overrides,
     });
 
-const confirmedTransaction = (
-    subtype: NonNullable<WalletAccountTransaction['cardanoSpecific']>['subtype'],
-) =>
-    testMocks.getWalletTransaction({
-        descriptor: adaAccount.descriptor,
-        deviceState: adaAccount.deviceState,
-        symbol: adaAccount.symbol,
-        txid: `${subtype}-txid`,
-        blockHeight: 100,
-        cardanoSpecific: { subtype, withdrawal: undefined, deposit: undefined },
-    });
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+// Delegated an hour ago and activating for the longest activation unless a test dates it otherwise.
+const activation = ({
+    startedAt = Date.now() - HOUR_MS,
+    availableAt = startedAt + 10 * DAY_MS,
+}: { startedAt?: number; availableAt?: number } = {}): StakingPosition['activations'] => [
+    { amount: amount(HUNDRED_ADA), startedAt, availableAt },
+];
+
+const adaProductInfo = mockStakingProductInfo({ entryPeriodDays: 10, rewardPeriodDays: 5 });
 
 type RenderParams = {
     account?: Account;
     descriptor?: StakingProductDescriptor;
     position: StakingPosition;
-    transactions?: WalletAccountTransaction[];
+    /** Cached for the product unless a test leaves it out. */
+    isProductInfoCached?: boolean;
 };
 
 const renderCard = ({
     account = adaAccount,
     descriptor = adaProduct,
     position,
-    transactions = [],
+    isProductInfoCached = true,
 }: RenderParams) => {
-    const stakingState = createEarnStakingTableState({
+    const initialState: MockSuiteState = createEarnStakingTableState({
         accounts: [account],
         positions: { [account.key]: [position] },
         descriptors: [...products, adaExternalProduct],
     });
-    const initialState: MockSuiteState = {
-        ...stakingState,
-        wallet: {
-            ...stakingState.wallet,
-            transactions: {
-                ...stakingState.wallet.transactions,
-                transactions: { [account.key]: transactions },
-            },
-        },
-    };
     const { services } = createTestCompositionRoot<object, MockSuiteState>({
         preloadedState: initialState,
         reducer: (state = initialState) => state,
@@ -112,9 +107,16 @@ const renderCard = ({
         <StakingPositionDetailProvider account={account} descriptor={descriptor}>
             <CardanoPendingCard />
         </StakingPositionDetailProvider>,
-        { queryClient: mockStakingQueryClient() },
+        {
+            queryClient: mockStakingQueryClient({
+                productInfo: isProductInfoCached ? { [descriptor.id]: adaProductInfo } : {},
+            }),
+        },
     );
 };
+
+const TITLE_ACTIVATING = messages.TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING.defaultMessage;
+const TITLE_AWAITING = messages.TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD.defaultMessage;
 
 describe('CardanoPendingCard', () => {
     it('steps a confirming first stake through the transaction, the activation and the first reward', async () => {
@@ -131,9 +133,7 @@ describe('CardanoPendingCard', () => {
         });
 
         const toggle = screen.getByTestId(`${CARD}/toggle`);
-        expect(toggle).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING.defaultMessage,
-        );
+        expect(toggle).toHaveTextContent(TITLE_ACTIVATING);
         expect(toggle).toHaveTextContent(/100(\.0+)? ADA/);
 
         await user.click(toggle);
@@ -149,16 +149,13 @@ describe('CardanoPendingCard', () => {
         );
     });
 
-    it('keeps a confirmed delegation in its activation until the first reward', async () => {
+    it('keeps a confirmed delegation activating through the longest activation', async () => {
         const user = userEvent.setup();
 
-        renderCard({
-            position: delegatedPosition(adaProduct),
-            transactions: [confirmedTransaction('stake_delegation')],
-        });
+        renderCard({ position: delegatedPosition(adaProduct, { activations: activation() }) });
 
         const toggle = screen.getByTestId(`${CARD}/toggle`);
-        expect(toggle).toHaveTextContent(/100(\.0+)? ADA/);
+        expect(toggle).toHaveTextContent(TITLE_ACTIVATING);
 
         await user.click(toggle);
 
@@ -170,10 +167,45 @@ describe('CardanoPendingCard', () => {
         );
     });
 
-    it('renders nothing after a claim, which empties the reward balance of an active delegation', () => {
+    // The first reward comes two epochs after the activation, so the card waits for it past it.
+    it('waits for the first reward of a delegation that activated without one yet', async () => {
+        const user = userEvent.setup();
+
         renderCard({
-            position: delegatedPosition(adaProduct),
-            transactions: [confirmedTransaction('withdrawal')],
+            position: delegatedPosition(adaProduct, {
+                activations: activation({ startedAt: Date.now() - 12 * DAY_MS }),
+            }),
+        });
+
+        const toggle = screen.getByTestId(`${CARD}/toggle`);
+        expect(toggle).toHaveTextContent(TITLE_AWAITING);
+
+        await user.click(toggle);
+
+        expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
+            messages.TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED.defaultMessage,
+        );
+        expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
+            /First reward\s*Usually 15–20 days after delegation/,
+        );
+    });
+
+    it('ends with a delegation that earned nothing by the latest first reward', () => {
+        renderCard({
+            position: delegatedPosition(adaProduct, {
+                activations: activation({ startedAt: Date.now() - 21 * DAY_MS }),
+            }),
+        });
+
+        expect(screen.queryByTestId(CARD)).not.toBeInTheDocument();
+    });
+
+    it('waits no longer than the activation while the product periods are not known', () => {
+        renderCard({
+            position: delegatedPosition(adaProduct, {
+                activations: activation({ startedAt: Date.now() - 12 * DAY_MS }),
+            }),
+            isProductInfoCached: false,
         });
 
         expect(screen.queryByTestId(CARD)).not.toBeInTheDocument();

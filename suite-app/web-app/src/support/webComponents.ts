@@ -194,11 +194,6 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             ({ WalletSendPage }) => ({ default: WalletSendPage }),
         ),
     ),
-    'wallet-staking': lazy(() =>
-        import(
-            /* webpackChunkName: "wallet" */ '@suite-app/module-earn/pages/WalletStakingPage'
-        ).then(({ WalletStakingPage }) => ({ default: WalletStakingPage })),
-    ),
     'wallet-sign-verify': lazy(() =>
         import(
             /* webpackChunkName: "wallet" */ '@suite-app/module-sign-verify/pages/SignVerifyPage'

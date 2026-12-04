@@ -303,10 +303,6 @@ export { TokensNavigation } from './src/views/wallet/tokens/TokensNavigation';
 export { ConfirmEvmExplanationModal } from './src/components/suite/modals/ConfirmEvmExplanationModal';
 export { ConnectDeviceGenericPromo } from './src/views/wallet/receive/components/ConnectDevicePromo';
 export { AccountExceptionLayout } from './src/components/wallet/AccountExceptionLayout';
-export { AdaStakingDashboard } from './src/views/wallet/staking/components/AdaStakingDashboard/AdaStakingDashboard';
-export { EthStakingDashboard } from './src/views/wallet/staking/components/EthStakingDashboard/EthStakingDashboard';
-export { SolStakingDashboard } from './src/views/wallet/staking/components/SolStakingDashboard/SolStakingDashboard';
-export { TronStakingDashboard } from './src/views/wallet/staking/components/TronStakingDashboard/TronStakingDashboard';
 export { StellarManageTokenModal } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 export { type StellarTokenInput } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarTokenInputModal';
 export { StellarTokenInputModal } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarTokenInputModal';
@@ -326,7 +322,6 @@ export { AccountOverviewBalance } from './src/views/wallet/transactions/componen
 export { NoTransactions } from './src/views/wallet/transactions/components/NoTransactions';
 export { TransactionSummary } from './src/views/wallet/transactions/components/TransactionSummary';
 export { TronResources } from './src/views/wallet/transactions/components/TronResources/TronResources';
-export { CardanoNewProviderCard } from './src/views/wallet/staking/components/AdaStakingDashboard/CardanoNewProviderCard';
 export { SendForm } from './src/views/wallet/send/SendForm';
 export { AboveTabletOnly } from './src/components/suite/layouts/SuiteLayout/LayoutSizeOnly';
 export { AddPassphraseWalletFlow } from './src/components/suite/layouts/SuiteLayout/AddPassphraseWalletFlow';

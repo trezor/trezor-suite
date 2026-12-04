@@ -10,13 +10,15 @@ import { type VersionArray } from '@trezor/utils';
 import { TronVoteAllocationModal } from './TronVoteAllocationModal';
 import {
     TRON_DETAILS,
+    ZERO_BALANCES,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     mockPosition,
-    renderStakingDashboardComponent,
+    renderStakingTestComponent,
     trxAccount,
     trxProduct,
-} from '../../stakingDashboardTestState';
+} from '../../../stakingTestState';
+import { StakingPositionDetailProvider } from '../../useStakingPositionDetail';
 
 const DIALOG = '@modal/tron-vote-allocation';
 const VOTE_BUTTON = '@modal/tron-vote-allocation/vote-button';
@@ -34,21 +36,17 @@ type RenderParams = {
 const renderDialog = ({ firmware, pendingTransactions = [] }: RenderParams = {}) => {
     const onClose = jest.fn();
 
-    renderStakingDashboardComponent(
-        <TronVoteAllocationModal account={trxAccount} onClose={onClose} />,
+    renderStakingTestComponent(
+        <StakingPositionDetailProvider account={trxAccount} descriptor={trxProduct}>
+            <TronVoteAllocationModal onClose={onClose} />
+        </StakingPositionDetailProvider>,
         {
-            state: createStakingDashboardState({
+            state: createStakingTestState({
                 accounts: [trxAccount],
                 positions: {
                     [trxAccount.key]: [
                         mockPosition(trxProduct.id, {
-                            balances: {
-                                staked: amount('100000000'),
-                                pending: amount('0'),
-                                unstaking: amount('0'),
-                                withdrawable: amount('0'),
-                                rewards: amount('0'),
-                            },
+                            balances: { ...ZERO_BALANCES, staked: amount('100000000') },
                             operations: ['stake', 'unstake', 'vote'],
                             targets: [
                                 {

@@ -23,7 +23,6 @@ import {
     EarnWithdrawPage,
     EarnWrapPage,
     EarnYieldVaultPage,
-    WalletStakingPage,
 } from '@suite-app/module-earn';
 import { DashboardPage, HiddenTokensPage } from '@suite-app/module-home';
 import { PasswordManagerPage } from '@suite-app/module-password-manager';
@@ -103,7 +102,6 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     // Debug only: trading form embed preview
     'wallet-trade': WalletTradePage,
     'wallet-send': WalletSendPage,
-    'wallet-staking': WalletStakingPage,
     'wallet-sign-verify': SignVerifyPage,
     'wallet-anonymize': WalletAnonymizePage,
     'wallet-coinjoin': WalletCoinjoinPage,

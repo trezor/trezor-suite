@@ -1,13 +1,9 @@
 import { type AccountKey } from '@suite-common/wallet-types';
-import { isPending } from '@suite-common/wallet-utils';
-import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { type AccountsRootState } from '../../accounts/accountsReducer';
 import { selectAccountByKey, selectDeviceAccounts } from '../../accounts/accountsSelectors';
-import { sortByBlockHeightThenTime } from '../../transactions/retriever/accountsTransactionsSelectors';
-import { selectAccountTransactions } from '../../transactions/transactionsSelectors';
 import { selectStakeData } from '../shared/stakingSelectors';
 import { getStakingDataForNetwork } from '../shared/stakingUtils';
 import { type StakeRootState } from '../stakingReducerTypes';
@@ -87,28 +83,4 @@ export const selectFirstCardanoAccountStakedWithFiveBinaries = createMemoizedSel
     accounts =>
         accounts.find(account => account.visible && isCardanoStakedWithFiveBinaries(account)) ??
         null,
-);
-
-export const selectLastConfirmedCardanoStakingTx = createWeakMapSelector(
-    [selectAccountTransactions],
-    transactions => {
-        let latest: WalletAccountTransaction | undefined;
-
-        for (const transaction of transactions) {
-            const subtype = transaction.cardanoSpecific?.subtype;
-            if (
-                subtype === undefined ||
-                subtype === 'governance_delegation' ||
-                isPending(transaction)
-            ) {
-                continue;
-            }
-
-            if (latest === undefined || sortByBlockHeightThenTime(transaction, latest) < 0) {
-                latest = transaction;
-            }
-        }
-
-        return latest;
-    },
 );
