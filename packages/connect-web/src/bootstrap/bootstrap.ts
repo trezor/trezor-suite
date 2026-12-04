@@ -189,6 +189,11 @@ const bootstrapPopup = async (): Promise<void> => {
     // This works only on limited setups: same origin or localhost.
     // Triggered by ../web.ts handshake (if iframe fails early then redirect early).
     window.addEventListener('message', event => {
+        // Only the page that opened the popup may report a handshake error.
+        if (event.source !== window.opener) {
+            return;
+        }
+
         if (event.data?.type === HANDSHAKE_ERR) {
             redirectToSuite(event.data.error);
         }
