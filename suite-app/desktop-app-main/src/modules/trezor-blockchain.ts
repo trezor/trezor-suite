@@ -1,4 +1,5 @@
 import { TrezorBlockchain, type TrezorBlockchainApi } from '@trezor/blockchain-core';
+import { ERRORS } from '@trezor/connect-common';
 import { createIpcProxyHandler } from '@trezor/ipc-proxy';
 import { parseElectrumUrl } from '@trezor/utils';
 
@@ -7,6 +8,38 @@ import { looselyTypedIpcMain } from '../ipcMain';
 import { getSwitchValue } from '../libs/process-switches';
 
 export const SERVICE_NAME = '@trezor/blockchain-core';
+
+// Methods the renderer may call over the TrezorBlockchain IPC proxy. `dispose` and the emitter
+// methods stay in the main process; events reach the renderer through the proxy's listener
+// channels.
+type AllowedBlockchainMethod = Exclude<
+    keyof TrezorBlockchainApi,
+    'dispose' | 'on' | 'off' | 'removeAllListeners'
+>;
+
+const allowedBlockchainMethods = new Set<string>([
+    'updateSettings',
+    'getInfo',
+    'getDefaultBackend',
+    'setCustomBackend',
+    'disconnect',
+    'subscribe',
+    'unsubscribe',
+    'subscribeFiatRates',
+    'unsubscribeFiatRates',
+    'getCurrentFiatRates',
+    'getFiatRatesForTimestamps',
+    'getAccountBalanceHistory',
+    'getAccountInfo',
+    'getTransactions',
+    'getRawTransactions',
+    'getContractInfo',
+    'estimateFee',
+    'estimateFeeLevels',
+    'evmRpcCall',
+    'evmRpcGetChainId',
+    'pushTransaction',
+] satisfies AllowedBlockchainMethod[]);
 
 export const initBackground: ModuleInitBackground = ({ mainThreadEmitter, store, logger }) => {
     logger.info(SERVICE_NAME, `Starting service`);
@@ -25,6 +58,15 @@ export const initBackground: ModuleInitBackground = ({ mainThreadEmitter, store,
             onCreateInstance: () => ({
                 onRequest: (method, params) => {
                     logger.debug(SERVICE_NAME, `call ${method}`);
+
+                    if (!allowedBlockchainMethods.has(method)) {
+                        logger.error(SERVICE_NAME, `Method ${method} is not allowed over IPC`);
+
+                        throw ERRORS.TypedError(
+                            'Method_NotAllowed',
+                            `TrezorBlockchain.${method} is not available over the IPC proxy`,
+                        );
+                    }
 
                     if (method === 'updateSettings') {
                         const [{ debug }] = params;

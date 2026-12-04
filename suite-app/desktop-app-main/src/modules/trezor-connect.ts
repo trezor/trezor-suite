@@ -5,7 +5,7 @@ import TrezorConnect, {
     UI_EVENTS,
     UI_RESPONSE,
 } from '@trezor/connect';
-import { ERRORS, initLog } from '@trezor/connect-common';
+import { ERRORS, connectCallableMethods, initLog } from '@trezor/connect-common';
 import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-proxy';
 import { NodeUsbTransport, UdpTransport } from '@trezor/transport';
 import { BridgeTransport } from '@trezor/transport-common';
@@ -19,6 +19,17 @@ import { getComputerName } from '../libs/info';
 import { getSwitchValue } from '../libs/process-switches';
 
 export const SERVICE_NAME = '@trezor/connect';
+
+// What the renderer may call over the TrezorConnect IPC proxy. The rest of the object is internal
+// to the main process: `dispose` would tear down the one instance every proxy client shares and
+// `onCoreEvent` would inject events into its bus.
+const allowedConnectMethods = new Set<string>([
+    'init',
+    'updateConnectSettings',
+    'uiResponse',
+    'cancel',
+    ...connectCallableMethods,
+]);
 
 // `id` becomes the Bridge session owner shown to the user; it mirrors the desktop
 // manifest's `appName` (see packages/suite/src/support/services.ts).
@@ -117,6 +128,15 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                 };
 
                 const [method, params] = unwrap(...proxyArgs);
+
+                if (!allowedConnectMethods.has(method)) {
+                    logger.error(SERVICE_NAME, `Method ${method} is not allowed over IPC`);
+
+                    throw ERRORS.TypedError(
+                        'Method_NotAllowed',
+                        `TrezorConnect.${method} is not available over the IPC proxy`,
+                    );
+                }
 
                 if (method === 'init') {
                     logger.info(SERVICE_NAME, `Retrieving stored firmwares`);
