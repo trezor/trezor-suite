@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, useStore } from 'react-redux';
 
 import { type TradingType, getReceiveAccountPreselection } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
@@ -38,6 +38,7 @@ export const useReceiveAccountPreselectionEffect = ({
     selectSendAccount,
 }: UseReceiveAccountPreselectionEffectProps) => {
     const { dispatch } = useServices(injectDispatch);
+    const store = useStore<TradingRootState & AccountsRootState>();
 
     const receiveAssetNetworkSymbol = getSymbolFromTradeableAsset(receiveAsset);
 
@@ -50,7 +51,12 @@ export const useReceiveAccountPreselectionEffect = ({
     );
 
     useEffect(() => {
-        if (!receiveAssetNetworkSymbol || accounts.length === 0 || !!selectedReceiveAccount) {
+        if (
+            !receiveAssetNetworkSymbol ||
+            accounts.length === 0 ||
+            !!selectedReceiveAccount ||
+            !!selectReceiveAccount(store.getState())
+        ) {
             return;
         }
 
@@ -71,7 +77,9 @@ export const useReceiveAccountPreselectionEffect = ({
         accounts,
         dispatch,
         receiveAssetNetworkSymbol,
+        selectReceiveAccount,
         selectedReceiveAccount,
+        store,
         tradingType,
         selectedSendAccount,
     ]);

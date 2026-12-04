@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { type Store } from '@reduxjs/toolkit';
 
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -125,5 +127,33 @@ describe('useReceiveAccountPreselectionEffect', () => {
         await renderUseReceiveAccountPreselectionEffect({ store });
 
         expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep the account selected by an earlier effect of the same commit', async () => {
+        const store = createStore();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const earlierAction = tradingActions.setReceiveAccount({
+            tradingType: 'buy',
+            accountKey: btc1AccountKey,
+            address: 'UNUSED1',
+        });
+
+        await renderHookWithStoreProvider(
+            () => {
+                useEffect(() => {
+                    store.dispatch(earlierAction);
+                }, []);
+
+                useReceiveAccountPreselectionEffect({
+                    tradingType: 'buy',
+                    receiveAsset: btcAsset,
+                    selectReceiveAccount: selectBuySelectedReceiveAccount,
+                });
+            },
+            { services: { store } },
+        );
+
+        expect(dispatchSpy).toHaveBeenCalledTimes(1);
+        expect(dispatchSpy).toHaveBeenCalledWith(earlierAction);
     });
 });

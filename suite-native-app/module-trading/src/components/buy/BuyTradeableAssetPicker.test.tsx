@@ -206,6 +206,7 @@ describe('BuyTradeableAssetPicker', () => {
             expect(form.getValues('cryptoValue')).toBe('0.1');
             expect(mockSetParams).toHaveBeenCalledWith({
                 selectedTradeableAssetCryptoId: undefined,
+                selectedReceiveAccountKey: undefined,
             });
             expect(reportMock).toHaveBeenCalledWith({
                 type: events.tradingParameterChangedEvent.name,
