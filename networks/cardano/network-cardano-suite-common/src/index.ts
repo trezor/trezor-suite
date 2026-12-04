@@ -6,6 +6,18 @@ export {
 export { networkConfigBySymbol } from './networkConfig';
 
 export {
+    CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+    type CardanoDrepCredential,
+    areCardanoDrepIdsEqual,
+    decodeCardanoDrepId,
+    getCardanoDrepId,
+    isCardanoDrepIdCip129,
+    normalizeCardanoDrepId,
+    validateCardanoDrep,
+} from './cardanoDrep';
+
+export {
     getAddressParameters,
     getAddressType,
     getDerivationType,

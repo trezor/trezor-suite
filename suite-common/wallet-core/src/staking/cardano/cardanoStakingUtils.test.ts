@@ -8,22 +8,16 @@ import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 
 import * as fixtures from './__fixtures__/cardanoStakingUtils';
 import {
-    areCardanoDrepIdsEqual,
-    decodeCardanoDrepId,
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
-    getCardanoDrepId,
     getCardanoVotingOption,
     hasCardanoLiveVoteDelegation,
-    isCardanoDrepIdCip129,
     isCardanoStakedOutsideEverstake,
     isCardanoStakedWithEverstake,
     isCardanoStakedWithFiveBinaries,
     isCardanoWithdrawalBlockedByMissingDrep,
-    normalizeCardanoDrepId,
     poolBech32ToHex,
     selectBestCardanoPool,
-    validateCardanoDrep,
 } from './cardanoStakingUtils';
 
 describe('cardano staking utils', () => {
@@ -100,64 +94,9 @@ describe('cardano staking utils', () => {
         });
     });
 
-    fixtures.validateCardanoDrep.forEach(f => {
-        it(`validateCardanoDrep: ${f.description}`, () => {
-            expect(validateCardanoDrep(f.drepId)).toBe(f.result);
-        });
-    });
-
-    fixtures.decodeCardanoDrepId.forEach(f => {
-        it(`decodeCardanoDrepId: ${f.description}`, () => {
-            expect(decodeCardanoDrepId(f.drepId)).toEqual(f.result);
-        });
-    });
-
-    fixtures.normalizeCardanoDrepId.forEach(f => {
-        it(`normalizeCardanoDrepId: ${f.description}`, () => {
-            expect(normalizeCardanoDrepId(f.drepId)).toBe(f.result);
-        });
-    });
-
-    it('normalizeCardanoDrepId: normalizing a canonical id changes nothing', () => {
-        fixtures.normalizeCardanoDrepId.forEach(f => {
-            const normalizedDrepId = normalizeCardanoDrepId(f.drepId);
-
-            if (normalizedDrepId === null) return;
-
-            expect(normalizeCardanoDrepId(normalizedDrepId)).toBe(normalizedDrepId);
-        });
-    });
-
-    fixtures.isCardanoDrepIdCip129.forEach(f => {
-        it(`isCardanoDrepIdCip129: ${f.description}`, () => {
-            expect(isCardanoDrepIdCip129(f.drepId)).toBe(f.result);
-        });
-    });
-
-    fixtures.areCardanoDrepIdsEqual.forEach(f => {
-        it(`areCardanoDrepIdsEqual: ${f.description}`, () => {
-            expect(areCardanoDrepIdsEqual(f.drepIdA, f.drepIdB)).toBe(f.result);
-            expect(areCardanoDrepIdsEqual(f.drepIdB, f.drepIdA)).toBe(f.result);
-        });
-    });
-
     fixtures.getCardanoAccountDrepId.forEach(f => {
         it(`getCardanoAccountDrepId: ${f.description}`, () => {
             expect(getCardanoAccountDrepId(f.account as Account)).toBe(f.result);
-        });
-    });
-
-    // The DRep as the backend reports it, without the account around it, reads the same id.
-    fixtures.getCardanoAccountDrepId.forEach(f => {
-        const { misc } = f.account as Account;
-        const drep = misc !== undefined && 'staking' in misc ? misc.staking.drep : null;
-
-        if (!drep?.drep_id) return;
-
-        it(`getCardanoDrepId: ${f.description}`, () => {
-            expect(getCardanoDrepId({ drepId: drep.drep_id, hasScript: !!drep.has_script })).toBe(
-                f.result,
-            );
         });
     });
 
