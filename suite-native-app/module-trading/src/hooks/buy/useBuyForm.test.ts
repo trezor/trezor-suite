@@ -35,7 +35,10 @@ import { type BuyFormType, type TradeableAsset } from '@suite-native/trading-typ
 import { PROTO } from '@trezor/connect';
 
 import { useBuyForm } from './useBuyForm';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -54,7 +57,9 @@ const accountDeviceState = btc1NormalAccount.deviceState;
 
 describe('useBuyForm', () => {
     const renderUseTradingBuyForm = (store: Store<State>) =>
-        renderHookWithStoreProvider(() => useBuyForm(), { services: { store } });
+        renderHookWithStoreProvider(() => useBuyForm(), {
+            services: { store, queryClient: createTradingTestQueryClient() },
+        });
 
     const getInitializedStore = (amountInSats = false) => {
         const tradingState = getInitializedTradingState();

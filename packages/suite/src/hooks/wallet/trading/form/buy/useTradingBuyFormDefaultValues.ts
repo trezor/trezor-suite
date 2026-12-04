@@ -5,14 +5,14 @@ import { type CryptoId } from 'invity-api';
 import { selectIsTorEnabled } from '@suite/tor';
 import {
     TRADING_DEFAULT_PAYMENT_METHOD,
-    type TradingBuyInfoSelector,
-    type TradingCountryCode,
+    type TradingBuyCatalog,
     buildTradingFiatOption,
     getDefaultCountry,
     getDefaultCountrySubdivision,
     getSupportedFiatCurrencyWithFallback,
     regional,
     selectTradingCoins,
+    toTradingCountryCode,
     useTradingAssets,
 } from '@suite-common/trading';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
@@ -22,17 +22,18 @@ import { type TradingBuyFormDefaultValuesProps } from '#src/types/trading/tradin
 
 export const useTradingBuyFormDefaultValues = (
     cryptoId: CryptoId | undefined,
-    buyInfo: TradingBuyInfoSelector | undefined,
+    buyCatalog: TradingBuyCatalog | undefined,
 ): TradingBuyFormDefaultValuesProps => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
     const coins = useSelector(selectTradingCoins);
     const { createAssetOptionFromCryptoId } = useTradingAssets();
 
-    const country = !isTorEnabled
-        ? (buyInfo?.buyInfo?.country as TradingCountryCode | undefined)
-        : regional.UNKNOWN_COUNTRY;
-    const subdivision = !isTorEnabled ? buyInfo?.buyInfo?.subdivision : undefined;
-    const defaultCountry = useMemo(() => getDefaultCountry(country), [country]);
+    const country = !isTorEnabled ? buyCatalog?.buyInfo.country : regional.UNKNOWN_COUNTRY;
+    const subdivision = !isTorEnabled ? buyCatalog?.buyInfo.subdivision : undefined;
+    const defaultCountry = useMemo(
+        () => getDefaultCountry(toTradingCountryCode(country)),
+        [country],
+    );
 
     const defaultSubdivision = useMemo(
         () => getDefaultCountrySubdivision(subdivision),

@@ -1,13 +1,10 @@
-import { useSelector } from 'react-redux';
-
 import {
     type TradingTransaction,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { TradeStatusProviderLink, TradeStatusSubItem } from '@suite-native/trading-atoms';
-import { type TradingRootState } from '@suite-native/trading-state';
 import { exhaustive } from '@trezor/type-utils';
 
 import { TradeStatusCard } from './TradeStatusCard';
@@ -32,9 +29,7 @@ const getTransactionId = (trade: TradingTransaction): string | undefined => {
 };
 
 export const TradeStatusTerminalContent = ({ trade }: TradeStatusTerminalContentProps) => {
-    const provider = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, trade.data.exchange ?? '', trade.tradeType),
-    );
+    const provider = useTradingProviderByNameAndTradeType(trade.data.exchange, trade.tradeType);
 
     const transactionId = getTransactionId(trade);
     const providerName = provider?.companyName ?? trade.data.exchange ?? '';

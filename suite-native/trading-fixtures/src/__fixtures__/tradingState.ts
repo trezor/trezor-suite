@@ -1,6 +1,7 @@
-import type { Coins, CryptoId, FiatCurrenciesProps, FiatCurrencyCode, Platforms } from 'invity-api';
+import type { Coins, CryptoId, FiatCurrencyCode, Platforms } from 'invity-api';
 
 import {
+    type TradingBuyCatalog,
     type TradingBuyState,
     type TradingExchangeState,
     type TradingSellState,
@@ -24,38 +25,39 @@ import { platforms } from './platforms';
 import { sellBanxa, sellCexdirect, sellInvity, sellMercuryo, sellMoonpay } from './sellProviders';
 import { sellQuotes } from './sellQuotes';
 
+export const getBuyCatalog = (): TradingBuyCatalog => ({
+    buyInfo: {
+        country: 'CZ',
+        providers: [buyInvity, buyMercuryo, buyCexdirect],
+        defaultAmountsOfFiatCurrencies: new Map([
+            ['usd', '150'],
+            ['eur', '100'],
+            ['czk', '2500'],
+        ]),
+        suggestedFiatCurrency: 'CZK',
+    },
+    supportedCryptoCurrencies: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'base--0x0000000000000000000000000000000000000000',
+        'ethereum--0xWithoutObjectInCoinsInfo',
+        'eos',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    providerInfos: {
+        ['invity']: buyInvity,
+        ['mercuryo']: buyMercuryo,
+        ['cexdirect']: buyCexdirect,
+    },
+    supportedFiatCurrencies: new Set(['usd', 'eur', 'czk']),
+});
+
 const getInitializedBuyState = () =>
     ({
         ...tradingInitialState.buy,
         quotesRequest: undefined,
         selectedQuote: {
             paymentMethod: 'eps',
-        },
-        buyInfo: {
-            buyInfo: {
-                country: 'CZ',
-                providers: [buyInvity, buyMercuryo, buyCexdirect],
-                defaultAmountsOfFiatCurrencies: {
-                    usd: 150,
-                    eur: 100,
-                    czk: 2500,
-                } as FiatCurrenciesProps,
-                suggestedFiatCurrency: 'CZK',
-            },
-            supportedCryptoCurrencies: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-                'ethereum--0xWithoutObjectInCoinsInfo',
-                'eos',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            providerInfos: {
-                ['invity']: buyInvity,
-                ['mercuryo']: buyMercuryo,
-                ['cexdirect']: buyCexdirect,
-            },
-            supportedFiatCurrencies: ['usd', 'eur', 'czk'],
         },
         amountLimits: {
             currency: 'BTC',

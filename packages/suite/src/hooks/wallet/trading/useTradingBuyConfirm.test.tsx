@@ -105,7 +105,6 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
                     isLoading,
                     tradingAccountKey: accountKey,
                     receiveAccountKey,
-                    buyInfo: undefined,
                 },
             },
         },

@@ -4,12 +4,9 @@ import { useSelector } from 'react-redux';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import type { TradingRootState } from '../reducers/tradingCommonReducer';
+import { useTradingProviderByNameAndTradeType } from './useTradingProviders';
 import { tradingActions } from '../reducers/tradingCommonReducer';
-import {
-    selectTradingProviderByNameAndTradeType,
-    selectTradingProviderMetadata,
-} from '../selectors/tradingSelectors';
+import { selectTradingProviderMetadata } from '../selectors/tradingSelectors';
 import type { TradingType } from '../types';
 
 export const useProviderMetadataChangeEffect = (
@@ -19,9 +16,7 @@ export const useProviderMetadataChangeEffect = (
 ) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const providerMetadata = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, quoteName, tradingType),
-    );
+    const providerMetadata = useTradingProviderByNameAndTradeType(quoteName, tradingType);
     const currentProviderMetadata = useSelector(selectTradingProviderMetadata);
 
     useEffect(() => {

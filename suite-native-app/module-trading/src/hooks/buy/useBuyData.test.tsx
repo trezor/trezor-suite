@@ -1,88 +1,51 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import {
-    type LoadInitialDataThunkDeps,
-    TRADING_CATALOGS,
-    tradingBuyActions,
-    tradingThunks,
-} from '@suite-common/trading';
-import { mockGetSelectedAccount, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { type LoadTradingCatalogsThunkDeps, tradingThunks } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type AccountsRootState,
+    type AccountsState,
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
 import { type LocaleSliceRootState, localeReducer } from '@suite-native/intl';
 import {
-    type PreloadedStatePartial,
     act,
     createStaticReducer,
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-native/test-utils-store';
-import { getBtcAccount, getInitializedTradingState } from '@suite-native/trading-fixtures';
+import { buyInvity } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
-import { type TradingState } from '@suite-native/trading-types';
-import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
 import { useBuyData } from './useBuyData';
-import { useExchangeData } from '../exchange/useExchangeData';
-import { useSellData } from '../sell/useSellData';
 
 // The hook also selects wallet settings and locale while dispatching the trading load thunk.
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState & LocaleSliceRootState;
 
-const btc1Account = getBtcAccount({ descriptor: asAccountDescriptor('btc1normal') });
-const btc2Account = getBtcAccount({ descriptor: asAccountDescriptor('btcAccount2') });
-const btc3Account = getBtcAccount({ descriptor: asAccountDescriptor('btcAccount3') });
-
 describe('useBuyData', () => {
-    const getAccounts = () => [
-        btc1Account,
-        btc2Account,
-        { ...btc3Account, descriptor: asAccountDescriptor('') },
-    ];
-
     const reducer = {
         locale: localeReducer,
         wallet: combineReducers({
             settings: createStaticReducer(initialWalletSettingsState),
-            accounts: createStaticReducer(getAccounts()),
+            accounts: createStaticReducer<AccountsState>([]),
             trading: tradingSlice.prepareReducer({
                 actionTypes: { storageLoad: mockActionType('storageLoad') },
             }),
         }),
     } as const;
 
-    // The hook reads the catalog status from the query client that the thunk loads the catalogs into.
-    const initServices = (preloadedState?: PreloadedStatePartial<State>) =>
-        createTestCompositionRoot<LoadInitialDataThunkDeps, State>({
+    // The hook reads the buy catalog from the query client that the thunk loads the coin info into.
+    const initServices = () =>
+        createTestCompositionRoot<LoadTradingCatalogsThunkDeps, State>({
             reducer,
-            preloadedState,
-            services: () => ({
-                getSelectedAccount: mockGetSelectedAccount(),
-                queryClient: mockTradingQueryClient(),
-            }),
+            services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
 
     type TestServices = ReturnType<typeof initServices>;
-
-    const getInitializedServices = (tradingAccountKey: AccountKey | undefined) => {
-        const tradingState: TradingState = getInitializedTradingState();
-        tradingState.buy.tradingAccountKey = tradingAccountKey;
-
-        const preloadedState: PreloadedStatePartial<State> = {
-            wallet: {
-                trading: tradingState,
-            },
-        };
-
-        return initServices(preloadedState);
-    };
 
     const renderUseBuyData = async (services: TestServices) => {
         const ret = await renderHookWithStoreProvider(useBuyData, { services });
@@ -92,123 +55,108 @@ describe('useBuyData', () => {
         return ret;
     };
 
+    const buyList = { country: 'CZ', providers: [buyInvity], defaultAmountsOfFiatCurrencies: {} };
+
+    const mockCatalogResponse = (json: unknown) => ({
+        json: () => Promise.resolve(json),
+        ok: true,
+    });
+
+    // Every catalog answers with the coin info, except the buy catalog, which lists a provider.
+    const mockCatalogFetch = (
+        getBuyListResponse = () => Promise.resolve(mockCatalogResponse(buyList)),
+    ) =>
+        jest
+            .fn()
+            .mockImplementation((url: string) =>
+                url.includes('/api/v3/buy/list')
+                    ? getBuyListResponse()
+                    : Promise.resolve(
+                          mockCatalogResponse({ coins: {}, platforms: {}, config: {} }),
+                      ),
+            );
+
+    const getFetchedPaths = () =>
+        jest
+            .mocked(global.fetch)
+            .mock.calls.map(([url]) => new URL(url as string).pathname)
+            .sort();
+
     beforeEach(() => {
         jest.restoreAllMocks();
         jest.clearAllMocks();
-        global.fetch = jest.fn().mockImplementation(() =>
-            Promise.resolve({
-                json: () => Promise.resolve({ coins: {}, platforms: {}, config: {} }),
-                ok: true,
-            }),
-        );
+        global.fetch = mockCatalogFetch();
     });
 
-    it('should have isLoading with value true on 1st call', async () => {
-        global.fetch = jest.fn().mockImplementation(
-            () =>
-                new Promise(resolve => {
-                    setTimeout(() => {
-                        resolve({
-                            json: () => Promise.resolve({ coins: {}, platforms: {}, config: {} }),
-                            ok: true,
-                        });
-                    }, 100);
-                }),
-        );
+    it('is loading until the buy catalog loads', async () => {
+        const pendingBuyList = createDeferred<ReturnType<typeof mockCatalogResponse>>();
+        global.fetch = mockCatalogFetch(() => pendingBuyList.promise);
         const services = initServices();
         const { result } = await renderUseBuyData(services);
 
-        expect(result.current.isLoading).toBe(true);
-        expect(result.current.lastLoadedTimestamp).toBe(0);
+        expect(result.current).toMatchObject({ isLoading: true, hasProviders: false });
+
+        await act(async () => {
+            pendingBuyList.resolve(mockCatalogResponse(buyList));
+            await pendingBuyList.promise;
+        });
+
+        await waitFor(() =>
+            expect(result.current).toMatchObject({ isLoading: false, hasProviders: true }),
+        );
     });
 
-    it('should settle after API queries are resolved', async () => {
+    it('loads only the coin info and the buy catalog', async () => {
         const services = initServices();
         const { result } = await renderUseBuyData(services);
 
-        expect(result.current.isLoading).toBe(false);
-        expect(result.current.lastLoadedTimestamp).toBeGreaterThan(0);
+        await waitFor(() => expect(result.current.hasProviders).toBe(true));
+        expect(getFetchedPaths()).toEqual(['/api/info', '/api/v3/buy/list']);
     });
 
-    it.each([
-        { section: 'exchange', useData: useExchangeData },
-        { section: 'sell', useData: useSellData },
-        { section: 'buy', useData: useBuyData },
-    ])(
-        'loads every catalog on the first tab, reuses them in $section and refetches them on Retry',
-        async ({ useData }) => {
-            const catalogPaths = [
-                '/api/info',
-                '/api/v3/buy/list',
-                '/api/v3/sell/list',
-                '/api/v3/exchange/list',
-            ];
-            const services = initServices();
-            const buy = await renderUseBuyData(services);
-            await buy.unmount();
-            expect(global.fetch).toHaveBeenCalledTimes(catalogPaths.length);
-
-            const tab = await renderHookWithStoreProvider(useData, { services });
-            await act(() => Promise.resolve());
-            await tab.unmount();
-            expect(global.fetch).toHaveBeenCalledTimes(catalogPaths.length);
-
-            const retry = await renderHookWithStoreProvider(useData, { services });
-            await act(async () => {
-                await retry.result.current.refetch();
-            });
-            expect(jest.mocked(global.fetch).mock.calls.map(([url]) => url)).toEqual(
-                [...catalogPaths, ...catalogPaths].map(path => expect.stringContaining(path)),
-            );
-        },
-    );
-
-    it('keeps the Swap tab loading until the swap catalog loads, while Buy and Sell are ready', async () => {
-        const catalogResponse = {
-            json: () => Promise.resolve({ coins: {}, platforms: {}, config: {} }),
-            ok: true,
-        };
-        const pendingExchangeList = createDeferred<typeof catalogResponse>();
-        global.fetch = jest
-            .fn()
-            .mockImplementation((url: string) =>
-                url.includes('/api/v3/exchange/list')
-                    ? pendingExchangeList.promise
-                    : Promise.resolve(catalogResponse),
-            );
+    it('settles without providers when the buy catalog fails', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        global.fetch = mockCatalogFetch(() => Promise.reject(new Error('offline')));
         const services = initServices();
-        const buy = await renderUseBuyData(services);
-        const sell = await renderHookWithStoreProvider(useSellData, { services });
-        const swap = await renderHookWithStoreProvider(useExchangeData, { services });
-        await act(() => Promise.resolve());
+        const { result } = await renderUseBuyData(services);
 
-        expect(swap.result.current).toMatchObject({ isLoading: true, lastLoadedTimestamp: 0 });
-        expect(buy.result.current.isLoading).toBe(false);
-        expect(buy.result.current.lastLoadedTimestamp).toBeGreaterThan(0);
-        expect(sell.result.current.isLoading).toBe(false);
-        expect(sell.result.current.lastLoadedTimestamp).toBeGreaterThan(0);
-
-        pendingExchangeList.resolve(catalogResponse);
-
-        await waitFor(() => expect(swap.result.current.isLoading).toBe(false));
-        expect(swap.result.current.lastLoadedTimestamp).toBeGreaterThan(0);
+        await waitFor(() =>
+            expect(result.current).toMatchObject({ isLoading: false, hasProviders: false }),
+        );
     });
 
-    it('should dispatch loadInitialDataThunk only once', async () => {
-        const initialThunkLoadActionSpy = jest
-            .spyOn(tradingThunks, 'loadInitialDataThunk')
+    it('refetches the buy catalog and reloads the coin info on Retry', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        global.fetch = mockCatalogFetch(() => Promise.reject(new Error('offline')));
+        const services = initServices();
+        const { result } = await renderUseBuyData(services);
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        global.fetch = mockCatalogFetch();
+
+        await act(async () => {
+            await result.current.refetch();
+        });
+
+        await waitFor(() => expect(result.current.hasProviders).toBe(true));
+        expect(getFetchedPaths()).toEqual(['/api/info', '/api/v3/buy/list']);
+    });
+
+    it('should load the coin info only once', async () => {
+        const loadCatalogsSpy = jest
+            .spyOn(tradingThunks, 'loadTradingCatalogsThunk')
             .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
 
         const services = initServices();
         const { rerender } = await renderUseBuyData(services);
         await rerender({});
 
-        expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
+        expect(loadCatalogsSpy).toHaveBeenCalledTimes(1);
+        expect(loadCatalogsSpy).toHaveBeenCalledWith({ catalogs: ['info'] });
     });
 
-    it('should force reload on refetch and respect the cache on subsequent account changes', async () => {
-        const initialThunkLoadActionSpy = jest
-            .spyOn(tradingThunks, 'loadInitialDataThunk')
+    it('should force reload the coin info on refetch', async () => {
+        const loadCatalogsSpy = jest
+            .spyOn(tradingThunks, 'loadTradingCatalogsThunk')
             .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
 
         const services = initServices();
@@ -217,125 +165,6 @@ describe('useBuyData', () => {
             await result.current.refetch();
         });
 
-        expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(2);
-        expect(initialThunkLoadActionSpy).toHaveBeenNthCalledWith(1, {
-            activeSection: 'buy',
-            catalogs: TRADING_CATALOGS,
-            forceReload: false,
-        });
-        expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-            activeSection: 'buy',
-            catalogs: TRADING_CATALOGS,
-            forceReload: true,
-        });
-
-        await act(() => {
-            services.store.dispatch(tradingBuyActions.setTradingAccountKey(btc2Account.key));
-        });
-        expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-            activeSection: 'buy',
-            catalogs: TRADING_CATALOGS,
-            forceReload: false,
-        });
-    });
-
-    describe('on receive account descriptor change', () => {
-        let initialThunkLoadActionSpy: jest.SpyInstance;
-
-        beforeEach(() => {
-            initialThunkLoadActionSpy = jest
-                .spyOn(tradingThunks, 'loadInitialDataThunk')
-                .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
-        });
-
-        it('should dispatch loadInitialDataThunk when account is changed with descriptor', async () => {
-            const services = getInitializedServices(undefined);
-            await renderUseBuyData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingBuyActions.setTradingAccountKey(btc2Account.key));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledWith({
-                activeSection: 'buy',
-                catalogs: TRADING_CATALOGS,
-                forceReload: false,
-            });
-        });
-
-        it('should not dispatch loadInitialDataThunk when descriptor is not changed', async () => {
-            const services = getInitializedServices(btc2Account.key);
-            await renderUseBuyData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingBuyActions.setTradingAccountKey(btc2Account.key));
-            });
-
-            // Wait for effects to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(0);
-        });
-
-        it('should dispatch loadInitialDataThunk without a forced API key when descriptor is empty string', async () => {
-            const services = getInitializedServices(btc1Account.key);
-            await renderUseBuyData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingBuyActions.setTradingAccountKey(btc3Account.key));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledWith({
-                activeSection: 'buy',
-                catalogs: TRADING_CATALOGS,
-                forceReload: false,
-            });
-        });
-
-        it('should dispatch loadInitialDataThunk without a forced API key when descriptor is undefined', async () => {
-            const services = getInitializedServices(btc1Account.key);
-            await renderUseBuyData(services);
-
-            // Clear the initial call
-            initialThunkLoadActionSpy.mockClear();
-
-            await act(() => {
-                services.store.dispatch(tradingBuyActions.setTradingAccountKey(undefined));
-            });
-
-            // Wait for the effect to run
-            await act(async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-            });
-
-            expect(initialThunkLoadActionSpy).toHaveBeenCalledTimes(1);
-            expect(initialThunkLoadActionSpy).toHaveBeenLastCalledWith({
-                activeSection: 'buy',
-                catalogs: TRADING_CATALOGS,
-                forceReload: false,
-            });
-        });
+        expect(loadCatalogsSpy).toHaveBeenLastCalledWith({ catalogs: ['info'], forceReload: true });
     });
 });
