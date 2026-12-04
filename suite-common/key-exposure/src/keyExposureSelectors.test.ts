@@ -1,5 +1,6 @@
 import {
     type KeyExposureRootState,
+    selectExposedAddressAmountsByAccountKey,
     selectSpentFromUtxosByAccountKey,
 } from './keyExposureSelectors';
 import {
@@ -59,5 +60,23 @@ describe(selectSpentFromUtxosByAccountKey.name, () => {
         const [account] = state.wallet.accounts;
 
         expect(selectSpentFromUtxosByAccountKey(state, account!.key)).toEqual([]);
+    });
+});
+
+describe(selectExposedAddressAmountsByAccountKey.name, () => {
+    it('gives coin selection the total left on each spent-from address', () => {
+        const state = createState("m/84'/0'/0'");
+        const [account] = state.wallet.accounts;
+
+        expect(selectExposedAddressAmountsByAccountKey(state, account!.key)).toEqual({
+            [SPENT_FROM_ADDRESS]: '3000',
+        });
+    });
+
+    it('gives nothing on taproot, where consolidating would only cost fees', () => {
+        const state = createState("m/86'/0'/0'");
+        const [account] = state.wallet.accounts;
+
+        expect(selectExposedAddressAmountsByAccountKey(state, account!.key)).toEqual({});
     });
 });

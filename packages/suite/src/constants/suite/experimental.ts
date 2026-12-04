@@ -92,6 +92,10 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
         title: { id: 'TR_EXPERIMENTAL_KEY_EXPOSURE' },
         description: { id: 'TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION' },
     },
+    'quantum-aware-coin-selection': {
+        title: { id: 'TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION' },
+        description: { id: 'TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION_DESCRIPTION' },
+    },
     'gap-limit': {
         title: { id: 'TR_EXPERIMENTAL_GAP_LIMIT' },
         description: { id: 'TR_EXPERIMENTAL_GAP_LIMIT_DESCRIPTION' },

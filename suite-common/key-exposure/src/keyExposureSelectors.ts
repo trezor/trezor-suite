@@ -61,3 +61,20 @@ export const selectSpentFromUtxosByAccountKey = createMemoizedSelector(
             account?.utxo?.filter(utxo => exposedAddresses[utxo.address] === 'spent-from'),
         ),
 );
+
+const EMPTY_EXPOSED_ADDRESS_AMOUNTS: Record<string, string> = {};
+
+/**
+ * Address -> total it still holds, for spent-from addresses only; what coin selection consumes.
+ * A key-visible account's change is key-visible too, so moving its coins would cost fees for nothing.
+ */
+export const selectExposedAddressAmountsByAccountKey = createMemoizedSelector(
+    [selectExposedAddressSummariesByAccountKey],
+    summaries => {
+        const spentFrom = summaries.filter(({ exposure }) => exposure === 'spent-from');
+
+        return spentFrom.length === 0
+            ? EMPTY_EXPOSED_ADDRESS_AMOUNTS
+            : Object.fromEntries(spentFrom.map(({ address, amount }) => [address, amount]));
+    },
+);

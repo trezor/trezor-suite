@@ -12,6 +12,7 @@ export const translatedFeedbackFeatures: Record<FeedbackFeatureName, Translation
     'mcp-server': 'TR_EXPERIMENTAL_MCP_SERVER',
     'gap-limit': 'TR_EXPERIMENTAL_GAP_LIMIT',
     'key-exposure': 'TR_EXPERIMENTAL_KEY_EXPOSURE',
+    'quantum-aware-coin-selection': 'TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION',
     'suite-sync': 'TR_EXPERIMENTAL_SUITE_SYNC_TITLE',
     'stablecoin-yield': 'TR_EARN_DEFI_YIELD',
 };

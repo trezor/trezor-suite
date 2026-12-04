@@ -1,12 +1,16 @@
+import { type ExposedAddresses } from '@suite-common/key-exposure';
 import { type UtxoSorting, type WalletAccountTransaction } from '@suite-common/wallet-types';
 import type { AccountUtxo } from '@trezor/connect';
 import { BigNumber } from '@trezor/utils';
 
 type UtxoSortingFunction = (a: AccountUtxo, b: AccountUtxo) => number;
 
-type UtxoSortingFunctionWithContext = (context: {
+type UtxoSortingContext = {
     accountTransactions: WalletAccountTransaction[];
-}) => UtxoSortingFunction;
+    exposedAddresses: ExposedAddresses;
+};
+
+type UtxoSortingFunctionWithContext = (context: UtxoSortingContext) => UtxoSortingFunction;
 
 const performSecondarySorting: UtxoSortingFunction = (a, b) => {
     const secondaryComparison = b.txid.localeCompare(a.txid);
@@ -52,12 +56,24 @@ const sortFromNewestToOldest: UtxoSortingFunctionWithContext =
         }
     };
 
+// Exposure belongs to the address, so a plain lookup is enough -- no need to derive an outpoint.
+const sortFromExposedToProtected: UtxoSortingFunctionWithContext =
+    ({ exposedAddresses }) =>
+    (a, b) => {
+        const getExposureRank = (utxo: AccountUtxo) =>
+            exposedAddresses[utxo.address] === undefined ? 1 : 0;
+
+        return getExposureRank(a) - getExposureRank(b);
+    };
+
 const utxoSortMap: Record<UtxoSorting, UtxoSortingFunctionWithContext> = {
     largestFirst: wrapSecondarySorting(sortFromLargestToSmallest),
     smallestFirst:
         context =>
         (...params) =>
             wrapSecondarySorting(sortFromLargestToSmallest)(context)(...params) * -1,
+
+    exposedFirst: wrapSecondarySorting(sortFromExposedToProtected),
 
     newestFirst: wrapSecondarySorting(sortFromNewestToOldest),
     oldestFirst:
@@ -66,14 +82,26 @@ const utxoSortMap: Record<UtxoSorting, UtxoSortingFunctionWithContext> = {
             wrapSecondarySorting(sortFromNewestToOldest)(context)(...params) * -1,
 };
 
-export const sortUtxos = (
-    utxos: AccountUtxo[],
-    utxoSorting: UtxoSorting | undefined,
-    accountTransactions: WalletAccountTransaction[],
-): AccountUtxo[] => {
-    if (utxoSorting === undefined) {
+type SortUtxosParams = {
+    utxos: AccountUtxo[];
+    utxoSorting: UtxoSorting | undefined;
+    accountTransactions: WalletAccountTransaction[];
+    exposedAddresses: ExposedAddresses;
+};
+
+export const sortUtxos = ({
+    utxos,
+    utxoSorting,
+    accountTransactions,
+    exposedAddresses,
+}: SortUtxosParams): AccountUtxo[] => {
+    // A draft persisted by a newer build can name a sorting this one does not have, so the lookup
+    // is treated as optional even though the Record type says otherwise.
+    const sortingFunction = utxoSorting === undefined ? undefined : utxoSortMap[utxoSorting];
+
+    if (sortingFunction === undefined) {
         return utxos;
     }
 
-    return [...utxos].sort(utxoSortMap[utxoSorting]({ accountTransactions }));
+    return utxos.toSorted(sortingFunction({ accountTransactions, exposedAddresses }));
 };
