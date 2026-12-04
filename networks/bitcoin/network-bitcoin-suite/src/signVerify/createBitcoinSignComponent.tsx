@@ -16,7 +16,6 @@ import {
 import {
     Message,
     type SignAddressesRootState,
-    createPath,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import { createFormValidation, createOneOf } from '@trezor/form-validation';
@@ -27,15 +26,15 @@ import {
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
 import {
+    BitcoinLikeDerivationPath,
     type BitcoinNetworkSymbol,
-    isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
 const bitcoinSignSchema = object({
-    path: createPath(isBitcoinLikeDerivationPath),
+    path: BitcoinLikeDerivationPath,
     message: Message,
     signature: String,
     format: createOneOf(BITCOIN_SIGNATURE_FORMATS),
@@ -52,7 +51,7 @@ const DEFAULT_VALUES: BitcoinSignInput = {
 };
 
 const { resolver, renderError } = createFormValidation(bitcoinSignSchema, {
-    path: defaultAddressSelectErrorRenderers,
+    path: { BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path },
     message: defaultMessageErrorRenderers,
     signature: {},
     format: defaultFormatErrorRenderers,
