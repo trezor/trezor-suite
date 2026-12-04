@@ -25,7 +25,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingBuyFormContextProps } from '#src/types/trading/tradingForm';
 
@@ -57,8 +56,6 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
     const amountLimits = useSelector(selectTradingBuyAmountLimits);
     const isLoading = useSelector(selectTradingBuyIsLoading);
-
-    useServerEnvironment();
 
     const { cryptoId } = useTradingFormAccount(type);
 

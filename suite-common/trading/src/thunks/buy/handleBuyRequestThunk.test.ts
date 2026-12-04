@@ -38,8 +38,6 @@ describe('handleBuyRequestThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getMocks = (
         refetchQuotesOverride?: Partial<QuoteRefetchingState>,
         coinsOverride?: NonNullable<typeof initialState.info.coins>,

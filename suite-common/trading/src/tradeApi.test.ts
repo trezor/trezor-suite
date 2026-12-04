@@ -25,7 +25,7 @@ describe('TradeApi', () => {
     beforeEach(() => {
         global.fetch = jest.fn();
 
-        tradeApi.setServersEnvironment('production');
+        tradeApi.setServerEnvironmentGetter(() => 'production');
     });
 
     afterEach(() => {
@@ -481,10 +481,10 @@ describe('TradeApi', () => {
         );
     });
 
-    it('setServersEnvironment', () => {
-        tradeApi.setServersEnvironment('localhost');
+    it('reads the server environment through the getter', () => {
+        tradeApi.setServerEnvironmentGetter(() => 'localhost');
 
-        expect((tradeApi as any).serverEnvironment).toEqual('localhost');
+        expect(tradeApi.getApiServerUrl()).toEqual('http://localhost:3330');
     });
 
     it('getApiServerUrl', () => {

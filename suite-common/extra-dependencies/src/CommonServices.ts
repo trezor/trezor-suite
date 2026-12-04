@@ -59,10 +59,6 @@ export type CommonServices = SuiteSyncDep &
         getTokenDefinitionsEnabledNetworks: Getter<[], NetworkSymbol[]>;
         getDebugSettings: Getter<[], any>;
         getSelectedAccount: Getter<[], SelectedAccountStatus>;
-        getTradingEnvironment: Getter<
-            [],
-            'production' | 'staging' | 'dev' | 'localhost' | undefined
-        >;
         getThpSettings: Getter<[], ThpSettings>;
     } & ReportSecurityCheckDep &
     ReloadAppDep &

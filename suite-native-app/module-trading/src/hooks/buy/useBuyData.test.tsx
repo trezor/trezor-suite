@@ -7,11 +7,7 @@ import {
     tradingBuyActions,
     tradingThunks,
 } from '@suite-common/trading';
-import {
-    mockGetSelectedAccount,
-    mockGetTradingEnvironment,
-    mockTradingQueryClient,
-} from '@suite-common/trading/mocks';
+import { mockGetSelectedAccount, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -68,7 +64,6 @@ describe('useBuyData', () => {
             preloadedState,
             services: () => ({
                 getSelectedAccount: mockGetSelectedAccount(),
-                getTradingEnvironment: mockGetTradingEnvironment(),
                 queryClient: mockTradingQueryClient(),
             }),
         }).services;

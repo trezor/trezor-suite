@@ -14,7 +14,7 @@ import {
     tradeApi,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { mockGetTradingEnvironment, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -142,7 +142,6 @@ const renderExport = (state = buildState()) => {
         }),
         preloadedState: state,
         services: () => ({
-            getTradingEnvironment: mockGetTradingEnvironment(),
             queryClient: mockTradingQueryClient(),
         }),
     });

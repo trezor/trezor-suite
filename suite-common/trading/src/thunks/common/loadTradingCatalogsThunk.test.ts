@@ -38,7 +38,6 @@ const initServices = () =>
             wallet: { trading: { ...initialState, activeSection: 'buy' } },
         },
         services: () => ({
-            getTradingEnvironment: () => 'localhost',
             queryClient: mockTradingQueryClient(),
         }),
     }).services;
@@ -77,13 +76,5 @@ describe('loadTradingCatalogsThunk', () => {
         await services.store.dispatch(loadTradingCatalogsThunk({ catalogs: ['info'] })).unwrap();
 
         expect(tradeApi.createAnonymousApiKey).toHaveBeenCalledWith(TRADING_ANONYMOUS_ID);
-    });
-
-    it('applies the trade server environment before loading', async () => {
-        const services = initServices();
-
-        await services.store.dispatch(loadTradingCatalogsThunk({ catalogs: ['info'] })).unwrap();
-
-        expect(tradeApi.setServersEnvironment).toHaveBeenCalledWith('localhost');
     });
 });
