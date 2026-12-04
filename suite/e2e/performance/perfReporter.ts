@@ -4,6 +4,7 @@ import chalk from 'chalk';
 import {
     Baselines,
     Limits,
+    PerfHistoryMeasurement,
     PerfJsonReport,
     PerfMetrics,
     aggregateSamples,
@@ -11,6 +12,7 @@ import {
     buildJsonReport,
     compareScenario,
     formatMetricValue,
+    looksUnmeasured,
     measurementKey,
     resolveBudget,
     resolvePlatform,
@@ -20,19 +22,28 @@ import {
 import { BASELINES, LIMITS } from './budgets';
 import { LIGHTHOUSE_PROFILED_ANNOTATION } from './lighthouseConfig';
 import { writeHistoryFile } from './perfHistory';
+import { PERF_NOT_MEASURED_ANNOTATION } from './perfMeasure';
 import { publishPerfReport } from './perfReportPublisher';
 
 const BUDGETS_MODULE_PATH = 'suite/e2e/performance/budgets.ts';
 
 type Metric = PerfJsonReport['metrics'][number];
 
-type MeasuredRun = { project: string; testId: string; report: PerfJsonReport; profiled: boolean };
+type MeasuredRun = {
+    project: string;
+    testId: string;
+    report: PerfJsonReport;
+    profiled: boolean;
+    /** A profiled sample whose attempt passed, so its Lighthouse flow was written. */
+    flowExpected: boolean;
+};
 
 type MeasurementSamples = {
     scenario: string;
     project: string;
     metrics: PerfMetrics[];
     profiled: boolean;
+    flowExpected: boolean;
 };
 
 const fmtOfLimit = (metric: Metric) =>
@@ -118,7 +129,13 @@ const annotateOverLimit = (measurements: string[], profiled: boolean) => {
 class PerfReporter implements Reporter {
     private readonly reports: MeasuredRun[] = [];
 
+    private unmeasured = 0;
+
     onTestEnd(test: TestCase, result: TestResult) {
+        this.unmeasured += result.annotations.filter(
+            annotation => annotation.type === PERF_NOT_MEASURED_ANNOTATION,
+        ).length;
+
         // A scenario is measured once per device model, and a retry repeats the very same test, so
         // only the test and its project together say which runs are samples of one another.
         const project = test.parent?.project()?.name ?? '';
@@ -127,18 +144,53 @@ class PerfReporter implements Reporter {
             .filter(attachment => attachment.name.startsWith('perf-report-') && attachment.body)
             .map(attachment => parseReport(attachment.body))
             .filter((report): report is PerfJsonReport => report !== null)
-            .map(report => ({
-                project,
-                testId: test.id,
-                report,
-                profiled: isProfiled(result.annotations, report.scenario),
-            }));
+            .map(report => {
+                const profiled = isProfiled(result.annotations, report.scenario);
+
+                return {
+                    project,
+                    testId: test.id,
+                    report,
+                    profiled,
+                    flowExpected: profiled && result.status === test.expectedStatus,
+                };
+            });
 
         this.reports.push(...runs);
     }
 
+    /** For the publish job; a platform it cannot name contributes no history. */
+    private writeHistory(measurements: PerfHistoryMeasurement[]) {
+        const platform = resolvePlatform(process.env.PERF_PLATFORM);
+
+        if (!platform || (measurements.length === 0 && this.unmeasured === 0)) {
+            return;
+        }
+
+        writeHistoryFile(
+            {
+                ...buildHistoryFile(platform, measurements),
+                ...(this.unmeasured > 0 ? { unmeasured: this.unmeasured } : {}),
+            },
+            process.env.PERF_HISTORY_DIR,
+            message => {
+                // eslint-disable-next-line no-console
+                console.log(message);
+            },
+        );
+    }
+
     async onEnd(_result: FullResult) {
+        if (this.unmeasured > 0) {
+            // eslint-disable-next-line no-console
+            console.log(
+                `::warning title=Performance not measured::${this.unmeasured} perf.measure call(s) ran without the instrumentation installed, so they measured nothing. Does not fail the run.`,
+            );
+        }
+
         if (this.reports.length === 0) {
+            this.writeHistory([]);
+
             return;
         }
 
@@ -146,7 +198,7 @@ class PerfReporter implements Reporter {
         // Grouping by scenario alone would average a slow device model with a fast one and hide a
         // breach in the middle.
         const samplesByMeasurement = this.reports.reduce<Record<string, MeasurementSamples>>(
-            (samples, { project, testId, report, profiled }) => {
+            (samples, { project, testId, report, profiled, flowExpected }) => {
                 const key = `${project}\u0000${testId}\u0000${report.scenario}`;
                 const existing = samples[key];
 
@@ -158,6 +210,7 @@ class PerfReporter implements Reporter {
                         metrics: [...(existing?.metrics ?? []), toMetrics(report)],
                         // One traced sample is enough to lift the median.
                         profiled: (existing?.profiled ?? false) || profiled,
+                        flowExpected: (existing?.flowExpected ?? false) || flowExpected,
                     },
                 };
             },
@@ -165,7 +218,7 @@ class PerfReporter implements Reporter {
         );
 
         const scenarios = Object.values(samplesByMeasurement).map(
-            ({ scenario, project, metrics, profiled }) => {
+            ({ scenario, project, metrics, profiled, flowExpected }) => {
                 const median = aggregateSamples(metrics);
                 const comparison = compareScenario(
                     scenario,
@@ -178,6 +231,7 @@ class PerfReporter implements Reporter {
                     scenario,
                     project,
                     profiled,
+                    flowExpected,
                     median,
                     comparison,
                     runs: metrics.length,
@@ -296,28 +350,29 @@ class PerfReporter implements Reporter {
             true,
         );
 
-        // For the publish job; a platform it cannot name contributes no history.
-        const platform = resolvePlatform(process.env.PERF_PLATFORM);
+        // A multi-second interaction without a single long task is more likely a missed reading
+        // than a fast one.
+        const implausible = measured.filter(entry =>
+            looksUnmeasured(entry.median, resolveBudget(BASELINES, entry.scenario, entry.project)),
+        );
 
-        if (platform) {
-            writeHistoryFile(
-                buildHistoryFile(
-                    platform,
-                    measured.map(entry => ({
-                        scenario: entry.scenario,
-                        variant: entry.project,
-                        runs: entry.runs,
-                        metrics: entry.median,
-                        ...(entry.profiled ? { profiled: true } : {}),
-                    })),
-                ),
-                process.env.PERF_HISTORY_DIR,
-                message => {
-                    // eslint-disable-next-line no-console
-                    console.log(message);
-                },
+        if (implausible.length > 0) {
+            // eslint-disable-next-line no-console
+            console.log(
+                `::warning title=Performance reading looks missed::${implausible.map(entry => entry.key).join(', ')} recorded no long task over an interaction longer than 2 s. Check the measurement before trusting it. Does not fail the run.`,
             );
         }
+
+        this.writeHistory(
+            measured.map(entry => ({
+                scenario: entry.scenario,
+                variant: entry.project,
+                runs: entry.runs,
+                metrics: entry.median,
+                ...(entry.profiled ? { profiled: true } : {}),
+                ...(entry.flowExpected ? { flowExpected: true } : {}),
+            })),
+        );
 
         await publishPerfReport({
             measurements: measured.map(entry => ({

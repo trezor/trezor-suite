@@ -25,12 +25,12 @@ export const collectPerformanceReport = (detoxConfigurations: readonly string[])
         );
     }
 
+    // Written even empty, so the publish job can tell a shard that measured nothing from one whose
+    // report never ran: today every shard reaches an instrumented screen.
     if (samples.length === 0) {
         console.log(
-            `[performance] No performance samples found in ${logs.length} device log(s); no report written.`,
+            `[performance] No performance samples found in ${logs.length} device log(s); writing an empty report.`,
         );
-
-        return;
     }
 
     const report = buildPerformanceReport(samples, resolveReportMeta(appDir, detoxConfigurations));

@@ -15,6 +15,7 @@ import {
 
 import { BASELINES, LIMITS } from './budgets';
 import { isLighthouseEnabled } from './lighthouseConfig';
+import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
 
 /**
  * The ceiling on the wait for the page to settle, not the wait itself: the metrics are read as soon
@@ -22,6 +23,9 @@ import { isLighthouseEnabled } from './lighthouseConfig';
  * a page still working after this long has trailing work no reading of ours would ever catch.
  */
 const MAX_SETTLE_MS = 400;
+
+/** On a test whose `perf.measure` ran without measuring, one per call, so the reporter can say so. */
+export const PERF_NOT_MEASURED_ANNOTATION = 'perf-not-measured';
 
 /**
  * Measures a single interaction and reports it against the limits of its scenario. Going over a
@@ -48,7 +52,15 @@ export const measurePerformance = async (
     );
     if (!installed) {
         // eslint-disable-next-line no-console
-        console.log(`[perf] instrumentation not installed (web run) — skipping "${scenario}"`);
+        console.log(`[perf] instrumentation not installed — skipping "${scenario}"`);
+        // Only desktop installs it today, so on web a skip is the expected outcome, not a fault.
+        const { target } = testInfo.project.use as { target?: unknown };
+        if (target === PlaywrightTarget.Desktop) {
+            testInfo.annotations.push({
+                type: PERF_NOT_MEASURED_ANNOTATION,
+                description: scenario,
+            });
+        }
         await interaction();
 
         return null;
