@@ -103,7 +103,11 @@ describe('redactMessage', () => {
             ['MoneroGetWatchKey', { address_n: [1] }],
             ['DebugMoneroDiagRequest', { data1: 'aa' }],
             ['EvoluGetNode', { proof_of_delegated_identity: 'aa' }],
-            ['TronSignTx', { address_n: [44], data: 'memo', contract: { owner_address: 'aa' } }],
+            ['AuthenticityProof', { optiga_certificates: ['aa'], optiga_signature: 'bb' }],
+            ['AuthenticityProofChunk', { chunk: 'aa' }],
+            ['CipherKeyValue', { key: 'Unlock example.com for user alice?', value: 'aa' }],
+            ['TronSignTx', { ref_block_hash: 'aa', timestamp: 1, fee_limit: 2 }],
+            ['TronTriggerSmartContract', { owner_address: 'aa', call_value: 1, data: 'bb' }],
         ])('redacts the whole %s message', (messageName, data) => {
             expect(redactMessage(messageName, data)).toBe(REDACTED_PLACEHOLDER);
         });
@@ -118,11 +122,25 @@ describe('redactMessage', () => {
             'to',
             'access_list',
             'auth7702',
+            'auth7702_list',
+            'memo_id',
+            'memo_hash',
+            'text_memo',
+            'text_details_memo',
+            'extra',
+            'votes',
+            'homescreen',
             'send_max',
             'signer_key',
+            'certificate_pointer',
             'signing_path',
             'staking_key_path',
             'cvote_registration_signature',
+            'chain_code',
+            'args',
+            'constructor_args',
+            'credentials',
+            'mnemonics',
         ])('redacts %s, whichever message carries it', fieldName => {
             expect(redactMessage('NotAMessage', { [fieldName]: 'probe', kept: 'probe' })).toEqual({
                 [fieldName]: REDACTED_PLACEHOLDER,
@@ -304,18 +322,8 @@ describe('redactMessage', () => {
             expect(redactMessage('EthereumTypedDataValueAck', { value: 'aa' })).toEqual({
                 value: REDACTED_PLACEHOLDER,
             });
-            expect(
-                redactMessage('CipherKeyValue', {
-                    address_n: [44],
-                    key: 'Unlock vault',
-                    value: 'aa',
-                    encrypt: true,
-                }),
-            ).toEqual({
-                address_n: REDACTED_PLACEHOLDER,
-                key: 'Unlock vault',
+            expect(redactMessage('CipheredKeyValue', { value: 'aa' })).toEqual({
                 value: REDACTED_PLACEHOLDER,
-                encrypt: true,
             });
         });
 
@@ -476,7 +484,7 @@ describe('redactMessage', () => {
             });
         });
 
-        it('keeps fee parameters and memos readable', () => {
+        it('keeps fee parameters and memo text readable', () => {
             expect(redactMessage('CardanoSignTxInit', { fee: 170000, network_id: 1 })).toEqual({
                 fee: 170000,
                 network_id: 1,
@@ -722,13 +730,11 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
     'EthereumSignTypedData.show_message_hash',
     'EthereumSignTypedHash.domain_separator_hash',
     'EthereumSignTypedHash.message_hash',
-    'StellarSignTx.memo_hash',
+    // The name of the merchant or the trading partner that a payment request pays, not of the user.
+    'PaymentRequest.recipient_name',
     // Names that are free-form text and not key material.
-    'CipherKeyValue.key',
     'NostrTag.key',
     'StellarManageDataOp.key',
-    // A chunk of the certificates of the device, public by design.
-    'AuthenticityProofChunk.chunk',
     // Public network parameters.
     'StellarSignTx.network_passphrase',
     'StellarSignSorobanAuthorization.network_passphrase',
@@ -740,6 +746,7 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
     'CardanoNativeScript.required_signatures_count',
     'CardanoSignTxInit.witness_requests_count',
     'CardanoSignTxInit.required_signers_count',
+    'CardanoSignTxInit.certificates_count',
     'CardanoTxOutput.reference_script_size',
     'RecoveryDevice.word_count',
     'StellarSetOptionsOp.signer_weight',
@@ -759,11 +766,12 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
     'ExtAppLoad.fingerprint',
     'ExtAppHeaderAck.proof',
     'ExtAppDataChunkAck.hash',
-    'AuthenticityProof.optiga_signature',
-    'AuthenticityProof.tropic_signature',
-    'AuthenticityProof.mcu_signature',
+    // The sizes of the certificates of the device and of its signatures, which come before the proof.
+    'AuthenticityProofSizes.optiga_certificates',
     'AuthenticityProofSizes.optiga_signature',
+    'AuthenticityProofSizes.tropic_certificates',
     'AuthenticityProofSizes.tropic_signature',
+    'AuthenticityProofSizes.mcu_certificates',
     'AuthenticityProofSizes.mcu_signature',
     // Decred specifics.
     'TxAck.TransactionType.TxInputType.decred_tree',
@@ -774,7 +782,15 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 const SENSITIVE_NAME_HINT =
-    /^to$|chunk|fingerprint|send_|delegate|pass|pin|word|seed|secret|mnemonic|entropy|key|addr|xpub|node|cred|label|session|device_id|serial|mac|host|path|amount|balance|hash|sig|script|witness|proof|identity|account/i;
+    /^to$|chunk|fingerprint|send_|delegate|pass|pin|word|seed|secret|mnemonic|entropy|key|addr|xpub|node|cred|cert|label|session|device_id|serial|mac|host|path|amount|balance|hash|sig|script|witness|proof|identity|account|recipient|receiver|txid/i;
+
+// A field that holds a message is not looked at, but the fields inside of it are.
+const isReviewRequired = ({ field, isRedacted }: FieldOccurrence) =>
+    SENSITIVE_NAME_HINT.test(field.name) &&
+    !isBooleanField(field) &&
+    !isEnumField(field) &&
+    !getNestedMessage(field) &&
+    !isRedacted;
 
 describe('redaction policy drift guard', () => {
     it('reads the wire messages of the generated definitions', () => {
@@ -783,12 +799,8 @@ describe('redaction policy drift guard', () => {
     });
 
     it('hides every occurrence of a field that looks sensitive, or has it reviewed', () => {
-        // A field that holds a message is not looked at, but the fields inside of it are.
         const unclassified = wireOccurrences
-            .filter(({ field }) => SENSITIVE_NAME_HINT.test(field.name))
-            .filter(({ field }) => !isBooleanField(field) && !isEnumField(field))
-            .filter(({ field }) => !getNestedMessage(field))
-            .filter(({ isRedacted }) => !isRedacted)
+            .filter(isReviewRequired)
             .map(({ fieldKey }) => fieldKey)
             .filter(fieldKey => !REVIEWED_NON_SENSITIVE_FIELDS.has(fieldKey));
 
@@ -796,14 +808,11 @@ describe('redaction policy drift guard', () => {
     });
 
     it('keeps no reviewed entry that went stale', () => {
-        // An entry is needed while its field is logged and looks sensitive, otherwise it is noise.
+        // An entry is needed while its field requires a review, otherwise it is noise.
         const staleEntries = [...REVIEWED_NON_SENSITIVE_FIELDS].filter(
             fieldKey =>
                 !wireOccurrences.some(
-                    occurrence =>
-                        occurrence.fieldKey === fieldKey &&
-                        !occurrence.isRedacted &&
-                        SENSITIVE_NAME_HINT.test(occurrence.field.name),
+                    occurrence => occurrence.fieldKey === fieldKey && isReviewRequired(occurrence),
                 ),
         );
 

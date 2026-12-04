@@ -7,10 +7,13 @@
 // - keys and what is derived from them: public keys, xpubs, addresses, recipients, derivation paths,
 // - amounts and balances held by the user,
 // - transaction identifiers, scripts, signatures and proofs, which tie a log to the chain,
-// - the identity of the device and of the host,
-// - blocks of data, as they can embed any of the above.
-// Free-form text such as `message`, fee parameters and public protocol values stay visible: an exception
-// to the confidential list of AGENTS.md that `skills/protobuf-redaction/SKILL.md` explains.
+// - the identity of the device and of the host, including the certificates of the device,
+// - blocks of data, as they can embed any of the above,
+// - text that is not part of what the user signs, such as the key of `CipherKeyValue` and the memos of a
+//   payment request, which the trading partner signs and into which Suite writes the amounts of a trade.
+// Free-form text that the user signs, such as `message`, fee parameters and public protocol values stay
+// visible: an exception to the confidential list of AGENTS.md that `skills/protobuf-redaction/SKILL.md`
+// explains.
 //
 // The policy is applied to a plain object and the name of the message, without any schema. That makes
 // it usable wherever a message is logged, but it also means that a nested object has no name: only the
@@ -29,13 +32,13 @@
 // a public Stellar network id, together with `passphrase`, and it would redact enum fields such as
 // `address_type`, which the name rules cannot tell apart from strings.
 //
-// `redactMessage.test.ts` checks this policy against the generated definitions, so a firmware field that
-// looks sensitive cannot be added without a decision.
+// `redactMessage.test.ts` checks this policy against the generated definitions, so a firmware field whose
+// name looks sensitive cannot be added without a decision.
 
 export const REDACTED_PLACEHOLDER = '(redacted...)';
 
-// Messages that are hidden as a whole. They are either not used with real wallets, or carry nothing
-// but secrets.
+// Messages that are hidden as a whole. They are either not used with real wallets, or carry little
+// besides what has to be hidden.
 export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     // The identity of the device: device id, label, session id and the rest of what describes it.
     /^Features$/,
@@ -47,8 +50,14 @@ export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     /^Evolu/,
     // THP pairing transcript: credentials, codes, tags and the keys exchanged to verify them.
     /^Thp(CodeEntry|QrCode|Nfc|Credential)/,
-    // Transactions with the data of a contract call, which embeds the addresses and amounts of the call.
-    // The data is nested in them, so it cannot be hidden by a field of its own.
+    // The certificate chain of the device, unique to each device (with its serial number on T3W1 and
+    // newer), and its signatures. Matched as messages, as `AuthenticityProofSizes` uses the same field
+    // names for sizes.
+    /^AuthenticityProof(Chunk)?$/,
+    // The site and the user name that the password manager shows as the key, next to the secret value.
+    /^CipherKeyValue$/,
+    // Tron transactions: the reference block and the timestamp of the header pin a transaction on
+    // chain. The fields of a contract call are hidden by name as well.
     /^Tron(SignTx|TriggerSmartContract)/,
 ];
 
@@ -70,6 +79,8 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'pubkeys',
     'signers',
     'signer_key',
+    // The part of a Cardano pointer address that locates the stake registration of the user on chain.
+    'certificate_pointer',
     // Device and host identity.
     'session_id',
     'label',
@@ -79,10 +90,24 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'host_name',
     // The login that is signed in with.
     'identity',
-    // Recipients: the Ethereum `to`, and the delegate address of `auth7702`, which `access_list` holds.
+    // Recipients: the Ethereum `to` and the addresses of `access_list`.
     'to',
     'access_list',
+    // EIP-7702 authorizations: the delegate of a request, and the signed tuple of the response, from
+    // which the address of the signer can be recovered.
     'auth7702',
+    'auth7702_list',
+    // Stellar memos that are identifiers rather than text: the `memo_id` that an exchange assigns to a
+    // customer, and the `memo_hash`, which for a refund is the hash of the refunded transaction.
+    'memo_id',
+    'memo_hash',
+    // Payment request memos that Suite writes, such as the amounts of a sell, and Nostr tag arguments,
+    // which hold the keys of other users.
+    'text_memo',
+    'text_details_memo',
+    'extra',
+    // Votes for Tron representatives, whose counts add up to the staked balance.
+    'votes',
     // Transaction identifiers, scripts, raw transactions and signatures.
     'prev_hash',
     'tx_hash',
@@ -95,8 +120,10 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     // Arguments of a Soroban contract call, which embed the addresses and amounts of the call.
     'args',
     'constructor_args',
-    // Opaque blobs, such as a firmware image, that are too large to be worth printing.
+    // Opaque blobs, such as a firmware image, that are too large to be worth printing, and the image
+    // that the user chose for the homescreen.
     'payload',
+    'homescreen',
     // Derivation paths. `address_n` is matched by a pattern. A path that is not a derivation path, like
     // the `member_path` of the typed data, has a name of its own and stays readable.
     'path',

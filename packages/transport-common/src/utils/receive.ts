@@ -58,9 +58,10 @@ export async function receive<T extends Receiver>(
 
         return success({ messageType, payload: result, header, length });
     } catch (e) {
+        // The length only: the chunk is a part of a device message, which may hold keys or addresses.
         console.warn('Protocol decode failed', {
             error: e.message,
-            payload: readResult.payload.toString('hex'),
+            length: readResult.payload.length,
         });
 
         return error({ code: PROTOCOL_MALFORMED, message: e.message });
