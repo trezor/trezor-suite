@@ -227,6 +227,10 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         'tor/change-settings',
         (_, { useExternalTor, externalPort }: ChangeTorSettingsParams) => {
             try {
+                if (!Number.isInteger(externalPort) || externalPort < 1 || externalPort > 65535) {
+                    return { success: false, error: 'Invalid port' };
+                }
+
                 store.setTorSettings({
                     ...store.getTorSettings(),
                     useExternalTor,

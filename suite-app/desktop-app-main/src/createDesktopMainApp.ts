@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, session } from 'electron';
 
 import type { HandshakeClient } from '@suite/desktop-app-api';
 import { isMacOs } from '@trezor/env-utils';
@@ -105,6 +105,15 @@ export const createDesktopMainApp =
         app.commandLine.appendSwitch('gtk-version', '3');
 
         await app.whenReady();
+
+        // Electron grants every permission to a session without handlers of its own. Suite's
+        // renderer needs none of them, so deny them all.
+        session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+            deps.logger.warn('main', `Denied the "${permission}" permission`);
+            callback(false);
+        });
+        session.defaultSession.setPermissionCheckHandler(() => false);
+        session.defaultSession.setDevicePermissionHandler(() => false);
 
         // Load bridge module first, it is required in both UI and daemon mode
         const interceptor = createElectronSessionInterceptor();
