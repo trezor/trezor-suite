@@ -30,6 +30,14 @@ const cardanoDetails = {
     },
 };
 
+const ethereumDetails = {
+    kind: 'ethereum-pooled',
+    instantFills: [
+        { txid: '0xstake', operation: 'stake', amount: '100204158497493752' },
+        { txid: '0xunstake', operation: 'unstake', amount: '500000000000000000' },
+    ],
+};
+
 const tronDetails = {
     kind: 'tron-staking',
     frozen: { energy: '1000000000', bandwidth: '0' },
@@ -168,6 +176,20 @@ describe('stakingPositionDetailsSchema', () => {
 
         expect(result.success).toBe(false);
         expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
+    });
+
+    it('parses the Ethereum instant fills unchanged', () => {
+        expect(stakingPositionDetailsSchema.parse(ethereumDetails)).toEqual(ethereumDetails);
+    });
+
+    it('rejects an Ethereum fill of an operation the pool does not fill', () => {
+        const result = stakingPositionDetailsSchema.safeParse({
+            ...ethereumDetails,
+            instantFills: [{ txid: '0xclaim', operation: 'claim', amount: '1' }],
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['instantFills', 0, 'operation']);
     });
 
     it('parses the Tron staking state unchanged', () => {

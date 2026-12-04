@@ -4,9 +4,11 @@ import { screen } from '@testing-library/react';
 
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
+    type EthereumInstantFill,
     type StakingPosition,
     type StakingProductDescriptor,
     type StakingProductInfo,
+    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { mockStakingProductInfo } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
@@ -16,6 +18,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { EthereumInstantStakeBanner } from './EthereumInstantStakeBanner';
+import { useAnnouncedInstantFill } from './useAnnouncedInstantFill';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 import {
     ETH,
@@ -29,7 +32,8 @@ import {
 } from '../../../dashboard/staking/earnStakingTableTestState';
 import { StakingPositionDetailProvider } from '../useStakingPositionDetail';
 
-// The banner itself diffs the transactions; the page only hands it the account and the days.
+// The hook tells which fill is news; the page only hands the banner the fill and the days.
+jest.mock('./useAnnouncedInstantFill', () => ({ useAnnouncedInstantFill: jest.fn() }));
 jest.mock('./InstantStakeBanner', () => ({
     InstantStakeBanner: ({
         daysToAddToPool,
@@ -43,6 +47,15 @@ jest.mock('./InstantStakeBanner', () => ({
 }));
 
 const BANNER = '@test/instant-stake-banner';
+
+const stakeFill: EthereumInstantFill = {
+    txid: '0xstake',
+    operation: 'stake',
+    amount: stakingAmountSchema.parse('1'),
+};
+
+const announce = (fill: EthereumInstantFill | null) =>
+    jest.mocked(useAnnouncedInstantFill).mockReturnValue({ fill, dismiss: jest.fn() });
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_ETH = '1000000000000000000';
 
@@ -79,6 +92,23 @@ const renderBanner = ({ account, descriptor, position, productInfo }: RenderPara
 const periodsInfo = mockStakingProductInfo({ entryPeriodDays: 4, exitPeriodDays: 6 });
 
 describe('EthereumInstantStakeBanner', () => {
+    beforeEach(() => {
+        announce(stakeFill);
+    });
+
+    it('renders nothing without a fill to tell', () => {
+        announce(null);
+
+        renderBanner({
+            account: ethAccount,
+            descriptor: ethProduct,
+            position: mockStakedPosition(ethProduct.id, ONE_ETH),
+            productInfo: periodsInfo,
+        });
+
+        expect(screen.queryByTestId(BANNER)).not.toBeInTheDocument();
+    });
+
     it('falls back to the product periods without a dated activation or unlock', () => {
         renderBanner({
             account: ethAccount,

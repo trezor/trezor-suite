@@ -1,74 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { getChangedInternalTx, getInstantStakeType } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type StakeType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
-import { fromWei } from '@suite-common/wallet-utils';
+import { formatStakingAmount } from '@suite-common/earn-staking';
+import { type EthereumInstantFill } from '@suite-common/earn-staking-common';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Banner, Column } from '@trezor/components';
-import { type InternalTransfer } from '@trezor/connect';
 import { LightningIcon } from '@trezor/icons';
 
-const getSubheadingTranslationId = (stakeType: StakeType) => {
-    if (stakeType === 'stake') return 'TR_EARN_INSTANTLY_STAKED';
+const getSubheadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+    operation === 'stake' ? 'TR_EARN_INSTANTLY_STAKED' : 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
 
-    return 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
-};
+const getHeadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+    operation === 'stake' ? 'TR_EARN_AMOUNT_STAKED_INSTANTLY' : 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
 
-const getHeadingTranslationId = (stakeType: StakeType) => {
-    if (stakeType === 'stake') return 'TR_EARN_AMOUNT_STAKED_INSTANTLY';
-
-    return 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
-};
-
-interface InstantStakeBannerProps {
-    account: Account;
-    txs: WalletAccountTransaction[];
+type InstantStakeBannerProps = {
+    networkSymbol: NetworkSymbol;
+    fill: EthereumInstantFill;
     daysToAddToPool: number | null;
     daysToUnstake: number | null;
-}
+    onClose: () => void;
+};
 
 export const InstantStakeBanner = ({
-    account,
-    txs,
+    networkSymbol,
+    fill,
     daysToAddToPool,
     daysToUnstake,
+    onClose,
 }: InstantStakeBannerProps) => {
-    const { descriptor: address, symbol } = account;
-
-    const [instantStakeTransfer, setInstantStakeTransfer] = useState<InternalTransfer | null>(null);
-    const [isBannerShown, setIsBannerShown] = useState<boolean>(false);
-
-    const prevTxs = useRef(txs);
-
-    useEffect(() => {
-        const changedInternalTx = getChangedInternalTx(prevTxs.current, txs, address, symbol);
-
-        if (changedInternalTx) {
-            setInstantStakeTransfer(changedInternalTx);
-            setIsBannerShown(true);
-        }
-
-        prevTxs.current = txs;
-    }, [txs, address, symbol]);
-
-    if (!isBannerShown || !instantStakeTransfer) return null;
-
-    const closeBanner = () => {
-        setIsBannerShown(false);
-    };
-
-    const amount = fromWei(instantStakeTransfer?.amount ?? '0').toEther();
-    const stakeType = getInstantStakeType(instantStakeTransfer, address, symbol);
-
-    if (!stakeType || stakeType === 'claim') return null; // claim is not supported
-
-    const displaySymbol = <AssetSymbol networkSymbol={symbol} />;
-    const remainingDays = stakeType === 'stake' ? daysToAddToPool : daysToUnstake;
+    const amount = formatStakingAmount({ amount: fill.amount, networkSymbol });
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
+    // The message says nothing of the remainder at zero days, as when the period is unknown.
+    const remainingDays = (fill.operation === 'stake' ? daysToAddToPool : daysToUnstake) ?? 0;
 
     return (
         <Banner
@@ -78,11 +40,8 @@ export const InstantStakeBanner = ({
             title={
                 <span data-testid="@staking/instant-stake-banner/header">
                     <Translation
-                        id={getHeadingTranslationId(stakeType)}
-                        values={{
-                            amount,
-                            symbol: displaySymbol,
-                        }}
+                        id={getHeadingTranslationId(fill.operation)}
+                        values={{ amount, symbol: displaySymbol }}
                     />
                 </span>
             }
@@ -90,18 +49,14 @@ export const InstantStakeBanner = ({
                 <Column gap={8}>
                     <span data-testid="@staking/instant-stake-banner/paragraph">
                         <Translation
-                            id={getSubheadingTranslationId(stakeType)}
-                            values={{
-                                amount,
-                                symbol: displaySymbol,
-                                days: remainingDays ?? 0,
-                            }}
+                            id={getSubheadingTranslationId(fill.operation)}
+                            values={{ amount, symbol: displaySymbol, days: remainingDays }}
                         />
                     </span>
 
                     <Banner.Button
                         data-testid="@staking/instant-stake-banner/got-it-button"
-                        onClick={closeBanner}
+                        onClick={onClose}
                         intent="neutral"
                     >
                         <Translation id="TR_GOT_IT" />

@@ -6,6 +6,7 @@ import {
 
 import {
     findEverstakePoolByAccount,
+    getEverstakeInstantFills,
     getEverstakeLatestTxBlockTimeByOperation,
     getEverstakePendingTransactions,
     getEverstakePoolBalances,
@@ -22,11 +23,13 @@ import {
 export type GetEthereumEverstakePooledPositionParams = GetPositionParams & {
     productId: StakingProductId;
     poolAddress: string;
+    withdrawTreasuryAddress: string;
 };
 
 export const getEthereumEverstakePooledProductPosition = ({
     productId,
     poolAddress,
+    withdrawTreasuryAddress,
     account,
     productInfo,
     transactions,
@@ -73,6 +76,13 @@ export const getEthereumEverstakePooledProductPosition = ({
 
     const targets = getPositionTargets({ pool, poolAddress, balances });
 
+    const instantFills = getEverstakeInstantFills({
+        transactions,
+        accountAddress: account.descriptor,
+        poolAddress,
+        withdrawTreasuryAddress,
+    });
+
     return {
         productId,
         status,
@@ -84,7 +94,7 @@ export const getEthereumEverstakePooledProductPosition = ({
         operations,
         pendingTransactions,
         warnings: [],
-        details: null,
+        details: { kind: 'ethereum-pooled', instantFills },
         revalidateAt: null,
     };
 };
