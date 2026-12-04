@@ -1,10 +1,22 @@
 import { dialog, app as electronApp } from 'electron';
 
-export const isValidProtocol = (uri: string, protocols: string[]) =>
-    protocols.findIndex(p => uri.startsWith(`${p}:`)) > -1;
-
 // Proper deep links must have these characters URI-encoded, so they must not be present raw.
 const UNPERMITTED_DEEPLINK_CHARACTER = /[\s"]/;
+
+export const isValidProtocol = (uri: string, protocols: string[]) => {
+    if (UNPERMITTED_DEEPLINK_CHARACTER.test(uri)) {
+        return false;
+    }
+
+    let parsed: URL;
+    try {
+        parsed = new URL(uri);
+    } catch {
+        return false;
+    }
+
+    return protocols.some(p => parsed.protocol === `${p}:`);
+};
 
 export const hasUnpermittedDeeplinkCharacters = (deeplink: string) =>
     UNPERMITTED_DEEPLINK_CHARACTER.test(deeplink);
