@@ -43,6 +43,10 @@ const t3t1OnlyWebOnlyTest: TestCase = {
 const optionalTest: TestCase = { file: 'wallet/slow.test.ts', tags: ['@T3W1', '@optional'] };
 const skipOnPrTest: TestCase = { file: 'wallet/nonce.test.ts', tags: ['@T3W1', '@skipOnPR'] };
 const noDeviceTest: TestCase = { file: 'general/landing.test.ts', tags: ['@noDevice'] };
+const perfTest: TestCase = {
+    file: 'general/wallet-discovery.test.ts',
+    tags: ['@T3W1', '@T3T1', '@perf'],
+};
 
 // Mirrors the T3T1 project grep in suite-native runner-android-release.config.js.
 const isSelectedOnNativeT3T1 = (tags: string[]): boolean => {
@@ -67,6 +71,15 @@ describe('full PR run test selection', () => {
 
         it('runs a @webOnly test on web', () => {
             expect(isSelected(Model.T3W1, 'web', sharedWebOnlyTest)).toBe(true);
+        });
+
+        it('runs a @perf test on web as on desktop, on T3W1 only', () => {
+            expect(isSelected(Model.T3W1, 'web', perfTest)).toBe(true);
+            expect(isSelected(Model.T3W1, 'desktop', perfTest)).toBe(true);
+            expect(isSelected(Model.T3T1, 'web', perfTest)).toBe(false);
+            expect(
+                isSelected(Model.T3W1, 'web', { ...perfTest, tags: ['@T3W1', '@performance'] }),
+            ).toBe(false);
         });
 
         it('runs a test shared with another model on T3W1 but not on T3T1', () => {

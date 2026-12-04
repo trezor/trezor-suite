@@ -90,7 +90,7 @@
   <text x="776" y="120" class="t b">Spec list empty</text>
   <text x="776" y="140" class="t m">*-pr.config.ts</text>
   <text x="776" y="160" class="t">Full run. Filters out @skipOnPR,</text>
-  <text x="776" y="176" class="t">@optional. Web: only @webOnly.</text>
+  <text x="776" y="176" class="t">@optional. Web: @webOnly, @perf.</text>
   <text x="776" y="192" class="t">T3T1: exclusive tests only.</text>
   <text x="776" y="216" class="t mu">Files in E2E_EDITED_SPECS skip</text>
   <text x="776" y="231" class="t mu">every filter but @skipOnPR.</text>
