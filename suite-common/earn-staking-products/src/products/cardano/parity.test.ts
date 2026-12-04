@@ -595,6 +595,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
         expect(position === null ? null : fromLovelace(position.balances.staked)).toBe(expected);
     });
 
+    // Differs: legacy knew no Cardano entry period; the product names the longest activation.
     it('network readings', async () => {
         const staked = await readPositions(mockCardanoStakingAccount('everstake'));
         const notStaked = await readPositions(mockCardanoStakingAccount('notDelegated'));
@@ -607,7 +608,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
         }).toEqual({
             hasAnyStaked: true,
             hasAnyNotStaked: false,
-            entryPeriodInDays: undefined,
+            entryPeriodInDays: 10,
             apy: 2.06,
         });
     });
