@@ -5,11 +5,11 @@
         {
             "path": "../../suite-common/discreet-mode"
         },
-        { "path": "../../suite-common/flags" },
         { "path": "../../suite-common/tokens" },
         {
             "path": "../../suite-common/wallet-config"
         },
+        { "path": "../../suite-common/flags" },
         {
             "path": "../../suite-common/wallet-core"
         },

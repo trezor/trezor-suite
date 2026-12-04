@@ -1,7 +1,6 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
-    "references": [
-        { "path": "../../suite-common/icons" }
+    "references": [        {                "path": "../../suite-common/icons"}
     ]
 }
