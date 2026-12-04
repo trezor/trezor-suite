@@ -1,6 +1,8 @@
-// Negative type tests: the public tier must not expose privileged or internal members.
+// Negative type tests: the public tier must not expose privileged or internal members, and the
+// privileged tier, served by Connect core, the methods Trezor Suite serves to hosts by itself.
 
 import type { TrezorConnectInternal } from './internal';
+import type { TrezorConnectPopupMethods } from './popup';
 import type { TrezorConnectPrivilegedMethods } from './privileged';
 import type { TrezorConnectPrivilegedAPI, TrezorConnectPublicAPI } from '../../index';
 
@@ -14,6 +16,9 @@ declare const publicApiHasNoPrivilegedMethods: AssertNever<
 declare const publicApiHasNoInternalMembers: AssertNever<
     Extract<PublicApiKeys, keyof TrezorConnectInternal>
 >;
+declare const privilegedApiHasNoPopupMethods: AssertNever<
+    Extract<keyof TrezorConnectPrivilegedAPI, keyof TrezorConnectPopupMethods>
+>;
 
 // The privileged tier keeps both groups.
 const privileged = (api: TrezorConnectPrivilegedAPI) => {
@@ -24,4 +29,5 @@ const privileged = (api: TrezorConnectPrivilegedAPI) => {
 
 void publicApiHasNoPrivilegedMethods;
 void publicApiHasNoInternalMembers;
+void privilegedApiHasNoPopupMethods;
 void privileged;

@@ -6,9 +6,10 @@
 
 import {
     CallMethodPayload,
-    TrezorConnectCallable,
+    CoreMethodKeys,
+    TrezorConnectCoreMethods,
     TrezorConnectPrivilegedAPI,
-    connectCallableMethods,
+    connectCoreMethods,
 } from '@trezor/connect';
 import { typedObjectFromEntries } from '@trezor/utils';
 
@@ -70,7 +71,7 @@ const mockResponse = (method: string, params: any) =>
 
 const init = (params: any): Promise<void> => mockResponse('init', params);
 
-const call = (params: CallMethodPayload) => mockResponse(params.method, params);
+const call = (params: CallMethodPayload<CoreMethodKeys>) => mockResponse(params.method, params);
 
 const on = jest.fn((event: string, cb) => (listeners[event] = cb));
 
@@ -97,11 +98,11 @@ const mock: TrezorConnectPrivilegedAPI = {
     updateConnectSettings: () =>
         Promise.resolve({ success: true, payload: { message: 'success' } } as const),
     ...(typedObjectFromEntries(
-        connectCallableMethods.map(method => [
+        connectCoreMethods.map(method => [
             method,
             jest.fn().mockImplementation((params: any) => mock.call({ ...params, method })),
         ]),
-    ) as TrezorConnectCallable),
+    ) as TrezorConnectCoreMethods),
     composeTransaction,
 };
 
