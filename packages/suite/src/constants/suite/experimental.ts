@@ -88,6 +88,10 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             await desktopApi.mcpSetEnabled(newValue);
         },
     },
+    'key-exposure': {
+        title: { id: 'TR_EXPERIMENTAL_KEY_EXPOSURE' },
+        description: { id: 'TR_EXPERIMENTAL_KEY_EXPOSURE_DESCRIPTION' },
+    },
     'gap-limit': {
         title: { id: 'TR_EXPERIMENTAL_GAP_LIMIT' },
         description: { id: 'TR_EXPERIMENTAL_GAP_LIMIT_DESCRIPTION' },

@@ -6,6 +6,7 @@ import styled, { css } from 'styled-components';
 import { AddressLabeling, copyAddressToClipboard } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
+import { AddressKeyExposureIcon } from '@suite/key-exposure';
 import { type SelectIsLabelActionEnabledState, selectIsLabelActionEnabled } from '@suite/labeling';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -214,15 +215,18 @@ export const AddressHistoryRow = ({
                         </Actions>
                     </Row>
                 </Row>
-                <Text typographyStyle="body-sm">
-                    {item.received ? (
-                        <AmountComponent value={item.received} networkSymbol={account.symbol} />
-                    ) : (
-                        <Text intent="neutral" priority="secondary">
-                            <Translation id="RECEIVE_TABLE_NOT_USED" />
-                        </Text>
-                    )}
-                </Text>
+                <Row gap={8}>
+                    <AddressKeyExposureIcon account={account} address={item.address} />
+                    <Text typographyStyle="body-sm">
+                        {item.received ? (
+                            <AmountComponent value={item.received} networkSymbol={account.symbol} />
+                        ) : (
+                            <Text intent="neutral" priority="secondary">
+                                <Translation id="RECEIVE_TABLE_NOT_USED" />
+                            </Text>
+                        )}
+                    </Text>
+                </Row>
             </Row>
         </Wrapper>
     );
