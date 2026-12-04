@@ -17,6 +17,7 @@ export { default as nostrGetPublicKey } from './nostr/nostrGetPublicKey';
 export { default as nostrSignEvent } from './nostr/nostrSignEvent';
 export { default as composePsbt } from './composePsbt';
 export { default as composeTransaction } from './composeTransaction';
+export { default as describeTransaction } from './describeTransaction';
 export { default as discoverAccounts } from './discoverAccounts';
 export { default as getAccountInfo } from './getAccountInfo';
 export { default as getAddress } from './getAddress';
