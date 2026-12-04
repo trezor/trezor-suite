@@ -2,7 +2,7 @@ import { type ReactNode, memo } from 'react';
 import { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
 import {
     type TradingRootState,
@@ -13,6 +13,7 @@ import { AnimatedVStack, AnimatedView, BannerInline, VStack } from '@suite-nativ
 import { Translation, useTranslate } from '@suite-native/intl';
 import { KycPolicyWarning, hasKycPolicyWarning } from '@suite-native/trading-provider-utils';
 
+import { BridgeSpeedPicker } from './BridgeSpeed/BridgeSpeedPicker';
 import { ExchangeEIP712Info } from './ExchangeEIP712Info';
 import { ExchangeFromAccountTradePreviewCard } from './ExchangeFromAccountTradePreviewCard';
 import { ExchangeInfo } from './ExchangeInfo';
@@ -26,6 +27,8 @@ export type ExchangePreviewViewProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
+    onBridgeSpeedChange: (bridgeSpeed: ExchangeBridgeSpeed) => void;
+    isConfirmingTrade?: boolean;
     isApproved?: boolean;
 };
 
@@ -35,6 +38,8 @@ export const ExchangePreviewView = memo(
         txnErrorString,
         onSignTransactionNavigation,
         onSlippageConfirmed,
+        onBridgeSpeedChange,
+        isConfirmingTrade = false,
         isApproved,
     }: ExchangePreviewViewProps) => {
         const { translate } = useTranslate();
@@ -70,17 +75,27 @@ export const ExchangePreviewView = memo(
                     <ExchangeToAccountTradePreviewCard quote={quote} />
                     {hasEIP712SignData && (
                         <ExchangeEIP712Info exchange={quote?.exchange}>
+                            <BridgeSpeedPicker
+                                onBridgeSpeedChange={onBridgeSpeedChange}
+                                isLoading={isConfirmingTrade}
+                            />
                             <ExchangeSlippagePicker
                                 quote={quote}
                                 onSlippageConfirmed={onSlippageConfirmed}
+                                isLoading={isConfirmingTrade}
                             />
                         </ExchangeEIP712Info>
                     )}
                     {isExchangeInfoVisible && (
                         <ExchangeInfo quote={quote}>
+                            <BridgeSpeedPicker
+                                onBridgeSpeedChange={onBridgeSpeedChange}
+                                isLoading={isConfirmingTrade}
+                            />
                             <ExchangeSlippagePicker
                                 quote={quote}
                                 onSlippageConfirmed={onSlippageConfirmed}
+                                isLoading={isConfirmingTrade}
                             />
                         </ExchangeInfo>
                     )}

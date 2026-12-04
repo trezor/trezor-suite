@@ -4437,6 +4437,21 @@ export const messages = {
                 info: 'Approve this amount for the provider. Valid until used or revoked, after which a new approval and network fee will be required.',
             },
         },
+        bridgeSpeed: {
+            title: 'Bridge speed',
+            label: 'Bridge speed',
+            feeFree: 'Free',
+            forwardingFeeNote:
+                "Circle also charges a {fee} forwarding fee, and it's already deducted from the amount you get.",
+            fast: {
+                title: 'Fast',
+                description: 'Bridge sends {symbol} sooner for a small fee.',
+            },
+            standard: {
+                title: 'Standard',
+                description: 'Bridge sends {symbol} after a short wait.',
+            },
+        },
         exchangeTradePreviewCard: {
             account: 'Account',
         },

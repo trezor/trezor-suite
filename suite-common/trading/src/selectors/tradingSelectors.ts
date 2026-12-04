@@ -474,6 +474,9 @@ export const selectTradingExchangeSelectedQuoteSwapSlippage = (state: TradingRoo
 export const selectTradingExchangeSelectedQuoteIsDex = (state: TradingRootState) =>
     selectTradingExchangeState(state).selectedQuote?.isDex;
 
+export const selectTradingExchangeBridgeSpeed = (state: TradingRootState) =>
+    state.wallet.trading.exchange.selectedQuote?.bridgeSpeed;
+
 export const selectTradingSellSelectedQuote = (state: TradingRootState) =>
     selectTradingSellState(state).selectedQuote;
 

@@ -1,5 +1,6 @@
+import { type ExchangeBridgeSpeed } from 'invity-api';
+
 import { type TranslationKey } from '@suite/intl';
-import { type TradingBridgeSpeed } from '@suite-common/trading';
 import { type IconComponent } from '@trezor/components';
 import { ClockIcon, LightningIcon } from '@trezor/icons';
 
@@ -20,4 +21,4 @@ export const BRIDGE_SPEED_OPTIONS = {
         descriptionId: 'TR_TRADING_BRIDGE_SPEED_STANDARD_DESC',
         icon: ClockIcon,
     },
-} as const satisfies Record<TradingBridgeSpeed, BridgeSpeedOption>;
+} as const satisfies Record<ExchangeBridgeSpeed, BridgeSpeedOption>;

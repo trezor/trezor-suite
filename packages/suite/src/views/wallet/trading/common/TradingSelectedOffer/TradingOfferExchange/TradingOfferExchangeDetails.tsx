@@ -4,8 +4,6 @@ import { Translation } from '@suite/intl';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import {
     cryptoIdToNetwork,
-    getTradeBridgeSpeed,
-    getTradeBridgeSpeedOptions,
     selectTradingDisplayComposedFee,
     selectTradingExchangeFormStep,
     selectTradingExchangeInfo,
@@ -78,7 +76,7 @@ export const TradingOfferExchangeDetails = ({
         : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
     const dexSlippage = exchangeQuote.isDex ? exchangeQuote.swapSlippage : undefined;
-    const bridgeSpeed = getTradeBridgeSpeed(exchangeQuote);
+    const { bridgeSpeed } = exchangeQuote;
 
     const quoteReceiveAmount = new BigNumber(exchangeQuote.receiveStringAmount ?? '');
     const minimumYouGetAmount = formatCryptoAmountAsAmount(
@@ -114,7 +112,7 @@ export const TradingOfferExchangeDetails = ({
                         isEditable
                         isLoading={isLoading}
                         bridgeSpeed={bridgeSpeed}
-                        bridgeSpeedOptions={getTradeBridgeSpeedOptions(exchangeQuote)}
+                        bridgeSpeedOptions={exchangeQuote.bridgeSpeeds ?? []}
                         sendCryptoId={exchangeQuote.send}
                         receiveCryptoId={exchangeQuote.receive}
                     />
