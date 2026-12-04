@@ -2,12 +2,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 
 const ACCESSIBILITY_DOMAIN = 'com.apple.Accessibility';
 const REDUCED_MOTION_KEY = 'ReduceMotionEnabled';
+const ENABLE_TIMEOUT = 30_000;
 const originalReducedMotion = new Map<string, boolean | undefined>();
-const reducedMotionEnabledSimulators = new Set<string>();
 
-const runSimulatorDefaults = (simulatorId: string, args: string[]) =>
+const runSimulatorDefaults = (simulatorId: string, args: string[], timeout = 15_000) =>
     execFileSync('xcrun', ['simctl', 'spawn', simulatorId, 'defaults', ...args], {
-        timeout: 15_000,
+        timeout,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -25,7 +25,7 @@ const readReducedMotion = (simulatorId: string): boolean | undefined => {
         ],
         {
             encoding: 'utf8',
-            timeout: 10_000,
+            timeout: ENABLE_TIMEOUT,
             stdio: ['ignore', 'pipe', 'pipe'],
         },
     );
@@ -54,25 +54,16 @@ const readReducedMotion = (simulatorId: string): boolean | undefined => {
 };
 
 export const enableIOSReducedMotion = (simulatorId: string) => {
-    // The preference belongs to the simulator, not the app, so reinstalls keep it until
-    // restoreIOSReducedMotion. Every simctl spawn call can time out on a busy simulator.
-    if (reducedMotionEnabledSimulators.has(simulatorId)) {
-        return;
-    }
-
     if (!originalReducedMotion.has(simulatorId)) {
         originalReducedMotion.set(simulatorId, readReducedMotion(simulatorId));
     }
 
     // Reanimated reads reduced motion only when the JavaScript runtime starts.
-    runSimulatorDefaults(simulatorId, [
-        'write',
-        ACCESSIBILITY_DOMAIN,
-        REDUCED_MOTION_KEY,
-        '-bool',
-        'true',
-    ]);
-    reducedMotionEnabledSimulators.add(simulatorId);
+    runSimulatorDefaults(
+        simulatorId,
+        ['write', ACCESSIBILITY_DOMAIN, REDUCED_MOTION_KEY, '-bool', 'true'],
+        ENABLE_TIMEOUT,
+    );
 };
 
 export const restoreIOSReducedMotion = () => {
@@ -90,6 +81,5 @@ export const restoreIOSReducedMotion = () => {
 
         runSimulatorDefaults(simulatorId, args);
         originalReducedMotion.delete(simulatorId);
-        reducedMotionEnabledSimulators.delete(simulatorId);
     }
 };
