@@ -4426,7 +4426,6 @@ export const messages = {
             },
         },
         tradingConfirmationScreen: {
-            approveHeaderTitle: 'Approve {symbol} spending',
             revokeHeaderTitle: 'Revoke {symbol} approval',
             approveTitle: 'Confirming approval',
             revokeTitle: 'Confirming revoke',

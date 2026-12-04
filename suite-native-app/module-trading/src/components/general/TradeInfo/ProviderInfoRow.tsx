@@ -13,13 +13,11 @@ import { type NativeSpacing } from '@trezor/theme';
 export type ProviderInfoRowProps = {
     exchange: string | undefined;
     tradingType: TradingType;
-    noBorder?: boolean;
     verticalPadding?: NativeSpacing;
 };
 
 export const ProviderInfoRow = ({
     exchange,
-    noBorder,
     tradingType,
     verticalPadding,
 }: ProviderInfoRowProps) => {
@@ -32,7 +30,7 @@ export const ProviderInfoRow = ({
     }
 
     return (
-        <TradeInfoRow noBorder={noBorder} verticalPadding={verticalPadding}>
+        <TradeInfoRow verticalPadding={verticalPadding}>
             <Text variant="body-sm" color="contentSecondary">
                 <Translation id="moduleTrading.tradingScreen.provider" />
             </Text>

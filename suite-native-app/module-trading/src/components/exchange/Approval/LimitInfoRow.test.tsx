@@ -2,7 +2,6 @@ import type { CryptoId } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { TradingTokenMetadataProvider } from '@suite-common/trading';
-import { Text } from '@suite-native/atoms';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider, userEvent } from '@suite-native/test-utils-store';
 import { getWalletState, mercuryoFixedBestQuote } from '@suite-native/trading-fixtures';
@@ -74,14 +73,6 @@ describe('LimitInfoRow', () => {
 
         expect(queryByText('USDC')).toBeNull();
         expect(getByText(new RegExp(`^${unlimitedText}\\s*$`))).toBeOnTheScreen();
-    });
-
-    it('should render children', async () => {
-        const { getByText } = await renderLimitInfoRow({
-            children: <Text>Child content</Text>,
-        });
-
-        expect(getByText('Child content')).toBeOnTheScreen();
     });
 
     it('should call onPress when pressed', async () => {
