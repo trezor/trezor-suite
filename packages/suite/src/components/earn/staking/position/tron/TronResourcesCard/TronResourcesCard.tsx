@@ -3,12 +3,10 @@ import { useState } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { type TronResourceType } from '@suite-common/wallet-types';
-import { getTronResources } from '@suite-common/wallet-utils';
-import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
 import { Button, Card, Column, Icon, Row, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { LightningIcon } from '@trezor/icons';
+import { type TronResource, getTronAccountResources } from '@trezor/network-tron-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
@@ -18,51 +16,18 @@ import { TronResourceModal } from './TronResourceModal';
 import { TronResourcesCardRow } from './TronResourcesCardRow';
 import { useStakingPositionDetail } from '../../useStakingPositionDetail';
 
-const getTronBandwidth = (resources?: TronAccountExtraData) => {
-    if (!resources) {
-        return { available: 0, total: 0 };
-    }
-
-    const {
-        availableStakedBandwidth,
-        availableFreeBandwidth,
-        totalStakedBandwidth,
-        totalFreeBandwidth,
-    } = resources;
-
-    const available = availableStakedBandwidth + availableFreeBandwidth;
-    const total = totalStakedBandwidth + totalFreeBandwidth;
-
-    return { available, total };
-};
-
-const getTronEnergy = (resources?: TronAccountExtraData) => {
-    if (!resources) {
-        return { available: 0, total: 0 };
-    }
-
-    const { availableEnergy, totalEnergy } = resources;
-
-    const available = availableEnergy;
-    const total = totalEnergy;
-
-    return { available, total };
-};
-
 export const TronResourcesCard = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const { account, descriptor } = useStakingPositionDetail();
 
-    const [openResource, setOpenResource] = useState<TronResourceType | null>(null);
+    const [openResource, setOpenResource] = useState<TronResource | null>(null);
 
     const stake = useStakingOperationAccess(descriptor.id, 'stake');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const resources = getTronResources(account);
-
-    const bandwidth = getTronBandwidth(resources);
-    const energy = getTronEnergy(resources);
+    // The resources belong to the account, whether it stakes or not.
+    const { bandwidth, energy } = getTronAccountResources(account);
 
     const onGetMoreClick = () => {
         if (stake.isDisabled) return;
@@ -94,7 +59,7 @@ export const TronResourcesCard = () => {
         });
     };
 
-    if (descriptor.networkSymbol !== 'trx') {
+    if (descriptor.networkType !== 'tron') {
         return null;
     }
 
@@ -130,8 +95,8 @@ export const TronResourcesCard = () => {
                     <TronResourcesCardRow
                         label="TR_TRON_BANDWIDTH"
                         tooltip="TR_TRON_BANDWIDTH_TOOLTIP"
-                        available={bandwidth.available}
-                        total={bandwidth.total}
+                        available={bandwidth.free.available + bandwidth.staked.available}
+                        total={bandwidth.free.total + bandwidth.staked.total}
                         onClick={() => setOpenResource('bandwidth')}
                         data-testid="@earn/staking-position/tron-resources-card/bandwidth"
                     />

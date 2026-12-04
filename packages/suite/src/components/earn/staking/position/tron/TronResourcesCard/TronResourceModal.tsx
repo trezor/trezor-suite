@@ -2,12 +2,14 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, getStakingPositionDetails } from '@suite-common/earn-staking';
-import { getResourceGain } from '@suite-common/wallet-core';
-import { type TronResourceType } from '@suite-common/wallet-types';
-import { getTronResources } from '@suite-common/wallet-utils';
 import { Button, Card, Column, Divider, Icon, Modal, Row, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
+import {
+    type TronResource,
+    getTronAccountResources,
+    getTronResourceGain,
+} from '@trezor/network-tron-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useStakingOperationAccess } from '#src/hooks/earn/useStakingOperationAccess';
@@ -20,7 +22,7 @@ import {
 import { useStakingPositionDetail } from '../../useStakingPositionDetail';
 
 type TronResourceModalProps = {
-    resourceType: TronResourceType;
+    resourceType: TronResource;
     onClose: () => void;
 };
 
@@ -29,7 +31,7 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const resources = getTronResources(account);
+    const resources = getTronAccountResources(account);
     const isEnergy = resourceType === 'energy';
 
     const stakingDetails = getStakingPositionDetails(position, 'tron-staking');
@@ -37,13 +39,13 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
     const stake = useStakingOperationAccess(descriptor.id, 'stake');
     const { openFirmwareModal, isFirmwareModalOpen, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const freeBandwidth = resources?.totalFreeBandwidth ?? 0;
-    const stakedBandwidth = resources?.totalStakedBandwidth ?? 0;
-    const availableFreeBandwidth = resources?.availableFreeBandwidth ?? 0;
-    const availableStakedBandwidth = resources?.availableStakedBandwidth ?? 0;
+    const freeBandwidth = resources.bandwidth.free.total;
+    const stakedBandwidth = resources.bandwidth.staked.total;
+    const availableFreeBandwidth = resources.bandwidth.free.available;
+    const availableStakedBandwidth = resources.bandwidth.staked.available;
 
-    const totalEnergy = resources?.totalEnergy ?? 0;
-    const availableEnergy = resources?.availableEnergy ?? 0;
+    const totalEnergy = resources.energy.total;
+    const availableEnergy = resources.energy.available;
 
     const delegatedTrx =
         stakingDetails === null
@@ -55,8 +57,9 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                   networkSymbol: account.symbol,
               });
 
+    // The TRX delegated to others earns them the resource at the network's rate.
     const delegatedToOthers = Math.round(
-        getResourceGain(delegatedTrx, resourceType, resources) ?? 0,
+        getTronResourceGain({ amountTrx: delegatedTrx, resource: resourceType, resources }) ?? 0,
     );
 
     const rows: TronResourceModalBreakdownRowProps[] = isEnergy
