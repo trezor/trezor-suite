@@ -163,6 +163,12 @@ const config: webpack.Configuration = {
         hints: false,
     },
     optimization: {
+        /**
+         * Production's default. Without it, webpack 5.112+ builds some modules behind side-effect-free
+         * barrels without their imports, and the development app.js throws "Cannot find module"
+         * at start (webpack/webpack#23557).
+         */
+        usedExports: true,
         splitChunks: {
             // The preload runs sandboxed (`sandbox: true` in src/libs/createMainWindow.ts), where
             // `require` loads only a few built-in modules and never a file, so a chunk split out of
