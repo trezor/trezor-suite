@@ -8,7 +8,6 @@ import type {
     DeviceButtonRequestCode,
     DeviceState,
     FirmwareCapability,
-    MethodInfo,
     MethodPermission,
     PermissionRequest,
     StaticSessionId,
@@ -211,9 +210,9 @@ export abstract class AbstractMethod<Name extends CallMethodPayload['method'], P
     }
 
     // Resolves the Cardano session capability against the runtime enabled-networks set. MUST run on
-    // the real device-call path (NOT the constructor): keeps `__info` unblocked, and reflects any
-    // enablement applied between introspection and the call (e.g. a permission grant projected into
-    // the store). Sets `useCardanoDerivation` (→ `derive_cardano` at session create).
+    // the real device-call path (NOT the constructor): reflects any enablement applied before the
+    // call (e.g. a permission grant projected into the store). Sets `useCardanoDerivation`
+    // (→ `derive_cardano` at session create).
     public resolveCardanoCapability(): void {
         this.useCardanoDerivation =
             enabledNetworksStore.has('ada') || enabledNetworksStore.has('tada');
@@ -274,15 +273,6 @@ export abstract class AbstractMethod<Name extends CallMethodPayload['method'], P
         if (range.max !== '0' && versionUtils.isNewer(version, range.max)) {
             return UI_EVENTS.FIRMWARE_NOT_COMPATIBLE;
         }
-    }
-
-    // Async so that a method can download what its title names (e.g. a network definition) only
-    // when the title is requested, instead of on every call.
-    public getMethodInfo(): Promise<MethodInfo> {
-        return Promise.resolve({
-            requiredPermissions: this.requiredPermissions,
-            info: this.info,
-        });
     }
 
     public checkDeviceCapability() {
