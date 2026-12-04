@@ -2,11 +2,10 @@ import TrezorConnect, { type HostMethodKeys, createErrorMessage } from '@trezor/
 import { connectHostMethods } from '@trezor/connect-common/src/callableMethods';
 import GetCoinInfo from '@trezor/connect-core/src/api/getCoinInfo';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
-import { isArrayMember } from '@trezor/utils';
 
 import { type CommonPopupFlow, type PopupFlowPayload } from './CommonPopupFlow';
 import { createPopupFlow } from './createPopupFlow';
-import { type MethodInfo, SUITE_ONLY_METHODS } from '../methodInfo';
+import { type MethodInfo } from '../methodInfo';
 
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
@@ -30,13 +29,8 @@ const getMethodInfo = (method: HostMethodKeys, payload: PopupFlowPayload<HostMet
     return flow['getMethodInfo']();
 };
 
-// The other methods are rejected before their calls are described.
-const HOST_METHODS = connectHostMethods.filter(
-    method => !isArrayMember(method, SUITE_ONLY_METHODS),
-);
-
-const TX = { coin: 'test', inputs: [], outputs: [] };
-const PROOF = { coin: 'test', path: "m/84'/1'/0'/0/0" };
+const TX: PopupFlowPayload<'signTransaction'> = { coin: 'test', inputs: [], outputs: [] };
+const PROOF: PopupFlowPayload<'getOwnershipProof'> = { coin: 'test', path: "m/84'/1'/0'/0/0" };
 
 describe('the description of a call', () => {
     beforeEach(() => {
@@ -211,7 +205,7 @@ describe('the description of a call', () => {
     });
 
     describe('does not crash for any host method', () => {
-        it.each(HOST_METHODS)('%s', async method => {
+        it.each(connectHostMethods)('%s', async method => {
             const result = await Promise.resolve()
                 .then(() => getMethodInfo(method, {} as PopupFlowPayload<HostMethodKeys>))
                 .catch(error => error);
