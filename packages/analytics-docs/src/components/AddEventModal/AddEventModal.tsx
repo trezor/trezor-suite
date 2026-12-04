@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { validateAnalyticsEventName } from '@suite-common/analytics';
 import { Column, Modal } from '@trezor/components';
 
 import { CopyButton } from './CopyButton';
@@ -19,6 +18,7 @@ import {
     getEnumContextSnippet,
     getEventContextForAI,
     getEventFilePath,
+    getEventNameValidationError,
     getEventsIndexExportSnippet,
     getEventsIndexPath,
     getUsageExampleSnippet,
@@ -70,10 +70,10 @@ export const AddEventModal = ({ isOpen, onClose, initialEvent }: AddEventModalPr
                 a.changelog.some(e => isValidAppVersion(e.version) && e.notes.trim() !== '')),
     );
     const allChangelogsValid = eventChangelogValid && attributesChangelogsValid;
-    const eventNameValidationError = eventNameTrimmed
-        ? validateAnalyticsEventName(eventNameTrimmed)
-        : null;
-    const eventNameValid = !eventNameTrimmed || !eventNameValidationError;
+    const eventNameValidationError = getEventNameValidationError(
+        eventNameTrimmed,
+        initialEvent?.name,
+    );
 
     const filePath = eventNameTrimmed ? getEventFilePath(formState.platform, eventNameTrimmed) : '';
     const constantsFilePath = getConstantsFilePath(formState.platform);
@@ -111,7 +111,7 @@ export const AddEventModal = ({ isOpen, onClose, initialEvent }: AddEventModalPr
                             onClick={handleGenerate}
                             isDisabled={
                                 !eventNameTrimmed ||
-                                !eventNameValid ||
+                                !!eventNameValidationError ||
                                 !formState.descriptionTrigger.trim() ||
                                 !allChangelogsValid
                             }
@@ -132,6 +132,7 @@ export const AddEventModal = ({ isOpen, onClose, initialEvent }: AddEventModalPr
                             formState={formState}
                             setFormState={setFormState}
                             eventChangelogError={eventChangelogError}
+                            eventNameValidationError={eventNameValidationError}
                         />
                     ) : (
                         <EventGenerateResult
