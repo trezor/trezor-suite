@@ -34,7 +34,12 @@ export const connectPrivilegedMethods = [
 ] as const;
 
 // Served by Trezor Suite itself, see TrezorConnectPopupMethods.
-export const connectPopupMethods = ['pushTransaction', 'getAccountInfo', 'sendTransaction'] as const;
+export const connectPopupMethods = [
+    'pushTransaction',
+    'getAccountInfo',
+    'sendTransaction',
+    'selectAccount',
+] as const;
 
 const connectCallableMethodGroups = {
     device: [
@@ -52,7 +57,6 @@ const connectCallableMethodGroups = {
         'getAddress',
         'getPublicKey',
         'discoverAccounts',
-        'selectAccount',
         'signMessage',
         'verifyMessage',
         'getCoinInfo',

@@ -7,6 +7,7 @@ import {
 import { getAvailableAccountTypes } from '@suite-common/wallet-utils';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type SelectionType } from '@trezor/connect-common/src/types/api/selectAccount';
+import { validateSelectAccountParams } from '@trezor/connect-common/src/utils/selectAccountParams';
 
 import {
     CommonPopupFlow,
@@ -170,15 +171,14 @@ export class SelectAccount extends CommonPopupFlow<'selectAccount'> {
         if (!isNetworkSymbol(symbol)) {
             throw TypedError('Method_UnsupportedCoinForHost');
         }
+        validateSelectAccountParams(this.payload);
     }
 
-    // Drives the `selectAccount` picker. The Connect method itself is a no-op that returns
-    // immediately, so by the time the picker shows the call has already returned — which is what
-    // makes it safe for the picker to fire nested Connect calls (deriving new indices, verifying
-    // addresses on device) without colliding with an in-flight call.
-    protected async callMethod(payload: PopupFlowPayload<'selectAccount'>) {
-        const response = await super.callMethod(payload);
-        if (!response.success) return response;
+    // Drives the `selectAccount` picker. No Connect call is in flight while it shows, so the picker
+    // can fire nested Connect calls (deriving new indices, verifying addresses on device).
+    protected async callMethod() {
+        const device = this.getSelectedDevice();
+        this.dispatch(connectPopupActions.setCallDevicePath(device.path));
 
         const options = buildOptions(this.payload);
         const { dispatch, getState } = this;

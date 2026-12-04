@@ -2,7 +2,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import TrezorConnect from '@trezor/connect';
 
-import { type PopupFlowParams } from './CommonPopupFlow';
+import { type PopupFlowParams, type PopupFlowPayload } from './CommonPopupFlow';
 import { SelectAccount } from './selectAccount';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
@@ -34,9 +34,33 @@ const params: PopupFlowParams<'selectAccount'> = {
     source: { type: 'web', origin: 'https://app.example', manifest: { appName: 'app' } },
 };
 
+const thunkApi = {
+    dispatch: jest.fn(),
+    getState: jest.fn(),
+    signal: new AbortController().signal,
+};
+
 describe('SelectAccount', () => {
+    it.each([
+        ['an invalid selection', { selectionType: 'all' }, /^Invalid parameter/],
+        [
+            'inverted bounds',
+            { selectionType: { minCount: 2, maxCount: 1 } },
+            'selectionType.minCount cannot be greater than selectionType.maxCount',
+        ],
+    ])('rejects %s before asking for permissions', (_, payload, error) => {
+        const flow = new SelectAccount(
+            {
+                ...params,
+                payload: { coin: 'btc', ...payload } as PopupFlowPayload<'selectAccount'>,
+            },
+            thunkApi,
+        );
+
+        expect(() => flow['validate']()).toThrow(error);
+    });
+
     it('answers with the accounts the user selected in the picker', async () => {
-        jest.mocked(TrezorConnect.call).mockResolvedValue({ success: true, payload: [] });
         const candidates = [
             mockCandidate({ accountIndex: 0, xpub: 'xpub0' }),
             mockCandidate({ accountIndex: 1, path: "m/84'/0'/1'", xpub: 'xpub1', selected: true }),
@@ -56,7 +80,7 @@ describe('SelectAccount', () => {
             signal: new AbortController().signal,
         });
 
-        await expect(flow['callMethod'](params.payload)).resolves.toEqual({
+        await expect(flow['callMethod']()).resolves.toEqual({
             success: true,
             payload: [
                 {
@@ -69,6 +93,7 @@ describe('SelectAccount', () => {
                 },
             ],
         });
+        expect(TrezorConnect.call).not.toHaveBeenCalled();
         expect(flow['postCall']({ success: true, payload: [] })).toBe(true);
         expect(dispatch).toHaveBeenCalledWith(
             connectPopupActions.updateSelectAccount({ exported: true }),
