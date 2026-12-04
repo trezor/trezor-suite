@@ -18,10 +18,6 @@ modify suite-app/desktop-app/package.json
 "dev:run": "electron --inspect=5858 ."
 ```
 
-## prod mode
-
-Run production build with `--inspect=5858` runtime flag
-
 ## Debugging build
 
 #### Linux
