@@ -153,6 +153,11 @@ the `run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.con
 for a metric both rows carry, the dashboard draws a run's untraced point in place of its traced one.
 `budgets.ts` was recorded without a tracer; refresh it from an unprofiled run.
 
+That job runs each `@perf` test three times (`repeatEach`), each in a fresh app, because a single
+sample swings too much to compare against. A row is the median of its samples, and `samples` says
+how many: the repeats and any retries, pooled across the batches an orchestrated run reports in.
+The history document keeps every sample's own numbers beside the median.
+
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
 `suite/e2e/performance/publishPerformance.ts`.
