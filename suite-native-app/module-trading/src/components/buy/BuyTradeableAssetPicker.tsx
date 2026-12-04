@@ -15,6 +15,7 @@ import { useBuyFormContext } from '../../hooks/buy/useBuyFormContext';
 import { useBuyReceiveAssetChange } from '../../hooks/buy/useBuyReceiveAssetChange';
 import { useAssetSelectInputFocus } from '../../hooks/general/useAssetSelectInputFocus';
 import { useTradeableAssetPickerNavigation } from '../../hooks/general/useTradeableAssetPickerNavigation';
+import { useTradingRoutePreselection } from '../../hooks/general/useTradingRoutePreselection';
 import { TradeableAssetButton } from '../general/TradeableAssetButton';
 
 const ASSET_PICKER_TEST_ID = '@trading/buy/asset-receive-button';
@@ -44,11 +45,8 @@ export const BuyTradeableAssetPicker = () => {
         [changeAsset, focusRequestedInput],
     );
 
-    const showAssetsScreen = useTradeableAssetPickerNavigation({
-        assets,
-        onAssetSelect,
-        tradingType: 'buy',
-    });
+    useTradingRoutePreselection({ assets, onAssetSelect, tradingType: 'buy' });
+    const showAssetsScreen = useTradeableAssetPickerNavigation('buy');
 
     const showAssetsScreenAndFocusInput = useCallback(
         (inputRef: RefObject<TextInputInstance | null>) => {

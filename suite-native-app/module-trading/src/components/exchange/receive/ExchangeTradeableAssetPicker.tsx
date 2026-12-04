@@ -7,6 +7,7 @@ import { ExchangeReceiveAmountInput } from './ExchangeReceiveAmountInput';
 import { useExchangeFormContext } from '../../../hooks/exchange/useExchangeFormContext';
 import { useExchangeReceiveAssetChange } from '../../../hooks/exchange/useExchangeReceiveAssetChange';
 import { useTradeableAssetPickerNavigation } from '../../../hooks/general/useTradeableAssetPickerNavigation';
+import { useTradingRoutePreselection } from '../../../hooks/general/useTradingRoutePreselection';
 import { TradeableAssetButton } from '../../general/TradeableAssetButton';
 
 const ASSET_PICKER_TEST_ID = '@trading/exchange/asset-receive-button';
@@ -17,11 +18,12 @@ export const ExchangeTradeableAssetPicker = () => {
     const { selectedAsset: selectedValue, changeAsset: handleAssetSelect } =
         useExchangeReceiveAssetChange(form);
 
-    const showAssetsScreen = useTradeableAssetPickerNavigation({
+    useTradingRoutePreselection({
         assets,
         onAssetSelect: handleAssetSelect,
         tradingType: 'exchange',
     });
+    const showAssetsScreen = useTradeableAssetPickerNavigation('exchange');
 
     return (
         <HStack justifyContent="space-between" alignItems="center">
