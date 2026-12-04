@@ -42,10 +42,11 @@ export type CallMethodAnyResponse<M extends CallMethodKeys = CallMethodKeys> = R
     CallApi[M]
 >;
 
-export interface CoreCallMessage {
+// A call of a Connect core method by default, of a host method on its way to Trezor Suite otherwise.
+export interface CoreCallMessage<M extends CallMethodKeys = CoreMethodKeys> {
     id: string;
     type: typeof CORE_CALL;
-    payload: CallMethodPayload;
+    payload: CallMethodPayload<M>;
 }
 
 export interface CoreCallCancelMessage {

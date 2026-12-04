@@ -1,7 +1,7 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/helpers/paramsValidator.js
 import type {
-    CallMethodKeys,
     CoinInfo,
+    CoreMethodKeys,
     FirmwareBoundary,
     FirmwareCapability,
     FirmwareRange,
@@ -13,7 +13,7 @@ import { typedObjectTransformValues, versionUtils } from '@trezor/utils';
 
 import { config } from '../../data/config';
 
-type MethodOrCapability = CallMethodKeys | FirmwareCapability;
+type MethodOrCapability = CoreMethodKeys | FirmwareCapability;
 
 type ParamType = 'string' | 'number' | 'array' | 'array-buffer' | 'boolean' | 'uint' | 'object';
 
