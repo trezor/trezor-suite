@@ -20,7 +20,7 @@ describe(toBluetoothDevice.name, () => {
 
     test.each([
         [
-            'incomplete',
+            'incomplete device',
             {
                 id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
             },
@@ -33,7 +33,7 @@ describe(toBluetoothDevice.name, () => {
             },
         ],
         [
-            'complete',
+            'complete device with name',
             {
                 id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
                 name: 'Trezor Safe 7',
@@ -47,7 +47,23 @@ describe(toBluetoothDevice.name, () => {
                 connectionStatus: { type: 'disconnected' },
             },
         ],
-    ])('%s device mapped correctly', (_, device, expectedResult) => {
+        [
+            'complete device with localName',
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                name: 'Trezor Safe 7 (21M)',
+                localName: 'Trezor Safe 7',
+                manufacturerData: 'KQ8BAAYAAAA=',
+            },
+            {
+                id: 'b59b57fe-b677-487f-81b2-12f315b3f27e',
+                name: 'Trezor Safe 7',
+                manufacturerData: [1, 0, 6, 0, 0, 0],
+                lastUpdatedTimestamp: MOCKED_NOW,
+                connectionStatus: { type: 'disconnected' },
+            },
+        ],
+    ])('%s mapped correctly', (_, device, expectedResult) => {
         expect(toBluetoothDevice(device as Device)).toEqual(expectedResult);
     });
 });
