@@ -1,6 +1,6 @@
-import { stakingProductLimitsSchema } from '@suite-common/earn-staking-common';
+import { StakingProductLimits } from '@suite-common/earn-staking-common';
 
-export const SOLANA_EXTERNAL_NATIVE_PRODUCT_LIMITS = stakingProductLimitsSchema.parse({
+export const SOLANA_EXTERNAL_NATIVE_PRODUCT_LIMITS = StakingProductLimits.orThrow({
     minStakeAmount: '0',
     maxStakeAmount: '0',
     minWithdrawalAmount: '0',

@@ -6,4 +6,4 @@
  */
 import type { TrxStatsItem } from './trxStatsItem';
 
-export type TrxStats = TrxStatsItem[];
+export type TrxStats = readonly TrxStatsItem[];

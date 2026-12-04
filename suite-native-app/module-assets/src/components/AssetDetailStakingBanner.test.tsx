@@ -3,8 +3,8 @@ import { type useNetworkStakingRate } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -74,12 +74,12 @@ const { limits: ETH_LIMITS } = mockStakingProductDescriptor();
 // Every product under test takes a stake from 1 unit of its coin; Cardano also keeps a 2 ADA deposit.
 const mockLimits = (networkSymbol: NetworkSymbol, registrationDeposit?: string) => ({
     ...ETH_LIMITS,
-    minStakeAmount: stakingAmountSchema.parse(toBaseUnits(networkSymbol, '1')),
-    minStakeAmountForDashboard: stakingAmountSchema.parse(toBaseUnits(networkSymbol, '1')),
+    minStakeAmount: StakingAmount.orThrow(toBaseUnits(networkSymbol, '1')),
+    minStakeAmountForDashboard: StakingAmount.orThrow(toBaseUnits(networkSymbol, '1')),
     registrationDeposit:
         registrationDeposit === undefined
             ? ETH_LIMITS.registrationDeposit
-            : stakingAmountSchema.parse(toBaseUnits(networkSymbol, registrationDeposit)),
+            : StakingAmount.orThrow(toBaseUnits(networkSymbol, registrationDeposit)),
 });
 
 const ADA_STAKING_PRODUCT = mockStakingProductDescriptor({
@@ -101,7 +101,7 @@ const STAKING_PRODUCTS = [
     ADA_STAKING_PRODUCT,
     mockStakingProductDescriptor({
         networkSymbol: TRX,
-        providerId: stakingProviderIdSchema.parse('curated'),
+        providerId: StakingProviderId.orThrow('curated'),
         type: 'native',
         operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
         rateKind: 'apr',
@@ -124,11 +124,11 @@ const mockDelegation = (): StakingPosition =>
         productId: ADA_STAKING_PRODUCT.id,
         lockup: 'liquid',
         balances: {
-            staked: stakingAmountSchema.parse('10000000'),
-            pending: stakingAmountSchema.parse('0'),
-            unstaking: stakingAmountSchema.parse('0'),
-            withdrawable: stakingAmountSchema.parse('0'),
-            rewards: stakingAmountSchema.parse('0'),
+            staked: StakingAmount.orThrow('10000000'),
+            pending: StakingAmount.orThrow('0'),
+            unstaking: StakingAmount.orThrow('0'),
+            withdrawable: StakingAmount.orThrow('0'),
+            rewards: StakingAmount.orThrow('0'),
         },
         unlocks: [],
         operations: ['unstake', 'claim', 'vote'],

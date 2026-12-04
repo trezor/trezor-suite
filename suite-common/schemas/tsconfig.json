@@ -2,7 +2,6 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/utils" }
     ]
 }

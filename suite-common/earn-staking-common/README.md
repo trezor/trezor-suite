@@ -1,6 +1,6 @@
 # @suite-common/earn-staking-common
 
-Staking contracts shared by the staking packages, the network packages and the apps: providers, product descriptors and product info, positions, plans and steps, platform support, the account data products read and the product adapter. The package depends on zod and `@trezor/*` only, so a network package can implement the adapter and the contracts can move to `@trezor` scope unchanged. `forbiddenDeps.config.ts` enforces the boundary.
+Staking contracts shared by the staking packages, the network packages and the apps: providers, product descriptors and product info, positions, plans and steps, platform support, the account data products read and the product adapter. The package depends on Evolu Types (`@evolu/common`) and `@trezor/*` only, so a network package can implement the adapter and the contracts can move to `@trezor` scope unchanged. `forbiddenDeps.config.ts` enforces the boundary.
 
 ## Contracts
 

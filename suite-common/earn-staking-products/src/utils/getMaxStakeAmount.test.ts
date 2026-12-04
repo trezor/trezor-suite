@@ -1,8 +1,8 @@
-import { stakingProductLimitsSchema } from '@suite-common/earn-staking-common';
+import { StakingProductLimits } from '@suite-common/earn-staking-common';
 
 import { getMaxStakeAmount } from './getMaxStakeAmount';
 
-const limits = stakingProductLimitsSchema.parse({
+const limits = StakingProductLimits.orThrow({
     minStakeAmount: '10',
     maxStakeAmount: '1000',
     minWithdrawalAmount: '20',

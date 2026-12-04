@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getEverstakePoolDeployment } from './deployments';
@@ -20,7 +20,7 @@ describe('createEthereumEverstakePooledProductDescriptor', () => {
     ])('builds the $id product', ({ symbol, id, minStakeAmount }) => {
         const descriptor = createDescriptor(symbol);
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toMatchObject({
             id,
             name: 'Everstake Pooled Staking',

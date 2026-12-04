@@ -1,4 +1,4 @@
-import { type StakingProductInfo, stakingProviderIdSchema } from '../src';
+import { type StakingProductInfo, StakingProviderId } from '../src';
 
 export const mockStakingProductInfo = (
     overrides: Partial<StakingProductInfo> = {},
@@ -11,7 +11,7 @@ export const mockStakingProductInfo = (
     targets: [
         {
             address: 'pool1sysgx87cwxnqy0pqn8g97gdhd0dmre9rw3jvpn2k7apuwa7cgkn',
-            providerId: stakingProviderIdSchema.parse('everstake'),
+            providerId: StakingProviderId.orThrow('everstake'),
             name: 'EVE6',
             rate: 2.4,
             saturation: 80.77,

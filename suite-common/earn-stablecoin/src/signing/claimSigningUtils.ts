@@ -11,7 +11,7 @@ import { BigNumber } from '@trezor/utils';
 
 export type ClaimReward = {
     amount: string;
-    proofs: string[];
+    proofs: ReadonlyArray<string>;
     token: {
         address: string;
         symbol: string;
@@ -158,7 +158,7 @@ export const buildClaimCalldata = ({ senderAddress, rewards }: BuildClaimCalldat
             users: rewards.map(() => sender),
             tokens: rewards.map(reward => asEvmAddress(reward.token.address)),
             amounts: rewards.map(reward => new BigNumber(reward.amount)),
-            proofs: rewards.map(reward => reward.proofs),
+            proofs: rewards.map(reward => [...reward.proofs]),
         },
         { sender },
     );

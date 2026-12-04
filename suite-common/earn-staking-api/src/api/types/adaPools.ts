@@ -7,5 +7,5 @@
 import type { AdaPoolsPoolsItem } from './adaPoolsPoolsItem';
 
 export type AdaPools = {
-    pools: AdaPoolsPoolsItem[];
+    pools: readonly AdaPoolsPoolsItem[];
 };

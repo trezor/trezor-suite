@@ -3,7 +3,7 @@ import {
     selectAccountListSectionsWithZeroBalanceGroup,
 } from '@suite-common/assets';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type AccountWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -457,11 +457,11 @@ describe('selectAccountFiatBalance', () => {
                         [account.key]: [
                             mockStakingPosition({
                                 balances: {
-                                    staked: stakingAmountSchema.parse('2050000000000000000'),
-                                    pending: stakingAmountSchema.parse('0'),
-                                    unstaking: stakingAmountSchema.parse('0'),
-                                    withdrawable: stakingAmountSchema.parse('0'),
-                                    rewards: stakingAmountSchema.parse('0'),
+                                    staked: StakingAmount.orThrow('2050000000000000000'),
+                                    pending: StakingAmount.orThrow('0'),
+                                    unstaking: StakingAmount.orThrow('0'),
+                                    withdrawable: StakingAmount.orThrow('0'),
+                                    rewards: StakingAmount.orThrow('0'),
                                 },
                                 unlocks: [],
                             }),

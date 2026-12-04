@@ -1,5 +1,5 @@
 import { mockStakingFeeLevels } from './mockStakingFeeLevels';
-import { type ComposedStakingStep, type SignedStakingStep, stakingAmountSchema } from '../src';
+import { type ComposedStakingStep, type SignedStakingStep, StakingAmount } from '../src';
 
 export const mockComposedStakingStep = (
     overrides: Partial<ComposedStakingStep> = {},
@@ -8,7 +8,7 @@ export const mockComposedStakingStep = (
     outputs: [
         {
             address: '0xD523794C879D9eC028960a231F866758e405bE34',
-            amount: stakingAmountSchema.parse('1000000000000000000'),
+            amount: StakingAmount.orThrow('1000000000000000000'),
         },
     ],
     unsignedTx: { to: '0xD523794C879D9eC028960a231F866758e405bE34', data: '0x3a4b66f1' },

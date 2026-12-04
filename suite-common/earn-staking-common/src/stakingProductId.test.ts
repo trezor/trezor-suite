@@ -1,18 +1,20 @@
+import { assertErr } from '@evolu/common';
+
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { stakingAssetSymbolSchema } from './stakingProductAsset';
+import { StakingAssetSymbol } from './stakingProductAsset';
 import {
     type StakingProductIdInput,
     getStakingProductId,
     parseStakingProductId,
-    stakingProductIdSchema,
+    StakingProductId,
 } from './stakingProductId';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { StakingProviderId } from './stakingProvider';
 
 const native: StakingProductIdInput = {
     networkSymbol: asNetworkSymbol('eth'),
     asset: { kind: 'native' },
-    providerId: stakingProviderIdSchema.parse('everstake'),
+    providerId: StakingProviderId.orThrow('everstake'),
     type: 'pooled',
 };
 
@@ -20,7 +22,7 @@ const token: StakingProductIdInput = {
     ...native,
     asset: {
         kind: 'token',
-        symbol: stakingAssetSymbolSchema.parse('pol'),
+        symbol: StakingAssetSymbol.orThrow('pol'),
         contract: '0x455e53cbb86018ac2b8092fdcd39d8444affc3f6',
     },
     type: 'native',
@@ -65,21 +67,21 @@ describe('staking product id', () => {
         '',
     ])('rejects %j', value => {
         expect(parseStakingProductId(value)).toBeNull();
-        expect(stakingProductIdSchema.safeParse(value).success).toBe(false);
+        expect(StakingProductId.fromUnknown(value).ok).toBe(false);
     });
 
     it('parses a valid id through the schema unchanged', () => {
-        expect(stakingProductIdSchema.parse('sol:sol:everstake:native')).toBe(
+        expect(StakingProductId.orThrow('sol:sol:everstake:native')).toBe(
             'sol:sol:everstake:native',
         );
     });
 
     it('names the expected form when an id is invalid', () => {
-        const result = stakingProductIdSchema.safeParse('sol-everstake-native');
+        const result = StakingProductId.fromUnknown('sol-everstake-native');
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.message).toBe(
-            'Expected a staking product id in the form symbol:asset:provider:type',
+        assertErr(result);
+        expect(StakingProductId.formatError(result.error)).toBe(
+            'The value is not a staking product id in the form symbol:asset:provider:type.',
         );
     });
 });

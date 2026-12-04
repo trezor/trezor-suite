@@ -1,3 +1,5 @@
+import { getOrThrow } from '@evolu/common';
+
 import type { resilientStakingBatchResponse as importedSchema } from './resilientStakingBatchResponse';
 import { type StakingBatchDataItem, type StakingBatchErrorsItem } from '../../api/types';
 import type { earnStakingWorkerBaseUrl as importedBaseUrlContext } from '../../context';
@@ -19,6 +21,8 @@ const SELECTED_BASE_URL = 'http://localhost:3001/staking/v1';
 const flushPendingTasks = () => new Promise(resolve => setTimeout(resolve, 0));
 
 let resilientStakingBatchResponse: typeof importedSchema;
+
+const parse = (value: unknown) => getOrThrow(resilientStakingBatchResponse.fromUnknown(value));
 
 const ethSection = {
     symbol: 'eth',
@@ -75,12 +79,12 @@ describe('resilientStakingBatchResponse', () => {
             errors: [upstreamError],
         };
 
-        expect(resilientStakingBatchResponse.parse(batch)).toEqual(batch);
+        expect(parse(batch)).toEqual(batch);
         expect(mockCaptureException).not.toHaveBeenCalled();
     });
 
     it('keeps the networks that parsed when another network no longer matches its shape', () => {
-        const result = resilientStakingBatchResponse.parse({
+        const result = parse({
             data: [ethSection, solSection, adaSection, driftedTrxSection],
             errors: [upstreamError],
         });
@@ -96,7 +100,7 @@ describe('resilientStakingBatchResponse', () => {
     });
 
     it('names a dropped entry by its symbol, or by its position when it carries none', () => {
-        const { data, errors } = resilientStakingBatchResponse.parse({
+        const { data, errors } = parse({
             data: [{ symbol: 'btc', stats: { apy: 1 } }, { stats: { apy: 7.5 } }, 'nonsense'],
             errors: [],
         });
@@ -110,7 +114,7 @@ describe('resilientStakingBatchResponse', () => {
     });
 
     it('keeps an error entry whose code the app does not know yet, instead of rejecting the batch', () => {
-        const result = resilientStakingBatchResponse.parse({
+        const result = parse({
             data: [ethSection, solSection, adaSection, trxSection],
             errors: [{ code: 'upstream_timeout', message: 'Upstream timed out' }],
         });
@@ -123,18 +127,18 @@ describe('resilientStakingBatchResponse', () => {
     });
 
     it('rejects a response whose top-level shape is unusable, so the caller still sees a failure', () => {
-        expect(resilientStakingBatchResponse.safeParse({ data: null, errors: [] }).success).toBe(
+        expect(resilientStakingBatchResponse.fromUnknown({ data: null, errors: [] }).ok).toBe(
             false,
         );
-        expect(resilientStakingBatchResponse.safeParse({ data: [ethSection] }).success).toBe(false);
-        expect(resilientStakingBatchResponse.safeParse('not an object').success).toBe(false);
+        expect(resilientStakingBatchResponse.fromUnknown({ data: [ethSection] }).ok).toBe(false);
+        expect(resilientStakingBatchResponse.fromUnknown('not an object').ok).toBe(false);
     });
 
     it('reports a drift to Sentry once per signature, since the caller only logs it at warn level', async () => {
         const drifted = { data: [ethSection, driftedTrxSection], errors: [] };
 
-        resilientStakingBatchResponse.parse(drifted);
-        resilientStakingBatchResponse.parse(drifted);
+        parse(drifted);
+        parse(drifted);
         await flushPendingTasks();
 
         expect(mockCaptureException).toHaveBeenCalledTimes(1);
@@ -142,7 +146,7 @@ describe('resilientStakingBatchResponse', () => {
             new Error('Staking batch entries no longer match the generated schemas: trx'),
         );
 
-        resilientStakingBatchResponse.parse({
+        parse({
             data: [ethSection, driftedTrxSection, driftedAdaSection],
             errors: [],
         });
@@ -153,7 +157,7 @@ describe('resilientStakingBatchResponse', () => {
     });
 
     it('tags a drift report with the selected staking worker base URL', async () => {
-        resilientStakingBatchResponse.parse({ data: [driftedTrxSection], errors: [] });
+        parse({ data: [driftedTrxSection], errors: [] });
         await flushPendingTasks();
 
         expect(mockSetTag).toHaveBeenCalledWith('error.source', SELECTED_BASE_URL);

@@ -1,4 +1,4 @@
-import { type StakingAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 export type EverstakePoolDeployment = {
@@ -10,11 +10,11 @@ export type EverstakePoolDeployment = {
 const EVERSTAKE_POOL_DEPLOYMENTS: Partial<Record<NetworkSymbol, EverstakePoolDeployment>> = {
     [asNetworkSymbol('eth')]: {
         poolAddress: '0xD523794C879D9eC028960a231F866758e405bE34',
-        minStakeAmount: stakingAmountSchema.parse('10000000000000000'),
+        minStakeAmount: StakingAmount.orThrow('10000000000000000'),
     },
     [asNetworkSymbol('thod')]: {
         poolAddress: '0x7967AcFc9EB46cA2d20076B61B05e224F2d0B8b3',
-        minStakeAmount: stakingAmountSchema.parse('100000000000000000'),
+        minStakeAmount: StakingAmount.orThrow('100000000000000000'),
     },
 };
 

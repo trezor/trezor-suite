@@ -1,6 +1,6 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProvider } from '@suite-common/earn-staking-common';
 
-export const luganodesProvider = stakingProviderSchema.parse({
+export const luganodesProvider = StakingProvider.orThrow({
     id: 'luganodes',
     name: 'Luganodes',
     status: 'active',

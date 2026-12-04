@@ -7,7 +7,7 @@ import { screen } from '@testing-library/react';
 import { type SuiteSettingsRootState, suiteSettingsInitialState } from '@suite/settings';
 import { type StakingRootState } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -58,7 +58,7 @@ jest.mock('../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard', ()
 
 const networkSymbol = asNetworkSymbol('trx');
 const descriptor = mockStakingProductDescriptor({ networkSymbol });
-const zero = stakingAmountSchema.parse('0');
+const zero = StakingAmount.orThrow('0');
 
 type RenderTronStakingDashboardParams = {
     stakedBalance?: string;
@@ -81,11 +81,11 @@ const renderTronStakingDashboard = ({
                       productId: descriptor.id,
                       status: hasStake ? 'active' : 'inactive',
                       balances: {
-                          staked: stakingAmountSchema.parse(stakedBalance),
+                          staked: StakingAmount.orThrow(stakedBalance),
                           pending: zero,
                           unstaking: zero,
                           withdrawable: zero,
-                          rewards: stakingAmountSchema.parse(unclaimedReward),
+                          rewards: StakingAmount.orThrow(unclaimedReward),
                       },
                       unlocks: [],
                       targets: [],

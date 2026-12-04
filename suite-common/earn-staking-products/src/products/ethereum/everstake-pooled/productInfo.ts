@@ -5,8 +5,7 @@ import type {
 } from '@suite-common/earn-staking-api';
 import {
     type FetchProductInfoParams,
-    type StakingProductInfo,
-    stakingProductInfoSchema,
+    StakingProductInfo,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -67,7 +66,7 @@ export const fetchEthereumEverstakePooledProductInfo = async (
     const nextRewardAt =
         stats.nextRewardPayout > 0 ? getNextRewardAt(stats.nextRewardPayout) : null;
 
-    return stakingProductInfoSchema.parse({
+    return StakingProductInfo.orThrow({
         rate,
         entryPeriodDays,
         exitPeriodDays,

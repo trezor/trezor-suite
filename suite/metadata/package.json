@@ -12,6 +12,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@noble/hashes": "^2.0.1",
         "@reduxjs/toolkit": "2.13.0",
         "@scure/base": "^2.0.0",
@@ -44,7 +45,6 @@
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "dropbox": "^10.47.0",
         "immer": "11.2.9",
         "react": "19.3.0",

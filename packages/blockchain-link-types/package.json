@@ -36,11 +36,11 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@trezor/network-stellar-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@trezor/utxo-lib": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "socks-proxy-agent": "8.0.5"
     },
     "peerDependencies": {

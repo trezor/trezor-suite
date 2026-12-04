@@ -7,7 +7,6 @@
         { "path": "../wallet-types" },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" },
         { "path": "../wallet-config" }
     ]
 }

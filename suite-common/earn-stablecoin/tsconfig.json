@@ -14,9 +14,11 @@
             "path": "../../packages/connect-common"
         },
         {
+            "path": "../../packages/form-validation"
+        },
+        {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/utils" }
     ]
 }

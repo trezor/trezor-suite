@@ -3,7 +3,7 @@ import {
     defaultEarnStakingWorkerBaseUrl,
     earnStakingWorkerBaseUrl,
 } from '@suite-common/earn-staking-api';
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { createQueryClient } from '@suite-common/react-query';
 import {
     type CardanoStakingScenario,
@@ -56,7 +56,7 @@ describe('createStakingProductsCompositionRoot', () => {
 
     it('registers descriptors that match the contract', () => {
         adapters.forEach(adapter => {
-            expect(stakingProductDescriptorSchema.safeParse(adapter.descriptor).success).toBe(true);
+            expect(StakingProductDescriptor.fromUnknown(adapter.descriptor).ok).toBe(true);
         });
     });
 });
@@ -128,7 +128,7 @@ describe('Solana products', () => {
             `${symbol}:${symbol}:external:native`,
         ]);
         products.forEach(product => {
-            expect(stakingProductDescriptorSchema.safeParse(product.descriptor).success).toBe(true);
+            expect(StakingProductDescriptor.fromUnknown(product.descriptor).ok).toBe(true);
         });
     });
 

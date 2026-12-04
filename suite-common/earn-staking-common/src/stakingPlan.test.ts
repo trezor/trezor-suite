@@ -1,8 +1,10 @@
+import { assertErr, typeErrorToIssues } from '@evolu/common';
+
 import {
-    composedStakingStepSchema,
-    signedStakingStepSchema,
-    stakingBroadcastResultSchema,
-    stakingPlanSchema,
+    ComposedStakingStep,
+    SignedStakingStep,
+    StakingBroadcastResult,
+    StakingPlan,
 } from './stakingPlan';
 import {
     mockComposedStakingStep,
@@ -11,11 +13,11 @@ import {
     mockStakingStep,
 } from '../mocks';
 
-describe('stakingPlanSchema', () => {
+describe('StakingPlan', () => {
     it('parses a plan unchanged', () => {
         const plan = mockStakingPlan();
 
-        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+        expect(StakingPlan.orThrow(plan)).toEqual(plan);
     });
 
     it('keeps multi-step plans in order with their payloads', () => {
@@ -27,56 +29,56 @@ describe('stakingPlanSchema', () => {
             ],
         });
 
-        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+        expect(StakingPlan.orThrow(plan)).toEqual(plan);
     });
 
     it('accepts an operation without an amount', () => {
         const plan = mockStakingPlan({ operation: 'claim', amount: null });
 
-        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+        expect(StakingPlan.orThrow(plan)).toEqual(plan);
     });
 
     it('rejects a plan without steps', () => {
-        const result = stakingPlanSchema.safeParse({ ...mockStakingPlan(), steps: [] });
+        const result = StakingPlan.fromUnknown({ ...mockStakingPlan(), steps: [] });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['steps']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPlan, result.error)[0].path).toEqual(['steps']);
     });
 
     it('rejects an unknown key on the plan or a step', () => {
-        expect(stakingPlanSchema.safeParse({ ...mockStakingPlan(), fee: '1' }).success).toBe(false);
+        expect(StakingPlan.fromUnknown({ ...mockStakingPlan(), fee: '1' }).ok).toBe(false);
         expect(
-            stakingPlanSchema.safeParse({
+            StakingPlan.fromUnknown({
                 ...mockStakingPlan(),
                 steps: [{ ...mockStakingStep(), title: 'Stake' }],
-            }).success,
+            }).ok,
         ).toBe(false);
     });
 
     it('rejects an unknown step kind', () => {
-        const result = stakingPlanSchema.safeParse({
+        const result = StakingPlan.fromUnknown({
             ...mockStakingPlan(),
             steps: [mockStakingStep({ kind: 'teleport' as never })],
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects an option value that is not serializable', () => {
-        const result = stakingPlanSchema.safeParse({
+        const result = StakingPlan.fromUnknown({
             ...mockStakingPlan(),
             options: { drep: () => 'abstain' },
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 });
 
-describe('composedStakingStepSchema', () => {
+describe('ComposedStakingStep', () => {
     it('parses a composed step unchanged', () => {
         const composedStep = mockComposedStakingStep();
 
-        expect(composedStakingStepSchema.parse(composedStep)).toEqual(composedStep);
+        expect(ComposedStakingStep.orThrow(composedStep)).toEqual(composedStep);
     });
 
     it('accepts a solana validity window and an opaque unsigned transaction', () => {
@@ -85,60 +87,60 @@ describe('composedStakingStepSchema', () => {
             unsignedTx: { message: 'AQAB', lastValidBlockHeight: 123 },
         });
 
-        expect(composedStakingStepSchema.parse(composedStep)).toEqual(composedStep);
+        expect(ComposedStakingStep.orThrow(composedStep)).toEqual(composedStep);
     });
 
     it('rejects a validity window that is not a positive integer', () => {
         expect(
-            composedStakingStepSchema.safeParse(mockComposedStakingStep({ validityMs: 0 })).success,
+            ComposedStakingStep.fromUnknown(mockComposedStakingStep({ validityMs: 0 })).ok,
         ).toBe(false);
         expect(
-            composedStakingStepSchema.safeParse(mockComposedStakingStep({ validityMs: 1.5 }))
-                .success,
+            ComposedStakingStep.fromUnknown(mockComposedStakingStep({ validityMs: 1.5 }))
+                .ok,
         ).toBe(false);
     });
 
     it('rejects an output without an address', () => {
-        const result = composedStakingStepSchema.safeParse(
+        const result = ComposedStakingStep.fromUnknown(
             mockComposedStakingStep({
                 outputs: [{ address: '', amount: '1' as never }],
             }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['outputs', 0, 'address']);
+        assertErr(result);
+        expect(typeErrorToIssues(ComposedStakingStep, result.error)[0].path).toEqual(['outputs', 0, 'address']);
     });
 
     it('rejects an expiry stamped by the adapter', () => {
-        const result = composedStakingStepSchema.safeParse({
+        const result = ComposedStakingStep.fromUnknown({
             ...mockComposedStakingStep(),
             expiresAt: 1_777_000_000_000,
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 });
 
-describe('signedStakingStepSchema', () => {
+describe('SignedStakingStep', () => {
     it('parses a signed step unchanged', () => {
         const signedStep = mockSignedStakingStep();
 
-        expect(signedStakingStepSchema.parse(signedStep)).toEqual(signedStep);
+        expect(SignedStakingStep.orThrow(signedStep)).toEqual(signedStep);
     });
 
     it('rejects an empty serialized transaction', () => {
-        expect(signedStakingStepSchema.safeParse({ serializedTx: '' }).success).toBe(false);
+        expect(SignedStakingStep.fromUnknown({ serializedTx: '' }).ok).toBe(false);
     });
 });
 
-describe('stakingBroadcastResultSchema', () => {
+describe('StakingBroadcastResult', () => {
     it('takes the txid and strips any other key', () => {
-        expect(stakingBroadcastResultSchema.parse({ txid: 'tx1', nonce: 5 })).toEqual({
+        expect(StakingBroadcastResult.orThrow({ txid: 'tx1', nonce: 5 })).toEqual({
             txid: 'tx1',
         });
     });
 
     it.each([undefined, null, {}, { txid: '' }, { txid: 5 }])('rejects %p', result => {
-        expect(stakingBroadcastResultSchema.safeParse(result).success).toBe(false);
+        expect(StakingBroadcastResult.fromUnknown(result).ok).toBe(false);
     });
 });

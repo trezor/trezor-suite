@@ -13,7 +13,7 @@ const isSameToken = (a: TokenDtoV2, b: TokenDtoV2) => {
 };
 
 export const sortRewardsByUnderlyingToken = (
-    rewards: RewardDtoV2[],
+    rewards: ReadonlyArray<RewardDtoV2>,
     underlyingToken: TokenDtoV2 | undefined,
 ) =>
     rewards.toSorted((a, b) => {
@@ -31,7 +31,7 @@ export const sortRewardsByUnderlyingToken = (
 // Reward tokens paid out as protocol incentives (e.g. MORPHO from a limited-time campaign).
 // These are the rewards a user has to claim manually, so their presence is what gates the
 // "Claim rewards" explanation (mirrors the desktop `YieldEarnInANutshellModal` condition).
-export const getProtocolIncentiveRewardTokens = (rewards: RewardDtoV2[]): TokenDtoV2[] =>
+export const getProtocolIncentiveRewardTokens = (rewards: ReadonlyArray<RewardDtoV2>): TokenDtoV2[] =>
     rewards
         .filter(reward => reward.yieldSource === 'protocol_incentive')
         .map(reward => reward.token);

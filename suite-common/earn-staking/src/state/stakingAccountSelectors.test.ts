@@ -2,8 +2,8 @@ import {
     type StakingPosition,
     type StakingPositionBalances,
     type StakingProductDescriptor,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -42,7 +42,7 @@ import {
 } from './stakingAccountSelectors';
 import { mockStakingState } from '../../mocks';
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const balances = (overrides: Partial<StakingPositionBalances>): StakingPositionBalances => ({
     staked: amount('0'),
@@ -58,7 +58,7 @@ const thod = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('thod
 const sol = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol'), type: 'native' });
 const solExternal = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('sol'),
-    providerId: stakingProviderIdSchema.parse('external'),
+    providerId: StakingProviderId.orThrow('external'),
     type: 'native',
     operations: [],
     consentKey: null,
@@ -71,7 +71,7 @@ const ada = mockStakingProductDescriptor({
 });
 const trx = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('trx'),
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',
@@ -297,7 +297,7 @@ describe('selectStakingAccountPositionEntry', () => {
 describe('selectStakingAccountNotice', () => {
     const externalProduct = mockStakingProductDescriptor({
         networkSymbol: asNetworkSymbol('ada'),
-        providerId: stakingProviderIdSchema.parse('external'),
+        providerId: StakingProviderId.orThrow('external'),
         type: 'native',
         operations: ['unstake', 'claim', 'vote'],
     });
@@ -561,7 +561,7 @@ describe('selectStakingAccountAmount', () => {
 describe('selectHasStakingAccountWarning', () => {
     const outdatedProvider = {
         code: 'outdated-provider' as const,
-        providerId: stakingProviderIdSchema.parse('fivebinaries'),
+        providerId: StakingProviderId.orThrow('fivebinaries'),
     };
 
     it('finds the warning on a position of the account', () => {

@@ -3,6 +3,7 @@
         "@bufbuild/protobuf",
         "@emurgo/cardano-serialization-lib-browser",
         "@emurgo/cardano-serialization-lib-nodejs",
+        "@evolu/common",
         "@noble/curves",
         "@noble/hashes",
         "@noble/post-quantum",
@@ -45,7 +46,6 @@
         "@trezor/type-utils",
         "@trezor/utils",
         "@trezor/utxo-lib",
-        "@trezor/zod",
         "bignumber.js",
         "cashaddrjs",
         "cbor",
@@ -58,7 +58,6 @@
         "usb-legacy",
         "varuint-bitcoin",
         "viem",
-        "wif",
-        "zod"
+        "wif"
     ]
 }

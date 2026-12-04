@@ -1,5 +1,4 @@
 import {
-    type StakingAmount,
     type StakingOperation,
     type StakingPosition,
     type StakingPositionDetails,
@@ -9,7 +8,7 @@ import {
     hasPendingStakingOperation,
     hasStakingPositionWarning,
     isStakingPositionActive,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     type AccountsRootState,
@@ -209,7 +208,7 @@ export const selectStakingAccountAmount = (
     state: StakingRootState,
     accountKey: AccountKey,
 ): StakingAmount =>
-    stakingAmountSchema.parse(
+    StakingAmount.orThrow(
         selectCountedStakingPositionEntriesByAccount(state, accountKey)
             .reduce(
                 (sum, { position }) => sum.plus(getStakingPositionAmount(position)),

@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createSolanaExternalNativeProductDescriptor } from './descriptor';
@@ -10,7 +10,7 @@ describe('createSolanaExternalDelegationDescriptor', () => {
     ])('builds the read-only $id product', ({ symbol, id }) => {
         const descriptor = createSolanaExternalNativeProductDescriptor(asNetworkSymbol(symbol));
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toEqual({
             id,
             name: 'External Native Staking',

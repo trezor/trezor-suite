@@ -2,7 +2,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
     type StakingPositionBalances,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -52,7 +52,7 @@ const ADA_STAKING_PRODUCT = mockStakingProductDescriptor({
     rewardsKind: 'claimable',
 });
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const balances = (overrides: Partial<StakingPositionBalances>): StakingPositionBalances => ({
     staked: amount('0'),

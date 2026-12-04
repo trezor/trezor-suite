@@ -1,4 +1,6 @@
-import { stakingPositionDetailsSchema } from './stakingPositionDetails';
+import { assertErr, ok, typeErrorToIssues } from '@evolu/common';
+
+import { StakingPositionDetails } from './stakingPositionDetails';
 
 const solanaDetails = {
     kind: 'solana-stake-accounts',
@@ -34,26 +36,26 @@ const tronDetails = {
     rewardClaimAvailableAt: 1_800_082_800_000,
 };
 
-describe('stakingPositionDetailsSchema', () => {
+describe('StakingPositionDetails', () => {
     it('parses the Solana stake accounts unchanged', () => {
-        expect(stakingPositionDetailsSchema.parse(solanaDetails)).toEqual(solanaDetails);
+        expect(StakingPositionDetails.fromUnknown(solanaDetails)).toEqual(ok(solanaDetails));
     });
 
     it('parses Solana details without a known epoch', () => {
         const details = { ...solanaDetails, epoch: null, stakeAccounts: [] };
 
-        expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
+        expect(StakingPositionDetails.fromUnknown(details)).toEqual(ok(details));
     });
 
     it('rejects an unknown kind', () => {
-        const result = stakingPositionDetailsSchema.safeParse({ ...solanaDetails, kind: 'tron' });
+        const result = StakingPositionDetails.fromUnknown({ ...solanaDetails, kind: 'tron' });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['kind']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['kind']);
     });
 
     it('rejects an unknown stake account status', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...solanaDetails,
             stakeAccounts: [
                 {
@@ -65,12 +67,12 @@ describe('stakingPositionDetailsSchema', () => {
             ],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['stakeAccounts', 0, 'status']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['stakeAccounts', 0, 'status']);
     });
 
     it('rejects a stake that is not a base-unit string', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...solanaDetails,
             stakeAccounts: [
                 {
@@ -82,30 +84,30 @@ describe('stakingPositionDetailsSchema', () => {
             ],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['stakeAccounts', 0, 'stake']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['stakeAccounts', 0, 'stake']);
     });
 
     it('rejects a rent reserve that is not a base-unit string', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...solanaDetails,
             stakeAccounts: [
                 { status: 'active', stake: '1', rentExemptReserve: '-1', activationEpoch: 790 },
             ],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['stakeAccounts', 0, 'rentExemptReserve']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['stakeAccounts', 0, 'rentExemptReserve']);
     });
 
     it('parses the Cardano delegation unchanged', () => {
-        expect(stakingPositionDetailsSchema.parse(cardanoDetails)).toEqual(cardanoDetails);
+        expect(StakingPositionDetails.fromUnknown(cardanoDetails)).toEqual(ok(cardanoDetails));
     });
 
     it('parses a Cardano stake key without a pool and without a DRep', () => {
         const details = { ...cardanoDetails, poolId: null, drep: null };
 
-        expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
+        expect(StakingPositionDetails.fromUnknown(details)).toEqual(ok(details));
     });
 
     it.each([
@@ -119,59 +121,59 @@ describe('stakingPositionDetailsSchema', () => {
             poolId: 'pool1bxflehvzad4wr6rrvf6eea65j',
         },
     ])('rejects $name', ({ poolId }) => {
-        const result = stakingPositionDetailsSchema.safeParse({ ...cardanoDetails, poolId });
+        const result = StakingPositionDetails.fromUnknown({ ...cardanoDetails, poolId });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['poolId']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['poolId']);
     });
 
     it('rejects a Cardano DRep without an id', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...cardanoDetails,
             drep: { id: '', hasScript: false },
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['drep', 'id']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['drep', 'id']);
     });
 
     it('rejects an unknown key on the Cardano delegation', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...cardanoDetails,
             stakeAddress: 'stake1u9ylzsgxaa6xctf4juup682ar3juj85n8tx3hthnljg47zctvm3rc',
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].message).toContain('is not allowed');
     });
 
     it('parses the Tron staking state unchanged', () => {
-        expect(stakingPositionDetailsSchema.parse(tronDetails)).toEqual(tronDetails);
+        expect(StakingPositionDetails.fromUnknown(tronDetails)).toEqual(ok(tronDetails));
     });
 
     it('parses Tron staking state without a claim cooldown', () => {
         const details = { ...tronDetails, rewardClaimAvailableAt: null };
 
-        expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
+        expect(StakingPositionDetails.fromUnknown(details)).toEqual(ok(details));
     });
 
     it('rejects a Tron resource amount that is not a base-unit string', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...tronDetails,
             delegated: { energy: '1.5', bandwidth: '0' },
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['delegated', 'energy']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].path).toEqual(['delegated', 'energy']);
     });
 
     it('rejects an unknown key on the Tron staking state', () => {
-        const result = stakingPositionDetailsSchema.safeParse({
+        const result = StakingPositionDetails.fromUnknown({
             ...tronDetails,
             totalEnergy: 13000,
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPositionDetails, result.error)[0].message).toContain('is not allowed');
     });
 });

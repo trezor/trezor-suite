@@ -1,7 +1,22 @@
-import type { FeeLevel } from '@trezor/connect-common';
-import { z } from '@trezor/zod';
+import {
+    String,
+    createType,
+    discriminatedUnion,
+    err,
+    literal,
+    nullOr,
+    object,
+    ok,
+    optional,
+    undefinedOr,
+    record,
+    union,
+} from '@evolu/common';
 
-import { stakingAmountSchema } from './stakingAmount';
+import type { FeeLevel } from '@trezor/connect-common';
+
+import { NonEmptyString, NonNegativeInteger } from './primitiveSchemas';
+import { StakingAmount } from './stakingAmount';
 
 // Bitcoin's economy tier has no staking counterpart: every staking
 // network composes low, normal and high, or a single normal level.
@@ -12,74 +27,90 @@ export const STAKING_FEE_LEVEL_LABELS = [
     'custom',
 ] as const satisfies readonly FeeLevel['label'][];
 
-export const stakingFeeLevelLabelSchema = z.enum(STAKING_FEE_LEVEL_LABELS);
+export const StakingFeeLevelLabel = union(...STAKING_FEE_LEVEL_LABELS);
 
-export type StakingFeeLevelLabel = z.infer<typeof stakingFeeLevelLabelSchema>;
+export type StakingFeeLevelLabel = typeof StakingFeeLevelLabel.Output;
 
-export const stakingFeeRateSchema = z.string().regex(/^\d+(\.\d+)?$/);
+export const StakingFeeRate = createType(
+    'StakingFeeRate',
+    String,
+    value =>
+        /^\d+(\.\d+)?$/.test(value) ? ok(value) : err({ type: 'StakingFeeRate' as const, value }),
+    () => 'The value is not a decimal fee rate.',
+);
 
-export const stakingFeeLimitSchema = z.string().regex(/^\d+$/);
+export const StakingFeeLimit = createType(
+    'StakingFeeLimit',
+    String,
+    value => (/^\d+$/.test(value) ? ok(value) : err({ type: 'StakingFeeLimit' as const, value })),
+    () => 'The value is not an integer fee limit.',
+);
 
-export const stakingFeeLevelExtrasSchema = z.strictObject({
-    bytes: z.number().int().nonnegative().optional(),
-    estimatedFeeLimit: stakingFeeLimitSchema.optional(),
-    maxFeePerGas: stakingFeeRateSchema.optional(),
-    maxPriorityFeePerGas: stakingFeeRateSchema.optional(),
+export const StakingFeeLevelExtras = object({
+    bytes: optional(undefinedOr(NonNegativeInteger)),
+    estimatedFeeLimit: optional(undefinedOr(StakingFeeLimit)),
+    maxFeePerGas: optional(undefinedOr(StakingFeeRate)),
+    maxPriorityFeePerGas: optional(undefinedOr(StakingFeeRate)),
 });
 
-export type StakingFeeLevelExtras = z.infer<typeof stakingFeeLevelExtrasSchema>;
+export type StakingFeeLevelExtras = typeof StakingFeeLevelExtras.Output;
 
-export const stakingFinalFeeLevelSchema = z.strictObject({
-    type: z.literal('final'),
-    fee: stakingAmountSchema,
-    totalSpent: stakingAmountSchema,
-    feePerUnit: stakingFeeRateSchema.nullable(),
-    feeLimit: stakingFeeLimitSchema.nullable(),
-    max: stakingAmountSchema.nullable(),
-    extras: stakingFeeLevelExtrasSchema,
+export const StakingFinalFeeLevel = object({
+    type: literal('final'),
+    fee: StakingAmount,
+    totalSpent: StakingAmount,
+    feePerUnit: nullOr(StakingFeeRate),
+    feeLimit: nullOr(StakingFeeLimit),
+    max: nullOr(StakingAmount),
+    extras: StakingFeeLevelExtras,
 });
 
-export type StakingFinalFeeLevel = z.infer<typeof stakingFinalFeeLevelSchema>;
+export type StakingFinalFeeLevel = typeof StakingFinalFeeLevel.Output;
 
-export const stakingErrorFeeLevelSchema = z.strictObject({
-    type: z.literal('error'),
-    error: z.string().min(1),
-    errorMessage: z
-        .strictObject({
-            id: z.string().min(1),
-            values: z.record(z.string(), z.string()).optional(),
-        })
-        .nullable(),
+export const StakingErrorFeeLevel = object({
+    type: literal('error'),
+    error: NonEmptyString,
+    errorMessage: nullOr(
+        object({
+            id: NonEmptyString,
+            values: optional(undefinedOr(record(String, String))),
+        }),
+    ),
 });
 
-export type StakingErrorFeeLevel = z.infer<typeof stakingErrorFeeLevelSchema>;
+export type StakingErrorFeeLevel = typeof StakingErrorFeeLevel.Output;
 
-export const stakingFeeLevelSchema = z.discriminatedUnion('type', [
-    stakingFinalFeeLevelSchema,
-    stakingErrorFeeLevelSchema,
-]);
+export const StakingFeeLevel = discriminatedUnion(StakingFinalFeeLevel, StakingErrorFeeLevel);
 
-export type StakingFeeLevel = z.infer<typeof stakingFeeLevelSchema>;
+export type StakingFeeLevel = typeof StakingFeeLevel.Output;
 
-export const stakingFeeLevelsSchema = z
-    .partialRecord(stakingFeeLevelLabelSchema, stakingFeeLevelSchema)
-    .refine(levels => levels.normal !== undefined, {
-        message: 'A normal fee level is required',
-        path: ['normal'],
-    });
+export const StakingFeeLevels = createType(
+    'StakingNormalFeeLevelMissing',
+    record(StakingFeeLevelLabel, StakingFeeLevel),
+    levels =>
+        levels.normal !== undefined
+            ? ok(levels)
+            : err({ type: 'StakingNormalFeeLevelMissing' as const, value: levels }),
+    () => 'A normal fee level is required.',
+    { path: ['normal'] },
+);
 
-export type StakingFeeLevels = z.infer<typeof stakingFeeLevelsSchema>;
+export type StakingFeeLevels = typeof StakingFeeLevels.Output;
 
-export const stakingCustomFeeSchema = z
-    .strictObject({
-        feePerUnit: stakingFeeRateSchema,
-        feeLimit: stakingFeeLimitSchema.optional(),
-        maxFeePerGas: stakingFeeRateSchema.optional(),
-        maxPriorityFeePerGas: stakingFeeRateSchema.optional(),
-    })
-    .refine(fee => (fee.maxFeePerGas === undefined) === (fee.maxPriorityFeePerGas === undefined), {
-        message: 'maxFeePerGas and maxPriorityFeePerGas are set together or not at all',
-        path: ['maxPriorityFeePerGas'],
-    });
+export const StakingCustomFee = createType(
+    'StakingCustomFeeGasPair',
+    object({
+        feePerUnit: StakingFeeRate,
+        feeLimit: optional(undefinedOr(StakingFeeLimit)),
+        maxFeePerGas: optional(undefinedOr(StakingFeeRate)),
+        maxPriorityFeePerGas: optional(undefinedOr(StakingFeeRate)),
+    }),
+    fee =>
+        (fee.maxFeePerGas === undefined) === (fee.maxPriorityFeePerGas === undefined)
+            ? ok(fee)
+            : err({ type: 'StakingCustomFeeGasPair' as const, value: fee }),
+    () => 'maxFeePerGas and maxPriorityFeePerGas are set together or not at all.',
+    { path: ['maxPriorityFeePerGas'] },
+);
 
-export type StakingCustomFee = z.infer<typeof stakingCustomFeeSchema>;
+export type StakingCustomFee = typeof StakingCustomFee.Output;

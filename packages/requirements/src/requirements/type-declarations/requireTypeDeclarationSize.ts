@@ -38,7 +38,6 @@ const LEGIT_BIG_FILES = new Set<string>([
     'packages/protobuf/libDev/src/definitions/index.d.ts',
     'packages/protobuf/libDev/src/definitions/messages-bitcoin.d.ts',
     'packages/protobuf/libDev/src/definitions/messages-stellar.d.ts',
-    'suite-common/earn-stablecoin-defs/libDev/src/api/index.d.ts',
     'suite-common/icons/libDev/src/icons.d.ts',
     'suite-common/message-system/libDev/files/config.v1.d.ts',
     'suite-native/intl/libDev/src/messages.d.ts',

@@ -1,64 +1,96 @@
-import { z } from '@trezor/zod';
-
-import { stakingAmountSchema } from './stakingAmount';
-import { stakingFeeLevelsSchema } from './stakingFeeLevels';
 import {
-    stakingOperationOptionsSchema,
-    stakingOperationSchema,
-    stakingStepKindSchema,
-} from './stakingOperation';
-import { stakingProductIdSchema } from './stakingProductId';
+    Boolean,
+    Number,
+    String,
+    Unknown,
+    array,
+    createType,
+    err,
+    nullOr,
+    object,
+    ok,
+    record,
+    union,
+} from '@evolu/common';
+
+import { NonEmptyString } from './primitiveSchemas';
+import { StakingAmount } from './stakingAmount';
+import { StakingFeeLevels } from './stakingFeeLevels';
+import { StakingOperation, StakingOperationOptions, StakingStepKind } from './stakingOperation';
+import { StakingProductId } from './stakingProductId';
 
 export const STAKING_STEP_REVIEWS = ['app-and-device', 'device-only'] as const;
 
-export const stakingStepReviewSchema = z.enum(STAKING_STEP_REVIEWS);
+export const StakingStepReview = union(...STAKING_STEP_REVIEWS);
 
-export type StakingStepReview = z.infer<typeof stakingStepReviewSchema>;
+export type StakingStepReview = typeof StakingStepReview.Output;
 
-export const stakingStepSchema = z.strictObject({
-    id: z.string().min(1),
-    kind: stakingStepKindSchema,
-    awaitConfirmation: z.boolean(),
-    review: stakingStepReviewSchema,
-    payload: z.unknown(),
+export const StakingStep = object({
+    id: NonEmptyString,
+    kind: StakingStepKind,
+    awaitConfirmation: Boolean,
+    review: StakingStepReview,
+    payload: Unknown,
 });
 
-export type StakingStep = z.infer<typeof stakingStepSchema>;
+export type StakingStep = typeof StakingStep.Output;
 
-export const stakingPlanSchema = z.strictObject({
-    productId: stakingProductIdSchema,
-    operation: stakingOperationSchema,
-    amount: stakingAmountSchema.nullable(),
-    options: stakingOperationOptionsSchema,
-    steps: z.array(stakingStepSchema).min(1).readonly(),
+export const StakingPlan = object({
+    productId: StakingProductId,
+    operation: StakingOperation,
+    amount: nullOr(StakingAmount),
+    options: StakingOperationOptions,
+    steps: createType(
+        'StakingPlanSteps',
+        array(StakingStep),
+        steps =>
+            steps.length > 0
+                ? ok(steps)
+                : err({ type: 'StakingPlanSteps' as const, value: steps }),
+        () => 'Expected at least one step.',
+    ),
 });
 
-export type StakingPlan = z.infer<typeof stakingPlanSchema>;
+export type StakingPlan = typeof StakingPlan.Output;
 
-export const stakingStepOutputSchema = z.strictObject({
-    address: z.string().min(1),
-    amount: stakingAmountSchema,
+export const StakingStepOutput = object({
+    address: NonEmptyString,
+    amount: StakingAmount,
 });
 
-export type StakingStepOutput = z.infer<typeof stakingStepOutputSchema>;
+export type StakingStepOutput = typeof StakingStepOutput.Output;
 
-export const composedStakingStepSchema = z.strictObject({
-    feeLevels: stakingFeeLevelsSchema,
-    outputs: z.array(stakingStepOutputSchema).readonly(),
-    unsignedTx: z.unknown(),
-    validityMs: z.number().int().positive().nullable(),
+export const ComposedStakingStep = object({
+    feeLevels: StakingFeeLevels,
+    outputs: array(StakingStepOutput),
+    unsignedTx: Unknown,
+    validityMs: nullOr(
+        createType(
+            'StakingStepValidity',
+            Number,
+            value =>
+                globalThis.Number.isInteger(value) && value > 0
+                    ? ok(value)
+                    : err({ type: 'StakingStepValidity' as const, value }),
+            () => 'The value is not a positive integer.',
+        ),
+    ),
 });
 
-export type ComposedStakingStep = z.infer<typeof composedStakingStepSchema>;
+export type ComposedStakingStep = typeof ComposedStakingStep.Output;
 
-export const signedStakingStepSchema = z.strictObject({
-    serializedTx: z.string().min(1),
+export const SignedStakingStep = object({
+    serializedTx: NonEmptyString,
 });
 
-export type SignedStakingStep = z.infer<typeof signedStakingStepSchema>;
+export type SignedStakingStep = typeof SignedStakingStep.Output;
 
-export const stakingBroadcastResultSchema = z.object({
-    txid: z.string().min(1),
-});
+// The broadcast response may carry more fields than the txid read here.
+export const StakingBroadcastResult = object(
+    {
+        txid: NonEmptyString,
+    },
+    record(String, Unknown),
+);
 
-export type StakingBroadcastResult = z.infer<typeof stakingBroadcastResultSchema>;
+export type StakingBroadcastResult = typeof StakingBroadcastResult.Output;

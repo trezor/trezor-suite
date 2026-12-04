@@ -1,30 +1,32 @@
-import { z } from '@trezor/zod';
+import { array, discriminatedUnion, literal, object, optional, undefinedOr, union } from '@evolu/common';
 
-import { stakingOperationSchema } from './stakingOperation';
+import { StakingOperation } from './stakingOperation';
 
 export const STAKING_PLATFORMS = ['desktop', 'mobile'] as const;
 
-export const stakingPlatformSchema = z.enum(STAKING_PLATFORMS);
+export const StakingPlatform = union(...STAKING_PLATFORMS);
 
-export type StakingPlatform = z.infer<typeof stakingPlatformSchema>;
+export type StakingPlatform = typeof StakingPlatform.Output;
 
-export const stakingPlatformSupportSchema = z.discriminatedUnion('access', [
-    z.strictObject({
-        access: z.literal('manage'),
-        operations: z.array(stakingOperationSchema).readonly().optional(),
+export const StakingPlatformSupport = discriminatedUnion(
+    'access',
+    object({
+        access: literal('manage'),
+        operations: optional(undefinedOr(array(StakingOperation))),
     }),
-    z.strictObject({ access: z.literal('read-only') }),
-    z.strictObject({ access: z.literal('listed') }),
-    z.strictObject({ access: z.literal('hidden') }),
-]);
+    object({ access: literal('read-only') }),
+    object({ access: literal('listed') }),
+    object({ access: literal('hidden') }),
+);
 
-export type StakingPlatformSupport = z.infer<typeof stakingPlatformSupportSchema>;
+export type StakingPlatformSupport = typeof StakingPlatformSupport.Output;
 
 export type StakingProductAccess = StakingPlatformSupport['access'];
 
-export const stakingProductPlatformsSchema = z.record(
-    stakingPlatformSchema,
-    stakingPlatformSupportSchema,
-);
+// Every platform is required, which an Evolu record with literal keys does not express.
+export const StakingProductPlatforms = object({
+    desktop: StakingPlatformSupport,
+    mobile: StakingPlatformSupport,
+});
 
-export type StakingProductPlatforms = z.infer<typeof stakingProductPlatformsSchema>;
+export type StakingProductPlatforms = typeof StakingProductPlatforms.Output;

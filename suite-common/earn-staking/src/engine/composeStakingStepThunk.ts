@@ -1,8 +1,7 @@
 import {
     type ComposedStakingStep,
-    type StakingCustomFee,
     assertComposedStakingStep,
-    stakingCustomFeeSchema,
+    StakingCustomFee,
 } from '@suite-common/earn-staking-common';
 import type { AccountsRootState } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -44,9 +43,9 @@ export const composeStakingStepThunk = createThunk<
         { dispatch, getState, extra, rejectWithValue, requestId: attemptId },
     ) => {
         const parsedCustomFee =
-            customFee === undefined ? null : stakingCustomFeeSchema.safeParse(customFee);
+            customFee === undefined ? null : StakingCustomFee.fromUnknown(customFee);
 
-        if (parsedCustomFee !== null && !parsedCustomFee.success) {
+        if (parsedCustomFee !== null && !parsedCustomFee.ok) {
             return rejectWithValue('invalid-custom-fee');
         }
 
@@ -85,7 +84,7 @@ export const composeStakingStepThunk = createThunk<
                 account,
                 plan: session.plan,
                 step: planStep,
-                customFee: parsedCustomFee === null ? null : parsedCustomFee.data,
+                customFee: parsedCustomFee === null ? null : parsedCustomFee.value,
             }),
         );
 

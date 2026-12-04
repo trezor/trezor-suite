@@ -1,8 +1,7 @@
 import {
-    type StakingAmount,
     type StakingPosition,
     type StakingPositionUnlock,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { BigNumber } from '@trezor/utils';
 
@@ -20,7 +19,7 @@ type SettleTronUnlocksParams = {
 };
 
 const toStakingAmount = (value: BigNumber): StakingAmount =>
-    stakingAmountSchema.parse(value.toFixed(0));
+    StakingAmount.orThrow(value.toFixed(0));
 
 // A Tron unlock matures by time alone, so one synced before its time counts as withdrawable here
 // until the next sync, as the legacy cards split the batches at the current minute.

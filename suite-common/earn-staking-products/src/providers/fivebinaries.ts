@@ -1,6 +1,6 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProvider } from '@suite-common/earn-staking-common';
 
-export const fivebinariesProvider = stakingProviderSchema.parse({
+export const fivebinariesProvider = StakingProvider.orThrow({
     id: 'fivebinaries',
     name: 'FiveBinaries',
     status: 'retired',

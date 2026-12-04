@@ -1,6 +1,6 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProvider } from '@suite-common/earn-staking-common';
 
-export const curatedProvider = stakingProviderSchema.parse({
+export const curatedProvider = StakingProvider.orThrow({
     id: 'curated',
     name: 'Trezor',
     status: 'curated',

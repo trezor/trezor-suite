@@ -1,7 +1,7 @@
 import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { mockStakingAccount, mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -17,11 +17,11 @@ const limits = SOLANA_EVERSTAKE_NATIVE_PRODUCT_LIMITS;
 
 const position = mockStakingPosition({
     balances: {
-        staked: stakingAmountSchema.parse(`5${SOL}`),
-        pending: stakingAmountSchema.parse('0'),
-        unstaking: stakingAmountSchema.parse('0'),
-        withdrawable: stakingAmountSchema.parse(`15${SOL.slice(1)}`),
-        rewards: stakingAmountSchema.parse('0'),
+        staked: StakingAmount.orThrow(`5${SOL}`),
+        pending: StakingAmount.orThrow('0'),
+        unstaking: StakingAmount.orThrow('0'),
+        withdrawable: StakingAmount.orThrow(`15${SOL.slice(1)}`),
+        rewards: StakingAmount.orThrow('0'),
     },
     operations: ['stake', 'unstake', 'withdraw'],
 });

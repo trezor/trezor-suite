@@ -11,7 +11,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*"
+        "@evolu/common": "8.30.0",
+        "@trezor/utils": "workspace:*"
     }
 }

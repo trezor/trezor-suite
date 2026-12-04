@@ -1,25 +1,41 @@
-import { z } from '@trezor/zod';
+import {
+    Boolean,
+    Number,
+    String,
+    Unknown,
+    nullOr,
+    object,
+    optional,
+    record,
+    withDefault,
+} from '@evolu/common';
 
-export const cardanoDrepInfoSchema = z.object({
-    drep_id: z.string(),
-    hex: z.string(),
-    amount: z.string(),
-    active: z.boolean(),
-    active_epoch: z.number().nullable(),
-    has_script: z.boolean(),
-});
+export const CardanoDrepInfo = object(
+    {
+        drep_id: String,
+        hex: String,
+        amount: String,
+        active: Boolean,
+        active_epoch: nullOr(Number),
+        has_script: Boolean,
+    },
+    record(String, Unknown),
+);
 
-export type CardanoDrepInfo = z.output<typeof cardanoDrepInfoSchema>;
+export type CardanoDrepInfo = typeof CardanoDrepInfo.Output;
 
-export const cardanoStakingInfoSchema = z.object({
-    address: z.string(),
-    isActive: z.boolean(),
-    rewards: z.string(),
-    poolId: z.string().nullable(),
-    drep: cardanoDrepInfoSchema.nullable().default(null),
-});
+export const CardanoStakingInfo = object(
+    {
+        address: String,
+        isActive: Boolean,
+        rewards: String,
+        poolId: nullOr(String),
+        drep: withDefault(optional(nullOr(CardanoDrepInfo)), null),
+    },
+    record(String, Unknown),
+);
 
-export type CardanoStakingInfo = z.output<typeof cardanoStakingInfoSchema>;
+export type CardanoStakingInfo = typeof CardanoStakingInfo.Output;
 
 export const NON_DELEGATED_CARDANO_STAKING_INFO: CardanoStakingInfo = {
     address: '',

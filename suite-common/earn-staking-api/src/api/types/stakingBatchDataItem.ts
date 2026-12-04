@@ -36,18 +36,18 @@ export type StakingBatchDataItem =
           symbol: 'sol';
       }
     | {
-          pools: {
+          pools: ReadonlyArray<{
               /** Validator APY percentage value from Everstake stats. */
               apy: number;
               /** Saturation as percentage 0–100 */
               saturation: number;
               /** Cardano validator address (pool id). */
               id: string;
-          }[];
+          }>;
           symbol: 'ada';
       }
     | {
-          representatives: {
+          representatives: ReadonlyArray<{
               /** SR address in base58check format. */
               address: string;
               /** Human-readable name, e.g. LugaNodes. */
@@ -56,6 +56,6 @@ export type StakingBatchDataItem =
               url: string;
               /** Estimated annual yield for voters in percent. */
               apr: number;
-          }[];
+          }>;
           symbol: 'trx';
       };

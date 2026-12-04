@@ -1,14 +1,13 @@
 import type { getStakingStats } from '@suite-common/earn-staking-api';
 import {
     type FetchProductInfoParams,
-    type StakingProductInfo,
-    stakingProductInfoSchema,
+    StakingProductInfo,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SOLANA_EPOCH_DAYS } from './constants';
 
-export const SOLANA_EXTERNAL_PRODUCT_INFO = stakingProductInfoSchema.parse({
+export const SOLANA_EXTERNAL_PRODUCT_INFO = StakingProductInfo.orThrow({
     rate: null,
     entryPeriodDays: null,
     exitPeriodDays: null,
@@ -48,7 +47,7 @@ export const fetchSolanaProductInfo = async (
     const exitPeriodDays = SOLANA_EPOCH_DAYS;
     const rewardPeriodDays = SOLANA_EPOCH_DAYS;
 
-    return stakingProductInfoSchema.parse({
+    return StakingProductInfo.orThrow({
         rate,
         entryPeriodDays,
         exitPeriodDays,

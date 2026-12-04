@@ -1,11 +1,11 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 
 import { type EverstakePoolDeployment } from './deployments';
 import { createEthereumEverstakePooledProductLimits } from './limits';
 
 const createDeployment = (minStakeAmount: string): EverstakePoolDeployment => ({
     poolAddress: '0xD523794C879D9eC028960a231F866758e405bE34',
-    minStakeAmount: stakingAmountSchema.parse(minStakeAmount),
+    minStakeAmount: StakingAmount.orThrow(minStakeAmount),
 });
 
 describe('createEthereumEverstakePooledProductLimits', () => {

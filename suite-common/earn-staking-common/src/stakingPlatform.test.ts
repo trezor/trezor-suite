@@ -1,51 +1,53 @@
-import { stakingPlatformSupportSchema, stakingProductPlatformsSchema } from './stakingPlatform';
+import { assertErr, ok, typeErrorToIssues } from '@evolu/common';
 
-describe('stakingPlatformSupportSchema', () => {
+import { StakingPlatformSupport, StakingProductPlatforms } from './stakingPlatform';
+
+describe('StakingPlatformSupport', () => {
     it('accepts manage access with an operation subset', () => {
         const support = { access: 'manage', operations: ['stake', 'unstake'] };
 
-        expect(stakingPlatformSupportSchema.parse(support)).toEqual(support);
+        expect(StakingPlatformSupport.fromUnknown(support)).toEqual(ok(support));
     });
 
     it.each(['read-only', 'listed', 'hidden'])('accepts %s access without operations', access => {
-        expect(stakingPlatformSupportSchema.parse({ access })).toEqual({ access });
+        expect(StakingPlatformSupport.fromUnknown({ access })).toEqual(ok({ access }));
     });
 
     it('rejects an unknown operation in the subset', () => {
-        const result = stakingPlatformSupportSchema.safeParse({
+        const result = StakingPlatformSupport.fromUnknown({
             access: 'manage',
             operations: ['fly'],
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects an unknown key on a platform entry', () => {
-        const result = stakingPlatformSupportSchema.safeParse({ access: 'manage', beta: true });
+        const result = StakingPlatformSupport.fromUnknown({ access: 'manage', beta: true });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPlatformSupport, result.error)[0].message).toContain('is not allowed');
     });
 
     it('rejects an unknown access level', () => {
-        expect(stakingPlatformSupportSchema.safeParse({ access: 'view' }).success).toBe(false);
+        expect(StakingPlatformSupport.fromUnknown({ access: 'view' }).ok).toBe(false);
     });
 });
 
-describe('stakingProductPlatformsSchema', () => {
+describe('StakingProductPlatforms', () => {
     it('requires an entry for every platform', () => {
-        const result = stakingProductPlatformsSchema.safeParse({ desktop: { access: 'manage' } });
+        const result = StakingProductPlatforms.fromUnknown({ desktop: { access: 'manage' } });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects an unknown platform', () => {
-        const result = stakingProductPlatformsSchema.safeParse({
+        const result = StakingProductPlatforms.fromUnknown({
             desktop: { access: 'manage' },
             mobile: { access: 'read-only' },
             web: { access: 'manage' },
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 });

@@ -1,42 +1,18 @@
-import type { NetworkSymbol } from '@trezor/network-module-types';
-import { z } from '@trezor/zod';
+import { type Brand, String, createType, err, object, ok, union } from '@evolu/common';
 
-import { NETWORK_SYMBOL_PATTERN, networkSymbolSchema } from './primitiveSchemas';
+import { NetworkSymbol } from './primitiveSchemas';
 import {
-    STAKING_ASSET_SYMBOL_PATTERN,
-    type StakingAssetSymbol,
+    StakingAssetSymbol,
     type StakingProductAsset,
     getStakingAssetSymbol,
-    stakingAssetSymbolSchema,
 } from './stakingProductAsset';
-import {
-    STAKING_PROVIDER_ID_PATTERN,
-    type StakingProviderId,
-    stakingProviderIdSchema,
-} from './stakingProvider';
+import { StakingProviderId } from './stakingProvider';
 
 export const STAKING_PRODUCT_TYPES = ['native', 'pooled', 'liquid'] as const;
 
-export const stakingProductTypeSchema = z.enum(STAKING_PRODUCT_TYPES);
+export const StakingProductType = union(...STAKING_PRODUCT_TYPES);
 
-export type StakingProductType = z.infer<typeof stakingProductTypeSchema>;
-
-export const stakingProductIdSchema = z
-    .templateLiteral(
-        [
-            z.string().regex(NETWORK_SYMBOL_PATTERN),
-            ':',
-            z.string().regex(STAKING_ASSET_SYMBOL_PATTERN),
-            ':',
-            z.string().regex(STAKING_PROVIDER_ID_PATTERN),
-            ':',
-            stakingProductTypeSchema,
-        ],
-        { error: 'Expected a staking product id in the form symbol:asset:provider:type' },
-    )
-    .brand<'StakingProductId'>();
-
-export type StakingProductId = z.infer<typeof stakingProductIdSchema>;
+export type StakingProductType = typeof StakingProductType.Output;
 
 export type StakingProductIdInput = {
     networkSymbol: NetworkSymbol;
@@ -45,19 +21,44 @@ export type StakingProductIdInput = {
     type: StakingProductType;
 };
 
-export type StakingProductIdParts = {
-    networkSymbol: NetworkSymbol;
-    assetSymbol: StakingAssetSymbol;
-    providerId: StakingProviderId;
-    type: StakingProductType;
+const StakingProductIdParts = object({
+    networkSymbol: NetworkSymbol,
+    assetSymbol: StakingAssetSymbol,
+    providerId: StakingProviderId,
+    type: StakingProductType,
+});
+
+export type StakingProductIdParts = typeof StakingProductIdParts.Output;
+
+export const parseStakingProductId = (value: string): StakingProductIdParts | null => {
+    const [networkSymbol, assetSymbol, providerId, type, ...rest] = value.split(':');
+
+    if (rest.length) return null;
+
+    const result = StakingProductIdParts.fromUnknown({
+        networkSymbol,
+        assetSymbol,
+        providerId,
+        type,
+    });
+
+    return result.ok ? result.value : null;
 };
 
-const stakingProductIdPartsSchema = z.strictObject({
-    networkSymbol: networkSymbolSchema,
-    assetSymbol: stakingAssetSymbolSchema,
-    providerId: stakingProviderIdSchema,
-    type: stakingProductTypeSchema,
-});
+const isStakingProductId = (
+    value: string,
+): value is `${string}:${string}:${string}:${StakingProductType}` & Brand<'StakingProductId'> =>
+    parseStakingProductId(value) !== null;
+
+export const StakingProductId = createType(
+    'StakingProductId',
+    String,
+    value =>
+        isStakingProductId(value) ? ok(value) : err({ type: 'StakingProductId' as const, value }),
+    () => 'The value is not a staking product id in the form symbol:asset:provider:type.',
+);
+
+export type StakingProductId = typeof StakingProductId.Output;
 
 export const getStakingProductId = ({
     networkSymbol,
@@ -65,16 +66,6 @@ export const getStakingProductId = ({
     providerId,
     type,
 }: StakingProductIdInput) =>
-    stakingProductIdSchema.parse(
+    StakingProductId.orThrow(
         `${networkSymbol}:${getStakingAssetSymbol({ networkSymbol, asset })}:${providerId}:${type}`,
     );
-
-export const parseStakingProductId = (value: string): StakingProductIdParts | null => {
-    const result = stakingProductIdSchema.safeParse(value);
-
-    if (!result.success) return null;
-
-    const [networkSymbol, assetSymbol, providerId, type] = result.data.split(':');
-
-    return stakingProductIdPartsSchema.parse({ networkSymbol, assetSymbol, providerId, type });
-};

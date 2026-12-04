@@ -9,11 +9,7 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type ReferralApiFetchParams } from './api/createReferralApiFetch';
 import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
-import {
-    type ReferralAccount,
-    type ReferralProgram,
-    type ReferralVoucher,
-} from './referAFriendSchemas';
+import { ReferralAccount, ReferralProgram, ReferralVoucher } from './referAFriendSchemas';
 import {
     type ReferAFriendState,
     referAFriendActions,
@@ -36,34 +32,35 @@ const referralKey = getReferralKeyFromCipheredValue(
     '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff',
 );
 
-const program: ReferralProgram = {
+const program = ReferralProgram.orThrow({
     fiatCurrency: 'USD',
     rewardAmount: 20,
     friendDiscountPercentage: 10,
     minimumOrderAmount: 49,
     redemptionLimit: 50,
     termsUrl: 'https://trezor.io/refer-a-friend/terms',
-};
+});
 
-const activeAccount: ReferralAccount = {
+const activeAccount = ReferralAccount.orThrow({
     status: 'active',
     joinedAt: '2026-09-02T10:00:00Z',
     code: 'K7M2Q9WX',
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
     redemptionCount: 1,
     redemptionPeriodResetsAt: '2027-01-01',
-};
-
-const accountWithoutCode = (status: 'none' | 'left'): ReferralAccount => ({
-    status,
-    joinedAt: null,
-    code: null,
-    shareUrl: null,
-    redemptionCount: null,
-    redemptionPeriodResetsAt: null,
 });
 
-const availableVoucher: ReferralVoucher = {
+const accountWithoutCode = (status: 'none' | 'left') =>
+    ReferralAccount.orThrow({
+        status,
+        joinedAt: null,
+        code: null,
+        shareUrl: null,
+        redemptionCount: null,
+        redemptionPeriodResetsAt: null,
+    });
+
+const availableVoucher = ReferralVoucher.orThrow({
     code: 'TREF-8K2M-X9P4',
     status: 'available',
     amount: 20,
@@ -72,7 +69,7 @@ const availableVoucher: ReferralVoucher = {
     availableAt: '2026-10-15T00:00:00Z',
     expiresAt: '2027-10-15T00:00:00Z',
     usedAt: null,
-};
+});
 
 const vouchers = [availableVoucher];
 
@@ -185,7 +182,10 @@ describe('fetchReferralProgramThunk', () => {
     });
 
     it('accepts terms on a trezor.io subdomain', async () => {
-        const subdomainProgram = { ...program, termsUrl: 'https://shop.trezor.io/terms' };
+        const subdomainProgram = ReferralProgram.orThrow({
+            ...program,
+            termsUrl: 'https://shop.trezor.io/terms',
+        });
         const { actions, dispatch, getState, extra } = setup({
             apiResponses: { 'GET v1/program': ok(subdomainProgram) },
         });
@@ -293,7 +293,7 @@ describe('fetchReferralAccountThunk', () => {
             referAFriendActions.accountLoaded({
                 walletDescriptor: WALLET_DESCRIPTOR,
                 account: activeAccount,
-                vouchers: [{ ...availableVoucher, amount: 20.5 }],
+                vouchers: [ReferralVoucher.orThrow({ ...availableVoucher, amount: 20.5 })],
             }),
         );
         expect(consoleErrorSpy).not.toHaveBeenCalled();
@@ -311,7 +311,9 @@ describe('fetchReferralAccountThunk', () => {
         await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
 
         expect(consoleErrorSpy).toHaveBeenCalledWith(
-            'Referral API: invalid GET v1/account response (redemptionCount: invalid_type)',
+            expect.stringMatching(
+                /^Referral API: invalid GET v1\/account response \(.*"redemptionCount":\{"type":"TypeOf","expected":"Number"\}.*\)$/,
+            ),
         );
         // A plain action object, the action creator does not accept the invalid account type.
         expect(actions).toContainEqual({

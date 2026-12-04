@@ -1,10 +1,11 @@
+import { String, brand, minLength } from '@evolu/common';
+
 import type { StakingOperation, StakingProductId } from '@suite-common/earn-staking-common';
 import type { AccountKey } from '@suite-common/wallet-types';
-import { z } from '@trezor/zod';
 
-export const stakingSessionKeySchema = z.string().min(1).brand<'StakingSessionKey'>();
+export const StakingSessionKey = brand('StakingSessionKey', minLength(1)(String));
 
-export type StakingSessionKey = z.infer<typeof stakingSessionKeySchema>;
+export type StakingSessionKey = typeof StakingSessionKey.Output;
 
 export type StakingSessionKeyParams = {
     accountKey: AccountKey;
@@ -17,4 +18,4 @@ export const getStakingSessionKey = ({
     productId,
     operation,
 }: StakingSessionKeyParams): StakingSessionKey =>
-    stakingSessionKeySchema.parse(`${accountKey}:${productId}:${operation}`);
+    StakingSessionKey.orThrow(`${accountKey}:${productId}:${operation}`);

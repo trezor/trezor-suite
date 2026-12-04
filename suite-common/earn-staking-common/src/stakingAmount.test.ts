@@ -1,15 +1,15 @@
-import { stakingAmountSchema } from './stakingAmount';
+import { StakingAmount } from './stakingAmount';
 
-describe('stakingAmountSchema', () => {
+describe('StakingAmount', () => {
     it.each(['0', '1', '1000000000000000000'])('accepts the base-unit amount %s', amount => {
-        expect(stakingAmountSchema.parse(amount)).toBe(amount);
+        expect(StakingAmount.orThrow(amount)).toBe(amount);
     });
 
     it.each(['', '1.5', '-1', '0x10', ' 1', '1e18', '1,000'])('rejects %j', amount => {
-        expect(stakingAmountSchema.safeParse(amount).success).toBe(false);
+        expect(StakingAmount.fromUnknown(amount).ok).toBe(false);
     });
 
     it('rejects numbers', () => {
-        expect(stakingAmountSchema.safeParse(1).success).toBe(false);
+        expect(StakingAmount.fromUnknown(1).ok).toBe(false);
     });
 });

@@ -1,4 +1,12 @@
-import { isHttps } from '@trezor/utils';
-import { z } from '@trezor/zod';
+import { String, type TypeError, brand, err, ok } from '@evolu/common';
 
-export const httpsUrl = z.string().refine((value): boolean => isHttps(value));
+import { isHttps } from '@trezor/utils';
+
+export type HttpsUrlError = TypeError<'HttpsUrl'>;
+
+export const HttpsUrl = brand(
+    'HttpsUrl',
+    String,
+    value => (isHttps(value) ? ok() : err<HttpsUrlError>({ type: 'HttpsUrl' })),
+    () => 'The value is not an https URL.',
+);

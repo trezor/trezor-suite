@@ -1,10 +1,9 @@
 import {
     type StakingProductAdapter,
     type StakingProductId,
-    stakingProductDescriptorSchema,
+    StakingProductDescriptor,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
-import { z } from '@trezor/zod';
 
 export type StakingProductRepositoryDeps = {
     adapters: readonly StakingProductAdapter[];
@@ -31,11 +30,11 @@ export const createStakingProductRepository = (
 
     deps.adapters.forEach(adapter => {
         const { id, networkSymbol } = adapter.descriptor;
-        const result = stakingProductDescriptorSchema.safeParse(adapter.descriptor);
+        const result = StakingProductDescriptor.fromUnknown(adapter.descriptor);
 
-        if (!result.success) {
+        if (!result.ok) {
             throw new Error(
-                `Staking product ${id} has an invalid descriptor:\n${z.prettifyError(result.error)}`,
+                `Staking product ${id} has an invalid descriptor:\n${StakingProductDescriptor.formatError(result.error)}`,
             );
         }
 

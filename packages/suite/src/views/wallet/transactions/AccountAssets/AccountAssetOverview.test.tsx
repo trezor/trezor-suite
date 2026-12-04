@@ -15,7 +15,7 @@ import {
     mockStakingServices,
     mockStakingState,
 } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -64,7 +64,7 @@ const withTokenDefinitions: Reducer<MockSuiteState> = (state = mockInitialAppSta
 
 const mockRate = (rate: number) => ({ rate, usdRate: rate }) as CurrentRate;
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const usdcHeld = mockAccountToken({ symbol: 'USDC', contract: USDC, balance: '1000', decimals: 6 });
 

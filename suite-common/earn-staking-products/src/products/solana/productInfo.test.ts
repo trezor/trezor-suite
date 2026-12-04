@@ -1,5 +1,5 @@
 import type { EthOrSolStats } from '@suite-common/earn-staking-api';
-import { stakingProductInfoSchema } from '@suite-common/earn-staking-common';
+import { StakingProductInfo } from '@suite-common/earn-staking-common';
 import { createMockDeps } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -80,7 +80,7 @@ describe('fetchSolanaProductInfo', () => {
 
 describe('SOLANA_EXTERNAL_PRODUCT_INFO', () => {
     it('knows no rate, periods or targets', () => {
-        expect(stakingProductInfoSchema.parse(SOLANA_EXTERNAL_PRODUCT_INFO)).toEqual({
+        expect(StakingProductInfo.orThrow(SOLANA_EXTERNAL_PRODUCT_INFO)).toEqual({
             rate: null,
             entryPeriodDays: null,
             exitPeriodDays: null,

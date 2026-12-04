@@ -1,11 +1,21 @@
-import { z } from '@trezor/zod';
+import {
+    String,
+    array,
+    discriminatedUnion,
+    literal,
+    nullOr,
+    object,
+    optional,
+    undefinedOr,
+    union,
+} from '@evolu/common';
 
-import { timestampSchema } from './primitiveSchemas';
-import { stakingAmountSchema } from './stakingAmount';
-import { stakingOperationSchema } from './stakingOperation';
-import { stakingPositionDetailsSchema } from './stakingPositionDetails';
-import { stakingProductIdSchema } from './stakingProductId';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { NonEmptyString, Timestamp } from './primitiveSchemas';
+import { StakingAmount } from './stakingAmount';
+import { StakingOperation } from './stakingOperation';
+import { StakingPositionDetails } from './stakingPositionDetails';
+import { StakingProductId } from './stakingProductId';
+import { StakingProviderId } from './stakingProvider';
 
 export const STAKING_POSITION_STATUSES = [
     'activating',
@@ -21,74 +31,73 @@ export const STAKING_POSITION_STATUSES = [
  */
 export const STAKING_POSITION_LOCKUPS = ['locked', 'liquid'] as const;
 
-export const stakingPositionWarningSchema = z.discriminatedUnion('code', [
-    z.strictObject({ code: z.literal('outdated-provider'), providerId: stakingProviderIdSchema }),
-    z.strictObject({ code: z.literal('missing-drep') }),
-    z.strictObject({ code: z.literal('no-stake-pool') }),
-]);
+export const StakingPositionWarning = discriminatedUnion(
+    'code',
+    object({ code: literal('outdated-provider'), providerId: StakingProviderId }),
+    object({ code: literal('missing-drep') }),
+    object({ code: literal('no-stake-pool') }),
+);
 
-export type StakingPositionWarning = z.infer<typeof stakingPositionWarningSchema>;
+export type StakingPositionWarning = typeof StakingPositionWarning.Output;
 
 export type StakingPositionWarningCode = StakingPositionWarning['code'];
 
-export const stakingPositionBalancesSchema = z.strictObject({
-    staked: stakingAmountSchema,
-    pending: stakingAmountSchema,
-    unstaking: stakingAmountSchema,
-    withdrawable: stakingAmountSchema,
-    rewards: stakingAmountSchema,
+export const StakingPositionBalances = object({
+    staked: StakingAmount,
+    pending: StakingAmount,
+    unstaking: StakingAmount,
+    withdrawable: StakingAmount,
+    rewards: StakingAmount,
 });
 
-export type StakingPositionBalances = z.infer<typeof stakingPositionBalancesSchema>;
+export type StakingPositionBalances = typeof StakingPositionBalances.Output;
 
-export const stakingPositionUnlockSchema = z.strictObject({
-    amount: stakingAmountSchema,
-    availableAt: timestampSchema.nullable(),
+export const StakingPositionUnlock = object({
+    amount: StakingAmount,
+    availableAt: nullOr(Timestamp),
 });
 
-export type StakingPositionUnlock = z.infer<typeof stakingPositionUnlockSchema>;
+export type StakingPositionUnlock = typeof StakingPositionUnlock.Output;
 
-export const stakingPositionActivationSchema = z.strictObject({
-    amount: stakingAmountSchema,
+export const StakingPositionActivation = object({
+    amount: StakingAmount,
     /** When the wait began, for example when the stake mined; null when unknown. */
-    startedAt: timestampSchema.nullable(),
-    availableAt: timestampSchema.nullable(),
+    startedAt: nullOr(Timestamp),
+    availableAt: nullOr(Timestamp),
 });
 
-export type StakingPositionActivation = z.infer<typeof stakingPositionActivationSchema>;
+export type StakingPositionActivation = typeof StakingPositionActivation.Output;
 
-export const stakingPositionTargetSchema = z.strictObject({
-    address: z.string().min(1),
-    providerId: stakingProviderIdSchema,
-    name: z.string().optional(),
-    amount: stakingAmountSchema,
+export const StakingPositionTarget = object({
+    address: NonEmptyString,
+    providerId: StakingProviderId,
+    name: optional(undefinedOr(String)),
+    amount: StakingAmount,
 });
 
-export type StakingPositionTarget = z.infer<typeof stakingPositionTargetSchema>;
+export type StakingPositionTarget = typeof StakingPositionTarget.Output;
 
-export const stakingPositionPendingTransactionSchema = z.strictObject({
-    txid: z.string().min(1),
-    operation: stakingOperationSchema,
+export const StakingPositionPendingTransaction = object({
+    txid: NonEmptyString,
+    operation: StakingOperation,
 });
 
-export type StakingPositionPendingTransaction = z.infer<
-    typeof stakingPositionPendingTransactionSchema
->;
+export type StakingPositionPendingTransaction = typeof StakingPositionPendingTransaction.Output;
 
-export const stakingPositionSchema = z.strictObject({
-    productId: stakingProductIdSchema,
-    status: z.enum(STAKING_POSITION_STATUSES),
-    lockup: z.enum(STAKING_POSITION_LOCKUPS),
-    balances: stakingPositionBalancesSchema,
-    activations: z.array(stakingPositionActivationSchema).readonly(),
-    unlocks: z.array(stakingPositionUnlockSchema).readonly(),
-    targets: z.array(stakingPositionTargetSchema).readonly(),
-    operations: z.array(stakingOperationSchema).readonly(),
-    pendingTransactions: z.array(stakingPositionPendingTransactionSchema).readonly(),
-    warnings: z.array(stakingPositionWarningSchema).readonly(),
-    details: stakingPositionDetailsSchema.nullable(),
+export const StakingPosition = object({
+    productId: StakingProductId,
+    status: union(...STAKING_POSITION_STATUSES),
+    lockup: union(...STAKING_POSITION_LOCKUPS),
+    balances: StakingPositionBalances,
+    activations: array(StakingPositionActivation),
+    unlocks: array(StakingPositionUnlock),
+    targets: array(StakingPositionTarget),
+    operations: array(StakingOperation),
+    pendingTransactions: array(StakingPositionPendingTransaction),
+    warnings: array(StakingPositionWarning),
+    details: nullOr(StakingPositionDetails),
     /** When the position changes without new account data, as when an unlock or a claim cooldown ends. */
-    revalidateAt: timestampSchema.nullable(),
+    revalidateAt: nullOr(Timestamp),
 });
 
-export type StakingPosition = z.infer<typeof stakingPositionSchema>;
+export type StakingPosition = typeof StakingPosition.Output;

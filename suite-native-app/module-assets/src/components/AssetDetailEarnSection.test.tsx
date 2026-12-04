@@ -1,6 +1,6 @@
 import { type useNetworkStakingRate } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingProviderId } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
@@ -25,7 +25,7 @@ const stakingProducts = [
     }),
     mockStakingProductDescriptor({
         networkSymbol: asNetworkSymbol('trx'),
-        providerId: stakingProviderIdSchema.parse('curated'),
+        providerId: StakingProviderId.orThrow('curated'),
         type: 'native',
         operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
         rateKind: 'apr',

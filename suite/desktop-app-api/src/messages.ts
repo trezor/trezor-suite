@@ -1,7 +1,8 @@
+import { FiniteNumber, String, literal, object, regex, union } from '@evolu/common';
+
 import { type TorStatus } from '@suite/tor-types';
-import { appsEmbeddingEntryId } from '@suite-common/apps-embedding';
-import { httpsUrl } from '@suite-common/schemas/src/general/url';
-import { z } from '@trezor/zod';
+import { AppsEmbeddingEntryId } from '@suite-common/apps-embedding';
+import { HttpsUrl } from '@suite-common/schemas/src/general/url';
 
 import { type ExtractUndefined } from './methods';
 
@@ -177,30 +178,31 @@ export type ConnectPopupResponse = {
       }
 );
 
-export const inAppBrowserBounds = z.strictObject({
-    x: z.number(),
-    y: z.number(),
-    width: z.number(),
-    height: z.number(),
+export const InAppBrowserBounds = object({
+    x: FiniteNumber,
+    y: FiniteNumber,
+    width: FiniteNumber,
+    height: FiniteNumber,
 });
 
-export type InAppBrowserBounds = z.infer<typeof inAppBrowserBounds>;
+// The renderer passes plain values, the preload bridge validates them before they cross IPC.
+export type InAppBrowserBounds = typeof InAppBrowserBounds.Input;
 
 /**
  * A catalog entry is named, never described: the host resolves its page and both of its navigation
  * allowlists from the catalog, so that the session an entry keeps on disk only ever runs the site
  * the catalog assigned to it, within the limits the catalog gave it.
  */
-const inAppBrowserOpenCatalogEntryPayload = z.strictObject({
-    kind: z.literal('catalog-entry'),
-    entryId: appsEmbeddingEntryId,
+const InAppBrowserOpenCatalogEntryPayload = object({
+    kind: literal('catalog-entry'),
+    entryId: AppsEmbeddingEntryId,
 
     /**
      * The locale Suite runs in, e.g. `cs-CZ`, for an entry whose page depends on it. Held to the
      * shape of Suite's own locale tags: the catalog looks it up by key and falls back for a tag it
      * does not know.
      */
-    locale: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/),
+    locale: regex('Locale', /^[a-z]{2}-[A-Z]{2}$/)(String),
 });
 
 /**
@@ -208,17 +210,17 @@ const inAppBrowserOpenCatalogEntryPayload = z.strictObject({
  * be allowed. A custom url declares nothing: it opens in the shared in-memory session and may
  * neither leave its origin nor open a window.
  */
-const inAppBrowserOpenCustomUrlPayload = z.strictObject({
-    kind: z.literal('custom-url'),
-    url: httpsUrl,
+const InAppBrowserOpenCustomUrlPayload = object({
+    kind: literal('custom-url'),
+    url: HttpsUrl,
 });
 
-export const inAppBrowserOpenPayload = z.discriminatedUnion('kind', [
-    inAppBrowserOpenCatalogEntryPayload,
-    inAppBrowserOpenCustomUrlPayload,
-]);
+export const InAppBrowserOpenPayload = union(
+    InAppBrowserOpenCatalogEntryPayload,
+    InAppBrowserOpenCustomUrlPayload,
+);
 
-export type InAppBrowserOpenPayload = z.infer<typeof inAppBrowserOpenPayload>;
+export type InAppBrowserOpenPayload = typeof InAppBrowserOpenPayload.Output;
 
 /**
  * Events forwarded from the main-process WebContentsView host

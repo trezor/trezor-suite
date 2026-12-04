@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { everstakeProvider } from '../../../providers/everstake';
@@ -14,7 +14,7 @@ describe('createCardanoEverstakeNativeProductDescriptor', () => {
             messageSystemFeatures: CARDANO_EVERSTAKE_NATIVE_MESSAGE_SYSTEM_FEATURES,
         });
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:everstake:native',
             name: 'Everstake Native Staking',

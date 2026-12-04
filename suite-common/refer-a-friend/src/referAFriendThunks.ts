@@ -1,3 +1,4 @@
+import { type AnyType } from '@evolu/common';
 import { type Dispatch } from '@reduxjs/toolkit';
 
 import { events } from '@suite-common/analytics';
@@ -10,14 +11,13 @@ import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Result, err, ok } from '@trezor/type-utils';
-import { type z } from '@trezor/zod';
 
 import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
 import {
-    type ReferralAccount,
-    referralAccountSchema,
-    referralProgramSchema,
-    referralVouchersResponseSchema,
+    ReferralAccount,
+    ReferralProgram,
+    type ReferralVoucher,
+    ReferralVouchersResponse,
 } from './referAFriendSchemas';
 import { selectDoesReferralRecordExistForWalletDescriptor } from './referAFriendSelectors';
 import { type ReferAFriendRootState, referAFriendActions } from './referAFriendSlice';
@@ -92,23 +92,23 @@ const obtainReferralKey = async ({
  * A mismatch is reported to Sentry (via console.error), but the payload is still used as is,
  * so a backend change degrades the page instead of blocking it completely.
  */
-const parseReferralResponseTolerantly = <Schema extends z.ZodType>(
-    schema: Schema,
+const parseReferralResponseTolerantly = <T extends AnyType>(
+    type: T,
     payload: unknown,
     endpointLabel: string,
-): z.output<Schema> => {
-    const parseResult = schema.safeParse(payload);
+): T['Output'] => {
+    const parseResult = type.fromUnknown(payload, { errors: 'all' });
 
-    if (parseResult.success) return parseResult.data;
+    if (parseResult.ok) return parseResult.value;
 
-    // Only paths (property keys) + issue codes are reported (not values, they may contain codes & amounts.
-    const issueSummary = parseResult.error.issues
-        .map(({ path, code }) => `${path.join('.')}: ${code}`)
-        .join('; ');
-    console.error(`Referral API: invalid ${endpointLabel} response (${issueSummary})`);
+    // Only the error structure is reported, not the values, they may contain codes & amounts.
+    const errorSummary = JSON.stringify(parseResult.error, (key, value: unknown) =>
+        key === 'value' ? undefined : value,
+    );
+    console.error(`Referral API: invalid ${endpointLabel} response (${errorSummary})`);
 
     // Intentional unsafe typecasting for non-conforming payload.
-    return payload as z.output<Schema>;
+    return payload as T['Output'];
 };
 
 type ReferralAccountRequestParams = WalletDescriptorParams & {
@@ -187,7 +187,7 @@ const applyReferralAccount = async ({
     }
 
     const { vouchers } = parseReferralResponseTolerantly(
-        referralVouchersResponseSchema,
+        ReferralVouchersResponse,
         vouchersResult.payload,
         'GET v1/vouchers',
     );
@@ -195,9 +195,12 @@ const applyReferralAccount = async ({
         referAFriendActions.accountLoaded({
             walletDescriptor,
             account,
-            // For normal payloads, zod schema takes care of string to number conversion.
-            // But if payload is invalid, zod passes it unparsed, so we need to at least convert the strings to numbers here.
-            vouchers: vouchers.map(voucher => ({ ...voucher, amount: Number(voucher.amount) })),
+            // For normal payloads, the Type takes care of string to number conversion.
+            // But an invalid payload is passed unparsed, so we need to at least convert the strings to numbers here.
+            vouchers: vouchers.map(voucher => ({
+                ...voucher,
+                amount: Number(voucher.amount) as ReferralVoucher['amount'],
+            })),
         }),
     );
 
@@ -225,7 +228,7 @@ const syncReferralAccount = async (
     }
 
     const account = parseReferralResponseTolerantly(
-        referralAccountSchema,
+        ReferralAccount,
         accountResult.payload,
         'GET v1/account',
     );
@@ -247,7 +250,7 @@ const joinWithReferralKey = async (
     }
 
     const account = parseReferralResponseTolerantly(
-        referralAccountSchema,
+        ReferralAccount,
         accountResult.payload,
         'GET v1/account',
     );
@@ -267,7 +270,7 @@ const joinWithReferralKey = async (
     }
 
     const createdAccount = parseReferralResponseTolerantly(
-        referralAccountSchema,
+        ReferralAccount,
         createResult.payload,
         'POST v1/account',
     );
@@ -295,9 +298,9 @@ export const fetchReferralProgramThunk = createThunk<
         return;
     }
 
-    const programResult = referralProgramSchema.safeParse(result.payload);
+    const programResult = ReferralProgram.fromUnknown(result.payload);
 
-    if (!programResult.success) {
+    if (!programResult.ok) {
         // Program data is public, nothing sensitive, we can dump it to Sentry as is.
         console.error('Referral API: invalid GET v1/program response', result.payload);
         dispatch(referAFriendActions.programFailed({ message: 'Invalid program response' }));
@@ -305,7 +308,7 @@ export const fetchReferralProgramThunk = createThunk<
         return;
     }
 
-    dispatch(referAFriendActions.programLoaded(programResult.data));
+    dispatch(referAFriendActions.programLoaded(programResult.value));
 });
 
 export type FetchReferralAccountThunkState = ReferAFriendRootState & DeviceRootState;

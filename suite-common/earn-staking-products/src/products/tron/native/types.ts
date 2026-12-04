@@ -1,10 +1,21 @@
 import {
+    Number,
+    String,
+    Unknown,
+    array,
+    createType,
+    err,
+    object,
+    ok,
+    record,
+} from '@evolu/common';
+
+import {
     type StakingAmount,
     type StakingProvider,
     type TronResourceAmounts,
 } from '@suite-common/earn-staking-common';
 import { tronAddressToBytes } from '@trezor/network-tron/utils';
-import { z } from '@trezor/zod';
 
 import { type TRON_RESOURCES } from './constants';
 
@@ -38,14 +49,31 @@ export type ParsedTronStakingInfo = {
     rewardClaimAvailableAt: number | null;
 };
 
-export const tronStakingListsSchema = z.object({
-    unstakingBatches: z.array(z.unknown()),
-    votes: z.array(z.unknown()),
-});
+// The staking info comes from the account's Tron backend and may carry more fields than the ones read.
+const AnyFields = record(String, Unknown);
 
-export const tronUnstakingBatchSchema = z.object({ amount: z.string(), expireTime: z.number() });
+export const TronStakingLists = object(
+    {
+        unstakingBatches: array(Unknown),
+        votes: array(Unknown),
+    },
+    AnyFields,
+);
 
-export const tronVoteSchema = z.object({
-    address: z.string().refine(address => tronAddressToBytes(address) !== null),
-    voteCount: z.string(),
-});
+export const TronUnstakingBatch = object({ amount: String, expireTime: Number }, AnyFields);
+
+export const TronVote = object(
+    {
+        address: createType(
+            'TronAddress',
+            String,
+            address =>
+                tronAddressToBytes(address) !== null
+                    ? ok(address)
+                    : err({ type: 'TronAddress' as const, value: address }),
+            () => 'The value is not a Tron address.',
+        ),
+        voteCount: String,
+    },
+    AnyFields,
+);

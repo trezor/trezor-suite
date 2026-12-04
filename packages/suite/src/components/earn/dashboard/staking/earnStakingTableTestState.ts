@@ -3,7 +3,7 @@ import {
     type StakingPosition,
     type StakingProductDescriptor,
     type StakingProductLimits,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -31,7 +31,7 @@ export const TRX = asNetworkSymbol('trx');
 export const THOD = asNetworkSymbol('thod');
 export const BTC = asNetworkSymbol('btc');
 
-export const amount = (value: string) => stakingAmountSchema.parse(value);
+export const amount = (value: string) => StakingAmount.orThrow(value);
 
 export const ZERO_BALANCES: StakingPosition['balances'] = {
     staked: amount('0'),

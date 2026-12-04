@@ -1,10 +1,9 @@
 import {
-    type StakingPosition,
     type StakingPositionTarget,
     type StakingProductInfo,
     type StakingTransaction,
-    stakingAmountSchema,
-    stakingPositionSchema,
+    StakingAmount,
+    StakingPosition,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingProductInfo,
@@ -40,7 +39,7 @@ const createDescriptor = (symbol: string) => {
 const eth = createDescriptor('eth');
 const thod = createDescriptor('thod');
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const everstakeTarget = (staked: string): StakingPositionTarget => ({
     address: ETH_POOL_ADDRESS,
@@ -180,7 +179,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
         expect(position).toEqual(expected);
 
         if (position !== null) {
-            expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+            expect(StakingPosition.fromUnknown(position).ok).toBe(true);
         }
     });
 
@@ -214,7 +213,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             status: 'activating',
             pendingTransactions: [{ txid: '0x3a29dbae-pending', operation: 'stake' }],
         });
-        expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+        expect(StakingPosition.fromUnknown(position).ok).toBe(true);
     });
 
     it.each(['1.5', '0x10', '-5', '', 'abc'])(

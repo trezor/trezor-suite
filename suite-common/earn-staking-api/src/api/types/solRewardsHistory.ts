@@ -8,7 +8,7 @@ import type { SolRewardsHistoryRewardsItem } from './solRewardsHistoryRewardsIte
 
 export type SolRewardsHistory = {
     /** Paginated reward history rows. */
-    rewards: SolRewardsHistoryRewardsItem[];
+    rewards: readonly SolRewardsHistoryRewardsItem[];
     /** Total number of reward history rows. */
     totalCount: number;
 };

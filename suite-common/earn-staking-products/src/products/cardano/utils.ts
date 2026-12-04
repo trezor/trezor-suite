@@ -1,16 +1,15 @@
 import {
     type CardanoDrep,
     type StakingAccount,
-    type StakingAmount,
     type StakingOperation,
     type StakingPositionBalances,
     type StakingPositionPendingTransaction,
     type StakingPositionTarget,
     type StakingProvider,
     type StakingTransaction,
-    cardanoPoolIdSchema,
+    CardanoPoolId,
     isPendingStakingTransaction,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -23,9 +22,9 @@ export const isCardanoStakeKeyRegistered = ({ misc }: StakingAccount) =>
 export const getParsedCardanoAvailableBalance = ({
     availableBalance,
 }: StakingAccount): StakingAmount | null => {
-    const parsedBalance = stakingAmountSchema.safeParse(availableBalance);
+    const parsedBalance = StakingAmount.fromUnknown(availableBalance);
 
-    return parsedBalance.success ? parsedBalance.data : null;
+    return parsedBalance.ok ? parsedBalance.value : null;
 };
 
 type ParsedCardanoStakingInfo = {
@@ -49,20 +48,20 @@ export const getParsedCardanoStakingInfo = ({
     }
 
     const availableBalance = getParsedCardanoAvailableBalance(account);
-    const rewards = stakingAmountSchema.safeParse(staking.rewards);
+    const rewards = StakingAmount.fromUnknown(staking.rewards);
 
     const poolId = staking.poolId
-        ? cardanoPoolIdSchema.safeParse(staking.poolId.toLowerCase())
+        ? CardanoPoolId.fromUnknown(staking.poolId.toLowerCase())
         : null;
 
-    if (availableBalance === null || !rewards.success || poolId?.success === false) {
+    if (availableBalance === null || !rewards.ok || poolId?.ok === false) {
         return null;
     }
 
     return {
         availableBalance,
-        poolId: poolId?.data ?? null,
-        rewards: rewards.data,
+        poolId: poolId?.value ?? null,
+        rewards: rewards.value,
         drep: staking.drep?.drep_id
             ? { id: staking.drep.drep_id, hasScript: staking.drep.has_script }
             : null,

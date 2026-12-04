@@ -7,8 +7,8 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import {
     type StakingPosition,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -29,7 +29,7 @@ type HookDeps = { services: StakingDep & QueryClientDep };
 
 const trx = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('trx'),
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',
@@ -43,11 +43,11 @@ const unstakedAccountKey = mockAccountKey({
 
 const luganodes = {
     address: 'TGyrSc9ZmTdbYziuk1SKEmdtCdETafewJ9',
-    providerId: stakingProviderIdSchema.parse('luganodes'),
+    providerId: StakingProviderId.orThrow('luganodes'),
 };
 const p2p = {
     address: 'TH7Fe1W8CcLeqN4LGfqX1R9EpsnrJBQJij',
-    providerId: stakingProviderIdSchema.parse('p2p.org'),
+    providerId: StakingProviderId.orThrow('p2p.org'),
 };
 
 const trxInfo = mockStakingProductInfo({
@@ -61,8 +61,8 @@ const trxInfo = mockStakingProductInfo({
 const votedSplit = mockStakingPosition({
     productId: trx.id,
     targets: [
-        { ...luganodes, amount: stakingAmountSchema.parse('500000000') },
-        { ...p2p, amount: stakingAmountSchema.parse('1500000000') },
+        { ...luganodes, amount: StakingAmount.orThrow('500000000') },
+        { ...p2p, amount: StakingAmount.orThrow('1500000000') },
     ],
 });
 

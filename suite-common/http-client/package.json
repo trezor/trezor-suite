@@ -12,7 +12,9 @@
     },
     "dependencies": {
         "@trezor/type-utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "up-fetch": "2.6.1"
+    },
+    "devDependencies": {
+        "@evolu/common": "8.30.0"
     }
 }

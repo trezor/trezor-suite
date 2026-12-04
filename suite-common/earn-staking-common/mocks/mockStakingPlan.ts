@@ -1,5 +1,5 @@
 import { mockStakingProductDescriptor } from './mockStakingProductDescriptor';
-import { type StakingPlan, type StakingStep, stakingAmountSchema } from '../src';
+import { type StakingPlan, type StakingStep, StakingAmount } from '../src';
 
 export const mockStakingStep = (overrides: Partial<StakingStep> = {}): StakingStep => ({
     id: 'stake',
@@ -13,7 +13,7 @@ export const mockStakingStep = (overrides: Partial<StakingStep> = {}): StakingSt
 export const mockStakingPlan = (overrides: Partial<StakingPlan> = {}): StakingPlan => ({
     productId: mockStakingProductDescriptor().id,
     operation: 'stake',
-    amount: stakingAmountSchema.parse('1000000000000000000'),
+    amount: StakingAmount.orThrow('1000000000000000000'),
     options: {},
     steps: [mockStakingStep()],
     ...overrides,

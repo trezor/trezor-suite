@@ -2,12 +2,12 @@ import type { IpcRendererEvent } from 'electron';
 
 import {
     type DesktopApi,
+    InAppBrowserBounds,
+    InAppBrowserOpenPayload,
     type RendererChannels,
     type StrictIpcRenderer,
-    inAppBrowserBounds,
-    inAppBrowserOpenPayload,
 } from '@suite/desktop-app-api';
-import { appsEmbeddingEntryId } from '@suite-common/apps-embedding';
+import { AppsEmbeddingEntryId } from '@suite-common/apps-embedding';
 
 import * as validation from './validation';
 
@@ -233,7 +233,7 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
 
     // In-app browser (debug-only)
     inAppBrowserOpenView: payload => {
-        if (inAppBrowserOpenPayload.safeParse(payload).success) {
+        if (InAppBrowserOpenPayload.is(payload)) {
             return ipcRenderer.invoke('in-app-browser/open-view', payload);
         }
 
@@ -243,7 +243,7 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     },
     inAppBrowserCloseView: () => ipcRenderer.invoke('in-app-browser/close-view'),
     inAppBrowserSetBounds(bounds) {
-        if (inAppBrowserBounds.safeParse(bounds).success) {
+        if (InAppBrowserBounds.is(bounds)) {
             return ipcRenderer.invoke('in-app-browser/set-bounds', bounds);
         }
 
@@ -261,7 +261,7 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
         return Promise.resolve();
     },
     inAppBrowserClearData(entryId) {
-        if (appsEmbeddingEntryId.safeParse(entryId).success) {
+        if (AppsEmbeddingEntryId.is(entryId)) {
             return ipcRenderer.invoke('in-app-browser/clear-data', entryId);
         }
 

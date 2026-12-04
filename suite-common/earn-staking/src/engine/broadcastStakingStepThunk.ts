@@ -1,5 +1,5 @@
 import { selectSelectedDevice } from '@suite-common/device';
-import { stakingBroadcastResultSchema } from '@suite-common/earn-staking-common';
+import { StakingBroadcastResult } from '@suite-common/earn-staking-common';
 import {
     fetchAndUpdateAccountThunk,
     notifyEarnTransactionBroadcastThunk,
@@ -81,7 +81,7 @@ export const broadcastStakingStepThunk = createThunk<
 
         // Parsed in production too: a malformed result would otherwise leave the step broadcasting.
         const broadcast = await callStakingAdapter(async () =>
-            stakingBroadcastResultSchema.parse(
+            StakingBroadcastResult.orThrow(
                 await adapter.broadcastStep({
                     account,
                     plan: session.plan,

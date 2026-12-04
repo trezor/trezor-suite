@@ -15,10 +15,10 @@ describe('formatTronApr', () => {
 });
 
 describe('getTronVotedApr', () => {
-    const stats = [
-        { address: 'TSrA', apr: 4.3 },
-        { address: 'TSrB', apr: 1.8 },
-    ] as TrxStats;
+    const stats: TrxStats = [
+        { address: 'TSrA', name: 'A', url: 'https://a.example', apr: 4.3 },
+        { address: 'TSrB', name: 'B', url: 'https://b.example', apr: 1.8 },
+    ];
 
     it('weights the APR of each representative by its votes', () => {
         expect(

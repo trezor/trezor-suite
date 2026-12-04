@@ -7,7 +7,6 @@ import {
 } from 'up-fetch';
 
 import type { Fetch, FetchDep } from '@trezor/type-utils';
-import type { z } from '@trezor/zod';
 
 import { type GenerateRouteParams, composePathnameFromRoute } from './routeParams';
 
@@ -39,7 +38,7 @@ export type HttpClientDep = { httpClient: HttpClient };
 
 function withRouteParams(fetcher: UpFetch<Fetch, DefaultOptions<Fetch, any, any>>) {
     function createEndpointFetcher<
-        T extends z.infer<Schema>,
+        T extends StandardSchemaV1.InferOutput<Schema>,
         EndpointFetcherOptions extends FetcherOptions<
             Fetch,
             Required<StandardSchemaV1<any, any>>,

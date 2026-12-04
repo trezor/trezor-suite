@@ -1,7 +1,6 @@
 import {
-    type StakingProductDescriptor,
     getStakingProductId,
-    stakingProductDescriptorSchema,
+    StakingProductDescriptor,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -27,7 +26,7 @@ export const createEthereumEverstakePooledProductDescriptor = ({
         type: 'pooled',
     } as const;
 
-    return stakingProductDescriptorSchema.parse({
+    return StakingProductDescriptor.orThrow({
         id: getStakingProductId(product),
         ...product,
         operations: ['stake', 'unstake', 'withdraw'],

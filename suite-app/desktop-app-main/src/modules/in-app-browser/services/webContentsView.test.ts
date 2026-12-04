@@ -7,7 +7,7 @@ import {
     type WebContentsWillRedirectEventParams,
 } from 'electron';
 
-import { type InAppBrowserOpenPayload } from '@suite/desktop-app-api';
+import { InAppBrowserOpenPayload } from '@suite/desktop-app-api';
 import {
     getAppsEmbeddingCatalogEntry,
     getPlatformSpecificEntry,
@@ -105,14 +105,16 @@ const createMainWindowProxy = () => {
     return mainWindowProxy;
 };
 
-const openPayload: InAppBrowserOpenPayload = { kind: 'custom-url', url: 'https://app.example/' };
+const APP_URL = 'https://app.example/';
+
+const openPayload = InAppBrowserOpenPayload.orThrow({ kind: 'custom-url', url: APP_URL });
 
 // The one entry that declares both allowlists, so what the host reads from the catalog shows.
-const catalogEntryPayload: InAppBrowserOpenPayload = {
+const catalogEntryPayload = InAppBrowserOpenPayload.orThrow({
     kind: 'catalog-entry',
     entryId: 'google-pay-demo',
     locale: 'en-US',
-};
+});
 
 const getCatalogEntry = (entryId: string) => {
     const entry = getAppsEmbeddingCatalogEntry(entryId);
@@ -208,7 +210,7 @@ describe('openView navigation guards', () => {
             ([event]) => event === 'will-redirect',
         );
 
-        expect(mockWebContents.loadURL).toHaveBeenCalledWith(openPayload.url);
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(APP_URL);
         expect(
             getInvocationOrder(mockWebContents.on.mock.invocationCallOrder, registrationIndex),
         ).toBeLessThan(getInvocationOrder(mockWebContents.loadURL.mock.invocationCallOrder, 0));
@@ -260,7 +262,7 @@ describe('openView navigation guards', () => {
         expect(mockWebContents.loadURL).not.toHaveBeenCalled();
         expect(mockMainWindowWebContents.send).toHaveBeenCalledWith('in-app-browser/event', {
             type: 'load-failed',
-            url: openPayload.url,
+            url: APP_URL,
             error: 'the session could not be routed through the proxy Suite uses',
         });
     });
@@ -276,7 +278,7 @@ describe('openView navigation guards', () => {
         expect(WebContentsView).not.toHaveBeenCalled();
         expect(mockMainWindowWebContents.send).toHaveBeenCalledWith('in-app-browser/event', {
             type: 'load-failed',
-            url: openPayload.url,
+            url: APP_URL,
             error: 'the session directory could not be created',
         });
     });
@@ -417,14 +419,14 @@ describe('openView navigation guards', () => {
 
         expect(mockMainWindowWebContents.send).toHaveBeenCalledWith('in-app-browser/event', {
             type: 'load-failed',
-            url: openPayload.url,
+            url: APP_URL,
             error: expect.stringContaining('https://www.app.example/'),
         });
     });
 
     it('does not report a refused redirect as a failed load once a page has committed', async () => {
         await openView(openPayload);
-        getListener('did-navigate')({}, openPayload.url);
+        getListener('did-navigate')({}, APP_URL);
         const redirect = createRedirect({ url: 'https://attacker.example/' });
 
         getListener('will-redirect')(redirect);
@@ -511,7 +513,13 @@ describe('openView targets', () => {
     });
 
     it('resolves a page that depends on the locale with the locale the caller runs in', async () => {
-        await openView({ kind: 'catalog-entry', entryId: 'trezor-guides', locale: 'cs-CZ' });
+        await openView(
+            InAppBrowserOpenPayload.orThrow({
+                kind: 'catalog-entry',
+                entryId: 'trezor-guides',
+                locale: 'cs-CZ',
+            }),
+        );
 
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
             expect.stringMatching(/^https:\/\/[^/]+\/cs\/guides$/),
@@ -525,14 +533,20 @@ describe('openView targets', () => {
             await activeViewContext.get();
 
         expect(resolveSessionForOpen).toHaveBeenCalledWith(undefined);
-        expect(mockWebContents.loadURL).toHaveBeenCalledWith(openPayload.url);
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(APP_URL);
         expect(activeEntryId).toBeUndefined();
         expect(allowedNavigationOrigins).toEqual(new Set(['https://app.example']));
         expect(allowedPopupOrigins.size).toBe(0);
     });
 
     it('refuses an entry the catalog does not know, before resolving a session', async () => {
-        await openView({ kind: 'catalog-entry', entryId: 'not-in-the-catalog', locale: 'en-US' });
+        await openView(
+            InAppBrowserOpenPayload.orThrow({
+                kind: 'catalog-entry',
+                entryId: 'not-in-the-catalog',
+                locale: 'en-US',
+            }),
+        );
 
         expect(resolveSessionForOpen).not.toHaveBeenCalled();
         expect(WebContentsView).not.toHaveBeenCalled();

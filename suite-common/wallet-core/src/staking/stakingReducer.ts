@@ -1,3 +1,5 @@
+import type { Draft } from '@reduxjs/toolkit';
+
 import { createReducerWithExtraDeps } from '@trezor/redux-utils';
 import { cloneObject } from '@trezor/utils';
 
@@ -59,6 +61,7 @@ export const prepareStakeReducer = createReducerWithExtraDeps(stakeInitialState,
             delete state.resolvedEthereumNonce;
         })
         .addDefaultCase((state, action) => {
-            state.data = stakeDataReducer(state.data, action);
+            // The parsed staking API data holds readonly arrays, which an Immer draft types as mutable.
+            state.data = stakeDataReducer(state.data, action) as Draft<StakeState['data']>;
         });
 });

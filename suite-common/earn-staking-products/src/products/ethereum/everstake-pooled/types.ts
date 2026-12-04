@@ -1,14 +1,19 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
-import { z } from '@trezor/zod';
+import { String, Unknown, minLength, object, record } from '@evolu/common';
 
-export const everstakePoolSchema = z.object({
-    name: z.string().min(1),
-    autocompoundBalance: stakingAmountSchema,
-    pendingBalance: stakingAmountSchema,
-    pendingDepositedBalance: stakingAmountSchema,
-    withdrawTotalAmount: stakingAmountSchema,
-    claimableAmount: stakingAmountSchema,
-    restakedReward: stakingAmountSchema,
-});
+import { StakingAmount } from '@suite-common/earn-staking-common';
 
-export type EverstakePool = z.infer<typeof everstakePoolSchema>;
+// The pool comes from the account's Ethereum backend and may carry more fields than the ones read.
+export const EverstakePool = object(
+    {
+        name: minLength(1)(String),
+        autocompoundBalance: StakingAmount,
+        pendingBalance: StakingAmount,
+        pendingDepositedBalance: StakingAmount,
+        withdrawTotalAmount: StakingAmount,
+        claimableAmount: StakingAmount,
+        restakedReward: StakingAmount,
+    },
+    record(String, Unknown),
+);
+
+export type EverstakePool = typeof EverstakePool.Output;

@@ -1,58 +1,67 @@
-import { UnsignedEvmTransactionForSigningSchema } from '@suite-common/earn-stablecoin-api';
-import { evmHexString } from '@suite-common/schemas/src/evm';
+import {
+    Number,
+    String,
+    Unknown,
+    getOrThrow,
+    literal,
+    object,
+    record,
+    union,
+} from '@evolu/common';
+
+import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
+import { EvmHexString } from '@suite-common/schemas/src/evm';
 import { getNetwork, getSupportedNetworks, networksCollection } from '@suite-common/wallet-config';
 import { type AccountKey, type TxSimulationMethod } from '@suite-common/wallet-types';
 import { type EthereumSignTransaction } from '@trezor/connect-common';
-import { z } from '@trezor/zod';
+import { createOneOf } from '@trezor/form-validation';
 
-const partialAccount = z.object({
-    key: z.string(),
-    networkType: z.enum(networksCollection.map(n => n.networkType)),
-    // TODO(#30572): Build this schema from selected network symbols at validation time.
-    // Module initialization runs before the Redux network metadata is available.
-    symbol: z.enum(getSupportedNetworks()),
-    descriptor: z.string(),
-    path: z.string(),
-});
+// Callers pass their whole account.
+const PartialAccount = object(
+    {
+        key: String,
+        networkType: createOneOf(networksCollection.map(n => n.networkType)),
+        // TODO(#30572): Build this schema from selected network symbols at validation time.
+        // Module initialization runs before the Redux network metadata is available.
+        symbol: createOneOf(getSupportedNetworks()),
+        descriptor: String,
+        path: String,
+    },
+    record(String, Unknown),
+);
 
 const claimUnsignedTxBase = {
-    to: evmHexString,
-    data: evmHexString,
-    chainId: z.number(),
-    gasLimit: z.string(),
-    nonce: z.union([z.number(), z.string()]).transform(value => value.toString()),
+    to: EvmHexString,
+    data: EvmHexString,
+    chainId: Number,
+    gasLimit: String,
+    nonce: union(Number, String),
 };
 
-const stablecoinYieldTxSimulationParams = z.discriminatedUnion('flow', [
-    z.strictObject({
-        flow: z.union([
-            z.literal('deposit'),
-            z.literal('withdraw'),
-            z.literal('redeem'),
-            z.literal('wrap'),
-            z.literal('unwrap'),
-        ]),
-        account: partialAccount,
-        unsignedTx: z.string(),
+const StablecoinYieldTxSimulationParams = union(
+    object({
+        flow: union('deposit', 'withdraw', 'redeem', 'wrap', 'unwrap'),
+        account: PartialAccount,
+        unsignedTx: String,
     }),
-    z.strictObject({
-        flow: z.literal('claim'),
-        account: partialAccount,
-        unsignedTx: z.union([
-            z.strictObject({
+    object({
+        flow: literal('claim'),
+        account: PartialAccount,
+        unsignedTx: union(
+            object({
                 ...claimUnsignedTxBase,
-                maxFeePerGas: z.string(),
-                maxPriorityFeePerGas: z.string(),
+                maxFeePerGas: String,
+                maxPriorityFeePerGas: String,
             }),
-            z.strictObject({
+            object({
                 ...claimUnsignedTxBase,
-                gasPrice: z.string(),
+                gasPrice: String,
             }),
-        ]),
+        ),
     }),
-]);
+);
 
-export type StablecoinYieldTxSimulationParams = z.infer<typeof stablecoinYieldTxSimulationParams>;
+export type StablecoinYieldTxSimulationParams = typeof StablecoinYieldTxSimulationParams.Output;
 
 function composeUnsignedEvmTx(
     params: StablecoinYieldTxSimulationParams,
@@ -63,6 +72,10 @@ function composeUnsignedEvmTx(
         case 'withdraw':
         case 'wrap':
         case 'unwrap': {
+            const transaction = parseUnsignedEvmTransactionForSigning(params.unsignedTx);
+            if (!transaction) {
+                throw new Error('Invalid unsigned transaction');
+            }
             const {
                 to,
                 value = '0x0',
@@ -72,7 +85,7 @@ function composeUnsignedEvmTx(
                 maxFeePerGas = '0x0',
                 maxPriorityFeePerGas = '0x0',
                 nonce,
-            } = UnsignedEvmTransactionForSigningSchema.parse(JSON.parse(params.unsignedTx));
+            } = transaction;
 
             return {
                 to,
@@ -82,7 +95,7 @@ function composeUnsignedEvmTx(
                 gasLimit,
                 maxFeePerGas,
                 maxPriorityFeePerGas,
-                nonce: nonce.toString(),
+                nonce,
             };
         }
 
@@ -103,7 +116,7 @@ function composeUnsignedEvmTx(
                 chainId,
                 gasLimit,
                 ...feeFields,
-                nonce,
+                nonce: nonce.toString(),
             };
         }
     }
@@ -114,7 +127,7 @@ export function composeStablecoinYieldTxSimulationAction(
     sourceOrigin: string,
 ) {
     try {
-        const parsedParams = stablecoinYieldTxSimulationParams.parse(unknownParams);
+        const parsedParams = getOrThrow(StablecoinYieldTxSimulationParams.fromUnknown(unknownParams));
         const unsignedTx = composeUnsignedEvmTx(parsedParams);
         const { account } = parsedParams;
         const network = getNetwork(account.symbol);

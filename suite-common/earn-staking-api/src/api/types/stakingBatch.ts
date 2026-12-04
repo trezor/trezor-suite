@@ -8,7 +8,7 @@ import type { StakingBatchDataItem } from './stakingBatchDataItem';
 import type { StakingBatchErrorsItem } from './stakingBatchErrorsItem';
 
 export type StakingBatch = {
-    data: StakingBatchDataItem[];
+    data: readonly StakingBatchDataItem[];
     /** Errors from upstream services. */
-    errors: StakingBatchErrorsItem[];
+    errors: readonly StakingBatchErrorsItem[];
 };

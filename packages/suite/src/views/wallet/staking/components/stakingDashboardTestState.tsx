@@ -13,8 +13,8 @@ import {
     type StakingProductDescriptor,
     type StakingProductId,
     type StakingProductInfo,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -49,7 +49,7 @@ export const THOD = asNetworkSymbol('thod');
 
 export const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 
-export const amount = (value: string) => stakingAmountSchema.parse(value);
+export const amount = (value: string) => StakingAmount.orThrow(value);
 
 export const ZERO_BALANCES: StakingPosition['balances'] = {
     staked: amount('0'),
@@ -90,7 +90,7 @@ export const adaEverstakeProduct = mockStakingProductDescriptor({
 });
 export const adaFiveBinariesProduct = mockStakingProductDescriptor({
     networkSymbol: ADA,
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     options: [],
@@ -99,7 +99,7 @@ export const adaFiveBinariesProduct = mockStakingProductDescriptor({
 });
 export const adaExternalProduct = mockStakingProductDescriptor({
     networkSymbol: ADA,
-    providerId: stakingProviderIdSchema.parse('external'),
+    providerId: StakingProviderId.orThrow('external'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     options: [],
@@ -108,7 +108,7 @@ export const adaExternalProduct = mockStakingProductDescriptor({
 });
 export const trxProduct = mockStakingProductDescriptor({
     networkSymbol: TRX,
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',

@@ -1,5 +1,5 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount, StakingProviderId } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -58,14 +58,14 @@ const deviceState: StaticSessionId = 'selectedWallet@deviceId:0';
 const selectedDevice = mockSuiteDevice({ state: { staticSessionId: deviceState } });
 const eth = asNetworkSymbol('eth');
 const ada = asNetworkSymbol('ada');
-const zero = stakingAmountSchema.parse('0');
+const zero = StakingAmount.orThrow('0');
 
 const ethProduct = mockStakingProductDescriptor({
     platforms: { desktop: { access: 'manage' }, mobile: { access: 'manage' } },
 });
 const fivebinaries = mockStakingProductDescriptor({
     networkSymbol: ada,
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,
@@ -78,7 +78,7 @@ const fivebinariesPosition = mockStakingPosition({
     productId: fivebinaries.id,
     lockup: 'liquid',
     balances: {
-        staked: stakingAmountSchema.parse('5000000'),
+        staked: StakingAmount.orThrow('5000000'),
         pending: zero,
         unstaking: zero,
         withdrawable: zero,

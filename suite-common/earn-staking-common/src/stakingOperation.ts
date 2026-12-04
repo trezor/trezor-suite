@@ -1,4 +1,4 @@
-import { z } from '@trezor/zod';
+import { Boolean, Number, String, array, record, union } from '@evolu/common';
 
 export const STAKING_OPERATIONS = [
     'stake',
@@ -9,9 +9,9 @@ export const STAKING_OPERATIONS = [
     'redelegate',
 ] as const;
 
-export const stakingOperationSchema = z.enum(STAKING_OPERATIONS);
+export const StakingOperation = union(...STAKING_OPERATIONS);
 
-export type StakingOperation = z.infer<typeof stakingOperationSchema>;
+export type StakingOperation = typeof StakingOperation.Output;
 
 export const STAKING_STEP_KINDS = [
     'stake',
@@ -24,19 +24,14 @@ export const STAKING_STEP_KINDS = [
     'deregister',
 ] as const;
 
-export const stakingStepKindSchema = z.enum(STAKING_STEP_KINDS);
+export const StakingStepKind = union(...STAKING_STEP_KINDS);
 
-export type StakingStepKind = z.infer<typeof stakingStepKindSchema>;
+export type StakingStepKind = typeof StakingStepKind.Output;
 
-export const stakingOptionValueSchema = z.union([
-    z.boolean(),
-    z.number(),
-    z.string(),
-    z.array(z.string()).readonly(),
-]);
+export const StakingOptionValue = union(Boolean, Number, String, array(String));
 
-export type StakingOptionValue = z.infer<typeof stakingOptionValueSchema>;
+export type StakingOptionValue = typeof StakingOptionValue.Output;
 
-export const stakingOperationOptionsSchema = z.record(z.string(), stakingOptionValueSchema);
+export const StakingOperationOptions = record(String, StakingOptionValue);
 
-export type StakingOperationOptions = z.infer<typeof stakingOperationOptionsSchema>;
+export type StakingOperationOptions = typeof StakingOperationOptions.Output;

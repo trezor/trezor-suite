@@ -2,7 +2,7 @@ import {
     type GetPositionParams,
     type StakingAccount,
     type StakingPositionBalances,
-    stakingPositionSchema,
+    StakingPosition,
 } from '@suite-common/earn-staking-common';
 import { mockStakingTransaction } from '@suite-common/earn-staking-common/mocks';
 import {
@@ -125,7 +125,7 @@ describe('getTronNativeProductPosition', () => {
             },
             revalidateAt: null,
         });
-        expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+        expect(StakingPosition.fromUnknown(position).ok).toBe(true);
     });
 
     it('derives no position for an account without staking info', () => {

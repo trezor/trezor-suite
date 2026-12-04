@@ -13,7 +13,7 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
-import { type EverstakePool, everstakePoolSchema } from './types';
+import { EverstakePool } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
 import {
@@ -29,9 +29,9 @@ export const findEverstakePoolByAccount = (account: StakingAccount): EverstakePo
         everstakeProvider.identities[account.symbol]?.includes(name),
     );
 
-    const parsedPool = everstakePoolSchema.safeParse(pool);
+    const parsedPool = EverstakePool.fromUnknown(pool);
 
-    return parsedPool.success ? parsedPool.data : undefined;
+    return parsedPool.ok ? parsedPool.value : undefined;
 };
 
 const getEverstakeOperation = ({

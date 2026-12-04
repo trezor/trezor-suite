@@ -4,7 +4,7 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingProviderId } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
@@ -40,7 +40,7 @@ const USDC_ON_ETH = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const ethProduct = mockStakingProductDescriptor();
 const trxProduct = mockStakingProductDescriptor({
     networkSymbol: TRX,
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',

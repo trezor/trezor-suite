@@ -5,7 +5,7 @@ import { type PropsWithChildren } from 'react';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { stakingAmountSchema, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount, StakingProviderId } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -35,14 +35,14 @@ const adaEverstake = mockStakingProductDescriptor({
 });
 const adaFivebinaries = mockStakingProductDescriptor({
     networkSymbol: ada,
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,
 });
 const adaExternal = mockStakingProductDescriptor({
     networkSymbol: ada,
-    providerId: stakingProviderIdSchema.parse('external'),
+    providerId: StakingProviderId.orThrow('external'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,
@@ -74,7 +74,7 @@ const adaPosition = (productId: typeof adaFivebinaries.id, poolId: string | null
                       {
                           address: poolId,
                           providerId: adaFivebinaries.providerId,
-                          amount: stakingAmountSchema.parse('1000000'),
+                          amount: StakingAmount.orThrow('1000000'),
                       },
                   ],
         operations: ['unstake', 'claim', 'vote'],

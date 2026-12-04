@@ -20,12 +20,12 @@
         "type-check": "yarn g:tsc --build tsconfig.json"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@suite-common/apps-embedding": "workspace:*",
         "@suite-common/platform-encryption": "workspace:*",
         "@suite-common/schemas": "workspace:*",
         "@suite/tor-types": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
-        "@trezor/zod": "workspace:*"
+        "@trezor/type-utils": "workspace:*"
     },
     "devDependencies": {
         "@trezor/dependency-injection": "workspace:*"

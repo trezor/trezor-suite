@@ -1,38 +1,51 @@
+import {
+    Boolean,
+    String,
+    array,
+    createType,
+    err,
+    nullOr,
+    object,
+    ok,
+    record,
+    templateLiteral,
+    union,
+} from '@evolu/common';
+
 import { typedObjectKeys } from '@trezor/utils';
-import { z } from '@trezor/zod';
 
-import { firmwareVersionSchema, networkSymbolSchema } from './primitiveSchemas';
-import { stakingAmountSchema } from './stakingAmount';
-import { stakingOperationSchema } from './stakingOperation';
-import { stakingProductPlatformsSchema } from './stakingPlatform';
-import { stakingProductAssetSchema } from './stakingProductAsset';
-import { stakingProductIdSchema, stakingProductTypeSchema } from './stakingProductId';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { FirmwareVersion, NetworkSymbol, NonEmptyString } from './primitiveSchemas';
+import { StakingAmount } from './stakingAmount';
+import { StakingOperation } from './stakingOperation';
+import { StakingProductPlatforms } from './stakingPlatform';
+import { StakingProductAsset } from './stakingProductAsset';
+import { StakingProductId, StakingProductType } from './stakingProductId';
+import { StakingProviderId } from './stakingProvider';
 
-export const stakingProductLimitsSchema = z.strictObject({
-    minStakeAmount: stakingAmountSchema,
-    maxStakeAmount: stakingAmountSchema,
-    minWithdrawalAmount: stakingAmountSchema,
-    feeBufferBalance: stakingAmountSchema,
-    minBalanceForStaking: stakingAmountSchema,
-    minStakeAmountForDashboard: stakingAmountSchema,
-    registrationDeposit: stakingAmountSchema,
+export const StakingProductLimits = object({
+    minStakeAmount: StakingAmount,
+    maxStakeAmount: StakingAmount,
+    minWithdrawalAmount: StakingAmount,
+    feeBufferBalance: StakingAmount,
+    minBalanceForStaking: StakingAmount,
+    minStakeAmountForDashboard: StakingAmount,
+    registrationDeposit: StakingAmount,
 });
 
-export type StakingProductLimits = z.infer<typeof stakingProductLimitsSchema>;
+export type StakingProductLimits = typeof StakingProductLimits.Output;
 
 export const STAKING_OPTION_KINDS = ['boolean', 'choice', 'allocation'] as const;
 
-export const stakingOptionFieldSchema = z.strictObject({
-    key: z.string().min(1),
-    kind: z.enum(STAKING_OPTION_KINDS),
+export const StakingOptionField = object({
+    key: NonEmptyString,
+    kind: union(...STAKING_OPTION_KINDS),
 });
 
-export type StakingOptionField = z.infer<typeof stakingOptionFieldSchema>;
+export type StakingOptionField = typeof StakingOptionField.Output;
 
-export const stakingConsentKeySchema = z.templateLiteral(['staking:', z.string()]);
+export const StakingConsentKey = templateLiteral('staking:', String);
 
-export type StakingConsentKey = z.infer<typeof stakingConsentKeySchema>;
+export type StakingConsentKey = typeof StakingConsentKey.Output;
 
 export const STAKING_PRODUCT_EXCLUSIVITIES = ['none', 'account'] as const;
 
@@ -49,68 +62,86 @@ export type StakingRateKind = (typeof STAKING_RATE_KINDS)[number];
  */
 export const STAKING_REWARDS_KINDS = ['compounded', 'claimable', 'expected'] as const;
 
-export const stakingRewardsKindSchema = z.enum(STAKING_REWARDS_KINDS);
+export const StakingRewardsKind = union(...STAKING_REWARDS_KINDS);
 
-export type StakingRewardsKind = z.infer<typeof stakingRewardsKindSchema>;
+export type StakingRewardsKind = typeof StakingRewardsKind.Output;
 
-export const stakingProductDescriptorObjectSchema = z.strictObject({
-    id: stakingProductIdSchema,
-    name: z.string(),
-    networkSymbol: networkSymbolSchema,
-    asset: stakingProductAssetSchema,
-    providerId: stakingProviderIdSchema,
-    type: stakingProductTypeSchema,
-    operations: z.array(stakingOperationSchema).readonly(),
-    exclusivity: z.enum(STAKING_PRODUCT_EXCLUSIVITIES),
-    rateKind: z.enum(STAKING_RATE_KINDS),
-    rewardsKind: stakingRewardsKindSchema,
-    limits: stakingProductLimitsSchema,
-    options: z.array(stakingOptionFieldSchema).readonly(),
-    consentKey: stakingConsentKeySchema.nullable(),
-    platforms: stakingProductPlatformsSchema,
-    messageSystemFeatures: z.partialRecord(stakingOperationSchema, z.string()),
-    minFirmware: z.partialRecord(stakingOperationSchema, firmwareVersionSchema),
-    isCountedInAccountTotals: z.boolean(),
+const StakingProductDescriptorObject = object({
+    id: StakingProductId,
+    name: String,
+    networkSymbol: NetworkSymbol,
+    asset: StakingProductAsset,
+    providerId: StakingProviderId,
+    type: StakingProductType,
+    operations: array(StakingOperation),
+    exclusivity: union(...STAKING_PRODUCT_EXCLUSIVITIES),
+    rateKind: union(...STAKING_RATE_KINDS),
+    rewardsKind: StakingRewardsKind,
+    limits: StakingProductLimits,
+    options: array(StakingOptionField),
+    consentKey: nullOr(StakingConsentKey),
+    platforms: StakingProductPlatforms,
+    messageSystemFeatures: record(StakingOperation, String),
+    minFirmware: record(StakingOperation, FirmwareVersion),
+    isCountedInAccountTotals: Boolean,
 });
 
-export const stakingProductDescriptorSchema = stakingProductDescriptorObjectSchema
-    .refine(
-        ({ id, networkSymbol, asset, providerId, type }) =>
-            id ===
-            `${networkSymbol}:${asset.kind === 'native' ? networkSymbol : asset.symbol}:${providerId}:${type}`,
-        {
-            error: 'Expected the product id to match the network symbol, asset, provider and type',
-            path: ['id'],
-        },
-    )
-    .refine(
-        ({ operations, consentKey }) =>
-            !operations.some(operation => operation === 'stake' || operation === 'redelegate') ||
-            consentKey !== null,
-        {
-            error: 'Expected a consent key on a product that stakes or redelegates',
-            path: ['consentKey'],
-        },
-    )
-    .refine(
-        ({ operations, platforms }) =>
-            Object.values(platforms).every(
-                support =>
-                    support.access !== 'manage' ||
-                    (support.operations ?? []).every(operation => operations.includes(operation)),
-            ),
-        {
-            error: 'Expected the platform operations to be a subset of the product operations',
-            path: ['platforms'],
-        },
-    )
-    .refine(
-        ({ operations, minFirmware }) =>
-            typedObjectKeys(minFirmware).every(operation => operations.includes(operation)),
-        {
-            error: 'Expected a minimum firmware only for operations the product offers',
-            path: ['minFirmware'],
-        },
-    );
+const StakingProductDescriptorWithMatchingId = createType(
+    'StakingProductIdMismatch',
+    StakingProductDescriptorObject,
+    descriptor => {
+        const { id, networkSymbol, asset, providerId, type } = descriptor;
+        const assetSymbol = asset.kind === 'native' ? networkSymbol : asset.symbol;
 
-export type StakingProductDescriptor = z.infer<typeof stakingProductDescriptorSchema>;
+        return id === `${networkSymbol}:${assetSymbol}:${providerId}:${type}`
+            ? ok(descriptor)
+            : err({ type: 'StakingProductIdMismatch' as const, value: descriptor });
+    },
+    () => 'Expected the product id to match the network symbol, asset, provider and type.',
+    { path: ['id'] },
+);
+
+const StakingProductDescriptorWithConsentKey = createType(
+    'StakingConsentKeyMissing',
+    StakingProductDescriptorWithMatchingId,
+    descriptor =>
+        !descriptor.operations.some(
+            operation => operation === 'stake' || operation === 'redelegate',
+        ) || descriptor.consentKey !== null
+            ? ok(descriptor)
+            : err({ type: 'StakingConsentKeyMissing' as const, value: descriptor }),
+    () => 'Expected a consent key on a product that stakes or redelegates.',
+    { path: ['consentKey'] },
+);
+
+const StakingProductDescriptorWithPlatformOperations = createType(
+    'StakingPlatformOperationUnoffered',
+    StakingProductDescriptorWithConsentKey,
+    descriptor =>
+        Object.values(descriptor.platforms).every(
+            support =>
+                support.access !== 'manage' ||
+                (support.operations ?? []).every(operation =>
+                    descriptor.operations.includes(operation),
+                ),
+        )
+            ? ok(descriptor)
+            : err({ type: 'StakingPlatformOperationUnoffered' as const, value: descriptor }),
+    () => 'Expected the platform operations to be a subset of the product operations.',
+    { path: ['platforms'] },
+);
+
+export const StakingProductDescriptor = createType(
+    'StakingMinFirmwareOperationUnoffered',
+    StakingProductDescriptorWithPlatformOperations,
+    descriptor =>
+        typedObjectKeys(descriptor.minFirmware).every(operation =>
+            descriptor.operations.includes(operation),
+        )
+            ? ok(descriptor)
+            : err({ type: 'StakingMinFirmwareOperationUnoffered' as const, value: descriptor }),
+    () => 'Expected a minimum firmware only for operations the product offers.',
+    { path: ['minFirmware'] },
+);
+
+export type StakingProductDescriptor = typeof StakingProductDescriptor.Output;

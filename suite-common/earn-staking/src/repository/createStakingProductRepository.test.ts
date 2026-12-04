@@ -1,4 +1,4 @@
-import { getStakingProductId, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { getStakingProductId, StakingProviderId } from '@suite-common/earn-staking-common';
 import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
@@ -22,7 +22,7 @@ const solAdapter = mockStakingProductAdapter({
 const solExternalAdapter = mockStakingProductAdapter({
     descriptor: mockStakingProductDescriptor({
         networkSymbol: asNetworkSymbol('sol'),
-        providerId: stakingProviderIdSchema.parse('external'),
+        providerId: StakingProviderId.orThrow('external'),
         type: 'native',
         operations: [],
         platforms: { desktop: { access: 'read-only' }, mobile: { access: 'read-only' } },
@@ -51,7 +51,7 @@ describe('createStakingProductRepository', () => {
         const productId = getStakingProductId({
             networkSymbol: asNetworkSymbol('ada'),
             asset: { kind: 'native' },
-            providerId: stakingProviderIdSchema.parse('everstake'),
+            providerId: StakingProviderId.orThrow('everstake'),
             type: 'native',
         });
 

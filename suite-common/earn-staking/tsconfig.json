@@ -24,7 +24,6 @@
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" },
         { "path": "../suite-types" },
         { "path": "../test-utils" },
         {

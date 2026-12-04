@@ -1,7 +1,7 @@
 import { Linking } from 'react-native';
 
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount, StakingProviderId } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -15,11 +15,11 @@ import { type StaticSessionId } from '@trezor/device-utils';
 import { CardanoStakingInfoBanner } from './CardanoStakingInfoBanner';
 
 const ada = asNetworkSymbol('ada');
-const zero = stakingAmountSchema.parse('0');
+const zero = StakingAmount.orThrow('0');
 
 const fivebinaries = mockStakingProductDescriptor({
     networkSymbol: ada,
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,
@@ -41,7 +41,7 @@ const cardanoPosition = (productId: typeof fivebinaries.id, hasOutdatedProvider:
         productId,
         lockup: 'liquid',
         balances: {
-            staked: stakingAmountSchema.parse('5000000'),
+            staked: StakingAmount.orThrow('5000000'),
             pending: zero,
             unstaking: zero,
             withdrawable: zero,

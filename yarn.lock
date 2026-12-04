@@ -12227,9 +12227,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/apps-embedding@workspace:suite-common/apps-embedding"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/env-utils": "workspace:*"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12469,6 +12469,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin-api@workspace:suite-common/earn-stablecoin-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-stablecoin-defs": "workspace:^"
     "@suite-common/http-client": "workspace:^"
     "@suite-common/react-query": "workspace:^"
@@ -12481,7 +12482,6 @@ __metadata:
     "@trezor/env-utils": "workspace:*"
     "@trezor/react-utils": "workspace:^"
     "@trezor/utils": "workspace:^"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -12490,8 +12490,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin-defs@workspace:suite-common/earn-stablecoin-defs"
   dependencies:
-    "@trezor/zod": "workspace:*"
-    orval: "npm:8.46.0"
+    "@evolu/common": "npm:8.30.0"
     prettier: "npm:^3.10.1"
   languageName: unknown
   linkType: soft
@@ -12500,6 +12499,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin@workspace:suite-common/earn-stablecoin"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-stablecoin-api": "workspace:^"
     "@suite-common/message-system": "workspace:^"
     "@suite-common/schemas": "workspace:^"
@@ -12509,9 +12509,9 @@ __metadata:
     "@suite-common/wallet-types": "workspace:^"
     "@suite-common/wallet-utils": "workspace:*"
     "@trezor/connect-common": "workspace:^"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -12521,6 +12521,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-api@workspace:suite-common/earn-staking-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@sentry/core": "npm:10.75.2"
     "@suite-common/http-client": "workspace:*"
     "@suite-common/react-query": "workspace:*"
@@ -12528,7 +12529,6 @@ __metadata:
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/env-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     orval: "npm:8.46.0"
     prettier: "npm:^3.10.1"
   languageName: unknown
@@ -12538,13 +12538,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-common@workspace:suite-common/earn-staking-common"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/connect-common": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12552,6 +12552,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-products@workspace:suite-common/earn-staking-products"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/earn-staking-common": "workspace:*"
     "@suite-common/react-query": "workspace:*"
@@ -12562,7 +12563,6 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12570,6 +12570,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking@workspace:suite-common/earn-staking"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/analytics": "workspace:*"
     "@suite-common/device": "workspace:*"
@@ -12591,7 +12592,6 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -12765,8 +12765,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/http-client@workspace:suite-common/http-client"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     up-fetch: "npm:2.6.1"
   languageName: unknown
   linkType: soft
@@ -13025,6 +13025,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/refer-a-friend@workspace:suite-common/refer-a-friend"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
@@ -13042,7 +13043,6 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -13059,8 +13059,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/schemas@workspace:suite-common/schemas"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -13420,6 +13420,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/trading@workspace:suite-common/trading"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/address": "workspace:*"
     "@suite-common/device": "workspace:*"
@@ -13453,7 +13454,6 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
     react: "npm:19.3.0"
     react-intl: "npm:^12.2.0"
@@ -17601,11 +17601,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/apps-embedding-web@workspace:suite/apps-embedding-web"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/apps-embedding": "workspace:*"
+    "@suite-common/schemas": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/react-utils": "workspace:*"
-    "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -17797,13 +17797,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/desktop-app-api@workspace:suite/desktop-app-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/apps-embedding": "workspace:*"
     "@suite-common/platform-encryption": "workspace:*"
     "@suite-common/schemas": "workspace:*"
     "@suite/tor-types": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -18172,6 +18172,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/metadata@workspace:suite/metadata"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@scure/base": "npm:^2.0.0"
@@ -18205,7 +18206,6 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     dropbox: "npm:^10.47.0"
     immer: "npm:11.2.9"
     react: "npm:19.3.0"
@@ -19470,11 +19470,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/blockchain-link-types@workspace:packages/blockchain-link-types"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/network-stellar-types": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/utxo-lib": "workspace:*"
-    "@trezor/zod": "workspace:*"
     socks-proxy-agent: "npm:8.0.5"
   peerDependencies:
     tslib: ^2.6.2

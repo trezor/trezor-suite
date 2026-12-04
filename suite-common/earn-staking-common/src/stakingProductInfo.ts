@@ -1,30 +1,44 @@
-import { z } from '@trezor/zod';
+import {
+    Number,
+    String,
+    array,
+    createType,
+    err,
+    nullOr,
+    object,
+    ok,
+    optional,
+    undefinedOr,
+} from '@evolu/common';
 
-import { timestampSchema } from './primitiveSchemas';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { NonEmptyString, NonNegativeNumber, Timestamp } from './primitiveSchemas';
+import { StakingProviderId } from './stakingProvider';
 
-export const stakingProductTargetSchema = z.strictObject({
-    address: z.string().min(1),
-    providerId: stakingProviderIdSchema,
-    name: z.string().optional(),
-    rate: z.number().nonnegative().nullable(),
-    saturation: z.number().nonnegative().nullable(),
+export const StakingProductTarget = object({
+    address: NonEmptyString,
+    providerId: StakingProviderId,
+    name: optional(undefinedOr(String)),
+    rate: nullOr(NonNegativeNumber),
+    saturation: nullOr(NonNegativeNumber),
 });
 
-export type StakingProductTarget = z.infer<typeof stakingProductTargetSchema>;
+export type StakingProductTarget = typeof StakingProductTarget.Output;
 
-export const stakingProductInfoSchema = z.strictObject({
-    rate: z.number().nonnegative().nullable(),
-    entryPeriodDays: z.number().nullable(),
-    exitPeriodDays: z.number().nullable(),
-    rewardPeriodDays: z.number().nullable(),
-    nextRewardAt: timestampSchema.nullable(),
-    targets: z
-        .array(stakingProductTargetSchema)
-        .refine(targets => new Set(targets.map(({ address }) => address)).size === targets.length, {
-            error: 'Expected every target to have its own address',
-        })
-        .readonly(),
+export const StakingProductInfo = object({
+    rate: nullOr(NonNegativeNumber),
+    entryPeriodDays: nullOr(Number),
+    exitPeriodDays: nullOr(Number),
+    rewardPeriodDays: nullOr(Number),
+    nextRewardAt: nullOr(Timestamp),
+    targets: createType(
+        'UniqueStakingTargetAddresses',
+        array(StakingProductTarget),
+        targets =>
+            new Set(targets.map(({ address }) => address)).size === targets.length
+                ? ok(targets)
+                : err({ type: 'UniqueStakingTargetAddresses' as const, value: targets }),
+        () => 'Expected every target to have its own address.',
+    ),
 });
 
-export type StakingProductInfo = z.infer<typeof stakingProductInfoSchema>;
+export type StakingProductInfo = typeof StakingProductInfo.Output;

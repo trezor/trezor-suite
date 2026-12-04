@@ -1,35 +1,37 @@
-import { z } from '@trezor/zod';
+import type { Result } from '@evolu/common';
 
-import {
-    type ComposedStakingStep,
-    type SignedStakingStep,
-    type StakingPlan,
-    composedStakingStepSchema,
-    signedStakingStepSchema,
-    stakingPlanSchema,
-} from '../stakingPlan';
-import { type StakingPosition, stakingPositionSchema } from '../stakingPosition';
+import { ComposedStakingStep, SignedStakingStep, StakingPlan } from '../stakingPlan';
+import { StakingPosition } from '../stakingPosition';
 
 const isStakingValidationEnabled = process.env.NODE_ENV !== 'production';
 
-const assertMatches = (schema: z.ZodType, value: unknown, subject: string): void => {
+type CheckedType<TError> = {
+    fromUnknown: (value: unknown) => Result<unknown, TError>;
+    formatError: (error: TError) => string;
+};
+
+const assertMatches = <TError>(
+    type: CheckedType<TError>,
+    value: unknown,
+    subject: string,
+): void => {
     if (!isStakingValidationEnabled) return;
 
-    const result = schema.safeParse(value);
+    const result = type.fromUnknown(value);
 
-    if (!result.success) {
-        throw new Error(`${subject} is invalid:\n${z.prettifyError(result.error)}`);
+    if (!result.ok) {
+        throw new Error(`${subject} is invalid:\n${type.formatError(result.error)}`);
     }
 };
 
 export const assertStakingPosition = (position: StakingPosition): void =>
-    assertMatches(stakingPositionSchema, position, 'Staking position');
+    assertMatches(StakingPosition, position, 'Staking position');
 
 export const assertStakingPlan = (plan: StakingPlan): void =>
-    assertMatches(stakingPlanSchema, plan, 'Staking plan');
+    assertMatches(StakingPlan, plan, 'Staking plan');
 
 export const assertComposedStakingStep = (composedStep: ComposedStakingStep): void =>
-    assertMatches(composedStakingStepSchema, composedStep, 'Composed staking step');
+    assertMatches(ComposedStakingStep, composedStep, 'Composed staking step');
 
 export const assertSignedStakingStep = (signedStep: SignedStakingStep): void =>
-    assertMatches(signedStakingStepSchema, signedStep, 'Signed staking step');
+    assertMatches(SignedStakingStep, signedStep, 'Signed staking step');

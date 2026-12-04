@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES } from '../messageSystemFeatures';
@@ -11,7 +11,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
             messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
         });
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:external:native',
             name: 'External Native Staking',

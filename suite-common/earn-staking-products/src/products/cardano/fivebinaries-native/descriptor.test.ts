@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { fivebinariesProvider } from '../../../providers/fivebinaries';
@@ -13,7 +13,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
             messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
         });
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:fivebinaries:native',
             name: 'FiveBinaries Native Staking',

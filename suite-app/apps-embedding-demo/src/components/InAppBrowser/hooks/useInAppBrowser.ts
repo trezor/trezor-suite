@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type InAppBrowserOpenPayload, injectDesktopApi } from '@suite/desktop-app-api';
+import { InAppBrowserOpenPayload, injectDesktopApi } from '@suite/desktop-app-api';
 import { selectLanguage } from '@suite/settings';
 import { type AppsEmbeddingEvent } from '@suite-common/apps-embedding';
 import { useMutation } from '@suite-common/react-query';
@@ -59,12 +59,13 @@ export const useInAppBrowser = ({ targetUrl, entryId, onEvent }: UseAppsEmbeddin
 
         const removeHostEventHandler = attachHostEventHandler();
 
-        const payload: InAppBrowserOpenPayload =
+        const payload = InAppBrowserOpenPayload.orNull(
             entryId === undefined
                 ? { kind: 'custom-url', url: targetUrl }
-                : { kind: 'catalog-entry', entryId, locale };
+                : { kind: 'catalog-entry', entryId, locale },
+        );
 
-        openInAppBrowserView(payload);
+        if (payload) openInAppBrowserView(payload);
 
         return () => {
             removeHostEventHandler();

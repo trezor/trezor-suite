@@ -24,7 +24,9 @@ type ApyBreakdownComponent = {
  * component is emitted as-is — symbols repeating across components are not
  * merged. Returns an empty string when there are no usable components.
  */
-export const getApyBreakdown = (components: ApyBreakdownComponent[] | undefined): string =>
+export const getApyBreakdown = (
+    components: ReadonlyArray<ApyBreakdownComponent> | undefined,
+): string =>
     (components ?? [])
         .map(component => {
             if (!Number.isFinite(component.rate)) return null;
