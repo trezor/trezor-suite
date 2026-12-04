@@ -47,8 +47,8 @@ export const collectShardHistories = (artifactsDir: string): ShardHistory[] =>
     listShardDirectories(artifactsDir, ARTIFACT_DIR_PATTERN).flatMap(({ shard, directory }) => {
         const { histories, flows } = readDocuments(directory);
         const [firstFlow] = flows;
-        // A profiled shard our instrumentation never measured (every web shard today) still has
-        // its flows to publish.
+        // A profiled shard our instrumentation did not measure (whole-test Lighthouse, or a
+        // coverage-instrumented build) still has its flows to publish.
         const history =
             mergeHistories(histories) ??
             (firstFlow
