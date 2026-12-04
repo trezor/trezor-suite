@@ -174,6 +174,26 @@ committed values stand — as they do whenever the object cannot be read.
 A baseline holds only untraced measurements, the way pull requests measure. A publish that measured
 nothing untraced on a platform leaves that platform's previous baseline in place.
 
+Web and desktop e2e runs in CI read develop's sealed baseline at the end of the run
+(`loadComparisonBaselines`) and compare against it: each develop row goes on top of the committed
+entry it would otherwise fall back to, metric by metric, so a metric develop holds as null keeps its
+committed number. A measurement develop's baseline does not hold still compares against `budgets.ts`,
+and is labelled so. `Baselines:` in the console report names the source. A baseline sealed
+before only untraced runs counted carries no `untraced` flag and is ignored, since it may hold
+Lighthouse-traced numbers; the committed values stand until a nightly reseals it.
+
+The job summary marks a metric that moved more than ±5 % against its baseline (▲ worse, ▼ better:
+every metric is a cost), and the pull request comment lists each one under its job's line, with its
+value. Each row carries the baseline it was read against and whether it was profiled, so a section
+that merges rows from several runs reads each against its own; a row from an older comment, which
+does not say, is not compared. A profiled row is not compared,
+since its numbers carry the tracer. Limits are untouched: going over one is still what turns a flow
+red. Web reads `baseline/web/develop`, which only uninstrumented runs should seal: a coverage build's
+numbers would make every web pull request look faster than develop.
+
+The comment's develop trend links name only the platforms with a sealed develop baseline, a small
+object probed on pull requests only.
+
 ## Where things live
 
 | Path                                   | What                                                            |

@@ -74,6 +74,33 @@ export const compareScenarioMetrics = <K extends string, U extends MetricUnit>({
     };
 };
 
+/** Below this, a change against the baseline reads as run-to-run noise. */
+export const CHANGE_NOISE_RATIO = 0.05;
+
+export type BaselineChange = {
+    ratio: number;
+    /** Every metric is a cost, so less is better. */
+    verdict: 'better' | 'worse';
+};
+
+/** Null when a number is missing, the baseline is zero (no ratio to take), or the change is noise. */
+export const changeAgainstBaseline = (
+    current: number | null,
+    baseline: number | null,
+): BaselineChange | null => {
+    if (current === null || baseline === null || baseline <= 0) {
+        return null;
+    }
+
+    const ratio = (current - baseline) / baseline;
+
+    if (Math.abs(ratio) < CHANGE_NOISE_RATIO) {
+        return null;
+    }
+
+    return { ratio, verdict: ratio < 0 ? 'better' : 'worse' };
+};
+
 export const compareScenario = (
     scenario: string,
     current: PerfMetrics,

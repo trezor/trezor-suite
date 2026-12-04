@@ -204,3 +204,130 @@ describe(formatDashboardSection.name, () => {
         );
     });
 });
+
+describe('comparing against a baseline', () => {
+    // measurement() reads 100 against a baseline of 90: 11 % worse.
+    it('lists each moved metric under the job line, with its change', () => {
+        const section = formatCommentSection(
+            [{ ...measurement('wallet-discovery'), baselineSource: 'develop' }],
+            {
+                heading: LABEL,
+                baselineSource: 'develop',
+            },
+        );
+
+        expect(section.split('\n').slice(0, 2)).toEqual([
+            `- ${LABEL}: 1/1 flows within limits · vs develop: 1 worse, 0 better`,
+            '  - ▲ +11 % `wallet-discovery` Total Blocking Time: 100 ms',
+        ]);
+    });
+
+    it('says so when nothing moved beyond noise', () => {
+        const section = formatCommentSection(
+            [{ ...measurement('wallet-discovery', 92), baselineSource: 'develop' }],
+            {
+                heading: LABEL,
+                baselineSource: 'develop',
+            },
+        );
+
+        expect(section.split('\n')[0]).toBe(
+            `- ${LABEL}: 1/1 flows within limits · no change beyond ±5 % vs develop`,
+        );
+    });
+
+    it('does not compare a profiled job, whose numbers carry the tracer', () => {
+        const section = formatCommentSection([measurement('wallet-discovery')], {
+            heading: LABEL,
+            baselineSource: 'develop',
+            profiled: true,
+        });
+
+        expect(section.split('\n')[0]).toBe(
+            `- ${LABEL}: 1/1 flows within limits · profiled, not compared with develop`,
+        );
+        expect(section).not.toContain('▲');
+    });
+
+    it('marks the change in the job summary table and explains the marks', () => {
+        const report = formatMarkdownReport([measurement('wallet-discovery')], {
+            baselineSource: 'develop',
+        });
+
+        expect(report).toContain('<br>▲ +11 %');
+        expect(report).toContain('against the develop baseline');
+        expect(formatMarkdownReport([measurement('wallet-discovery')])).not.toContain('▲');
+    });
+});
+
+describe('a section merging rows from several runs', () => {
+    it('reads each row against its own baseline, and leaves a traced row out', () => {
+        const section = formatCommentSection(
+            [
+                { ...measurement('wallet-discovery'), baselineSource: 'develop' },
+                { ...measurement('send-flow'), baselineSource: 'budgets.ts' },
+                { ...measurement('account-switch'), baselineSource: 'develop', profiled: true },
+            ],
+            { heading: LABEL, baselineSource: 'develop' },
+        );
+
+        expect(section.split('\n').slice(0, 3)).toEqual([
+            `- ${LABEL}: 3/3 flows within limits · vs develop / budgets.ts: 2 worse, 0 better`,
+            '  - ▲ +11 % `wallet-discovery` Total Blocking Time: 100 ms (vs develop)',
+            '  - ▲ +11 % `send-flow` Total Blocking Time: 100 ms (vs budgets.ts)',
+        ]);
+        expect(section).not.toContain('`account-switch`');
+    });
+
+    it('does not compare a row from an older comment, which does not say what it was read against', () => {
+        const section = formatCommentSection(
+            [
+                measurement('wallet-discovery'),
+                { ...measurement('send-flow', 92), baselineSource: 'develop' },
+            ],
+            { heading: LABEL, baselineSource: 'develop' },
+        );
+
+        expect(section.split('\n')[0]).toBe(
+            `- ${LABEL}: 2/2 flows within limits · no change beyond ±5 % vs develop`,
+        );
+    });
+
+    it('keeps those per-row facts when the section is read back for a later merge', () => {
+        const body = perfReportComment({
+            label: LABEL,
+            section: formatCommentSection(
+                [{ ...measurement('account-switch'), baselineSource: 'develop', profiled: true }],
+                { heading: LABEL },
+            ),
+        });
+
+        expect(readSectionMeasurements({ body, label: LABEL })[0]).toMatchObject({
+            baselineSource: 'develop',
+            profiled: true,
+        });
+    });
+});
+
+describe('the develop trend links', () => {
+    it('links only the platforms that have a develop trend', () => {
+        const body = perfReportComment({
+            label: LABEL,
+            section: formatCommentSection([measurement('wallet-discovery')]),
+            trendPlatforms: ['desktop'],
+        });
+
+        expect(body).toContain('dashboard/index.html?platform=desktop&branch=develop');
+        expect(body).not.toContain('platform=web');
+    });
+
+    it('drops the line when no platform has one', () => {
+        const body = perfReportComment({
+            label: LABEL,
+            section: formatCommentSection([measurement('wallet-discovery')]),
+            trendPlatforms: [],
+        });
+
+        expect(body).not.toContain('Trends on develop');
+    });
+});
