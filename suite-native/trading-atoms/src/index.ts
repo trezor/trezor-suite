@@ -44,7 +44,6 @@ export {
     TradeStatusSubItem,
     type TradeStatusSubItemProps,
 } from './components/TradeStatusStepper/TradeStatusSubItem';
-export { IconWithSpinner, type IconWithSpinnerProps } from './components/IconWithSpinner';
 export { WaitingCard, type WaitingCardProps } from './components/WaitingCard';
 export {
     PaymentMethodTranslation,
