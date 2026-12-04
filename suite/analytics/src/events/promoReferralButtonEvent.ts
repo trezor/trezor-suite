@@ -6,8 +6,10 @@ type Attributes = {
     hasAtLeastOneRememberedWallet: AttributeDef<boolean>;
 };
 
+/** @deprecated The app no longer reports this event. Kept to document historical data. */
 export const promoReferralButtonEvent: EventDef<Attributes, EventType.PromoReferralButton> = {
     name: EventType.PromoReferralButton,
+    status: 'deprecated',
     description: 'Legacy event retained for older Suite builds.',
     descriptionTrigger:
         'User clicks the referral program promotion banner/button on the dashboard to view earning opportunities',
