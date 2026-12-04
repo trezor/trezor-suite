@@ -5,6 +5,8 @@ import * as path from 'path';
 import type { PerfRun, PerfRunContext, PerfUploadFile } from './store';
 import { STORE_PREFIX, buildUploadBundle, indexKey, isRollingIndex, publicUrl } from './store';
 import { fetchStoreText } from './storeReader';
+import type { UnmeasuredShard } from './unmeasured';
+import { reportUnmeasured } from './unmeasured';
 
 /**
  * The half of publishing that every platform shares: who the run is, reading back the rolling index,
@@ -163,6 +165,11 @@ export const publishRuns = async ({
     return { status: 'written', files, indexUrls };
 };
 
+export type PublishFromCiOptions = {
+    /** Shards in the same artifacts that were expected to measure and did not. */
+    findUnmeasured?: (artifactsDir: string) => UnmeasuredShard[];
+};
+
 /**
  * The CI entry point of every platform: reads the job's environment, lets the platform map its
  * downloaded shard artifacts to runs, and writes the bundle. Never throws, so it can never fail
@@ -170,6 +177,7 @@ export const publishRuns = async ({
  */
 export const publishFromCi = async (
     collectRuns: (artifactsDir: string, identity: PerfRunIdentity) => PerfRun[],
+    { findUnmeasured }: PublishFromCiOptions = {},
 ): Promise<void> => {
     try {
         const identity = resolveRunIdentity(process.env);
@@ -183,6 +191,15 @@ export const publishFromCi = async (
         }
 
         const artifactsDir = path.resolve(process.env.PERF_ARTIFACTS_DIR || 'perf-artifacts');
+        // Before publishing: a run that measured nothing publishes nothing, and says only that.
+        // Its own catch, so a failed warning never costs the shards that did measure their publish.
+        try {
+            reportUnmeasured(findUnmeasured?.(artifactsDir) ?? []);
+        } catch (error) {
+            console.log(
+                `[performance] Could not report unmeasured shards: ${error instanceof Error ? error.message : String(error)}`,
+            );
+        }
         const outcome = await publishRuns({
             runs: collectRuns(artifactsDir, identity),
             bundleRoot: path.resolve(process.env.PERF_BUNDLE_DIR || 'perf-upload'),

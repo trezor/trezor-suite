@@ -3,6 +3,7 @@ import { flowArtifactName } from './lighthouseFlow';
 import type { PerfRunIdentity } from './publishRuns';
 import type { PerfPlatform, PerfRun } from './store';
 import type { PerfMetrics } from './types';
+import type { UnmeasuredShard } from './unmeasured';
 
 /** The history document web and desktop shards write, and its mapping into the store. */
 
@@ -15,12 +16,22 @@ export type PerfHistoryMeasurement = {
     metrics: Partial<PerfMetrics>;
     /** Lighthouse was attached while at least one of the samples was measured. */
     profiled?: boolean;
+    /**
+     * A profiled sample came from a passing attempt, so a Lighthouse flow should exist: a failed
+     * test's timespans are not written.
+     */
+    flowExpected?: boolean;
 };
 
 export type PerfHistoryFile = {
     generatedAt: string;
     platform: PerfPlatform;
     measurements: PerfHistoryMeasurement[];
+    /**
+     * `perf.measure` calls that ran but could not measure. The document is written for them even
+     * with no measurement, so the publish job can tell this shard from one that ran no `@perf` test.
+     */
+    unmeasured?: number;
 };
 
 /** Our in-page instrumentation, on web and inside Electron alike; Lighthouse's are `lh:`. */
@@ -57,6 +68,8 @@ export const mergeHistories = (files: readonly PerfHistoryFile[]): PerfHistoryFi
         }
     }
 
+    const unmeasured = files.reduce((total, file) => total + (file.unmeasured ?? 0), 0);
+
     return {
         generatedAt:
             files
@@ -65,6 +78,7 @@ export const mergeHistories = (files: readonly PerfHistoryFile[]): PerfHistoryFi
                 .at(-1) ?? first.generatedAt,
         platform: first.platform,
         measurements: [...byMeasurement.values()],
+        ...(unmeasured > 0 ? { unmeasured } : {}),
     };
 };
 
@@ -95,6 +109,42 @@ const indexFlowSteps = (flows: readonly FlowDocument[]) => {
 
     return steps;
 };
+
+/** Measurements that should have a Lighthouse flow and have none, as `scenario [variant]`. */
+export const findMissingFlows = (
+    history: PerfHistoryFile,
+    flows: readonly FlowDocument[],
+): string[] => {
+    const steps = indexFlowSteps(flows);
+
+    return history.measurements
+        .filter(
+            measurement =>
+                measurement.flowExpected &&
+                !steps.has(measurementKey(measurement.scenario, measurement.variant)),
+        )
+        .map(measurement => `${measurement.scenario} [${measurement.variant}]`);
+};
+
+/** One shard's documents, as the web and desktop publish job reads them. */
+export type ShardHistory = { shard: string; history: PerfHistoryFile; flows: FlowDocument[] };
+
+/** Shards whose `perf.measure` calls ran without measuring, or whose expected flows are missing. */
+export const findUnmeasuredHistories = (shards: readonly ShardHistory[]): UnmeasuredShard[] =>
+    shards.flatMap(({ shard, history, flows }) => [
+        ...(history.unmeasured
+            ? [
+                  {
+                      shard,
+                      detail: `${history.unmeasured} perf.measure call(s) ran without the instrumentation installed`,
+                  },
+              ]
+            : []),
+        ...findMissingFlows(history, flows).map(measurement => ({
+            shard,
+            detail: `${measurement} was profiled in a passing test but left no Lighthouse flow document`,
+        })),
+    ]);
 
 /**
  * `null` for a shard that measured nothing. A measurement with a matching timespan also carries its

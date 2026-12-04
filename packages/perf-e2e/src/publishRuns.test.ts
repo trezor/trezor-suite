@@ -200,4 +200,41 @@ describe('publishFromCi', () => {
         ).resolves.toBeUndefined();
         expect(log).toHaveBeenCalledWith('[performance] Publishing failed: broken artifact');
     });
+
+    it('warns about shards that measured nothing, even when there is nothing to publish', async () => {
+        process.env = {
+            GITHUB_REF_NAME: 'develop',
+            GITHUB_SHA: 'aaa',
+            PERF_ARTIFACTS_DIR: '/tmp/perf-artifacts',
+        };
+        const findUnmeasured = jest.fn(() => [
+            { shard: '2', detail: 'no instrumented screen reported a sample' },
+        ]);
+
+        await publishFromCi(() => [], { findUnmeasured });
+
+        expect(findUnmeasured).toHaveBeenCalledWith('/tmp/perf-artifacts');
+        expect(log).toHaveBeenCalledWith(
+            '::warning title=Performance not measured::Shard 2: no instrumented screen reported a sample. Does not fail the run.',
+        );
+        expect(log).toHaveBeenCalledWith(
+            expect.stringMatching(/^\[performance\] Nothing published from \/tmp\/perf-artifacts/),
+        );
+    });
+
+    it('still publishes when finding the unmeasured shards fails', async () => {
+        process.env = { GITHUB_REF_NAME: 'develop', GITHUB_SHA: 'aaa' };
+        const collectRuns = jest.fn(() => []);
+
+        await publishFromCi(collectRuns, {
+            findUnmeasured: () => {
+                throw new Error('unreadable summary');
+            },
+        });
+
+        expect(collectRuns).toHaveBeenCalled();
+        expect(log).toHaveBeenCalledWith(
+            '[performance] Could not report unmeasured shards: unreadable summary',
+        );
+    });
 });

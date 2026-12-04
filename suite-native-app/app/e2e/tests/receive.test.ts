@@ -21,6 +21,7 @@ const preloadedState = preparePreloadedReduxState(
 );
 const expectedReceiveAddress = 'bcrt 1qxc xh4q h3a7 3myv txfq dhv5 5n8m et98 rscd fva6';
 
+// @perf
 describe('Receive [@androidOnly @T3T1 @T3W1]', () => {
     beforeAll(async () => {
         await TrezorUserEnvLink.sendToAddressAndMineBlock({

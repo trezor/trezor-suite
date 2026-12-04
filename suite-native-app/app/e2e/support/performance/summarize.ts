@@ -39,6 +39,12 @@ const main = () => {
         console.log(markdown);
     }
 
+    if (report.screens.length === 0) {
+        warn(
+            'this shard ran a @perf test, yet no instrumented screen (Home, Accounts, Receive, Send) reported a sample: the @perf test failed before reaching its screen, or the samples were lost on the way to the device log.',
+        );
+    }
+
     if (overLimit.length > 0) {
         console.log(
             `::warning title=Native performance over limit::${overLimit.join(', ')}, ` +

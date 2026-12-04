@@ -64,6 +64,16 @@ The job downloads the artifacts before anything else, and a run that measured no
 desktop pull requests, which select no `@perf` test — stops there, without installing dependencies.
 When it does install, it skips the Playwright browsers: publishing only reads JSON.
 
+A shard that was expected to measure always leaves its document, so measuring nothing is told apart
+from having nothing to measure. On web and desktop, a `perf.measure` call that ran without the
+instrumentation installed is counted in the shard's history; a coverage-instrumented build, which is
+not measured on purpose, is not. On Android, a test file marked with a `// @perf` comment line opens a
+measured screen (Home, Accounts, Receive, Send), so a shard whose projects run such a file writes its
+report even with no sample. Such a shard, and a profiled measurement from a passing test that left no
+Lighthouse flow, get a `::warning` and a line in the publish job's summary. The reporter also warns on
+the run when a measurement looks missed: no long task at all over an interaction longer than 2 s, in a
+scenario whose baseline has long tasks. None of this fails a run.
+
 ## Reading it back
 
 A page is served from the store itself, so it needs nothing installed and no credentials:

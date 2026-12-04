@@ -12,12 +12,25 @@ import type { ProjectConfig } from './types';
  * loaded lazily so that a broken import in the collection pipeline cannot take the runner down
  * before a single test has started.
  */
-const collectPerformanceSafely = async (projects: ProjectConfig[]): Promise<void> => {
+const collectPerformanceSafely = async (
+    projects: ProjectConfig[],
+    testFiles: string[],
+): Promise<void> => {
     try {
-        const { collectPerformanceReport } =
-            await import('../support/performance/collectPerformance');
+        const [{ collectPerformanceReport }, { shardExpectsSamples }] = await Promise.all([
+            import('../support/performance/collectPerformance'),
+            import('../support/performance/expectedSamples'),
+        ]);
 
-        collectPerformanceReport(projects.map(project => project.target));
+        collectPerformanceReport(
+            projects.map(project => project.target),
+            {
+                expectsSamples: shardExpectsSamples(
+                    testFiles,
+                    projects.map(project => project.grep),
+                ),
+            },
+        );
     } catch (error) {
         console.warn('Failed to collect the performance report, continuing:', error);
     }
@@ -55,7 +68,7 @@ export const runAllProjects = async (
         }
     }
 
-    await collectPerformanceSafely(projects);
+    await collectPerformanceSafely(projects, testFiles);
 
     if (failedProjects.length > 0) {
         console.error('\nThe following projects failed:');
