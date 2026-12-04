@@ -17,11 +17,9 @@ Read before a matching task:
 - State/services: [Redux](skills/redux/SKILL.md),
   [Dependency injection](skills/dependency-injection/SKILL.md) where the package uses DI.
 - Tests: [Test conventions](skills/tests/SKILL.md).
-- Setup/verification: [Development commands](skills/development-commands/SKILL.md),
-  [Troubleshooting](skills/common-issues/SKILL.md).
-- Packages/dependencies: [Packages](skills/packages/SKILL.md), [Common tasks](skills/common-tasks/SKILL.md),
-  [Publishing metadata](skills/publish-config/SKILL.md), [Project structure](skills/project-structure/SKILL.md).
-- Persistence/browser APIs: [IDB migrations](skills/idb-migrations/SKILL.md),
+- Packages/dependencies: [Packages](skills/packages/SKILL.md),
+  [Common tasks](skills/common-tasks/SKILL.md).
+- Persistence/browser APIs: [IDB migrations](suite/idb-migration-utils/MIGRATION.md),
   [Security headers](skills/security-headers/SKILL.md). Security headers also apply to code using
   eval, WebAssembly, iframes, popups or `navigator` APIs, and to editing, deploying or monitoring
   the headers (CSP violations in Sentry).
@@ -35,7 +33,6 @@ Read before a matching task:
   and follows the mandatory [write rules](skills/github-write-actions/SKILL.md).
   Pull requests (create, review): [Pull requests](skills/pull-requests/SKILL.md).
   Issues: [GitHub issues](skills/github-issues/SKILL.md).
-  Style proposals: [Contribution guide](skills/skills-and-code-style-contribution/SKILL.md).
 
 ## Architecture and code map
 
