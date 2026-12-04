@@ -65,6 +65,7 @@ export * from './topologicalSort';
 export * from './typedObject';
 export * from './typedEventEmitter';
 export * from './urlToOnion';
+export { weakRefMemoize } from './weakRefMemoize';
 export * from './zip';
 export * from './removeTrailingSlashes';
 export * from './getIntegerInRangeFromString';
