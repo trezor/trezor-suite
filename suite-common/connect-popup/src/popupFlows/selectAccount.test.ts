@@ -2,7 +2,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import TrezorConnect from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type PopupFlowParams } from './CommonPopupFlow';
+import { type PopupFlowParams, type PopupFlowPayload } from './CommonPopupFlow';
 import { SelectAccount } from './selectAccount';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
@@ -34,9 +34,55 @@ const params: PopupFlowParams<'selectAccount'> = {
     source: { type: 'web', origin: 'https://app.example', manifest: { appName: 'app' } },
 };
 
+const thunkApi = {
+    dispatch: jest.fn(),
+    getState: jest.fn(),
+    signal: new AbortController().signal,
+};
+
 describe('SelectAccount', () => {
+    it.each([
+        ['an invalid selection', { selectionType: 'all' }, 'selectionType'],
+        ['inverted bounds', { selectionType: { minCount: 2, maxCount: 1 } }, 'selectionType'],
+        ['a fractional bound', { selectionType: { maxCount: 1.5 } }, 'selectionType'],
+        ['account types out of an array', { accountType: 'segwit' }, 'accountType'],
+        ['an account type hidden from 3rd parties', { accountType: ['coinjoin'] }, 'accountType'],
+        [
+            'a custom account type without a label',
+            { accountType: [{ bip43Path: 'm' }] },
+            'accountType',
+        ],
+        ['an invalid address selection', { addressSelection: 'all' }, 'addressSelection'],
+    ])('rejects %s before asking for permissions', (_, payload, param) => {
+        const flow = new SelectAccount(
+            {
+                ...params,
+                payload: { coin: 'btc', ...payload } as PopupFlowPayload<'selectAccount'>,
+            },
+            thunkApi,
+        );
+
+        expect(() => flow['validate']()).toThrow(`Invalid parameter "${param}"`);
+    });
+
+    it('accepts the params the picker can show', () => {
+        const flow = new SelectAccount(
+            {
+                ...params,
+                payload: {
+                    coin: 'btc',
+                    selectionType: { minCount: 1, maxCount: 2 },
+                    accountType: ['segwit', { bip43Path: "m/84'/0'/i'", label: 'Custom' }],
+                    addressSelection: 'manual',
+                },
+            },
+            thunkApi,
+        );
+
+        expect(() => flow['validate']()).not.toThrow();
+    });
+
     it('answers with the accounts the user selected in the picker', async () => {
-        jest.mocked(TrezorConnect.call).mockResolvedValue({ success: true, payload: [] });
         const candidates = [
             mockCandidate({ accountIndex: 0, xpub: 'xpub0' }),
             mockCandidate({ accountIndex: 1, path: "m/84'/0'/1'", xpub: 'xpub1', selected: true }),
@@ -56,7 +102,7 @@ describe('SelectAccount', () => {
             signal: new AbortController().signal,
         });
 
-        await expect(flow['callMethod'](params.payload)).resolves.toEqual({
+        await expect(flow['callMethod']()).resolves.toEqual({
             success: true,
             payload: [
                 {
@@ -69,6 +115,7 @@ describe('SelectAccount', () => {
                 },
             ],
         });
+        expect(TrezorConnect.call).not.toHaveBeenCalled();
         expect(flow['postCall']({ success: true, payload: [] })).toBe(true);
         expect(dispatch).toHaveBeenCalledWith(
             connectPopupActions.updateSelectAccount({ exported: true }),
