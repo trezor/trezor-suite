@@ -4,17 +4,19 @@ import chalk from 'chalk';
 import {
     Baselines,
     Limits,
+    MeasuredSample,
     PerfJsonReport,
     PerfMetrics,
-    aggregateSamples,
     buildHistoryFile,
     buildJsonReport,
     compareScenario,
     formatMetricValue,
+    groupSamples,
     measurementKey,
     resolveBudget,
     resolvePlatform,
     suggestLimits,
+    toHistoryMeasurement,
 } from '@trezor/perf-e2e';
 
 import { BASELINES, LIMITS } from './budgets';
@@ -25,15 +27,6 @@ import { publishPerfReport } from './perfReportPublisher';
 const BUDGETS_MODULE_PATH = 'suite/e2e/performance/budgets.ts';
 
 type Metric = PerfJsonReport['metrics'][number];
-
-type MeasuredRun = { project: string; testId: string; report: PerfJsonReport; profiled: boolean };
-
-type MeasurementSamples = {
-    scenario: string;
-    project: string;
-    metrics: PerfMetrics[];
-    profiled: boolean;
-};
 
 const fmtOfLimit = (metric: Metric) =>
     metric.ratioToLimit === null ? 'n/a' : `${Math.round(metric.ratioToLimit * 100)}%`;
@@ -116,12 +109,12 @@ const annotateOverLimit = (measurements: string[], profiled: boolean) => {
  * median block per scenario, and prints the table last.
  */
 class PerfReporter implements Reporter {
-    private readonly reports: MeasuredRun[] = [];
+    private readonly reports: MeasuredSample[] = [];
 
     onTestEnd(test: TestCase, result: TestResult) {
-        // A scenario is measured once per device model, and a retry repeats the very same test, so
-        // only the test and its project together say which runs are samples of one another.
         const project = test.parent?.project()?.name ?? '';
+        // Not `test.id`: a repeat (`repeatEach`) gets an id of its own, while it shares the title path.
+        const testPath = test.titlePath().join('\u0000');
 
         const runs = result.attachments
             .filter(attachment => attachment.name.startsWith('perf-report-') && attachment.body)
@@ -129,8 +122,9 @@ class PerfReporter implements Reporter {
             .filter((report): report is PerfJsonReport => report !== null)
             .map(report => ({
                 project,
-                testId: test.id,
-                report,
+                test: testPath,
+                scenario: report.scenario,
+                metrics: toMetrics(report),
                 profiled: isProfiled(result.annotations, report.scenario),
             }));
 
@@ -142,31 +136,9 @@ class PerfReporter implements Reporter {
             return;
         }
 
-        // Aggregate retries: one median comparison per measurement (a test may run 2-3× on CI).
-        // Grouping by scenario alone would average a slow device model with a fast one and hide a
-        // breach in the middle.
-        const samplesByMeasurement = this.reports.reduce<Record<string, MeasurementSamples>>(
-            (samples, { project, testId, report, profiled }) => {
-                const key = `${project}\u0000${testId}\u0000${report.scenario}`;
-                const existing = samples[key];
-
-                return {
-                    ...samples,
-                    [key]: {
-                        scenario: report.scenario,
-                        project,
-                        metrics: [...(existing?.metrics ?? []), toMetrics(report)],
-                        // One traced sample is enough to lift the median.
-                        profiled: (existing?.profiled ?? false) || profiled,
-                    },
-                };
-            },
-            {},
-        );
-
-        const scenarios = Object.values(samplesByMeasurement).map(
-            ({ scenario, project, metrics, profiled }) => {
-                const median = aggregateSamples(metrics);
+        // One median comparison per measurement, over its retries and repeats.
+        const scenarios = groupSamples(this.reports).map(
+            ({ scenario, project, samples, median, profiled }) => {
                 const comparison = compareScenario(
                     scenario,
                     median,
@@ -179,8 +151,9 @@ class PerfReporter implements Reporter {
                     project,
                     profiled,
                     median,
+                    samples,
                     comparison,
-                    runs: metrics.length,
+                    runs: samples.length,
                     report: buildJsonReport(comparison),
                 };
             },
@@ -301,16 +274,7 @@ class PerfReporter implements Reporter {
 
         if (platform) {
             writeHistoryFile(
-                buildHistoryFile(
-                    platform,
-                    measured.map(entry => ({
-                        scenario: entry.scenario,
-                        variant: entry.project,
-                        runs: entry.runs,
-                        metrics: entry.median,
-                        ...(entry.profiled ? { profiled: true } : {}),
-                    })),
-                ),
+                buildHistoryFile(platform, measured.map(toHistoryMeasurement)),
                 process.env.PERF_HISTORY_DIR,
                 message => {
                     // eslint-disable-next-line no-console

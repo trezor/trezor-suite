@@ -44,3 +44,50 @@ export const aggregateSamples = (samples: readonly PerfMetrics[]): PerfMetrics =
 
     return aggregated;
 };
+
+/** One scenario as one attempt of one test measured it. */
+export type MeasuredSample = {
+    /** The Playwright project, i.e. the device model. */
+    project: string;
+    /** Which test measured it. Its retries and repeats share this. */
+    test: string;
+    scenario: string;
+    metrics: PerfMetrics;
+    /** Lighthouse was attached while this sample was measured. */
+    profiled: boolean;
+};
+
+export type SampledMeasurement = {
+    scenario: string;
+    project: string;
+    samples: PerfMetrics[];
+    median: PerfMetrics;
+    /** One traced sample is enough to lift the median. */
+    profiled: boolean;
+};
+
+/**
+ * The retries and repeats of a test measure the same thing, so their samples share one median. A
+ * different device model is a different measurement: grouping by scenario alone would average a
+ * slow model with a fast one and hide a breach in the middle.
+ */
+export const groupSamples = (measured: readonly MeasuredSample[]): SampledMeasurement[] => {
+    const groups = new Map<string, Omit<SampledMeasurement, 'median'>>();
+
+    for (const { project, test, scenario, metrics, profiled } of measured) {
+        const key = `${project}\u0000${test}\u0000${scenario}`;
+        const group = groups.get(key);
+
+        if (group) {
+            group.samples.push(metrics);
+            group.profiled ||= profiled;
+        } else {
+            groups.set(key, { scenario, project, samples: [metrics], profiled });
+        }
+    }
+
+    return [...groups.values()].map(group => ({
+        ...group,
+        median: aggregateSamples(group.samples),
+    }));
+};
