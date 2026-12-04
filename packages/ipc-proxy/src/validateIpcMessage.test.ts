@@ -95,6 +95,28 @@ describe(validateIpcMessage.name, () => {
         expect(subjectWithEmptySenderFrame).toThrow('Invalid ipcEvent: {"senderFrame":{}}');
     });
 
+    it('errors when the sender is a subframe of the window', () => {
+        const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
+        const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
+
+        expect(() =>
+            validateIpcMessage({
+                ipcEvent: { senderFrame, sender: { mainFrame: {} } },
+                dirnameProvider: appImageDirnameProvider,
+            }),
+        ).toThrow('IPC message must come from the main frame of its window');
+    });
+
+    it('passes when the sender frame is the main frame of the window', () => {
+        const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
+        const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
+
+        validateIpcMessage({
+            ipcEvent: { senderFrame, sender: { mainFrame: senderFrame } },
+            dirnameProvider: appImageDirnameProvider,
+        });
+    });
+
     it('errors when in production, you get different protocol to file:', () => {
         const original = process.env.NODE_ENV;
         process.env.NODE_ENV = 'production';
