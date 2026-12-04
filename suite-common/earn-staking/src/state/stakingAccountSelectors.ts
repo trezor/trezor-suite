@@ -32,7 +32,7 @@ import {
     returnStableArrayIfEmpty,
     weakMapMemoize,
 } from '@trezor/redux-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, createStableBigNumbers } from '@trezor/utils';
 
 import type { StakingRootState } from './stakingReducer';
 import {
@@ -248,22 +248,26 @@ const selectStakingAccountFiatRate = (
     return currentFiatRate?.rate ?? null;
 };
 
-export const selectStakingAccountFiatAmount = createWeakMapSelector(
-    [
-        selectAccountSymbolParam,
-        selectStakingAccountFiatRate,
-        selectStakingAccountAmountOutsideBalance,
-    ],
-    (symbol, rate, amountOutsideBalance): BaseCurrencyAmount | null => {
-        if (symbol === null || rate === null) {
-            return null;
-        }
+const getStableStakingFiatAmount = createStableBigNumbers<BaseCurrencyAmount>();
 
-        const amount = formatStakingAmount({ amount: amountOutsideBalance, networkSymbol: symbol });
+export const selectStakingAccountFiatAmount = (
+    state: StakingRootState & AccountsRootState & FiatRatesRootState & WalletSettingsRootState,
+    accountKey: AccountKey,
+): BaseCurrencyAmount | null => {
+    const symbol = selectAccountSymbolParam(state, accountKey);
+    const rate = selectStakingAccountFiatRate(state, accountKey);
+    if (symbol === null || rate === null) {
+        return null;
+    }
 
-        return toFiatCurrency({ amount, rate });
-    },
-);
+    const amount = formatStakingAmount({
+        amount: selectStakingAccountAmountOutsideBalance(state, accountKey),
+        networkSymbol: symbol,
+    });
+    const fiatAmount = toFiatCurrency({ amount, rate });
+
+    return fiatAmount === null ? null : getStableStakingFiatAmount(fiatAmount);
+};
 
 /** The account's coin balance with what is staked outside of it counted in. */
 export const selectAccountCryptoBalanceWithStaking = createWeakMapSelector(

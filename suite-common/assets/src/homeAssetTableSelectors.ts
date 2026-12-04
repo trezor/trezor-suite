@@ -765,15 +765,25 @@ export const selectWalletAssetAvailableAmount = createMemoizedSelector(
         getAvailableAmount(totalAmount, new BigNumber(staked).plus(unstaking).toFixed()),
 );
 
-export const selectWalletAssetStakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetStakingAmount],
-    getStakingRatio,
-);
+export const selectWalletAssetStakingRatio = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) =>
+    getStakingRatio(
+        selectWalletAssetAmount(state, assetKey, isHidden),
+        selectWalletAssetStakingAmount(state, assetKey),
+    );
 
-export const selectWalletAssetUnstakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetUnstakingAmount],
-    getStakingRatio,
-);
+export const selectWalletAssetUnstakingRatio = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    isHidden?: boolean,
+) =>
+    getStakingRatio(
+        selectWalletAssetAmount(state, assetKey, isHidden),
+        selectWalletAssetUnstakingAmount(state, assetKey),
+    );
 
 export const selectWalletAssetTokenSymbol = (
     state: AssetTableState,
