@@ -25,6 +25,12 @@ const definition: PlaywrightProjectDefinition[] = [
 
 const config = defineConfig<SuiteTestOptions & PlaywrightTestOptions, PlaywrightWorkerOptions>({
     ...baseConfig,
+    // One sample swings too much to judge a pull request against. Each repeat is a fresh app: a
+    // measured interaction such as adding a wallet cannot run twice in one test.
+    repeatEach: 3,
+    // The repeats are the extra samples. Retries on top would let a broken night run 3 × 3 per test
+    // on one runner, past the job's timeout, and lose every sample with the upload.
+    retries: 0,
     projects: PlaywrightProjectBuilder.buildFromDefinitions(target, definition),
 });
 
