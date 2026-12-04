@@ -1,42 +1,32 @@
-import styled from 'styled-components';
+import { useIntl } from 'react-intl';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
+import { useCurrencyAmountParts } from '@suite-common/formatters';
 import type { TokenAddress } from '@suite-common/tokens';
 import type { NetworkSymbol } from '@suite-common/wallet-config';
-import { LastUpdateTooltip } from '@trezor/product-components';
-import { typography } from '@trezor/theme';
+import { Text, Tooltip } from '@trezor/components';
+import { RelativeTime } from '@trezor/product-components';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-
-import { NoRatesTooltip } from './NoRatesTooltip';
-
-const FiatRateWrapper = styled.span`
-    ${typography['body-sm-strong']}
-    display: flex;
-    align-items: center;
-    color: ${({ theme }) => theme.contentPrimary};
-`;
-
-const Empty = styled.div`
-    ${typography['body-sm-strong']}
-    color: ${({ theme }) => theme.contentSecondary};
-`;
 
 interface PriceTickerProps {
     symbol: NetworkSymbol;
     contractAddress?: TokenAddress;
-    noEmptyStateTooltip?: boolean;
     showLoadingSkeleton?: boolean;
 }
 
 export const PriceTicker = ({
     symbol,
     contractAddress,
-    noEmptyStateTooltip,
     showLoadingSkeleton = true,
 }: PriceTickerProps) => {
-    const emptyStateComponent = noEmptyStateTooltip ? <Empty>—</Empty> : <NoRatesTooltip />;
+    const { locale } = useIntl();
+    const { currencySymbol, currencySymbolSeparator, isCurrencySymbolFirst } =
+        useCurrencyAmountParts({ locale });
+    const pricePlaceholder = isCurrencySymbolFirst
+        ? `${currencySymbol}${currencySymbolSeparator}-`
+        : `-${currencySymbolSeparator}${currencySymbol}`;
 
     return (
         <HiddenPlaceholder>
@@ -52,16 +42,24 @@ export const PriceTicker = ({
             >
                 {({ rate, timestamp }) =>
                     rate && timestamp ? (
-                        <LastUpdateTooltip
-                            timestamp={timestamp}
-                            renderTooltipContent={relativeTime => (
-                                <Translation id="TR_LAST_UPDATE" values={{ value: relativeTime }} />
-                            )}
+                        <Tooltip
+                            maxWidth={285}
+                            placement="top"
+                            content={
+                                <Translation
+                                    id="TR_LAST_UPDATE"
+                                    values={{ value: <RelativeTime timestamp={timestamp} /> }}
+                                />
+                            }
                         >
-                            <FiatRateWrapper>{rate}</FiatRateWrapper>
-                        </LastUpdateTooltip>
+                            <Text typographyStyle="body-md" intent="neutral">
+                                {rate}
+                            </Text>
+                        </Tooltip>
                     ) : (
-                        emptyStateComponent
+                        <Text typographyStyle="body-md" intent="neutral">
+                            {pricePlaceholder}
+                        </Text>
                     )
                 }
             </BaseCurrencyValue>

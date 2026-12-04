@@ -1,23 +1,19 @@
 import { memo } from 'react';
 
-import { ASSET_TABLE_LINE_GAP } from '@suite/assets';
+import { AssetItem } from '@suite/assets';
 import { gotoThunk } from '@suite/router';
 import {
     selectHiddenAssetAmount,
     selectWalletAssetContractAddress,
     selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
+import { type WalletAssetKey, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { Box, Column, type Padding, Row } from '@trezor/components';
+import { Box, type Padding, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typographyStylesBase } from '@trezor/theme';
 
-import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
-import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
-import { AssetIdentity } from '#src/components/wallet/assets/AssetIdentity';
-import { AssetTableAmount } from '#src/components/wallet/assets/AssetTableAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
@@ -27,10 +23,7 @@ export const HIDDEN_TOKEN_ROW_PADDING = { vertical: 12, horizontal: 20 } satisfi
 export const HIDDEN_TOKEN_ROW_HEIGHT =
     HIDDEN_TOKEN_ROW_PADDING.vertical * 2 +
     typographyStylesBase['body-md'].lineHeight +
-    ASSET_TABLE_LINE_GAP +
     typographyStylesBase['body-sm'].lineHeight;
-
-export const HIDDEN_TOKEN_PRICE_WIDTH = 140;
 
 export const HIDDEN_TOKEN_BALANCE_WIDTH = 180;
 
@@ -55,6 +48,12 @@ export const HiddenTokenRow = memo(function HiddenTokenRow({
     );
     const amount = useSelector(state => selectHiddenAssetAmount(state, assetKey, accountKey));
 
+    const fiatAmount = useSelector(state =>
+        networkSymbol !== undefined && amount !== undefined
+            ? selectFiatFromCryptoValue(state, amount, networkSymbol, contractAddress)
+            : null,
+    );
+
     if (networkSymbol === undefined) {
         return null;
     }
@@ -78,30 +77,26 @@ export const HiddenTokenRow = memo(function HiddenTokenRow({
         <Box
             onClick={handleClick}
             cursor="pointer"
-            backgroundColorOnInteraction="elementFillGhostHovered"
+            backgroundColorOnHover="elementFillGhostHovered"
             data-testid={`@hidden-tokens/item/${networkSymbol}/${contractAddress ?? 'coin'}`}
         >
-            <Row gap={16} padding={HIDDEN_TOKEN_ROW_PADDING}>
-                <Row flex="1" minWidth={0}>
-                    <AssetIdentity symbol={networkSymbol} contractAddress={contractAddress} />
-                </Row>
-                <Column
-                    width={HIDDEN_TOKEN_PRICE_WIDTH}
-                    alignItems="flex-end"
-                    gap={ASSET_TABLE_LINE_GAP}
-                >
-                    <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                    <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                </Column>
-                <Column width={HIDDEN_TOKEN_BALANCE_WIDTH} alignItems="flex-end">
-                    {amount !== undefined && (
-                        <AssetTableAmount
-                            symbol={networkSymbol}
-                            contractAddress={contractAddress}
-                            amount={amount}
-                        />
-                    )}
-                </Column>
+            <Row gap={16} padding={HIDDEN_TOKEN_ROW_PADDING} justifyContent="space-between">
+                <AssetItem.Identity
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    showNetworkIcon
+                    data-testid="@dashboard/home-asset/name"
+                />
+                {amount !== undefined && (
+                    <AssetItem.Balance
+                        fiatAmountTestId="@asset-table/fiat-balance"
+                        cryptoAmountTestId="@asset-table/crypto-balance"
+                        networkSymbol={networkSymbol}
+                        contractAddress={contractAddress}
+                        balance={{ cryptoAmount: amount, fiatAmount }}
+                        width={HIDDEN_TOKEN_BALANCE_WIDTH}
+                    />
+                )}
             </Row>
         </Box>
     );

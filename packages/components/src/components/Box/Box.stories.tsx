@@ -28,7 +28,8 @@ export const Box: StoryObj<typeof BoxComponent> = {
         width: '300px',
         height: '300px',
         backgroundColor: undefined,
-        backgroundColorOnInteraction: undefined,
+        backgroundColorOnHover: undefined,
+        backgroundColorOnPress: undefined,
         borderColor: undefined,
         borderOffset: undefined,
     },
@@ -39,7 +40,13 @@ export const Box: StoryObj<typeof BoxComponent> = {
             },
             options: Object.keys(colorVariants.standard),
         },
-        backgroundColorOnInteraction: {
+        backgroundColorOnHover: {
+            control: {
+                type: 'select',
+            },
+            options: Object.keys(colorVariants.standard),
+        },
+        backgroundColorOnPress: {
             control: {
                 type: 'select',
             },
