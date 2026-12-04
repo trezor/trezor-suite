@@ -11,10 +11,12 @@ import {
     type AccountsRootState,
     PAYMENT_REQUEST_BUTTON_NAMES,
     type SendRootState,
+    type StakeSliceRootState,
     type TronStakeRootState,
     type YieldRootState,
     selectAccountByKey,
     selectSendFormAccountKey,
+    selectStakeAccount,
 } from '@suite-common/wallet-core';
 import { type DeviceButtonRequestCode, UI_EVENTS, isUiEventOfType } from '@trezor/connect';
 
@@ -23,6 +25,7 @@ type ButtonRequestMiddlewareState = SelectedAccountRootState &
     ConnectPopupStateRootState &
     AccountsRootState &
     SendRootState &
+    StakeSliceRootState &
     YieldRootState &
     TronStakeRootState;
 
@@ -30,11 +33,13 @@ const SIGN_TX_NETWORK_TYPES = ['cardano', 'ethereum', 'stellar', 'tron'] as cons
 
 const SIGN_TX_ROUTES = [
     'wallet-send',
-    'wallet-staking',
     'wallet-index',
     'wallet-trading-exchange-confirm',
     'wallet-trading-exchange-approval',
     'wallet-trading-sell-confirm',
+    // The Earn dashboard and the staking position page open the staking modals, which sign there.
+    'suite-earn',
+    'earn-staking-position',
     'earn-yield-deposit',
     'earn-yield-withdraw',
     'earn-yield-claim',
@@ -65,6 +70,11 @@ const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
 
     const tronStakeAccountKey = state.wallet.tronStake.txReview.accountKey;
     if (tronStakeAccountKey) return selectAccountByKey(state, tronStakeAccountKey);
+
+    // The stake flow names its account only while a transaction is in review, and the Earn pages
+    // keep no selected account to read instead.
+    const stakeAccount = selectStakeAccount(state);
+    if (stakeAccount) return stakeAccount;
 
     const sendAccountKey = selectSendFormAccountKey(state);
     if (sendAccountKey) return selectAccountByKey(state, sendAccountKey);

@@ -1,6 +1,7 @@
 export { EarnClaimPage } from './pages/EarnClaimPage';
 export { EarnDepositPage } from './pages/EarnDepositPage';
 export { EarnPage } from './pages/EarnPage';
+export { EarnStakingPositionPage } from './pages/EarnStakingPositionPage';
 export { EarnPositionsPage } from './pages/EarnPositionsPage';
 export { EarnTronClaimPage } from './pages/EarnTronClaimPage';
 export { EarnTronRedirectPage } from './pages/EarnTronRedirectPage';
@@ -12,4 +13,3 @@ export { EarnUnwrapPage } from './pages/EarnUnwrapPage';
 export { EarnWithdrawPage } from './pages/EarnWithdrawPage';
 export { EarnWrapPage } from './pages/EarnWrapPage';
 export { EarnYieldVaultPage } from './pages/EarnYieldVaultPage';
-export { WalletStakingPage } from './pages/WalletStakingPage';

@@ -95,29 +95,33 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify staked account', async () => {
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.claimRewardsButton).toBeDisabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
                 await expect(walletPage.discoveryWarning).toBeHidden();
-                await expect(stakingSection.startStakingButton).toBeHidden();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     startingBalanceFormatted,
                 );
-                await expect(stakingSection.cardanoRewardAmount).toHaveText('0 ADA');
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.unstakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toBeHidden();
+                // The claim card shows only while there are rewards to claim.
+                await expect(stakingSection.claimCard).toBeHidden();
+                // The value holds the fiat amount above the crypto amount.
+                await expect(stakingSection.rewardsAmount).toContainText(/(^|\s)0\sADA$/, {
+                    useInnerText: true,
+                });
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_STAKE_FULL_BALANCE',
+                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
             await test.step('Initiate unstaking', async () => {
-                await stakingSection.unstakeToClaimButton.click();
+                await stakingSection.unstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
                     values: { symbol: 'ADA' },
                 });
                 await expect(feeSection.maxFeeWithSymbol).toHaveText(
                     toADA(feeAmount, { maxDecimals: 4 }),
                 );
-                await stakingSection.unstakeButton.click();
+                await stakingSection.modalUnstakeButton.click();
             });
 
             await test.step('Confirm claim on device', async () => {
@@ -181,15 +185,20 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify unstaked account', async () => {
                 await stakingSection.verifyStakingToast({ type: 'unstaked' });
+                await expect(stakingSection.stakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+                );
+                await expect(stakingSection.stakedAmount).toHaveText(/^0\sADA$/);
+                await expect(stakingSection.claimCard).toBeHidden();
+                await expect(stakingSection.unstakeButton).toBeHidden();
+                await expect(stakingAccountItemInLeftSection).toBeHidden();
+                await expect(stakingSection.rewardsAmount).toBeHidden();
+                // The staking position page has no account balance, so the account shows it.
+                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     finalBalanceFormatted,
                 );
-                await expect(stakingSection.startStakingButton).toBeEnabled();
-                await expect(stakingSection.claimRewardsButton).toBeHidden();
-                await expect(stakingSection.unstakeToClaimButton).toBeHidden();
-                await expect(stakingAccountItemInLeftSection).toBeHidden();
-                await expect(stakingSection.cardanoRewardAmount).toBeHidden();
-                await expect(stakingSection.cardanoStakedFullBalanceText).toBeHidden();
             });
         },
     );

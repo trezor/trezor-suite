@@ -6,7 +6,7 @@ import { selectIsAllTradingDisabled } from '@suite-common/message-system';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column, Row } from '@trezor/components';
 
-import { DiscoveryWarning } from '#src/views/wallet/staking/components/StakingDashboard/components/DiscoveryWarning';
+import { DiscoveryWarning } from '#src/components/wallet/DiscoveryWarning';
 import { TradingLayoutNavigation } from '#src/views/wallet/trading/common/TradingLayout/TradingLayoutNavigation';
 import { useTradingPageHeader } from '#src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 

@@ -21,6 +21,12 @@ export const createSuiteRouterHistory = (deps: SuiteRouterHistoryDeps): SuiteRou
             { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
             { ...state, ...SUITE_ENTRY_STATE },
         ),
+    // The entry keeps its origin: one opened from outside Suite still has no Suite page behind it.
+    replace: (to, state) =>
+        deps.history.replace(
+            { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
+            isSuiteEntry(deps.history.location.state) ? { ...state, ...SUITE_ENTRY_STATE } : state,
+        ),
     back: () => {
         if (!isSuiteEntry(deps.history.location.state)) {
             return false;

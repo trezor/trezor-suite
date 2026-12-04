@@ -39,6 +39,24 @@ export function parseEarnParams(params: unknown): EarnParams | undefined {
     }
 }
 
+// The product id is validated by its own schema where the screen reads it.
+const stakingParamsSchema = yup.object({
+    symbol: yup.mixed<NetworkSymbol>().required(),
+    accountIndex: yup.number().required(),
+    accountType: yup.mixed<AccountType>().oneOf(accountTypes).required(),
+    productId: yup.string().required(),
+});
+
+export type StakingParams = yup.InferType<typeof stakingParamsSchema>;
+
+export function parseStakingParams(params: unknown): StakingParams | undefined {
+    try {
+        return stakingParamsSchema.validateSync(params, { abortEarly: false, strict: true });
+    } catch {
+        return undefined;
+    }
+}
+
 export type AssetParams = {
     symbol: NetworkSymbol;
     contractAddress?: string;
@@ -65,13 +83,13 @@ export function parseDashboardParams(params: unknown): DashboardParams | undefin
     }
 }
 
-export const decodeEarnVaultAddress = (rawVaultAddress?: string): string | undefined => {
-    if (!rawVaultAddress) {
+export const decodeHashSegment = (rawSegment?: string): string | undefined => {
+    if (!rawSegment) {
         return undefined;
     }
 
     try {
-        return decodeURIComponent(rawVaultAddress);
+        return decodeURIComponent(rawSegment);
     } catch {
         return undefined;
     }

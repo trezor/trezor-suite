@@ -13,6 +13,8 @@ export const walletParams = ['symbol', 'accountIndex', 'accountType'] as const;
 export const modalAppParams = ['cancelable', 'variant'] as const;
 export const dashboardParams = ['modal', 'networkSymbol'] as const;
 export const earnParams = ['symbol', 'accountIndex', 'accountType', 'vaultAddress'] as const;
+// For example #/eth/0/normal/eth:eth:everstake:pooled
+export const stakingParams = ['symbol', 'accountIndex', 'accountType', 'productId'] as const;
 export const assetParams = ['symbol', 'contractAddress'] as const;
 
 // Do not export, only for type-checking `routes` itself, instead use the inferred `Route` in @suite/router.
@@ -109,6 +111,12 @@ export const routes = [
         pattern: '/earn/yield/vault',
         app: 'earn-yield',
         params: earnParams,
+    },
+    {
+        name: 'earn-staking-position',
+        pattern: '/earn/staking',
+        app: 'earn-staking',
+        params: stakingParams,
     },
     {
         name: 'earn-tron',
@@ -294,12 +302,6 @@ export const routes = [
     {
         name: 'wallet-send',
         pattern: '/accounts/send',
-        app: 'wallet',
-        params: walletParams,
-    },
-    {
-        name: 'wallet-staking',
-        pattern: '/accounts/staking',
         app: 'wallet',
         params: walletParams,
     },

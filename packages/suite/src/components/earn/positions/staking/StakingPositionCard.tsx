@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { gotoThunk } from '@suite/router';
-import { formatStakingAmount, useNetworkStakingRate } from '@suite-common/earn-staking';
+import { formatStakingAmount, useStakingRate } from '@suite-common/earn-staking';
 import {
     type StakingPosition,
     type StakingProductDescriptor,
@@ -44,8 +44,8 @@ export const StakingPositionCard = ({
         networkSymbol,
     });
 
-    const { rate, isPending: isRatePending } = useNetworkStakingRate({
-        networkSymbol,
+    const { rate, isPending: isRatePending } = useStakingRate({
+        productId: descriptor.id,
         accountKey,
     });
 
@@ -54,11 +54,12 @@ export const StakingPositionCard = ({
 
         dispatch(
             gotoThunk({
-                routeName: 'wallet-staking',
+                routeName: 'earn-staking-position',
                 params: {
                     symbol: account.symbol,
                     accountIndex: account.index,
                     accountType: account.accountType,
+                    productId: descriptor.id,
                 },
             }),
         );
@@ -83,7 +84,8 @@ export const StakingPositionCard = ({
     const badges = (
         <StakingPositionBadges
             accountKey={accountKey}
-            balances={position.balances}
+            position={position}
+            descriptor={descriptor}
             rate={isRatePending ? undefined : rate}
             rateKind={rateKind}
         />

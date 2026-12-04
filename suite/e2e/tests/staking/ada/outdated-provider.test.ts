@@ -84,36 +84,26 @@ test.describe(
                     ).toHaveAccessibleName(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage);
                 });
 
-                await test.step('Verify outdated provider card on Staking tab', async () => {
-                    await walletPage.openAccount({ symbol: adaSymbol });
-                    await stakingSection.stakingTabButton.click();
-                    await expect(stakingSection.stakingDashboardCard).toBeVisible();
-                    await expect(stakingSection.newProviderCardHeader).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE',
+                await test.step('Verify outdated provider notice on staking position page', async () => {
+                    await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                    await expect(stakingSection.balanceCard).toBeVisible();
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
                     );
-                    await expect(stakingSection.newProviderCardParagraph).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TEXT',
-                        { values: { apy: everstakePoolApy, displaySymbol: 'ADA' } },
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
                     );
-                    await expect(
-                        stakingSection.newProviderCardUpdateProviderButton,
-                    ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
-                    await expect(stakingSection.startStakingButton).toBeHidden();
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveTranslation(
-                        'TR_LEARN_MORE',
+                    await expect(stakingSection.changeProviderButton).toHaveTranslation(
+                        'TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER',
                     );
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveAttribute(
-                        'href',
-                        'https://trezor.io/support/troubleshooting/coins-tokens/fix-cardano-staking-that-s-no-longer-earning-rewards?utm_medium=web',
-                    );
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveAttribute(
-                        'target',
-                        '_blank',
+                    await expect(stakingSection.stakeButton).toBeHidden();
+                    await expect(stakingSection.switchProviderOffer).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING',
                     );
                 });
 
-                await test.step('Card button opens update provider modal', async () => {
-                    await stakingSection.newProviderCardUpdateProviderButton.click();
+                await test.step('Change provider button opens update provider modal', async () => {
+                    await stakingSection.changeProviderButton.click();
                     await expect(earnNutshellModal.heading).toHaveTranslation(
                         'TR_EARN_STAKING_IN_A_NUTSHELL',
                     );
@@ -188,11 +178,11 @@ test.describe(
                     ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
                 });
 
-                await test.step('Earn button navigates to account Staking tab', async () => {
+                await test.step('Earn button navigates to the staking position page', async () => {
                     await stakingSection.earnDashboardUpdateProviderButton.click();
-                    await expect(stakingSection.stakingDashboardCard).toBeVisible();
-                    await expect(stakingSection.newProviderCardHeader).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE',
+                    await expect(stakingSection.stakingPositionContent).toBeVisible();
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
                     );
                 });
             },

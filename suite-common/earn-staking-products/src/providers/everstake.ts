@@ -1,5 +1,9 @@
 import { stakingProviderSchema } from '@suite-common/earn-staking-common';
 
+// The DRep Everstake runs on Cardano, by its canonical CIP-129 id.
+export const EVERSTAKE_CARDANO_DREP_ID =
+    'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3';
+
 export const everstakeProvider = stakingProviderSchema.parse({
     id: 'everstake',
     name: 'Everstake',

@@ -86,6 +86,7 @@ export {
     stakingPositionActivationSchema,
     stakingPositionBalancesSchema,
     stakingPositionPendingTransactionSchema,
+    stakingPositionTransactionSchema,
     stakingPositionSchema,
     stakingPositionTargetSchema,
     stakingPositionUnlockSchema,
@@ -94,6 +95,7 @@ export {
     type StakingPositionActivation,
     type StakingPositionBalances,
     type StakingPositionPendingTransaction,
+    type StakingPositionTransaction,
     type StakingPositionTarget,
     type StakingPositionUnlock,
     type StakingPositionWarning,
@@ -101,13 +103,17 @@ export {
 } from './stakingPosition';
 export {
     cardanoDrepSchema,
+    cardanoVoteSchema,
     cardanoPoolIdSchema,
+    ethereumInstantFillSchema,
     SOLANA_STAKE_ACCOUNT_STATUSES,
     solanaStakeAccountSchema,
     solanaStakeAccountStatusSchema,
     stakingPositionDetailsSchema,
     tronResourceAmountsSchema,
     type CardanoDrep,
+    type CardanoVote,
+    type EthereumInstantFill,
     type SolanaStakeAccount,
     type SolanaStakeAccountStatus,
     type StakingPositionDetails,
@@ -124,6 +130,7 @@ export {
     isStakingPositionActive,
     type GetStakingPositionRateParams,
 } from './utils/stakingPositionUtils';
+export { isStakingProductOf, type StakingProductCriteria } from './utils/stakingProductUtils';
 export type {
     BroadcastStepParams,
     ComposeStepParams,
@@ -146,6 +153,11 @@ export {
     type StakingProductAsset,
     type StakingProductAssetParams,
 } from './stakingProductAsset';
+export {
+    STAKING_NETWORK_TYPES,
+    stakingNetworkTypeSchema,
+    type StakingNetworkType,
+} from './stakingNetworkType';
 export {
     STAKING_OPTION_KINDS,
     STAKING_PRODUCT_EXCLUSIVITIES,

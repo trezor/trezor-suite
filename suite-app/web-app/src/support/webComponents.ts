@@ -90,6 +90,13 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             default: EarnYieldVaultPage,
         })),
     ),
+    'earn-staking-position': lazy(() =>
+        import(
+            /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnStakingPositionPage'
+        ).then(({ EarnStakingPositionPage }) => ({
+            default: EarnStakingPositionPage,
+        })),
+    ),
     'earn-tron': lazy(() =>
         import(
             /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnTronRedirectPage'
@@ -186,11 +193,6 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
         import(/* webpackChunkName: "wallet" */ '@suite-app/module-send/pages/WalletSendPage').then(
             ({ WalletSendPage }) => ({ default: WalletSendPage }),
         ),
-    ),
-    'wallet-staking': lazy(() =>
-        import(
-            /* webpackChunkName: "wallet" */ '@suite-app/module-earn/pages/WalletStakingPage'
-        ).then(({ WalletStakingPage }) => ({ default: WalletStakingPage })),
     ),
     'wallet-sign-verify': lazy(() =>
         import(

@@ -55,7 +55,6 @@ describe('stakingProviders', () => {
         });
         expect(curatedProvider).toEqual({
             id: 'curated',
-            name: 'Trezor',
             status: 'curated',
             identities: {},
         });

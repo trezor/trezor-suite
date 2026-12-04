@@ -24,6 +24,7 @@ export const createTronNativeProductDescriptor = ({
     const product = {
         name: 'Tron Native Staking',
         networkSymbol,
+        networkType: 'tron',
         asset: { kind: 'native' },
         providerId: curatedProvider.id,
         type: 'native',

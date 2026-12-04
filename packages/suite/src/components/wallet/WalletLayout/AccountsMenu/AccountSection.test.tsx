@@ -9,6 +9,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
     type StakingProductDescriptor,
+    stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -35,9 +36,6 @@ import {
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { mock } from '@trezor/dependency-injection';
 
-import { type useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
-import { SIDEBAR_MIN_WIDTH } from '#src/components/suite/layouts/SuiteLayout/Sidebar/consts';
-import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import {
     TRON_DETAILS,
     adaEverstakeProduct,
@@ -49,7 +47,10 @@ import {
     products,
     solProduct,
     trxProduct,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+} from '#src/components/earn/staking/stakingTestState';
+import { type useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
+import { SIDEBAR_MIN_WIDTH } from '#src/components/suite/layouts/SuiteLayout/Sidebar/consts';
+import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { AccountSection } from './AccountSection';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
@@ -155,6 +156,13 @@ const mockCardanoDelegation = ({
             kind: 'cardano-delegation',
             poolId,
             drep: hasDrep ? { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false } : null,
+            vote: hasDrep
+                ? {
+                      kind: 'provider',
+                      providerId: stakingProviderIdSchema.parse('everstake'),
+                      drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                  }
+                : null,
         },
     });
 

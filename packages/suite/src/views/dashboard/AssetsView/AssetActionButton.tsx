@@ -9,10 +9,14 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { useAccountSearch } from '#src/hooks/suite/useAccountSearch';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type AssetActionButtonRoute = Extract<Route['name'], 'wallet-staking' | 'wallet-trading-buy'>;
+type AssetActionButtonRoute = Extract<
+    Route['name'],
+    'earn-staking-position' | 'wallet-trading-buy'
+>;
 
 type AssetActionButtonProps = {
     children: ReactNode;
@@ -41,17 +45,8 @@ export const AssetActionButton = ({
         );
 
         switch (routeName) {
-            case 'wallet-staking':
-                dispatch(
-                    gotoThunk({
-                        routeName,
-                        params: {
-                            symbol,
-                            accountIndex: account?.index ?? 0,
-                            accountType: account?.accountType ?? 'normal',
-                        },
-                    }),
-                );
+            case 'earn-staking-position':
+                dispatch(goToStakingPositionThunk({ symbol }));
                 break;
             case 'wallet-trading-buy':
                 if (account) {

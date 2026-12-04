@@ -8,7 +8,6 @@ import {
     type StakingPositionUnlock,
     type StakingProvider,
     type StakingTransaction,
-    isPendingStakingTransaction,
     solanaStakeAccountStatusSchema,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
@@ -245,33 +244,18 @@ export const getPositionTargets = ({
     return Array.from(activeStakesByVoteAccount, ([address, stakes]) => ({
         address,
         providerId: provider.id,
-        ...(provider.status === 'external' ? {} : { name: provider.name }),
+        ...(provider.status === 'external' || provider.name === undefined
+            ? {}
+            : { name: provider.name }),
         amount: sumStakingAmounts(stakes),
     })).filter(({ amount }) => isPositiveStakingAmount(amount));
 };
 
-type GetSolanaStakingPendingTransactionsParams = {
-    transactions: readonly StakingTransaction[];
-};
+// The backend names the stake operation of a transaction; a transfer names none.
+export const getSolanaStakingOperation = ({
+    solanaSpecific,
+}: StakingTransaction): StakingOperation | undefined => {
+    const stakeType = solanaSpecific?.stakeOperation?.type;
 
-export const getSolanaStakingPendingTransactions = ({
-    transactions,
-}: GetSolanaStakingPendingTransactionsParams) => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
-
-    return pendingStakingTransactions.flatMap(({ txid, solanaSpecific }) => {
-        const stakeType = solanaSpecific?.stakeOperation?.type;
-
-        if (stakeType === undefined) {
-            return [];
-        }
-
-        const operation = SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE[stakeType];
-
-        if (operation === undefined) {
-            return [];
-        }
-
-        return [{ txid, operation }];
-    });
+    return stakeType === undefined ? undefined : SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE[stakeType];
 };

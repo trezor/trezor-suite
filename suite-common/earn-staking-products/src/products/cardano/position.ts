@@ -3,7 +3,7 @@ import {
     type StakingAccount,
     type StakingPosition,
     type StakingPositionDetails,
-    type StakingPositionPendingTransaction,
+    type StakingPositionTransaction,
     type StakingPositionWarning,
     type StakingProductDescriptor,
     type StakingProvider,
@@ -11,15 +11,19 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import {
-    getCardanoStakingPendingTransactions,
+    getCardanoDelegatedAt,
+    getCardanoStakingOperation,
+    getCardanoVote,
     getParsedCardanoAvailableBalance,
     getParsedCardanoStakingInfo,
+    getPositionActivations,
     getPositionBalances,
     getPositionOperations,
     getPositionTargets,
     isCardanoStakeKeyRegistered,
 } from './utils';
 import { getStakingPositionStatus } from '../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -29,7 +33,8 @@ import {
 type GetPendingFirstStakePositionParams = {
     descriptor: StakingProductDescriptor;
     account: StakingAccount;
-    pendingTransactions: readonly StakingPositionPendingTransaction[];
+    stakingTransactions: readonly StakingPositionTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 // Suite stakes with Everstake only, so a stake key whose registration is still pending belongs to
@@ -37,6 +42,7 @@ type GetPendingFirstStakePositionParams = {
 const getPendingFirstStakePosition = ({
     descriptor,
     account,
+    stakingTransactions,
     pendingTransactions,
 }: GetPendingFirstStakePositionParams): StakingPosition | null => {
     const availableBalance = getParsedCardanoAvailableBalance(account);
@@ -63,9 +69,10 @@ const getPendingFirstStakePosition = ({
         unlocks: [],
         targets: [],
         operations: [],
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
-        details: { kind: 'cardano-delegation', poolId: null, drep: null },
+        details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
         revalidateAt: null,
     };
 };
@@ -85,14 +92,20 @@ export const getCardanoProductPosition = ({
     ownsPool,
     ownsPendingFirstStake,
 }: GetCardanoProductPositionParams): StakingPosition | null => {
-    const pendingTransactions = getCardanoStakingPendingTransactions({ transactions });
+    const { transactions: stakingTransactions, pendingTransactions } =
+        getStakingPositionTransactions({ transactions, getOperation: getCardanoStakingOperation });
 
     if (!isCardanoStakeKeyRegistered(account)) {
         if (!ownsPendingFirstStake) {
             return null;
         }
 
-        return getPendingFirstStakePosition({ descriptor, account, pendingTransactions });
+        return getPendingFirstStakePosition({
+            descriptor,
+            account,
+            stakingTransactions,
+            pendingTransactions,
+        });
     }
 
     const stakingInfo = getParsedCardanoStakingInfo({ account });
@@ -108,7 +121,16 @@ export const getCardanoProductPosition = ({
     const isWithdrawalBlocked = isPositiveStakingAmount(rewards) && drep === null;
 
     const balances = getPositionBalances({ staked, rewards });
+    // The status follows the balances alone: a delegation waiting for its first reward is active
+    // on chain and liquid, so its activation annotates the stake without moving it to pending.
     const status = getStakingPositionStatus({ balances });
+
+    const activations = getPositionActivations({
+        staked,
+        rewards,
+        poolId,
+        delegatedAt: getCardanoDelegatedAt({ transactions }),
+    });
 
     const operations = getPositionOperations({
         operations: descriptor.operations,
@@ -127,17 +149,23 @@ export const getCardanoProductPosition = ({
         ...(poolId === null ? [{ code: 'no-stake-pool' as const }] : []),
     ];
 
-    const details: StakingPositionDetails = { kind: 'cardano-delegation', poolId, drep };
+    const details: StakingPositionDetails = {
+        kind: 'cardano-delegation',
+        poolId,
+        drep,
+        vote: getCardanoVote(drep),
+    };
 
     return {
         productId: descriptor.id,
         status,
         lockup: 'liquid',
         balances,
-        activations: [],
+        activations,
         unlocks: [],
         targets,
         operations,
+        transactions: stakingTransactions,
         pendingTransactions,
         warnings,
         details,

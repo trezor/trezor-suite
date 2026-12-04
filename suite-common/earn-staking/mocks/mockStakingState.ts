@@ -2,8 +2,12 @@ import {
     type StakingPlatform,
     type StakingPosition,
     type StakingProductDescriptor,
+    type StakingProvider,
 } from '@suite-common/earn-staking-common';
-import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import {
+    mockStakingProductDescriptor,
+    mockStakingProvider,
+} from '@suite-common/earn-staking-common/mocks';
 import type { AccountKey } from '@suite-common/wallet-types';
 
 import {
@@ -17,6 +21,7 @@ import type { StakingSession } from '../src/state/stakingSessionsReducer';
 type MockStakingStateParams = {
     platform?: StakingPlatform;
     descriptors?: readonly StakingProductDescriptor[];
+    providers?: readonly StakingProvider[];
     positions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
     sessions?: readonly StakingSession[];
 };
@@ -24,12 +29,13 @@ type MockStakingStateParams = {
 export const mockStakingState = ({
     platform = 'desktop',
     descriptors = [mockStakingProductDescriptor()],
+    providers = [mockStakingProvider()],
     positions = {},
     sessions = [],
 }: MockStakingStateParams = {}): StakingState => {
     const withProducts = stakingReducer(
         stakingInitialState,
-        stakingActions.productsRegistered({ platform, descriptors }),
+        stakingActions.productsRegistered({ platform, descriptors, providers }),
     );
     const withPositions = Object.entries(positions).reduce(
         (state, [accountKey, accountPositions]) =>

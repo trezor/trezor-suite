@@ -1,6 +1,7 @@
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
+    mockStakingProvider,
 } from '@suite-common/earn-staking-common/mocks';
 import { accountsActions } from '@suite-common/wallet-core';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -13,9 +14,12 @@ const sol = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol')
 const accountKey = mockAccountKey({ symbol: asNetworkSymbol('eth') });
 const otherAccountKey = mockAccountKey({ descriptor: 'other', symbol: asNetworkSymbol('eth') });
 
+const everstake = mockStakingProvider();
+const providers = [everstake];
+
 const registered = stakingReducer(
     stakingInitialState,
-    stakingActions.productsRegistered({ platform: 'desktop', descriptors: [eth, sol] }),
+    stakingActions.productsRegistered({ platform: 'desktop', descriptors: [eth, sol], providers }),
 );
 
 describe('stakingReducer', () => {
@@ -24,9 +28,10 @@ describe('stakingReducer', () => {
     });
 
     describe('productsRegistered', () => {
-        it('stores the platform and the descriptors', () => {
+        it('stores the platform, the descriptors and the providers', () => {
             expect(registered.platform).toBe('desktop');
             expect(registered.products).toEqual({ [eth.id]: eth, [sol.id]: sol });
+            expect(registered.providers).toEqual({ [everstake.id]: everstake });
         });
 
         it('replaces the descriptors when products are registered again', () => {
@@ -36,11 +41,13 @@ describe('stakingReducer', () => {
                 stakingActions.productsRegistered({
                     platform: 'mobile',
                     descriptors: [updatedEth],
+                    providers: [],
                 }),
             );
 
             expect(state.platform).toBe('mobile');
             expect(state.products).toEqual({ [eth.id]: updatedEth });
+            expect(state.providers).toEqual({});
         });
 
         it('keeps positions', () => {
@@ -50,7 +57,11 @@ describe('stakingReducer', () => {
             );
             const state = stakingReducer(
                 synced,
-                stakingActions.productsRegistered({ platform: 'desktop', descriptors: [eth] }),
+                stakingActions.productsRegistered({
+                    platform: 'desktop',
+                    descriptors: [eth],
+                    providers,
+                }),
             );
 
             expect(state.positions).toBe(synced.positions);

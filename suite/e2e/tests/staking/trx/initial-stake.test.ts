@@ -24,6 +24,10 @@ const trxSymbol = asNetworkSymbol('trx');
 const STAKE_AMOUNT = '100';
 const STAKE_AMOUNT_SUN = trxToSun(STAKE_AMOUNT);
 const STAKE_AMOUNT_FORMATTED = `${STAKE_AMOUNT} TRX`;
+// The balance card of the staking position page shows the amount in the compact balance format,
+// with two decimals from 1 TRX up and a bare 0 without a position.
+const STAKE_AMOUNT_ON_POSITION = '100.00 TRX';
+const NO_STAKE_ON_POSITION = '0 TRX';
 const AVAILABLE_BALANCE_FORMATTED = formatSunAsTrx(TRX_MOCKED_ACCOUNT.balance);
 const BANDWIDTH_GAIN = getTrxBandwidthGain(STAKE_AMOUNT);
 const BANDWIDTH_TOTAL = TRX_MOCKED_RESOURCES.totalFreeBandwidth + BANDWIDTH_GAIN;
@@ -94,17 +98,25 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 ({ address }) => address === TRON_LUGANODES_ADDRESS,
             );
             const expectedApr = `${luganodes?.apr}%`;
+            // The position page marks its rate as approximate.
+            const expectedPositionApr = `~${expectedApr}`;
 
-            await test.step('Verify inactive staking dashboard', async () => {
+            await test.step('Verify the staking position page without a position', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.stakingEmptyCard).toBeVisible();
-                await expect(tronStakingSection.stakedCard).toBeHidden();
-                await expect(tronStakingSection.resourcesCard).toBeHidden();
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                await expect(tronStakingSection.stakedAmount).toHaveText(NO_STAKE_ON_POSITION);
+                await expect(tronStakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+                );
+                await expect(tronStakingSection.unstakeButton).toBeDisabled();
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
+                await expect(tronStakingSection.representativesRow).toBeHidden();
+                // The resources of the account show whether it stakes or not.
+                await expect(tronStakingSection.resourcesCard).toBeVisible();
             });
 
             await test.step('Read how Tron staking works', async () => {
-                await stakingSection.startStakingButton.click();
+                await tronStakingSection.stakeButton.click();
                 await expect(earnNutshellModal.heading).toHaveTranslation(
                     'TR_EARN_TRON_STAKING_IN_A_NUTSHELL',
                 );
@@ -360,18 +372,23 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 ).toContainTranslation('TR_EARN_TRON_APR_LABEL');
             });
 
-            await test.step('Verify the staked dashboard', async () => {
+            await test.step('Verify the staked staking position page', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(stakingSection.stakingEmptyCard).toBeHidden();
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
-                await expect(tronStakingSection.stakedCardApr).toContainTranslation(
-                    'TR_EARN_TRON_APR_LABEL',
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
+                await expect(tronStakingSection.aprRow).toContainTranslation(
+                    'TR_EARN_STAKING_DETAIL_APR',
                 );
-                await expect(tronStakingSection.stakedCardApr).toContainText(expectedApr);
+                await expect(tronStakingSection.aprValue).toHaveText(expectedPositionApr);
+                await expect(tronStakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                );
                 await expect(tronStakingSection.stakeButton).toBeEnabled();
                 await expect(tronStakingSection.unstakeButton).toBeEnabled();
-                await expect(tronStakingSection.voteButton).toBeEnabled();
-                await expect(tronStakingSection.votesToAllocateButton).toBeHidden();
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
+                await expect(stakingSection.infoRowValue('representatives')).toHaveText(
+                    luganodes?.name ?? '',
+                );
                 await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText(
                     EXPECTED_BANDWIDTH,
                 );

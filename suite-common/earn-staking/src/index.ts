@@ -93,13 +93,14 @@ export type {
 } from './stakingServices';
 export {
     selectIsStakingAccountDelegatedOutside,
-    selectIsStakingAccountStakedWithOfferedProvider,
     selectIsStakingManageableSymbol,
     selectIsStakingOperationDisabled,
     selectIsStakingPromotedSymbol,
+    selectResolvedStakingProductDescriptor,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
     selectStakingAccountProductDescriptor,
+    selectStakingAccountShownProductDescriptor,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -120,14 +121,15 @@ export {
     selectIsStakingAccountActive,
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
+    selectStakingAccountAmountStakedElsewhere,
     selectStakingAccountFiatAmount,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
+    selectStakingPositionTransactions,
     type StakingAccountFiatRootState,
-    type StakingPositionDetailsOfKind,
     type StakingPositionEntry,
     type StakingPositionNotice,
 } from './state/stakingAccountSelectors';
@@ -175,6 +177,7 @@ export {
     selectStakingProductDescriptor,
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
+    selectStakingProvider,
 } from './state/stakingSelectors';
 export {
     getStakingSessionKey,
@@ -234,14 +237,22 @@ export {
 } from './state/stakingThunks';
 export { formatStakingAmount, type FormatStakingAmountParams } from './utils/formatStakingAmount';
 export {
-    getSolanaStakeAccountsStatus,
-    type SolanaStakeAccountsStatus,
-} from './utils/getSolanaStakeAccountsStatus';
-export {
     getPotentialStakingRewards,
     type GetPotentialStakingRewardsParams,
     type PotentialStakingRewardsAccount,
 } from './utils/getPotentialStakingRewards';
+export {
+    getStakingPositionDetails,
+    type StakingPositionDetailsOfKind,
+} from './utils/getStakingPositionDetails';
+export {
+    getStakingPositionTotalRewards,
+    type GetStakingPositionTotalRewardsParams,
+} from './utils/getStakingPositionTotalRewards';
+export {
+    getStakingPositionYearlyRewards,
+    type GetStakingPositionYearlyRewardsParams,
+} from './utils/getStakingPositionYearlyRewards';
 export { getStakeableBalance, type GetStakeableBalanceParams } from './utils/getStakeableBalance';
 export { getStakingDaysUntil } from './utils/getStakingDaysUntil';
 export {
@@ -259,6 +270,10 @@ export {
     isStakingOperationAvailable,
     type IsStakingOperationAvailableParams,
 } from './utils/isStakingOperationAvailable';
+export {
+    isStakingPositionDelegatedOutside,
+    type IsStakingPositionDelegatedOutsideParams,
+} from './utils/isStakingPositionDelegatedOutside';
 export {
     settleTronUnlocks,
     TRON_UNLOCKS_REFRESH_INTERVAL_MS,

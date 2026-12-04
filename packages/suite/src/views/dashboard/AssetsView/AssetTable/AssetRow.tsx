@@ -209,7 +209,7 @@ export const AssetRow = memo(
                                 <AssetActionButton
                                     symbol={symbol}
                                     onClick={onStakeButtonClick}
-                                    routeName="wallet-staking"
+                                    routeName="earn-staking-position"
                                 >
                                     <Translation id="TR_STAKE_STAKE" />
                                 </AssetActionButton>

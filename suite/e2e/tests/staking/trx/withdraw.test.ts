@@ -24,7 +24,10 @@ const STAKE_AMOUNT_SUN = trxToSun(STAKE_AMOUNT);
 const UNSTAKE_AMOUNT = '40';
 const UNSTAKE_AMOUNT_SUN = trxToSun(UNSTAKE_AMOUNT);
 const UNSTAKE_AMOUNT_FORMATTED = `${UNSTAKE_AMOUNT} TRX`;
-const REMAINING_STAKE_FORMATTED = '60 TRX';
+// The cards of the staking position page show amounts in the compact balance format, with two
+// decimals from 1 TRX up.
+const UNSTAKE_AMOUNT_ON_POSITION = '40.00 TRX';
+const REMAINING_STAKE_ON_POSITION = '60.00 TRX';
 const BALANCE_BEFORE_SUN = new BigNumber(TRX_MOCKED_ACCOUNT.balance)
     .minus(STAKE_AMOUNT_SUN)
     .toFixed();
@@ -106,17 +109,27 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             blockbookMock,
             tronEarnApiMock,
         }) => {
-            await test.step('Verify the withdrawable dashboard', async () => {
+            await test.step('Verify the account balance before the withdraw', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     BALANCE_BEFORE_FORMATTED,
                 );
-                await expect(tronStakingSection.stakedAmount).toHaveText(REMAINING_STAKE_FORMATTED);
+            });
+
+            await test.step('Verify the staking position page with withdrawable TRX', async () => {
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                await expect(tronStakingSection.stakedAmount).toHaveText(
+                    REMAINING_STAKE_ON_POSITION,
+                );
                 await expect(tronStakingSection.unstakingCard).toBeHidden();
-                await expect(tronStakingSection.withdrawReadyDescription).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_READY',
-                    { values: { amount: UNSTAKE_AMOUNT_FORMATTED } },
+                await expect(tronStakingSection.withdrawReadyCard).toContainTranslation(
+                    'TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_WITHDRAW',
+                );
+                await expect(tronStakingSection.withdrawReadyAmount).toHaveText(
+                    UNSTAKE_AMOUNT_ON_POSITION,
+                );
+                await expect(tronStakingSection.withdrawReadyButton).toHaveTranslation(
+                    'TR_EARN_TRON_WITHDRAW_TITLE',
                 );
             });
 
@@ -184,22 +197,27 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
             });
 
-            await test.step('Verify the withdrawn dashboard', async () => {
+            await test.step('Verify the withdrawn staking position page', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
-                    BALANCE_AFTER_FORMATTED,
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(
+                    REMAINING_STAKE_ON_POSITION,
                 );
-                await expect(tronStakingSection.stakedAmount).toHaveText(REMAINING_STAKE_FORMATTED);
                 const luganodes = tronEarnApiMock.representatives.find(
                     ({ address }) => address === TRON_LUGANODES_ADDRESS,
                 );
-                await expect(tronStakingSection.stakedCardAprValue).toHaveText(
-                    `${luganodes?.apr}%`,
-                );
-                await expect(tronStakingSection.withdrawReadyBanner).toBeHidden();
+                await expect(tronStakingSection.aprValue).toHaveText(`~${luganodes?.apr}%`);
+                await expect(tronStakingSection.withdrawReadyCard).toBeHidden();
                 await expect(tronStakingSection.unstakingCard).toBeHidden();
                 await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText(
                     `${REMAINING_BANDWIDTH}/${REMAINING_BANDWIDTH}`,
+                );
+            });
+
+            await test.step('Verify the account balance after the withdraw', async () => {
+                await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
+                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
+                    BALANCE_AFTER_FORMATTED,
                 );
             });
         },

@@ -3,7 +3,13 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen } from '@testing-library/react';
 
 import { messages } from '@suite/intl';
-import { type StakingPosition } from '@suite-common/earn-staking-common';
+import {
+    type StakingPosition,
+    type StakingPositionTarget,
+    type StakingProductDescriptor,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
+import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 
@@ -12,9 +18,9 @@ import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { StakingPositionBadges } from './StakingPositionBadges';
 import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
 import {
-    ETH,
-    TRX,
+    ADA,
     ZERO_BALANCES,
+    adaProduct,
     amount,
     createEarnStakingTableState,
     ethProduct,
@@ -28,8 +34,47 @@ const FORTY_TRX = '40000000';
 
 const TWO_ETH = '2000000000000000000';
 
-const trxAccount = mockAccount({ symbol: TRX, descriptor: 'TRX', index: 2 });
-const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH' });
+const HUNDRED_ADA = '100000000';
+
+const adaExternalProduct = mockStakingProductDescriptor({
+    networkSymbol: ADA,
+    providerId: stakingProviderIdSchema.parse('external'),
+    type: 'native',
+    operations: ['unstake', 'claim', 'vote'],
+    options: [],
+    consentKey: null,
+});
+
+const adaTarget: StakingPositionTarget = {
+    address: 'pool1sysgx87cwxnqy0pqn8g97gdhd0dmre9rw3jvpn2k7apuwa7cgkn',
+    providerId: adaExternalProduct.providerId,
+    amount: amount(HUNDRED_ADA),
+};
+
+const BADGES_ACCOUNT_KEY = mockAccount({ symbol: ADA, descriptor: 'ADA' }).key;
+
+type RenderPositionBadgesParams = {
+    position: StakingPosition;
+    descriptor: StakingProductDescriptor;
+    rate: number;
+};
+
+// The badges describe the position they are given, so the store holds no position at all.
+const renderPositionBadges = ({ position, descriptor, rate }: RenderPositionBadgesParams) => {
+    const preloadedState = createEarnStakingTableState();
+    const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
+
+    renderWithProviders(
+        { ...services, networks: mockNetworksServices() },
+        <StakingPositionBadges
+            accountKey={BADGES_ACCOUNT_KEY}
+            position={position}
+            descriptor={descriptor}
+            rate={rate}
+            rateKind={descriptor.rateKind}
+        />,
+    );
+};
 
 const stakedTrxBalances: StakingPosition['balances'] = {
     ...ZERO_BALANCES,
@@ -48,46 +93,20 @@ const renderBadges = (
         unallocatedVotingPower: amount(unallocatedVotingPower),
         rewardClaimAvailableAt: null,
     };
-    const preloadedState = createEarnStakingTableState({
-        accounts: [trxAccount],
-        positions: {
-            [trxAccount.key]: [
-                mockStakedPosition(trxProduct.id, HUNDRED_TRX, { details, balances }),
-            ],
-        },
-    });
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
 
-    renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
-        <StakingPositionBadges
-            accountKey={trxAccount.key}
-            balances={balances}
-            rate={4.2}
-            rateKind="apr"
-        />,
-    );
+    renderPositionBadges({
+        position: mockStakedPosition(trxProduct.id, HUNDRED_TRX, { details, balances }),
+        descriptor: trxProduct,
+        rate: 4.2,
+    });
 };
 
-const renderEthBadges = (balances: StakingPosition['balances']) => {
-    const preloadedState = createEarnStakingTableState({
-        accounts: [ethAccount],
-        positions: {
-            [ethAccount.key]: [mockStakedPosition(ethProduct.id, TWO_ETH, { balances })],
-        },
+const renderEthBadges = (balances: StakingPosition['balances']) =>
+    renderPositionBadges({
+        position: mockStakedPosition(ethProduct.id, TWO_ETH, { balances }),
+        descriptor: ethProduct,
+        rate: 3.4,
     });
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
-
-    renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
-        <StakingPositionBadges
-            accountKey={ethAccount.key}
-            balances={balances}
-            rate={3.4}
-            rateKind="apy"
-        />,
-    );
-};
 
 describe('StakingPositionBadges', () => {
     it('asks to assign votes instead of showing an APR when no vote is assigned', () => {
@@ -149,5 +168,50 @@ describe('StakingPositionBadges', () => {
         expect(
             screen.queryByText(messages.TR_EARN_READY_TO_WITHDRAW.defaultMessage),
         ).not.toBeInTheDocument();
+    });
+
+    it('marks a position delegated to a pool its product takes no new stake for', () => {
+        renderPositionBadges({
+            position: mockStakedPosition(adaExternalProduct.id, HUNDRED_ADA, {
+                targets: [adaTarget],
+            }),
+            descriptor: adaExternalProduct,
+            rate: 2.4,
+        });
+
+        expect(
+            screen.getByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/APY/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the rate of a position delegated to a pool its product stakes on', () => {
+        renderPositionBadges({
+            position: mockStakedPosition(adaProduct.id, HUNDRED_ADA, { targets: [adaTarget] }),
+            descriptor: adaProduct,
+            rate: 2.4,
+        });
+
+        expect(screen.getByText(/APY/)).toBeInTheDocument();
+        expect(
+            screen.queryByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+        ).not.toBeInTheDocument();
+    });
+
+    it('warns of reduced rewards on a position of an outdated provider', () => {
+        renderPositionBadges({
+            position: mockStakedPosition(adaExternalProduct.id, HUNDRED_ADA, {
+                targets: [adaTarget],
+                warnings: [
+                    { code: 'outdated-provider', providerId: adaExternalProduct.providerId },
+                ],
+            }),
+            descriptor: adaExternalProduct,
+            rate: 2.4,
+        });
+
+        expect(
+            screen.getByText(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage),
+        ).toBeInTheDocument();
     });
 });

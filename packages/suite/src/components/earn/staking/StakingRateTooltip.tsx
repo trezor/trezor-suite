@@ -8,7 +8,7 @@ import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { TokenIcon } from '@trezor/product-components';
 
-import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';
+import { ApyValue } from '#src/components/earn/common/ApyValue';
 
 import { EarnRateBreakdown } from '../common/EarnRateBreakdown';
 import { EarnRateBreakdownRow } from '../common/EarnRateBreakdownRow';

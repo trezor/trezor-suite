@@ -2,6 +2,7 @@ import { z } from '@trezor/zod';
 
 import { timestampSchema } from './primitiveSchemas';
 import { stakingAmountSchema } from './stakingAmount';
+import { stakingProviderIdSchema } from './stakingProvider';
 
 export const SOLANA_STAKE_ACCOUNT_STATUSES = [
     'inactive',
@@ -40,6 +41,24 @@ export const cardanoDrepSchema = z.strictObject({
 
 export type CardanoDrep = z.infer<typeof cardanoDrepSchema>;
 
+/**
+ * What the delegated DRep stands for: a predefined choice, a provider's DRep, or any other. The
+ * product classifies it from `drep`, so a screen compares no ids; `drepId` is the canonical CIP-129
+ * id, or the predefined id, as a write kit addresses it.
+ */
+export const cardanoVoteSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('abstain'), drepId: z.string().min(1) }),
+    z.strictObject({ kind: z.literal('no-confidence'), drepId: z.string().min(1) }),
+    z.strictObject({
+        kind: z.literal('provider'),
+        providerId: stakingProviderIdSchema,
+        drepId: z.string().min(1),
+    }),
+    z.strictObject({ kind: z.literal('drep'), drepId: z.string().min(1) }),
+]);
+
+export type CardanoVote = z.infer<typeof cardanoVoteSchema>;
+
 export const tronResourceAmountsSchema = z.strictObject({
     energy: stakingAmountSchema,
     bandwidth: stakingAmountSchema,
@@ -47,7 +66,24 @@ export const tronResourceAmountsSchema = z.strictObject({
 
 export type TronResourceAmounts = z.infer<typeof tronResourceAmountsSchema>;
 
+/**
+ * A stake or an unstake the pool filled at once, from the opposite queue, within its own
+ * transaction: the amount is what the pool paid out, and the rest waits out the queue.
+ */
+export const ethereumInstantFillSchema = z.strictObject({
+    txid: z.string().min(1),
+    operation: z.enum(['stake', 'unstake']),
+    amount: stakingAmountSchema,
+});
+
+export type EthereumInstantFill = z.infer<typeof ethereumInstantFillSchema>;
+
 export const stakingPositionDetailsSchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: z.literal('ethereum-pooled'),
+        /** Every fill the account's transactions show, the confirmed ones included. */
+        instantFills: z.array(ethereumInstantFillSchema).readonly(),
+    }),
     z.strictObject({
         kind: z.literal('solana-stake-accounts'),
         epoch: z.number().int().nonnegative().nullable(),
@@ -57,6 +93,7 @@ export const stakingPositionDetailsSchema = z.discriminatedUnion('kind', [
         kind: z.literal('cardano-delegation'),
         poolId: cardanoPoolIdSchema.nullable(),
         drep: cardanoDrepSchema.nullable(),
+        vote: cardanoVoteSchema.nullable(),
     }),
     z.strictObject({
         kind: z.literal('tron-staking'),

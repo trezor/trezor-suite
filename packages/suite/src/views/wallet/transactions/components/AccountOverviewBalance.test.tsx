@@ -8,19 +8,19 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
-import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 import {
     ADA,
     ETH,
     adaAccount,
     adaEverstakeProduct,
     amount,
-    createStakingDashboardState,
+    createStakingTestState,
     ethAccount,
     ethProduct,
     mockPosition,
-    renderStakingDashboardComponent,
-} from '#src/views/wallet/staking/components/stakingDashboardTestState';
+    renderStakingTestComponent,
+} from '#src/components/earn/staking/stakingTestState';
+import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 
 import { AccountOverviewBalance } from './AccountOverviewBalance';
 
@@ -48,7 +48,7 @@ const liquidDelegation = () =>
             rewards: amount('0'),
         },
         operations: ['unstake', 'claim', 'vote'],
-        details: { kind: 'cardano-delegation', poolId: null, drep: null },
+        details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
     });
 
 const renderBalance = (account: Account, positions: readonly StakingPosition[]) => {
@@ -59,12 +59,12 @@ const renderBalance = (account: Account, positions: readonly StakingPosition[]) 
         params: undefined,
     };
 
-    return renderStakingDashboardComponent(
+    return renderStakingTestComponent(
         <AccountHeaderProvider>
             <AccountOverviewBalance selectedAccount={selectedAccount} />
         </AccountHeaderProvider>,
         {
-            state: createStakingDashboardState({
+            state: createStakingTestState({
                 accounts: [account],
                 positions: { [account.key]: positions },
             }),

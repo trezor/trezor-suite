@@ -232,7 +232,7 @@ export const AssetCard = ({
                                         symbol={symbol}
                                         data-testid={`@dashboard/asset/${symbol}/stake-button`}
                                         onClick={onStakeButtonClick}
-                                        routeName="wallet-staking"
+                                        routeName="earn-staking-position"
                                     >
                                         <Translation id="TR_STAKE_STAKE" />
                                     </AssetActionButton>

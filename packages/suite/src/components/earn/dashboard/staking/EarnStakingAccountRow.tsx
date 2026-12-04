@@ -93,15 +93,14 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     // Promoted (best) pool APY, shown when suggesting a switch to a new provider.
     const { rate: newProviderApy } = useNetworkStakingRate({ networkSymbol: account.symbol });
 
-    const isCardanoNetworkType = account.networkType === 'cardano';
-    const isTronNetworkType = account.networkType === 'tron';
-
     const { productId, descriptor, position, totals, access } = useStakingAccountPosition(
         account.key,
     );
 
     const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
     const voteCount = notice?.kind === 'votes-left' ? notice.count : '0';
+    const isCardanoNetworkType = descriptor?.networkType === 'cardano';
+    const isTronNetworkType = descriptor?.networkType === 'tron';
 
     const stakeableDescriptor = useSelector(state =>
         selectStakeableStakingProductDescriptorBySymbol(state, account.symbol),
@@ -206,13 +205,18 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const navigateToStaking = (event?: React.MouseEvent) => {
         event?.stopPropagation();
 
+        if (productId === null) {
+            return;
+        }
+
         dispatch(
             gotoThunk({
-                routeName: 'wallet-staking',
+                routeName: 'earn-staking-position',
                 params: {
                     symbol: account.symbol,
                     accountIndex: account.index,
                     accountType: account.accountType,
+                    productId,
                 },
             }),
         );
@@ -405,6 +409,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
                 networkSymbol={account.symbol}
                 rateKind={rateKind}
                 rate={apyAvailable ? rate : null}
+                dataTestId="@earn/dashboard/staking-rate"
             />
         );
 
@@ -415,7 +420,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         isVotingDisabled,
         votingMessageContent,
         canClaim,
-        networkType: account.networkType,
+        networkType: descriptor?.networkType ?? null,
         isClaimButtonDisabled,
         claimingMessageContent: claimTooltipContent,
         onBuy: navigateToTradingBuy,

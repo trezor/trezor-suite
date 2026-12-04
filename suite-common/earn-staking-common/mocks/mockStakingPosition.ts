@@ -28,6 +28,7 @@ export const mockStakingPosition = (overrides: Partial<StakingPosition> = {}): S
         },
     ],
     operations: ['stake', 'unstake'],
+    transactions: [],
     pendingTransactions: [],
     warnings: [],
     details: null,

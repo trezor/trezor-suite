@@ -5,6 +5,7 @@ import {
     type StakingPositionDetails,
     type StakingPositionWarningCode,
     type StakingProductDescriptor,
+    type StakingProductId,
     getStakingPositionAmount,
     hasPendingStakingOperation,
     hasStakingPositionWarning,
@@ -14,12 +15,18 @@ import {
 import {
     type AccountsRootState,
     type FiatRatesRootState,
+    type TransactionsRootState,
     type WalletSettingsRootState,
     selectAccountByKey,
+    selectAccountTransactions,
     selectBaseCurrency,
     selectCurrentFiatRateByKey,
 } from '@suite-common/wallet-core';
-import type { AccountKey, BaseCurrencyAmount } from '@suite-common/wallet-types';
+import type {
+    AccountKey,
+    BaseCurrencyAmount,
+    WalletAccountTransaction,
+} from '@suite-common/wallet-types';
 import {
     getAccountBalanceWithStaking,
     getFiatRateKey,
@@ -37,10 +44,16 @@ import { BigNumber } from '@trezor/utils';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingAccountAmountOutsideBalance,
+    selectStakingPosition,
     selectStakingPositionsByAccount,
     selectStakingProductDescriptors,
 } from './stakingSelectors';
 import { formatStakingAmount } from '../utils/formatStakingAmount';
+import {
+    type StakingPositionDetailsOfKind,
+    getStakingPositionDetails,
+} from '../utils/getStakingPositionDetails';
+import { isStakingPositionDelegatedOutside } from '../utils/isStakingPositionDelegatedOutside';
 
 export type StakingPositionEntry = {
     accountKey: AccountKey;
@@ -116,12 +129,6 @@ const isStakingPositionWithoutPool = (position: StakingPosition): boolean =>
     hasStakingPositionWarning(position, 'no-stake-pool') &&
     !hasPendingStakingOperation(position, 'stake');
 
-export const isStakingPositionDelegatedOutside = ({
-    position,
-    descriptor,
-}: StakingPositionEntry): boolean =>
-    position.targets.length > 0 && !descriptor.operations.includes('stake');
-
 export const getStakingPositionNotice = (
     entry: StakingPositionEntry | null,
 ): StakingPositionNotice | null => {
@@ -160,25 +167,15 @@ export const selectStakingAccountNotice = createWeakMapSelector(
     getStakingPositionNotice,
 );
 
-export type StakingPositionDetailsOfKind<TKind extends StakingPositionDetails['kind']> = Extract<
-    StakingPositionDetails,
-    { kind: TKind }
->;
-
-const isStakingPositionDetailsOfKind = <TKind extends StakingPositionDetails['kind']>(
-    details: StakingPositionDetails,
-    kind: TKind,
-): details is StakingPositionDetailsOfKind<TKind> => details.kind === kind;
-
 export const selectStakingAccountPositionDetails = <TKind extends StakingPositionDetails['kind']>(
     state: StakingRootState,
     accountKey: AccountKey,
     kind: TKind,
-): StakingPositionDetailsOfKind<TKind> | null => {
-    const details = selectStakingAccountPositionEntry(state, accountKey)?.position.details ?? null;
-
-    return details !== null && isStakingPositionDetailsOfKind(details, kind) ? details : null;
-};
+): StakingPositionDetailsOfKind<TKind> | null =>
+    getStakingPositionDetails(
+        selectStakingAccountPositionEntry(state, accountKey)?.position ?? null,
+        kind,
+    );
 
 export const selectIsStakingAccountActive = (
     state: StakingRootState,
@@ -211,6 +208,22 @@ export const selectStakingAccountAmount = (
 ): StakingAmount =>
     stakingAmountSchema.parse(
         selectCountedStakingPositionEntriesByAccount(state, accountKey)
+            .reduce(
+                (sum, { position }) => sum.plus(getStakingPositionAmount(position)),
+                new BigNumber(0),
+            )
+            .toFixed(0),
+    );
+
+// What the account stakes outside of Suite: its positions in the products that count in no
+// account total, such as the Solana stake with validators Suite does not offer.
+export const selectStakingAccountAmountStakedElsewhere = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+): StakingAmount =>
+    stakingAmountSchema.parse(
+        selectStakingPositionEntriesByAccount(state, accountKey)
+            .filter(({ descriptor }) => !descriptor.isCountedInAccountTotals)
             .reduce(
                 (sum, { position }) => sum.plus(getStakingPositionAmount(position)),
                 new BigNumber(0),
@@ -274,4 +287,29 @@ export const selectAccountCryptoBalanceWithStaking = createWeakMapSelector(
     ],
     (account, stakingBalance): string =>
         account ? getAccountBalanceWithStaking({ account, stakingBalance }) : '0',
+);
+
+const selectStakingPositionTransactionEntries = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+    productId: StakingProductId,
+) => selectStakingPosition(state, accountKey, productId)?.transactions ?? null;
+
+// The staking transactions of a position as the account holds them: the product names them by id,
+// and the account lists them in its own order.
+export const selectStakingPositionTransactions = createWeakMapSelector(
+    [
+        (state: StakingRootState & TransactionsRootState, accountKey: AccountKey) =>
+            selectAccountTransactions(state, accountKey),
+        selectStakingPositionTransactionEntries,
+    ],
+    (accountTransactions, stakingTransactions): WalletAccountTransaction[] => {
+        if (stakingTransactions === null) {
+            return returnStableArrayIfEmpty([]);
+        }
+
+        const txids = new Set(stakingTransactions.map(({ txid }) => txid));
+
+        return returnStableArrayIfEmpty(accountTransactions.filter(({ txid }) => txids.has(txid)));
+    },
 );

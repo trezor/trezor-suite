@@ -14,6 +14,7 @@ export const createSolanaExternalNativeProductDescriptor = (
     const product = {
         name: 'External Native Staking',
         networkSymbol,
+        networkType: 'solana',
         asset: { kind: 'native' },
         providerId: externalProvider.id,
         type: 'native',

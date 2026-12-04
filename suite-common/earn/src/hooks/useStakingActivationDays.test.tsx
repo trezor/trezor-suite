@@ -8,6 +8,7 @@ import {
     type StakingPositionActivation,
     type StakingProductDescriptor,
     stakingAmountSchema,
+    stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -114,6 +115,60 @@ describe('useStakingActivationDays', () => {
         const { result } = renderActivationDays(ethAccount, eth, minedStake);
 
         expect(result.current).toBe(1);
+    });
+
+    it('reads the activation of the given product instead of the counted position', () => {
+        const external = mockStakingProductDescriptor({
+            providerId: stakingProviderIdSchema.parse('external'),
+            isCountedInAccountTotals: false,
+        });
+        const { services } = createTestCompositionRoot<HookDeps, HookState>({
+            reducer: {
+                earn: (state: HookState['earn'] = { staking: mockStakingState() }) => state,
+                wallet: (state: HookState['wallet'] = { accounts: [] }) => state,
+            },
+            preloadedState: {
+                earn: {
+                    staking: mockStakingState({
+                        descriptors: [eth, external],
+                        positions: {
+                            [ethAccount.key]: [
+                                mockStakingPosition({
+                                    productId: eth.id,
+                                    status: 'activating',
+                                    activations: [minedStake],
+                                }),
+                                mockStakingPosition({
+                                    productId: external.id,
+                                    status: 'activating',
+                                    activations: [
+                                        {
+                                            amount: pending,
+                                            startedAt: null,
+                                            availableAt: NOW_MS + 5 * DAY_MS,
+                                        },
+                                    ],
+                                }),
+                            ],
+                        },
+                    }),
+                },
+                wallet: { accounts: [ethAccount] },
+            },
+            services: () => ({ staking: mockStakingServices() }),
+        });
+
+        const counted = renderHookWithStoreProvider(
+            () => useStakingActivationDays(ethAccount.key),
+            { services },
+        );
+        const routed = renderHookWithStoreProvider(
+            () => useStakingActivationDays(ethAccount.key, external.id),
+            { services },
+        );
+
+        expect(counted.result.current).toBe(1);
+        expect(routed.result.current).toBe(5);
     });
 
     it('does not ask the queue for a network without one', () => {

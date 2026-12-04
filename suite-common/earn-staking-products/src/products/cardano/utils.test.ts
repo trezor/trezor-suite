@@ -7,7 +7,13 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getParsedCardanoStakingInfo } from './utils';
+import { getCardanoVote, getParsedCardanoStakingInfo } from './utils';
+
+// The Everstake DRep in the CIP-105 spelling, which the backend may still report.
+const EVERSTAKE_DREP_CIP105 = 'drep1ectemlv45xsnvenfgkhwsxncfvxev4qllj7x5w6vlfc7kmd9zcs';
+const OTHER_DREP_CIP105 = 'drep1g2d3y3skgr806wj2ryhhc5ca3akx6vmppde87jq7kgknjmv589e';
+const OTHER_DREP_CIP129 = 'drep1yfpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsqdglp';
+const OTHER_DREP_CIP129_SCRIPT = 'drep1ydpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsjaelx';
 
 type CardanoStakingInfo = NonNullable<NonNullable<StakingAccount['misc']>['staking']>;
 
@@ -40,6 +46,54 @@ const drep = (drepId: string, hasScript = false) => ({
 });
 
 describe('utils', () => {
+    describe('getCardanoVote', () => {
+        it('reads no vote without a DRep', () => {
+            expect(getCardanoVote(null)).toBeNull();
+        });
+
+        it.each([
+            ['abstain', 'drep_always_abstain', { kind: 'abstain', drepId: 'drep_always_abstain' }],
+            [
+                'no confidence',
+                'drep_always_no_confidence',
+                { kind: 'no-confidence', drepId: 'drep_always_no_confidence' },
+            ],
+            [
+                'the Everstake DRep',
+                MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
+            ],
+            [
+                'the Everstake DRep in the legacy spelling',
+                EVERSTAKE_DREP_CIP105,
+                {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
+            ],
+            ['another DRep', OTHER_DREP_CIP129, { kind: 'drep', drepId: OTHER_DREP_CIP129 }],
+            [
+                'another DRep in the legacy spelling',
+                OTHER_DREP_CIP105,
+                { kind: 'drep', drepId: OTHER_DREP_CIP129 },
+            ],
+        ])('reads a vote for %s', (_, id, vote) => {
+            expect(getCardanoVote({ id, hasScript: false })).toEqual(vote);
+        });
+
+        it('tells a script DRep apart by the backend flag', () => {
+            expect(getCardanoVote({ id: OTHER_DREP_CIP105, hasScript: true })).toEqual({
+                kind: 'drep',
+                drepId: OTHER_DREP_CIP129_SCRIPT,
+            });
+        });
+    });
+
     describe('getParsedCardanoStakingInfo', () => {
         it('reads the pool, the rewards and the DRep of a registered stake key', () => {
             expect(

@@ -1,15 +1,27 @@
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    type StakingNetworkType,
     type StakingProductDescriptor,
     getStakingProductId,
     stakingAmountSchema,
     stakingProviderIdSchema,
 } from '../src';
 
+// The mock follows the registered products, so a fixture names its symbol only.
+const NETWORK_TYPE_BY_SYMBOL: Partial<Record<string, StakingNetworkType>> = {
+    eth: 'ethereum',
+    thod: 'ethereum',
+    sol: 'solana',
+    dsol: 'solana',
+    ada: 'cardano',
+    trx: 'tron',
+};
+
 const defaults: Omit<StakingProductDescriptor, 'id'> = {
     name: 'Mocked product',
     networkSymbol: asNetworkSymbol('eth'),
+    networkType: 'ethereum',
     asset: { kind: 'native' },
     providerId: stakingProviderIdSchema.parse('everstake'),
     type: 'pooled',
@@ -44,7 +56,12 @@ const defaults: Omit<StakingProductDescriptor, 'id'> = {
 export const mockStakingProductDescriptor = (
     overrides: Partial<StakingProductDescriptor> = {},
 ): StakingProductDescriptor => {
-    const descriptor = { ...defaults, ...overrides };
+    const networkSymbol = overrides.networkSymbol ?? defaults.networkSymbol;
+    const descriptor = {
+        ...defaults,
+        networkType: NETWORK_TYPE_BY_SYMBOL[networkSymbol] ?? defaults.networkType,
+        ...overrides,
+    };
 
     return { ...descriptor, id: overrides.id ?? getStakingProductId(descriptor) };
 };

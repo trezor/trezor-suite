@@ -17,7 +17,10 @@ import {
 } from '@suite-common/earn-staking';
 import { mockStakingDeviceAccess, mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- this oracle runs the real products beside the real core, which only the app package may import together
-import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
+import {
+    createStakingProductsCompositionRoot,
+    stakingProviders,
+} from '@suite-common/earn-staking-products';
 import type { NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import type { QueryClientDep } from '@suite-common/react-query';
@@ -173,6 +176,7 @@ const createState = async () => {
             staking: createStakingCompositionRoot({
                 platform: 'desktop',
                 adapters,
+                providers: stakingProviders,
                 deviceAccess: mockStakingDeviceAccess(),
                 dispatch: store.dispatch,
             }),
@@ -183,6 +187,7 @@ const createState = async () => {
         stakingActions.productsRegistered({
             platform: 'desktop',
             descriptors: adapters.map(adapter => adapter.descriptor),
+            providers: stakingProviders,
         }),
     );
     await services.store.dispatch(syncAllStakingPositionsThunk());

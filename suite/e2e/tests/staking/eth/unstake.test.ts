@@ -51,28 +51,30 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
             }),
         },
         async ({ page, device, walletPage, stakingSection, devicePrompt, blockbookMock }) => {
-            await test.step('Check staking dashboard', async () => {
+            await test.step('Check staking position page', async () => {
                 await page.clock.install();
                 await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: ethSymbol });
+                // The amounts join their symbol with a non-breaking space; the balance card counts
+                // the pending stake in the staked balance.
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '300',
-                        staked: '3,000',
-                        rewards: '234',
+                        pending: '300.00\u00A0ETH',
+                        staked: '3,534.00\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
             });
 
             await test.step('Open unstaking form', async () => {
-                await stakingSection.unstakeToClaimButton.click();
+                await stakingSection.unstakeButton.click();
                 await expect(stakingSection.availableBalanceWithSymbol).toHaveText('3,234 ETH');
                 await expect(stakingSection.cryptoInput).toHaveValue('3,234');
             });
 
             await test.step('Initiate unstaking and confirm on device', async () => {
-                await stakingSection.unstakeButton.click();
+                await stakingSection.modalUnstakeButton.click();
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
                     'TR_UNSTAKE_FROM_EVERSTAKE',
                     { values: { symbol: 'ETH' } },
@@ -124,9 +126,9 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.speedUpButton).toBeEnabled();
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '300',
-                        staked: '3,000',
-                        rewards: '234',
+                        pending: '300.00\u00A0ETH',
+                        staked: '3,534.00\u00A0ETH',
+                        rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
@@ -153,13 +155,13 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await page.clock.fastForward(stakingSection.watchPeriod);
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '300',
-                        staked: '0',
-                        rewards: '0',
-                        unstaking: '3,234',
+                        pending: '300.00\u00A0ETH',
+                        staked: '300.00\u00A0ETH',
+                        rewards: '0\u00A0ETH',
+                        unstaking: '3,234.00\u00A0ETH',
                     },
                 });
-                await expect(stakingSection.unstakeToClaimButton).toBeDisabled();
+                await expect(stakingSection.unstakeButton).toBeDisabled();
                 await expect(stakingSection.pendingTransactionText).toBeHidden();
                 await expect(stakingSection.speedUpButton).toBeHidden();
             });
@@ -185,14 +187,14 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await page.clock.fastForward(stakingSection.watchPeriod);
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '300',
-                        staked: '0',
-                        rewards: '0',
+                        pending: '300.00\u00A0ETH',
+                        staked: '300.00\u00A0ETH',
+                        rewards: '0\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.claimBalanceWithSymbol).toHaveText('3,234 ETH');
-                await stakingSection.claimButton.click();
+                await expect(stakingSection.withdrawAmount).toHaveText('3,234.00 ETH');
+                await stakingSection.withdrawButton.click();
             });
 
             await test.step('Finish claiming', async () => {
@@ -248,7 +250,9 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 });
                 await devicePrompt.sendButton.click();
                 await stakingSection.verifyStakingToast({ type: 'claimed' });
-                await expect(stakingSection.claimCard).toBeHidden();
+                await expect(stakingSection.withdrawCard).toBeHidden();
+                // The position page has no account balance: the account page shows it.
+                await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalance).toHaveText('4,468');
             });
         },

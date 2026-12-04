@@ -136,12 +136,18 @@ describe('getCardanoProductPosition', () => {
                 },
             ],
             operations: ['unstake', 'claim', 'vote'],
+            transactions: [],
             pendingTransactions: [],
             warnings: [],
             details: {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_EVERSTAKE_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
+                vote: {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
             },
             revalidateAt: null,
         });
@@ -237,7 +243,10 @@ describe('getCardanoProductPosition', () => {
         ).toMatchObject({
             operations: ['unstake', 'claim', 'vote'],
             warnings: [],
-            details: { drep: { id: 'drep_always_abstain', hasScript: false } },
+            details: {
+                drep: { id: 'drep_always_abstain', hasScript: false },
+                vote: { kind: 'abstain', drepId: 'drep_always_abstain' },
+            },
         });
     });
 
@@ -262,12 +271,18 @@ describe('getCardanoProductPosition', () => {
                 },
             ],
             operations: ['unstake', 'claim', 'vote'],
+            transactions: [],
             pendingTransactions: [],
             warnings: [{ code: 'outdated-provider', providerId: 'fivebinaries' }],
             details: {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_FIVE_BINARIES_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
+                vote: {
+                    kind: 'provider',
+                    providerId: 'everstake',
+                    drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
+                },
             },
             revalidateAt: null,
         });
@@ -305,7 +320,7 @@ describe('getCardanoProductPosition', () => {
             targets: [],
             operations: ['unstake', 'vote'],
             warnings: [{ code: 'no-stake-pool' }],
-            details: { kind: 'cardano-delegation', poolId: null, drep: null },
+            details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
         });
     });
 
@@ -337,7 +352,7 @@ describe('getCardanoProductPosition', () => {
         expect(getExternalPosition({ account })).toBeNull();
     });
 
-    it('lists the pending Cardano staking transactions', () => {
+    it('lists the Cardano staking transactions, the pending ones apart', () => {
         const pendingDelegation = mockStakingTransaction({
             txid: 'pending-delegation',
             blockHeight: undefined,
@@ -352,12 +367,154 @@ describe('getCardanoProductPosition', () => {
             cardanoSpecific: { subtype: 'withdrawal' },
         });
 
-        expect(
-            getEverstakePosition({
-                account: mockCardanoStakingAccount('everstake'),
-                transactions: [pendingDelegation, pendingSend, confirmedWithdrawal],
-            })?.pendingTransactions,
-        ).toEqual([{ txid: 'pending-delegation', operation: 'stake' }]);
+        const position = getEverstakePosition({
+            account: mockCardanoStakingAccount('everstake'),
+            transactions: [pendingDelegation, pendingSend, confirmedWithdrawal],
+        });
+
+        expect(position?.transactions).toEqual([
+            { txid: 'pending-delegation', operation: 'stake' },
+            { txid: 'confirmed-withdrawal', operation: 'claim' },
+        ]);
+        expect(position?.pendingTransactions).toEqual([
+            { txid: 'pending-delegation', operation: 'stake' },
+        ]);
+    });
+
+    describe('the activation of a delegation', () => {
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const DELEGATED_AT_S = 1_777_000_000;
+
+        const delegation = mockStakingTransaction({
+            txid: 'confirmed-delegation',
+            blockHeight: 100,
+            blockTime: DELEGATED_AT_S,
+            cardanoSpecific: { subtype: 'stake_delegation' },
+        });
+        const activation = {
+            amount: `1000${ADA}`,
+            startedAt: DELEGATED_AT_S * 1000,
+            availableAt: DELEGATED_AT_S * 1000 + 10 * DAY_MS,
+        };
+
+        it('dates the whole stake from the mined delegation to the longest activation', () => {
+            const position = getEverstakePosition({
+                account: mockCardanoStakingAccount('everstakeNoRewards'),
+                transactions: [delegation],
+            });
+
+            expect(position).toMatchObject({
+                status: 'active',
+                balances: balances({ staked: `1000${ADA}` }),
+                activations: [activation],
+            });
+            expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+        });
+
+        it('dates it from the registration of a first stake too', () => {
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstakeNoRewards'),
+                    transactions: [
+                        mockStakingTransaction({
+                            ...delegation,
+                            cardanoSpecific: { subtype: 'stake_registration' },
+                        }),
+                    ],
+                })?.activations,
+            ).toEqual([activation]);
+        });
+
+        it('ends with the first reward', () => {
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstake'),
+                    transactions: [delegation],
+                })?.activations,
+            ).toEqual([]);
+        });
+
+        it('ends with a later claim, which empties the reward balance of an active delegation', () => {
+            const claim = mockStakingTransaction({
+                txid: 'confirmed-claim',
+                blockHeight: 101,
+                blockTime: DELEGATED_AT_S + 60,
+                cardanoSpecific: { subtype: 'withdrawal' },
+            });
+
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstakeNoRewards'),
+                    transactions: [claim, delegation],
+                })?.activations,
+            ).toEqual([]);
+        });
+
+        it('outlives a later vote, which changes no delegation', () => {
+            const vote = mockStakingTransaction({
+                txid: 'confirmed-vote',
+                blockHeight: 101,
+                blockTime: DELEGATED_AT_S + 60,
+                cardanoSpecific: { subtype: 'governance_delegation' },
+            });
+
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstakeNoRewards'),
+                    transactions: [vote, delegation],
+                })?.activations,
+            ).toEqual([activation]);
+        });
+
+        it('takes the latest delegation by block height before block time', () => {
+            const earlier = mockStakingTransaction({
+                txid: 'earlier-delegation',
+                blockHeight: 99,
+                blockTime: DELEGATED_AT_S + 60,
+                cardanoSpecific: { subtype: 'stake_delegation' },
+            });
+
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstakeNoRewards'),
+                    transactions: [earlier, delegation],
+                })?.activations,
+            ).toEqual([activation]);
+        });
+
+        it('waits for a delegation that is still pending', () => {
+            const pendingDelegation = mockStakingTransaction({
+                ...delegation,
+                txid: 'pending-delegation',
+                blockHeight: undefined,
+            });
+
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('everstakeNoRewards'),
+                    transactions: [pendingDelegation],
+                }),
+            ).toMatchObject({
+                activations: [],
+                pendingTransactions: [{ txid: 'pending-delegation', operation: 'stake' }],
+            });
+        });
+
+        it('is none without a confirmed staking transaction', () => {
+            expect(
+                getEverstakePosition({ account: mockCardanoStakingAccount('everstakeNoRewards') })
+                    ?.activations,
+            ).toEqual([]);
+        });
+
+        it('is none for a registered stake key without a pool', () => {
+            expect(
+                getExternalPosition({
+                    account: registeredWithoutPool,
+                    transactions: [delegation],
+                })?.activations,
+            ).toEqual([]);
+        });
     });
 
     describe('a first stake whose registration is pending', () => {
@@ -385,9 +542,10 @@ describe('getCardanoProductPosition', () => {
                 unlocks: [],
                 targets: [],
                 operations: [],
+                transactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 pendingTransactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 warnings: [],
-                details: { kind: 'cardano-delegation', poolId: null, drep: null },
+                details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
                 revalidateAt: null,
             });
             expect(stakingPositionSchema.safeParse(position).success).toBe(true);

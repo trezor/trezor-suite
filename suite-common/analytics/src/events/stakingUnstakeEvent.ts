@@ -25,6 +25,10 @@ export const stakingUnstakeEvent: EventDef<Attributes, EventType.StakingUnstake>
     changelog: [
         { version: '25.4.0', notes: 'added' },
         { version: '26.11.0', notes: 'Shared event definition for mobile and desktop.' },
+        {
+            version: '26.12.0',
+            notes: 'desktop reports the Tron withdrawal of an unfrozen balance under this event too, from the staking position page with step `staking-dashboard`, as the Tron withdraw form already did with `withdraw-form-modal`',
+        },
     ],
 
     attributes: {
@@ -49,7 +53,7 @@ export const stakingUnstakeEvent: EventDef<Attributes, EventType.StakingUnstake>
                 },
             ],
             description:
-                'The current step in the unstaking flow: `staking-dashboard` when initiated from dashboard, `unstake-form-modal` when in the unstaking form, `withdraw-form-modal` when in the Tron withdraw form',
+                'The current step in the unstaking flow: `staking-dashboard` when initiated from dashboard (on Tron also for the withdrawal of an unfrozen balance, which the Tron withdraw form continues under `withdraw-form-modal`), `unstake-form-modal` when in the unstaking form, `withdraw-form-modal` when in the Tron withdraw form',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],

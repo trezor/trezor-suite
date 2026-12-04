@@ -43,6 +43,25 @@ describe('createStakingProductsCompositionRoot', () => {
         ]);
     });
 
+    it('gives each product the network type of its kit', () => {
+        expect(
+            Object.fromEntries(
+                adapters.map(({ descriptor }) => [descriptor.id, descriptor.networkType]),
+            ),
+        ).toEqual({
+            'eth:eth:everstake:pooled': 'ethereum',
+            'thod:thod:everstake:pooled': 'ethereum',
+            'sol:sol:everstake:native': 'solana',
+            'sol:sol:external:native': 'solana',
+            'dsol:dsol:everstake:native': 'solana',
+            'dsol:dsol:external:native': 'solana',
+            'ada:ada:everstake:native': 'cardano',
+            'ada:ada:fivebinaries:native': 'cardano',
+            'ada:ada:external:native': 'cardano',
+            'trx:trx:curated:native': 'tron',
+        });
+    });
+
     it('gives each Everstake pool the minimum stake of its own deployment', () => {
         expect(
             adapters

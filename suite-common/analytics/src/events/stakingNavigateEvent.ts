@@ -53,6 +53,10 @@ export const stakingNavigateEvent: EventDef<Attributes, EventType.StakingNavigat
             version: '26.11.0',
             notes: 'added asset-detail/banner value (desktop)',
         },
+        {
+            version: '26.12.0',
+            notes: 'desktop no longer reports account/navigation: the account staking tab is gone',
+        },
     ],
 
     attributes: {
@@ -77,9 +81,13 @@ export const stakingNavigateEvent: EventDef<Attributes, EventType.StakingNavigat
                     version: '26.11.0',
                     notes: 'added asset-detail/banner value (desktop)',
                 },
+                {
+                    version: '26.12.0',
+                    notes: 'desktop no longer reports account/navigation',
+                },
             ],
             description:
-                'Navigation origin. Shared dashboard states use dashboard/staking-dashboard/* on both platforms. Native sheet cancellations use choose-account-sheet and enable-network-sheet; successful network activation also uses enable-network-sheet. Mobile staking rows use account/navigation. Unknown means the state could not be classified. Desktop also has sidebar, account and asset-detail/banner (staking banner on the Home asset detail) origins.',
+                'Navigation origin. Shared dashboard states use dashboard/staking-dashboard/* on both platforms. Native sheet cancellations use choose-account-sheet and enable-network-sheet; successful network activation also uses enable-network-sheet. Mobile staking rows use account/navigation; desktop no longer does. Unknown means the state could not be classified. Desktop also has sidebar, account/banner and asset-detail/banner (staking banner on the Home asset detail) origins.',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],

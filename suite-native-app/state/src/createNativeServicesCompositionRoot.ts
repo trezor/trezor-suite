@@ -7,7 +7,10 @@ import { createBip329CompositionRoot } from '@suite-common/bip329';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
-import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
+import {
+    createStakingProductsCompositionRoot,
+    stakingProviders,
+} from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
 import {
     createNetworkModuleRepository,
@@ -141,6 +144,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
     const staking = createStakingCompositionRoot({
         platform: 'mobile',
         adapters: createStakingProductsCompositionRoot({ queryClient }),
+        providers: stakingProviders,
         deviceAccess: createNativeStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,
         }),

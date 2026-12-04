@@ -1,0 +1,68 @@
+import { AssetSymbol } from '@suite/assets';
+import { Translation } from '@suite/intl';
+import { formatStakingAmount } from '@suite-common/earn-staking';
+import { type EthereumInstantFill } from '@suite-common/earn-staking-common';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { Banner, Column } from '@trezor/components';
+import { LightningIcon } from '@trezor/icons';
+
+const getSubheadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+    operation === 'stake' ? 'TR_EARN_INSTANTLY_STAKED' : 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
+
+const getHeadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+    operation === 'stake' ? 'TR_EARN_AMOUNT_STAKED_INSTANTLY' : 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
+
+type InstantStakeBannerProps = {
+    networkSymbol: NetworkSymbol;
+    fill: EthereumInstantFill;
+    daysToAddToPool: number | null;
+    daysToUnstake: number | null;
+    onClose: () => void;
+};
+
+export const InstantStakeBanner = ({
+    networkSymbol,
+    fill,
+    daysToAddToPool,
+    daysToUnstake,
+    onClose,
+}: InstantStakeBannerProps) => {
+    const amount = formatStakingAmount({ amount: fill.amount, networkSymbol });
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
+    // The message says nothing of the remainder at zero days, as when the period is unknown.
+    const remainingDays = (fill.operation === 'stake' ? daysToAddToPool : daysToUnstake) ?? 0;
+
+    return (
+        <Banner
+            data-testid="@staking/instant-stake-banner"
+            icon={LightningIcon}
+            intent="neutral"
+            title={
+                <span data-testid="@staking/instant-stake-banner/header">
+                    <Translation
+                        id={getHeadingTranslationId(fill.operation)}
+                        values={{ amount, symbol: displaySymbol }}
+                    />
+                </span>
+            }
+            description={
+                <Column gap={8}>
+                    <span data-testid="@staking/instant-stake-banner/paragraph">
+                        <Translation
+                            id={getSubheadingTranslationId(fill.operation)}
+                            values={{ amount, symbol: displaySymbol, days: remainingDays }}
+                        />
+                    </span>
+
+                    <Banner.Button
+                        data-testid="@staking/instant-stake-banner/got-it-button"
+                        onClick={onClose}
+                        intent="neutral"
+                    >
+                        <Translation id="TR_GOT_IT" />
+                    </Banner.Button>
+                </Column>
+            }
+        />
+    );
+};

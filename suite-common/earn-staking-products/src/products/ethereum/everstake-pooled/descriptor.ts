@@ -22,6 +22,7 @@ export const createEthereumEverstakePooledProductDescriptor = ({
     const product = {
         name: 'Everstake Pooled Staking',
         networkSymbol,
+        networkType: 'ethereum',
         asset: { kind: 'native' },
         providerId: everstakeProvider.id,
         type: 'pooled',
