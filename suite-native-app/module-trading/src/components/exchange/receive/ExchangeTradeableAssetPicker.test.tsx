@@ -161,6 +161,7 @@ describe('ExchangeTradeableAssetPicker', () => {
         expect(dispatchSpy).toHaveBeenCalledWith(exchangeActions.receiveAssetChanged());
         expect(mockSetParams).toHaveBeenCalledWith({
             selectedTradeableAssetCryptoId: undefined,
+            selectedReceiveAccountKey: undefined,
         });
         expect(reportMock).toHaveBeenCalledWith({
             type: events.tradingParameterChangedEvent.name,
