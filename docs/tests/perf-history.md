@@ -169,8 +169,17 @@ Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
 `budgets.ts`. Until the first baseline is sealed, `fetchBaselineDocument` reports `absent` and the
 committed values stand — as they do whenever the object cannot be read.
 
-A baseline holds only untraced measurements, the way pull requests measure. A publish that measured
-nothing untraced on a platform leaves that platform's previous baseline in place.
+A baseline holds only untraced measurements, the way pull requests measure. Each one is sealed from
+the branch's rolling index, not from the sealing run alone: the median of its newest 7 untraced
+commits within 14 days, a commit measured by several shards counting once. A night that missed a
+scenario keeps it from earlier rows, and one noisy night does not become the reference. `sources`
+records, per measurement, the newest commit the median covers and how many commits and samples it
+took. A scenario measured untraced before but not within the window leaves the baseline, with a
+`::warning` on the publish job for the next 14 days. With few rows the median simply covers fewer
+commits: one night seals that night's numbers.
+
+A publish with no untraced row to seal from on a platform, or one that could not read that platform's
+index back, leaves its previous baseline in place.
 
 ## Where things live
 

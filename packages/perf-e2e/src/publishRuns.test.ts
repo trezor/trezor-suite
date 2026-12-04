@@ -156,7 +156,7 @@ describe('publishRuns', () => {
             expect.arrayContaining([expect.stringMatching(/^baseline\//)]),
         );
         expect(log).toHaveBeenCalledWith(
-            `[performance] Nothing untraced measured on ${run.context.platform}; its previous baseline stays.`,
+            `[performance] No untraced ${run.context.platform} row to seal from; its previous baseline stays.`,
         );
     });
 
@@ -167,6 +167,71 @@ describe('publishRuns', () => {
         await publishRuns({ runs: [run], bundleRoot, sealBaseline: true, log });
 
         expect(log).not.toHaveBeenCalledWith(expect.stringContaining('previous baseline stays'));
+    });
+
+    it('seals from the history it read back, not from this run alone', async () => {
+        const yesterday = {
+            ts: '2026-10-19T00:00:00.000Z',
+            platform: 'web',
+            branch: 'develop',
+            commitId: 'yesterday',
+            run: '8',
+            attempt: '1',
+            shard: '1',
+            scenario: 'account-switch',
+            samples: 3,
+            metrics: { 'browser:longTaskCount': 1 },
+        };
+        respond(200, `${JSON.stringify(yesterday)}\n`);
+
+        const outcome = await publishRuns({ runs: [run], bundleRoot, sealBaseline: true });
+        const baseline = JSON.parse(
+            fs.readFileSync(path.join(bundleRoot, 'baseline/web/develop/latest.json'), 'utf8'),
+        );
+
+        expect(outcome.status).toBe('written');
+        expect(Object.keys(baseline.measurements).toSorted()).toEqual([
+            'account-switch',
+            'wallet-discovery',
+        ]);
+    });
+
+    it('does not seal a platform whose history it could not read', async () => {
+        respond(503);
+        const log = jest.fn();
+
+        const outcome = await publishRuns({ runs: [run], bundleRoot, sealBaseline: true, log });
+
+        expect(outcome.status).toBe('written');
+        expect(outcome.status === 'written' && outcome.files.map(file => file.path)).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/^baseline\//)]),
+        );
+        expect(log).toHaveBeenCalledWith(
+            `[performance] Could not read the ${run.context.platform} index to seal from; its previous baseline stays.`,
+        );
+    });
+
+    it('warns about a scenario that left the window of the history it read back', async () => {
+        const longAgo = {
+            ts: '2026-09-30T00:00:00.000Z',
+            platform: 'web',
+            branch: 'develop',
+            commitId: 'old',
+            run: '1',
+            attempt: '1',
+            shard: '1',
+            scenario: 'removed-scenario',
+            samples: 3,
+            metrics: { 'browser:longTaskCount': 1 },
+        };
+        respond(200, `${JSON.stringify(longAgo)}\n`);
+        const log = jest.fn();
+
+        await publishRuns({ runs: [run], bundleRoot, sealBaseline: true, log });
+
+        expect(log).toHaveBeenCalledWith(
+            expect.stringMatching(/^::warning::.*removed-scenario.*leaves the baseline/),
+        );
     });
 
     it.each([

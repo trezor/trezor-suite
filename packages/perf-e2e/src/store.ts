@@ -3,6 +3,8 @@
  * platform's publish step does the I/O. Layout and rationale: docs/tests/perf-history.md.
  */
 
+import { median } from './aggregate';
+
 export const STORE_PREFIX = 'e2e/perf/v1';
 
 /** The public origin the bucket is served on, for links printed next to a report. */
@@ -10,6 +12,14 @@ export const STORE_ORIGIN = 'https://dev.suite.sldev.cz';
 
 /** Years of history at a handful of measurements per run; bounds the read-modify-write. */
 const INDEX_LINE_LIMIT = 20000;
+
+/** How many of a scenario's newest untraced commits its sealed value is the median of. */
+export const BASELINE_COMMITS = 7;
+
+/** Counted back from the sealing run: an older row no longer speaks for the branch. */
+export const BASELINE_MAX_AGE_DAYS = 14;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type PerfPlatform = 'web' | 'desktop' | 'android' | 'ios';
 
@@ -97,6 +107,16 @@ export type PerfBaselineDocument = {
     runUrl?: string;
     /** Keyed `scenario` or `scenario [variant]`, holding the same metric map as an index row. */
     measurements: Record<string, PerfStoredMetrics>;
+    /** Per measurement, what its median was taken over: absent on documents sealed before. */
+    sources?: Record<string, PerfBaselineSource>;
+};
+
+export type PerfBaselineSource = {
+    /** The newest commit the median covers, and when it was measured. */
+    commitId: string;
+    measuredAt: string;
+    commits: number;
+    samples: number;
 };
 
 export type PerfUploadFile = {
@@ -233,40 +253,102 @@ const mergeMeasurements = (a: PerfMeasurement, b: PerfMeasurement): PerfMeasurem
     return { ...a, samples: a.samples + b.samples, metrics };
 };
 
-/**
- * Seals only untraced measurements, which is how pull requests measure: Lighthouse tracing inflates
- * in-page numbers. Null when nothing untraced was measured, so the previous baseline stays.
- */
-export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocument | null => {
-    const untracedOf = (run: PerfRun) =>
-        run.context.profiled ? [] : run.measurements.filter(measurement => !measurement.profiled);
-    const untraced = runs.flatMap(untracedOf);
-    const first = runs.find(run => untracedOf(run).length > 0);
+const measuredAt = (row: PerfIndexRow) => Date.parse(row.ts);
 
-    if (!first) {
-        return null;
+/** A commit measured by several shards is one point: its rows are averaged by sample count. */
+const mergeCommitRows = (a: PerfIndexRow, b: PerfIndexRow): PerfIndexRow => ({
+    ...a,
+    ...mergeMeasurements(a, b),
+    ts: measuredAt(b) > measuredAt(a) ? b.ts : a.ts,
+});
+
+export type PerfBaselineSeal = {
+    /** Null when no untraced row is recent enough, so the previous baseline stays. */
+    document: PerfBaselineDocument | null;
+    /** Measured untraced before, but not within the window: they leave the baseline. */
+    dropped: string[];
+};
+
+/**
+ * Seals each measurement from the branch's rolling index rather than from this run alone, so a night
+ * that missed a scenario does not drop it and one noisy night does not become the reference: the
+ * median of its newest untraced commits within the window. Only untraced rows count, which is how
+ * pull requests measure: Lighthouse tracing inflates in-page numbers. Old values are not carried
+ * over as they are, or a removed scenario would never leave.
+ */
+export const toBaselineDocument = (
+    rows: readonly PerfIndexRow[],
+    sealer: PerfRunContext,
+): PerfBaselineSeal => {
+    const oldest = Date.parse(sealer.generatedAt) - BASELINE_MAX_AGE_DAYS * DAY_MS;
+    const untraced = rows.filter(row => !row.profiled);
+    const byLabel = new Map<string, Map<string, PerfIndexRow>>();
+
+    for (const row of untraced.filter(candidate => measuredAt(candidate) >= oldest)) {
+        const label = measurementLabel(row);
+        const commits = byLabel.get(label) ?? new Map<string, PerfIndexRow>();
+        const existing = commits.get(row.commitId);
+
+        commits.set(row.commitId, existing ? mergeCommitRows(existing, row) : row);
+        byLabel.set(label, commits);
     }
 
-    // A scenario measured by several shards is extra samples of the same thing, so it is averaged.
-    const byLabel = new Map<string, PerfMeasurement>();
+    // Named for one more window after it leaves, then no longer: the index keeps months of rows,
+    // and a renamed scenario would otherwise be reported every night.
+    const lastWarned = oldest - BASELINE_MAX_AGE_DAYS * DAY_MS;
+    const dropped = [
+        ...new Set(
+            untraced.filter(candidate => measuredAt(candidate) >= lastWarned).map(measurementLabel),
+        ),
+    ]
+        .filter(label => !byLabel.has(label))
+        .toSorted();
 
-    for (const measurement of untraced) {
-        const label = measurementLabel(measurement);
-        const existing = byLabel.get(label);
+    if (byLabel.size === 0) {
+        return { document: null, dropped };
+    }
 
-        byLabel.set(label, existing ? mergeMeasurements(existing, measurement) : measurement);
+    const measurements: Record<string, PerfStoredMetrics> = {};
+    const sources: Record<string, PerfBaselineSource> = {};
+
+    for (const [label, commits] of byLabel) {
+        const newest = [...commits.values()]
+            .toSorted((a, b) => measuredAt(b) - measuredAt(a))
+            .slice(0, BASELINE_COMMITS);
+        const keys = [...new Set(newest.flatMap(row => Object.keys(row.metrics)))];
+        const [latest] = newest;
+
+        measurements[label] = Object.fromEntries(
+            keys.map(key => {
+                const values = newest
+                    .map(row => row.metrics[key as PerfStoredMetricKey])
+                    .filter((value): value is number => typeof value === 'number');
+
+                return [key, values.length > 0 ? median(values) : null];
+            }),
+        );
+        if (latest) {
+            sources[label] = {
+                commitId: latest.commitId,
+                measuredAt: latest.ts,
+                commits: newest.length,
+                samples: newest.reduce((total, row) => total + row.samples, 0),
+            };
+        }
     }
 
     return {
-        updatedAt: first.context.generatedAt,
-        platform: first.context.platform,
-        branch: first.context.branch,
-        commitId: first.context.commitId,
-        run: first.context.runId,
-        ...(first.context.runUrl ? { runUrl: first.context.runUrl } : {}),
-        measurements: Object.fromEntries(
-            [...byLabel].map(([label, measurement]) => [label, measurement.metrics]),
-        ),
+        document: {
+            updatedAt: sealer.generatedAt,
+            platform: sealer.platform,
+            branch: sealer.branch,
+            commitId: sealer.commitId,
+            run: sealer.runId,
+            ...(sealer.runUrl ? { runUrl: sealer.runUrl } : {}),
+            measurements,
+            sources,
+        },
+        dropped,
     };
 };
 
@@ -281,6 +363,7 @@ export const buildUploadBundle = (
         /** Current contents of each rolling index, per key: every platform has its own index. */
         existingIndex?: Readonly<Record<string, string>>;
         sealBaseline?: boolean;
+        log?: (message: string) => void;
     } = {},
 ): PerfUploadFile[] => {
     const files: PerfUploadFile[] = runs.flatMap(run =>
@@ -300,13 +383,15 @@ export const buildUploadBundle = (
         rowsByIndex.set(key, entry);
     }
 
+    const indexBodies = new Map<string, string>();
+
     for (const [key, { context, rows }] of rowsByIndex) {
-        files.push({
-            path: key,
-            body: isRollingIndex(context)
-                ? appendIndexRows(options.existingIndex?.[key] ?? '', rows)
-                : renderNdjson(rows),
-        });
+        const body = isRollingIndex(context)
+            ? appendIndexRows(options.existingIndex?.[key] ?? '', rows)
+            : renderNdjson(rows);
+
+        indexBodies.set(key, body);
+        files.push({ path: key, body });
     }
 
     if (options.sealBaseline) {
@@ -320,8 +405,31 @@ export const buildUploadBundle = (
             ]);
         }
 
-        for (const platformRuns of byPlatform.values()) {
-            const document = toBaselineDocument(platformRuns);
+        for (const [platform, platformRuns] of byPlatform) {
+            // Dated by a run that measured something untraced, not by a traced shard.
+            const sealer =
+                platformRuns.find(
+                    run =>
+                        !run.context.profiled &&
+                        run.measurements.some(measurement => !measurement.profiled),
+                ) ?? platformRuns[0];
+
+            if (!sealer) continue;
+
+            // A rolling index holds the branch's earlier runs as well as this one; a pull request
+            // files each shard separately, so every index this platform wrote is read.
+            const { document, dropped } = toBaselineDocument(
+                [...new Set(platformRuns.map(run => indexKey(run.context)))].flatMap(key =>
+                    parseNdjson(indexBodies.get(key) ?? ''),
+                ),
+                sealer.context,
+            );
+
+            for (const label of dropped) {
+                options.log?.(
+                    `::warning::[performance] ${label} has no untraced ${platform} run on ${sealer.context.branch} in the last ${BASELINE_MAX_AGE_DAYS} days, so it leaves the baseline.`,
+                );
+            }
 
             if (document) {
                 files.push({
