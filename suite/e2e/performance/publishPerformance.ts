@@ -1,8 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import type { FlowDocument, PerfHistoryFile, PerfRun, PerfRunIdentity } from '@trezor/perf-e2e';
+import type {
+    PerfHistoryFile,
+    PerfRun,
+    PerfRunIdentity,
+    ShardHistory,
+    UnmeasuredShard,
+} from '@trezor/perf-e2e';
 import {
+    findUnmeasuredHistories,
     historyToPerfRun,
     isFlowDocument,
     listShardDirectories,
@@ -17,8 +24,6 @@ import {
  */
 
 const ARTIFACT_DIR_PATTERN = /^perf-history-(.+)$/;
-
-export type ShardHistory = { shard: string; history: PerfHistoryFile; flows: FlowDocument[] };
 
 const isHistoryFile = (value: unknown): value is PerfHistoryFile =>
     typeof value === 'object' &&
@@ -61,6 +66,9 @@ export const collectShardHistories = (artifactsDir: string): ShardHistory[] =>
 
         return history ? [{ shard, history, flows }] : [];
     });
+
+export const findUnmeasured = (artifactsDir: string): UnmeasuredShard[] =>
+    findUnmeasuredHistories(collectShardHistories(artifactsDir));
 
 export const collectRuns = (artifactsDir: string, identity: PerfRunIdentity): PerfRun[] =>
     collectShardHistories(artifactsDir).flatMap(

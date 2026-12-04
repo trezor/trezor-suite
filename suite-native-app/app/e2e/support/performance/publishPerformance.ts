@@ -1,6 +1,12 @@
 import * as path from 'path';
 
-import type { PerfPlatform, PerfRun, PerfRunContext, PerfRunIdentity } from '@trezor/perf-e2e';
+import type {
+    PerfPlatform,
+    PerfRun,
+    PerfRunContext,
+    PerfRunIdentity,
+    UnmeasuredShard,
+} from '@trezor/perf-e2e';
 import { listShardDirectories, readJsonFile } from '@trezor/perf-e2e';
 
 import type { PerformanceReport } from './types';
@@ -55,7 +61,8 @@ export const toPerfRun = (
 ): PerfRun | null => {
     const platform = toPlatform(report);
 
-    if (!platform) {
+    // An empty report only says the shard measured nothing; `findUnmeasured` reports that.
+    if (!platform || report.screens.length === 0) {
         return null;
     }
 
@@ -86,6 +93,15 @@ export const toPerfRun = (
         })),
     };
 };
+
+/** Shards whose report holds no screen: the samples were lost, or no test reached a measured screen. */
+export const findUnmeasured = (artifactsDir: string): UnmeasuredShard[] =>
+    collectShardReports(artifactsDir)
+        .filter(({ report }) => report.screens.length === 0)
+        .map(({ shard }) => ({
+            shard,
+            detail: 'no instrumented screen (Home, Accounts, Receive, Send) reported a sample',
+        }));
 
 export const collectRuns = (artifactsDir: string, identity: PerfRunIdentity): PerfRun[] =>
     collectShardReports(artifactsDir).flatMap(

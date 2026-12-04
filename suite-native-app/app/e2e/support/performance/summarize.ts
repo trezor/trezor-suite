@@ -39,6 +39,12 @@ const main = () => {
         console.log(markdown);
     }
 
+    if (report.screens.length === 0) {
+        warn(
+            'no instrumented screen (Home, Accounts, Receive, Send) reported a sample: the samples were lost, or no test in this shard reached one.',
+        );
+    }
+
     if (overLimit.length > 0) {
         console.log(
             `::warning title=Native performance over limit::${overLimit.join(', ')}, ` +
