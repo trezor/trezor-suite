@@ -31,6 +31,7 @@ const createMockType = () => ({
     fromUnknown: jest.fn((value: any) => ({ ok: true, value })),
 });
 export const createType = jest.fn(createMockType);
+export const brand = jest.fn(createMockType);
 export const minLength = jest.fn(() => jest.fn(createMockType));
 export const maxLength = jest.fn(() => jest.fn(createMockType));
 export const ok = jest.fn((value: any) => ({ ok: true, value }));

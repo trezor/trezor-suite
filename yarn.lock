@@ -20209,6 +20209,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-bitcoin-types@workspace:networks/bitcoin/network-bitcoin-types"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
