@@ -58,10 +58,6 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             }
         },
     },
-    slip24: {
-        title: { id: 'TR_EXPERIMENTAL_SLIP24' },
-        description: { id: 'TR_EXPERIMENTAL_SLIP24_DESCRIPTION' },
-    },
     'experimental-networks': {
         title: {
             id: 'TR_EXPERIMENTAL_NETWORKS',

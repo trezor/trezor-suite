@@ -13,7 +13,6 @@ import {
     type WalletSettingsRootState,
 } from '@suite-common/wallet-core';
 import { type FormState, asAccountDescriptor } from '@suite-common/wallet-types';
-import { type SettingsSliceRootState } from '@suite-native/settings';
 import { act } from '@suite-native/test-utils-store';
 import { type TokensRootState } from '@suite-native/tokens';
 import {
@@ -38,8 +37,7 @@ type State = TradingRootState &
     WalletSettingsRootState &
     TokensRootState &
     NativeSendRootState &
-    MessageSystemRootState &
-    SettingsSliceRootState;
+    MessageSystemRootState;
 
 const mockComposeTradingTransaction = jest.fn();
 const mockSendTransactionResult = jest.fn<
@@ -141,10 +139,10 @@ describe('useTradingTransaction', () => {
                 wallet: {
                     trading: tradingState,
                     accounts: getMockAccounts(),
+                    settings: { isSlip24SettingEnabled: isSlip24Enabled },
                 },
                 ...(isSlip24Enabled
                     ? {
-                          appSettings: { experimentalFeatures: ['slip24' as const] },
                           device: {
                               selectedDevice: {
                                   features: {

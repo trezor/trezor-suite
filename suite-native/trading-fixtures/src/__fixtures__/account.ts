@@ -197,28 +197,6 @@ export const getBaseAccount = (overrides: Partial<Account> = {}) =>
  * Kept for legacy call sites; `key` is derived from `descriptor`/`symbol`/`deviceState`
  * via `createAccountKey`, so the three stay in sync.
  */
-export const getCardanoAccount = (overrides: Partial<Account> = {}) =>
-    buildAccount(
-        {
-            symbol: asNetworkSymbol('ada'),
-            accountType: 'normal',
-            accountLabel: 'Cardano Account #1',
-            descriptor: asAccountDescriptor('ada1normal'),
-            balance: '1000000',
-            availableBalance: '1000000',
-            formattedBalance: '1',
-            networkType: 'cardano',
-            visible: true,
-            deviceState: MOCK_DEVICE_STATIC_SESSION_ID,
-        },
-        overrides,
-    );
-
-/**
- * @deprecated Prefer `mockWalletAccount` from `@suite-common/wallet-types/mocks`.
- * Kept for legacy call sites; `key` is derived from `descriptor`/`symbol`/`deviceState`
- * via `createAccountKey`, so the three stay in sync.
- */
 export const getSolAccount = (overrides: Partial<Account> = {}) =>
     buildAccount(
         {

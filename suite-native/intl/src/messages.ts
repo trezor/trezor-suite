@@ -1560,6 +1560,14 @@ export const messages = {
                 subtitle:
                     'Stay safe and secure fair prices by preventing others from interfering with your transactions.',
             },
+            slip24: {
+                title: 'SLIP-24 (clear signing)',
+                subtitle:
+                    'View transaction details on your Trezor in a human-readable format before confirming.',
+                unavailableAlert: {
+                    title: 'SLIP-24 is temporarily unavailable',
+                },
+            },
             dustPhishing: {
                 title: 'Dust phishing protection',
                 subtitle: 'Hide suspicious micro transactions from your transaction history.',
@@ -1679,11 +1687,6 @@ export const messages = {
         experimental: {
             title: 'Experimental',
             subtitle: 'For experienced users only. Use at your own risk.',
-            slip24: {
-                title: 'SLIP-24 (clear signing)',
-                description:
-                    'View transaction details on your Trezor in a human-readable format before confirming.',
-            },
             noneAvailable: {
                 title: 'None available',
                 subtitle: 'No experimental features currently available.',

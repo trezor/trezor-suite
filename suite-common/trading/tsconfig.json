@@ -6,6 +6,7 @@
         { "path": "../device" },
         { "path": "../formatters" },
         { "path": "../geolocation" },
+        { "path": "../message-system" },
         { "path": "../networks" },
         { "path": "../react-query" },
         { "path": "../suite-types" },

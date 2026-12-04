@@ -36,6 +36,7 @@ const initialState: WalletSettingsState = {
     suspiciousTransactionsFilter: {},
     bitcoinAmountUnit: PROTO.AmountUnit.BITCOIN,
     mevProtection: true,
+    isSlip24SettingEnabled: true,
     networkReserve: true,
     isAutoEjectEnabled: false,
     addressDisplayType: AddressDisplayOptions.CHUNKED,
@@ -52,6 +53,7 @@ export const walletSettingsPersistedWhitelist: Array<keyof WalletSettingsState> 
     'suspiciousTransactionsFilter',
     'bitcoinAmountUnit',
     'mevProtection',
+    'isSlip24SettingEnabled',
     'networkReserve',
     'isAutoEjectEnabled',
     'addressDisplayType',
@@ -98,6 +100,12 @@ export const prepareWalletSettingsReducer = createReducerWithExtraDeps(
             WALLET_SETTINGS.SET_NETWORK_RESERVE,
             (state, action: ReturnType<typeof walletSettingsActions.setNetworkReserve>) => {
                 state.networkReserve = action.payload;
+            },
+        );
+        builder.addCase(
+            walletSettingsActions.setSlip24SettingEnabled,
+            (state: WalletSettingsState, action) => {
+                state.isSlip24SettingEnabled = action.payload;
             },
         );
         builder.addCase(
@@ -227,6 +235,9 @@ export const selectIsNetworkReserveEnabled = (state: WalletSettingsRootState) =>
 // Selects the primitive value in walletSettings, see @suite-common/mev for the derived selectors
 export const selectIsMevProtectionEnabled = (state: WalletSettingsRootState) =>
     state.wallet.settings.mevProtection;
+
+export const selectIsSlip24SettingEnabled = (state: WalletSettingsRootState) =>
+    state.wallet.settings.isSlip24SettingEnabled;
 
 export const selectIsNetworkReserveSettingsVisible = (state: DeviceRootState) =>
     !selectHasBitcoinOnlyFirmware(state);

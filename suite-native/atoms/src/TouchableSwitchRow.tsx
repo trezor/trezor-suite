@@ -37,6 +37,7 @@ export type TouchableSwitchRowProps = {
     description?: ReactNode;
     additionalInfo?: ReactNode;
     isChecked: boolean;
+    isDisabled?: boolean;
     onChange: (value: boolean) => void;
     onLearnMorePress?: () => void;
     testID?: string;
@@ -49,6 +50,7 @@ export const TouchableSwitchRow = ({
     description,
     additionalInfo,
     isChecked,
+    isDisabled = false,
     onChange,
     onLearnMorePress,
     testID,
@@ -63,7 +65,7 @@ export const TouchableSwitchRow = ({
                 onPress={handleChange}
                 accessibilityLabel={accessibilityLabel}
                 accessibilityRole="switch"
-                accessibilityState={{ checked: isChecked }}
+                accessibilityState={{ checked: isChecked, disabled: isDisabled }}
             >
                 <VStack margin="sp16" spacing="sp12">
                     <HStack spacing="sp12">
@@ -80,11 +82,14 @@ export const TouchableSwitchRow = ({
                                         </Text>
                                     )}
                                 </VStack>
-                                <Switch
-                                    testID={testID}
-                                    isChecked={isChecked}
-                                    onChange={() => onChange(!isChecked)}
-                                />
+                                <Box pointerEvents={isDisabled ? 'none' : 'auto'}>
+                                    <Switch
+                                        testID={testID}
+                                        isChecked={isChecked}
+                                        isDisabled={isDisabled}
+                                        onChange={() => onChange(!isChecked)}
+                                    />
+                                </Box>
                             </HStack>
                             {onLearnMorePress && <LearnMoreButton onPress={onLearnMorePress} />}
                         </VStack>

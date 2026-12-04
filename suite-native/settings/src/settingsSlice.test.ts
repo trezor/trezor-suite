@@ -17,31 +17,27 @@ describe('appSettingsSlice experimental features', () => {
         const state = getInitialState();
 
         expect(state.experimentalFeatures).toEqual([]);
-        expect(selectIsExperimentalFeatureEnabled(asRootState(state), 'slip24')).toBe(false);
+        expect(selectIsExperimentalFeatureEnabled(asRootState(state), 'suite-sync')).toBe(false);
     });
 
     it('should enable and disable an experimental feature', () => {
         const enabledState = appSettingsReducer(
             getInitialState(),
-            toggleExperimentalFeature('slip24'),
+            toggleExperimentalFeature('suite-sync'),
         );
 
-        expect(selectIsExperimentalFeatureEnabled(asRootState(enabledState), 'slip24')).toBe(true);
+        expect(selectIsExperimentalFeatureEnabled(asRootState(enabledState), 'suite-sync')).toBe(
+            true,
+        );
 
-        const disabledState = appSettingsReducer(enabledState, toggleExperimentalFeature('slip24'));
+        const disabledState = appSettingsReducer(
+            enabledState,
+            toggleExperimentalFeature('suite-sync'),
+        );
 
-        expect(selectIsExperimentalFeatureEnabled(asRootState(disabledState), 'slip24')).toBe(
+        expect(selectIsExperimentalFeatureEnabled(asRootState(disabledState), 'suite-sync')).toBe(
             false,
         );
-    });
-
-    it('should not affect other experimental features', () => {
-        const state = appSettingsReducer(
-            { ...getInitialState(), experimentalFeatures: ['suite-sync'] },
-            toggleExperimentalFeature('slip24'),
-        );
-
-        expect(state.experimentalFeatures).toEqual(['suite-sync', 'slip24']);
     });
 });
 

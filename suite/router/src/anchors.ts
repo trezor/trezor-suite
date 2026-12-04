@@ -34,6 +34,7 @@ export const SettingsAnchor = {
     AutomaticUpdate: '@general-settings/automatic-update',
     AutoEject: '@general-settings/auto-eject',
     MevProtection: '@general-settings/mev-protection',
+    Slip24: '@general-settings/slip24',
     NetworkReserve: '@general-settings/network-reserve',
     DustPhishing: '@general-settings/dust-phishing',
     DustPhishingThreshold: '@general-settings/dust-phishing-threshold',
