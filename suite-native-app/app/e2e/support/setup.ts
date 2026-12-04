@@ -8,6 +8,7 @@ import { mockInitialAppState } from '@suite-native-app/state/mocks';
 import { MNEMONICS, Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { mergeDeepObject } from '@trezor/utils';
 
+import { prepareMessageSystemConfigJws } from './messageSystem';
 import { enableIOSReducedMotion } from './reducedMotion';
 import { appIsFullyLoaded, getModelFromEnv, platform } from './utils';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
@@ -32,6 +33,7 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isTradingBuyEnabled: true,
     areDebugOnlyNetworksEnabled: true,
     isTradingResidenceWhitelistRequired: false,
+    messageSystemConfigJws: prepareMessageSystemConfigJws({}),
 };
 
 const MODEL_NAMES: Record<Model, string> = {

@@ -6,8 +6,11 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 import * as fixtures from './__fixtures__/messageSystemActions';
 
 import {
+    FETCH_INTERVALS,
+    type FetchConfigThunkDeps,
     type MessageSystemRootState,
     type MessageSystemState,
+    createGetMessageSystemConfigJws,
     initMessageSystemThunk,
     messageSystemActions,
     prepareMessageSystemReducer,
@@ -25,9 +28,13 @@ const getInitialState = (state?: MessageSystemState): MessageSystemRootState => 
 });
 
 const initStore = (preloadedState: MessageSystemRootState) =>
-    createTestCompositionRoot<void, MessageSystemRootState>({
+    createTestCompositionRoot<FetchConfigThunkDeps, MessageSystemRootState>({
         preloadedState,
         reducer: combineReducers({ messageSystem: messageSystemReducer }),
+        services: () => ({
+            getMessageSystemConfigJws: createGetMessageSystemConfigJws(),
+            messageSystemFetchIntervals: FETCH_INTERVALS,
+        }),
     }).services.store;
 
 jest.mock('../files/config.v1.ts', () => {

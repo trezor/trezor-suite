@@ -49,11 +49,6 @@ export const portfolioTrackerUSDCTokenAccountState: PreloadedState = {
         confirmed: true,
         loggerEnabled: false,
     },
-    messageSystem: {
-        timestamp: Date.now(),
-        config: null,
-        validExperiments: [],
-    },
     wallet: {
         settings: {
             enabledNetworks: [symbol],

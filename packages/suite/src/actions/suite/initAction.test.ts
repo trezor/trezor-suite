@@ -43,6 +43,9 @@ import {
 import { prepareDeviceReducer } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import {
+    FETCH_INTERVALS,
+    type InitMessageSystemThunkDeps,
+    createGetMessageSystemConfigJws,
     fetchConfigThunk,
     initMessageSystemThunk,
     messageSystemActions,
@@ -302,6 +305,7 @@ const createDesktopApiDep = (): InitThunkDesktopApiDep => ({
 type InitActionTestDeps = ConnectInitThunkDeps &
     GotoThunkDeps &
     InitBlockchainThunkDeps &
+    InitMessageSystemThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
@@ -327,6 +331,8 @@ const initStore = (state: InitThunkState) => {
             getTokenDefinitionsEnabledNetworks: asGetter(
                 () => state.wallet.settings.enabledNetworks,
             ),
+            getMessageSystemConfigJws: createGetMessageSystemConfigJws(),
+            messageSystemFetchIntervals: FETCH_INTERVALS,
             suiteRouterHistory,
             lockDevice: (isLocked: boolean): void => {
                 store.dispatch(lockDevice(isLocked));
