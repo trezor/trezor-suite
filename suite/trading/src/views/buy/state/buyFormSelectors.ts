@@ -1,10 +1,8 @@
-import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import {
-    type NetworksRootState,
-    selectNetworkConfigs,
-    selectSupportedNetworkSymbols,
-} from '@suite-common/networks';
+import { type SelectedAccountRootState, selectSelectedAccountKey } from '@suite/account';
+import { type DebugRootState } from '@suite/debug';
+import { type NetworkSupportRootState, selectIsNetworkSupported } from '@suite/discovery';
+import { type DeviceRootState } from '@suite-common/device';
+import { type NetworksRootState, selectNetworkConfigs } from '@suite-common/networks';
 import {
     TRADING_DEFAULT_CRYPTO_CURRENCY,
     type TradingAmountError,
@@ -25,6 +23,7 @@ import {
     mapTestnetSymbol,
     selectTradingBuyAmountLimits,
     selectTradingBuyInfo,
+    selectTradingBuyReceiveAccountKey,
     selectTradingCoins,
     selectTradingInfo,
     selectTradingSelectedPaymentMethodByType,
@@ -36,28 +35,31 @@ import {
     type AccountsRootState,
     type FiatRatesRootState,
     type WalletSettingsRootState,
-    selectAccounts,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
 import { type TickerId } from '@suite-common/wallet-types';
-import {
-    filterReceiveAccounts,
-    getDecimalsForBaseCurrency,
-    getFiatRateKey,
-} from '@suite-common/wallet-utils';
-import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet-utils';
+import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type TradingBuyFormRootState } from './buyFormSlice';
 import { validateFormSchema } from './validateFormSchema';
+import { selectTradingReceiveAccounts } from '../../../state/receive/receiveSelectors';
+import {
+    getReceiveAccountKey,
+    getReceiveAddress,
+    getReceiveExtraField,
+} from '../../../state/receive/receiveUtils';
 
 export type BuyFormSelectorState = TradingBuyFormRootState &
     TradingRootState &
     AccountsRootState &
     DeviceRootState &
     DebugRootState &
+    NetworkSupportRootState &
+    SelectedAccountRootState &
     NetworksRootState &
     WalletSettingsRootState &
     FiatRatesRootState;
@@ -123,31 +125,52 @@ export const selectBuyFormAsset = createMemoizedSelector(
     },
 );
 
-// TEMPORARY(POC): copy of selectReceiveAccountsByNetworkSymbol from packages/suite, which
-// @suite/trading cannot import. Debug mode comes from desktop-only @suite/debug, so this is the one
-// import that blocks moving the state to suite-common. Merge both selectors into one shared selector
-// (debug mode injected per platform) when the state moves.
-export const selectBuyFormReceiveAccounts = createMemoizedSelector(
+export const selectBuyFormReceiveAccounts = (state: BuyFormSelectorState) =>
+    selectTradingReceiveAccounts(state, cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state)));
+
+export const selectBuyFormReceive = (state: TradingBuyFormRootState) =>
+    state.tradingBuyForm.receive;
+
+// TODO: @suite/account is desktop-only; inject it per platform when the state moves to suite-common.
+export const selectBuyFormReceiveAccountKey = createMemoizedSelector(
     [
-        selectAccounts,
-        selectSupportedNetworkSymbols,
-        state => selectSelectedDevice(state)?.state?.staticSessionId,
-        selectIsDebugModeActive,
-        state => cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state)),
+        selectBuyFormReceive,
+        selectBuyFormReceiveAccounts,
+        selectTradingBuyReceiveAccountKey,
+        selectSelectedAccountKey,
     ],
-    (accounts, supportedNetworks, deviceState, isDebug, symbol) =>
-        returnStableArrayIfEmpty(
-            filterReceiveAccounts({ accounts, supportedNetworks, deviceState, symbol, isDebug }),
-        ),
+    (receive, receiveAccounts, persistedAccountKey, walletSelectedAccountKey) =>
+        getReceiveAccountKey({
+            receive,
+            receiveAccounts,
+            persistedAccountKey,
+            walletSelectedAccountKey,
+        }),
 );
 
-export const selectBuyFormReceiveAccountKey = (state: BuyFormSelectorState) => {
-    const receiveAccounts = selectBuyFormReceiveAccounts(state);
-    const { receiveAccountKey } = state.tradingBuyForm;
+export const selectBuyFormReceiveAccount = createMemoizedSelector(
+    [selectBuyFormReceiveAccounts, selectBuyFormReceiveAccountKey],
+    (receiveAccounts, receiveAccountKey) =>
+        receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
+);
 
-    return receiveAccounts.some(({ key }) => key === receiveAccountKey)
-        ? receiveAccountKey
-        : receiveAccounts[0]?.key;
+export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
+    !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
+
+export const selectBuyFormReceiveAddress = createMemoizedSelector(
+    [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
+    (receive, receiveAccount, canUseExternalAddress) =>
+        getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
+);
+
+export const selectBuyFormReceiveExtraField = (state: TradingBuyFormRootState) =>
+    getReceiveExtraField(selectBuyFormReceive(state));
+
+// TODO: @suite/discovery is desktop-only; inject it per platform when the state moves to suite-common.
+export const selectBuyFormCanAddReceiveAccount = (state: BuyFormSelectorState) => {
+    const networkSymbol = cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
+
+    return !!networkSymbol && selectIsNetworkSupported(state, networkSymbol);
 };
 
 export const selectBuyFormBaseCurrencyRateTicker = createMemoizedSelector(
@@ -311,8 +334,13 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
     return { formValues, network: getNetwork(asset.networkSymbol), shouldSendInSats: false };
 };
 
-export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
+const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
     selectBuyFormIsQuotesRequestAllowed(state) &&
     !selectBuyFormIsFetchingQuotes(state) &&
-    !!selectBuyFormReceiveAccountKey(state) &&
     !!selectBuyFormQuote(state);
+
+export const selectBuyFormIsReceiveAddressMissing = (state: BuyFormSelectorState) =>
+    selectBuyFormIsQuoteReady(state) && !selectBuyFormReceiveAddress(state);
+
+export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
+    selectBuyFormIsQuoteReady(state) && !!selectBuyFormReceiveAddress(state);

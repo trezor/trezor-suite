@@ -1,3 +1,4 @@
+import { AccountLabeling } from '@suite/account';
 import { Address } from '@suite/address';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
@@ -14,7 +15,6 @@ import { CaretRightIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 
 import { CoinBalance } from '#src/components/suite/CoinBalance';
-import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingReceiveOptionRow } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/TradingReceiveOptionRow';
 import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/useReceiveAddressModalControls';

@@ -17,10 +17,14 @@
             "path": "../../suite-common/geolocation"
         },
         { "path": "../../suite-common/icons" },
+        { "path": "../../suite-common/networks" },
         {
-            "path": "../../suite-common/networks"
+            "path": "../../suite-common/suite-utils"
         },
         { "path": "../../suite-common/trading" },
+        {
+            "path": "../../suite-common/transfer-uri"
+        },
         {
             "path": "../../suite-common/wallet-config"
         },
@@ -33,11 +37,22 @@
         {
             "path": "../../suite-common/wallet-utils"
         },
+        { "path": "../account" },
+        { "path": "../address" },
         { "path": "../assets" },
         { "path": "../debug" },
+        { "path": "../device" },
+        { "path": "../discovery" },
+        { "path": "../discreet-mode" },
+        { "path": "../form" },
+        { "path": "../forms" },
         { "path": "../intl" },
+        { "path": "../modal" },
         { "path": "../router" },
         { "path": "../settings" },
+        {
+            "path": "../../packages/blockchain-link-types"
+        },
         { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"

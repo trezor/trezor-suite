@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { AccountLabeling } from '@suite/account';
 import { Address, selectAddressLabelsForAccount } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { selectAccounts } from '@suite-common/wallet-core';
@@ -8,7 +9,6 @@ import { findTransactionSenderAccount } from '@suite-common/wallet-utils';
 import { type ArrayElement } from '@trezor/type-utils';
 
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
-import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TargetAddressLabelProps = {

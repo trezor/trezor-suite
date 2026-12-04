@@ -1,7 +1,7 @@
 import { BuyCountryField } from './BuyCountryField';
 import { BuyCountrySubdivisionField } from './BuyCountrySubdivisionField';
 import { BuyPaymentMethodField } from './BuyPaymentMethodField';
-import { BuyReceiveAccountField } from './BuyReceiveAccountField/BuyReceiveAccountField';
+import { BuyReceiveAccountField } from './BuyReceiveAccountField';
 import { FormCard } from '../../../components/FormCard/FormCard';
 
 export const BuyDetails = () => (

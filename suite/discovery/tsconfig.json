@@ -9,6 +9,7 @@
         {
             "path": "../../suite-common/device-authenticity"
         },
+        { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/persistent-device-data"
         },
@@ -20,17 +21,24 @@
         },
         { "path": "../../suite-common/thp" },
         {
+            "path": "../../suite-common/wallet-config"
+        },
+        {
             "path": "../../suite-common/wallet-core"
         },
         {
             "path": "../../suite-common/wallet-types"
         },
         { "path": "../authenticity-checks" },
+        { "path": "../debug" },
+        { "path": "../intl" },
         { "path": "../locks" },
         { "path": "../router" },
         { "path": "../router-config" },
         { "path": "../settings" },
         { "path": "../suite-lifecycle" },
+        { "path": "../../packages/components" },
+        { "path": "../../packages/icons" },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../suite-common/message-system"

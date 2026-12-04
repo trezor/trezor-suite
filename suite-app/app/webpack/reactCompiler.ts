@@ -66,6 +66,7 @@ export const REACT_COMPILER_PATHS: readonly string[] = [
     'suite-app/module-transactions',
     'packages/suite/src/components',
     'packages/suite/src/hooks',
+    'suite/trading',
 ];
 
 /**
