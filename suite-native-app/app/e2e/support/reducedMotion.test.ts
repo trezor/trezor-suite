@@ -110,6 +110,33 @@ describe('iOS simulator reduced motion preference lifecycle', () => {
         expect(mockReducedMotionPreference).toBe(false);
     });
 
+    it('reads and writes the preference only once until it is restored', () => {
+        enableIOSReducedMotion('simulator');
+        enableIOSReducedMotion('simulator');
+
+        expect(spawnSyncMock).toHaveBeenCalledTimes(1);
+        expect(execFileSyncMock).toHaveBeenCalledTimes(1);
+
+        restoreIOSReducedMotion();
+        enableIOSReducedMotion('simulator');
+
+        expect(spawnSyncMock).toHaveBeenCalledTimes(2);
+        expect(execFileSyncMock).toHaveBeenCalledTimes(3);
+        expect(mockReducedMotionPreference).toBe(true);
+    });
+
+    it('writes the preference again after a failed write', () => {
+        execFileSyncMock.mockImplementationOnce(() => {
+            throw new Error('Simulator unavailable');
+        });
+
+        expect(() => enableIOSReducedMotion('simulator')).toThrow('Simulator unavailable');
+
+        enableIOSReducedMotion('simulator');
+
+        expect(mockReducedMotionPreference).toBe(true);
+    });
+
     it('captures the current preference for a new enable/restore cycle', () => {
         enableIOSReducedMotion('simulator');
         restoreIOSReducedMotion();

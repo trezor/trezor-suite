@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 const ACCESSIBILITY_DOMAIN = 'com.apple.Accessibility';
 const REDUCED_MOTION_KEY = 'ReduceMotionEnabled';
 const originalReducedMotion = new Map<string, boolean | undefined>();
+const reducedMotionEnabledSimulators = new Set<string>();
 
 const runSimulatorDefaults = (simulatorId: string, args: string[]) =>
     execFileSync('xcrun', ['simctl', 'spawn', simulatorId, 'defaults', ...args], {
@@ -53,6 +54,12 @@ const readReducedMotion = (simulatorId: string): boolean | undefined => {
 };
 
 export const enableIOSReducedMotion = (simulatorId: string) => {
+    // The preference belongs to the simulator, not the app, so reinstalls keep it until
+    // restoreIOSReducedMotion. Every simctl spawn call can time out on a busy simulator.
+    if (reducedMotionEnabledSimulators.has(simulatorId)) {
+        return;
+    }
+
     if (!originalReducedMotion.has(simulatorId)) {
         originalReducedMotion.set(simulatorId, readReducedMotion(simulatorId));
     }
@@ -65,6 +72,7 @@ export const enableIOSReducedMotion = (simulatorId: string) => {
         '-bool',
         'true',
     ]);
+    reducedMotionEnabledSimulators.add(simulatorId);
 };
 
 export const restoreIOSReducedMotion = () => {
@@ -82,5 +90,6 @@ export const restoreIOSReducedMotion = () => {
 
         runSimulatorDefaults(simulatorId, args);
         originalReducedMotion.delete(simulatorId);
+        reducedMotionEnabledSimulators.delete(simulatorId);
     }
 };
