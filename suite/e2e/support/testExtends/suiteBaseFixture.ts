@@ -23,6 +23,8 @@ type SuiteBaseFixture = {
     setupEmulator: boolean;
     deviceSetup: SetupEmu;
     electronConf: ElectronConf;
+    /** Installs the performance instrumentation `perf.measure` reads, on desktop and web alike. */
+    measurePerf: boolean;
     ignoreJSExceptions: Array<string>;
     ignoreToastErrors: string[];
     device: DeviceFixture;
@@ -154,6 +156,7 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
         { auto: true },
     ],
     electronConf: {},
+    measurePerf: false,
     ignoreJSExceptions: [],
     ignoreToastErrors: [],
 
@@ -161,9 +164,19 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
         await use(getUrl(testInfo, target));
     },
 
-    electronApp: async ({ target, locale, colorScheme, electronConf }, use, testInfo) => {
+    electronApp: async (
+        { target, locale, colorScheme, electronConf, measurePerf },
+        use,
+        testInfo,
+    ) => {
         if (isDesktopProject(target)) {
-            const suite = await electronSetup(testInfo, locale, colorScheme, electronConf);
+            const suite = await electronSetup(
+                testInfo,
+                locale,
+                colorScheme,
+                electronConf,
+                measurePerf,
+            );
             await use(suite.electronApp);
             await electronTeardown(suite, testInfo, electronConf);
         } else {
@@ -171,13 +184,13 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
         }
     },
 
-    page: async ({ target, context, electronApp, webClipboardRead }, use) => {
+    page: async ({ target, context, electronApp, webClipboardRead, measurePerf }, use) => {
         if (isDesktopProject(target)) {
             const window = await electronApp!.firstWindow();
             enhancePage(window);
             await use(window);
         } else {
-            const page = await webSetup(context, { webClipboardRead });
+            const page = await webSetup(context, { webClipboardRead, measurePerf });
             enhancePage(page);
             await use(page);
         }

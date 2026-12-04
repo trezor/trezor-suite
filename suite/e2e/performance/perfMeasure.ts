@@ -15,8 +15,9 @@ import {
     waitForPageIdle,
 } from '@trezor/perf-e2e';
 
-import { BASELINES, LIMITS } from './budgets';
 import { isLighthouseEnabled } from './lighthouseConfig';
+import { budgetsFor } from './platformBudgets';
+import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
 
 /**
  * The ceiling on the wait for the page to settle, not the wait itself: the metrics are read as soon
@@ -29,9 +30,9 @@ const MAX_SETTLE_MS = 400;
  * Measures a single interaction and reports it against the limits of its scenario. Going over a
  * limit never fails the test.
  *
- * Instrumentation is installed globally at app load (see `electronSetup`), so no reload is needed
- * here. On a target where it was not installed, the interaction still runs and measurement is
- * skipped.
+ * Instrumentation is installed at app load when the test sets `measurePerf` (see `electronSetup`
+ * and `webSetup`), so no reload is needed here. Where it is missing, or the build carries coverage
+ * counters that would inflate every number, the interaction still runs and measurement is skipped.
  *
  * The limits are those of this scenario on the device model the test is running on: the same
  * interaction costs a different amount on each, so holding both models to one number would either
@@ -40,17 +41,25 @@ const MAX_SETTLE_MS = 400;
 export const measurePerformance = async (
     page: Page,
     testInfo: TestInfo,
+    target: PlaywrightTarget,
     scenario: string,
     interaction: () => Promise<void>,
 ): Promise<PerfMetrics | null> => {
-    const installed = await page.evaluate(
-        () =>
-            typeof (window as unknown as { __trezorPerf__?: unknown }).__trezorPerf__ !==
-            'undefined',
-    );
-    if (!installed) {
+    const skipReason = await page.evaluate(() => {
+        const globals = window as unknown as { __trezorPerf__?: unknown; __coverage__?: unknown };
+
+        if (typeof globals.__trezorPerf__ === 'undefined') {
+            return 'instrumentation not installed';
+        }
+        if (typeof globals.__coverage__ !== 'undefined') {
+            return 'coverage-instrumented build, its counters inflate every metric';
+        }
+
+        return null;
+    });
+    if (skipReason) {
         // eslint-disable-next-line no-console
-        console.log(`[perf] instrumentation not installed (web run) — skipping "${scenario}"`);
+        console.log(`[perf] ${skipReason} — skipping "${scenario}"`);
         await interaction();
 
         return null;
@@ -65,11 +74,12 @@ export const measurePerformance = async (
     const current = await page.evaluate(readPerfMetrics);
 
     const model = testInfo.project.name;
+    const { baselines, limits } = budgetsFor(target);
     const comparison = compareScenario(
         scenario,
         current,
-        resolveBudget(BASELINES, scenario, model),
-        resolveBudget(LIMITS, scenario, model),
+        resolveBudget(baselines, scenario, model),
+        resolveBudget(limits, scenario, model),
     );
     const humanReport = formatHumanReport(comparison);
 

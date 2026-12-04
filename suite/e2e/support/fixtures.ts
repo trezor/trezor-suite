@@ -112,8 +112,8 @@ type Fixtures = {
     evoluClient: EvoluClient;
     perf: {
         /**
-         * Wraps an interaction a desktop test already performs and holds it to the limits of its
-         * scenario. Returns null where instrumentation is not installed (e.g. web).
+         * Wraps an interaction a test already performs and holds it to the limits of its scenario.
+         * Returns null where the interaction ran unmeasured (e.g. a coverage-instrumented web build).
          */
         measure: (
             scenario: string,
@@ -304,16 +304,14 @@ const test = suiteBaseTest.extend<Fixtures>({
         await evoluClient.dispose();
     },
     // The timespan must wrap measurePerformance, or opening it lands inside the measured time.
-    perf: async ({ page, electronConf, lighthouseFlow }, use, testInfo) => {
-        if (!electronConf.measurePerf) {
-            throw new Error(
-                'perf.measure requires test.use({ electronConf: { measurePerf: true } }).',
-            );
+    perf: async ({ page, target, measurePerf, lighthouseFlow }, use, testInfo) => {
+        if (!measurePerf) {
+            throw new Error('perf.measure requires test.use({ measurePerf: true }).');
         }
         await use({
             measure: (scenario, interaction) =>
                 lighthouseFlow.recordStep(scenario, () =>
-                    measurePerformance(page, testInfo, scenario, interaction),
+                    measurePerformance(page, testInfo, target, scenario, interaction),
                 ),
         });
     },

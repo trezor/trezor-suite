@@ -8,7 +8,7 @@ const btcSymbol = asNetworkSymbol('btc');
 
 test.use({
     deviceSetup: { mnemonic: 'mnemonic_all' },
-    electronConf: { measurePerf: true },
+    measurePerf: true,
 });
 
 test.beforeEach(async ({ onboardingPage, settingsPage }) => {
