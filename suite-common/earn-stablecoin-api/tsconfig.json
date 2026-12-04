@@ -15,7 +15,6 @@
         },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/react-utils" },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/utils" }
     ]
 }

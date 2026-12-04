@@ -1,11 +1,11 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { formatStakingAmount } from './formatStakingAmount';
 
 const format = (amount: string, symbol: string) =>
     formatStakingAmount({
-        amount: stakingAmountSchema.parse(amount),
+        amount: StakingAmount.orThrow(amount),
         networkSymbol: asNetworkSymbol(symbol),
     });
 

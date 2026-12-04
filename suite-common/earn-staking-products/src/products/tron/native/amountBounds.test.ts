@@ -2,7 +2,7 @@ import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
     type StakingPosition,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { mockStakingAccount, mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -16,7 +16,7 @@ const limits = TRON_NATIVE_PRODUCT_LIMITS;
 
 const account = mockStakingAccount({ symbol: asNetworkSymbol('trx'), balance: `500${TRX}` });
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const position: StakingPosition = mockStakingPosition({
     balances: {

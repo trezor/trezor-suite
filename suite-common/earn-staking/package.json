@@ -13,6 +13,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/analytics": "workspace:*",
         "@suite-common/device": "workspace:*",
@@ -30,7 +31,6 @@
         "@trezor/react-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     },

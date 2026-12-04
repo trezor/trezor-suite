@@ -1,9 +1,9 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 
 import { getCardanoEstimatedGainsBalance } from './getCardanoEstimatedGainsBalance';
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const TEN_THOUSAND_ADA = '10000000000';
 const REWARDS = '300000000';

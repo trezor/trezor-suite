@@ -1,5 +1,5 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -71,11 +71,11 @@ describe('Unstake max', () => {
         // 2 ETH deposited and 0.05 ETH of restaked rewards: the whole stake can be unstaked.
         const position = mockStakingPosition({
             balances: {
-                staked: stakingAmountSchema.parse('2050000000000000000'),
-                pending: stakingAmountSchema.parse('0'),
-                unstaking: stakingAmountSchema.parse('0'),
-                withdrawable: stakingAmountSchema.parse('0'),
-                rewards: stakingAmountSchema.parse('50000000000000000'),
+                staked: StakingAmount.orThrow('2050000000000000000'),
+                pending: StakingAmount.orThrow('0'),
+                unstaking: StakingAmount.orThrow('0'),
+                withdrawable: StakingAmount.orThrow('0'),
+                rewards: StakingAmount.orThrow('50000000000000000'),
             },
             unlocks: [],
         });

@@ -1,4 +1,4 @@
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createTronNativeProductDescriptor } from './descriptor';
@@ -12,7 +12,7 @@ describe('createTronNativeProductDescriptor', () => {
             messageSystemFeatures: TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
         });
 
-        expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
+        expect(StakingProductDescriptor.fromUnknown(descriptor).ok).toBe(true);
         expect(descriptor).toEqual({
             id: 'trx:trx:curated:native',
             name: 'Tron Native Staking',

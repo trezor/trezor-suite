@@ -1,6 +1,6 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProvider } from '@suite-common/earn-staking-common';
 
-export const p2pProvider = stakingProviderSchema.parse({
+export const p2pProvider = StakingProvider.orThrow({
     id: 'p2p.org',
     name: 'P2P.org',
     status: 'active',

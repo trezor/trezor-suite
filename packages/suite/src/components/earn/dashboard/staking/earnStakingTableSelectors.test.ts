@@ -1,4 +1,4 @@
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingProviderId } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 
@@ -95,7 +95,7 @@ describe('selectEarnStakingStakedAccounts', () => {
 
     it('lists an account with a position in two products once', () => {
         const otherEthProduct = mockStakingProductDescriptor({
-            providerId: stakingProviderIdSchema.parse('p2p.org'),
+            providerId: StakingProviderId.orThrow('p2p.org'),
         });
 
         expect(

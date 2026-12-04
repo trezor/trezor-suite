@@ -1,7 +1,7 @@
 import { asEncryptedHex } from '@suite-common/platform-encryption';
 import { asWalletDescriptor } from '@trezor/device-utils';
 
-import { type ReferralAccount } from './referAFriendSchemas';
+import { ReferralAccount } from './referAFriendSchemas';
 import {
     type ReferAFriendState,
     referAFriendActions,
@@ -13,14 +13,14 @@ import { type ReferralKey } from './referralKey';
 const WALLET_DESCRIPTOR = asWalletDescriptor('standard');
 const encryptedKey = asEncryptedHex<ReferralKey>('encrypted');
 
-const activeAccount: ReferralAccount = {
+const activeAccount = ReferralAccount.orThrow({
     status: 'active',
     joinedAt: '2026-09-02T10:00:00Z',
     code: 'K7M2Q9WX',
     shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
     redemptionCount: 12,
     redemptionPeriodResetsAt: '2027-01-01',
-};
+});
 
 const reduce = (
     actions: Parameters<typeof referAFriendReducer>[1][],

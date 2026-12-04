@@ -1,8 +1,7 @@
 import {
-    type StakingAmount,
     type StakingProductLimits,
     ZERO_STAKING_AMOUNT,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { BigNumber } from '@trezor/utils';
 
@@ -39,5 +38,5 @@ export const getPotentialStakingRewards = ({
         return sum.plus(stakeable.times(rate).div(100));
     }, new BigNumber(0));
 
-    return stakingAmountSchema.parse(rewards.integerValue(BigNumber.ROUND_DOWN).toFixed(0));
+    return StakingAmount.orThrow(rewards.integerValue(BigNumber.ROUND_DOWN).toFixed(0));
 };

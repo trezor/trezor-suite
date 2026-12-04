@@ -1,4 +1,4 @@
-import { type StakingPositionUnlock, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type StakingPositionUnlock, StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 
 import { settleTronUnlocks } from './settleTronUnlocks';
@@ -6,7 +6,7 @@ import { settleTronUnlocks } from './settleTronUnlocks';
 const NOW_MS = 1_700_000_000_000;
 const HOUR_MS = 60 * 60 * 1000;
 
-const sun = (value: string) => stakingAmountSchema.parse(value);
+const sun = (value: string) => StakingAmount.orThrow(value);
 
 const matured: StakingPositionUnlock = { amount: sun('5000000'), availableAt: NOW_MS - 1 };
 const pending: StakingPositionUnlock = { amount: sun('3000000'), availableAt: NOW_MS + HOUR_MS };

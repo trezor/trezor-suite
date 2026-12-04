@@ -11,7 +11,7 @@ export const upToYieldRateTranslationIds: Record<YieldRateLabelType, TxKeyPath> 
 
 type YieldRewardRateFields = {
     rateType: YieldDtoV2['rewardRate']['rateType'];
-    components: Pick<RewardDtoV2, 'rate' | 'rateType'>[];
+    components: ReadonlyArray<Pick<RewardDtoV2, 'rate' | 'rateType'>>;
 };
 
 // The API declares the rate type as a plain string, so unexpected values must not

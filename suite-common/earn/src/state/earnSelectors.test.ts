@@ -1,6 +1,6 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { type StakingPosition, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type StakingPosition, StakingAmount } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -56,7 +56,7 @@ const selectedDevice = mockSuiteDevice({
     state: { staticSessionId: DEVICE_STATIC_SESSION_ID },
 });
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const adaDescriptor = mockStakingProductDescriptor({
     networkSymbol: ada,

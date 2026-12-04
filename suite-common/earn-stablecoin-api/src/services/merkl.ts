@@ -1,6 +1,6 @@
 import type {
     MerklUsersRewardsRequestBody,
-    MerklUsersRewardsResponseOutput,
+    MerklUsersRewardsResponse,
 } from '@suite-common/earn-stablecoin-defs';
 import { createHttpClient } from '@suite-common/http-client';
 
@@ -21,7 +21,7 @@ type GetMerklUsersRewardsOptions = {
 
 export const getMerklUsersRewards = async (
     options: GetMerklUsersRewardsOptions,
-): Promise<MerklUsersRewardsResponseOutput> => {
+): Promise<MerklUsersRewardsResponse> => {
     // The generated schemas are large, so they load with the first request, not with the app.
     const { GetMerklUsersRewardsResponse } = await import('@suite-common/earn-stablecoin-defs');
 

@@ -1,8 +1,7 @@
 import {
-    type StakingProductDescriptor,
     type StakingProvider,
     getStakingProductId,
-    stakingProductDescriptorSchema,
+    StakingProductDescriptor,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
@@ -27,7 +26,7 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
         type: 'native',
     } as const;
 
-    return stakingProductDescriptorSchema.parse({
+    return StakingProductDescriptor.orThrow({
         id: getStakingProductId(product),
         ...product,
         operations: ['unstake', 'claim', 'vote'],

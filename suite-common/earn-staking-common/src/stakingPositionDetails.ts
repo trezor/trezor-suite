@@ -1,7 +1,19 @@
-import { z } from '@trezor/zod';
+import {
+    Boolean,
+    String,
+    array,
+    createType,
+    discriminatedUnion,
+    err,
+    literal,
+    nullOr,
+    object,
+    ok,
+    union,
+} from '@evolu/common';
 
-import { timestampSchema } from './primitiveSchemas';
-import { stakingAmountSchema } from './stakingAmount';
+import { NonEmptyString, NonNegativeInteger, Timestamp } from './primitiveSchemas';
+import { StakingAmount } from './stakingAmount';
 
 export const SOLANA_STAKE_ACCOUNT_STATUSES = [
     'inactive',
@@ -11,21 +23,29 @@ export const SOLANA_STAKE_ACCOUNT_STATUSES = [
     'deactivated',
 ] as const;
 
-export const solanaStakeAccountStatusSchema = z.enum(SOLANA_STAKE_ACCOUNT_STATUSES);
+export const SolanaStakeAccountStatus = union(...SOLANA_STAKE_ACCOUNT_STATUSES);
 
-export type SolanaStakeAccountStatus = z.infer<typeof solanaStakeAccountStatusSchema>;
+export type SolanaStakeAccountStatus = typeof SolanaStakeAccountStatus.Output;
 
-export const solanaStakeAccountSchema = z.strictObject({
-    status: solanaStakeAccountStatusSchema,
-    stake: stakingAmountSchema,
-    rentExemptReserve: stakingAmountSchema,
-    activationEpoch: z.number().int().nonnegative().nullable(),
+export const SolanaStakeAccount = object({
+    status: SolanaStakeAccountStatus,
+    stake: StakingAmount,
+    rentExemptReserve: StakingAmount,
+    activationEpoch: nullOr(NonNegativeInteger),
 });
 
-export type SolanaStakeAccount = z.infer<typeof solanaStakeAccountSchema>;
+export type SolanaStakeAccount = typeof SolanaStakeAccount.Output;
 
 // Bech32 is case-insensitive; the contract keeps the lowercase form the provider identities use.
-export const cardanoPoolIdSchema = z.string().regex(/^pool1[02-9ac-hj-np-z]+$/);
+export const CardanoPoolId = createType(
+    'CardanoPoolId',
+    String,
+    value =>
+        /^pool1[02-9ac-hj-np-z]+$/.test(value)
+            ? ok(value)
+            : err({ type: 'CardanoPoolId' as const, value }),
+    () => 'The value is not a lowercase Cardano pool id.',
+);
 
 /**
  * The DRep as the backend reports it: `id` may be a legacy CIP-105 or a CIP-129 bech32 id, or one
@@ -33,39 +53,40 @@ export const cardanoPoolIdSchema = z.string().regex(/^pool1[02-9ac-hj-np-z]+$/);
  * Like the pool id, it is display data and never a certificate input; a write kit takes the DRep
  * from the user's choice or omits the certificate.
  */
-export const cardanoDrepSchema = z.strictObject({
-    id: z.string().min(1),
-    hasScript: z.boolean(),
+export const CardanoDrep = object({
+    id: NonEmptyString,
+    hasScript: Boolean,
 });
 
-export type CardanoDrep = z.infer<typeof cardanoDrepSchema>;
+export type CardanoDrep = typeof CardanoDrep.Output;
 
-export const tronResourceAmountsSchema = z.strictObject({
-    energy: stakingAmountSchema,
-    bandwidth: stakingAmountSchema,
+export const TronResourceAmounts = object({
+    energy: StakingAmount,
+    bandwidth: StakingAmount,
 });
 
-export type TronResourceAmounts = z.infer<typeof tronResourceAmountsSchema>;
+export type TronResourceAmounts = typeof TronResourceAmounts.Output;
 
-export const stakingPositionDetailsSchema = z.discriminatedUnion('kind', [
-    z.strictObject({
-        kind: z.literal('solana-stake-accounts'),
-        epoch: z.number().int().nonnegative().nullable(),
-        stakeAccounts: z.array(solanaStakeAccountSchema).readonly(),
+export const StakingPositionDetails = discriminatedUnion(
+    'kind',
+    object({
+        kind: literal('solana-stake-accounts'),
+        epoch: nullOr(NonNegativeInteger),
+        stakeAccounts: array(SolanaStakeAccount),
     }),
-    z.strictObject({
-        kind: z.literal('cardano-delegation'),
-        poolId: cardanoPoolIdSchema.nullable(),
-        drep: cardanoDrepSchema.nullable(),
+    object({
+        kind: literal('cardano-delegation'),
+        poolId: nullOr(CardanoPoolId),
+        drep: nullOr(CardanoDrep),
     }),
-    z.strictObject({
-        kind: z.literal('tron-staking'),
-        frozen: tronResourceAmountsSchema,
-        delegated: tronResourceAmountsSchema,
-        votingPower: stakingAmountSchema,
-        unallocatedVotingPower: stakingAmountSchema,
-        rewardClaimAvailableAt: timestampSchema.nullable(),
+    object({
+        kind: literal('tron-staking'),
+        frozen: TronResourceAmounts,
+        delegated: TronResourceAmounts,
+        votingPower: StakingAmount,
+        unallocatedVotingPower: StakingAmount,
+        rewardClaimAvailableAt: nullOr(Timestamp),
     }),
-]);
+);
 
-export type StakingPositionDetails = z.infer<typeof stakingPositionDetailsSchema>;
+export type StakingPositionDetails = typeof StakingPositionDetails.Output;

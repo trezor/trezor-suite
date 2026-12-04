@@ -1,8 +1,8 @@
 import {
     type StakingPosition,
     type StakingPositionBalances,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -48,7 +48,7 @@ const selectedDevice = mockSuiteDevice({
     state: { staticSessionId: DEVICE_STATIC_SESSION_ID },
 });
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const balances = (overrides: Partial<StakingPositionBalances>): StakingPositionBalances => ({
     staked: amount('0'),
@@ -70,7 +70,7 @@ const ada = mockStakingProductDescriptor({
 });
 const trx = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('trx'),
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',

@@ -7,7 +7,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingOperation,
     type StakingProductDescriptor,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -86,7 +86,7 @@ const productBySymbol: Record<ClaimSymbol, StakingProductDescriptor> = {
     eth: ethProduct,
     sol: solProduct,
 };
-const zero = stakingAmountSchema.parse('0');
+const zero = StakingAmount.orThrow('0');
 // One coin ready to withdraw.
 const withdrawableBySymbol: Record<ClaimSymbol, string> = {
     eth: '1000000000000000000',
@@ -128,7 +128,7 @@ const renderClaim = (operations: StakingOperation[] = ['stake', 'unstake', 'with
                                     staked: zero,
                                     pending: zero,
                                     unstaking: zero,
-                                    withdrawable: stakingAmountSchema.parse(
+                                    withdrawable: StakingAmount.orThrow(
                                         withdrawableBySymbol[mockSymbol],
                                     ),
                                     rewards: zero,

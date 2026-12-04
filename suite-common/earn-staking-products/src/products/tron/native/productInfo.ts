@@ -1,8 +1,7 @@
 import type { getTronStakingStats } from '@suite-common/earn-staking-api';
 import {
     type FetchProductInfoParams,
-    type StakingProductInfo,
-    stakingProductInfoSchema,
+    StakingProductInfo,
 } from '@suite-common/earn-staking-common';
 
 import { TRON_UNFREEZE_DELAY_DAYS } from './constants';
@@ -44,7 +43,7 @@ export const fetchTronNativeProductInfo = async (
             ];
         });
 
-    return stakingProductInfoSchema.parse({
+    return StakingProductInfo.orThrow({
         rate: targets.length === 0 ? null : Math.max(...targets.map(({ rate }) => rate)),
         entryPeriodDays: null,
         exitPeriodDays: TRON_UNFREEZE_DELAY_DAYS,

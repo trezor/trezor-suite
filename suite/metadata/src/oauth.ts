@@ -1,6 +1,7 @@
+import { String, Unknown, literal, object, optional, record, startsWith } from '@evolu/common';
+
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type Deferred, createDeferred } from '@trezor/utils';
-import { ZodError, z } from '@trezor/zod';
 
 import * as METADATA_PROVIDER from './metadataProviderConstants';
 
@@ -36,40 +37,17 @@ export const getOauthReceiverUrl = (deps: OauthDesktopApiDep) => {
 const POPUP_TIMEOUT_MS = 60 * 1000;
 const OAUTH_BROADCAST_CHANNEL_NAME = 'trezor-oauth';
 
-const oauthResponseMessage = z
-    .object({
-        key: z.literal('trezor-oauth'),
-        search: z.string().startsWith('?'),
-    })
-    .or(
-        z.object({
-            key: z.literal('trezor-oauth'),
-            hash: z.string().startsWith('#'),
-        }),
-    );
+// Sent by another window or process, so fields it adds must not break parsing.
+const OAuthResponseMessage = object(
+    {
+        key: literal('trezor-oauth'),
+        search: optional(startsWith('?')(String)),
+        hash: optional(startsWith('#')(String)),
+    },
+    record(String, Unknown),
+);
 
-type OAuthResponseMessage = z.infer<typeof oauthResponseMessage>;
-
-const oauthResult = oauthResponseMessage.transform(value => {
-    const searchOrHash = 'search' in value ? value.search : value.hash;
-
-    return Object.fromEntries(new URLSearchParams(searchOrHash.slice(1)).entries());
-});
-
-const oauthResultParams = z.object({
-    access_token: z.string().optional(),
-    code: z.string().optional(),
-    state: z.string().optional(),
-    error: z.string().optional(),
-    error_description: z.string().optional(),
-});
-
-type OAuthResultParams = z.infer<typeof oauthResultParams>;
-type OAuthCredentials = Pick<OAuthResultParams, 'code' | 'access_token'>;
-
-const oauthOriginalParams = z.object({
-    state: z.string().nonempty(),
-});
+type OAuthCredentials = { code?: string; access_token?: string };
 
 function handleResponseError(error?: string, errorDescription?: string) {
     if (!error) {
@@ -89,45 +67,38 @@ function handleResponseError(error?: string, errorDescription?: string) {
 }
 
 const handleResponse = (
-    response: OAuthResponseMessage,
+    response: unknown,
     originalParams: URLSearchParams,
     onSuccess: (result: OAuthCredentials) => void,
     onError: (error: Error) => void,
 ) => {
-    try {
-        const resultParams = oauthResult.parse(response);
-        const parsedResultParams = oauthResultParams.parse(resultParams);
-        const parsedOriginalParams = oauthOriginalParams.parse({
-            state: originalParams.get('state'),
-        });
+    const responseResult = OAuthResponseMessage.fromUnknown(response);
 
-        const { code, access_token, state, error_description, error } = parsedResultParams;
+    if (!responseResult.ok) {
+        console.error(responseResult.error);
 
-        if (state !== parsedOriginalParams.state) {
-            return onError(new Error('Invalid response from data provider'));
-        }
-
-        const responseError = handleResponseError(error, error_description);
-        if (responseError) {
-            return onError(responseError);
-        }
-
-        onSuccess({ code, access_token });
-    } catch (error) {
-        if (error instanceof ZodError) {
-            console.error(error);
-
-            return onError(new Error('Invalid response from data provider'));
-        }
-
-        onError(
-            error instanceof Error ? error : new Error('Unexpected response form data provider'),
-        );
+        return onError(new Error('Invalid response from data provider'));
     }
+
+    const { search, hash } = responseResult.value;
+    const resultParams = new URLSearchParams((search ?? hash ?? '').slice(1));
+    const getParam = (name: string) => resultParams.get(name) ?? undefined;
+    const originalState = originalParams.get('state');
+
+    if (!originalState || getParam('state') !== originalState) {
+        return onError(new Error('Invalid response from data provider'));
+    }
+
+    const responseError = handleResponseError(getParam('error'), getParam('error_description'));
+    if (responseError) {
+        return onError(responseError);
+    }
+
+    onSuccess({ code: getParam('code'), access_token: getParam('access_token') });
 };
 
 // keep handler function instance in top level scope
-let desktopHandlerInstance: (message: OAuthResponseMessage) => void;
+let desktopHandlerInstance: (message: unknown) => void;
 
 const getDesktopHandlerInstance = (
     deps: OauthDesktopApiDep,
@@ -159,17 +130,20 @@ const createWebBroadcastChannel = (
     const channel = new BroadcastChannel(OAUTH_BROADCAST_CHANNEL_NAME);
 
     channel.addEventListener('message', (e: MessageEvent) => {
-        try {
-            const parsedMessage = oauthResponseMessage.parse(e.data);
-            handleResponse(
-                parsedMessage,
-                originalParams,
-                credentials => dfd.resolve(credentials),
-                error => dfd.reject(error),
-            );
-        } catch (error) {
-            console.error(error);
+        const messageResult = OAuthResponseMessage.fromUnknown(e.data);
+
+        if (!messageResult.ok) {
+            console.error(messageResult.error);
+
+            return;
         }
+
+        handleResponse(
+            messageResult.value,
+            originalParams,
+            credentials => dfd.resolve(credentials),
+            error => dfd.reject(error),
+        );
     });
 
     return channel;

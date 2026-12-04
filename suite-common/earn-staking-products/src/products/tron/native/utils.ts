@@ -1,6 +1,5 @@
 import {
     type StakingAccount,
-    type StakingAmount,
     type StakingOperation,
     type StakingOptionValue,
     type StakingPositionBalances,
@@ -10,7 +9,7 @@ import {
     type StakingProvider,
     type StakingTransaction,
     isPendingStakingTransaction,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
@@ -23,9 +22,9 @@ import {
     type ParsedTronVote,
     type TronResource,
     type TronSuperRepresentative,
-    tronStakingListsSchema,
-    tronUnstakingBatchSchema,
-    tronVoteSchema,
+    TronStakingLists,
+    TronUnstakingBatch,
+    TronVote,
 } from './types';
 import { externalProvider } from '../../../providers/external';
 import {
@@ -60,9 +59,9 @@ const TRON_DECIMALS = 6;
 const TRON_REWARD_CLAIM_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 const parseSun = (value: string): StakingAmount | null => {
-    const result = stakingAmountSchema.safeParse(value);
+    const result = StakingAmount.fromUnknown(value);
 
-    return result.success ? result.data : null;
+    return result.ok ? result.value : null;
 };
 
 const toSun = (trx: BigNumber): StakingAmount | null =>
@@ -90,9 +89,9 @@ export const getParsedTronStakingInfo = ({
 
     if (stakingInfo === undefined) return null;
 
-    const lists = tronStakingListsSchema.safeParse(stakingInfo);
+    const lists = TronStakingLists.fromUnknown(stakingInfo);
 
-    if (!lists.success) return null;
+    if (!lists.ok) return null;
 
     const frozen = parseSun(stakingInfo.stakedBalance);
     const frozenEnergy = parseSun(stakingInfo.stakedBalanceEnergy);
@@ -116,21 +115,21 @@ export const getParsedTronStakingInfo = ({
         return null;
     }
 
-    const unstakingBatches = lists.data.unstakingBatches.flatMap(value => {
-        const batch = tronUnstakingBatchSchema.safeParse(value);
-        const amount = batch.success ? parseSun(batch.data.amount) : null;
+    const unstakingBatches = lists.value.unstakingBatches.flatMap(value => {
+        const batch = TronUnstakingBatch.fromUnknown(value);
+        const amount = batch.ok ? parseSun(batch.value.amount) : null;
 
-        return batch.success && amount !== null
-            ? [{ amount, availableAt: toMilliseconds(batch.data.expireTime) }]
+        return batch.ok && amount !== null
+            ? [{ amount, availableAt: toMilliseconds(batch.value.expireTime) }]
             : [];
     });
 
-    const votes = lists.data.votes
+    const votes = lists.value.votes
         .flatMap(value => {
-            const vote = tronVoteSchema.safeParse(value);
-            const amount = vote.success ? parseTrxAsSun(vote.data.voteCount) : null;
+            const vote = TronVote.fromUnknown(value);
+            const amount = vote.ok ? parseTrxAsSun(vote.value.voteCount) : null;
 
-            return vote.success && amount !== null ? [{ address: vote.data.address, amount }] : [];
+            return vote.ok && amount !== null ? [{ address: vote.value.address, amount }] : [];
         })
         .filter(
             ({ address }, index, parsedVotes) =>

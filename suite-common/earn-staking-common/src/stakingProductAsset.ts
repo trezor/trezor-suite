@@ -1,27 +1,28 @@
+import { String, discriminatedUnion, literal, object, regex } from '@evolu/common';
+
 import type { NetworkSymbol } from '@trezor/network-module-types';
-import { z } from '@trezor/zod';
+
+import { NonEmptyString } from './primitiveSchemas';
 
 export const STAKING_ASSET_SYMBOL_PATTERN = /^[a-z0-9][a-z0-9.-]*$/;
 
-export const stakingAssetSymbolSchema = z
-    .string()
-    .regex(STAKING_ASSET_SYMBOL_PATTERN, 'Expected a lowercase asset symbol')
-    .brand<'StakingAssetSymbol'>();
+export const StakingAssetSymbol = regex('StakingAssetSymbol', STAKING_ASSET_SYMBOL_PATTERN)(String);
 
-export type StakingAssetSymbol = z.infer<typeof stakingAssetSymbolSchema>;
+export type StakingAssetSymbol = typeof StakingAssetSymbol.Output;
 
 export const STAKING_PRODUCT_ASSET_KINDS = ['native', 'token'] as const;
 
-export const stakingProductAssetSchema = z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('native') }),
-    z.strictObject({
-        kind: z.literal('token'),
-        symbol: stakingAssetSymbolSchema,
-        contract: z.string().min(1),
+export const StakingProductAsset = discriminatedUnion(
+    'kind',
+    object({ kind: literal('native') }),
+    object({
+        kind: literal('token'),
+        symbol: StakingAssetSymbol,
+        contract: NonEmptyString,
     }),
-]);
+);
 
-export type StakingProductAsset = z.infer<typeof stakingProductAssetSchema>;
+export type StakingProductAsset = typeof StakingProductAsset.Output;
 
 export type StakingProductAssetParams = {
     networkSymbol: NetworkSymbol;
@@ -29,4 +30,4 @@ export type StakingProductAssetParams = {
 };
 
 export const getStakingAssetSymbol = ({ networkSymbol, asset }: StakingProductAssetParams) =>
-    asset.kind === 'native' ? stakingAssetSymbolSchema.parse(networkSymbol) : asset.symbol;
+    asset.kind === 'native' ? StakingAssetSymbol.orThrow(networkSymbol) : asset.symbol;

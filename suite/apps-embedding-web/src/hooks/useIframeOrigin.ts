@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 
-import { iframeUrl } from '../components/schemas';
+import { HttpsUrl } from '@suite-common/schemas/src/general/url';
 
 /**
  * Accept any string, return the origin if the string is secure, valid URL, otherwise return undefined.
  */
 export function useIframeOrigin(targetUrl: string) {
-    return useMemo(() => {
-        const result = iframeUrl.safeParse(targetUrl);
-
-        return result.success ? result.data.origin : undefined;
-    }, [targetUrl]);
+    return useMemo(
+        () => (HttpsUrl.is(targetUrl) ? new URL(targetUrl).origin : undefined),
+        [targetUrl],
+    );
 }

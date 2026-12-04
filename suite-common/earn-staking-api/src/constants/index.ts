@@ -5,3 +5,6 @@ export const earnStakingWorkerBaseUrls = [
 ] as const;
 
 export type EarnStakingWorkerBaseUrl = (typeof earnStakingWorkerBaseUrls)[number];
+
+// The `maximum` of the `limit` query param, which the generated Type checks but does not expose.
+export const stakingCardanoPoolsQueryLimitMax = 1000;

@@ -1,4 +1,4 @@
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { StakingProviderId } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { Feature } from '@suite-common/message-system';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
@@ -30,7 +30,7 @@ const HUNDRED_TRX = '100000000';
 const fiveBinariesProduct = mockStakingProductDescriptor({
     networkSymbol: ADA,
     type: 'native',
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     operations: ['unstake', 'claim', 'vote'],
     options: [],
     consentKey: null,

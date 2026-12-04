@@ -1,15 +1,17 @@
+import { assertErr, typeErrorToIssues } from '@evolu/common';
+
 import type { FeeLevel } from '@trezor/connect-common';
 
 import {
     STAKING_FEE_LEVEL_LABELS,
     type StakingFeeLevelLabel,
-    stakingCustomFeeSchema,
-    stakingFeeLevelSchema,
-    stakingFeeLevelsSchema,
+    StakingCustomFee,
+    StakingFeeLevel,
+    StakingFeeLevels,
 } from './stakingFeeLevels';
 import { mockStakingErrorFeeLevel, mockStakingFeeLevels, mockStakingFinalFeeLevel } from '../mocks';
 
-describe('stakingFeeLevelSchema', () => {
+describe('StakingFeeLevel', () => {
     it('parses an ethereum level with its EIP-1559 extras', () => {
         const level = mockStakingFinalFeeLevel({
             extras: {
@@ -19,7 +21,7 @@ describe('stakingFeeLevelSchema', () => {
             },
         });
 
-        expect(stakingFeeLevelSchema.parse(level)).toEqual(level);
+        expect(StakingFeeLevel.orThrow(level)).toEqual(level);
     });
 
     it('parses a solana level with a compute limit', () => {
@@ -31,7 +33,7 @@ describe('stakingFeeLevelSchema', () => {
             extras: {},
         });
 
-        expect(stakingFeeLevelSchema.parse(level)).toEqual(level);
+        expect(StakingFeeLevel.orThrow(level)).toEqual(level);
     });
 
     it('keeps the missing cardano rate and limit as null', () => {
@@ -43,7 +45,7 @@ describe('stakingFeeLevelSchema', () => {
             extras: {},
         });
 
-        expect(stakingFeeLevelSchema.parse(level)).toEqual(level);
+        expect(StakingFeeLevel.orThrow(level)).toEqual(level);
     });
 
     it('keeps the tron bandwidth as a numeric extra', () => {
@@ -55,92 +57,92 @@ describe('stakingFeeLevelSchema', () => {
             extras: { bytes: 283 },
         });
 
-        expect(stakingFeeLevelSchema.parse(level)).toEqual(level);
+        expect(StakingFeeLevel.orThrow(level)).toEqual(level);
     });
 
     it('parses an error level with and without a message', () => {
         const withMessage = mockStakingErrorFeeLevel();
         const withoutMessage = mockStakingErrorFeeLevel({ errorMessage: null });
 
-        expect(stakingFeeLevelSchema.parse(withMessage)).toEqual(withMessage);
-        expect(stakingFeeLevelSchema.parse(withoutMessage)).toEqual(withoutMessage);
+        expect(StakingFeeLevel.orThrow(withMessage)).toEqual(withMessage);
+        expect(StakingFeeLevel.orThrow(withoutMessage)).toEqual(withoutMessage);
     });
 
     it('rejects a fee that is not in base units', () => {
-        const result = stakingFeeLevelSchema.safeParse(
+        const result = StakingFeeLevel.fromUnknown(
             mockStakingFinalFeeLevel({ fee: '0.000462' as never }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['fee']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingFeeLevel, result.error)[0].path).toEqual(['fee']);
     });
 
     it('rejects a level with a bitcoin-only key', () => {
-        const result = stakingFeeLevelSchema.safeParse({
+        const result = StakingFeeLevel.fromUnknown({
             ...mockStakingFinalFeeLevel(),
             inputs: [],
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects an extra the fee pickers do not read', () => {
-        const result = stakingFeeLevelSchema.safeParse(
+        const result = StakingFeeLevel.fromUnknown(
             mockStakingFinalFeeLevel({ extras: { solanaTxMeta: { rentLamports: '0' } } as never }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['extras']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingFeeLevel, result.error)[0].path).toEqual(['extras']);
     });
 
     it('rejects an extra of the wrong type', () => {
-        const result = stakingFeeLevelSchema.safeParse(
+        const result = StakingFeeLevel.fromUnknown(
             mockStakingFinalFeeLevel({ extras: { maxFeePerGas: 30 } as never }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['extras', 'maxFeePerGas']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingFeeLevel, result.error)[0].path).toEqual(['extras', 'maxFeePerGas']);
     });
 
     it('rejects a rate or a limit that is not a number', () => {
-        const rate = stakingFeeLevelSchema.safeParse(mockStakingFinalFeeLevel({ feePerUnit: '' }));
-        const limit = stakingFeeLevelSchema.safeParse(
+        const rate = StakingFeeLevel.fromUnknown(mockStakingFinalFeeLevel({ feePerUnit: '' }));
+        const limit = StakingFeeLevel.fromUnknown(
             mockStakingFinalFeeLevel({ feeLimit: '1.5' }),
         );
 
-        expect(rate.success).toBe(false);
-        expect(rate.error?.issues[0]?.path).toEqual(['feePerUnit']);
-        expect(limit.success).toBe(false);
-        expect(limit.error?.issues[0]?.path).toEqual(['feeLimit']);
+        assertErr(rate);
+        expect(typeErrorToIssues(StakingFeeLevel, rate.error)[0].path).toEqual(['feePerUnit']);
+        assertErr(limit);
+        expect(typeErrorToIssues(StakingFeeLevel, limit.error)[0].path).toEqual(['feeLimit']);
     });
 });
 
-describe('stakingFeeLevelsSchema', () => {
+describe('StakingFeeLevels', () => {
     it('parses every level a compose can return', () => {
         const feeLevels = mockStakingFeeLevels({ custom: mockStakingErrorFeeLevel() });
 
-        expect(stakingFeeLevelsSchema.parse(feeLevels)).toEqual(feeLevels);
+        expect(StakingFeeLevels.orThrow(feeLevels)).toEqual(feeLevels);
     });
 
     it('accepts a single level, as the tron composes return', () => {
         const feeLevels = { normal: mockStakingFinalFeeLevel() };
 
-        expect(stakingFeeLevelsSchema.parse(feeLevels)).toEqual(feeLevels);
+        expect(StakingFeeLevels.orThrow(feeLevels)).toEqual(feeLevels);
     });
 
     it('requires a normal level', () => {
-        const empty = stakingFeeLevelsSchema.safeParse({});
-        const customOnly = stakingFeeLevelsSchema.safeParse({ custom: mockStakingFinalFeeLevel() });
+        const empty = StakingFeeLevels.fromUnknown({});
+        const customOnly = StakingFeeLevels.fromUnknown({ custom: mockStakingFinalFeeLevel() });
 
-        expect(empty.success).toBe(false);
-        expect(empty.error?.issues[0]?.path).toEqual(['normal']);
-        expect(customOnly.success).toBe(false);
+        assertErr(empty);
+        expect(typeErrorToIssues(StakingFeeLevels, empty.error)[0].path).toEqual(['normal']);
+        expect(customOnly.ok).toBe(false);
     });
 
     it('rejects an unknown label', () => {
-        const result = stakingFeeLevelsSchema.safeParse({ fastest: mockStakingFinalFeeLevel() });
+        const result = StakingFeeLevels.fromUnknown({ fastest: mockStakingFinalFeeLevel() });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('uses connect labels and leaves out the bitcoin-only economy tier', () => {
@@ -150,12 +152,12 @@ describe('stakingFeeLevelsSchema', () => {
         expect(labels).toEqual(['low', 'normal', 'high', 'custom']);
         expect(stakingLabel).toBe('low');
         expect(
-            stakingFeeLevelsSchema.safeParse({ economy: mockStakingFinalFeeLevel() }).success,
+            StakingFeeLevels.fromUnknown({ economy: mockStakingFinalFeeLevel() }).ok,
         ).toBe(false);
     });
 });
 
-describe('stakingCustomFeeSchema', () => {
+describe('StakingCustomFee', () => {
     it('parses the fields the desktop custom fee form fills', () => {
         const customFee = {
             feePerUnit: '25',
@@ -164,26 +166,26 @@ describe('stakingCustomFeeSchema', () => {
             maxPriorityFeePerGas: '1',
         };
 
-        expect(stakingCustomFeeSchema.parse(customFee)).toEqual(customFee);
+        expect(StakingCustomFee.orThrow(customFee)).toEqual(customFee);
     });
 
     it('needs only the rate', () => {
-        expect(stakingCustomFeeSchema.parse({ feePerUnit: '25' })).toEqual({ feePerUnit: '25' });
+        expect(StakingCustomFee.orThrow({ feePerUnit: '25' })).toEqual({ feePerUnit: '25' });
     });
 
     it('rejects a rate that is not a number', () => {
-        expect(stakingCustomFeeSchema.safeParse({ feePerUnit: '' }).success).toBe(false);
-        expect(stakingCustomFeeSchema.safeParse({ feePerUnit: '5 gwei' }).success).toBe(false);
+        expect(StakingCustomFee.fromUnknown({ feePerUnit: '' }).ok).toBe(false);
+        expect(StakingCustomFee.fromUnknown({ feePerUnit: '5 gwei' }).ok).toBe(false);
     });
 
     it('takes the EIP-1559 pair together or not at all', () => {
-        const halfPair = stakingCustomFeeSchema.safeParse({ feePerUnit: '5', maxFeePerGas: '30' });
+        const halfPair = StakingCustomFee.fromUnknown({ feePerUnit: '5', maxFeePerGas: '30' });
 
-        expect(halfPair.success).toBe(false);
-        expect(halfPair.error?.issues[0]?.path).toEqual(['maxPriorityFeePerGas']);
+        assertErr(halfPair);
+        expect(typeErrorToIssues(StakingCustomFee, halfPair.error)[0].path).toEqual(['maxPriorityFeePerGas']);
         expect(
-            stakingCustomFeeSchema.safeParse({ feePerUnit: '5', maxPriorityFeePerGas: '1' })
-                .success,
+            StakingCustomFee.fromUnknown({ feePerUnit: '5', maxPriorityFeePerGas: '1' })
+                .ok,
         ).toBe(false);
     });
 });

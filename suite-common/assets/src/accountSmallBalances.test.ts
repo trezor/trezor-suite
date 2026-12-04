@@ -1,5 +1,5 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
@@ -44,11 +44,11 @@ const adaAccount = {
 const ADA_DELEGATED = mockStakingPosition({
     lockup: 'liquid',
     balances: {
-        staked: stakingAmountSchema.parse('1000000'),
-        pending: stakingAmountSchema.parse('0'),
-        unstaking: stakingAmountSchema.parse('0'),
-        withdrawable: stakingAmountSchema.parse('0'),
-        rewards: stakingAmountSchema.parse('0'),
+        staked: StakingAmount.orThrow('1000000'),
+        pending: StakingAmount.orThrow('0'),
+        unstaking: StakingAmount.orThrow('0'),
+        withdrawable: StakingAmount.orThrow('0'),
+        rewards: StakingAmount.orThrow('0'),
     },
     unlocks: [],
 });

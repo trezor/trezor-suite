@@ -10,7 +10,7 @@ import {
     formatStakingAmount,
     selectDeviceStakingPositionEntries,
 } from '@suite-common/earn-staking';
-import { getStakingEarningAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { getStakingEarningAmount, StakingAmount } from '@suite-common/earn-staking-common';
 import {
     type NetworksRootState,
     selectNetworkNamesMap,
@@ -741,7 +741,7 @@ const selectWalletAssetStakingBalances = createMemoizedSelector(
 
         const format = (value: BigNumber) =>
             formatStakingAmount({
-                amount: stakingAmountSchema.parse(value.toFixed(0)),
+                amount: StakingAmount.orThrow(value.toFixed(0)),
                 networkSymbol,
             });
 

@@ -1,4 +1,4 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 
 import { getCardanoAmountBounds } from './amountBounds';
@@ -7,11 +7,11 @@ const ADA = '000000';
 
 const position = mockStakingPosition({
     balances: {
-        staked: stakingAmountSchema.parse(`1000${ADA}`),
-        pending: stakingAmountSchema.parse('0'),
-        unstaking: stakingAmountSchema.parse('0'),
-        withdrawable: stakingAmountSchema.parse('0'),
-        rewards: stakingAmountSchema.parse('5250000'),
+        staked: StakingAmount.orThrow(`1000${ADA}`),
+        pending: StakingAmount.orThrow('0'),
+        unstaking: StakingAmount.orThrow('0'),
+        withdrawable: StakingAmount.orThrow('0'),
+        rewards: StakingAmount.orThrow('5250000'),
     },
     operations: ['unstake', 'claim', 'vote'],
 });

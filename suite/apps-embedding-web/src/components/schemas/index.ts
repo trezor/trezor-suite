@@ -1,25 +1,36 @@
-import { isHttps } from '@trezor/utils';
-import { z } from '@trezor/zod';
+import {
+    String,
+    type TypeError,
+    array,
+    brand,
+    err,
+    object,
+    ok,
+    optional,
+    undefinedOr,
+    union,
+} from '@evolu/common';
 
-const sandboxOptions = ['allow-forms', 'allow-scripts'];
+import { HttpsUrl } from '@suite-common/schemas/src/general/url';
 
-export const iframeUrl = z
-    .url()
-    .refine(url => isHttps(url))
-    .transform(url => new URL(url));
+export const SANDBOX_OPTIONS = ['allow-forms', 'allow-scripts'];
 
-export const iframeProps = z.object({
-    src: iframeUrl,
+export type IframeSandboxError = TypeError<'IframeSandbox'>;
 
-    sandbox: z
-        .string()
-        .array()
-        .refine(values => values.every(value => sandboxOptions.includes(value)))
-        .default(sandboxOptions)
-        .transform(values => values.join(' ')),
+const IframeSandbox = brand(
+    'IframeSandbox',
+    array(String),
+    values =>
+        values.every(value => SANDBOX_OPTIONS.includes(value))
+            ? ok()
+            : err<IframeSandboxError>({ type: 'IframeSandbox' }),
+    () => 'The sandbox has an unsupported option.',
+);
 
-    referrerPolicy: z.enum(['no-referrer', 'strict-origin']).optional().default('no-referrer'),
+export const IframeProps = object({
+    src: HttpsUrl,
+    sandbox: optional(undefinedOr(IframeSandbox)),
+    referrerPolicy: optional(undefinedOr(union('no-referrer', 'strict-origin'))),
 });
 
-export type UnknownIframeProps = z.input<typeof iframeProps>;
-export type ParsedIframeProps = z.output<typeof iframeProps>;
+export type UnknownIframeProps = typeof IframeProps.Input;

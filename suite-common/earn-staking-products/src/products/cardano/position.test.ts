@@ -2,7 +2,7 @@ import {
     type GetPositionParams,
     type StakingAccount,
     type StakingPositionBalances,
-    stakingPositionSchema,
+    StakingPosition,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
@@ -145,7 +145,7 @@ describe('getCardanoProductPosition', () => {
             },
             revalidateAt: null,
         });
-        expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+        expect(StakingPosition.fromUnknown(position).ok).toBe(true);
     });
 
     it('derives no position for a stake key that is not registered', () => {
@@ -271,7 +271,7 @@ describe('getCardanoProductPosition', () => {
             },
             revalidateAt: null,
         });
-        expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+        expect(StakingPosition.fromUnknown(position).ok).toBe(true);
     });
 
     it('attributes another pool to the external product without a target name', () => {
@@ -390,7 +390,7 @@ describe('getCardanoProductPosition', () => {
                 details: { kind: 'cardano-delegation', poolId: null, drep: null },
                 revalidateAt: null,
             });
-            expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+            expect(StakingPosition.fromUnknown(position).ok).toBe(true);
         });
 
         it('belongs to no other Cardano product', () => {

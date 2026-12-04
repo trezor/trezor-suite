@@ -1,7 +1,6 @@
 import {
-    type StakingProductDescriptor,
     getStakingProductId,
-    stakingProductDescriptorSchema,
+    StakingProductDescriptor,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
@@ -19,7 +18,7 @@ export const createSolanaExternalNativeProductDescriptor = (
         type: 'native',
     } as const;
 
-    return stakingProductDescriptorSchema.parse({
+    return StakingProductDescriptor.orThrow({
         id: getStakingProductId(product),
         ...product,
         operations: [],

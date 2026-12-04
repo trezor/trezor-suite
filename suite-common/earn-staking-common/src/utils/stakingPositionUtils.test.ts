@@ -1,5 +1,5 @@
 import { mockStakingPosition, mockStakingProductInfo } from '../../mocks';
-import { stakingAmountSchema } from '../stakingAmount';
+import { StakingAmount } from '../stakingAmount';
 import {
     getStakingEarningAmount,
     getStakingPositionAmount,
@@ -10,9 +10,9 @@ import {
     hasStakingPositionWarning,
     isStakingPositionActive,
 } from './stakingPositionUtils';
-import { stakingProviderIdSchema } from '../stakingProvider';
+import { StakingProviderId } from '../stakingProvider';
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const balances = (overrides: Partial<ReturnType<typeof mockStakingPosition>['balances']>) => ({
     staked: amount('0'),
@@ -185,7 +185,7 @@ describe('hasStakingPositionWarning', () => {
         warnings: [
             {
                 code: 'outdated-provider',
-                providerId: stakingProviderIdSchema.parse('fivebinaries'),
+                providerId: StakingProviderId.orThrow('fivebinaries'),
             },
         ],
     });
@@ -203,17 +203,17 @@ describe('hasStakingPositionWarning', () => {
 describe('getStakingPositionRate', () => {
     const luganodes = {
         address: 'TGyrSc9ZmTdbYziuk1SKEmdtCdETafewJ9',
-        providerId: stakingProviderIdSchema.parse('luganodes'),
+        providerId: StakingProviderId.orThrow('luganodes'),
         amount: amount('500000000'),
     };
     const p2p = {
         address: 'TH7Fe1W8CcLeqN4LGfqX1R9EpsnrJBQJij',
-        providerId: stakingProviderIdSchema.parse('p2p.org'),
+        providerId: StakingProviderId.orThrow('p2p.org'),
         amount: amount('1500000000'),
     };
     const outside = {
         address: 'TLyqzVGLV1srkB7dToTAEqgDSfPtXRJZYH',
-        providerId: stakingProviderIdSchema.parse('external'),
+        providerId: StakingProviderId.orThrow('external'),
         amount: amount('1000000000'),
     };
     const productInfo = mockStakingProductInfo({

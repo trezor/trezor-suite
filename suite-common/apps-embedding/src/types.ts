@@ -1,5 +1,6 @@
+import { String, maxLength, regex, union } from '@evolu/common';
+
 import { type HttpsUrl } from '@trezor/type-utils';
-import { z } from '@trezor/zod';
 
 export type AppsEmbeddingCommCapability = 'callbackUrls' | 'postMessage';
 
@@ -16,8 +17,8 @@ export type AppsEmbeddingWindowOpenOutcome = 'denied' | 'opened-in-app';
 export type AppsEmbeddingHttpAuthOutcome =
     'requested' | 'submitted' | 'cancelled' | 'dismissed' | 'refused';
 
-export const AppsEmbeddingCallbackStatusSchema = z.enum(['success', 'failure']);
-export type AppsEmbeddingCallbackStatus = z.infer<typeof AppsEmbeddingCallbackStatusSchema>;
+export const AppsEmbeddingCallbackStatus = union('success', 'failure');
+export type AppsEmbeddingCallbackStatus = typeof AppsEmbeddingCallbackStatus.Output;
 
 export type AppsEmbeddingCatalogEntryUrlParams = {
     /** The locale Suite runs in, as Suite stores it, e.g. `cs-CZ`. */
@@ -34,10 +35,14 @@ export const ENTRY_ID_MAX_LENGTH = 40;
  * storage tree underneath it is deep enough to reach Windows' path limit).
  *
  * This is the renderer-side guard only. The main process re-checks the id and resolves it against
- * the catalog before building any path: this schema runs in the preload, which is the renderer, and
+ * the catalog before building any path: this Type runs in the preload, which is the renderer, and
  * the `ipcMain` wrapper validates the sender frame rather than the payload.
  */
-export const appsEmbeddingEntryId = z.string().max(ENTRY_ID_MAX_LENGTH).regex(ENTRY_ID_PATTERN);
+export const AppsEmbeddingEntryId = regex(
+    'AppsEmbeddingEntryId',
+    ENTRY_ID_PATTERN,
+)(maxLength(ENTRY_ID_MAX_LENGTH)(String));
+export type AppsEmbeddingEntryId = typeof AppsEmbeddingEntryId.Output;
 
 export type AppsEmbeddingCatalogEntry = {
     /**

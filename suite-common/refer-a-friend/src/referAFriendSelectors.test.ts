@@ -3,7 +3,7 @@ import { asEncryptedHex } from '@suite-common/platform-encryption';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { asWalletDescriptor } from '@trezor/device-utils';
 
-import { type ReferralProgram, type ReferralVoucher } from './referAFriendSchemas';
+import { ReferralAccount, ReferralProgram, ReferralVoucher } from './referAFriendSchemas';
 import {
     selectActiveReferralAccount,
     selectDoesReferralExistOnlyForOtherWallets,
@@ -34,14 +34,14 @@ const walletRecord: ReferralWalletRecord = {
 
 const accountState: ReferralAccountState = {
     status: 'loaded',
-    account: {
+    account: ReferralAccount.orThrow({
         status: 'active',
         joinedAt: '2026-09-02T10:00:00Z',
         code: 'K7M2Q9WX',
         shareUrl: 'https://trezor.io/ref/K7M2Q9WX',
         redemptionCount: 12,
         redemptionPeriodResetsAt: '2027-01-01',
-    },
+    }),
     vouchers: [],
     error: null,
     pendingAction: null,
@@ -70,16 +70,16 @@ const state: ReferAFriendRootState = {
     },
 };
 
-const program: ReferralProgram = {
+const program = ReferralProgram.orThrow({
     fiatCurrency: 'USD',
     rewardAmount: 20,
     friendDiscountPercentage: 10,
     minimumOrderAmount: 49,
     redemptionLimit: 50,
     termsUrl: 'https://trezor.io/refer-a-friend/terms',
-};
+});
 
-const availableVoucher: ReferralVoucher = {
+const availableVoucher = {
     code: 'TREF-8K2M-X9P4',
     status: 'available',
     amount: 20,
@@ -88,7 +88,7 @@ const availableVoucher: ReferralVoucher = {
     availableAt: '2026-10-15T00:00:00Z',
     expiresAt: '2027-10-15T00:00:00Z',
     usedAt: null,
-};
+} as const;
 
 const standardWalletDevice = mockSuiteDevice({
     instance: 1,
@@ -269,7 +269,12 @@ describe(selectReferralAnnualRewardLimit.name, () => {
 
     it('returns null when the result would be NaN', () => {
         expect(
-            selectReferralAnnualRewardLimit(createState({ ...program, rewardAmount: Number.NaN })),
+            selectReferralAnnualRewardLimit(
+                createState({
+                    ...program,
+                    rewardAmount: Number.NaN as ReferralProgram['rewardAmount'],
+                }),
+            ),
         ).toBeNull();
     });
 });
@@ -364,12 +369,23 @@ describe(selectDoesReferralExistOnlyForOtherWallets.name, () => {
 
 describe(selectReferralRewards.name, () => {
     it('returns rewards computed from program and account state', () => {
-        const vouchers: ReferralVoucher[] = [
-            { ...availableVoucher, status: 'available', amount: 20 },
-            { ...availableVoucher, status: 'used', usedAt: '2026-10-20T00:00:00Z', amount: 30 },
-            { ...availableVoucher, status: 'expired', amount: 10 },
-            { ...availableVoucher, status: 'pending', code: null, expiresAt: null, amount: 15 },
-            { ...availableVoucher, status: 'canceled', amount: 5 },
+        const vouchers = [
+            ReferralVoucher.orThrow({ ...availableVoucher, status: 'available', amount: 20 }),
+            ReferralVoucher.orThrow({
+                ...availableVoucher,
+                status: 'used',
+                usedAt: '2026-10-20T00:00:00Z',
+                amount: 30,
+            }),
+            ReferralVoucher.orThrow({ ...availableVoucher, status: 'expired', amount: 10 }),
+            ReferralVoucher.orThrow({
+                ...availableVoucher,
+                status: 'pending',
+                code: null,
+                expiresAt: null,
+                amount: 15,
+            }),
+            ReferralVoucher.orThrow({ ...availableVoucher, status: 'canceled', amount: 5 }),
         ];
 
         const accountStateWithVouchers: ReferralAccountState = {

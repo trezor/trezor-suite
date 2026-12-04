@@ -1,7 +1,7 @@
 import {
     type StakingProductAdapter,
     type StakingProductDescriptor,
-    stakingProviderIdSchema,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -355,7 +355,7 @@ describe('syncStakingPositionsThunk', () => {
     it('drops the position of a product whose adapter throws and keeps the others', async () => {
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
         const lido = mockStakingProductDescriptor({
-            providerId: stakingProviderIdSchema.parse('lido'),
+            providerId: StakingProviderId.orThrow('lido'),
         });
         const position = mockStakingPosition({ productId: lido.id });
         const failing = createAdapter(eth, {

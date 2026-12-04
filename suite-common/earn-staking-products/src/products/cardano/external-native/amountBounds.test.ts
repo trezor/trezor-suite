@@ -1,7 +1,7 @@
 import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { mockStakingAccount, mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -14,11 +14,11 @@ const account = mockStakingAccount({ symbol: asNetworkSymbol('ada'), balance: `1
 
 const position = mockStakingPosition({
     balances: {
-        staked: stakingAmountSchema.parse(`1000${ADA}`),
-        pending: stakingAmountSchema.parse('0'),
-        unstaking: stakingAmountSchema.parse('0'),
-        withdrawable: stakingAmountSchema.parse('0'),
-        rewards: stakingAmountSchema.parse(`2${ADA}`),
+        staked: StakingAmount.orThrow(`1000${ADA}`),
+        pending: StakingAmount.orThrow('0'),
+        unstaking: StakingAmount.orThrow('0'),
+        withdrawable: StakingAmount.orThrow('0'),
+        rewards: StakingAmount.orThrow(`2${ADA}`),
     },
     operations: ['unstake', 'claim', 'vote'],
 });

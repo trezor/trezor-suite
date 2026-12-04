@@ -1,5 +1,5 @@
 import type { AdaPools } from '@suite-common/earn-staking-api';
-import { stakingProductInfoSchema } from '@suite-common/earn-staking-common';
+import { StakingProductInfo } from '@suite-common/earn-staking-common';
 import {
     MOCK_CARDANO_EVERSTAKE_OTHER_POOL,
     MOCK_CARDANO_EVERSTAKE_POOL,
@@ -167,7 +167,7 @@ describe('fetchCardanoProductInfo', () => {
 
 describe('CARDANO_UNMANAGED_PRODUCT_INFO', () => {
     it('knows only the exit period', () => {
-        expect(stakingProductInfoSchema.parse(CARDANO_UNMANAGED_PRODUCT_INFO)).toEqual({
+        expect(StakingProductInfo.orThrow(CARDANO_UNMANAGED_PRODUCT_INFO)).toEqual({
             rate: null,
             entryPeriodDays: null,
             exitPeriodDays: 5,

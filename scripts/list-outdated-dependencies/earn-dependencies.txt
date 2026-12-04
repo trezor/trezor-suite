@@ -17,6 +17,5 @@ babel-plugin-inline-import
 babel-plugin-react-compiler
 babel-plugin-styled-components
 babel-plugin-transform-remove-console
-orval
 up-fetch
 zod

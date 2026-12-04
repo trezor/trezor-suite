@@ -1,15 +1,15 @@
 import {
     type SolanaStakeAccount,
     type StakingPositionDetails,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 
 import { getSolanaStakeAccountsStatus } from './getSolanaStakeAccountsStatus';
 
 const stakeAccount = (status: SolanaStakeAccount['status']): SolanaStakeAccount => ({
     status,
-    stake: stakingAmountSchema.parse('1000000000'),
-    rentExemptReserve: stakingAmountSchema.parse('2282880'),
+    stake: StakingAmount.orThrow('1000000000'),
+    rentExemptReserve: StakingAmount.orThrow('2282880'),
     activationEpoch: null,
 });
 

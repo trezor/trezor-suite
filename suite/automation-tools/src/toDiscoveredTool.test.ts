@@ -1,14 +1,12 @@
-import { z } from '@trezor/zod';
+import { PositiveInt, String, object, optional } from '@evolu/common';
 
 import { defineTool, parseToolArgs, toDiscoveredTool } from './toDiscoveredTool';
 
 const echo = defineTool({
     name: 'test.echo',
     description: 'Repeats the text.',
-    inputSchema: z.strictObject({
-        text: z.string(),
-        times: z.int().positive().optional().describe('Default 1.'),
-    }),
+    inputSchema: object({ text: String, times: optional(PositiveInt) }),
+    inputDescriptions: { times: 'Default 1.' },
     execute: ({ text, times = 1 }) => text.repeat(times),
 });
 
@@ -41,10 +39,10 @@ describe(toDiscoveredTool.name, () => {
 
     it('names the tool, the key and the problem of a malformed call', () => {
         expect(() => parseToolArgs(echo, { text: 1 })).toThrow(
-            'test.echo: ✖ Invalid input: expected string, received number\n  → at text',
+            'test.echo: ✖ A value 1 is not a string.\n  → at text',
         );
         expect(() => parseToolArgs(echo, { text: 'a', extra: true })).toThrow(
-            'test.echo: ✖ Unrecognized key: "extra"',
+            'test.echo: ✖ The property "extra" is not allowed',
         );
         expect(() => parseToolArgs(echo, { text: 'a', times: 0 })).toThrow(/→ at times/);
     });

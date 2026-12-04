@@ -7,7 +7,7 @@ import {
     getSolanaRewardsSyncStatus,
     hasActiveSolanaStakingAccount,
 } from './solanaRewardsUtils';
-import { type SolRewardsHistoryRewardsItem } from '../../api/types';
+import { type SolRewardsHistoryRewardsItem } from '../types';
 
 type SolanaAccountMisc = Extract<Account, { networkType: 'solana' }>['misc'];
 

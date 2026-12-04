@@ -1,24 +1,26 @@
-import { mockStakingPosition } from '../mocks';
-import { stakingAmountSchema } from './stakingAmount';
-import { stakingPositionSchema } from './stakingPosition';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { assertErr, typeErrorToIssues } from '@evolu/common';
 
-describe('stakingPositionSchema', () => {
+import { mockStakingPosition } from '../mocks';
+import { StakingAmount } from './stakingAmount';
+import { StakingPosition } from './stakingPosition';
+import { StakingProviderId } from './stakingProvider';
+
+describe('StakingPosition', () => {
     it('parses a position unchanged', () => {
         const position = mockStakingPosition();
 
-        expect(stakingPositionSchema.parse(position)).toEqual(position);
+        expect(StakingPosition.orThrow(position)).toEqual(position);
     });
 
     it('rejects a balance that is not a base-unit string', () => {
         const position = mockStakingPosition();
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...position,
             balances: { ...position.balances, staked: '1.5' },
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['balances', 'staked']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['balances', 'staked']);
     });
 
     it('accepts a warning with its data', () => {
@@ -26,49 +28,49 @@ describe('stakingPositionSchema', () => {
             warnings: [
                 {
                     code: 'outdated-provider',
-                    providerId: stakingProviderIdSchema.parse('everstake'),
+                    providerId: StakingProviderId.orThrow('everstake'),
                 },
             ],
         });
 
-        expect(stakingPositionSchema.parse(position)).toEqual(position);
+        expect(StakingPosition.orThrow(position)).toEqual(position);
     });
 
     it('rejects a warning without its data', () => {
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...mockStakingPosition(),
             warnings: [{ code: 'outdated-provider' }],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['warnings', 0, 'providerId']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['warnings', 0, 'providerId']);
     });
 
     it('rejects an unknown warning', () => {
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...mockStakingPosition(),
             warnings: [{ code: 'low-balance' }],
         });
 
-        expect(result.success).toBe(false);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects an unknown key on the position or its balances', () => {
         const position = mockStakingPosition();
 
-        expect(stakingPositionSchema.safeParse({ ...position, apy: 3 }).success).toBe(false);
+        expect(StakingPosition.fromUnknown({ ...position, apy: 3 }).ok).toBe(false);
         expect(
-            stakingPositionSchema.safeParse({
+            StakingPosition.fromUnknown({
                 ...position,
                 balances: { ...position.balances, total: '0' },
-            }).success,
+            }).ok,
         ).toBe(false);
     });
 
     it('parses a position without details', () => {
         const position = mockStakingPosition({ details: null });
 
-        expect(stakingPositionSchema.parse(position)).toEqual(position);
+        expect(StakingPosition.orThrow(position)).toEqual(position);
     });
 
     it('parses a position with Solana stake-account details', () => {
@@ -79,79 +81,79 @@ describe('stakingPositionSchema', () => {
                 stakeAccounts: [
                     {
                         status: 'deactivating',
-                        stake: stakingAmountSchema.parse('2000000000'),
-                        rentExemptReserve: stakingAmountSchema.parse('2282880'),
+                        stake: StakingAmount.orThrow('2000000000'),
+                        rentExemptReserve: StakingAmount.orThrow('2282880'),
                         activationEpoch: 790,
                     },
                 ],
             },
         });
 
-        expect(stakingPositionSchema.parse(position)).toEqual(position);
+        expect(StakingPosition.orThrow(position)).toEqual(position);
     });
 
     it('rejects a position that leaves out its details', () => {
         const { details: _details, ...position } = mockStakingPosition();
-        const result = stakingPositionSchema.safeParse(position);
+        const result = StakingPosition.fromUnknown(position);
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['details']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['details']);
     });
 
     it('rejects a negative unlock time', () => {
         const position = mockStakingPosition();
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...position,
             unlocks: [{ ...position.unlocks[0], availableAt: -1 }],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['unlocks', 0, 'availableAt']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['unlocks', 0, 'availableAt']);
     });
 
     it('parses an activation without a known time', () => {
         const position = mockStakingPosition({
             activations: [
                 {
-                    amount: stakingAmountSchema.parse('750000000000000000'),
+                    amount: StakingAmount.orThrow('750000000000000000'),
                     startedAt: null,
                     availableAt: null,
                 },
             ],
         });
 
-        expect(stakingPositionSchema.parse(position)).toEqual(position);
+        expect(StakingPosition.orThrow(position)).toEqual(position);
     });
 
     it('rejects a position that leaves out its activations', () => {
         const { activations: _activations, ...position } = mockStakingPosition();
-        const result = stakingPositionSchema.safeParse(position);
+        const result = StakingPosition.fromUnknown(position);
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['activations']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['activations']);
     });
 
     it('rejects a negative activation time', () => {
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...mockStakingPosition(),
             activations: [
-                { amount: stakingAmountSchema.parse('1'), startedAt: null, availableAt: -1 },
+                { amount: StakingAmount.orThrow('1'), startedAt: null, availableAt: -1 },
             ],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['activations', 0, 'availableAt']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['activations', 0, 'availableAt']);
     });
 
     it('rejects a negative activation start', () => {
-        const result = stakingPositionSchema.safeParse({
+        const result = StakingPosition.fromUnknown({
             ...mockStakingPosition(),
             activations: [
-                { amount: stakingAmountSchema.parse('1'), startedAt: -1, availableAt: null },
+                { amount: StakingAmount.orThrow('1'), startedAt: -1, availableAt: null },
             ],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['activations', 0, 'startedAt']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingPosition, result.error)[0].path).toEqual(['activations', 0, 'startedAt']);
     });
 });

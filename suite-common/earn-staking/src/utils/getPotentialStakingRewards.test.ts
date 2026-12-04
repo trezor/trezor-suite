@@ -1,9 +1,9 @@
-import { type StakingProductLimits, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type StakingProductLimits, StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 
 import { getPotentialStakingRewards } from './getPotentialStakingRewards';
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 // 0.1 ETH minimum stake and no deposit.
 const { limits } = mockStakingProductDescriptor();

@@ -1,7 +1,7 @@
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
 import {
     type StakingProductDescriptor,
-    stakingProviderIdSchema,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -77,7 +77,7 @@ const subset = mockStakingProductDescriptor({
 });
 const external = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('sol'),
-    providerId: stakingProviderIdSchema.parse('external'),
+    providerId: StakingProviderId.orThrow('external'),
     type: 'native',
     operations: [],
     consentKey: null,
@@ -91,7 +91,7 @@ const readOnly = mockStakingProductDescriptor({
 });
 const gated = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('trx'),
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',
@@ -424,7 +424,7 @@ const adaEverstake = mockStakingProductDescriptor({
 });
 const adaFivebinaries = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('ada'),
-    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    providerId: StakingProviderId.orThrow('fivebinaries'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,
@@ -432,7 +432,7 @@ const adaFivebinaries = mockStakingProductDescriptor({
 });
 const adaExternal = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('ada'),
-    providerId: stakingProviderIdSchema.parse('external'),
+    providerId: StakingProviderId.orThrow('external'),
     type: 'native',
     operations: ['unstake', 'claim', 'vote'],
     consentKey: null,

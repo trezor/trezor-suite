@@ -15,7 +15,7 @@ import { EarnRateBreakdown } from '../../common/EarnRateBreakdown';
 import { EarnRateBreakdownRow } from '../../common/EarnRateBreakdownRow';
 
 type EarnYieldRateBreakdownProps = {
-    rewards: RewardDtoV2[];
+    rewards: readonly RewardDtoV2[];
     networkSymbol: NetworkSymbol;
     underlyingToken: TokenDtoV2 | undefined;
 };

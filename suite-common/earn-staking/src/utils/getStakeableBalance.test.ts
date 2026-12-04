@@ -1,11 +1,11 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 
 import { getStakeableBalance } from './getStakeableBalance';
 
 const limitsWithDeposit = (registrationDeposit: string) => ({
     ...mockStakingProductDescriptor().limits,
-    registrationDeposit: stakingAmountSchema.parse(registrationDeposit),
+    registrationDeposit: StakingAmount.orThrow(registrationDeposit),
 });
 
 describe('getStakeableBalance', () => {

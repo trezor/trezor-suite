@@ -1,6 +1,6 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProvider } from '@suite-common/earn-staking-common';
 
-export const externalProvider = stakingProviderSchema.parse({
+export const externalProvider = StakingProvider.orThrow({
     id: 'external',
     name: 'External',
     status: 'external',

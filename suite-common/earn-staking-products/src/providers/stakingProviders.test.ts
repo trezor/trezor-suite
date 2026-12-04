@@ -1,4 +1,4 @@
-import { stakingProviderIdSchema, stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { StakingProviderId, StakingProvider } from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { curatedProvider } from './curated';
@@ -24,7 +24,7 @@ describe('stakingProviders', () => {
             curatedProvider,
         ]);
         stakingProviders.forEach(provider => {
-            expect(stakingProviderSchema.safeParse(provider).success).toBe(true);
+            expect(StakingProvider.fromUnknown(provider).ok).toBe(true);
         });
         expect(new Set(stakingProviders.map(provider => provider.id)).size).toBe(
             stakingProviders.length,
@@ -71,11 +71,11 @@ describe('stakingProviders', () => {
 
 describe('getStakingProvider', () => {
     it('returns the provider with the id', () => {
-        expect(getStakingProvider(stakingProviderIdSchema.parse('p2p.org'))).toBe(p2pProvider);
+        expect(getStakingProvider(StakingProviderId.orThrow('p2p.org'))).toBe(p2pProvider);
     });
 
     it('throws for an unknown id', () => {
-        expect(() => getStakingProvider(stakingProviderIdSchema.parse('lido'))).toThrow(
+        expect(() => getStakingProvider(StakingProviderId.orThrow('lido'))).toThrow(
             'Unknown staking provider: lido',
         );
     });

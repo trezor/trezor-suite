@@ -9,7 +9,7 @@ import {
 import {
     type StakingPosition,
     type StakingProductInfo,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -98,7 +98,7 @@ const mockAccountWithRewardsButNoDrep = (): Account =>
         },
     );
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 const zeroBalances = {
     staked: amount('0'),

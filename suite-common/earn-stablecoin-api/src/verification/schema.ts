@@ -1,39 +1,37 @@
-import { evmHexString } from '@suite-common/schemas/src/evm';
-import { z } from '@trezor/zod';
+import { Number, String, Unknown, object, optional, record, union } from '@evolu/common';
 
-export const UnsignedEvmTransactionSchema = z.object({
-    from: evmHexString,
-    to: evmHexString,
-    data: evmHexString,
-    chainId: z.number(),
-});
+import { EvmHexString } from '@suite-common/schemas/src/evm';
 
-export const UnsignedEvmTransactionForSigningSchema = UnsignedEvmTransactionSchema.extend({
-    gasLimit: evmHexString,
-    nonce: z.union([
-        z.number().transform((n): `0x${string}` => `0x${n.toString(16)}`),
-        evmHexString,
-    ]),
-    type: z.number().optional(),
-    value: evmHexString.optional(),
-    gasPrice: evmHexString.optional(),
-    maxFeePerGas: evmHexString.optional(),
-    maxPriorityFeePerGas: evmHexString.optional(),
-});
+// The API may add transaction fields that signing does not read.
+const UnsignedEvmTransactionForSigning = object(
+    {
+        from: EvmHexString,
+        to: EvmHexString,
+        data: EvmHexString,
+        chainId: Number,
+        gasLimit: EvmHexString,
+        nonce: union(Number, EvmHexString),
+        type: optional(Number),
+        value: optional(EvmHexString),
+        gasPrice: optional(EvmHexString),
+        maxFeePerGas: optional(EvmHexString),
+        maxPriorityFeePerGas: optional(EvmHexString),
+    },
+    record(String, Unknown),
+);
 
-export type UnsignedEvmTransactionForSigning = z.infer<
-    typeof UnsignedEvmTransactionForSigningSchema
->;
+const toEvmHexNonce = (nonce: number | EvmHexString): EvmHexString =>
+    typeof nonce === 'number' ? `0x${nonce.toString(16)}` : nonce;
 
-export const parseUnsignedEvmTransactionForSigning = (
-    raw: unknown,
-): UnsignedEvmTransactionForSigning | null => {
+export const parseUnsignedEvmTransactionForSigning = (raw: unknown) => {
     if (typeof raw !== 'string') {
         return null;
     }
 
     try {
-        return UnsignedEvmTransactionForSigningSchema.parse(JSON.parse(raw));
+        const result = UnsignedEvmTransactionForSigning.fromUnknown(JSON.parse(raw));
+
+        return result.ok ? { ...result.value, nonce: toEvmHexNonce(result.value.nonce) } : null;
     } catch {
         return null;
     }

@@ -15,7 +15,6 @@
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" },
         { "path": "../../packages/requirements" }
     ]
 }

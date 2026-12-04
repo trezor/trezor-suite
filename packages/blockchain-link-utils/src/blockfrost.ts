@@ -7,7 +7,7 @@ import {
     type BlockfrostTransaction,
     type BlockfrostUtxos,
     type CardanoProtocolParameters,
-    type CardanoStakingInfo,
+    CardanoStakingInfo,
     type ParseAssetResult,
     type TokenInfo,
     type TokenTransfer,
@@ -15,7 +15,6 @@ import {
     type TransferType,
     type Utxo,
     type VinVout,
-    cardanoStakingInfoSchema,
 } from '@trezor/blockchain-link-types';
 import { isNotNullOrUndefined } from '@trezor/utils';
 import { BigNumber, type BigNumberValue } from '@trezor/utils/src/bigNumber';
@@ -387,9 +386,9 @@ export const transformTransaction = (
     transformIndexedTransaction(blockfrostTxData, indexAccountAddresses(addressesOrDescriptor));
 
 const parseCardanoStakingInfo = (staking: unknown): CardanoStakingInfo | undefined => {
-    const result = cardanoStakingInfoSchema.safeParse(staking);
+    const result = CardanoStakingInfo.fromUnknown(staking);
 
-    return result.success ? result.data : undefined;
+    return result.ok ? result.value : undefined;
 };
 
 export const transformAccountInfo = (info: BlockfrostAccountInfo): AccountInfo => {

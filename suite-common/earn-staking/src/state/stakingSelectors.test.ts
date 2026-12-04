@@ -1,4 +1,4 @@
-import { type StakingProductId, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { type StakingProductId, StakingProviderId } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -106,7 +106,7 @@ describe('staking selectors', () => {
     it('sums only the positions of products counted in account totals', () => {
         const external = mockStakingProductDescriptor({
             networkSymbol: asNetworkSymbol('sol'),
-            providerId: stakingProviderIdSchema.parse('external'),
+            providerId: StakingProviderId.orThrow('external'),
             type: 'native',
             operations: [],
             consentKey: null,

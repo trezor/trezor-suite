@@ -12,6 +12,7 @@
         "test:unit": "yarn g:jest"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@suite-common/earn-stablecoin-defs": "workspace:^",
         "@suite-common/http-client": "workspace:^",
         "@suite-common/react-query": "workspace:^",
@@ -24,7 +25,6 @@
         "@trezor/env-utils": "workspace:*",
         "@trezor/react-utils": "workspace:^",
         "@trezor/utils": "workspace:^",
-        "@trezor/zod": "workspace:*",
         "react": "19.3.0"
     }
 }

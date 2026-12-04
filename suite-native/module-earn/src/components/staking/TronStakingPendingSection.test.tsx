@@ -1,9 +1,8 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
-    type StakingAmount,
     type StakingPositionUnlock,
-    stakingAmountSchema,
-    stakingProviderIdSchema,
+    StakingAmount,
+    StakingProviderId,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -24,12 +23,12 @@ const DAY_MS = 24 * HOUR_MS;
 const NOW_MS = 1_700_000_000_000;
 
 const trx = asNetworkSymbol('trx');
-const zero = stakingAmountSchema.parse('0');
-const sun = (amount: number) => stakingAmountSchema.parse(String(amount));
+const zero = StakingAmount.orThrow('0');
+const sun = (amount: number) => StakingAmount.orThrow(String(amount));
 
 const tronProduct = mockStakingProductDescriptor({
     networkSymbol: trx,
-    providerId: stakingProviderIdSchema.parse('curated'),
+    providerId: StakingProviderId.orThrow('curated'),
     type: 'native',
     operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
     rateKind: 'apr',
@@ -44,7 +43,7 @@ type RenderSectionParams = {
 };
 
 const renderSection = ({ unlocks, withdrawable = zero }: RenderSectionParams) => {
-    const unstaking = stakingAmountSchema.parse(
+    const unstaking = StakingAmount.orThrow(
         BigNumber.sum(0, ...unlocks.map(({ amount }) => amount)).toFixed(0),
     );
 

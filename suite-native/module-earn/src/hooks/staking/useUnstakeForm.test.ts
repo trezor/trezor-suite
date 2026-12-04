@@ -1,5 +1,5 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
@@ -24,7 +24,7 @@ const solProduct = mockStakingProductDescriptor({
     rewardsKind: 'expected',
 });
 const selectedDevice = mockSuiteDevice();
-const zero = stakingAmountSchema.parse('0');
+const zero = StakingAmount.orThrow('0');
 
 // The stake accounts feed the amount-bounds check of the form; their sum is the position.
 const renderUnstake = (stakes: string[]) => {
@@ -43,7 +43,7 @@ const renderUnstake = (stakes: string[]) => {
     const position = mockStakingPosition({
         productId: solProduct.id,
         balances: {
-            staked: stakingAmountSchema.parse(BigNumber.sum(0, ...stakes).toFixed(0)),
+            staked: StakingAmount.orThrow(BigNumber.sum(0, ...stakes).toFixed(0)),
             pending: zero,
             unstaking: zero,
             withdrawable: zero,

@@ -2322,15 +2322,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@commander-js/extra-typings@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "@commander-js/extra-typings@npm:15.0.0"
-  peerDependencies:
-    commander: ~15.0.0
-  checksum: 10/eda7723facb0e9db1d72a8ce5687981c059b260c4e39e14fbaefd088e237fb2af2eaa536424f2768945a813e29f376fd801eb16e3e4b3e07fb000ec40ff7038e
-  languageName: node
-  linkType: hard
-
 "@config-plugins/detox@npm:^11.0.0":
   version: 11.0.0
   resolution: "@config-plugins/detox@npm:11.0.0"
@@ -6916,199 +6907,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orval/angular@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/angular@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  checksum: 10/5171ec7f900af09b990aa23cf4d78273b6b14821024352e78f01a36d3cbda72bcde0955dbe0461aa5837462c45259384b59dc406a83d6b09289df980d0a9ad13
-  languageName: node
-  linkType: hard
-
-"@orval/axios@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/axios@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  checksum: 10/266961ea120de34d8f8eb1faedf06f73d51b341c1b37f9364ed8b13c5d2fc7ee5715eac8a0fea3b05f2f71b09deea88feeaf459da8ca345b3f7fbc6f2ba9a27c
-  languageName: node
-  linkType: hard
-
-"@orval/core@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/core@npm:8.46.0"
-  dependencies:
-    "@scalar/openapi-types": "npm:0.9.8"
-    acorn: "npm:^8.15.0"
-    compare-versions: "npm:^6.1.1"
-    esbuild: "npm:^0.28.0"
-    esutils: "npm:2.0.3"
-    jiti: "npm:^2.6.1"
-    jsesc: "npm:^3.0.0"
-    tinyglobby: "npm:^0.2.16"
-  peerDependencies:
-    "@faker-js/faker": ">=8"
-    "@modelcontextprotocol/server": ">=2"
-  peerDependenciesMeta:
-    "@faker-js/faker":
-      optional: true
-    "@modelcontextprotocol/server":
-      optional: true
-  checksum: 10/f4b777a5ebe794a94485f5591b707e0c6f6dfe78f32648ce7821a69327e2450dde5e3a5e403ffa40948354df416ec4c68d70e32abac624b2c1c0cca3ef12355b
-  languageName: node
-  linkType: hard
-
-"@orval/effect@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/effect@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  peerDependencies:
-    effect: ">=3"
-  peerDependenciesMeta:
-    effect:
-      optional: true
-  checksum: 10/57ae67b80ae5ec71b739ecf5378a627cc42e9133861e93a15e5914e4f177749925c46d79dc90e640d5d73cf5d362973f37eb2c982d73d8dd83479a63912160f8
-  languageName: node
-  linkType: hard
-
-"@orval/fetch@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/fetch@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  checksum: 10/ce7bfc7d45a9ca94a21e01a93b8f6ccaf52c7f3e61d08027033b474495e1f98bfbbb5b8476ba1ee015e02e0715967c93ed0b27a72a87e8fa5917d0cd371906b4
-  languageName: node
-  linkType: hard
-
-"@orval/hono@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/hono@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-    "@orval/zod": "npm:8.46.0"
-    typescript: "npm:6.0.3"
-  checksum: 10/aa5f322cc4a1ce45d5e1162d19949ee9fa6ed4b219279fe8049d116174f8ca93834f657bddfda6816108e9438e6bee02b7fa65c0b9a3cd5694e9e22d8ae662c5
-  languageName: node
-  linkType: hard
-
-"@orval/mcp@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/mcp@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-    "@orval/fetch": "npm:8.46.0"
-    "@orval/zod": "npm:8.46.0"
-  peerDependencies:
-    "@modelcontextprotocol/server": ">=2"
-  peerDependenciesMeta:
-    "@modelcontextprotocol/server":
-      optional: true
-  checksum: 10/ded083b59776e0fc8b0adfd6af43f02497b41f4095be390fe07addc2acd831d491563a0b896e3440f4f0045080abaaae250bfd803621170febc205329536067d
-  languageName: node
-  linkType: hard
-
-"@orval/mock@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/mock@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  peerDependencies:
-    "@faker-js/faker": ">=8"
-    msw: ">=2"
-  peerDependenciesMeta:
-    "@faker-js/faker":
-      optional: true
-    msw:
-      optional: true
-  checksum: 10/095919c10ef1812a7085810d5dacd93a05c093b9ce2ab60feecb5fa8ee186663b88d584f471bf1d1e9f64999ac9e78b1565f5c43820522486fdb6c6decb73180
-  languageName: node
-  linkType: hard
-
-"@orval/pinia-colada@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/pinia-colada@npm:8.46.0"
-  dependencies:
-    "@orval/axios": "npm:8.46.0"
-    "@orval/core": "npm:8.46.0"
-    "@orval/fetch": "npm:8.46.0"
-  peerDependencies:
-    "@pinia/colada": ^1.4.4
-  peerDependenciesMeta:
-    "@pinia/colada":
-      optional: true
-  checksum: 10/cc62724c2e81ab21780d719c4f86f0735387a809b3d7aac7062d0ef1de894efcd739bf0263c783d55a3dd48d14b4ce132f70d3b2f9738957bdb87343208888fb
-  languageName: node
-  linkType: hard
-
-"@orval/query@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/query@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-    "@orval/fetch": "npm:8.46.0"
-  peerDependencies:
-    "@tanstack/angular-query-experimental": ">=5"
-    "@tanstack/react-query": ">=4"
-    "@tanstack/solid-query": ">=4"
-    "@tanstack/svelte-query": ">=4"
-    "@tanstack/vue-query": ">=4"
-  peerDependenciesMeta:
-    "@tanstack/angular-query-experimental":
-      optional: true
-    "@tanstack/react-query":
-      optional: true
-    "@tanstack/solid-query":
-      optional: true
-    "@tanstack/svelte-query":
-      optional: true
-    "@tanstack/vue-query":
-      optional: true
-  checksum: 10/93422a59682d68edc7c96b09dfa8f9d3a04839b038eb7106d0ecec9cb9eae4ad9c610be8a19c521e55dcce75f6e5df576cb62b46882d01207f9c33bd4be60360
-  languageName: node
-  linkType: hard
-
-"@orval/solid-start@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/solid-start@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-  checksum: 10/262c49c1cb4bcbcc1782154f873af0e4b763ddef614efd2588e96adc523cba1c57f025a48e955067bb85b03ff72188871c727e0454cd2d79ae8b28599b109180
-  languageName: node
-  linkType: hard
-
-"@orval/swr@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/swr@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-    "@orval/fetch": "npm:8.46.0"
-  peerDependencies:
-    swr: ">=2"
-  peerDependenciesMeta:
-    swr:
-      optional: true
-  checksum: 10/79459538fa96b14505820d4df7b7fbfa09b3386111c0b2483d80e351cd9616cdeb811bcbe4ce3b2d3d5984692dd918be5e4eedc3624829c2d75a995033989f26
-  languageName: node
-  linkType: hard
-
-"@orval/zod@npm:8.46.0":
-  version: 8.46.0
-  resolution: "@orval/zod@npm:8.46.0"
-  dependencies:
-    "@orval/core": "npm:8.46.0"
-    globals: "npm:^17.0.0"
-    jsesc: "npm:^3.0.0"
-    typescript: "npm:6.0.3"
-  peerDependencies:
-    zod: ">=3"
-  peerDependenciesMeta:
-    zod:
-      optional: true
-  checksum: 10/9835c8ee178d4296b258765603df284d0971027d379e1fb2490225619cbce48b076d2441dca9574d4ee44b838407af269e8a793fb781c9c227648ae8c675fddc
-  languageName: node
-  linkType: hard
-
 "@oxc-parser/binding-android-arm-eabi@npm:0.127.0":
   version: 0.127.0
   resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.127.0"
@@ -9041,95 +8839,6 @@ __metadata:
     "@sagold/json-pointer": "npm:^5.1.2"
     ebnf: "npm:^1.9.1"
   checksum: 10/8b0b6b24140fc00c5798710181c48ce858fdc864bf4440f8091f64a45e62bb550fb0153c93793b2ff3f8c1239a3882262b784b429f349ebe12243c4658d117a7
-  languageName: node
-  linkType: hard
-
-"@scalar/helpers@npm:0.16.4":
-  version: 0.16.4
-  resolution: "@scalar/helpers@npm:0.16.4"
-  checksum: 10/ef8349f46baf11d857e1823ec22ca34d7749d691c4208da478d87d51f999d6b59f4f7cf702898d28452d31169c567be03c2835496ef3b913cf9ee0a5f5f47766
-  languageName: node
-  linkType: hard
-
-"@scalar/json-magic@npm:0.16.1, @scalar/json-magic@npm:^0.16.1":
-  version: 0.16.1
-  resolution: "@scalar/json-magic@npm:0.16.1"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    pathe: "npm:^2.0.3"
-    undici: "npm:7.30.1"
-    yaml: "npm:^2.9.0"
-  checksum: 10/163249228adfff7701af40668fa34c2b92cf5e6fa4b5472f5d7b7902c39ff1a6f334763d080fbcb7a5c39ff3fcedf00e5a409db07d0e8bd957617800f022f6ea
-  languageName: node
-  linkType: hard
-
-"@scalar/json-schema-validator@npm:0.1.13":
-  version: 0.1.13
-  resolution: "@scalar/json-schema-validator@npm:0.1.13"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    "@scalar/types": "npm:0.24.0"
-    ajv: "npm:^8.20.0"
-    ajv-draft-04: "npm:^1.0.0"
-    ajv-formats: "npm:^3.0.1"
-    yaml: "npm:^2.9.0"
-  checksum: 10/a3ae00856b48eb23d9809dece471a61092110bb69d7f4947854c660e301e9a74a4b96f836d38080038cb1680270ce6420f6a1a775c7186257470d287886d7131
-  languageName: node
-  linkType: hard
-
-"@scalar/openapi-parser@npm:^0.29.15":
-  version: 0.29.15
-  resolution: "@scalar/openapi-parser@npm:0.29.15"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    "@scalar/json-magic": "npm:0.16.1"
-    "@scalar/openapi-types": "npm:0.9.8"
-    "@scalar/openapi-upgrader": "npm:0.4.5"
-    "@scalar/openapi-validator": "npm:0.1.13"
-    "@scalar/types": "npm:0.24.0"
-    yaml: "npm:^2.9.0"
-  checksum: 10/6997ae69d7fd64771fbcab8eb02d0e6bc5c3d20585d86e4e8de893a91f0deb10c22a59e2253ec1ba09e3ee477c53434d65b056301b806d1494fb205be4ba9673
-  languageName: node
-  linkType: hard
-
-"@scalar/openapi-types@npm:0.9.8":
-  version: 0.9.8
-  resolution: "@scalar/openapi-types@npm:0.9.8"
-  checksum: 10/646ba369c9894b5d48c49fa05c0a507dea5e324a2f01c97386daef982073c142410614cd878532e518198591adfb3c189d5d8b93f47bb4282b68976bdba63ec3
-  languageName: node
-  linkType: hard
-
-"@scalar/openapi-upgrader@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@scalar/openapi-upgrader@npm:0.4.5"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    "@scalar/openapi-types": "npm:0.9.8"
-  checksum: 10/260c49875f8fd054dde648d7292f8238277d3d27b96a4a5d8a0ff7c41a64a4e5a03242fe0ad8063922a2fce7c6864a43c8bbe8d68208afeaf96587520f0da5c8
-  languageName: node
-  linkType: hard
-
-"@scalar/openapi-validator@npm:0.1.13":
-  version: 0.1.13
-  resolution: "@scalar/openapi-validator@npm:0.1.13"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    "@scalar/json-schema-validator": "npm:0.1.13"
-    "@scalar/types": "npm:0.24.0"
-    yaml: "npm:^2.9.0"
-  checksum: 10/35c8b4d40dd792eabb57acc35b33286ec1fb9921da32d16a7049c5ecafbb1533466bdcdbfe74f2939fb1233cc1ad4cd091829d288949bdf70e5382621257555c
-  languageName: node
-  linkType: hard
-
-"@scalar/types@npm:0.24.0":
-  version: 0.24.0
-  resolution: "@scalar/types@npm:0.24.0"
-  dependencies:
-    "@scalar/helpers": "npm:0.16.4"
-    nanoid: "npm:^5.1.6"
-    type-fest: "npm:^5.8.0"
-    zod: "npm:^4.4.3"
-  checksum: 10/92dc991152c1c1b99d599db97706da933d7054df3a64197c5d73471d4249e042ea4afa9d97079331298b500db1bcc424102c7c96dc63fc1550d2369b1c700a7c
   languageName: node
   linkType: hard
 
@@ -12227,9 +11936,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/apps-embedding@workspace:suite-common/apps-embedding"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/env-utils": "workspace:*"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12469,6 +12178,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin-api@workspace:suite-common/earn-stablecoin-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-stablecoin-defs": "workspace:^"
     "@suite-common/http-client": "workspace:^"
     "@suite-common/react-query": "workspace:^"
@@ -12481,7 +12191,6 @@ __metadata:
     "@trezor/env-utils": "workspace:*"
     "@trezor/react-utils": "workspace:^"
     "@trezor/utils": "workspace:^"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -12490,8 +12199,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin-defs@workspace:suite-common/earn-stablecoin-defs"
   dependencies:
-    "@trezor/zod": "workspace:*"
-    orval: "npm:8.46.0"
+    "@evolu/common": "npm:8.30.0"
+    "@trezor/openapi-evolu": "workspace:*"
     prettier: "npm:^3.10.1"
   languageName: unknown
   linkType: soft
@@ -12500,6 +12209,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-stablecoin@workspace:suite-common/earn-stablecoin"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-stablecoin-api": "workspace:^"
     "@suite-common/message-system": "workspace:^"
     "@suite-common/schemas": "workspace:^"
@@ -12509,9 +12219,9 @@ __metadata:
     "@suite-common/wallet-types": "workspace:^"
     "@suite-common/wallet-utils": "workspace:*"
     "@trezor/connect-common": "workspace:^"
+    "@trezor/form-validation": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -12521,15 +12231,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-api@workspace:suite-common/earn-staking-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@sentry/core": "npm:10.75.2"
     "@suite-common/http-client": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/env-utils": "workspace:*"
+    "@trezor/openapi-evolu": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
-    orval: "npm:8.46.0"
     prettier: "npm:^3.10.1"
   languageName: unknown
   linkType: soft
@@ -12538,13 +12248,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-common@workspace:suite-common/earn-staking-common"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/connect-common": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12552,6 +12262,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking-products@workspace:suite-common/earn-staking-products"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/earn-staking-common": "workspace:*"
     "@suite-common/react-query": "workspace:*"
@@ -12562,7 +12273,6 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12570,6 +12280,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn-staking@workspace:suite-common/earn-staking"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/analytics": "workspace:*"
     "@suite-common/device": "workspace:*"
@@ -12591,7 +12302,6 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -12765,8 +12475,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/http-client@workspace:suite-common/http-client"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     up-fetch: "npm:2.6.1"
   languageName: unknown
   linkType: soft
@@ -13025,6 +12735,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/refer-a-friend@workspace:suite-common/refer-a-friend"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
@@ -13042,7 +12753,6 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -13059,8 +12769,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/schemas@workspace:suite-common/schemas"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -13420,6 +13130,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/trading@workspace:suite-common/trading"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/address": "workspace:*"
     "@suite-common/device": "workspace:*"
@@ -13453,7 +13164,6 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
     react: "npm:19.3.0"
     react-intl: "npm:^12.2.0"
@@ -17601,11 +17311,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/apps-embedding-web@workspace:suite/apps-embedding-web"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/apps-embedding": "workspace:*"
+    "@suite-common/schemas": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/react-utils": "workspace:*"
-    "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -17656,6 +17366,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/automation-tools@workspace:suite/automation-tools"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite/locks": "workspace:*"
     "@suite/modal": "workspace:*"
@@ -17665,7 +17376,6 @@ __metadata:
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/env-utils": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -17797,13 +17507,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/desktop-app-api@workspace:suite/desktop-app-api"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@suite-common/apps-embedding": "workspace:*"
     "@suite-common/platform-encryption": "workspace:*"
     "@suite-common/schemas": "workspace:*"
     "@suite/tor-types": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -18172,6 +17882,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/metadata@workspace:suite/metadata"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@scure/base": "npm:^2.0.0"
@@ -18205,7 +17916,6 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@trezor/zod": "workspace:*"
     dropbox: "npm:^10.47.0"
     immer: "npm:11.2.9"
     react: "npm:19.3.0"
@@ -19470,11 +19180,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/blockchain-link-types@workspace:packages/blockchain-link-types"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
     "@trezor/network-stellar-types": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/utxo-lib": "workspace:*"
-    "@trezor/zod": "workspace:*"
     socks-proxy-agent: "npm:8.0.5"
   peerDependencies:
     tslib: ^2.6.2
@@ -20723,6 +20433,14 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     ajv: "npm:^8.20.0"
+  languageName: unknown
+  linkType: soft
+
+"@trezor/openapi-evolu@workspace:*, @trezor/openapi-evolu@workspace:packages/openapi-evolu":
+  version: 0.0.0-use.local
+  resolution: "@trezor/openapi-evolu@workspace:packages/openapi-evolu"
+  dependencies:
+    prettier: "npm:^3.10.1"
   languageName: unknown
   linkType: soft
 
@@ -24171,18 +23889,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ajv-draft-04@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "ajv-draft-04@npm:1.0.0"
-  peerDependencies:
-    ajv: ^8.5.0
-  peerDependenciesMeta:
-    ajv:
-      optional: true
-  checksum: 10/3f11fa0e7f7359bef6608657f02ab78e9cc62b1fb7bdd860db0d00351b3863a1189c1a23b72466d2d82726cab4eb20725c76f5e7c134a89865e2bfd0e6828137
-  languageName: node
-  linkType: hard
-
 "ajv-formats@npm:^3.0.1":
   version: 3.0.1
   resolution: "ajv-formats@npm:3.0.1"
@@ -26821,7 +26527,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"commander@npm:15.0.0, commander@npm:^15.0.0":
+"commander@npm:15.0.0":
   version: 15.0.0
   resolution: "commander@npm:15.0.0"
   checksum: 10/a5dab1f5c3f1bf2ea19e8089f650f7fb65c3ed88e13ddde62e490d34b20057bcb2cd3de5b6ddc8aae93286083f8256ca0b812df842f574cbebe0e40f5b2f98f7
@@ -26902,13 +26608,6 @@ __metadata:
   version: 1.0.1
   resolution: "commondir@npm:1.0.1"
   checksum: 10/4620bc4936a4ef12ce7dfcd272bb23a99f2ad68889a4e4ad766c9f8ad21af982511934d6f7050d4a8bde90011b1c15d56e61a1b4576d9913efbf697a20172d6c
-  languageName: node
-  linkType: hard
-
-"compare-versions@npm:^6.1.1":
-  version: 6.1.1
-  resolution: "compare-versions@npm:6.1.1"
-  checksum: 10/9325c0fadfba81afa0ec17e6fc2ef823ba785c693089698b8d9374e5460509f1916a88591644d4cb4045c9a58e47fafbcc0724fe8bf446d2a875a3d6eeddf165
   languageName: node
   linkType: hard
 
@@ -30727,7 +30426,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"esutils@npm:2.0.3, esutils@npm:^2.0.2":
+"esutils@npm:^2.0.2":
   version: 2.0.3
   resolution: "esutils@npm:2.0.3"
   checksum: 10/b23acd24791db11d8f65be5ea58fd9a6ce2df5120ae2da65c16cfc5331ff59d5ac4ef50af66cd4bde238881503ec839928a0135b99a036a9cdfa22d17fd56cdb
@@ -30888,7 +30587,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"execa@npm:^9.5.1, execa@npm:^9.6.0, execa@npm:^9.6.1":
+"execa@npm:^9.5.1, execa@npm:^9.6.0":
   version: 9.6.1
   resolution: "execa@npm:9.6.1"
   dependencies:
@@ -32863,7 +32562,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"get-tsconfig@npm:^4.14.3, get-tsconfig@npm:^4.7.5":
+"get-tsconfig@npm:^4.7.5":
   version: 4.14.3
   resolution: "get-tsconfig@npm:4.14.3"
   dependencies:
@@ -33057,7 +32756,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globals@npm:^17.0.0, globals@npm:^17.12.0, globals@npm:^17.3.0":
+"globals@npm:^17.12.0, globals@npm:^17.3.0":
   version: 17.13.0
   resolution: "globals@npm:17.13.0"
   checksum: 10/f723714cfb07bcf3163d44661d63b2a6076d93fd2f3724622b22084c62bcbbdb3ea3c601ec39635f1430d5cdf60bbf6fd7e458f12b5381ed422ed355c699537b
@@ -36085,7 +35784,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jiti@npm:2.7.0, jiti@npm:^2.4.2, jiti@npm:^2.5.1, jiti@npm:^2.6.1":
+"jiti@npm:2.7.0, jiti@npm:^2.4.2, jiti@npm:^2.5.1":
   version: 2.7.0
   resolution: "jiti@npm:2.7.0"
   bin:
@@ -36209,17 +35908,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:4.3.2, js-yaml@npm:^4.1.0":
-  version: 4.3.2
-  resolution: "js-yaml@npm:4.3.2"
-  dependencies:
-    argparse: "npm:^2.0.1"
-  bin:
-    js-yaml: bin/js-yaml.js
-  checksum: 10/05c44b9c73e4901d92703b155e76518df64bf01ac62e4c036b47de4b391e19b72e32656e8954d51b436307f08cc9d0c0d4ec617d061cf2f65fffee9f3114bee7
-  languageName: node
-  linkType: hard
-
 "js-yaml@npm:^3.13.1, js-yaml@npm:^3.14.1":
   version: 3.15.2
   resolution: "js-yaml@npm:3.15.2"
@@ -36229,6 +35917,17 @@ __metadata:
   bin:
     js-yaml: bin/js-yaml.js
   checksum: 10/320b5471c1b7309a15d9c0068ba273e2da7382a369038a9746c92ef649087c3d6d2a5c676810154efb4eb2ca9584179c8ae14e2fc2e4bd558d964e6bf4fafd3d
+  languageName: node
+  linkType: hard
+
+"js-yaml@npm:^4.1.0":
+  version: 4.3.2
+  resolution: "js-yaml@npm:4.3.2"
+  dependencies:
+    argparse: "npm:^2.0.1"
+  bin:
+    js-yaml: bin/js-yaml.js
+  checksum: 10/05c44b9c73e4901d92703b155e76518df64bf01ac62e4c036b47de4b391e19b72e32656e8954d51b436307f08cc9d0c0d4ec617d061cf2f65fffee9f3114bee7
   languageName: node
   linkType: hard
 
@@ -36329,7 +36028,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsesc@npm:^3.0.0, jsesc@npm:^3.0.2, jsesc@npm:~3.1.0":
+"jsesc@npm:^3.0.2, jsesc@npm:~3.1.0":
   version: 3.1.0
   resolution: "jsesc@npm:3.1.0"
   bin:
@@ -39229,7 +38928,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nanoid@npm:^5.1.2, nanoid@npm:^5.1.6":
+"nanoid@npm:^5.1.2":
   version: 5.1.16
   resolution: "nanoid@npm:5.1.16"
   bin:
@@ -40560,52 +40259,6 @@ __metadata:
     strip-ansi: "npm:^5.2.0"
     wcwidth: "npm:^1.0.1"
   checksum: 10/c8ea1fe255fe9739673c0df6e9bc454061aded80372f2018be93336e16ca0988cc4181e4ddd971cb8062f2f12eb922ef2fec9742979f3c8bcac2b51346e35f45
-  languageName: node
-  linkType: hard
-
-"orval@npm:8.46.0":
-  version: 8.46.0
-  resolution: "orval@npm:8.46.0"
-  dependencies:
-    "@commander-js/extra-typings": "npm:^15.0.0"
-    "@orval/angular": "npm:8.46.0"
-    "@orval/axios": "npm:8.46.0"
-    "@orval/core": "npm:8.46.0"
-    "@orval/effect": "npm:8.46.0"
-    "@orval/fetch": "npm:8.46.0"
-    "@orval/hono": "npm:8.46.0"
-    "@orval/mcp": "npm:8.46.0"
-    "@orval/mock": "npm:8.46.0"
-    "@orval/pinia-colada": "npm:8.46.0"
-    "@orval/query": "npm:8.46.0"
-    "@orval/solid-start": "npm:8.46.0"
-    "@orval/swr": "npm:8.46.0"
-    "@orval/zod": "npm:8.46.0"
-    "@scalar/json-magic": "npm:^0.16.1"
-    "@scalar/openapi-parser": "npm:^0.29.15"
-    "@scalar/openapi-types": "npm:0.9.8"
-    chokidar: "npm:^5.0.0"
-    commander: "npm:^15.0.0"
-    execa: "npm:^9.6.1"
-    get-tsconfig: "npm:^4.14.3"
-    jiti: "npm:^2.6.1"
-    js-yaml: "npm:4.3.2"
-    json5: "npm:2.2.3"
-    string-argv: "npm:^0.3.2"
-  peerDependencies:
-    prettier: ">=3.0.0"
-    typedoc: ^0.28.19
-    typedoc-plugin-markdown: ^4.10.0
-  peerDependenciesMeta:
-    prettier:
-      optional: true
-    typedoc:
-      optional: true
-    typedoc-plugin-markdown:
-      optional: true
-  bin:
-    orval: dist/bin/orval.mjs
-  checksum: 10/55363de382f3d55122467bb4e4dcc9c17121a67cdd772e5fc3f840504b3276885acf39bd0a33e75c94a102f1522446e3e3c7c1a6c4e00b070e18c896ae863728
   languageName: node
   linkType: hard
 
@@ -46067,7 +45720,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"string-argv@npm:^0.3.1, string-argv@npm:^0.3.2":
+"string-argv@npm:^0.3.1":
   version: 0.3.2
   resolution: "string-argv@npm:0.3.2"
   checksum: 10/f9d3addf887026b4b5f997a271149e93bf71efc8692e7dc0816e8807f960b18bcb9787b45beedf0f97ff459575ee389af3f189d8b649834cac602f2e857e75af
@@ -47186,7 +46839,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinyglobby@npm:^0.2.11, tinyglobby@npm:^0.2.12, tinyglobby@npm:^0.2.14, tinyglobby@npm:^0.2.15, tinyglobby@npm:^0.2.16, tinyglobby@npm:^0.2.17":
+"tinyglobby@npm:^0.2.11, tinyglobby@npm:^0.2.12, tinyglobby@npm:^0.2.14, tinyglobby@npm:^0.2.15, tinyglobby@npm:^0.2.17":
   version: 0.2.17
   resolution: "tinyglobby@npm:0.2.17"
   dependencies:
@@ -50378,7 +50031,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yaml@npm:^2.0.0, yaml@npm:^2.2.1, yaml@npm:^2.3.2, yaml@npm:^2.3.4, yaml@npm:^2.4.2, yaml@npm:^2.9.0":
+"yaml@npm:^2.0.0, yaml@npm:^2.2.1, yaml@npm:^2.3.2, yaml@npm:^2.3.4, yaml@npm:^2.4.2":
   version: 2.9.1
   resolution: "yaml@npm:2.9.1"
   bin:
@@ -50599,7 +50252,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:4.6.7, zod@npm:^3.25 || ^4.0, zod@npm:^3.25.0 || ^4.0.0, zod@npm:^4.3.5, zod@npm:^4.4.3, zod@npm:^4.6.5":
+"zod@npm:4.6.7, zod@npm:^3.25 || ^4.0, zod@npm:^3.25.0 || ^4.0.0, zod@npm:^4.3.5, zod@npm:^4.6.5":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10/3ca8b8d6bb401538e59504c543db629ea7beaa775e504c3f22269b406fdffbf1431c856d59a597bf66d8487e4d2be12b03a55d76fc2c63d9f046eae1ca173bca

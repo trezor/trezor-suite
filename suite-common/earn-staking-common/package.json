@@ -13,12 +13,12 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@trezor/connect-common": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
-        "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*"
+        "@trezor/utils": "workspace:*"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

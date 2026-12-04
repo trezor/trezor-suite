@@ -2,7 +2,7 @@ import { type ResponseError, type ResponseValidationError } from '@suite-common/
 import { type UseQueryOptions, commonQueryKeys, useQuery } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
 
-import { type EthValidatorsQueue } from '../../api/types';
+import { type EthValidatorsQueue } from '../../api';
 import { getEthereumValidatorsQueue } from '../services';
 
 interface UseEthereumValidatorsQueueProps {

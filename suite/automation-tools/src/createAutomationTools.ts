@@ -1,3 +1,18 @@
+import {
+    Boolean,
+    NonNegativeInt,
+    Number,
+    PositiveInt,
+    String,
+    Unknown,
+    createType,
+    err,
+    object,
+    ok,
+    optional,
+    record,
+    union,
+} from '@evolu/common';
 import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 
 import {
@@ -13,7 +28,6 @@ import { routes } from '@suite/router-config';
 import { SuiteLifecycleMark, getSuiteLifecycleMarkTimes } from '@suite/suite-lifecycle';
 import { getCommitHash, getEnvironment, getSuiteVersion, isCodesignBuild } from '@trezor/env-utils';
 import { getRegisteredThunk, getRegisteredThunkTypePrefixes } from '@trezor/redux-utils';
-import { z } from '@trezor/zod';
 
 import { readPerfHook } from './perfHook';
 import { defineTool, toDiscoveredTool } from './toDiscoveredTool';
@@ -45,18 +59,14 @@ export type AutomationStore = {
     dispatch: ThunkDispatch<AutomationToolsState, GotoThunkDeps, UnknownAction>;
 };
 
-const jsonObject = () => z.record(z.string(), z.unknown());
+const JsonObject = record(String, Unknown);
 
-const seedInputSchema = z.strictObject({
-    storage: jsonObject().describe(
-        'Slices keyed as @storage/load carries them; the rest comes from the empty defaults.',
-    ),
-    selectedDevice: jsonObject()
-        .optional()
-        .describe('A device of storage.devices to select once the payload is applied.'),
+const SeedStorageParams = object({
+    storage: JsonObject,
+    selectedDevice: optional(JsonObject),
 });
 
-export type SeedStorageParams = z.output<typeof seedInputSchema>;
+export type SeedStorageParams = typeof SeedStorageParams.Output;
 
 export type SeedStorageResult = {
     accounts: number;
@@ -92,6 +102,13 @@ export type AutomationTools = ToolGroup;
 
 const isRouteName = (name: string): name is Route['name'] =>
     routes.some(route => route.name === name);
+
+const RouteName = createType(
+    'RouteName',
+    String,
+    value => (isRouteName(value) ? ok(value) : err({ type: 'RouteName' as const, value })),
+    error => `unknown route "${error.value}"`,
+);
 
 const readPath = (root: unknown, path: string): unknown => {
     if (path === '') {
@@ -132,7 +149,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.ready',
         description:
             'Whether Suite reached the interactive lifecycle mark; every lifecycle mark (performance.now ms, null before it happened) and the route.',
-        inputSchema: z.strictObject({}),
+        inputSchema: object({}),
         execute: () => {
             const marks = getSuiteLifecycleMarkTimes();
 
@@ -148,7 +165,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.build',
         description:
             'Identifies the build: commit, version, suite type, codesign and tools version.',
-        inputSchema: z.strictObject({}),
+        inputSchema: object({}),
         execute: () => ({
             commit: getCommitHash(),
             version: getSuiteVersion(),
@@ -162,14 +179,15 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.goto',
         description:
             'Navigates through the router thunk; answers the route once it changed, or locked when navigation is locked.',
-        inputSchema: z.strictObject({
-            routeName: z
-                .string()
-                .refine(isRouteName, { error: issue => `unknown route "${String(issue.input)}"` })
-                .describe('A route name from @suite/router-config.'),
-            params: jsonObject().optional().describe('Route params, e.g. symbol and accountIndex.'),
-            preserveParams: z.boolean().optional(),
+        inputSchema: object({
+            routeName: RouteName,
+            params: optional(JsonObject),
+            preserveParams: optional(Boolean),
         }),
+        inputDescriptions: {
+            routeName: 'A route name from @suite/router-config.',
+            params: 'Route params, e.g. symbol and accountIndex.',
+        },
         execute: async ({ routeName, params, preserveParams }) => {
             await deps.store.dispatch(gotoThunk({ routeName, params, preserveParams }));
 
@@ -187,10 +205,11 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.thunk',
         description:
             'Dispatches a thunk registered by createThunk, by type prefix; answers its resolved action.',
-        inputSchema: z.strictObject({
-            typePrefix: z.string().describe('E.g. @router/goto.'),
-            arg: z.unknown().optional().describe('The thunk argument, any JSON value.'),
-        }),
+        inputSchema: object({ typePrefix: String, arg: optional(Unknown) }),
+        inputDescriptions: {
+            typePrefix: 'E.g. @router/goto.',
+            arg: 'The thunk argument, any JSON value.',
+        },
         execute: ({ typePrefix, arg }) => {
             const registeredThunk = getRegisteredThunk(typePrefix);
             if (!registeredThunk) {
@@ -206,12 +225,11 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
     const dispatch = defineTool({
         name: 'suite.dispatch',
         description: 'Dispatches a plain action; thunks go through suite.thunk.',
-        inputSchema: z.strictObject({
-            action: z.looseObject({
-                type: z.string(),
-                payload: z.unknown().optional(),
-                meta: jsonObject().optional(),
-            }),
+        inputSchema: object({
+            action: object(
+                { type: String, payload: optional(Unknown), meta: optional(JsonObject) },
+                record(String, Unknown),
+            ),
         }),
         execute: ({ action }) => {
             deps.store.dispatch(action);
@@ -224,10 +242,8 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.state',
         description:
             'Reads a dotted path of the Redux state; refuses results above maxChars (default 65536) of JSON.',
-        inputSchema: z.strictObject({
-            path: z.string().describe('E.g. router.route.name or wallet.accounts.'),
-            maxChars: z.int().positive().optional(),
-        }),
+        inputSchema: object({ path: String, maxChars: optional(PositiveInt) }),
+        inputDescriptions: { path: 'E.g. router.route.name or wallet.accounts.' },
         execute: ({ path, maxChars = DEFAULT_STATE_MAX_CHARS }) => {
             const value = readPath(deps.store.getState(), path);
             const chars = JSON.stringify(value)?.length ?? 0;
@@ -245,14 +261,14 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.services',
         description:
             'Hands out a live object for in-page composition (window.__dtmcp.executeTool); the MCP prints it by type only.',
-        inputSchema: z.strictObject({ name: z.enum(AUTOMATION_SERVICE_NAMES) }),
+        inputSchema: object({ name: union(...AUTOMATION_SERVICE_NAMES) }),
         execute: ({ name }) => deps.services[name],
     });
 
     const storageDefaults = defineTool({
         name: 'suite.storageDefaults',
         description: 'The @storage/load payload of an empty database, with every key present.',
-        inputSchema: z.strictObject({}),
+        inputSchema: object({}),
         execute: () => deps.getStorageDefaults(),
     });
 
@@ -260,7 +276,12 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.seed',
         description:
             'Applies storage slices over the empty defaults as a @storage/load, then selects a device; reports the keys it filled in. Expects a fresh profile.',
-        inputSchema: seedInputSchema,
+        inputSchema: SeedStorageParams,
+        inputDescriptions: {
+            storage:
+                'Slices keyed as @storage/load carries them; the rest comes from the empty defaults.',
+            selectedDevice: 'A device of storage.devices to select once the payload is applied.',
+        },
         execute: params => deps.seedStorage(params),
     });
 
@@ -268,10 +289,10 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.perf',
         description:
             'React commits and long tasks counted by the early perf hook; commits between from and to (performance.now ms) when given.',
-        inputSchema: z.strictObject({
-            action: z.enum(['read', 'reset']),
-            from: z.number().optional(),
-            to: z.number().optional(),
+        inputSchema: object({
+            action: union('read', 'reset'),
+            from: optional(Number),
+            to: optional(Number),
         }),
         execute: ({ action, from, to }) => {
             const hook = readPerfHook();
@@ -317,10 +338,8 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
     const testIds = defineTool({
         name: 'suite.testIds',
         description: 'Distinct data-testid values on the page, optionally by prefix.',
-        inputSchema: z.strictObject({
-            prefix: z.string().optional(),
-            limit: z.int().nonnegative().optional().describe('Default 200.'),
-        }),
+        inputSchema: object({ prefix: optional(String), limit: optional(NonNegativeInt) }),
+        inputDescriptions: { limit: 'Default 200.' },
         execute: ({ prefix = '', limit = DEFAULT_TEST_IDS_LIMIT }) => {
             const found = new Set<string>();
             deps.document.querySelectorAll('[data-testid]').forEach(element => {
@@ -338,10 +357,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         name: 'suite.find',
         description:
             'The nth element with the data-testid (default the first) and how many there are.',
-        inputSchema: z.strictObject({
-            testId: z.string(),
-            nth: z.int().nonnegative().optional(),
-        }),
+        inputSchema: object({ testId: String, nth: optional(NonNegativeInt) }),
         execute: ({ testId, nth = 0 }) => {
             const elements = deps.document.querySelectorAll(
                 `[data-testid="${escapeAttributeValue(testId)}"]`,

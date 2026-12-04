@@ -5,9 +5,8 @@
         {
             "path": "../../suite-common/apps-embedding"
         },
+        { "path": "../../suite-common/schemas" },
         { "path": "../../packages/components" },
-        { "path": "../../packages/react-utils" },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" }
+        { "path": "../../packages/react-utils" }
     ]
 }

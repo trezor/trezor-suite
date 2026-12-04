@@ -178,8 +178,7 @@ export {
 } from './state/stakingSelectors';
 export {
     getStakingSessionKey,
-    stakingSessionKeySchema,
-    type StakingSessionKey,
+    StakingSessionKey,
     type StakingSessionKeyParams,
 } from './state/stakingSessionKey';
 export {

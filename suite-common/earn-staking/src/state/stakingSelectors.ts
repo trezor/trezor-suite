@@ -1,11 +1,10 @@
 import {
-    type StakingAmount,
     type StakingPosition,
     type StakingPositionBalances,
     type StakingProductDescriptor,
     type StakingProductId,
     getStakingPositionAmountOutsideBalance,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import type { AccountKey } from '@suite-common/wallet-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
@@ -72,7 +71,7 @@ const sumBalance = (
     positions: readonly StakingPosition[],
     balance: keyof StakingPositionBalances,
 ) =>
-    stakingAmountSchema.parse(
+    StakingAmount.orThrow(
         positions
             .reduce((sum, position) => sum.plus(position.balances[balance]), new BigNumber(0))
             .toFixed(0),
@@ -93,7 +92,7 @@ const getStakingAmountOutsideBalance = (
     countedPositions: readonly StakingPosition[],
     products: StakingProductsState,
 ): StakingAmount =>
-    stakingAmountSchema.parse(
+    StakingAmount.orThrow(
         countedPositions
             .reduce((sum, position) => {
                 const descriptor = products[position.productId];

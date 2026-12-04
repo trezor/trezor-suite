@@ -2,23 +2,23 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getStakingAssetSymbol,
-    stakingAssetSymbolSchema,
-    stakingProductAssetSchema,
+    StakingAssetSymbol,
+    StakingProductAsset,
 } from './stakingProductAsset';
 
 const token = {
     kind: 'token',
-    symbol: stakingAssetSymbolSchema.parse('pol'),
+    symbol: StakingAssetSymbol.orThrow('pol'),
     contract: '0x455e53cbb86018ac2b8092fdcd39d8444affc3f6',
 } as const;
 
-describe('stakingProductAssetSchema', () => {
+describe('StakingProductAsset', () => {
     it('parses a native asset', () => {
-        expect(stakingProductAssetSchema.parse({ kind: 'native' })).toEqual({ kind: 'native' });
+        expect(StakingProductAsset.orThrow({ kind: 'native' })).toEqual({ kind: 'native' });
     });
 
     it('parses a token asset unchanged', () => {
-        expect(stakingProductAssetSchema.parse(token)).toEqual(token);
+        expect(StakingProductAsset.orThrow(token)).toEqual(token);
     });
 
     it.each([
@@ -27,12 +27,12 @@ describe('stakingProductAssetSchema', () => {
         ['with an unknown key', { ...token, name: 'Polygon' }],
         ['with an unknown kind', { kind: 'nft' }],
     ])('rejects a token asset %s', (_name, value) => {
-        expect(stakingProductAssetSchema.safeParse(value).success).toBe(false);
+        expect(StakingProductAsset.fromUnknown(value).ok).toBe(false);
     });
 
     it('rejects a native asset with extra data', () => {
         expect(
-            stakingProductAssetSchema.safeParse({ kind: 'native', contract: '0x' }).success,
+            StakingProductAsset.fromUnknown({ kind: 'native', contract: '0x' }).ok,
         ).toBe(false);
     });
 });

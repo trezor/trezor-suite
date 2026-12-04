@@ -1,9 +1,9 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAmount } from '@suite-common/earn-staking-common';
 
 import { getStakingAnalyticsNavigateFrom } from './getStakingAnalyticsNavigateFrom';
 
 // 0.1 ETH.
-const minStakeAmount = stakingAmountSchema.parse('100000000000000000');
+const minStakeAmount = StakingAmount.orThrow('100000000000000000');
 
 describe('getStakingAnalyticsNavigateFrom', () => {
     it.each([

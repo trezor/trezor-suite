@@ -7,7 +7,7 @@ import { type EthValidatorsQueue } from '@suite-common/earn-staking-api';
 import {
     type StakingPositionActivation,
     type StakingProductDescriptor,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -43,7 +43,7 @@ const eth = mockStakingProductDescriptor();
 const sol = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol'), type: 'native' });
 const ethAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
-const pending = stakingAmountSchema.parse('750000000000000000');
+const pending = StakingAmount.orThrow('750000000000000000');
 
 // Mined two days ago; today's queue would activate it tomorrow.
 const minedStake: StakingPositionActivation = {

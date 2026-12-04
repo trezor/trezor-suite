@@ -1,11 +1,10 @@
 import type {
     GetYieldsV2QueryParams,
-    YieldResponseV2Output,
-    YieldsResponseV2Output,
+    YieldResponseV2,
+    YieldsResponseV2,
 } from '@suite-common/earn-stablecoin-defs';
 import { createHttpClient } from '@suite-common/http-client';
 import { getSuiteVersion } from '@trezor/env-utils';
-import type { z } from '@trezor/zod';
 
 import { earnYieldWorkerBaseUrl } from '../context';
 
@@ -23,7 +22,7 @@ type YieldXyzRequestOptions = {
 };
 
 type GetYieldsOptions = YieldXyzRequestOptions & {
-    params?: z.input<typeof GetYieldsV2QueryParams>;
+    params?: GetYieldsV2QueryParams;
 };
 
 type GetYieldOptions = YieldXyzRequestOptions & {
@@ -32,7 +31,7 @@ type GetYieldOptions = YieldXyzRequestOptions & {
 
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
-export const getYields = async (options?: GetYieldsOptions): Promise<YieldsResponseV2Output> => {
+export const getYields = async (options?: GetYieldsOptions): Promise<YieldsResponseV2> => {
     // The generated schemas are large, so they load with the first request, not with the app.
     const { YieldsResponseV2 } = await import('@suite-common/earn-stablecoin-defs');
 
@@ -41,7 +40,7 @@ export const getYields = async (options?: GetYieldsOptions): Promise<YieldsRespo
 
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
-export const getYield = async (options: GetYieldOptions): Promise<YieldResponseV2Output> => {
+export const getYield = async (options: GetYieldOptions): Promise<YieldResponseV2> => {
     // The generated schemas are large, so they load with the first request, not with the app.
     const { YieldResponseV2 } = await import('@suite-common/earn-stablecoin-defs');
 

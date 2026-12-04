@@ -13,6 +13,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@suite-common/earn-stablecoin-api": "workspace:^",
         "@suite-common/message-system": "workspace:^",
         "@suite-common/schemas": "workspace:^",
@@ -22,9 +23,9 @@
         "@suite-common/wallet-types": "workspace:^",
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/connect-common": "workspace:^",
+        "@trezor/form-validation": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     }

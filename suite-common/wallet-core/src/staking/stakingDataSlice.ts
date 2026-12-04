@@ -1,4 +1,4 @@
-import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
+import { type Draft, type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 import { type StakingBatch, type StakingBatchDataItem } from '@suite-common/earn-staking-api';
 
@@ -52,7 +52,8 @@ const stakeDataSlice = createSlice({
                 {} as StakeDataState['data'],
             );
 
-            state.data = data;
+            // The parsed staking API data holds readonly arrays, which an Immer draft types as mutable.
+            state.data = data as Draft<StakeDataState['data']>;
         },
         fetchStakeDataFailure: (state, action: PayloadAction<string>) => {
             state.error = action.payload;

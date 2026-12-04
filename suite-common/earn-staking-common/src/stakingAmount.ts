@@ -1,12 +1,7 @@
-import { z } from '@trezor/zod';
+import { String, regex } from '@evolu/common';
 
-const STAKING_AMOUNT_PATTERN = /^\d+$/;
+export const StakingAmount = regex('StakingAmount', /^\d+$/)(String);
 
-export const stakingAmountSchema = z
-    .string()
-    .regex(STAKING_AMOUNT_PATTERN, 'Expected a decimal amount in base units')
-    .brand<'StakingAmount'>();
+export type StakingAmount = typeof StakingAmount.Output;
 
-export type StakingAmount = z.infer<typeof stakingAmountSchema>;
-
-export const ZERO_STAKING_AMOUNT: StakingAmount = stakingAmountSchema.parse('0');
+export const ZERO_STAKING_AMOUNT = StakingAmount.orThrow('0');

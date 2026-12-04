@@ -1,6 +1,6 @@
 import { type ProxyConfig, type Session, WebContentsView, session } from 'electron';
 
-import { type InAppBrowserOpenPayload } from '@suite/desktop-app-api';
+import { InAppBrowserOpenPayload } from '@suite/desktop-app-api';
 
 import { activeViewContext } from './context';
 import { init } from './init';
@@ -86,13 +86,15 @@ const logger = new Logger('mute');
 const TOR_PROXY_CONFIG = { proxyRules: 'socks5://127.0.0.1:9050' } satisfies ProxyConfig;
 const SYSTEM_PROXY_CONFIG = { mode: 'system' } satisfies ProxyConfig;
 
-const openPayload: InAppBrowserOpenPayload = { kind: 'custom-url', url: 'https://app.example/' };
+const APP_URL = 'https://app.example/';
 
-const persistentOpenPayload: InAppBrowserOpenPayload = {
+const openPayload = InAppBrowserOpenPayload.orThrow({ kind: 'custom-url', url: APP_URL });
+
+const persistentOpenPayload = InAppBrowserOpenPayload.orThrow({
     kind: 'catalog-entry',
     entryId: 'google-pay-demo',
     locale: 'en-US',
-};
+});
 
 const mockMainWindowWebContents = {
     isDestroyed: () => false,
@@ -273,7 +275,7 @@ describe('in-app browser module and the Tor settings', () => {
             await openPage();
 
             expect(inMemorySession.setProxy).toHaveBeenCalledWith(proxyConfig);
-            expect(mockWebContents.loadURL).toHaveBeenCalledWith(openPayload.url);
+            expect(mockWebContents.loadURL).toHaveBeenCalledWith(APP_URL);
             expect(
                 getInvocationOrder(
                     jest.mocked(inMemorySession.setProxy).mock.invocationCallOrder,
@@ -411,7 +413,9 @@ describe('in-app browser module and the Tor settings', () => {
             initModule();
 
             const firstOpen = openPage();
-            const secondOpen = openPage({ kind: 'custom-url', url: 'https://other.example/' });
+            const secondOpen = openPage(
+                InAppBrowserOpenPayload.orThrow({ kind: 'custom-url', url: 'https://other.example/' }),
+            );
             await flushPendingPromises();
 
             expect(WebContentsView).not.toHaveBeenCalled();

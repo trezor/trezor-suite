@@ -3,7 +3,7 @@ import {
     formatStakingAmount,
     selectDeviceActiveStakingPositionEntriesBySymbol,
 } from '@suite-common/earn-staking';
-import { getStakingPositionAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { getStakingPositionAmount, StakingAmount } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { BigNumber } from '@trezor/utils';
 
@@ -21,7 +21,7 @@ export const selectDashboardAssetStakingAmount = (
         );
 
     return formatStakingAmount({
-        amount: stakingAmountSchema.parse(amount.toFixed(0)),
+        amount: StakingAmount.orThrow(amount.toFixed(0)),
         networkSymbol,
     });
 };

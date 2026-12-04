@@ -1,5 +1,6 @@
+import { String, object } from '@evolu/common';
+
 import type { Fetch } from '@trezor/type-utils';
-import { z } from '@trezor/zod';
 
 import { type HttpClientDep, createHttpClient } from './httpClient';
 
@@ -9,7 +10,7 @@ const httpClient = createHttpClient({ fetch });
 const deps: HttpClientDep = { httpClient };
 const getCoin = deps.httpClient({})('/coins/:id', {
     method: 'GET',
-    schema: z.object({ id: z.string() }),
+    schema: object({ id: String }),
 });
 const result: Promise<{ id: string }> = getCoin({ routeParams: { id: 'bitcoin' } });
 

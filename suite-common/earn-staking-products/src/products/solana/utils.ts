@@ -1,6 +1,5 @@
 import {
     type StakingAccount,
-    type StakingAmount,
     type StakingOperation,
     type StakingPositionActivation,
     type StakingPositionBalances,
@@ -9,8 +8,8 @@ import {
     type StakingProvider,
     type StakingTransaction,
     isPendingStakingTransaction,
-    solanaStakeAccountStatusSchema,
-    stakingAmountSchema,
+    SolanaStakeAccountStatus,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
@@ -60,19 +59,19 @@ export const parseSolanaStakeAccounts = (
         ...(account.misc?.solStakingAccounts ?? []),
         ...(account.misc?.solExternalStakingAccounts ?? []),
     ].flatMap(({ status, stake, rentExemptReserve, voterPubkey, activationEpoch, isClaimable }) => {
-        const parsedStatus = solanaStakeAccountStatusSchema.safeParse(status);
-        const parsedStake = stakingAmountSchema.safeParse(stake ?? '0');
-        const parsedRentExemptReserve = stakingAmountSchema.safeParse(rentExemptReserve ?? '0');
+        const parsedStatus = SolanaStakeAccountStatus.fromUnknown(status);
+        const parsedStake = StakingAmount.fromUnknown(stake ?? '0');
+        const parsedRentExemptReserve = StakingAmount.fromUnknown(rentExemptReserve ?? '0');
 
-        if (!parsedStatus.success || !parsedStake.success || !parsedRentExemptReserve.success) {
+        if (!parsedStatus.ok || !parsedStake.ok || !parsedRentExemptReserve.ok) {
             return [];
         }
 
         return [
             {
-                status: parsedStatus.data,
-                stake: parsedStake.data,
-                rentExemptReserve: parsedRentExemptReserve.data,
+                status: parsedStatus.value,
+                stake: parsedStake.value,
+                rentExemptReserve: parsedRentExemptReserve.value,
                 voteAccount: voterPubkey ?? null,
                 activationEpoch: activationEpoch ?? null,
                 isClaimable,

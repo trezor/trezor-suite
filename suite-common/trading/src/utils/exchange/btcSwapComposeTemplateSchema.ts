@@ -1,43 +1,52 @@
-import type { BtcSwapComposeTemplate } from 'invity-api';
+import {
+    PositiveNumber,
+    String,
+    Unknown,
+    array,
+    lessThanOrEqualTo,
+    literal,
+    object,
+    record,
+    regex,
+    typeErrorToIssues,
+    union,
+} from '@evolu/common';
 
-import { z } from '@trezor/zod';
+const BtcSwapComposeAmount = union(
+    object(
+        { kind: literal('percent'), value: lessThanOrEqualTo(100)(PositiveNumber) },
+        record(String, Unknown),
+    ),
+    object(
+        { kind: literal('sats'), value: regex('Sats', /^[1-9]\d*$/)(String) },
+        record(String, Unknown),
+    ),
+);
 
-const btcSwapComposeAmountSchema = z.discriminatedUnion('kind', [
-    z.object({
-        kind: z.literal('percent'),
-        value: z.number().positive().max(100),
-    }),
-    z.object({
-        kind: z.literal('sats'),
-        value: z.string().regex(/^[1-9]\d*$/),
-    }),
-]);
+const BtcSwapComposeOutput = union(
+    object(
+        { type: literal('opreturn'), dataHex: regex('DataHex', /^(?:[0-9a-fA-F]{2})+$/)(String) },
+        record(String, Unknown),
+    ),
+    object({ type: literal('payment'), amount: BtcSwapComposeAmount }, record(String, Unknown)),
+);
 
-const btcSwapComposeOutputSchema = z.discriminatedUnion('type', [
-    z.object({
-        type: z.literal('opreturn'),
-        dataHex: z.string().regex(/^(?:[0-9a-fA-F]{2})+$/),
-    }),
-    z.object({
-        type: z.literal('payment'),
-        amount: btcSwapComposeAmountSchema,
-    }),
-]);
+const BtcSwapComposeTemplate = object(
+    { extraOutputs: array(BtcSwapComposeOutput) },
+    record(String, Unknown),
+);
 
-export const btcSwapComposeTemplateSchema: z.ZodType<BtcSwapComposeTemplate> = z.object({
-    extraOutputs: z.array(btcSwapComposeOutputSchema),
-});
+export const parseBtcSwapComposeTemplate = (rawTemplate: unknown) => {
+    const result = BtcSwapComposeTemplate.fromUnknown(rawTemplate);
 
-export const parseBtcSwapComposeTemplate = (
-    rawTemplate: unknown,
-): BtcSwapComposeTemplate | undefined => {
-    const result = btcSwapComposeTemplateSchema.safeParse(rawTemplate);
-
-    if (!result.success) {
-        console.error('[parseBtcSwapComposeTemplate]', result.error.message);
+    if (!result.ok) {
+        console.error(
+            '[parseBtcSwapComposeTemplate]',
+            typeErrorToIssues(BtcSwapComposeTemplate, result.error),
+        );
 
         return undefined;
     }
 
-    return result.data;
+    return result.value;
 };

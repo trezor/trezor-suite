@@ -1,6 +1,6 @@
 import { BigNumber } from '@trezor/utils';
 
-import { type StakingAmount, stakingAmountSchema } from '../stakingAmount';
+import { StakingAmount } from '../stakingAmount';
 import type { StakingOperation } from '../stakingOperation';
 import type {
     StakingPosition,
@@ -11,7 +11,7 @@ import type { StakingRewardsKind } from '../stakingProductDescriptor';
 import type { StakingProductInfo } from '../stakingProductInfo';
 
 const toStakingAmount = (value: BigNumber): StakingAmount =>
-    stakingAmountSchema.parse(value.toFixed(0));
+    StakingAmount.orThrow(value.toFixed(0));
 
 export const getStakingPositionAmount = ({ balances }: StakingPosition): StakingAmount =>
     toStakingAmount(

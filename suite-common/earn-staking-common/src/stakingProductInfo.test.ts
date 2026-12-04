@@ -1,20 +1,22 @@
-import { type StakingProductTarget, stakingProductInfoSchema } from './stakingProductInfo';
-import { stakingProviderIdSchema } from './stakingProvider';
+import { assertErr, typeErrorToIssues } from '@evolu/common';
+
+import { type StakingProductTarget, StakingProductInfo } from './stakingProductInfo';
+import { StakingProviderId } from './stakingProvider';
 import { mockStakingProductInfo } from '../mocks';
 
 const target: StakingProductTarget = {
     address: 'pool1xflehvzad4wr6rrvf6eea65jst5af0r4k0rh4xvmnqgvkzt3xjt',
-    providerId: stakingProviderIdSchema.parse('everstake'),
+    providerId: StakingProviderId.orThrow('everstake'),
     name: 'Everstake',
     rate: 2.06,
     saturation: 62.64,
 };
 
-describe('stakingProductInfoSchema', () => {
+describe('StakingProductInfo', () => {
     it('parses product info unchanged', () => {
         const info = mockStakingProductInfo();
 
-        expect(stakingProductInfoSchema.parse(info)).toEqual(info);
+        expect(StakingProductInfo.orThrow(info)).toEqual(info);
     });
 
     it('accepts unknown rates and periods as null', () => {
@@ -27,97 +29,97 @@ describe('stakingProductInfoSchema', () => {
             targets: [],
         });
 
-        expect(stakingProductInfoSchema.parse(info)).toEqual(info);
+        expect(StakingProductInfo.orThrow(info)).toEqual(info);
     });
 
     it('requires the reward period', () => {
         const { rewardPeriodDays: _rewardPeriodDays, ...info } = mockStakingProductInfo();
-        const result = stakingProductInfoSchema.safeParse(info);
+        const result = StakingProductInfo.fromUnknown(info);
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['rewardPeriodDays']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['rewardPeriodDays']);
     });
 
     it('accepts a zero rate', () => {
         const info = mockStakingProductInfo({ rate: 0 });
 
-        expect(stakingProductInfoSchema.parse(info)).toEqual(info);
+        expect(StakingProductInfo.orThrow(info)).toEqual(info);
     });
 
     it('rejects a negative rate', () => {
-        const result = stakingProductInfoSchema.safeParse(mockStakingProductInfo({ rate: -0.5 }));
+        const result = StakingProductInfo.fromUnknown(mockStakingProductInfo({ rate: -0.5 }));
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['rate']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['rate']);
     });
 
     it('rejects a negative target rate', () => {
-        const result = stakingProductInfoSchema.safeParse(
+        const result = StakingProductInfo.fromUnknown(
             mockStakingProductInfo({ targets: [{ ...target, rate: -0.5 }] }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['targets', 0, 'rate']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['targets', 0, 'rate']);
     });
 
     it('rejects an unknown key', () => {
-        const result = stakingProductInfoSchema.safeParse({
+        const result = StakingProductInfo.fromUnknown({
             ...mockStakingProductInfo(),
             tvl: '1',
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].message).toContain('is not allowed');
     });
 
     it('rejects a fractional next reward timestamp', () => {
-        const result = stakingProductInfoSchema.safeParse({
+        const result = StakingProductInfo.fromUnknown({
             ...mockStakingProductInfo(),
             nextRewardAt: 1.5,
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['nextRewardAt']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['nextRewardAt']);
     });
 
     it('accepts a target without a known saturation', () => {
         const info = mockStakingProductInfo({ targets: [{ ...target, saturation: null }] });
 
-        expect(stakingProductInfoSchema.parse(info)).toEqual(info);
+        expect(StakingProductInfo.orThrow(info)).toEqual(info);
     });
 
     it('accepts an oversaturated target', () => {
         const info = mockStakingProductInfo({ targets: [{ ...target, saturation: 104.2 }] });
 
-        expect(stakingProductInfoSchema.parse(info)).toEqual(info);
+        expect(StakingProductInfo.orThrow(info)).toEqual(info);
     });
 
     it('requires every target to state its saturation', () => {
         const { saturation: _saturation, ...targetWithoutSaturation } = target;
-        const result = stakingProductInfoSchema.safeParse({
+        const result = StakingProductInfo.fromUnknown({
             ...mockStakingProductInfo(),
             targets: [targetWithoutSaturation],
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['targets', 0, 'saturation']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['targets', 0, 'saturation']);
     });
 
     it('rejects two targets with the same address', () => {
-        const result = stakingProductInfoSchema.safeParse(
+        const result = StakingProductInfo.fromUnknown(
             mockStakingProductInfo({ targets: [target, { ...target, rate: 3.1 }] }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['targets']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['targets']);
     });
 
     it('rejects a negative saturation', () => {
-        const result = stakingProductInfoSchema.safeParse(
+        const result = StakingProductInfo.fromUnknown(
             mockStakingProductInfo({ targets: [{ ...target, saturation: -1 }] }),
         );
 
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['targets', 0, 'saturation']);
+        assertErr(result);
+        expect(typeErrorToIssues(StakingProductInfo, result.error)[0].path).toEqual(['targets', 0, 'saturation']);
     });
 });

@@ -4,15 +4,14 @@ import {
 } from '@suite-common/earn-staking-api';
 import {
     type FetchProductInfoParams,
-    type StakingProductInfo,
     type StakingProvider,
-    stakingProductInfoSchema,
-    stakingProductTargetSchema,
+    StakingProductInfo,
+    StakingProductTarget,
 } from '@suite-common/earn-staking-common';
 
 import { CARDANO_EPOCH_DAYS } from './constants';
 
-export const CARDANO_UNMANAGED_PRODUCT_INFO = stakingProductInfoSchema.parse({
+export const CARDANO_UNMANAGED_PRODUCT_INFO = StakingProductInfo.orThrow({
     rate: null,
     entryPeriodDays: null,
     exitPeriodDays: CARDANO_EPOCH_DAYS,
@@ -57,13 +56,13 @@ export const fetchCardanoProductInfo = async (
             };
 
             // One pool the schema rejects, a negative rate or saturation, leaves the others listed.
-            return stakingProductTargetSchema.safeParse(target).success ? [target] : [];
+            return StakingProductTarget.fromUnknown(target).ok ? [target] : [];
         });
 
     // New stake goes to the least saturated pool, so its APY is the one Suite promotes.
     const [leastSaturatedTarget] = targets.toSorted((a, b) => a.saturation - b.saturation);
 
-    return stakingProductInfoSchema.parse({
+    return StakingProductInfo.orThrow({
         rate: leastSaturatedTarget?.rate ?? null,
         entryPeriodDays: null,
         exitPeriodDays: CARDANO_EPOCH_DAYS,

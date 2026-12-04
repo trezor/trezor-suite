@@ -1,4 +1,4 @@
-import { type StakingPosition, stakingAmountSchema, stakingProviderIdSchema } from '../src';
+import { type StakingPosition, StakingAmount, StakingProviderId } from '../src';
 import { mockStakingProductDescriptor } from './mockStakingProductDescriptor';
 
 export const mockStakingPosition = (overrides: Partial<StakingPosition> = {}): StakingPosition => ({
@@ -6,25 +6,25 @@ export const mockStakingPosition = (overrides: Partial<StakingPosition> = {}): S
     status: 'active',
     lockup: 'locked',
     balances: {
-        staked: stakingAmountSchema.parse('2000000000000000000'),
-        pending: stakingAmountSchema.parse('0'),
-        unstaking: stakingAmountSchema.parse('500000000000000000'),
-        withdrawable: stakingAmountSchema.parse('0'),
-        rewards: stakingAmountSchema.parse('12000000000000000'),
+        staked: StakingAmount.orThrow('2000000000000000000'),
+        pending: StakingAmount.orThrow('0'),
+        unstaking: StakingAmount.orThrow('500000000000000000'),
+        withdrawable: StakingAmount.orThrow('0'),
+        rewards: StakingAmount.orThrow('12000000000000000'),
     },
     activations: [],
     unlocks: [
         {
-            amount: stakingAmountSchema.parse('500000000000000000'),
+            amount: StakingAmount.orThrow('500000000000000000'),
             availableAt: 1_777_000_000_000,
         },
     ],
     targets: [
         {
             address: '0xD523794C879D9eC028960a231F866758e405bE34',
-            providerId: stakingProviderIdSchema.parse('everstake'),
+            providerId: StakingProviderId.orThrow('everstake'),
             name: 'Everstake',
-            amount: stakingAmountSchema.parse('2000000000000000000'),
+            amount: StakingAmount.orThrow('2000000000000000000'),
         },
     ],
     operations: ['stake', 'unstake'],

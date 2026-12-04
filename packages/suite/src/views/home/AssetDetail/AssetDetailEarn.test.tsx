@@ -14,7 +14,7 @@ import {
 import {
     type StakingProductId,
     type StakingProductInfo,
-    stakingAmountSchema,
+    StakingAmount,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
@@ -33,7 +33,7 @@ import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
 
 const ONE_ETH_IN_WEI = '1000000000000000000';
 
-const amount = (value: string) => stakingAmountSchema.parse(value);
+const amount = (value: string) => StakingAmount.orThrow(value);
 
 /** `balance` ether to spend. */
 const mockEthereumAccount = (balance = '1'): Account =>

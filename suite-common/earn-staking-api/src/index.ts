@@ -1,5 +1,4 @@
-export * from './api/schemas';
-export type * from './api/types';
+export * from './api';
 export * from './staking/hooks';
 export * from './staking/queries';
 export * from './staking/services';

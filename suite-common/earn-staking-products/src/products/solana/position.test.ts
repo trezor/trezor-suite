@@ -1,8 +1,7 @@
 import {
     type GetPositionParams,
-    type StakingPosition,
     type StakingPositionBalances,
-    stakingPositionSchema,
+    StakingPosition,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
@@ -392,7 +391,7 @@ describe('getSolanaProductPosition', () => {
 
         [getEverstakePosition({ account }), getExternalPosition({ account })].forEach(position => {
             if (position !== null) {
-                expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+                expect(StakingPosition.fromUnknown(position).ok).toBe(true);
             }
         });
     });

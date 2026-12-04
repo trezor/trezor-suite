@@ -1,6 +1,24 @@
+import {
+    FiniteNumberFromString,
+    NonNegativeNumber,
+    Null,
+    String,
+    type TypeError,
+    Unknown,
+    array,
+    brand,
+    err,
+    literal,
+    nonNegative,
+    nullOr,
+    object,
+    ok,
+    record,
+    union,
+} from '@evolu/common';
+
 import { isFiatBaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { isWhitelistedHost } from '@trezor/utils';
-import { z } from '@trezor/zod';
 
 const REFER_A_FRIEND_ALLOWED_HOSTS = ['localhost', 'trezor.io', 'sldev.cz'];
 
@@ -18,86 +36,121 @@ const isTrezorTermsUrl = (termsUrl: string) => {
     }
 };
 
-export const referralProgramSchema = z.object({
-    fiatCurrency: z.string().refine(isSupportedFiatCurrency),
-    rewardAmount: z.number().nonnegative(),
-    friendDiscountPercentage: z.number().nonnegative(),
-    minimumOrderAmount: z.number().nonnegative(),
-    redemptionLimit: z.number().nonnegative(),
-    termsUrl: z.string().refine(isTrezorTermsUrl),
-});
+export type ReferralFiatCurrencyError = TypeError<'ReferralFiatCurrency'>;
 
-export type ReferralProgram = z.infer<typeof referralProgramSchema>;
+const ReferralFiatCurrency = brand(
+    'ReferralFiatCurrency',
+    String,
+    value =>
+        isSupportedFiatCurrency(value)
+            ? ok()
+            : err<ReferralFiatCurrencyError>({ type: 'ReferralFiatCurrency' }),
+    () => 'The currency is not supported.',
+);
 
-const inactiveReferralAccountSchema = z.object({
-    status: z.enum(['none', 'left', 'suspended']),
-    joinedAt: z.string().nullable(),
-    code: z.null(),
-    shareUrl: z.null(),
-    redemptionCount: z.number().nonnegative().nullable(),
-    redemptionPeriodResetsAt: z.null(),
-});
+export type ReferralTermsUrlError = TypeError<'ReferralTermsUrl'>;
 
-const activeReferralAccountSchema = z.object({
-    status: z.literal('active'),
-    joinedAt: z.string(),
-    code: z.string(),
-    shareUrl: z.string(),
-    redemptionCount: z.number().nonnegative(),
-    // Expected to be defined only when the user is at their redemptions limit.
-    redemptionPeriodResetsAt: z.string().nullable(),
-});
+const ReferralTermsUrl = brand(
+    'ReferralTermsUrl',
+    String,
+    value =>
+        isTrezorTermsUrl(value) ? ok() : err<ReferralTermsUrlError>({ type: 'ReferralTermsUrl' }),
+    () => 'The value is not a Trezor terms URL.',
+);
 
-export const referralAccountSchema = z.discriminatedUnion('status', [
-    inactiveReferralAccountSchema,
-    activeReferralAccountSchema,
-]);
+export const ReferralProgram = object(
+    {
+        fiatCurrency: ReferralFiatCurrency,
+        rewardAmount: NonNegativeNumber,
+        friendDiscountPercentage: NonNegativeNumber,
+        minimumOrderAmount: NonNegativeNumber,
+        redemptionLimit: NonNegativeNumber,
+        termsUrl: ReferralTermsUrl,
+    },
+    record(String, Unknown),
+);
 
-export type ActiveReferralAccount = z.infer<typeof activeReferralAccountSchema>;
-export type ReferralAccount = z.infer<typeof referralAccountSchema>;
+export type ReferralProgram = typeof ReferralProgram.Output;
+
+const InactiveReferralAccount = object(
+    {
+        status: union('none', 'left', 'suspended'),
+        joinedAt: nullOr(String),
+        code: Null,
+        shareUrl: Null,
+        redemptionCount: nullOr(NonNegativeNumber),
+        redemptionPeriodResetsAt: Null,
+    },
+    record(String, Unknown),
+);
+
+const ActiveReferralAccount = object(
+    {
+        status: literal('active'),
+        joinedAt: String,
+        code: String,
+        shareUrl: String,
+        redemptionCount: NonNegativeNumber,
+        // Expected to be defined only when the user is at their redemptions limit.
+        redemptionPeriodResetsAt: nullOr(String),
+    },
+    record(String, Unknown),
+);
+
+export const ReferralAccount = union(InactiveReferralAccount, ActiveReferralAccount);
+
+export type ActiveReferralAccount = typeof ActiveReferralAccount.Output;
+export type ReferralAccount = typeof ReferralAccount.Output;
 export type ReferralAccountStatus = ReferralAccount['status'];
 
-const referralVoucherBaseSchema = z.object({
+const referralVoucherBaseProps = {
     // The API sends the amount as a decimal string, e.g. "20.00".
-    // The schema parses it to number internally during validation, so that the type is simple in suite code.
-    amount: z
-        .union([z.number(), z.string()])
-        .pipe(z.coerce.number<number | string>().nonnegative()),
-    fiatCurrency: z.string(),
-    orderPaidAt: z.string(),
-    availableAt: z.string(),
-});
+    // It is parsed to number during validation, so that the type is simple in suite code.
+    amount: union(NonNegativeNumber, nonNegative(FiniteNumberFromString)),
+    fiatCurrency: String,
+    orderPaidAt: String,
+    availableAt: String,
+};
 
-const pendingReferralVoucherSchema = referralVoucherBaseSchema.extend({
-    status: z.literal('pending'),
-    code: z.null(),
-    expiresAt: z.null(),
-    usedAt: z.null(),
-});
+const PendingReferralVoucher = object(
+    {
+        ...referralVoucherBaseProps,
+        status: literal('pending'),
+        code: Null,
+        expiresAt: Null,
+        usedAt: Null,
+    },
+    record(String, Unknown),
+);
 
-const unusedReferralVoucherSchema = referralVoucherBaseSchema.extend({
-    status: z.enum(['available', 'expired', 'canceled']),
-    code: z.string(),
-    expiresAt: z.string(),
-    usedAt: z.null(),
-});
+const UnusedReferralVoucher = object(
+    {
+        ...referralVoucherBaseProps,
+        status: union('available', 'expired', 'canceled'),
+        code: String,
+        expiresAt: String,
+        usedAt: Null,
+    },
+    record(String, Unknown),
+);
 
-const usedReferralVoucherSchema = referralVoucherBaseSchema.extend({
-    status: z.literal('used'),
-    code: z.string(),
-    expiresAt: z.string(),
-    usedAt: z.string(),
-});
+const UsedReferralVoucher = object(
+    {
+        ...referralVoucherBaseProps,
+        status: literal('used'),
+        code: String,
+        expiresAt: String,
+        usedAt: String,
+    },
+    record(String, Unknown),
+);
 
-const referralVoucherSchema = z.discriminatedUnion('status', [
-    pendingReferralVoucherSchema,
-    unusedReferralVoucherSchema,
-    usedReferralVoucherSchema,
-]);
+export const ReferralVoucher = union(PendingReferralVoucher, UnusedReferralVoucher, UsedReferralVoucher);
 
-export type ReferralVoucher = z.infer<typeof referralVoucherSchema>;
+export type ReferralVoucher = typeof ReferralVoucher.Output;
 export type ReferralVoucherStatus = ReferralVoucher['status'];
 
-export const referralVouchersResponseSchema = z.object({
-    vouchers: z.array(referralVoucherSchema),
-});
+export const ReferralVouchersResponse = object(
+    { vouchers: array(ReferralVoucher) },
+    record(String, Unknown),
+);

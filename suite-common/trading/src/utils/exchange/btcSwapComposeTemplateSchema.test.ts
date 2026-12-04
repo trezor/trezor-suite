@@ -27,13 +27,13 @@ describe('parseBtcSwapComposeTemplate', () => {
         expect(parseBtcSwapComposeTemplate({ extraOutputs: [] })).toEqual({ extraOutputs: [] });
     });
 
-    it('strips unknown properties', () => {
-        expect(
-            parseBtcSwapComposeTemplate({
-                extraOutputs: [{ type: 'opreturn', dataHex: '00', address: 'bc1q' }],
-                unknown: true,
-            }),
-        ).toEqual({ extraOutputs: [{ type: 'opreturn', dataHex: '00' }] });
+    it('accepts unknown properties', () => {
+        const template = {
+            extraOutputs: [{ type: 'opreturn', dataHex: '00', address: 'bc1q' }],
+            unknown: true,
+        };
+
+        expect(parseBtcSwapComposeTemplate(template)).toEqual(template);
     });
 
     it.each([
