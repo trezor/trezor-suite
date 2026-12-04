@@ -37,10 +37,11 @@ export type CallMethodResponse<M extends CallMethodKeys> = OkPayload<
 >;
 export type CallMethodAnyResponse = ReturnType<CallMethodUnion>;
 
-export interface CoreCallMessage {
+// A call of a Connect core method by default, of a host method on its way to Trezor Suite otherwise.
+export interface CoreCallMessage<M extends CallMethodKeys = CoreMethodKeys> {
     id: string;
     type: typeof CORE_CALL;
-    payload: CallMethodPayload;
+    payload: CallMethodParams<M>;
 }
 
 export interface CoreCallCancelMessage {
