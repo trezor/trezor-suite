@@ -1,3 +1,4 @@
+import { setIsAppShellReady } from '@suite-native-app/state';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -12,7 +13,9 @@ const mockInitMessageSystem = jest.fn();
 const mockInitAnalytics = jest.fn();
 const mockInitDevices = jest.fn();
 const mockCreateImportedDevice = jest.fn();
+const mockConfigureBlockchain = jest.fn();
 const mockPostOnboardingInit = jest.fn();
+const mockInitializationOrder: string[] = [];
 const mockSetEarnYieldWorkerBaseUrl = jest.fn();
 const mockSetEarnStakingWorkerBaseUrl = jest.fn();
 const mockSelectEarnYieldWorkerBaseUrl = jest.fn();
@@ -53,6 +56,11 @@ jest.mock('@suite-common/wallet-core', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
     return {
+        configureBlockchainThunk: createThunk('@test/configureBlockchain', () => {
+            mockInitializationOrder.push('configureBlockchain');
+
+            return mockConfigureBlockchain();
+        }),
         initDevicesThunk: createThunk('@test/initDevices', () => mockInitDevices()),
         createImportedDeviceThunk: createThunk('@test/createImportedDevice', () =>
             mockCreateImportedDevice(),
@@ -74,13 +82,20 @@ jest.mock('@suite-native/settings', () => ({
     selectIsOnboardingFinished: () => mockSelectIsOnboardingFinished(),
 }));
 
+// The real state package loads every reducer, which the partial mocks above cannot satisfy.
+jest.mock('@suite-native-app/state', () => ({
+    setIsAppShellReady: (payload: boolean) => ({ type: 'app/setIsAppShellReady', payload }),
+}));
+
 jest.mock('./postOnboardingInitThunk', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
     return {
-        postOnboardingInitThunk: createThunk('@test/postOnboardingInit', () =>
-            mockPostOnboardingInit(),
-        ),
+        postOnboardingInitThunk: createThunk('@test/postOnboardingInit', () => {
+            mockInitializationOrder.push('postOnboardingInit');
+
+            return mockPostOnboardingInit();
+        }),
     };
 });
 
@@ -96,11 +111,16 @@ const createThunkDependencies = () => {
 describe(applicationInitThunk.name, () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        mockInitializationOrder.length = 0;
         mockPrepareCachedEnvData.mockResolvedValue(undefined);
         mockPostOnboardingInit.mockResolvedValue(undefined);
         mockSelectEarnYieldWorkerBaseUrl.mockReturnValue(undefined);
         mockSelectEarnStakingWorkerBaseUrl.mockReturnValue(undefined);
         mockSelectIsOnboardingFinished.mockReturnValue(true);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
     it('fulfills without waiting for post-onboarding initialization', async () => {
@@ -116,6 +136,7 @@ describe(applicationInitThunk.name, () => {
         const result = await dispatch(applicationInitThunk());
 
         expect(applicationInitThunk.fulfilled.match(result)).toBe(true);
+        expect(actions).toContainEqual(setIsAppShellReady(true));
         expect(mockInitDevices).toHaveBeenCalledTimes(1);
         expect(mockCreateImportedDevice).toHaveBeenCalledTimes(1);
         expect(mockPostOnboardingInit).toHaveBeenCalledTimes(1);
@@ -127,6 +148,14 @@ describe(applicationInitThunk.name, () => {
         await postOnboardingInitFinished;
     });
 
+    it('configures the backends before post-onboarding initialization starts Connect', async () => {
+        const { dispatch } = createThunkDependencies();
+
+        await dispatch(applicationInitThunk());
+
+        expect(mockInitializationOrder).toEqual(['configureBlockchain', 'postOnboardingInit']);
+    });
+
     it('skips post-onboarding initialization until onboarding is finished', async () => {
         mockSelectIsOnboardingFinished.mockReturnValue(false);
         const { dispatch } = createThunkDependencies();
@@ -134,6 +163,18 @@ describe(applicationInitThunk.name, () => {
         const result = await dispatch(applicationInitThunk());
 
         expect(applicationInitThunk.fulfilled.match(result)).toBe(true);
+        expect(mockConfigureBlockchain).toHaveBeenCalledTimes(1);
         expect(mockPostOnboardingInit).not.toHaveBeenCalled();
+    });
+
+    it('fulfills when configuring the backends fails', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockConfigureBlockchain.mockRejectedValue(new Error('Configuration failed'));
+        const { dispatch } = createThunkDependencies();
+
+        const result = await dispatch(applicationInitThunk());
+
+        expect(applicationInitThunk.fulfilled.match(result)).toBe(true);
+        expect(console.error).toHaveBeenCalledTimes(1);
     });
 });

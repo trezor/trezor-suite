@@ -111,31 +111,46 @@ export const setCustomBackendThunk = createThunk<
     return result;
 });
 
-export type InitBlockchainThunkState = AccountsRootState &
+export type ConfigureBlockchainThunkState = BlockchainRootState & NetworksRootState;
+
+export type ConfigureBlockchainThunkDeps = WithServices<{
+    getDebugSettings: Getter<[], { showConnectLogs?: boolean }>;
+}>;
+
+/**
+ * Must run before the first backend call. An earlier call connects to the default backend instead
+ * of the custom one, and the `BLOCKCHAIN.CONNECT` of that connection is lost.
+ */
+export const configureBlockchainThunk = createThunk<
+    void,
+    void,
+    { state: ConfigureBlockchainThunkState; extra: ConfigureBlockchainThunkDeps }
+>(
+    `${BLOCKCHAIN_MODULE_PREFIX}/configureBlockchainThunk`,
+    async (_, { dispatch, getState, extra }) => {
+        // The backends log along with Connect.
+        await TrezorBlockchain.updateSettings({
+            debug: extra.services.getDebugSettings().showConnectLogs,
+        });
+        TrezorBlockchain.on(BLOCKCHAIN_EVENT, ({ event: _event, ...action }) => dispatch(action));
+
+        await setBackendsToConnect(selectCustomBackends(getState()));
+    },
+);
+
+export type ConnectAccountBackendsThunkState = AccountsRootState &
     BlockchainRootState &
     WalletSettingsRootState &
     NetworksRootState;
 
-export type InitBlockchainThunkDeps = WithServices<
-    AnalyticsDep & { getDebugSettings: Getter<[], { showConnectLogs?: boolean }> }
->;
+export type ConnectAccountBackendsThunkDeps = WithServices<AnalyticsDep>;
 
-export const initBlockchainThunk = createThunk<
+export const connectAccountBackendsThunk = createThunk<
     void,
     void,
-    { state: InitBlockchainThunkState; extra: InitBlockchainThunkDeps }
->(`${BLOCKCHAIN_MODULE_PREFIX}/initBlockchainThunk`, async (_, { dispatch, getState, extra }) => {
-    // The backends log along with Connect.
-    await TrezorBlockchain.updateSettings({
-        debug: extra.services.getDebugSettings().showConnectLogs,
-    });
-    TrezorBlockchain.on(BLOCKCHAIN_EVENT, ({ event: _event, ...action }) => dispatch(action));
-
+    { state: ConnectAccountBackendsThunkState; extra: ConnectAccountBackendsThunkDeps }
+>(`${BLOCKCHAIN_MODULE_PREFIX}/connectAccountBackendsThunk`, async (_, { dispatch, getState }) => {
     await dispatch(preloadFeeInfoThunk());
-
-    // Load custom blockbook backend
-    const backends = selectCustomBackends(getState());
-    await setBackendsToConnect(backends);
 
     const accounts = selectAccounts(getState());
     if (accounts.length <= 0) {
@@ -143,15 +158,8 @@ export const initBlockchainThunk = createThunk<
         return;
     }
 
-    const symbols: NetworkSymbol[] = [];
-    accounts.forEach(a => {
-        if (!symbols.includes(a.symbol)) {
-            symbols.push(a.symbol);
-        }
-    });
-
-    const promises = symbols.map(symbol => dispatch(reconnectBlockchainThunk({ symbol })));
-    await Promise.all(promises);
+    const symbols = unique(accounts.map(({ symbol }) => symbol));
+    await Promise.all(symbols.map(symbol => dispatch(reconnectBlockchainThunk({ symbol }))));
 
     dispatch(reportWalletBalanceThunk());
 

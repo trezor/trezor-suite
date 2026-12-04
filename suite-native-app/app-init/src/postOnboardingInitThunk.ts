@@ -24,10 +24,6 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { APP_INIT_ACTION_PREFIX } from './appInitConstants';
 import {
-    type ConnectAndBlockchainInitializationResult,
-    ConnectAndBlockchainInitializationStatus,
-} from './appTypes';
-import {
     type ConnectAndBlockchainInitThunkDeps,
     type ConnectAndBlockchainInitThunkState,
     connectAndBlockchainInitThunk,
@@ -46,43 +42,26 @@ export type PostOnboardingInitThunkDeps = ConnectAndBlockchainInitThunkDeps &
     WalletConnectInitThunkDeps;
 
 export const postOnboardingInitThunk = createThunk<
-    ConnectAndBlockchainInitializationResult,
     void,
-    {
-        state: PostOnboardingInitThunkState;
-        extra: PostOnboardingInitThunkDeps;
-        rejectValue: ConnectAndBlockchainInitializationStatus.Unavailable;
-    }
->(
-    `${APP_INIT_ACTION_PREFIX}/postOnboardingInit`,
-    async (_, { dispatch, getState, rejectWithValue }) => {
-        // Do not initialize Connect or related services when message-system has an
-        // app-wide killswitch.
-        const activeKillswitchMessage = selectActiveKillswitchMessage(getState());
-        if (activeKillswitchMessage) {
-            return ConnectAndBlockchainInitializationStatus.Unavailable;
-        }
+    void,
+    { state: PostOnboardingInitThunkState; extra: PostOnboardingInitThunkDeps }
+>(`${APP_INIT_ACTION_PREFIX}/postOnboardingInitThunk`, async (_, { dispatch, getState }) => {
+    // Do not initialize Connect or related services when message-system has an
+    // app-wide killswitch.
+    const activeKillswitchMessage = selectActiveKillswitchMessage(getState());
+    if (activeKillswitchMessage) return;
 
-        const connectAndBlockchainResult = await dispatch(connectAndBlockchainInitThunk());
+    await dispatch(connectAndBlockchainInitThunk());
 
-        dispatch(periodicCheckTokenDefinitionsThunk());
-        dispatch(initStakeDataThunk());
+    // These do not depend on Connect, so they start even when its initialization fails.
+    dispatch(periodicCheckTokenDefinitionsThunk());
+    dispatch(initStakeDataThunk());
+    dispatch(
+        periodicFetchFiatRatesThunk({
+            rateType: 'current',
+            localCurrency: selectBaseCurrency(getState()),
+        }),
+    );
 
-        // These initializers could be skipped after
-        // a Connect or blockchain failure if their dependent call sites were guarded individually.
-        dispatch(
-            periodicFetchFiatRatesThunk({
-                rateType: 'current',
-                localCurrency: selectBaseCurrency(getState()),
-            }),
-        );
-
-        dispatch(walletConnectInitThunk());
-
-        if (connectAndBlockchainInitThunk.rejected.match(connectAndBlockchainResult)) {
-            return rejectWithValue(ConnectAndBlockchainInitializationStatus.Unavailable);
-        }
-
-        return ConnectAndBlockchainInitializationStatus.Ready;
-    },
-);
+    dispatch(walletConnectInitThunk());
+});

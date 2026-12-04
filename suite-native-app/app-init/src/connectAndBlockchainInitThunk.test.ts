@@ -1,6 +1,5 @@
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
-import { ConnectAndBlockchainInitializationStatus } from './appTypes';
 import {
     type ConnectAndBlockchainInitThunkDeps,
     type ConnectAndBlockchainInitThunkState,
@@ -39,8 +38,8 @@ jest.mock('@suite-common/wallet-core', () => {
     const { createThunk } = jest.requireActual('@trezor/redux-utils');
 
     return {
-        initBlockchainThunk: createThunk(
-            '@test/initBlockchain',
+        connectAccountBackendsThunk: createThunk(
+            '@test/connectAccountBackends',
             (_: void, { rejectWithValue }: MockRejectWithValueThunkApi) => {
                 mockInitBlockchain();
                 mockInitializationOrder.push('blockchain');
@@ -77,9 +76,8 @@ describe(connectAndBlockchainInitThunk.name, () => {
     });
 
     it('initializes blockchain after Connect succeeds', async () => {
-        const result = await runThunk();
+        await runThunk();
 
-        expect(connectAndBlockchainInitThunk.fulfilled.match(result)).toBe(true);
         expect(mockConnectInit).toHaveBeenCalledTimes(1);
         expect(mockInitBlockchain).toHaveBeenCalledTimes(1);
         expect(mockInitializationOrder).toEqual(['connect', 'blockchain']);
@@ -88,19 +86,17 @@ describe(connectAndBlockchainInitThunk.name, () => {
     it('does not initialize blockchain after Connect fails', async () => {
         mockConnectInitShouldReject = true;
 
-        const result = await runThunk();
+        await runThunk();
 
-        expect(connectAndBlockchainInitThunk.rejected.match(result)).toBe(true);
-        expect(result.payload).toBe(ConnectAndBlockchainInitializationStatus.Unavailable);
+        expect(console.error).toHaveBeenCalledTimes(1);
         expect(mockInitBlockchain).not.toHaveBeenCalled();
     });
 
     it('reports blockchain initialization failure', async () => {
         mockInitBlockchainShouldReject = true;
 
-        const result = await runThunk();
+        await runThunk();
 
-        expect(connectAndBlockchainInitThunk.rejected.match(result)).toBe(true);
-        expect(result.payload).toBe(ConnectAndBlockchainInitializationStatus.Unavailable);
+        expect(console.error).toHaveBeenCalledTimes(1);
     });
 });

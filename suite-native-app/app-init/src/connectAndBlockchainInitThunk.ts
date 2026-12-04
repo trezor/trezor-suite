@@ -4,18 +4,19 @@ import {
     connectInitThunk,
 } from '@suite-common/connect-init';
 import {
-    type InitBlockchainThunkDeps,
-    type InitBlockchainThunkState,
-    initBlockchainThunk,
+    type ConnectAccountBackendsThunkDeps,
+    type ConnectAccountBackendsThunkState,
+    connectAccountBackendsThunk,
 } from '@suite-common/wallet-core';
 import { createThunk } from '@trezor/redux-utils';
 
 import { APP_INIT_ACTION_PREFIX } from './appInitConstants';
-import { ConnectAndBlockchainInitializationStatus } from './appTypes';
 
-export type ConnectAndBlockchainInitThunkState = ConnectInitThunkState & InitBlockchainThunkState;
+export type ConnectAndBlockchainInitThunkState = ConnectInitThunkState &
+    ConnectAccountBackendsThunkState;
 
-export type ConnectAndBlockchainInitThunkDeps = ConnectInitThunkDeps & InitBlockchainThunkDeps;
+export type ConnectAndBlockchainInitThunkDeps = ConnectInitThunkDeps &
+    ConnectAccountBackendsThunkDeps;
 
 export const connectAndBlockchainInitThunk = createThunk<
     void,
@@ -23,25 +24,19 @@ export const connectAndBlockchainInitThunk = createThunk<
     {
         state: ConnectAndBlockchainInitThunkState;
         extra: ConnectAndBlockchainInitThunkDeps;
-        rejectValue: ConnectAndBlockchainInitializationStatus.Unavailable;
     }
->(
-    `${APP_INIT_ACTION_PREFIX}/connectAndBlockchainInit`,
-    async (_, { dispatch, rejectWithValue }) => {
-        const connectResult = await dispatch(connectInitThunk());
+>(`${APP_INIT_ACTION_PREFIX}/connectAndBlockchainInitThunk`, async (_, { dispatch }) => {
+    const connectResult = await dispatch(connectInitThunk());
 
-        if (connectInitThunk.rejected.match(connectResult)) {
-            console.error(`Connect init error: ${JSON.stringify(connectResult.error)}`);
+    if (connectInitThunk.rejected.match(connectResult)) {
+        console.error(`Connect init error: ${JSON.stringify(connectResult.error)}`);
 
-            return rejectWithValue(ConnectAndBlockchainInitializationStatus.Unavailable);
-        }
+        return;
+    }
 
-        const blockchainResult = await dispatch(initBlockchainThunk());
+    const blockchainResult = await dispatch(connectAccountBackendsThunk());
 
-        if (initBlockchainThunk.rejected.match(blockchainResult)) {
-            console.error(`Blockchain init error: ${JSON.stringify(blockchainResult.error)}`);
-
-            return rejectWithValue(ConnectAndBlockchainInitializationStatus.Unavailable);
-        }
-    },
-);
+    if (connectAccountBackendsThunk.rejected.match(blockchainResult)) {
+        console.error(`Blockchain init error: ${JSON.stringify(blockchainResult.error)}`);
+    }
+});
