@@ -1,7 +1,8 @@
-import { type Color, type SpacingValue } from '@trezor/theme';
+import styled from 'styled-components';
+
+import { type Color, type SpacingValue, getBorderRadiusCssValue } from '@trezor/theme';
 
 import { type FrameProps, type FramePropsKeys } from '../../utils/frameProps';
-import { Box } from '../Box/Box';
 import { Row } from '../Flex/Flex';
 
 export const allowedSegmentedBarFrameProps = [
@@ -23,6 +24,13 @@ export type SegmentedBarProps = AllowedFrameProps & {
     'data-testid'?: string;
 };
 
+/** Flex goes in `style`: a styled prop adds CSS rules per value that are never removed. */
+const Segment = styled.div<{ $height: number; $color: Color }>`
+    height: ${({ $height }) => $height}px;
+    border-radius: ${getBorderRadiusCssValue('full')};
+    background: ${({ theme, $color }) => theme[$color]};
+`;
+
 export const SegmentedBar = ({
     segments,
     height = 6,
@@ -34,13 +42,12 @@ export const SegmentedBar = ({
         {segments
             .filter(({ value }) => value > 0)
             .map(({ value, color }, index) => (
-                <Box
+                <Segment
                     key={index}
                     data-testid={dataTestId ? `${dataTestId}/segment` : undefined}
-                    flex={`${value}`}
-                    height={height}
-                    borderRadius="full"
-                    backgroundColor={color}
+                    style={{ flex: value }}
+                    $height={height}
+                    $color={color}
                 />
             ))}
     </Row>
