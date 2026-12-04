@@ -4,15 +4,15 @@ import { type Dispatch } from '@reduxjs/toolkit';
 
 import { type UpdateRelayConnectionStatus } from '@suite-common/suite-sync';
 import {
-    createEvoluErrorHandler,
     createEvoluInstanceFactory,
     createEvoluStorageFactory,
+    subscribeEvoluErrors,
 } from '@suite-common/suite-sync-evolu';
 import { type CreateSuiteStorage } from '@suite-common/suite-sync-storage';
 import { type SubscribeSuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
 
-import { createEvoluConsole } from './createEvoluConsole';
 import { createOnSharedWorkerUnsupported } from './createOnSharedWorkerUnsupported';
+import { subscribeRelayConnectionStatus } from './subscribeRelayConnectionStatus';
 
 export type EvoluDeps = {
     createSuiteStorage: CreateSuiteStorage;
@@ -25,14 +25,14 @@ export type EvoluDepsFactoryDeps = {
 };
 
 export const createEvoluDeps = (deps: EvoluDepsFactoryDeps): EvoluDeps => {
-    const console = createEvoluConsole({
-        updateRelayConnectionStatus: deps.updateRelayConnectionStatus,
-    });
     const evoluDeps = createWebEvoluDeps({
-        console,
         onSharedWorkerUnsupported: createOnSharedWorkerUnsupported({
             dispatch: deps.dispatch,
         }),
+    });
+    subscribeRelayConnectionStatus({
+        syncState: evoluDeps.syncState,
+        updateRelayConnectionStatus: deps.updateRelayConnectionStatus,
     });
     const run = createRun(evoluDeps);
     const createSuiteStorage = createEvoluStorageFactory({
@@ -41,9 +41,7 @@ export const createEvoluDeps = (deps: EvoluDepsFactoryDeps): EvoluDeps => {
     });
     const subscribeError: SubscribeSuiteSyncInternalErrorHandler =
         suiteSyncInternalErrorHandler => {
-            evoluDeps.evoluError.subscribe(
-                createEvoluErrorHandler(evoluDeps.evoluError, suiteSyncInternalErrorHandler),
-            );
+            subscribeEvoluErrors(evoluDeps, suiteSyncInternalErrorHandler);
         };
 
     return { createSuiteStorage, subscribeError };

@@ -1,4 +1,4 @@
-import { type Evolu, type createOwnerWebSocketTransport } from '@evolu/common';
+import { type Evolu, RelayUrlFromString, type createOwnerWebSocketTransport } from '@evolu/common';
 
 import { type CreateSuiteStorage, type SuiteSyncStorage } from '@suite-common/suite-sync-storage';
 import { type Result, ok } from '@trezor/type-utils';
@@ -20,6 +20,9 @@ export type CreateEvoluStorageFactoryDeps = EvoluInstanceFactoryDep &
 
 export type EvoluStorageFactory = CreateSuiteStorage;
 
+// Suite keeps relay URLs as http(s), the scheme the relay also serves; Evolu connects to them over ws(s).
+const toRelayUrl = (url: string) => RelayUrlFromString.fromUnknown(url.replace(/^http/, 'ws'));
+
 /**
  * This is intended as Wrapper around Evolu. In case we need to change Evolu for
  * something else, this is the Public API for the rest of the Suite ecosystem.
@@ -29,7 +32,7 @@ export const createEvoluStorageFactory =
     async ({ suiteSyncOwner }): Promise<Result<SuiteSyncStorage>> => {
         const evolu = await deps.evoluInstanceFactory({ suiteSyncOwner });
         const owner = await evolu.appOwner;
-        let relayUrl: string | null = null;
+        let isRelayConnected = false;
         /**
          * Dispose function of the connected owner. When owner is changed
          * (for example for RelayUrl change, this needs to be called).
@@ -40,27 +43,34 @@ export const createEvoluStorageFactory =
         const disconnectRelay = () => {
             unuseOwner();
             unuseOwner = () => {};
-            relayUrl = null;
+            isRelayConnected = false;
 
             return Promise.resolve();
         };
 
         const forceResync = () => {
-            if (relayUrl !== null) {
-                // Resubscribing starts full reconciliation, including previously rejected writes.
-                unuseOwner();
-                unuseOwner = evolu.useOwner(owner, [
-                    deps.createOwnerWebSocketTransport({ url: relayUrl, ownerId: owner.id }),
-                ]);
+            if (isRelayConnected) {
+                // A new sync round reconciles again, including previously rejected writes.
+                evolu.requestSync(owner.id);
             }
 
             return Promise.resolve();
         };
 
-        const updateRelayUrl = (url: string) => {
-            relayUrl = url;
+        const updateRelayUrl = async (url: string) => {
+            await disconnectRelay();
 
-            return forceResync();
+            const relayUrl = toRelayUrl(url);
+
+            // An invalid relay URL can never connect, so the owner stays disconnected.
+            if (!relayUrl.ok) return;
+
+            unuseOwner = evolu.useOwner(owner, {
+                transports: [
+                    deps.createOwnerWebSocketTransport({ url: relayUrl.value, ownerId: owner.id }),
+                ],
+            });
+            isRelayConnected = true;
         };
 
         return ok({
