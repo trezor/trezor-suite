@@ -234,6 +234,7 @@ describe('getVersionsWithEvents', () => {
                 },
             },
             platform: 'desktop',
+            status: 'active',
         } as EventDoc;
 
         const versionsWithEvents = getVersionsWithEvents([eventA]);
@@ -256,6 +257,7 @@ describe('getVersionsWithEvents', () => {
             },
             attributes: {},
             platform: 'desktop',
+            status: 'active',
         } as EventDoc;
 
         const versionsWithEvents = getVersionsWithEvents([eventA]);

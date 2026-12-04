@@ -18,7 +18,7 @@ import {
 import { ArrowsClockwiseFilledIcon, PlusIcon } from '@trezor/icons';
 
 import type { EventDoc } from '../types';
-import type { VersionWithEvents } from '../utils/filterUtils';
+import { type VersionWithEvents, isEventDeprecated } from '../utils/filterUtils';
 
 type ChangeInfo = {
     isEventAdded: boolean;
@@ -192,7 +192,13 @@ export const VersionsSidebar = ({ versionsWithEvents, onEventClick }: VersionsSi
                                         }}
                                         key={event.name}
                                     >
-                                        <Text typographyStyle="body-xs">{event.name}</Text>
+                                        <Text typographyStyle="body-xs">
+                                            {isEventDeprecated(event) ? (
+                                                <s>{event.name}</s>
+                                            ) : (
+                                                event.name
+                                            )}
+                                        </Text>
 
                                         <Tooltip content={getTooltipContent(changeInfo)}>
                                             <Icon {...getEventChangeProps(changeInfo)} size={12} />
