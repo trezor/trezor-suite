@@ -269,15 +269,7 @@ class TradeApi {
         }
     };
 
-    getBuyList = async (): Promise<BuyListResponse | undefined> => {
-        try {
-            const response = await this.request(this.BUY_LIST, {}, 'GET');
-
-            return response;
-        } catch (error) {
-            console.error('[getBuyList]', error);
-        }
-    };
+    getBuyList = (): Promise<BuyListResponse> => this.request(this.BUY_LIST, {}, 'GET');
 
     getBuyQuotes = async (
         params: BuyTradeQuoteRequest,

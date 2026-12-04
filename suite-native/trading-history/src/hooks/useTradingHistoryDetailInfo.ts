@@ -8,10 +8,10 @@ import {
     type TradingAssetOption,
     type TradingRootState,
     cryptoIdToNetwork,
-    selectTradingProviderByNameAndTradeType,
     selectTradingTradeByOrderId,
     useFormatCryptoValue,
     useTradingAssets,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
@@ -134,11 +134,7 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
         ),
     );
 
-    const provider = useSelector((state: TradingRootState) =>
-        trade
-            ? selectTradingProviderByNameAndTradeType(state, trade.data.exchange, trade.tradeType)
-            : undefined,
-    );
+    const provider = useTradingProviderByNameAndTradeType(trade?.data.exchange, trade?.tradeType);
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
 

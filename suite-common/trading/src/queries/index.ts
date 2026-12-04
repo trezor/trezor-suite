@@ -1,3 +1,12 @@
 export { getOtcProvidersByCountry, useFetchOtc } from './useFetchOtc';
 export { useTradingCatalogStatus } from './useTradingCatalogStatus';
-export { useTradingBuyCatalogQuery } from './catalogs/useTradingBuyCatalogQuery';
+export {
+    type TradingBuyCatalog,
+    getCachedTradingBuyProvider,
+    getTradingBuyCatalogQueryOptions,
+    hasTradingBuyProviders,
+    useHasTradingBuyProviders,
+    useIsTradingBuyAvailableForNetworkSymbol,
+    useTradingBuyCatalogCryptoIds,
+    useTradingBuyCatalogQuery,
+} from './catalogs/useTradingBuyCatalogQuery';

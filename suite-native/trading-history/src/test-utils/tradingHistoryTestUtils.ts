@@ -10,6 +10,8 @@ import {
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type SuiteSyncDataRootState, initialSuiteSyncDataState } from '@suite-common/suite-sync';
+import { getTradingBuyCatalogQueryOptions } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type AccountsRootState,
@@ -30,7 +32,7 @@ import {
     mergePreloadedState,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getWalletState } from '@suite-native/trading-fixtures';
+import { getBuyCatalog, getWalletState } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
@@ -84,8 +86,13 @@ type RenderWithTradingProviderOptions<TServices extends object> = TradingProvide
 export const renderWithTradingHistoryProvider = <TServices extends object>(
     element: ReactElement,
     { overrides, ...options }: RenderWithTradingProviderOptions<TServices> = {},
-): Promise<RenderResult> =>
-    renderWithStoreProvider(element, {
+): Promise<RenderResult> => {
+    const queryClient = mockTradingQueryClient();
+    queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, getBuyCatalog());
+
+    return renderWithStoreProvider(element, {
         preloadedState: createTradingPreloadedState({ overrides }),
         ...options,
+        services: { queryClient, ...options.services },
     });
+};

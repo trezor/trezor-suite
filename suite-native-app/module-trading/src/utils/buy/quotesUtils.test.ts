@@ -17,6 +17,7 @@ import { type BuyFormType } from '@suite-native/trading-types';
 
 import { getPaymentMethodFromBuyForm, tradingBuyFormToTradingBuyFormProps } from './quotesUtils';
 import { useBuyForm } from '../../hooks/buy/useBuyForm';
+import { createTradingTestQueryClient } from '../../test-utils/tradingTestUtils';
 
 const networkConfigs = [
     {
@@ -36,6 +37,7 @@ describe('quotesUtils', () => {
                 device: deviceInitialState,
                 wallet: { trading: getInitializedTradingState() },
             },
+            services: { queryClient: createTradingTestQueryClient() },
         });
 
     beforeEach(async () => {

@@ -15,8 +15,8 @@ import {
     getNetworkDecimalsWithFallback,
     isCountrySubdivisionRequired,
     selectTradingBuyQuotes,
-    selectTradingBuySupportedCryptoIds,
     tradingActions,
+    useTradingBuySupportedCryptoIds,
 } from '@suite-common/trading';
 import { Column, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -106,7 +106,7 @@ export const TradingBuyFormInputs = () => {
         },
         [dispatch, setAmountLimitsRef, getValuesRef, setValueRef, clearErrorsRef],
     );
-    const buySupportedCryptoIds = useSelector(selectTradingBuySupportedCryptoIds);
+    const buySupportedCryptoIds = useTradingBuySupportedCryptoIds();
 
     const countryRequiresSubdivision = isCountrySubdivisionRequired(countrySelect?.value);
 

@@ -1,5 +1,7 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
+import { tradeApi } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
@@ -14,6 +16,7 @@ import {
     type PreloadedStatePartial,
     type TradingTestPreloadedState,
     createTradingFeatureFlags,
+    createTradingTestQueryClient,
     renderHookWithTradingProvider,
     renderWithTradingProvider,
 } from '../../test-utils/tradingTestUtils';
@@ -42,9 +45,6 @@ describe('BuyForm', () => {
         featureFlags: createTradingFeatureFlags(),
         wallet: {
             trading: {
-                buy: {
-                    buyInfo: undefined,
-                },
                 residence: {
                     country: undefined,
                 },
@@ -52,31 +52,44 @@ describe('BuyForm', () => {
         },
     };
 
-    const renderFormHook = (overrides: PreloadedStatePartial<TradingTestPreloadedState> = {}) =>
-        renderHookWithTradingProvider(() => useBuyForm(), { overrides, services });
+    const renderFormHook = (
+        overrides: PreloadedStatePartial<TradingTestPreloadedState> = {},
+        queryClient = createTradingTestQueryClient(),
+    ) =>
+        renderHookWithTradingProvider(() => useBuyForm(), {
+            overrides,
+            services: { ...services, queryClient },
+        });
 
     const renderBuyForm = (
         overrides: PreloadedStatePartial<TradingTestPreloadedState>,
         form: BuyFormType,
+        queryClient = createTradingTestQueryClient(),
     ) =>
         renderWithTradingProvider(<BuyForm />, {
             overrides,
             services: {
                 ...services,
+                queryClient,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
             },
             wrapper: ({ children }) => <Form form={form}>{children}</Form>,
         });
 
     afterEach(async () => {
+        jest.restoreAllMocks();
         await screen.unmount();
     });
 
     it('should render when buy data are not preloaded', async () => {
-        const { result } = await renderFormHook(residenceCheckDisabledOverrides);
+        // The buy catalog stays loading.
+        jest.spyOn(tradeApi, 'getBuyList').mockReturnValue(new Promise(() => {}));
+        const queryClient = mockTradingQueryClient();
+        const { result } = await renderFormHook(residenceCheckDisabledOverrides, queryClient);
         const { queryByText, getByText, getByLabelText } = await renderBuyForm(
             residenceCheckDisabledOverrides,
             result.current,
+            queryClient,
         );
 
         expect(getByText(getTranslation('moduleTrading.selectFiat.buy.amountLabel'))).toBeTruthy();

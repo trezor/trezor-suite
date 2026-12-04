@@ -18,7 +18,10 @@ import { type BuyFormType } from '@suite-native/trading-types';
 
 import { BuyFiatCurrencyPicker } from './BuyFiatCurrencyPicker';
 import { useBuyForm } from '../../hooks/buy/useBuyForm';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -46,7 +49,7 @@ describe('BuyFiatCurrencyPicker', () => {
             overrides: { wallet: { settings: { localCurrency: 'czk' } } },
         });
         const { result } = await renderHookWithStoreProvider(() => useBuyForm(), {
-            services: { ...services, store },
+            services: { ...services, store, queryClient: createTradingTestQueryClient() },
         });
         form = result.current;
     });
@@ -56,7 +59,7 @@ describe('BuyFiatCurrencyPicker', () => {
             <Form form={form}>
                 <BuyFiatCurrencyPicker />
             </Form>,
-            { services: { ...services, store } },
+            { services: { ...services, store, queryClient: createTradingTestQueryClient() } },
         );
 
     afterEach(async () => {

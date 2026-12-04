@@ -20,7 +20,6 @@ import { MAX_CRYPTO_DECIMALS, MAX_FIAT_DECIMALS } from '@suite-native/trading-co
 import {
     buyActions,
     selectBuyAmountLimits,
-    selectBuyFormDefaultValues,
     selectBuySelectedReceiveAccount,
     selectValidTradingBuyQuotesNative,
 } from '@suite-native/trading-state';
@@ -32,6 +31,7 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useBuyFormDefaultValues } from './useBuyCatalogSelectors';
 import { buyFormValidationSchema } from '../../utils/buy/buyFormValidationSchema';
 import { useContextForTradingForm } from '../general/form/useContextForTradingForm';
 import { useCountryChangeEffect } from '../general/form/useCountryChangeEffect';
@@ -159,7 +159,7 @@ const useValidations = (
 };
 
 export const useBuyForm = (): BuyFormType => {
-    const defaultValues = useSelector(selectBuyFormDefaultValues);
+    const defaultValues = useBuyFormDefaultValues();
     const limits = useSelector(selectBuyAmountLimits);
     const { context, setContractAddress, setSendNetworkSymbol } = useContextForTradingForm(limits);
 

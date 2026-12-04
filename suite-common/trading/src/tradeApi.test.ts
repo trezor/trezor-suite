@@ -163,8 +163,24 @@ describe('TradeApi', () => {
         });
     });
 
+    describe('getBuyList', () => {
+        it('should get buy list', async () => {
+            (global.fetch as jest.Mock).mockResolvedValueOnce({
+                ok: true,
+                json: () => Promise.resolve(tradeApiFixtures.buyList),
+            });
+
+            await expect(tradeApi.getBuyList()).resolves.toEqual(tradeApiFixtures.buyList);
+        });
+
+        it('should reject when the request fails', async () => {
+            (global.fetch as jest.Mock).mockRejectedValueOnce(error);
+
+            await expect(tradeApi.getBuyList()).rejects.toBe(error);
+        });
+    });
+
     describe.each([
-        ['getBuyList' as const, 'buy', tradeApiFixtures.buyList, undefined],
         ['getSellList' as const, 'sell', tradeApiFixtures.sellList, undefined],
         ['getExchangeList' as const, 'exchange', tradeApiFixtures.exchangeList, []],
     ])('%s', (method, service, listFixture, returnValue) => {

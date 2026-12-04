@@ -4,6 +4,7 @@ import type { BuyTrade } from 'invity-api';
 
 import { type NetworkSymbol, type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type TradingBuyCatalog } from '@suite-common/trading';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -12,19 +13,19 @@ import { FeatureFlag, type FeatureFlagsRootState } from '@suite-native/feature-f
 import {
     buyQuotes,
     getBtcAccount,
+    getBuyCatalog,
     getWalletState,
     mercuryoApplePayBuyQuote,
 } from '@suite-native/trading-fixtures';
 
 import { type TradingRootState } from '../reducers';
 import {
+    getBuySupportedFiatCurrencyItems,
     selectBuyAmountLimits,
     selectBuyBestQuotesForAvailablePaymentMethods,
     selectBuyFormDefaultValues,
     selectBuyQuotesByPaymentMethodNative,
     selectBuySelectedReceiveAccount,
-    selectBuySupportedFiatCurrencies,
-    selectBuySupportedFiatCurrenciesList,
     selectBuyTradeableAssets,
     selectTradingBuy,
     selectValidTradingBuyQuotesNative,
@@ -43,7 +44,10 @@ describe('buySelectors', () => {
         NetworksRootState &
         WalletSettingsRootState;
 
+    let buyCatalog: TradingBuyCatalog;
+
     beforeEach(() => {
+        buyCatalog = getBuyCatalog();
         Platform.OS = 'ios';
         jest.spyOn(Platform, 'select').mockImplementation(
             (specifics: any) => specifics.ios ?? specifics.default,
@@ -109,7 +113,7 @@ describe('buySelectors', () => {
 
     describe('selectBuyTradeableAssets', () => {
         it('should select only coins with buy set to true', () => {
-            expect(selectBuyTradeableAssets(state)).toEqual([
+            expect(selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies)).toEqual([
                 expect.objectContaining({ cryptoId: 'bitcoin' }),
                 expect.objectContaining({ cryptoId: 'ethereum' }),
                 expect.objectContaining({
@@ -122,8 +126,8 @@ describe('buySelectors', () => {
         });
 
         it('should be stable', () => {
-            const first = selectBuyTradeableAssets(state);
-            const second = selectBuyTradeableAssets(state);
+            const first = selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies);
+            const second = selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies);
 
             expect(first).toBe(second);
         });
@@ -131,7 +135,9 @@ describe('buySelectors', () => {
         it('should be empty array when coins are not set', () => {
             state.wallet.trading.info.coins = undefined;
 
-            expect(selectBuyTradeableAssets(state)).toEqual([]);
+            expect(selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies)).toEqual(
+                [],
+            );
         });
 
         describe.skip('debug-only networks', () => {
@@ -141,13 +147,11 @@ describe('buySelectors', () => {
 
     describe('selectBuyFormDefaultValues', () => {
         it('should return object with empty values when buy info is not initialized ', () => {
-            state.wallet.trading.buy.buyInfo = undefined;
-
-            expect(selectBuyFormDefaultValues(state)).toEqual({});
+            expect(selectBuyFormDefaultValues(state, undefined)).toEqual({});
         });
 
         it('should return object with computed default values', () => {
-            expect(selectBuyFormDefaultValues(state)).toEqual({
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual({
                 fiatCurrency: 'usd',
                 country: expect.objectContaining({
                     value: 'CZ',
@@ -159,7 +163,7 @@ describe('buySelectors', () => {
         it('should respect residence settings', () => {
             state.wallet.trading.residence.country = 'DE';
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     country: expect.objectContaining({
                         value: 'DE',
@@ -171,7 +175,7 @@ describe('buySelectors', () => {
         it('should use suggested fiat currency if base currency is not supported', () => {
             state.wallet.settings.localCurrency = 'jpy';
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     fiatCurrency: 'czk',
                 }),
@@ -180,9 +184,9 @@ describe('buySelectors', () => {
 
         it('should use default value for fiat currency if base currency is not supported and no fiat is suggested', () => {
             state.wallet.settings.localCurrency = 'jpy';
-            state.wallet.trading.buy.buyInfo!.buyInfo.suggestedFiatCurrency = undefined;
+            buyCatalog.buyInfo.suggestedFiatCurrency = undefined;
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     fiatCurrency: 'usd',
                 }),
@@ -190,9 +194,9 @@ describe('buySelectors', () => {
         });
 
         it('should not specify country if country is not in the list', () => {
-            state.wallet.trading.buy.buyInfo!.buyInfo.country = 'XX';
+            buyCatalog.buyInfo.country = 'XX';
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     country: expect.objectContaining({
                         value: 'unknown',
@@ -202,9 +206,9 @@ describe('buySelectors', () => {
         });
 
         it('should not specify country if country is sanctioned', () => {
-            state.wallet.trading.buy.buyInfo!.buyInfo.country = 'KP';
+            buyCatalog.buyInfo.country = 'KP';
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     country: expect.objectContaining({
                         value: 'unknown',
@@ -217,7 +221,7 @@ describe('buySelectors', () => {
             state.wallet.trading.residence.country = 'US';
             state.wallet.trading.residence.countrySubdivision = 'CA';
 
-            expect(selectBuyFormDefaultValues(state)).toEqual(
+            expect(selectBuyFormDefaultValues(state, buyCatalog)).toEqual(
                 expect.objectContaining({
                     country: expect.objectContaining({ value: 'US' }),
                     countrySubdivision: expect.objectContaining({
@@ -232,27 +236,15 @@ describe('buySelectors', () => {
             state.wallet.trading.residence.country = 'DE';
             state.wallet.trading.residence.countrySubdivision = 'CA';
 
-            expect(selectBuyFormDefaultValues(state).countrySubdivision).toBeUndefined();
+            expect(
+                selectBuyFormDefaultValues(state, buyCatalog).countrySubdivision,
+            ).toBeUndefined();
         });
     });
 
-    describe('selectBuySupportedFiatCurrencies', () => {
-        it('should select supportedFiatCurrencies', () => {
-            expect(selectBuySupportedFiatCurrencies(state)).toEqual(['usd', 'eur', 'czk']);
-        });
-
-        it('should return stable empty array when supportedFiatCurrencies are not set', () => {
-            state.wallet.trading.buy.buyInfo = undefined;
-
-            const result = selectBuySupportedFiatCurrencies(state);
-            expect(result).toEqual([]);
-            expect(selectBuySupportedFiatCurrencies(state)).toEqual(result);
-        });
-    });
-
-    describe('selectBuySupportedFiatCurrenciesList', () => {
+    describe('getBuySupportedFiatCurrencyItems', () => {
         it('should return supportedFiatCurrencies', () => {
-            expect(selectBuySupportedFiatCurrenciesList(state)).toEqual([
+            expect(getBuySupportedFiatCurrencyItems(buyCatalog)).toEqual([
                 {
                     displayValue: 'USD',
                     label: 'United States Dollar',
@@ -268,28 +260,6 @@ describe('buySelectors', () => {
                     label: 'Czech Koruna',
                     value: 'czk',
                 },
-            ]);
-        });
-
-        it('should be stable', () => {
-            expect(selectBuySupportedFiatCurrenciesList(state)).toBe(
-                selectBuySupportedFiatCurrenciesList(state),
-            );
-        });
-
-        it('should deduplicate values', () => {
-            state.wallet.trading.buy.buyInfo!.supportedFiatCurrencies = [
-                'usd',
-                'usd',
-                'eur',
-                'czk',
-                'eur',
-            ];
-
-            expect(selectBuySupportedFiatCurrenciesList(state)).toEqual([
-                expect.objectContaining({ value: 'usd' }),
-                expect.objectContaining({ value: 'eur' }),
-                expect.objectContaining({ value: 'czk' }),
             ]);
         });
     });

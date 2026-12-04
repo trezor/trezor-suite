@@ -2,12 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import {
-    type TradingRootState,
     selectTradingBuyExtraField,
-    selectTradingBuyProviders,
     selectTradingBuyReceiveAccountKey,
     selectTradingBuyReceiveAddress,
-    selectTradingProviderCompanyName,
+    useTradingProviderCompanyName,
+    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { Card, Column, H2, Text } from '@trezor/components';
@@ -27,16 +26,14 @@ export const TradingOfferBuy = ({
 }: TradingOfferBuyProps) => {
     const { handleClick, disabled } = useAsyncClickHandler();
 
-    const providers = useSelector(selectTradingBuyProviders);
+    const providers = useTradingProvidersByTradeType('buy');
     const receiveAddress = useSelector(selectTradingBuyReceiveAddress);
     const receiveExtraField = useSelector(selectTradingBuyExtraField);
     const receiveAccountKey = useSelector(selectTradingBuyReceiveAccountKey);
     const receiveAccount = useSelector(
         (state: AccountsRootState) => selectAccountByKey(state, receiveAccountKey) ?? undefined,
     );
-    const providerName = useSelector((state: TradingRootState) =>
-        selectTradingProviderCompanyName(state, selectedQuote.exchange, 'buy'),
-    );
+    const providerName = useTradingProviderCompanyName(selectedQuote.exchange, 'buy');
 
     const quoteAmounts: TradingGetCryptoQuoteAmountProps = {
         amountInCrypto: selectedQuote?.wantCrypto,

@@ -62,26 +62,10 @@ import {
     TRADING_SLIP24_SUPPORTED_NETWORK_TYPES,
 } from '../constants';
 import {
-    EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE,
-    type GroupedExchangeQuotesByRateType,
-    groupExchangeQuotesByRateTypeProjection,
-} from './utils/groupExchangeQuotesByRateTypeProjection';
-import {
-    EMPTY_GROUPED_TRADING_EXCHANGE_QUOTES,
-    type GroupedTradingExchangeQuotes,
-    groupTradingExchangeQuotesProjection,
-} from './utils/groupTradingExchangeQuotesProjection';
-import { bestQuotePerPaymentMethodProjection } from './utils/quotePerPaymentMethodProjection';
-import { type BuyInfo } from '../reducers/buyReducer';
-import { type ExchangeInfo } from '../reducers/exchangeReducer';
-import { type SellInfo } from '../reducers/sellReducer';
-import type { TradingRootState } from '../reducers/tradingCommonReducer';
-import {
     type SelectedTradingAsset,
     type TradingBuyPaymentMethodProps,
     type TradingExchangeAllowance,
     type TradingExchangeFormType,
-    type TradingFiatCurrenciesProps,
     type TradingPaymentMethodListProps,
     type TradingPaymentMethodProps,
     type TradingSellPaymentMethodProps,
@@ -96,13 +80,26 @@ import {
     cryptoIdToNetworkAndContractAddress,
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
-    getCryptoId,
     getTradingQuotesByPaymentMethod,
     getTradingQuotesDedupedByProvider,
     isBuyTrade,
     isExchangeProvider,
     testnetToProdCryptoId,
 } from '../utils';
+import {
+    EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE,
+    type GroupedExchangeQuotesByRateType,
+    groupExchangeQuotesByRateTypeProjection,
+} from './utils/groupExchangeQuotesByRateTypeProjection';
+import {
+    EMPTY_GROUPED_TRADING_EXCHANGE_QUOTES,
+    type GroupedTradingExchangeQuotes,
+    groupTradingExchangeQuotesProjection,
+} from './utils/groupTradingExchangeQuotesProjection';
+import { bestQuotePerPaymentMethodProjection } from './utils/quotePerPaymentMethodProjection';
+import { type ExchangeInfo } from '../reducers/exchangeReducer';
+import { type SellInfo } from '../reducers/sellReducer';
+import type { TradingRootState } from '../reducers/tradingCommonReducer';
 import {
     findPendingApprovalTxid,
     getApprovalFlowStepStatuses,
@@ -143,16 +140,8 @@ export type TradingRootStateWithDeviceAndAccounts = TradingRootStateWithAccounts
 export type TradingFormAccountRootState = TradingRootStateWithDeviceAndAccounts &
     TokenDefinitionsRootState;
 
-export type TradingBuyInfoSelector = Omit<
-    BuyInfo,
-    'supportedCryptoCurrencies' | 'supportedFiatCurrencies' | 'buyInfo'
-> & {
-    buyInfo: Omit<BuyInfo['buyInfo'], 'defaultAmountsOfFiatCurrencies'> & {
-        defaultAmountsOfFiatCurrencies: TradingFiatCurrenciesProps;
-    };
-    supportedCryptoCurrencies: Set<CryptoId>;
-    supportedFiatCurrencies: Set<FiatCurrencyCode>;
-};
+/** The trade types whose catalogs the store holds; the buy catalog lives in its query. */
+export type TradingTypeWithStoreCatalog = Exclude<TradingType, 'buy'>;
 
 export type TradingExchangeInfoSelector = Omit<ExchangeInfo, 'buyCryptoIds' | 'sellCryptoIds'> & {
     buyCryptoIds: Set<CryptoId>;
@@ -197,12 +186,6 @@ export const bestSellQuotePerPaymentMethodProjection = (quotes: SellFiatTrade[])
 
 export const selectTradingInfo = (state: TradingRootState) => state.wallet?.trading?.info;
 
-export const selectIsTradingBuyFullyLoaded = createMemoizedSelector(
-    [selectTradingInfo, (state: TradingRootState) => state.wallet.trading.buy.buyInfo],
-    (info, buyInfo) =>
-        !!(info?.coins && info?.platforms && buyInfo) && buyInfo.buyInfo?.providers.length > 0,
-);
-
 export const selectTradingBtcSwapComposeTemplate = (state: TradingRootState) =>
     state.wallet?.trading?.info?.config?.btcSwapComposeTemplate;
 
@@ -240,33 +223,6 @@ export const selectTradingTokenMetadataSources = createMemoizedSelector(
     },
 );
 
-export const selectTradingBuyInfo = createMemoizedSelector(
-    [state => state.wallet.trading.buy.buyInfo],
-    (buyInfo): TradingBuyInfoSelector | undefined => {
-        if (!buyInfo) return;
-
-        const defaultAmountsOfFiatCurrencies: TradingFiatCurrenciesProps = new Map();
-
-        if (buyInfo.buyInfo.defaultAmountsOfFiatCurrencies) {
-            Object.entries(buyInfo.buyInfo.defaultAmountsOfFiatCurrencies).forEach(
-                ([key, value]) => {
-                    defaultAmountsOfFiatCurrencies.set(key as FiatCurrencyCode, value.toString());
-                },
-            );
-        }
-
-        return {
-            ...buyInfo,
-            buyInfo: {
-                ...buyInfo.buyInfo,
-                defaultAmountsOfFiatCurrencies,
-            },
-            supportedCryptoCurrencies: new Set(buyInfo.supportedCryptoCurrencies),
-            supportedFiatCurrencies: new Set(buyInfo.supportedFiatCurrencies),
-        };
-    },
-);
-
 export const selectTradingExchangeInfo = createMemoizedSelector(
     [state => state.wallet.trading.exchange.exchangeInfo],
     (exchangeInfo): TradingExchangeInfoSelector | undefined => {
@@ -295,13 +251,7 @@ export const selectTradingSellInfo = createMemoizedSelector(
     },
 );
 
-export const selectTradingBuy = createMemoizedSelector(
-    [state => state.wallet.trading.buy, selectTradingBuyInfo],
-    (buy, buyInfo) => ({
-        ...buy,
-        buyInfo,
-    }),
-);
+export const selectTradingBuy = (state: TradingRootState) => state.wallet.trading.buy;
 
 export const selectTradingExchange = createMemoizedSelector(
     [state => state.wallet.trading.exchange, selectTradingExchangeInfo],
@@ -333,19 +283,17 @@ export const selectIsTradingSellFullyLoaded = createMemoizedSelector(
         Object.keys(sellInfo.providerInfos).length > 0,
 );
 
-export const selectTradingBuyProviders = (state: TradingRootState) =>
-    selectTradingBuyInfo(state)?.providerInfos;
-
 export const selectTradingExchangeProviders = (state: TradingRootState) =>
     selectTradingExchangeInfo(state)?.providerInfos;
 
 export const selectTradingSellProviders = (state: TradingRootState) =>
     selectTradingSellInfo(state)?.providerInfos;
 
-export const selectTradingProvidersByTradeType = (state: TradingRootState, type: TradingType) => {
+export const selectTradingProvidersByTradeType = (
+    state: TradingRootState,
+    type: TradingTypeWithStoreCatalog,
+) => {
     switch (type) {
-        case 'buy':
-            return selectTradingBuyProviders(state);
         case 'exchange':
             return selectTradingExchangeProviders(state);
         case 'sell':
@@ -358,11 +306,9 @@ export const selectTradingProvidersByTradeType = (state: TradingRootState, type:
 
 export const selectTradingSupportedFiatCurrenciesByTradeType = (
     state: TradingRootState,
-    type: TradingType,
+    type: TradingTypeWithStoreCatalog,
 ): Set<FiatCurrencyCode> | undefined => {
     switch (type) {
-        case 'buy':
-            return selectTradingBuyInfo(state)?.supportedFiatCurrencies;
         case 'sell':
             return selectTradingSellInfo(state)?.supportedFiatCurrencies;
         case 'exchange':
@@ -376,7 +322,7 @@ export const selectTradingSupportedFiatCurrenciesByTradeType = (
 export const selectTradingProviderByNameAndTradeType = (
     state: TradingRootState,
     name: string | undefined,
-    type: TradingType,
+    type: TradingTypeWithStoreCatalog,
 ) => {
     if (!name) {
         return undefined;
@@ -388,7 +334,7 @@ export const selectTradingProviderByNameAndTradeType = (
 export const selectTradingProviderKycPolicy = (
     state: TradingRootState,
     name: string | undefined,
-    type: TradingType,
+    type: TradingTypeWithStoreCatalog,
 ) => {
     const provider = selectTradingProviderByNameAndTradeType(state, name, type);
 
@@ -403,7 +349,7 @@ export const selectTradingProviderKycPolicy = (
 export const selectTradingProviderCompanyName = (
     state: TradingRootState,
     name: string | undefined,
-    type: TradingType,
+    type: TradingTypeWithStoreCatalog,
 ) => selectTradingProviderByNameAndTradeType(state, name, type)?.companyName ?? name;
 
 export const selectTradingBuyQuotesRequest = (state: TradingRootState) =>
@@ -609,7 +555,7 @@ export const selectTradingSymbolAndContractAddressByCryptoId: (
 );
 
 const getFilteredCryptoIds = (
-    supportedCryptoIds: CryptoId[],
+    supportedCryptoIds: Iterable<CryptoId>,
     coins: Coins | undefined,
     platforms: Platforms | undefined,
     supportedCoins: readonly NetworkSymbol[],
@@ -638,42 +584,19 @@ const getFilteredCryptoIds = (
         });
 };
 
+/**
+ * The crypto ids of the buy catalog that the coin info lists on a supported network.
+ */
 export const selectTradingBuySupportedCryptoIds = createNetworkMemoizedSelector(
     [
         selectTradingCoins,
         ({ wallet }) => wallet.trading.info.platforms,
-        ({ wallet }) =>
-            returnStableArrayIfEmpty<CryptoId>(
-                wallet.trading.buy.buyInfo?.supportedCryptoCurrencies,
-            ),
+        (_, buyCatalogCryptoIds: ReadonlySet<CryptoId> | undefined) => buyCatalogCryptoIds,
         selectSupportedNetworkSymbols,
     ],
-    (coins, platforms, supportedCryptoIds, supportedCoins) =>
-        getFilteredCryptoIds(supportedCryptoIds, coins, platforms, supportedCoins),
+    (coins, platforms, buyCatalogCryptoIds, supportedCoins) =>
+        getFilteredCryptoIds(buyCatalogCryptoIds ?? [], coins, platforms, supportedCoins),
 );
-
-/**
- * Whether the buy catalog lists any provider; one that failed to load lists none.
- */
-export const selectHasTradingBuyProviders = (state: TradingRootState) =>
-    !!state.wallet.trading.buy.buyInfo?.buyInfo.providers.length;
-
-const selectTradingBuyCryptoIdSet = createMemoizedSelector(
-    [(state: TradingRootState) => state.wallet.trading.buy.buyInfo?.supportedCryptoCurrencies],
-    (supportedCryptoIds): ReadonlySet<CryptoId> => new Set(supportedCryptoIds),
-);
-
-/**
- * The Buy buttons outside the trading section read the buy catalog alone,
- * because the multi-megabyte coin info would only confirm that it lists the network's coin too.
- * Buying stays available until the buy catalog lists its providers.
- */
-export const selectIsTradingBuyAvailableForNetworkSymbol = (
-    state: TradingRootState,
-    networkSymbol: NetworkSymbol,
-): boolean =>
-    !selectHasTradingBuyProviders(state) ||
-    selectTradingBuyCryptoIdSet(state).has(getCryptoId(networkSymbol));
 
 export const selectTradingSellSupportedCryptoIds = createNetworkMemoizedSelector(
     [
@@ -1108,15 +1031,12 @@ export const selectTradingActiveSection = (state: TradingRootState) =>
 
 export const selectTradingSupportedSymbols = createNetworkMemoizedSelector(
     [
-        selectTradingBuySupportedCryptoIds,
         selectTradingExchangeSellCryptoIds,
         selectTradingSellSupportedCryptoIds,
-        (_: TradingRootState, type: TradingType) => type,
+        (_: TradingRootState, type: TradingTypeWithStoreCatalog) => type,
     ],
-    (buyCryptoIds, exchangeCryptoIds, sellCryptoIds, type) => {
+    (exchangeCryptoIds, sellCryptoIds, type) => {
         switch (type) {
-            case 'buy':
-                return buyCryptoIds;
             case 'exchange':
                 return exchangeCryptoIds;
             case 'sell':
@@ -1382,9 +1302,11 @@ export const selectTradingIsSlip24SellAllowed = (
     );
 };
 
+/**
+ * The trade of a detail and the catalog of its section; the buy catalog lives in its query.
+ */
 export const selectTradingDetailData = createMemoizedSelector(
     [
-        selectTradingBuyInfo,
         selectTradingSellInfo,
         selectTradingExchangeInfo,
         selectTradingBuyTransactionId,
@@ -1394,7 +1316,6 @@ export const selectTradingDetailData = createMemoizedSelector(
         (_: TradingRootState, tradeType: TradingType) => tradeType,
     ],
     (
-        buyInfo,
         sellInfo,
         exchangeInfo,
         buyTransactionId,
@@ -1404,7 +1325,7 @@ export const selectTradingDetailData = createMemoizedSelector(
         tradeType,
     ) => {
         const infos = {
-            buy: buyInfo,
+            buy: undefined,
             sell: sellInfo,
             exchange: exchangeInfo,
         };

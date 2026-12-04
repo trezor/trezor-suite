@@ -7,7 +7,7 @@ import {
 
 import { type ExtendedMessageDescriptor } from '@suite/intl';
 import type {
-    TradingBuyInfoSelector,
+    TradingBuyCatalog,
     TradingBuyType,
     TradingExchangeInfoSelector,
     TradingExchangeType,
@@ -35,7 +35,7 @@ export type TradingTradeMapProps = {
 export type TradingTradeDetailBuySellType = BuyTrade | SellFiatTrade;
 
 export type TradingTradeInfoMapProps = {
-    buy: TradingBuyInfoSelector;
+    buy: TradingBuyCatalog;
     sell: TradingSellInfoSelector;
     exchange: TradingExchangeInfoSelector;
 };

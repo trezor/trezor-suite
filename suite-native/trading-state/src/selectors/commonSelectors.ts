@@ -239,7 +239,10 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
             selectTokenDefinitions,
             selectCurrentFiatRates,
             selectBaseCurrency,
-            selectTradingSupportedSymbols,
+            (state, tradingType: TradingType) =>
+                tradingType === 'buy'
+                    ? undefined
+                    : selectTradingSupportedSymbols(state, tradingType),
             (_state, tradingType: TradingType) => tradingType,
             selectSupportedNetworkSymbols,
         ],

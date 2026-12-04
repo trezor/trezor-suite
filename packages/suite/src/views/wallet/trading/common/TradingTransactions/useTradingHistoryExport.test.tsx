@@ -1,7 +1,15 @@
 import '@suite-common/test-utils/globalOverrides';
 
 import { act, waitFor } from '@testing-library/react';
-import { type Coins, type CryptoId, type ExchangeProviderInfo } from 'invity-api';
+import {
+    type BuyListResponse,
+    type BuyProviderInfo,
+    type BuyTrade,
+    type Coins,
+    type CryptoId,
+    type ExchangeProviderInfo,
+    type FiatCurrenciesProps,
+} from 'invity-api';
 
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
@@ -9,6 +17,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type LoadTradingCatalogsThunkDeps,
+    type TradingTransactionBuy,
     type TradingTransactionExchange,
     prepareTradingReducer,
     tradeApi,
@@ -107,13 +116,43 @@ const exchange: TradingTransactionExchange = {
     receiveAccountKey: ethAccount.key,
 };
 
+const buyTrade: TradingTransactionBuy = {
+    tradeType: 'buy',
+    key: 'buy-key',
+    date: '2026-01-02T00:00:00Z',
+    data: {
+        orderId: 'buy-order',
+        status: 'SUCCESS',
+        exchange: 'mercuryo',
+        fiatCurrency: 'USD',
+        fiatStringAmount: '100',
+        receiveCurrency: BITCOIN,
+        receiveStringAmount: '0.001',
+    } as BuyTrade,
+    receiveAccountKey: ethAccount.key,
+    selectedAccountKey: ethAccount.key,
+};
+
+const buyList: BuyListResponse = {
+    country: 'CZ',
+    providers: [
+        {
+            name: 'mercuryo',
+            companyName: 'Mercuryo',
+            tradedFiatCurrencies: ['USD'],
+            tradedCoins: [BITCOIN],
+        } as BuyProviderInfo,
+    ],
+    defaultAmountsOfFiatCurrencies: {} as FiatCurrenciesProps,
+};
+
 const exchangeInfo = {
     providerInfos: { changelly: changellyProvider },
     buyCryptoIds: [],
     sellCryptoIds: [],
 };
 
-const buildState = (): MockSuiteState => ({
+const buildState = (trades = [exchange]): MockSuiteState => ({
     ...mockInitialAppState,
     device: { ...mockInitialAppState.device, selectedDevice },
     wallet: {
@@ -123,7 +162,7 @@ const buildState = (): MockSuiteState => ({
             ...tradingInitialState,
             info: { ...tradingInitialState.info, coins },
             exchange: { ...tradingInitialState.exchange, exchangeInfo },
-            trades: [exchange],
+            trades,
         },
     },
 });
@@ -145,7 +184,10 @@ const renderExport = (state = buildState()) => {
             queryClient: mockTradingQueryClient(),
         }),
     });
-    const { result } = renderHookWithProviders(services, () => useTradingHistoryExport());
+    // The hook and the thunks share one cache, as in the app.
+    const { result } = renderHookWithProviders(services, () => useTradingHistoryExport(), {
+        queryClient: services.queryClient,
+    });
 
     return {
         result,
@@ -174,6 +216,14 @@ const getDownloadedFile = () => {
 };
 
 const waitForDownloadedFile = () => waitFor(getDownloadedFile);
+
+const PROVIDER_COLUMN_INDEX = EXPECTED_HEADER.split(',').indexOf('Provider');
+
+const getProviderNames = (csvContent: string) =>
+    csvContent
+        .split('\n')
+        .slice(1)
+        .map(row => row.split(',')[PROVIDER_COLUMN_INDEX]);
 
 // `readAsText` strips the CSV's leading BOM, which is asserted in `tradeHistoryExportUtils.test.ts`.
 const readBlobText = (blob: Blob) =>
@@ -221,7 +271,9 @@ describe('useTradingHistoryExport', () => {
             },
         });
 
-        const getBuyList = jest.spyOn(tradeApi, 'getBuyList').mockResolvedValue(undefined);
+        const getBuyList = jest
+            .spyOn(tradeApi, 'getBuyList')
+            .mockRejectedValue(new Error('Unused'));
 
         exportTradeHistory();
 
@@ -229,6 +281,29 @@ describe('useTradingHistoryExport', () => {
 
         expect(csvContent).toBe(`${EXPECTED_HEADER}\n${EXPECTED_ROW}`);
         expect(getBuyList).not.toHaveBeenCalled();
+    });
+
+    it('names the buy providers from the buy catalog that it loads', async () => {
+        jest.spyOn(tradeApi, 'getBuyList').mockResolvedValue(buyList);
+        const { exportTradeHistory } = renderExport(buildState([buyTrade]));
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['Mercuryo']);
+    });
+
+    it('names the buy providers by their ids when the buy catalog fails to load', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.spyOn(tradeApi, 'getBuyList').mockRejectedValue(new Error('Unavailable'));
+        const { exportTradeHistory } = renderExport(buildState([buyTrade]));
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['mercuryo']);
     });
 
     it('reports the export as pending until the catalogs load', async () => {
