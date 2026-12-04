@@ -1,3 +1,5 @@
+import { type ValidateEventNameError, validateAnalyticsEventName } from '@suite-common/analytics';
+
 /**
  * Escapes a string for safe inclusion in a single-quoted TypeScript/JavaScript string literal.
  * Escapes backslashes first, then single quotes.
@@ -33,6 +35,18 @@ const PLATFORM_TO_PACKAGE_DIR: Record<string, string> = {
     desktop: 'suite/analytics',
     mobile: 'suite-native/analytics',
     shared: 'suite-common/analytics',
+};
+
+/**
+ * Validates the event name; an unchanged name of an edited event is accepted, so legacy events remain editable.
+ */
+export const getEventNameValidationError = (
+    eventName: string,
+    originalEventName?: string,
+): ValidateEventNameError | null => {
+    if (!eventName || eventName === originalEventName) return null;
+
+    return validateAnalyticsEventName(eventName);
 };
 
 /**
