@@ -27,15 +27,18 @@ import { type RequestPopupCallDeps, createRequestPopupCall } from './createReque
 
 const CLIENT_CALL_ID = '11111111-1111-4111-8111-111111111111';
 
+const fakeDevice = mockSuiteDevice({
+    connected: true,
+    path: '1',
+    instance: 0,
+    state: undefined,
+    useEmptyPassphrase: true,
+});
+
 const fakeDeviceState: DeviceReducerState = {
     ...deviceInitialState,
-    selectedDevice: mockSuiteDevice({
-        connected: true,
-        path: '1',
-        instance: 0,
-        state: undefined,
-        useEmptyPassphrase: true,
-    }),
+    devices: [fakeDevice],
+    selectedDevice: fakeDevice,
 };
 
 const connectPopupReducer = prepareConnectPopupReducer({

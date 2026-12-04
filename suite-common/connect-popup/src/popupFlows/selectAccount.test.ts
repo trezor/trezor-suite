@@ -47,11 +47,14 @@ describe('SelectAccount', () => {
 
             return action;
         });
+        const device = mockSuiteDevice();
         const flow = new SelectAccount(params, {
             dispatch,
             getState: () => ({
-                device: { selectedDevice: mockSuiteDevice() },
-                connectPopup: { activeCall: { state: 'select-account', candidates } },
+                device: { devices: [device], selectedDevice: device },
+                connectPopup: {
+                    activeCall: { state: 'select-account', candidates, deviceKey: device.key },
+                },
             }),
             signal: new AbortController().signal,
         });

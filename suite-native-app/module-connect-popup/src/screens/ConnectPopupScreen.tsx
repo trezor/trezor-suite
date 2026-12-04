@@ -3,18 +3,21 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { connectPopupActions, selectConnectPopupCall } from '@suite-common/connect-popup';
+import {
+    connectPopupActions,
+    selectConnectPopupCall,
+    selectConnectPopupDisplayDevice,
+} from '@suite-common/connect-popup';
 // TODO fix deep import
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { type ConnectPopupCall } from '@suite-common/connect-popup/src/connectPopupTypes';
 import {
-    selectDeviceButtonRequests,
-    selectIsDeviceConnectedAndAuthorized,
-    selectIsPortfolioTrackerDevice,
+    PORTFOLIO_TRACKER_DEVICE_ID,
+    selectDeviceButtonRequestsByPath,
+    selectSelectedDevice,
 } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Box } from '@suite-native/atoms';
-import { DeviceManager } from '@suite-native/device-manager';
 import { Translation } from '@suite-native/intl';
 import { Screen } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
@@ -23,6 +26,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { AddressConfirmationScreenContent } from '../components/AddressConfirmationScreenContent';
 import { ConnectConfirmOnTrezor } from '../components/ConnectConfirmOnTrezor';
 import { ConnectErrorMessage } from '../components/ConnectErrorMessage';
+import { ConnectHeader } from '../components/ConnectHeader';
 import { ConnectLoader } from '../components/ConnectLoader';
 import { PermissionConfirmation } from '../components/PermissionConfirmation';
 import { TxSimulation } from '../components/TxSimulation';
@@ -31,12 +35,16 @@ export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
 
     const { dispatch } = useServices(injectDispatch);
-    const deviceConnectedAndAuthorized = useSelector(selectIsDeviceConnectedAndAuthorized);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
-    const validDevice = deviceConnectedAndAuthorized && !isPortfolioTrackerDevice;
+    const displayDevice = useSelector(selectConnectPopupDisplayDevice);
+    const selectedDevice = useSelector(selectSelectedDevice);
+    // The wallet of the call, or the selected one while the wallet the caller named is not found.
+    const device = displayDevice ?? selectedDevice;
+    const validDevice =
+        !!device?.state && !!device.features && device.id !== PORTFOLIO_TRACKER_DEVICE_ID;
     const discoveryActive = useSelector(selectHasRunningDiscovery);
     const popupCall = useSelector(selectConnectPopupCall);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequestsByPath = useSelector(selectDeviceButtonRequestsByPath);
+    const hasButtonRequests = !!device?.path && !!buttonRequestsByPath[device.path]?.length;
     const [addressConfirmation, setAddressConfirmation] = useState<
         (ConnectPopupCall & { state: 'address-confirmation' }) | null
     >();
@@ -93,7 +101,7 @@ export const ConnectPopupScreen = () => {
             return <ConnectErrorMessage />;
         }
 
-        if (buttonRequests.length > 0) {
+        if (hasButtonRequests) {
             return <ConnectConfirmOnTrezor />;
         }
 
@@ -102,7 +110,7 @@ export const ConnectPopupScreen = () => {
                 title={<Translation id="moduleConnectPopup.connectionStatus.loading" />}
             />
         );
-    }, [validDevice, popupCall, discoveryActive, buttonRequests]);
+    }, [validDevice, popupCall, discoveryActive, hasButtonRequests]);
 
     // The address confirmation has its own screen layout to show the confirm on Trezor sheet.
     if (isAddressConfirmation) {
@@ -111,9 +119,7 @@ export const ConnectPopupScreen = () => {
 
     return (
         <Screen>
-            <Box>
-                <DeviceManager />
-            </Box>
+            <ConnectHeader />
 
             <Box
                 paddingTop="sp16"

@@ -19,6 +19,7 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
+import { selectSelectedDevice } from '@suite-common/device';
 import { isDiscoveryInProgress, selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
@@ -30,6 +31,7 @@ export const useConnectPopupModals = () => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
     const discovery = useSelector(selectDiscoveryForSelectedDevice);
+    const selectedDeviceKey = useSelector(state => selectSelectedDevice(state)?.key);
     const isInDiscoveryFlow = isDiscoveryInProgress(discovery);
 
     // Modal opening control
@@ -185,11 +187,15 @@ export const useConnectPopupModals = () => {
             !isInDiscoveryFlow &&
             !isConnectionModalOpen
         ) {
-            dispatch(
-                connectPopupCallInnerThunk({
-                    ...popupCall,
-                }),
-            );
+            // The wallet the user has just picked is the one the call runs on.
+            dispatch(connectPopupCallInnerThunk({ ...popupCall, deviceKey: selectedDeviceKey }));
         }
-    }, [popupCall, activeRoute, dispatch, isInDiscoveryFlow, isConnectionModalOpen]);
+    }, [
+        popupCall,
+        activeRoute,
+        dispatch,
+        isInDiscoveryFlow,
+        isConnectionModalOpen,
+        selectedDeviceKey,
+    ]);
 };

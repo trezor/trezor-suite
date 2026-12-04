@@ -4,12 +4,9 @@ import { useSelector } from 'react-redux';
 
 import { Translation, messages } from '@suite/intl';
 import { selectDeviceContextWindowType, selectModalRequestId } from '@suite/modal';
-import {
-    getPassphraseMaxLength,
-    selectDeviceModel,
-    selectHasDevicePassphraseEntryCapability,
-    selectSelectedDevice,
-} from '@suite-common/device';
+import { selectConnectPopupPromptDevice } from '@suite-common/connect-popup';
+import { getPassphraseMaxLength } from '@suite-common/device';
+import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { Column, H3, Paragraph } from '@trezor/components';
 import TrezorConnect, { UI_REQUESTS, UI_RESPONSE } from '@trezor/connect';
 
@@ -19,8 +16,8 @@ import { SwitchDeviceModal } from '#src/views/suite/SwitchDevice/SwitchDeviceMod
 import { PassphraseInputCard } from './PassphraseInputCard';
 
 export const ConfirmPassphraseBeforeAction = () => {
-    const device = useSelector(selectSelectedDevice);
-    const deviceModel = useSelector(selectDeviceModel);
+    // The wallet the passphrase is asked for.
+    const device = useSelector(selectConnectPopupPromptDevice);
     const requestId = useSelector(selectModalRequestId);
     const windowType = useSelector(selectDeviceContextWindowType);
 
@@ -47,11 +44,13 @@ export const ConfirmPassphraseBeforeAction = () => {
         [requestId],
     );
 
-    const offerPassphraseOnDevice = useSelector(selectHasDevicePassphraseEntryCapability);
-
     if (!device) {
         return null;
     }
+
+    const offerPassphraseOnDevice = !!device.features?.capabilities?.includes(
+        'Capability_PassphraseEntry',
+    );
 
     return (
         <SwitchDeviceModal onCancel={onEnterPassphraseDialogCancel}>
@@ -70,7 +69,7 @@ export const ConfirmPassphraseBeforeAction = () => {
                 </Column>
                 <PassphraseInputCard
                     isDeviceLoading={isDeviceLoading}
-                    deviceModel={deviceModel ?? undefined}
+                    deviceModel={getDeviceInternalModel(device)}
                     onSubmit={onSubmit}
                     offerPassphraseOnDevice={offerPassphraseOnDevice}
                     passphraseMaxLength={getPassphraseMaxLength(device)}

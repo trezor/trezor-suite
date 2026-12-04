@@ -66,11 +66,13 @@ const WEB_SOURCE: ConnectCallSource = {
 };
 const OUTPUTS = [{ address: 'recipient', amount: '1000' }];
 const CALL_ID = '00000000-0000-4000-8000-000000000000';
+const device = mockSuiteDevice();
 const PICKER = {
     state: 'select-account',
     selectedAccountTypeKey: 'normal',
     manualAccountIndex: 0,
     candidates: [{ accountIndex: 0, accountTypeKey: 'normal', path: "m/84'/0'/0'" }],
+    deviceKey: device.key,
 };
 const SIGNED = { success: true as const, payload: { signatures: [], serializedTx: 'tx' } };
 
@@ -115,7 +117,7 @@ const createFlow = (dispatch: jest.Mock, source: ConnectCallSource = WEB_SOURCE,
         {
             dispatch,
             getState: () => ({
-                device: { selectedDevice: mockSuiteDevice() },
+                device: { devices: [device], selectedDevice: device },
                 connectPopup: { activeCall: PICKER },
             }),
             signal: new AbortController().signal,

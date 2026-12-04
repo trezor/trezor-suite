@@ -2,9 +2,11 @@ import { type CallMethodKeys } from '@trezor/connect';
 
 import { type PopupFlowParams, type PopupFlowResponse } from './popupFlows/CommonPopupFlow';
 
+// The wallet the user picks for a call is not a param of the caller, which can name a wallet only
+// in the `device` param of its payload.
 export type RequestPopupCallParams<M extends CallMethodKeys> = Omit<
     PopupFlowParams<M>,
-    'callId'
+    'callId' | 'deviceKey'
 > & {
     /** Abort it to cancel the call. A string given as the abort reason is passed on to Connect. */
     signal?: AbortSignal;
