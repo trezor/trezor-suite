@@ -9,6 +9,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 
 import {
     type ComposeEthereumCancelTransactionThunkState,
@@ -108,6 +109,19 @@ describe(composeEthereumCancelTransactionThunk.name, () => {
             success: true,
             payload: { blockTime: 12, minFee: 1, maxFee: 1000, levels: [{ feeLimit: '21000' }] },
         } as any);
+        // Connect composes the 0-value self-transfer of the cancel at each fee level.
+        jest.spyOn(TrezorConnect, 'ethereumComposeTransaction').mockImplementation(
+            (params: any) =>
+                Promise.resolve({
+                    success: true,
+                    payload: params.feeLevels.map((level: FeeLevel) => ({
+                        type: 'final',
+                        feePerByte: level.feePerUnit,
+                        maxFeePerGas: level.maxFeePerGas,
+                        maxPriorityFeePerGas: level.maxPriorityFeePerGas,
+                    })),
+                }) as any,
+        );
     });
 
     afterEach(() => jest.restoreAllMocks());
@@ -169,6 +183,10 @@ describe(composeEthereumCancelTransactionThunk.name, () => {
             descriptor: asAccountDescriptor('0xEmptyAccount'),
         }) as EthAccount;
         const tx = cancellableTx(ethereumRbfParams());
+        jest.mocked(TrezorConnect.ethereumComposeTransaction).mockResolvedValueOnce({
+            success: true,
+            payload: [{ type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' }],
+        });
 
         await expect(compose(initStore(eip1559WeiLevels), tx, emptyAccount)).rejects.toMatchObject({
             error: 'fee-levels-compose-failed',

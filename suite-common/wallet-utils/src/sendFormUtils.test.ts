@@ -22,7 +22,6 @@ import {
     isAmountWithinNetworkReserve,
     isCustomFeeBelowLowestLevel,
     isMaxFeePerGasBelowBaseFee,
-    prepareEthereumTransaction,
     restoreOrigOutputsOrder,
 } from './sendFormUtils';
 
@@ -30,12 +29,6 @@ const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
 
 describe('sendForm utils', () => {
-    fixtures.prepareEthereumTransaction.forEach(f => {
-        it(`prepareEthereumTransaction: ${f.description}`, () => {
-            expect(prepareEthereumTransaction(f.txInfo)).toEqual(f.result);
-        });
-    });
-
     fixtures.restoreOrigOutputsOrder.forEach(f => {
         it(`restoreOrigOutputsOrder: ${f.description}`, () => {
             // @ts-expect-error: params are only partial

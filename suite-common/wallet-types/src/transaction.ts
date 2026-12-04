@@ -6,8 +6,8 @@ import type {
     AccountTransaction,
     AccountUtxo,
     ComposeOutput,
+    EthereumComposedTransaction,
     FeeLevel,
-    PROTO,
     PrecomposedTransactionErrorCardano as PrecomposedTransactionCardanoConnectResponseError,
     PrecomposedTransactionFinalCardano as PrecomposedTransactionCardanoConnectResponseFinal,
     PrecomposedTransactionNonFinalCardano as PrecomposedTransactionCardanoConnectResponseNonFinal,
@@ -122,20 +122,6 @@ export type FeesState = {
     };
 };
 
-export type EthTransactionData = {
-    token?: TokenInfo;
-    chainId: number;
-    to: string;
-    amount: string;
-    data?: string;
-    gasLimit: string;
-    gasPrice?: string;
-    maxFeePerGas?: string;
-    maxPriorityFeePerGas?: string;
-    nonce: string;
-    payment_req?: PROTO.PaymentRequest;
-};
-
 export type ExternalOutput = Exclude<ComposeOutput, { type: 'opreturn' } | { address_n: number[] }>;
 
 type ComposeError = {
@@ -190,6 +176,8 @@ type PrecomposedTransactionBase = PrecomposedTransactionConnectResponseFinal & {
     maxFeePerGas?: string;
     maxPriorityFeePerGas?: string;
     solanaTxMeta?: SolanaTxMeta;
+    // The Ethereum transaction to sign, as ethereumComposeTransaction composes it.
+    transaction?: EthereumComposedTransaction;
     isDeviceReviewOnly?: boolean;
 };
 

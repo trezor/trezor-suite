@@ -20,6 +20,7 @@ const precomposedTransaction = {
     maxPriorityFeePerGas: '2',
     feePerByte: '20',
     token: undefined,
+    transaction: { to: '0xabc', value: '0x0', gasLimit: '0x5208', gasPrice: '0x4a817c800' },
 } as any;
 
 const device = { path: '1', instance: 0, state: 'state@x:0', useEmptyPassphrase: true } as any;
