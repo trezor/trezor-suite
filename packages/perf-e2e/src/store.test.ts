@@ -139,6 +139,29 @@ describe('toIndexRows', () => {
         expect(rows[0]?.profiled).toBe(true);
     });
 
+    it("keeps a measurement's spread beside its median metrics", () => {
+        const spread = { 'rn:ttiMs': { mean: 990, p75: 1010, p90: 1030 } };
+        const rows = toIndexRows({
+            ...run,
+            measurements: run.measurements.map((measurement, index) =>
+                index === 0 ? { ...measurement, spread } : measurement,
+            ),
+        });
+
+        expect(rows[0]?.spread).toEqual(spread);
+        expect(rows[0]?.metrics).toEqual({ 'rn:ttffMs': 412, 'rn:ttiMs': 980 });
+    });
+
+    it('writes no spread field for a measurement without one, nor for an empty one', () => {
+        const rows = toIndexRows({
+            ...run,
+            measurements: [{ ...run.measurements[0]!, spread: {} }],
+        });
+
+        expect(rows[0]).not.toHaveProperty('spread');
+        expect(toIndexRows(run)[1]).not.toHaveProperty('spread');
+    });
+
     it('leaves the mark off an ordinary run rather than writing false on every row', () => {
         expect(toIndexRows(run)[0]).not.toHaveProperty('profiled');
     });

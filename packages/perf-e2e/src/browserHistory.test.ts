@@ -11,6 +11,7 @@ import type { PerfHistoryFile } from './browserHistory';
 import { buildFlowDocument, flowArtifactName } from './lighthouseFlow';
 import type { FlowDocument } from './lighthouseFlow';
 import type { PerfRunIdentity } from './publishRuns';
+import { toIndexRows } from './store';
 import type { PerfMetrics } from './types';
 
 const sample = (overrides: Partial<PerfMetrics> = {}): PerfMetrics => ({
@@ -100,6 +101,30 @@ describe('a repeated test, from its samples to the index row', () => {
             [`${BROWSER_METRIC_PREFIX}:totalBlockingTimeMs`]: 300,
         });
         expect(run?.measurements[0]).not.toHaveProperty('profiled');
+        // The spread travels beside the median, under the same namespaced key.
+        expect(run?.measurements[0]?.spread).toMatchObject({
+            [`${BROWSER_METRIC_PREFIX}:totalBlockingTimeMs`]: { mean: 433, p75: 600, p90: 780 },
+        });
+        expect(run && toIndexRows(run)[0]?.spread).toEqual(run?.measurements[0]?.spread);
+    });
+
+    it('gives a single-sample measurement no spread', () => {
+        const single = buildHistoryFile(
+            'desktop',
+            groupSamples([
+                {
+                    project: 'T3W1',
+                    test: 'Wallet discover tests › Discover a standard wallet',
+                    scenario: 'wallet-discovery',
+                    metrics: sample({ totalBlockingTimeMs: 300 }),
+                    profiled: false,
+                },
+            ]).map(toHistoryMeasurement),
+        );
+        const run = historyToPerfRun('desktop-1', single, identity);
+
+        expect(run?.measurements[0]).not.toHaveProperty('spread');
+        expect(run && toIndexRows(run)[0]).not.toHaveProperty('spread');
     });
 });
 

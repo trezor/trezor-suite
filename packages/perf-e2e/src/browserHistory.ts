@@ -1,4 +1,4 @@
-import { aggregateSamples } from './aggregate';
+import { aggregateSamples, spreadOf } from './aggregate';
 import type { SampledMeasurement } from './aggregate';
 import type { FlowDocument } from './lighthouseFlow';
 import { flowArtifactName } from './lighthouseFlow';
@@ -159,6 +159,7 @@ export const historyToPerfRun = (
     const measured = history.measurements.map(measurement => {
         const key = measurementKey(measurement.scenario, measurement.variant);
         const flowStep = flowSteps.get(key);
+        const spread = Object.entries(spreadOf(measurement.samples));
 
         claimed.add(key);
 
@@ -177,6 +178,16 @@ export const historyToPerfRun = (
                 ),
                 ...(flowStep?.metrics ?? {}),
             },
+            ...(spread.length > 0
+                ? {
+                      spread: Object.fromEntries(
+                          spread.map(([metric, value]) => [
+                              `${BROWSER_METRIC_PREFIX}:${metric}`,
+                              value,
+                          ]),
+                      ),
+                  }
+                : {}),
             artifact: flowStep?.artifact ?? ARTIFACT_NAME,
         };
     });
