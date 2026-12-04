@@ -4,6 +4,7 @@ import {
     historyToPerfRun,
     mergeHistories,
     resolvePlatform,
+    toBrowserBaselines,
 } from './browserHistory';
 import type { PerfHistoryFile } from './browserHistory';
 import { buildFlowDocument, flowArtifactName } from './lighthouseFlow';
@@ -295,5 +296,26 @@ describe('historyToPerfRun with Lighthouse flows', () => {
 
         expect(run?.measurements[0]?.metrics['lh:total-blocking-time']).toBe(999);
         expect(run?.measurements[0]?.artifact).toBe(flowArtifactName(flow({ retry: 1 })));
+    });
+});
+
+describe('toBrowserBaselines', () => {
+    it('keeps the in-page numbers under the keys budgets.ts uses, and drops Lighthouse audits', () => {
+        expect(
+            toBrowserBaselines({
+                updatedAt: '2026-12-04T00:00:00.000Z',
+                platform: 'desktop',
+                branch: 'develop',
+                commitId: 'abc1234',
+                run: '1',
+                measurements: {
+                    'wallet-discovery [T3W1]': {
+                        [`${BROWSER_METRIC_PREFIX}:totalBlockingTimeMs`]: 610,
+                        [`${BROWSER_METRIC_PREFIX}:longTaskCount`]: null,
+                        'lh:total-blocking-time': 1290,
+                    },
+                },
+            }),
+        ).toEqual({ 'wallet-discovery [T3W1]': { totalBlockingTimeMs: 610, longTaskCount: null } });
     });
 });

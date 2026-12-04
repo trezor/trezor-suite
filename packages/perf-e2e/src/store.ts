@@ -13,6 +13,9 @@ const INDEX_LINE_LIMIT = 20000;
 
 export type PerfPlatform = 'web' | 'desktop' | 'android' | 'ios';
 
+/** The platforms the pull request comment links a develop trend for. */
+export const TREND_PLATFORMS: readonly PerfPlatform[] = ['web', 'desktop'];
+
 /**
  * What the stored artifact is, so a reader knows how to open it: `lhr` and `flow-result` render as
  * Lighthouse HTML, the two `*-report` kinds are our own comparison documents.
@@ -83,7 +86,7 @@ export type PerfIndexRow = {
     metrics: PerfStoredMetrics;
     /** See `PerfRunContext.profiled`. */
     profiled?: boolean;
-    /** The CI run, so a point on a chart links to the job that measured it. Absent on older rows. */
+    /** The CI run that measured the row. Absent on older rows. */
     runUrl?: string;
     env?: Record<string, string | undefined>;
     /** Key of the artifact this row was reduced from, relative to the prefix. */
@@ -97,6 +100,11 @@ export type PerfBaselineDocument = {
     commitId: string;
     run: string;
     runUrl?: string;
+    /**
+     * Sealed from untraced measurements only. A document without it predates that rule and may hold
+     * Lighthouse-traced numbers, which a pull request must not be compared against.
+     */
+    untraced?: true;
     /** Keyed `scenario` or `scenario [variant]`, holding the same metric map as an index row. */
     measurements: Record<string, PerfStoredMetrics>;
 };
@@ -283,6 +291,7 @@ export const toBaselineDocument = (runs: readonly PerfRun[]): PerfBaselineDocume
         commitId: first.context.commitId,
         run: first.context.runId,
         ...(first.context.runUrl ? { runUrl: first.context.runUrl } : {}),
+        untraced: true,
         measurements: Object.fromEntries(
             [...byLabel].map(([label, measurement]) => [label, measurement.metrics]),
         ),

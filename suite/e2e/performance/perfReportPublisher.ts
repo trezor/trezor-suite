@@ -1,11 +1,13 @@
 import * as fs from 'node:fs';
 
-import { resolveRunUrl, upsertStickyPrComment } from '@trezor/e2e-utils';
+import { resolvePullRequestNumber, resolveRunUrl, upsertStickyPrComment } from '@trezor/e2e-utils';
 import {
     PERF_REPORT_MARKER,
     type ReportedMeasurement,
+    TREND_PLATFORMS,
     formatCommentSection,
     formatMarkdownReport,
+    listPlatformsWithHistory,
     mergeMeasurements,
     perfReportComment,
     readSectionMeasurements,
@@ -35,6 +37,8 @@ type PublishArgs = {
     budgetsPath: string;
     /** Whether Lighthouse was attached while these numbers were measured. */
     profiled: boolean;
+    /** What the numbers were compared against: `develop` or the committed budgets file. */
+    baselineSource: string;
     log: (message: string) => void;
 };
 
@@ -43,6 +47,7 @@ const sectionContext = (args: PublishArgs) => ({
     runUrl: resolveRunUrl(),
     budgetsPath: args.budgetsPath,
     profiled: args.profiled,
+    baselineSource: args.baselineSource,
 });
 
 /**
@@ -73,6 +78,11 @@ export const publishPerfReport = async (args: PublishArgs) => {
     }
 
     try {
+        // Probed only where there is a pull request to comment on, not on every branch run.
+        const trendPlatforms =
+            resolvePullRequestNumber() !== null
+                ? await listPlatformsWithHistory(TREND_PLATFORMS, 'develop')
+                : TREND_PLATFORMS;
         const result = await upsertStickyPrComment({
             marker: PERF_REPORT_MARKER,
             buildBody: existingBody =>
@@ -80,6 +90,7 @@ export const publishPerfReport = async (args: PublishArgs) => {
                     existingBody,
                     label,
                     section: buildCommentSection(existingBody, { ...args, label }),
+                    trendPlatforms,
                 }),
             // Started only by a flow over its limit; once it exists, every job keeps its line current.
             createIfMissing: measurements.some(measurement => measurement.report.overLimit),

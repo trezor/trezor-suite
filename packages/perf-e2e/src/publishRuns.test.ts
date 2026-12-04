@@ -303,6 +303,25 @@ describe('publishFromCi', () => {
             expect(readSummary()).toContain('platform=web&pr=35380');
         });
 
+        it('links the develop trend only for a platform with a sealed develop baseline', async () => {
+            jest.spyOn(globalThis, 'fetch').mockImplementation(input =>
+                Promise.resolve({
+                    ok: String(input).endsWith('/baseline/desktop/develop/latest.json'),
+                    status: String(input).endsWith('/baseline/desktop/develop/latest.json')
+                        ? 200
+                        : 404,
+                    text: () => Promise.resolve(''),
+                } as Response),
+            );
+            const upsertPrComment = jest.fn().mockResolvedValue('created');
+
+            await publishFromCi(() => [prRun], { upsertPrComment });
+            const body = upsertPrComment.mock.calls[0][0].buildBody(undefined);
+
+            expect(body).toContain('platform=desktop&branch=develop');
+            expect(body).not.toContain('platform=web&branch=develop');
+        });
+
         it('says in the job summary when nothing was published, and does not comment', async () => {
             const upsertPrComment = jest.fn();
 
