@@ -2,7 +2,6 @@ import { type Dispatch } from '@reduxjs/toolkit';
 
 import { selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import TrezorConnect, {
     type CallMethodAnyResponse,
     type CallMethodKeys,
@@ -136,9 +135,7 @@ export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implemen
     protected validate(): void {}
 
     /** Prepares the popup for the call and returns the payload the call is made with. */
-    protected preCall(
-        _txSigningPrecomposed?: PrecomposedTransactionFinal,
-    ): MaybePromise<PopupFlowPayload<M>> {
+    protected preCall(): MaybePromise<PopupFlowPayload<M>> {
         return this.payload;
     }
 
@@ -192,7 +189,7 @@ export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implemen
         await this.enableNetworks(consentPermissions);
         await this.waitForDevice();
 
-        const { response, isPostCallOngoing } = await this.process(methodInfo.precomposed);
+        const { response, isPostCallOngoing } = await this.process();
 
         if (!response.success) {
             throw response.error;
@@ -205,8 +202,8 @@ export class CommonPopupFlow<M extends CallMethodKeys = CallMethodKeys> implemen
     }
 
     /** Prepares, makes and handles the call, also on behalf of a flow which delegates its call. */
-    async process(txSigningPrecomposed?: PrecomposedTransactionFinal) {
-        const payload = await this.preCall(txSigningPrecomposed);
+    async process() {
+        const payload = await this.preCall();
         // Connect can abort only a call it already has, so a cancel which came earlier ends the
         // call here, before the device is asked.
         this.throwIfCancelled();
