@@ -25,6 +25,7 @@ import {
     type ConnectPopupCallInnerThunkState,
     type ConnectPopupLoadSelectAccountPageThunkState,
     connectPopupCallInnerThunk,
+    connectPopupFinishCallThunk,
     connectPopupLoadSelectAccountPageThunk,
     connectPopupSelectManualAccountThunk,
 } from './connectPopupThunks';
@@ -295,6 +296,47 @@ describe('connectPopupSelectManualAccountThunk — account-only picker', () => {
         store.dispatch(connectPopupActions.approvePermissions());
 
         expect(selectConnectPopupCall(store.getState())?.state).toBe('ongoing');
+    });
+});
+
+describe('connectPopupFinishCallThunk', () => {
+    it('opens the deeplink callback of a failed call when its popup is closed', () => {
+        const store = initStore();
+        store.dispatch(
+            connectPopupActions.setError(serializeError(TypedError('Failure_ActionCancelled'))),
+        );
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app://callback' }));
+        expect(selectConnectPopupCall(store.getState())?.state).toBe('call-error');
+
+        store.dispatch(connectPopupFinishCallThunk());
+
+        expect(selectConnectPopupCall(store.getState())).toMatchObject({
+            state: 'deeplink-callback',
+            callbackUrl: 'app://callback',
+        });
+    });
+
+    it('does not answer a new failed call with an earlier deeplink callback', () => {
+        const store = initStore();
+        store.dispatch(
+            connectPopupActions.setError(serializeError(TypedError('Failure_ActionCancelled'))),
+        );
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app1://callback' }));
+        store.dispatch(connectPopupFinishCallThunk());
+        expect(selectConnectPopupCall(store.getState())?.state).toBe('deeplink-callback');
+
+        // A second deeplink fails before `initiateCall`, e.g. with Method_NotAllowed, so its error
+        // lands on the call still kept in `deeplink-callback` from the first one.
+        store.dispatch(
+            connectPopupActions.setError(serializeError(TypedError('Method_NotAllowed'))),
+        );
+        store.dispatch(connectPopupFinishCallThunk());
+
+        // Closing it must not open the first app's callback url, which carries the first response.
+        expect(selectConnectPopupCall(store.getState())).toMatchObject({
+            state: 'finished',
+            callbackUrl: undefined,
+        });
     });
 });
 
