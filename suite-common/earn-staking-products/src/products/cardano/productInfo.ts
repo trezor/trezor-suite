@@ -10,11 +10,13 @@ import {
     stakingProductTargetSchema,
 } from '@suite-common/earn-staking-common';
 
-import { CARDANO_EPOCH_DAYS } from './constants';
+import { CARDANO_ACTIVATION_PERIOD_MAX_DAYS, CARDANO_EPOCH_DAYS } from './constants';
 
+// The entry period is the longest activation: a delegation earns after one to two epochs, so the
+// shortest is one reward period before it.
 export const CARDANO_UNMANAGED_PRODUCT_INFO = stakingProductInfoSchema.parse({
     rate: null,
-    entryPeriodDays: null,
+    entryPeriodDays: CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
     exitPeriodDays: CARDANO_EPOCH_DAYS,
     rewardPeriodDays: CARDANO_EPOCH_DAYS,
     nextRewardAt: null,
@@ -65,7 +67,7 @@ export const fetchCardanoProductInfo = async (
 
     return stakingProductInfoSchema.parse({
         rate: leastSaturatedTarget?.rate ?? null,
-        entryPeriodDays: null,
+        entryPeriodDays: CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
         exitPeriodDays: CARDANO_EPOCH_DAYS,
         rewardPeriodDays: CARDANO_EPOCH_DAYS,
         nextRewardAt: null,
