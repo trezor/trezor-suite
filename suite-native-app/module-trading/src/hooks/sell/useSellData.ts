@@ -1,39 +1,40 @@
 import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { injectQueryClient } from '@suite-common/react-query';
 import {
-    TRADING_CATALOGS,
     TRADING_SECTION_CATALOGS,
+    TRADING_STORE_CATALOGS,
+    getTradingBuyCatalogQueryOptions,
     selectIsTradingSellFullyLoaded,
     tradingThunks,
     useTradingCatalogStatus,
 } from '@suite-common/trading';
-import { selectSellSelectedSendAccount } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const useSellData = () => {
     const { dispatch } = useServices(injectDispatch);
-    const account = useSelector(selectSellSelectedSendAccount);
-
-    const descriptor = account?.descriptor;
+    const { queryClient } = useServices(injectQueryClient);
 
     const loadData = useCallback(
-        (forceReload = true) =>
-            dispatch(
-                tradingThunks.loadInitialDataThunk({
-                    activeSection: 'sell',
+        (forceReload = true) => {
+            queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined);
+
+            return dispatch(
+                tradingThunks.loadTradingCatalogsThunk({
                     // Every catalog, so that switching the trading tabs is instant.
-                    catalogs: TRADING_CATALOGS,
+                    catalogs: TRADING_STORE_CATALOGS,
                     forceReload,
                 }),
-            ),
-        [dispatch],
+            );
+        },
+        [dispatch, queryClient],
     );
 
     useEffect(() => {
         loadData(false);
-    }, [descriptor, loadData]);
+    }, [loadData]);
 
     const { isLoading, lastLoadedTimestamp } = useTradingCatalogStatus(
         TRADING_SECTION_CATALOGS.sell,
