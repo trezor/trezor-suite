@@ -62,10 +62,9 @@ import {
 } from './discoveryStateThunks';
 import { getErrorCode, hasDiscoveryEnded, shouldFetchAssetsAfterDiscovery } from './discoveryUtils';
 import { type CreateAccountActionProps, accountsActions } from '../accounts/accountsActions';
-import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
 import {
     fetchAndUpdateAccountThunk,
-    reportAccountInfoThunk,
+    reportDeviceAccountsInfoThunk,
     reportWalletBalanceThunk,
 } from '../accounts/accountsThunks';
 import { selectEffectiveBackendType } from '../blockchain/blockchainSelectors';
@@ -305,7 +304,6 @@ const applyDeviceStateErrorThunk = createThunk<
     },
 );
 type CompleteDiscoveryParams = {
-    getState: () => DiscoveryReportingThunkState;
     dispatch: ThunkDispatch<DiscoveryReportingThunkState, DiscoveryReportingDeps, UnknownAction>;
     fetchAndSaveMetadata: SuiteCompatibleThunk<StaticSessionId>;
 };
@@ -313,7 +311,7 @@ type CompleteDiscoveryParams = {
 const completeDiscovery = (
     devicePath: DeviceUniquePath,
     deviceState: TrezorDeviceWithState['state'],
-    { dispatch, fetchAndSaveMetadata, getState }: CompleteDiscoveryParams,
+    { dispatch, fetchAndSaveMetadata }: CompleteDiscoveryParams,
 ) => {
     dispatch(
         updateDiscoveryThunk({
@@ -327,9 +325,7 @@ const completeDiscovery = (
 
     dispatch(reportWalletBalanceThunk());
 
-    selectAccountsByDeviceState(getState(), deviceState.staticSessionId).forEach(account =>
-        dispatch(reportAccountInfoThunk(account.key)),
-    );
+    dispatch(reportDeviceAccountsInfoThunk(deviceState.staticSessionId));
 };
 
 type CancelDiscoveryParams = {
@@ -676,7 +672,6 @@ export const runDiscoveryThunk = createThunk<
             if (!isAddingHiddenWallet) {
                 completeDiscovery(device.path, deviceState, {
                     dispatch,
-                    getState,
                     fetchAndSaveMetadata: extra.thunks.fetchAndSaveMetadata,
                 });
 
@@ -690,7 +685,6 @@ export const runDiscoveryThunk = createThunk<
             if (!allAccountsEmpty) {
                 completeDiscovery(device.path, deviceState, {
                     dispatch,
-                    getState,
                     fetchAndSaveMetadata: extra.thunks.fetchAndSaveMetadata,
                 });
 
@@ -755,7 +749,6 @@ export const runDiscoveryThunk = createThunk<
 
             completeDiscovery(device.path, deviceState, {
                 dispatch,
-                getState,
                 fetchAndSaveMetadata: extra.thunks.fetchAndSaveMetadata,
             });
         } catch (error) {
@@ -982,9 +975,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
         if (result.success) {
             dispatch(reportWalletBalanceThunk());
 
-            selectAccountsByDeviceState(getState(), staticSessionId).forEach(account =>
-                dispatch(reportAccountInfoThunk(account.key)),
-            );
+            dispatch(reportDeviceAccountsInfoThunk(staticSessionId));
         }
     },
 );
