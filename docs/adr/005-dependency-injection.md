@@ -325,7 +325,12 @@ A composition root can register the same factory more than once, under different
 
 ## Consequences
 
-- **Easier:** every unit declares only its direct dependencies, and the compiler checks the wiring once at the root. Tests mock direct collaborators only, as typed objects instead of `jest.mock`. Stateful collaborators have an owner, a lifecycle and per-root isolation. A process is one awaited operation, so cross-cutting concerns such as analytics and timing wrap it in one place.
+- **Easier:**
+    1. **Dependency on interfaces, not implementations.** A service depends on contracts, never on another service's implementation, the store or the platform. It is reusable: another feature, network module or application uses it with its own implementations, such as desktop and mobile. It is testable: a test passes typed mocks of the contracts instead of `jest.mock`.
+    2. **Loose coupling and encapsulation.** A service knows only its direct collaborators, so a change inside a collaborator, including a new dependency, stays local to it and the composition root. A package exposes only its public services and keeps the rest private.
+    3. **Composability.** Services are plain functions combined in composition roots. A root can wire the same factory several times with different dependencies or configuration, or replace one implementation in one part of the application. A process is one awaited call, so cross-cutting concerns such as analytics, timing or cancellation wrap it in one place.
+    4. **Explicit ownership and lifecycle.** Stateful collaborators have an owner, explicit initialization and disposal, and each composition root has its own instances.
+
 - **Harder:** composition roots grow and need module-level roots to stay readable, which [ADR-001](001-separate-app-and-lego-code.md#app-modules) already allows. Thunks and services coexist until migration finishes.
 - **Ruled out:** new thunks, `extra.thunks`, module-level mutable state, direct SDK singleton imports in application logic.
 - **Revisit** in future ADRs:
