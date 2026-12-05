@@ -15,7 +15,9 @@ export type {
     AttributeDef,
     EventDef,
     EventInstance,
+    EventStatus,
 } from './eventDefinition';
+export { EVENT_STATUSES } from './eventDefinition';
 export { ANALYTICS_ALLOWED_DOMAINS, validateAnalyticsEventName } from './eventNameValidation';
 export type { ValidateEventNameError } from './eventNameValidation';
 

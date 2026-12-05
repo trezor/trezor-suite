@@ -21,7 +21,8 @@ import { Changelog } from './Changelog';
 import { HighlightedText } from './HighlightedText';
 import { LastUpdatedBadge } from './LastUpdatedBadge';
 import { Markdown } from './Markdown';
-import { getEventId, toEventExportName } from '../utils/filterUtils';
+import { StatusBadge } from './StatusBadge';
+import { getEventId, isEventDeprecated, toEventExportName } from '../utils/filterUtils';
 import { getPlatformIcon } from '../utils/getPlatformIcon';
 import { useChangelogButton } from '../utils/useChangelogButton';
 
@@ -57,6 +58,9 @@ const Header = ({ event, query, onEdit }: HeaderProps) => {
     }, [copied]);
 
     if (!event.name) return null;
+
+    const isDeprecated = isEventDeprecated(event);
+    const highlightedEventName = <HighlightedText text={event.name} query={query} />;
 
     const getEventDefinitionUrl = (eventName: string) =>
         `https://github.com/trezor/trezor-suite/blob/develop/${getPlatformDirectory(event.platform)}/src/events/${toEventExportName(eventName)}.ts`;
@@ -139,7 +143,11 @@ const Header = ({ event, query, onEdit }: HeaderProps) => {
                             onKeyDown={handleCopyExportNameKeyDown}
                         >
                             <H3>
-                                <HighlightedText text={event.name} query={query} />
+                                {isDeprecated ? (
+                                    <s>{highlightedEventName}</s>
+                                ) : (
+                                    highlightedEventName
+                                )}
                             </H3>
                         </span>
                     </Tooltip>
@@ -157,6 +165,7 @@ const Header = ({ event, query, onEdit }: HeaderProps) => {
                     </Row>
                 </Row>
                 <Row gap={8} margin={{ vertical: 12 }}>
+                    <StatusBadge status={event.status} />
                     <AddedBadge>{event.changelog.addedInVersion}</AddedBadge>
                     <LastUpdatedBadge>{event.changelog.lastUpdatedInVersion}</LastUpdatedBadge>
 

@@ -106,6 +106,14 @@ export const localRulesConfig = [
         },
     },
     {
+        files: [allRoots.suite, allRoots.suiteCommon, allRoots.suiteNative].map(
+            root => `${root}/analytics/src/events/**/*.ts`,
+        ),
+        rules: {
+            'local-rules/analytics-event-status': 'error',
+        },
+    },
+    {
         files: [`${allRoots.suiteCommon}/**/*.{js,mjs,cjs,ts,jsx,tsx}`],
         rules: {
             'local-rules/no-suite-imports-in-suite-common': 'error',
