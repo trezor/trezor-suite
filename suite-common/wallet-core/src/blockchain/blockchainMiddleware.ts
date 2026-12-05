@@ -21,7 +21,12 @@ export const prepareBlockchainMiddleware = createMiddlewareWithExtraDeps<
 
     switch (action.type) {
         case BLOCKCHAIN.CONNECT:
-            dispatch(onBlockchainConnectThunk(action.payload.coin.shortcut));
+            dispatch(
+                onBlockchainConnectThunk({
+                    symbol: action.payload.coin.shortcut,
+                    identity: action.payload.identity,
+                }),
+            );
 
             break;
         case BLOCKCHAIN.BLOCK:
