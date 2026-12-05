@@ -271,7 +271,7 @@ const pushTransactionThunk =
 
             // there is no point in fetching account data right after tx submit
             //  as the account will update only after the tx is confirmed
-            dispatch(syncAccountsWithBlockchainThunk(account.symbol));
+            dispatch(syncAccountsWithBlockchainThunk({ symbol: account.symbol }));
         } else {
             dispatch(
                 transactionsActions.transactionBroadcastStatus({
