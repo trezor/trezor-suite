@@ -97,7 +97,7 @@ const walletMiddleware =
             Array.from(networksWithPendingTxs)
                 .filter(symbol => visibleNetworks.has(symbol))
                 .forEach(symbol => {
-                    api.dispatch(syncAccountsWithBlockchainThunk(symbol));
+                    api.dispatch(syncAccountsWithBlockchainThunk({ symbol }));
                 });
         }
 

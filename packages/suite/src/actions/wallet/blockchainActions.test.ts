@@ -221,7 +221,7 @@ describe('Blockchain Actions', () => {
         it(`onConnect: ${f.description}`, async () => {
             testMocks.setTrezorConnectFixtures(f.connect);
             const store = mockStore(getInitialState(f.initialState as Args));
-            await store.dispatch(onBlockchainConnectThunk(f.symbol));
+            await store.dispatch(onBlockchainConnectThunk({ symbol: f.symbol }));
             expect(filterThunkActionTypes(store.getActions())).toMatchObject(f.actions);
             expect(TrezorBlockchain.estimateFeeLevels).toHaveBeenCalledTimes(
                 f.blockchainEstimateFee,
