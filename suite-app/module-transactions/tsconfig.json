@@ -7,6 +7,9 @@
             "path": "../../suite-common/wallet-core"
         },
         { "path": "../../suite/account" },
+        {
+            "path": "../../suite/transaction-store"
+        },
         { "path": "../../packages/components" },
         { "path": "../../packages/suite" },
         { "path": "../../packages/requirements" }

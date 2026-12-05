@@ -38,6 +38,7 @@
         "@suite/suite-sync": "workspace:*",
         "@suite/tor-desktop": "workspace:*",
         "@suite/tor-web": "workspace:*",
+        "@suite/transaction-store": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",

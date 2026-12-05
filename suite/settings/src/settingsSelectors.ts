@@ -73,3 +73,5 @@ export const selectDeviceAuthenticityCheckSettings =
             isUnlockedBootloaderAllowed,
         }),
     );
+export const selectIsTransactionStoreEnabled = (state: SuiteSettingsRootState) =>
+    state.suiteSettings.debug.isTransactionStoreEnabled;
