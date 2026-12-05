@@ -1,6 +1,6 @@
 ---
 name: redux
-description: Redux Toolkit patterns including slices, selectors, thunks, and middleware conventions for Trezor Suite. Use when writing or reviewing Redux state management code.
+description: Redux Toolkit patterns including slices, selectors, actions, and middleware conventions for Trezor Suite. Use when writing or reviewing Redux state management code.
 ---
 
 # Redux
@@ -193,76 +193,11 @@ const account = useSelector(selectAccountByKey(key));
 
 ## Thunks
 
-- For both synchronous and asynchronous thunks use the `createThunk()` method
-- Use the `Thunk` postfix, e.g. `connectInitThunk()`
-- Use `npm-module-or-app/reducer/ACTION_TYPE` for naming a thunk. Each slice should have an `actionPrefix` defined in `constants.ts`
-
-```tsx
-export const actionPrefix = '@common/wallet-core/accounts'
-
-const disableAccountsThunk = createThunk(
-    `${actionPrefix}/disableAccountsThunk`, ......
-```
-
-- Never use `const state = getState()` causing bugs because it will use an old snapshot of the state, use getState() directly when needed, e.g.
-
-```tsx
-await TrezorConnect.init({
-    ...connectInitSettings,
-    debug: selectIsDebug(getState()),
-});
-```
-
-- For async thunks, try to make use of the [lifecycle actions](https://redux-toolkit.js.org/api/createAsyncThunk#promise-lifecycle-actions) whenever it makes sense. For example, when you have an async thunk that fetches something and saves in state. If fetching was not successful, you can explicitly modify the slice state in a relevant way: add an error message, change some status or reset the state (if business logic deems no data better than not-up-to-date data)
-- When using async thunks in effects, cancel the action by calling the [abort() method](https://redux-toolkit.js.org/api/createAsyncThunk#canceling-while-running) in effect cleanup.
-
-### State and dependency contracts
-
-A thunk must describe only the state and injected dependencies that it actually uses. This keeps
-the thunk reusable in every application whose store satisfies that small contract and lets tests
-provide only the relevant state and dependencies.
-
-- Declare a named `<ThunkName>State` type next to every thunk that calls `getState()`. Build it from
-  the smallest domain root-state types accepted by the selectors that the thunk calls. Do not use a
-  full application state or infer the state contract with `Parameters<typeof selector>[0]`.
-- Declare a named `<ThunkName>Deps` type next to every thunk that reads `extra`. Reuse domain-owned
-  dependency contracts and combine them with intersections (`&`) instead of repeating their shape.
-- A parent thunk must include the state and dependency contracts required by every child thunk it
-  dispatches. The parent's store and dependency object must be able to run the whole dispatched
-  chain, not only the first function.
-- Pass `{ state: <ThunkName>State; extra: <ThunkName>Deps }` as the third `createThunk` generic. Omit
-  whichever property the thunk does not need.
-- Pass explicit `void` as the third generic when a thunk needs neither state nor injected
-  dependencies. This is a compile-time guard against accidentally starting to use either one.
-- Let the `createThunk` payload generic type the callback argument. Do not repeat the payload type on
-  a destructured callback parameter.
-- Do not use `ExtraDependencies`, `CustomThunkAPI`, `as any`, or a full dependency mock as a shortcut
-  in feature code or tests.
-
-```ts
-type RefreshAccountThunkState = AccountsRootState & WalletSettingsRootState;
-type RefreshAccountThunkDeps = AnalyticsDep & RefreshAccountTokensThunkDeps;
-
-export const refreshAccountThunk = createThunk<
-    void,
-    RefreshAccountParams,
-    { state: RefreshAccountThunkState; extra: RefreshAccountThunkDeps }
->(`${actionPrefix}/refreshAccount`, async ({ accountKey }, { dispatch, getState, extra }) => {
-    // The implementation can use only the contract declared above.
-});
-
-export const closeDialogThunk = createThunk<void, CloseDialogParams, void>(
-    `${actionPrefix}/closeDialog`,
-    ({ dialogId }, { dispatch }) => {
-        dispatch(closeDialog(dialogId));
-    },
-);
-```
-
-### Composition roots
-
-Composition roots must be synchronous. They construct and wire services; asynchronous startup
-belongs in services that are called after composition is complete.
+Do not write new thunks. New application logic is a service with explicit dependencies, wired in a
+composition root, as decided in
+[ADR-005](../../docs/adr/005-dependency-injection.md) and described in the
+[Dependency injection](../dependency-injection/SKILL.md) skill. Services dispatch plain actions and
+read state through getters. Existing thunks move to services; do not extend them with new logic.
 
 ## Middlewares
 
