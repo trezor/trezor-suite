@@ -154,6 +154,6 @@ describe('synchronizeSentTransactionThunk – periodic sync kick', () => {
             .getActions()
             .filter(syncAccountsWithBlockchainThunk.pending.match);
         expect(syncActions).toHaveLength(1);
-        expect(syncActions[0]!.meta.arg).toBe(ethAccount.symbol);
+        expect(syncActions[0]!.meta.arg).toEqual({ symbol: ethAccount.symbol });
     });
 });
