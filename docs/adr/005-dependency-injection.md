@@ -319,7 +319,7 @@ const services = {
 };
 ```
 
-Each instance of a stateful service owns its own state. When instances are created on demand per id, a repository service owns them, like Suite Sync's storage repository.
+Each instance of a stateful service owns its own state. When instances are created on demand per id, a repository service owns them, like Suite Sync's [storage repository](https://github.com/trezor/trezor-suite/blob/1459be730e14b9688d142cb3f3c1b56b7eb2a450/suite-common/suite-sync/src/storage/createSuiteSyncStorageRepository.ts#L10).
 
 ### Components
 
