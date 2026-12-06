@@ -310,19 +310,12 @@ In a service, `dispatch` only passes a plain action to the reducers to update th
 - **Stateless service:** holds no state between calls. Everything it needs comes from its dependencies and arguments.
 - **Stateful service:** owns state, such as an SDK client, a timer or a running process, with explicit initialization and disposal.
 
-A composition root can register the same factory more than once, under different names, each instance with different dependencies or configuration. This replaces an implementation in one part of the application without touching the others.
+A composition root can register the same factory more than once, under different names, with different dependencies:
 
 ```ts
-// The composition root: one factory, two instances under different names
-const serviceA = createServiceA({ clientA, retries: 3 });
-const serviceAForSync = createServiceA({ clientA: clientAOverTor, retries: 0 });
-
 const services = {
-    serviceA,
-    serviceAForSync,
-    // Both consumers depend on the same `ServiceA` contract, and the root picks the instance.
-    serviceB: createServiceB({ serviceA }),
-    suiteSync: createSuiteSync({ serviceA: serviceAForSync }),
+    settingsStorage: createStorage({ backend: indexedDb }),
+    secretStorage: createStorage({ backend: createEncryptedBackend({ backend: indexedDb }) }),
 };
 ```
 
