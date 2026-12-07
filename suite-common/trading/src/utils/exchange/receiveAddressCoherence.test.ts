@@ -19,6 +19,7 @@ const isAddressValid = jest.fn(
 const addressValidator: AddressValidator = {
     isAddressValid,
     getAddressType: jest.fn(),
+    autocorrectAddress: jest.fn(),
 };
 
 describe('isReceiveAddressValid', () => {

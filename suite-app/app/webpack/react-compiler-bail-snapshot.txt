@@ -67,7 +67,7 @@ packages/suite/src/views/wallet/send/Options/SolanaOptions/SolanaOptions.tsx	opt
 packages/suite/src/views/wallet/send/Options/TronOptions/TronNote.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Options/TronOptions/TronOptions.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Options/shared/TransactionData.tsx	opt-out	'use no memo'
-packages/suite/src/views/wallet/send/Outputs/Address.tsx	bail	Cannot access refs during render
+packages/suite/src/views/wallet/send/Outputs/Address.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/Amount/Amount.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/Amount/BaseCurrencyInput.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/CardanoMinAmountInfo.tsx	opt-out	'use no memo'

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
@@ -12,8 +12,6 @@ import { RecipientHistoryNote, useRecipientHistoryNote } from '@suite/recipient-
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import {
-    type AddressCorrection,
-    autocorrectAddress,
     checkAddressChecksum,
     isAddressDeprecated,
     isEvmAddress,
@@ -45,9 +43,12 @@ import { BottomText, Column, Icon, IconButton, Input, Link, Row, Text } from '@t
 import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
+import {
+    type AddressCorrection,
+    type AddressCorrectionType,
+} from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
-import { type TimerId } from '@trezor/type-utils';
 import {
     ALL_URLS,
     HELP_CENTER_EVM_ADDRESS_CHECKSUM,
@@ -64,9 +65,10 @@ import { captureSentryMessage } from '#src/utils/suite/sentry';
 
 import { DevAddressBook } from './DevAddressBook';
 
-const autocorrectTranslationKeys: Record<NonNullable<AddressCorrection>['type'], TranslationKey> = {
+const autocorrectTranslationKeys: Record<AddressCorrectionType, TranslationKey> = {
     lowercase: 'TR_CONVERTED_TO_LOWERCASE',
     bchPrefix: 'TR_ADDED_BITCOINCASH_PREFIX',
+    hexPrefix: 'TR_CONVERTED_HEX_PREFIX_TO_LOWERCASE',
 };
 
 type AddressProps = {
@@ -76,11 +78,15 @@ type AddressProps = {
 };
 
 export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
+    // React Compiler: `watch` and `getDefaultValue` keep one identity for the form's whole life, so
+    // a compiled render-time read of them freezes on the first render. Remove once these reads move
+    // to `useWatch` or out of render.
+    'use no memo';
+
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
     const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
-    const [autocorrectMessage, setAutocorrectMessage] = useState<string | undefined>();
-    const autocorrectTimeout = useRef<TimerId>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AddressCorrection | null>(null);
     const { device } = useDevice();
     const {
         account,
@@ -376,28 +382,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         }
     };
 
-    const setAutocorrectMessageWithTimeout = (message: string) => {
-        setAutocorrectMessage(message);
-
-        if (autocorrectTimeout.current) {
-            clearTimeout(autocorrectTimeout.current);
-        }
-
-        autocorrectTimeout.current = setTimeout(() => {
-            setAutocorrectMessage(undefined);
-        }, 3000);
-    };
-
     const { ref: inputRef, ...inputField } = register(inputName, {
         onChange: () => {
             composeTransaction(amountInputName);
             setHasAddressChecksummed(false);
-            setAutocorrectMessage(undefined);
             setValue(resolvedAddressInputName, undefined);
-
-            if (autocorrectTimeout.current) {
-                clearTimeout(autocorrectTimeout.current);
-            }
         },
         required: translationString('RECIPIENT_IS_NOT_SET'),
         validate: {
@@ -410,13 +399,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 }
             },
             addressCorrection: (value: string) => {
-                const correction = autocorrectAddress({ addressValidator, address: value, symbol });
-                if (correction) {
-                    setValue(inputName, correction.corrected, { shouldValidate: true });
+                const correction = addressValidator.autocorrectAddress(symbol, value);
+                if (correction.type !== 'unchanged') {
+                    setValue(inputName, correction.address, { shouldValidate: true });
                     composeTransaction();
-                    setAutocorrectMessageWithTimeout(
-                        translationString(autocorrectTranslationKeys[correction.type]),
-                    );
+                    setAddressCorrection(correction);
 
                     return true;
                 }
@@ -593,9 +580,14 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             };
         }
 
-        if (autocorrectMessage) {
+        // Shown until the address changes, so the user has time to read it.
+        if (
+            addressCorrection &&
+            addressCorrection.type !== 'unchanged' &&
+            addressCorrection.address === address
+        ) {
             return {
-                text: autocorrectMessage,
+                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
                 icon: <Icon as={InfoIcon} size={16} intent="info" />,
             };
         }

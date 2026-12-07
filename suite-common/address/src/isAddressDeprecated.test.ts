@@ -22,7 +22,11 @@ describe('isAddressDeprecated', () => {
         { symbol: asNetworkSymbol('bch'), address: '1invalid', valid: false, expected: undefined },
     ] as const)('$symbol: $address', ({ symbol, address, valid, expected }) => {
         const deps = createMockDeps<AddressValidatorDep>({
-            addressValidator: { isAddressValid: () => valid, getAddressType: null },
+            addressValidator: {
+                isAddressValid: () => valid,
+                getAddressType: null,
+                autocorrectAddress: null,
+            },
         });
 
         expect(isAddressDeprecated({ ...deps, address, symbol })).toBe(expected);
@@ -35,7 +39,11 @@ describe('isAddressDeprecated', () => {
         { symbol: asNetworkSymbol('btc'), address: '3current' },
     ] as const)('ignores non-deprecated formats: $symbol $address', ({ symbol, address }) => {
         const deps = createMockDeps<AddressValidatorDep>({
-            addressValidator: { isAddressValid: null, getAddressType: null },
+            addressValidator: {
+                isAddressValid: null,
+                getAddressType: null,
+                autocorrectAddress: null,
+            },
         });
 
         expect(isAddressDeprecated({ ...deps, address, symbol })).toBeUndefined();

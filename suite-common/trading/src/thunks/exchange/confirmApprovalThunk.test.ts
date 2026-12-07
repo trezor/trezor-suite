@@ -83,6 +83,7 @@ describe('confirmApprovalThunk', () => {
                         isAddressValid: jest.fn(
                             (symbol, address) => address === RECEIVE_ADDRESS && symbol === 'btc',
                         ),
+                        autocorrectAddress: jest.fn(),
                     },
                 },
             }),
