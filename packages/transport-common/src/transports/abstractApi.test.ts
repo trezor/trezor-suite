@@ -377,6 +377,38 @@ describe('Usb', () => {
             expect(nextAcquireRes).toEqual({ success: true, payload: '2' });
         });
 
+        it('release fails and leaves the device held when closeDevice rejects (characterizes a bug)', async () => {
+            const { transport, testUsbApi } = await initTest();
+            await transport.enumerate();
+            const acquireRes = await transport.acquire({
+                input: { path: PathPublic('1'), previous: null },
+            });
+            expect(acquireRes.success).toEqual(true);
+            if (!acquireRes.success) return;
+
+            jest.spyOn(testUsbApi, 'closeDevice').mockRejectedValue(new Error('device is gone'));
+
+            // BUG: the rejection is reported as a failed release
+            const releaseRes = await transport.release({
+                session: acquireRes.payload,
+                path: PathPublic('1'),
+            });
+            expect(releaseRes).toEqual({
+                success: false,
+                error: { code: 'unexpected error', message: 'device is gone' },
+            });
+
+            // BUG: releaseDone was skipped, so the session is still held
+            // and the next acquire is refused
+            const nextAcquireRes = await transport.acquire({
+                input: { path: PathPublic('1'), previous: null },
+            });
+            expect(nextAcquireRes).toEqual({
+                success: false,
+                error: { code: 'wrong previous session', message: undefined },
+            });
+        });
+
         // CURRENTLY LEAKS — see PR #27978 for the fix.
         //
         // AbstractApiTransport.listen() registers three event handlers (one on the api emitter,
