@@ -8,7 +8,6 @@ import { Translation, type TxKeyPath } from '@suite-native/intl';
 const yieldDisabledTitleMap = {
     deposit: 'earn.messageSystem.depositDisabled',
     withdraw: 'earn.messageSystem.withdrawDisabled',
-    redeem: 'earn.messageSystem.withdrawDisabled',
     claim: 'earn.messageSystem.claimDisabled',
     wrap: 'earn.messageSystem.wrapDisabled',
     unwrap: 'earn.messageSystem.unwrapDisabled',

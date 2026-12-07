@@ -7,7 +7,7 @@ import { toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeYieldWithdrawErrorReason,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     getConvertedOutputTokenBalanceToInputTokenAmount,
     getWithdrawRequestAmount,
     getYieldWithdrawInputToken,
@@ -39,9 +39,9 @@ import { useYieldWithdrawFees } from '../useYieldWithdrawFees';
 type RouteProps = RouteProp<YieldStackParamList, YieldStackRoutes.YieldWithdraw>;
 type NavigationProps = StackNavigationProps<YieldStackParamList, YieldStackRoutes.YieldWithdraw>;
 
-const getYieldWithdrawFlowTypeByInputView = (
+const getYieldWithdrawOperationByInputView = (
     activeView: 'primary' | 'secondary',
-): YieldWithdrawFlowType => (activeView === 'secondary' ? 'redeem' : 'withdraw');
+): YieldWithdrawOperation => (activeView === 'secondary' ? 'redeem' : 'withdraw');
 
 export const useYieldWithdrawController = () => {
     const route = useRoute<RouteProps>();
@@ -52,11 +52,6 @@ export const useYieldWithdrawController = () => {
     const [sharesAmount, setSharesAmount] = useState('');
     const [isMaxWithdrawInfoVisible, setIsMaxWithdrawInfoVisible] = useState(false);
     const [isMaxSelected, setIsMaxSelected] = useState(false);
-    const [flowType, setFlowType] = useState<YieldWithdrawFlowType>(
-        route.params.withdrawFlowType ?? 'withdraw',
-    );
-    const isSharesInput = flowType === 'redeem';
-    const amount = isSharesInput ? sharesAmount : assetAmount;
     const {
         bottomSheetRef: pendingBottomSheetRef,
         closeModal: closePendingBottomSheet,
@@ -64,10 +59,14 @@ export const useYieldWithdrawController = () => {
     } = useBottomSheetModal();
 
     const { isFocused, messageSystem, session, yieldFlowData } = useYieldFlowScreenBase({
-        flowType,
+        flowType: 'withdraw',
         routeParams: route.params,
         shouldDisposeSessionOnGoBack: true,
     });
+    const operation = session?.withdrawOperation ?? 'withdraw';
+    const isSharesInput = operation === 'redeem';
+    const amount = isSharesInput ? sharesAmount : assetAmount;
+
     const {
         account,
         depositedAmount,
@@ -78,6 +77,23 @@ export const useYieldWithdrawController = () => {
         resolutionStatus,
         vault,
     } = yieldFlowData;
+
+    const setOperation = useCallback(
+        (nextOperation: YieldWithdrawOperation) => {
+            if (!flowKey) {
+                return;
+            }
+
+            dispatch(
+                yieldActions.setWithdrawOperation({
+                    flowType: 'withdraw',
+                    flowKey,
+                    operation: nextOperation,
+                }),
+            );
+        },
+        [dispatch, flowKey],
+    );
 
     const { reportInteraction, reportWithdraw } = useYieldFlowAnalytics({
         networkSymbol: account?.symbol,
@@ -93,7 +109,7 @@ export const useYieldWithdrawController = () => {
     });
 
     const activeInputToken = flowData
-        ? getYieldWithdrawInputToken({ flowData, flowType })
+        ? getYieldWithdrawInputToken({ flowData, operation })
         : undefined;
     const amountValidationError = getYieldWithdrawAmountValidationError({
         amount,
@@ -112,14 +128,14 @@ export const useYieldWithdrawController = () => {
             reportWithdraw({
                 action: 'continue',
                 type: 'error',
-                operation: flowType,
+                operation,
                 errorMessage,
             }),
-        [reportWithdraw, flowType],
+        [reportWithdraw, operation],
     );
     const withdrawFees = useYieldWithdrawFees({
         amount,
-        flowType,
+        operation,
         flowData,
         flowKey,
         onComposeError,
@@ -180,7 +196,10 @@ export const useYieldWithdrawController = () => {
     ]);
 
     const pendingTransaction = session?.action.pendingTransaction ?? null;
-    const { actionPendingTransaction } = splitYieldPendingTransaction(pendingTransaction, flowType);
+    const { actionPendingTransaction } = splitYieldPendingTransaction(
+        pendingTransaction,
+        'withdraw',
+    );
     const isWithdrawPending = !!actionPendingTransaction;
     const { displayedPendingTransaction, isSheetPresented, handleSheetDismissed } =
         useYieldPendingSheet(actionPendingTransaction);
@@ -201,7 +220,7 @@ export const useYieldWithdrawController = () => {
     useYieldPendingTransactionTracking({
         account,
         flowKey,
-        flowType,
+        flowType: 'withdraw',
         pendingTransaction: actionPendingTransaction,
         vault,
     });
@@ -223,21 +242,15 @@ export const useYieldWithdrawController = () => {
         }
 
         if (session?.step === 'unwrap') {
-            navigation.replace(YieldStackRoutes.YieldWithdrawUnwrap, {
-                ...route.params,
-                withdrawFlowType: flowType,
-            });
+            navigation.replace(YieldStackRoutes.YieldWithdrawUnwrap, route.params);
 
             return;
         }
 
         if (session?.step === 'complete') {
-            navigation.replace(YieldStackRoutes.YieldWithdrawComplete, {
-                ...route.params,
-                withdrawFlowType: flowType,
-            });
+            navigation.replace(YieldStackRoutes.YieldWithdrawComplete, route.params);
         }
-    }, [flowType, isSheetPresented, navigation, route.params, session?.step]);
+    }, [isSheetPresented, navigation, route.params, session?.step]);
 
     const getSharesAmountFromAssetAmount = useCallback(
         (value: string) => {
@@ -308,10 +321,10 @@ export const useYieldWithdrawController = () => {
             }
 
             // Redeem all shares to avoid leaving yield dust.
-            setFlowType('redeem');
+            setOperation('redeem');
             setIsMaxWithdrawInfoVisible(true);
         },
-        [depositedAmount, depositedSharesAmount, isSharesInput, reportInteraction],
+        [depositedAmount, depositedSharesAmount, isSharesInput, reportInteraction, setOperation],
     );
 
     const handleAmountChange = useCallback(
@@ -379,9 +392,9 @@ export const useYieldWithdrawController = () => {
             });
 
             setIsMaxWithdrawInfoVisible(false);
-            setFlowType(getYieldWithdrawFlowTypeByInputView(activeView));
+            setOperation(getYieldWithdrawOperationByInputView(activeView));
         },
-        [reportInteraction],
+        [reportInteraction, setOperation],
     );
 
     const handleContinue = useCallback(() => {
@@ -396,7 +409,7 @@ export const useYieldWithdrawController = () => {
         reportWithdraw({
             action: 'continue',
             type: 'withdraw',
-            operation: flowType,
+            operation,
             wrappedNative: isWrappedNativeVault,
             ...(apyBreakdown && { apyBreakdown }),
         });
@@ -406,18 +419,16 @@ export const useYieldWithdrawController = () => {
             yieldActions.storeActionReviewData({
                 amount: preparedAction.amount,
                 flowKey,
-                flowType,
+                flowType: 'withdraw',
+                operation,
                 receiptAmount: preparedAction.amount,
                 unsignedTransaction: preparedAction.unsignedTransaction,
             }),
         );
-        navigation.navigate(YieldStackRoutes.YieldWithdrawReview, {
-            ...route.params,
-            withdrawFlowType: flowType,
-        });
+        navigation.navigate(YieldStackRoutes.YieldWithdrawReview, route.params);
     }, [
         dispatch,
-        flowType,
+        operation,
         flowKey,
         isSubmitDisabled,
         isWrappedNativeVault,

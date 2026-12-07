@@ -92,8 +92,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
 
                 await expect(yieldFlowSection.amountUnit).toHaveText('trSHUSDCp');
                 await expect(yieldFlowSection.amountInput).toHaveValue(REDEEM_MAX_SHARES_AMOUNT);
-                await expect(yieldFlowSection.redeemButton).toBeVisible();
-                await expect(yieldFlowSection.withdrawButton).toBeHidden();
+                await expect(yieldFlowSection.withdrawButton).toBeVisible();
                 await expect(yieldFlowSection.maxWithdrawInfoBanner).toHaveTranslation(
                     'TR_EARN_YIELD_MAX_WITHDRAW_INFO',
                     { values: { receiptTokenSymbol: 'trSHUSDCp' } },
@@ -103,7 +102,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
             await test.step(`Redeem ${REDEEM_SHARES_AMOUNT} trSHUSDCp shares`, async () => {
                 await yieldMock.mockUsdcRedeem();
                 await yieldFlowSection.amountInput.fill(REDEEM_SHARES_AMOUNT);
-                await yieldFlowSection.redeemButton.click();
+                await yieldFlowSection.withdrawButton.click();
 
                 await expect(txSimulationModal.sentAsset(0)).toHaveText(
                     `Sending ${REDEEM_SHARES_AMOUNT} trSHUSDCp`,

@@ -5,7 +5,7 @@ import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeYieldUnwrapTransactionThunkState,
     type YieldFlowDisplayToken,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     composeYieldUnwrapTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
@@ -31,8 +31,7 @@ type UnwrapNativeTokenPayload = {
     token: YieldFlowDisplayToken & { contractAddress: string };
     unwrapAmount: string;
     yieldFlow?: {
-        flowKey: string;
-        flowType: YieldWithdrawFlowType;
+        operation: YieldWithdrawOperation;
         vaultId?: string;
     };
 };
@@ -64,7 +63,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                     payload: {
                         type: 'error',
                         action: 'continue',
-                        operation: yieldFlow.flowType,
+                        operation: yieldFlow.operation,
                         networkSymbol: account.symbol,
                         vaultId: yieldFlow.vaultId,
                         errorMessage: `unwrap-${errorMessage}`,

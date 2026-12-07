@@ -156,22 +156,19 @@ describe('Yield flow cancellation with nested native stacks', () => {
         expect(view.analytics.report).not.toHaveBeenCalled();
     });
 
-    it.each(['withdraw', 'redeem'] as const)(
-        'reports an unfinished %s when leaving the stack',
-        async flowType => {
-            const view = await renderFlow();
-            await act(() => view.flow().replace('Deposit', { flowType }));
-            await act(() => view.flow().goBack());
+    it('reports an unfinished withdraw when leaving the stack', async () => {
+        const view = await renderFlow();
+        await act(() => view.flow().replace('Deposit', { flowType: 'withdraw' }));
+        await act(() => view.flow().goBack());
 
-            expect(view.getByText('Home')).toBeTruthy();
-            expect(view.analytics.report).toHaveBeenCalledTimes(1);
-            expect(view.analytics.report).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    payload: expect.objectContaining({ action: 'cancel', from: 'withdraw-form' }),
-                }),
-            );
-        },
-    );
+        expect(view.getByText('Home')).toBeTruthy();
+        expect(view.analytics.report).toHaveBeenCalledTimes(1);
+        expect(view.analytics.report).toHaveBeenCalledWith(
+            expect.objectContaining({
+                payload: expect.objectContaining({ action: 'cancel', from: 'withdraw-form' }),
+            }),
+        );
+    });
 
     it('does not cancel a completed deposit when close refocuses its approval form', async () => {
         const view = await renderFlow();
@@ -188,20 +185,17 @@ describe('Yield flow cancellation with nested native stacks', () => {
         expect(view.analytics.report).not.toHaveBeenCalled();
     });
 
-    it.each(['withdraw', 'redeem'] as const)(
-        'does not cancel %s when the optional unwrap is closed',
-        async flowType => {
-            const view = await renderFlow();
-            await act(() => view.flow().replace('Deposit', { flowType }));
-            await act(() => view.flow().replace('Unwrap', { flowType, isCompleted: true }));
-            await fireEvent.press(view.getByTestId('close-flow'));
+    it('does not cancel withdraw when the optional unwrap is closed', async () => {
+        const view = await renderFlow();
+        await act(() => view.flow().replace('Deposit', { flowType: 'withdraw' }));
+        await act(() => view.flow().replace('Unwrap', { flowType: 'withdraw', isCompleted: true }));
+        await fireEvent.press(view.getByTestId('close-flow'));
 
-            expect(view.getByText('Home')).toBeTruthy();
-            expect(view.analytics.report).not.toHaveBeenCalled();
-        },
-    );
+        expect(view.getByText('Home')).toBeTruthy();
+        expect(view.analytics.report).not.toHaveBeenCalled();
+    });
 
-    it.each(['deposit', 'withdraw', 'redeem'] as const)(
+    it.each(['deposit', 'withdraw'] as const)(
         'does not cancel %s confirmed while review is focused',
         async flowType => {
             const view = await renderFlow();

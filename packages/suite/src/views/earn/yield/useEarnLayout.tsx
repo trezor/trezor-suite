@@ -55,7 +55,6 @@ const getAnalyticsStep = (type: YieldPositionFlowType): EarnYieldAnalyticsStep =
         case 'deposit':
             return 'yield-deposit';
         case 'withdraw':
-        case 'redeem':
             return 'yield-withdraw';
     }
 };

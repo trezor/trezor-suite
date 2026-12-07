@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
@@ -6,8 +7,9 @@ import { toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeYieldWrapErrorReason,
-    type YieldWithdrawFlowType,
+    type YieldRootState,
     getConvertedOutputTokenBalanceToInputTokenAmount,
+    selectYieldWithdrawOperation,
 } from '@suite-common/wallet-core';
 import { useMessageSystemWrappedNative, useYieldFlowData } from '@suite-native/earn';
 import {
@@ -32,12 +34,13 @@ export const useYieldWithdrawUnwrapController = () => {
     const navigation = useNavigation<NavigationProps>();
     const isFocused = useIsFocused();
 
-    const flowType: YieldWithdrawFlowType = route.params.withdrawFlowType ?? 'withdraw';
-
     const yieldFlowData = useYieldFlowData(route.params);
     const { account, flowKey, isWrappedNativeVault, token, vault, resolutionStatus } =
         yieldFlowData;
 
+    const operation = useSelector((state: YieldRootState) =>
+        selectYieldWithdrawOperation(state, flowKey),
+    );
     const unwrapMessageSystem = useMessageSystemWrappedNative('unwrap');
 
     const { reportInteraction, reportWithdraw } = useYieldFlowAnalytics({
@@ -59,13 +62,13 @@ export const useYieldWithdrawUnwrapController = () => {
     const wrappedBalance = token?.balance ?? '0';
 
     const handleSkipAnalytics = useCallback(
-        () => reportWithdraw({ action: 'cancel', type: 'unwrap', operation: flowType }),
-        [flowType, reportWithdraw],
+        () => reportWithdraw({ action: 'cancel', type: 'unwrap', operation }),
+        [operation, reportWithdraw],
     );
 
     const handleSubmitAnalytics = useCallback(
-        () => reportWithdraw({ action: 'continue', type: 'unwrap', operation: flowType }),
-        [flowType, reportWithdraw],
+        () => reportWithdraw({ action: 'continue', type: 'unwrap', operation }),
+        [operation, reportWithdraw],
     );
 
     const handleComposeError = useCallback(
@@ -73,10 +76,10 @@ export const useYieldWithdrawUnwrapController = () => {
             reportWithdraw({
                 action: 'continue',
                 type: 'error',
-                operation: flowType,
+                operation,
                 errorMessage: `unwrap-${reason}`,
             }),
-        [flowType, reportWithdraw],
+        [operation, reportWithdraw],
     );
 
     const handleNavigateToReview = useCallback(() => {
@@ -88,7 +91,7 @@ export const useYieldWithdrawUnwrapController = () => {
         availableBalance: wrappedBalance,
         decimals: token?.decimals ?? 0,
         flowKey,
-        flowType,
+        flowType: 'withdraw',
         isDisabled: unwrapMessageSystem.isDisabled,
         isWrappedNativeVault,
         onNavigateToReview: handleNavigateToReview,
@@ -114,7 +117,7 @@ export const useYieldWithdrawUnwrapController = () => {
         }
 
         const withdrawnWrappedAmount =
-            flowType === 'redeem'
+            operation === 'redeem'
                 ? getConvertedOutputTokenBalanceToInputTokenAmount({
                       networkSymbol: account.symbol,
                       token: vault.token,
@@ -135,7 +138,7 @@ export const useYieldWithdrawUnwrapController = () => {
     }, [
         account,
         completedAmount,
-        flowType,
+        operation,
         isUnwrapSessionReady,
         resolutionStatus,
         token,
@@ -154,21 +157,15 @@ export const useYieldWithdrawUnwrapController = () => {
         }
 
         if (session?.step === 'action') {
-            navigation.replace(YieldStackRoutes.YieldWithdraw, {
-                ...route.params,
-                withdrawFlowType: flowType,
-            });
+            navigation.replace(YieldStackRoutes.YieldWithdraw, route.params);
 
             return;
         }
 
         if (session?.step === 'complete') {
-            navigation.replace(YieldStackRoutes.YieldWithdrawComplete, {
-                ...route.params,
-                withdrawFlowType: flowType,
-            });
+            navigation.replace(YieldStackRoutes.YieldWithdrawComplete, route.params);
         }
-    }, [flowType, isFocused, isSheetPresented, navigation, route.params, session?.step]);
+    }, [isFocused, isSheetPresented, navigation, route.params, session?.step]);
 
     if (yieldFlowData.resolutionStatus !== 'resolved' || !isWrappedNativeVault) {
         return { status: 'loading' as const };
@@ -236,7 +233,7 @@ export const useYieldWithdrawUnwrapController = () => {
                       reportWithdraw({
                           action: 'continue',
                           type: 'tx-simulation-modal',
-                          operation: flowType,
+                          operation,
                       });
                       simulation.handleConfirmSimulation();
                   },
@@ -244,7 +241,7 @@ export const useYieldWithdrawUnwrapController = () => {
                       reportWithdraw({
                           action: 'cancel',
                           type: 'tx-simulation-modal',
-                          operation: flowType,
+                          operation,
                       });
                       simulation.handleCancelSimulation();
                   },

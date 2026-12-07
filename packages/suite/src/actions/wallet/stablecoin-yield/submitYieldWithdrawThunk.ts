@@ -5,7 +5,7 @@ import {
     type ComposeYieldWithdrawTransactionThunkState,
     YIELD_PREFIX,
     type YieldFlowResolvedData,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     composeYieldWithdrawTransactionThunk,
     getConvertedOutputTokenBalanceToInputTokenAmount,
     isYieldWithdrawFeeError,
@@ -28,7 +28,7 @@ type SubmitYieldWithdrawPayload = {
     flowKey: string;
     flowData: YieldFlowResolvedData;
     amount: string;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
 };
 
 type SubmitYieldWithdrawThunkState = ComposeYieldWithdrawTransactionThunkState &
@@ -44,14 +44,15 @@ export const submitYieldWithdrawThunk = createThunk<
     { state: SubmitYieldWithdrawThunkState; extra: SubmitYieldWithdrawThunkDeps }
 >(
     `${YIELD_PREFIX}/thunk/submitWithdraw`,
-    async ({ flowKey, flowData, amount, flowType }, { dispatch, getState, extra }) => {
+    async ({ flowKey, flowData, amount, operation }, { dispatch, getState, extra }) => {
+        const sessionParams = { flowType: 'withdraw', flowKey } as const;
         const device = selectSelectedDevice(getState());
         const reportSubmitError = (errorMessage = 'submit-failed') =>
             extra.services.analytics.report({
                 type: events.yieldWithdrawEvent.name,
                 payload: {
                     type: 'error',
-                    operation: flowType,
+                    operation,
                     action: 'continue',
                     networkSymbol: flowData.account.symbol,
                     vaultId: flowData.vault.id,
@@ -64,12 +65,12 @@ export const submitYieldWithdrawThunk = createThunk<
                 throw new Error('Yield actions currently support only EVM accounts.');
             }
 
-            dispatch(yieldActions.startSubmittingAction({ flowType, flowKey, amount }));
+            dispatch(yieldActions.startSubmittingAction({ ...sessionParams, amount }));
 
             const { account } = flowData;
 
             const composeResult = await dispatch(
-                composeYieldWithdrawTransactionThunk({ flowData, amount, flowType }),
+                composeYieldWithdrawTransactionThunk({ flowData, amount, operation }),
             ).unwrap();
 
             if (composeResult.type === 'error') {
@@ -78,8 +79,7 @@ export const submitYieldWithdrawThunk = createThunk<
                 reportSubmitError(composeResult.reason);
                 dispatch(
                     yieldActions.setError({
-                        flowType,
-                        flowKey,
+                        ...sessionParams,
                         error: isFeeError
                             ? 'TR_EARN_YIELD_ERROR_FEE_ESTIMATION'
                             : 'TR_EARN_YIELD_ERROR_GENERIC',
@@ -94,7 +94,7 @@ export const submitYieldWithdrawThunk = createThunk<
             const userAcceptedTxSimulation = await dispatch(
                 openEarnTransactionSimulationThunk(
                     {
-                        flow: flowType,
+                        flow: operation,
                         unsignedTx: unsignedTransaction,
                         account,
                     },
@@ -110,7 +110,7 @@ export const submitYieldWithdrawThunk = createThunk<
                 type: events.yieldWithdrawEvent.name,
                 payload: {
                     type: 'tx-simulation-modal',
-                    operation: flowType,
+                    operation,
                     action: userAcceptedTxSimulation.value === false ? 'cancel' : 'continue',
                     networkSymbol: account.symbol,
                     vaultId: flowData.vault.id,
@@ -121,7 +121,7 @@ export const submitYieldWithdrawThunk = createThunk<
                 return;
             }
 
-            const reviewToken = flowType === 'redeem' ? flowData.receiptToken : flowData.token;
+            const reviewToken = operation === 'redeem' ? flowData.receiptToken : flowData.token;
 
             const result = await sendEarnTransaction({
                 account,
@@ -153,12 +153,12 @@ export const submitYieldWithdrawThunk = createThunk<
                 notifyEarnTransactionBroadcastThunk({
                     account,
                     txid: result.txid,
-                    flow: `yield-${flowType}`,
+                    flow: `yield-${operation}`,
                 }),
             );
 
             const receiptAmount =
-                flowType === 'redeem'
+                operation === 'redeem'
                     ? getConvertedOutputTokenBalanceToInputTokenAmount({
                           networkSymbol: account.symbol,
                           token: flowData.token,
@@ -170,10 +170,9 @@ export const submitYieldWithdrawThunk = createThunk<
 
             dispatch(
                 yieldActions.setPendingTx({
-                    flowType,
-                    flowKey,
+                    ...sessionParams,
                     tx: {
-                        type: flowType,
+                        type: operation,
                         txid: result.txid,
                         amount,
                         fee: result.fee,
@@ -187,16 +186,16 @@ export const submitYieldWithdrawThunk = createThunk<
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account: flowData.account,
-                        flow: `yield-${flowType}`,
+                        flow: `yield-${operation}`,
                         status: 'error',
                     }),
                 );
             }
             console.error(error);
             reportSubmitError(getYieldSubmitErrorAnalyticsMessage(error));
-            dispatch(showYieldSubmitErrorThunk({ flowType, flowKey, error }));
+            dispatch(showYieldSubmitErrorThunk({ ...sessionParams, error }));
         } finally {
-            dispatch(yieldActions.finishSubmittingAction({ flowType, flowKey }));
+            dispatch(yieldActions.finishSubmittingAction(sessionParams));
         }
     },
 );

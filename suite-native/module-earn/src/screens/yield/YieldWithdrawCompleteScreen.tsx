@@ -41,9 +41,8 @@ export const YieldWithdrawCompleteScreen = () => {
     const yieldFlowData = useYieldFlowData(route.params);
     const { account, flowKey, receiptToken, resolutionStatus, token, vault } = yieldFlowData;
 
-    const flowType = route.params.withdrawFlowType ?? 'withdraw';
     const session = useSelector((state: YieldRootState) =>
-        selectYieldSessionByFlowKey(state, flowType, flowKey),
+        selectYieldSessionByFlowKey(state, 'withdraw', flowKey),
     );
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
 
@@ -60,19 +59,11 @@ export const YieldWithdrawCompleteScreen = () => {
         });
 
         if (flowKey) {
-            dispatch(yieldActions.disposeSession({ flowType, flowKey }));
+            dispatch(yieldActions.disposeSession({ flowType: 'withdraw', flowKey }));
         }
 
         navigateToInitialScreen();
-    }, [
-        account?.symbol,
-        analytics,
-        dispatch,
-        flowKey,
-        flowType,
-        navigateToInitialScreen,
-        vault?.id,
-    ]);
+    }, [account?.symbol, analytics, dispatch, flowKey, navigateToInitialScreen, vault?.id]);
 
     useEffect(() => {
         if (resolutionStatus !== 'resolved') {
@@ -99,7 +90,7 @@ export const YieldWithdrawCompleteScreen = () => {
 
         const { input, output } = getYieldWithdrawCompletedValues({
             networkSymbol: account.symbol,
-            flowType,
+            operation: session.withdrawOperation,
             completedAmount,
             unwrappedAmount,
             token,
@@ -118,7 +109,7 @@ export const YieldWithdrawCompleteScreen = () => {
                 tokenContract: input.token.contractAddress,
             },
         });
-    }, [account, flowType, receiptToken, resolutionStatus, session, token, vault]);
+    }, [account, receiptToken, resolutionStatus, session, token, vault]);
 
     if (resolutionStatus !== 'resolved' || session?.step !== 'complete') {
         return null;
@@ -126,7 +117,7 @@ export const YieldWithdrawCompleteScreen = () => {
 
     const content = (
         <EarnCompleteScreenContent
-            type={flowType}
+            type="withdraw"
             feedbackContext={{ feature: 'yield', vaultId: vault.id }}
             buttonTranslationId="earn.yieldCompleteScreen.backToOverview"
             onButtonPress={handleExit}

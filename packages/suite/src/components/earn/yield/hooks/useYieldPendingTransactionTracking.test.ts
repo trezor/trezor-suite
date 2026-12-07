@@ -50,6 +50,7 @@ type TrackingOptions = Partial<Parameters<typeof useYieldPendingTransactionTrack
 const renderTracking = (
     pendingTransaction: YieldPendingTransactionState,
     options: TrackingOptions = {},
+    isWrappedNativeVault = false,
 ) => {
     const props = { account, flowType: 'deposit' as const, flowKey: 'flow-1', ...options };
     const { flowType, flowKey } = props;
@@ -63,6 +64,9 @@ const renderTracking = (
                     ...initialStablecoinYieldState,
                     [flowType]: {
                         [getYieldSessionKey(flowKey)]: mockYieldSessionState({
+                            isWrappedNativeVault,
+                            withdrawOperation:
+                                pendingTransaction.type === 'redeem' ? 'redeem' : 'withdraw',
                             action: {
                                 pendingTransaction,
                                 pendingReceiptAmount: PENDING_RECEIPT_ESTIMATE,
@@ -122,6 +126,36 @@ describe('useYieldPendingTransactionTracking', () => {
         const durationMs = getReportedDurationMs('leftPending');
         expect(durationMs).toBeGreaterThanOrEqual(SUBMITTED_AGO_MS);
         expect(durationMs).toBeLessThan(SUBMITTED_AGO_MS + 10_000);
+    });
+
+    it('confirms a pending redemption and tracks Unwrap in the same withdrawal', () => {
+        const flowType = 'withdraw';
+        const flowKey = 'max-withdrawal';
+        const redemption = { ...pendingDeposit(), type: 'redeem' as const };
+        mockGetPendingTxStatus.mockReturnValue('confirmed');
+
+        const { store, setPendingTransaction } = renderTracking(
+            redemption,
+            { flowType, flowKey },
+            true,
+        );
+
+        expect(selectYieldSession(store.getState(), flowType, flowKey)).toMatchObject({
+            step: 'unwrap',
+            withdrawOperation: 'redeem',
+        });
+        expect(mockReport).toHaveBeenCalledWith({
+            type: events.yieldWithdrawEvent.name,
+            payload: expect.objectContaining({ type: 'success', operation: 'redeem' }),
+        });
+
+        act(() => setPendingTransaction({ ...redemption, type: 'unwrap', txid: '0xunwrap' }));
+
+        expect(selectYieldSession(store.getState(), flowType, flowKey).step).toBe('complete');
+        expect(mockReport).toHaveBeenCalledWith({
+            type: events.yieldWithdrawEvent.name,
+            payload: expect.objectContaining({ type: 'unwrap-success', operation: 'redeem' }),
+        });
     });
 
     it('reports claim success once while Merkl is still catching up', () => {

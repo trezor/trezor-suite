@@ -114,7 +114,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const result = await composeWithdraw({
             flowData: buildFlowData(),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result.type).toBe('action-ready');
@@ -139,7 +139,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result.type).toBe('action-ready');
@@ -161,7 +161,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'missing-vault-address' });
@@ -178,7 +178,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'vault-chain-mismatch' });
@@ -194,7 +194,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const result = await composeWithdraw({
             flowData: buildFlowData({ account: bitcoinAccount }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'unsupported-network' });
@@ -209,7 +209,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const result = await composeWithdraw({
             flowData: buildFlowData(),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'fee-estimation-failed' });
@@ -219,12 +219,12 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const withdrawResult = await composeWithdraw({
             flowData: buildFlowData(),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
         const redeemResult = await composeWithdraw({
             flowData: buildFlowData(),
             amount: '1',
-            flowType: 'redeem',
+            operation: 'redeem',
         });
 
         expect(withdrawResult.type).toBe('action-ready');

@@ -48,9 +48,7 @@ export const useYieldBackNavigation = ({
         state =>
             !!flowType &&
             !!flowKey &&
-            (selectYieldSessionByFlowKey(state, flowType, flowKey)?.step === 'complete' ||
-                (flowType === 'withdraw' &&
-                    selectYieldSessionByFlowKey(state, 'redeem', flowKey)?.step === 'complete')),
+            selectYieldSessionByFlowKey(state, flowType, flowKey)?.step === 'complete',
     );
     const exitPayloadRef = useRef<Omit<ExitPayload, 'to'> | null>(null);
 

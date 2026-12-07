@@ -338,21 +338,18 @@ describe('yieldReducer', () => {
             expect(getSession(state, 'deposit')?.step).toBe('approve');
         });
 
-        it.each(['withdraw', 'redeem'] as const)(
-            'moves a wrapped-native %s from action to unwrap',
-            flowType => {
-                const state = yieldReducer(
-                    initSession(flowType, true),
-                    yieldActions.completeAction({
-                        flowType,
-                        flowKey: FLOW_KEY,
-                        amount: '10',
-                    }),
-                );
+        it('moves a wrapped-native withdraw from action to unwrap', () => {
+            const state = yieldReducer(
+                initSession('withdraw', true),
+                yieldActions.completeAction({
+                    flowType: 'withdraw',
+                    flowKey: FLOW_KEY,
+                    amount: '10',
+                }),
+            );
 
-                expect(getSession(state, flowType)?.step).toBe('unwrap');
-            },
-        );
+            expect(getSession(state, 'withdraw')?.step).toBe('unwrap');
+        });
 
         it('stores the unwrapped amount and completes the flow', () => {
             const actionCompleteState = yieldReducer(
@@ -377,14 +374,11 @@ describe('yieldReducer', () => {
             expect(getSession(state, 'withdraw')?.result.unwrappedAmount).toBe('10');
         });
 
-        it.each(['withdraw', 'redeem', 'claim'] as const)(
-            'starts %s at the action step',
-            flowType => {
-                const state = initSession(flowType);
+        it.each(['withdraw', 'claim'] as const)('starts %s at the action step', flowType => {
+            const state = initSession(flowType);
 
-                expect(getSession(state, flowType)?.step).toBe('action');
-            },
-        );
+            expect(getSession(state, flowType)?.step).toBe('action');
+        });
 
         it('moves deposit to the action step when approval completes', () => {
             const state = yieldReducer(
@@ -711,6 +705,68 @@ describe('yieldReducer', () => {
             );
 
             expect(getSession(state, 'deposit')).toBeUndefined();
+        });
+
+        it('resumes a Max withdrawal and advances to unwrap after confirmation', () => {
+            const withdraw = { flowType: 'withdraw', flowKey: FLOW_KEY } as const;
+            const tx = { type: 'redeem', txid: '0xredeemtxid', amount: '8' } as const;
+            const switchToAssets = yieldActions.setWithdrawOperation({
+                ...withdraw,
+                operation: 'withdraw',
+            });
+            const reopened = [
+                yieldActions.setWithdrawOperation({ ...withdraw, operation: 'redeem' }),
+                yieldActions.setPendingTx({ ...withdraw, tx, receiptAmount: '10' }),
+                yieldActions.disposeSession(withdraw),
+                yieldActions.enterSession(withdraw),
+                switchToAssets,
+            ].reduce(yieldReducer, initSession('withdraw', true));
+
+            expect(getSession(reopened, 'withdraw')).toMatchObject({
+                withdrawOperation: 'redeem',
+                action: { pendingTransaction: tx },
+            });
+
+            const reopenedAfterConfirmation = [
+                yieldActions.completeAction({ ...withdraw, amount: tx.amount }),
+                yieldActions.disposeSession(withdraw),
+                yieldActions.enterSession(withdraw),
+                switchToAssets,
+            ].reduce(yieldReducer, reopened);
+
+            expect(getSession(reopenedAfterConfirmation, 'withdraw')).toMatchObject({
+                step: 'unwrap',
+                withdrawOperation: 'redeem',
+                action: { pendingTransaction: null },
+                result: { completedAmount: '8', completedReceiptAmount: '10' },
+            });
+        });
+
+        it('allows changing withdrawal units again after signing ends without a broadcast', () => {
+            const withdraw = { flowType: 'withdraw', flowKey: FLOW_KEY } as const;
+            const switchToShares = yieldActions.setWithdrawOperation({
+                ...withdraw,
+                operation: 'redeem',
+            });
+            const submitting = yieldReducer(
+                initSession('withdraw'),
+                yieldActions.startSubmittingAction({ ...withdraw, amount: '8' }),
+            );
+
+            expect(getSession(yieldReducer(submitting, switchToShares), 'withdraw')).toMatchObject({
+                withdrawOperation: 'withdraw',
+                action: { amount: '8' },
+            });
+
+            const state = [yieldActions.finishSubmittingAction(withdraw), switchToShares].reduce(
+                yieldReducer,
+                submitting,
+            );
+
+            expect(getSession(state, 'withdraw')).toMatchObject({
+                withdrawOperation: 'redeem',
+                action: { amount: null },
+            });
         });
 
         it('resumes a mid-flow session when the flow is entered again', () => {

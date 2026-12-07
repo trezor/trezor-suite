@@ -17,6 +17,7 @@ import {
     type YieldApproveModalState,
     type YieldFlowType,
     type YieldGasReserve,
+    type YieldWithdrawOperation,
 } from './yieldTypes';
 
 const createFeesMemoizedSelector = createWeakMapSelector.withTypes<FeesRootState>();
@@ -37,6 +38,12 @@ export const selectYieldSessionByFlowKey = (
 
     return selectYield(state)[flowType][getYieldSessionKey(flowKey)] ?? null;
 };
+
+export const selectYieldWithdrawOperation = (
+    state: YieldRootState,
+    flowKey: string | null,
+): YieldWithdrawOperation =>
+    selectYieldSessionByFlowKey(state, 'withdraw', flowKey)?.withdrawOperation ?? 'withdraw';
 
 export const selectYieldSession = (
     state: YieldRootState,

@@ -7,7 +7,7 @@ import { selectSelectedDevice } from '@suite-common/device';
 import {
     type YieldActionReviewState,
     type YieldRootState,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     getYieldWithdrawInputToken,
     selectYieldSessionByFlowKey,
 } from '@suite-common/wallet-core';
@@ -27,13 +27,13 @@ type NavigationProps = StackNavigationProps<
     YieldStackRoutes.YieldWithdrawReview
 >;
 type YieldWithdrawScreenReview = YieldActionReviewState & {
-    type: YieldWithdrawFlowType;
+    type: YieldWithdrawOperation;
 };
 
 const isYieldWithdrawScreenReview = (
     actionReview: YieldActionReviewState | null | undefined,
-    flowType: YieldWithdrawFlowType,
-): actionReview is YieldWithdrawScreenReview => actionReview?.type === flowType;
+): actionReview is YieldWithdrawScreenReview =>
+    actionReview?.type === 'withdraw' || actionReview?.type === 'redeem';
 
 export const YieldWithdrawReviewScreen = () => {
     const route = useRoute<RouteProps>();
@@ -43,23 +43,19 @@ export const YieldWithdrawReviewScreen = () => {
     const { flowData, flowKey, resolutionStatus, vaultName } = yieldFlowData;
 
     const device = useSelector(selectSelectedDevice);
-    const flowType = route.params.withdrawFlowType ?? 'withdraw';
     const session = useSelector((state: YieldRootState) =>
-        selectYieldSessionByFlowKey(state, flowType, flowKey),
+        selectYieldSessionByFlowKey(state, 'withdraw', flowKey),
     );
 
     const actionReview = session?.action.review;
-    const review = useMemo(
-        () => (isYieldWithdrawScreenReview(actionReview, flowType) ? actionReview : null),
-        [actionReview, flowType],
-    );
+    const review = isYieldWithdrawScreenReview(actionReview) ? actionReview : null;
     const reviewToken = useMemo(() => {
-        if (!flowData) {
+        if (!flowData || !review) {
             return null;
         }
 
-        return getYieldWithdrawInputToken({ flowData, flowType });
-    }, [flowData, flowType]);
+        return getYieldWithdrawInputToken({ flowData, operation: review.type });
+    }, [flowData, review]);
     const preview = useMemo(() => {
         if (!review || !device || !flowData || !reviewToken || vaultName === null) {
             return null;
@@ -99,7 +95,7 @@ export const YieldWithdrawReviewScreen = () => {
         <YieldWithdrawReviewContent
             flowData={flowData}
             flowKey={flowKey}
-            flowType={flowType}
+            operation={review.type}
             preview={preview}
             reviewToken={reviewToken}
         />

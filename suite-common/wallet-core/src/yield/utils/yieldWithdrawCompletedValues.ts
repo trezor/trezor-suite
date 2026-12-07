@@ -6,7 +6,7 @@ import type {
     YieldFlowCompleteValue,
     YieldFlowDisplayToken,
     YieldFlowToken,
-    YieldWithdrawFlowType,
+    YieldWithdrawOperation,
 } from '../yieldTypes';
 import {
     getConvertedOutputTokenBalanceToInputTokenAmount,
@@ -17,7 +17,7 @@ type PricePerShareState = NonNullable<YieldDtoV2['state']>['pricePerShareState']
 
 type GetYieldWithdrawCompletedValuesParams = {
     networkSymbol: NetworkSymbol;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     completedAmount: string;
     unwrappedAmount: string | null;
     token: YieldFlowToken;
@@ -44,14 +44,14 @@ type YieldWithdrawCompletedValues = {
  */
 export const getYieldWithdrawCompletedValues = ({
     networkSymbol,
-    flowType,
+    operation,
     completedAmount,
     unwrappedAmount,
     token,
     receiptToken,
     pricePerShareState,
 }: GetYieldWithdrawCompletedValuesParams): YieldWithdrawCompletedValues => {
-    const isSharesInput = flowType === 'redeem';
+    const isSharesInput = operation === 'redeem';
 
     const sentReceiptAmount = isSharesInput
         ? completedAmount

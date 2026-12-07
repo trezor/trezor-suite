@@ -81,7 +81,6 @@ describe('Earn completion feedback', () => {
     it.each<FeedbackProps & { hasYieldInteraction: boolean }>([
         { type: 'deposit', feedbackContext: vault, hasYieldInteraction: true },
         { type: 'withdraw', feedbackContext: vault, hasYieldInteraction: true },
-        { type: 'redeem', feedbackContext: vault, hasYieldInteraction: true },
         { type: 'claim', feedbackContext: rewards, hasYieldInteraction: true },
         { type: 'wrap', feedbackContext: wrappedNative, hasYieldInteraction: false },
         { type: 'unwrap', feedbackContext: wrappedNative, hasYieldInteraction: false },

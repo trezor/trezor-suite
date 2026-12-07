@@ -102,7 +102,7 @@ const dispatchWithdraw = (
                 flowKey: 'flow-1',
                 flowData,
                 amount: '100',
-                flowType: 'withdraw',
+                operation: 'withdraw',
                 ...overrides,
             }),
         )
@@ -131,20 +131,20 @@ describe('submitYieldWithdrawThunk', () => {
 
     it.each(['withdraw', 'redeem'] as const)(
         'preserves the compose reason for %s',
-        async flowType => {
+        async operation => {
             const report = jest.fn();
             mockComposeYieldWithdrawTransactionThunk.mockImplementation(() => () => ({
                 unwrap: () => Promise.resolve({ type: 'error', reason: 'missing-vault-address' }),
             }));
 
-            await dispatchWithdraw(report, { flowType });
+            await dispatchWithdraw(report, { operation });
 
             expect(report).toHaveBeenCalledWith({
                 type: 'yield/withdraw',
                 payload: {
                     type: 'error',
                     action: 'continue',
-                    operation: flowType,
+                    operation,
                     networkSymbol: 'eth',
                     vaultId: 'vault-1',
                     errorMessage: 'missing-vault-address',
@@ -254,7 +254,7 @@ describe('submitYieldWithdrawThunk', () => {
 
     it('persists the asset output converted at submit for a redeem', async () => {
         const store = await dispatchWithdraw(jest.fn(), {
-            flowType: 'redeem',
+            operation: 'redeem',
             flowData: {
                 ...flowData,
                 vault: {
@@ -275,6 +275,7 @@ describe('submitYieldWithdrawThunk', () => {
             .find(action => action.type === yieldActions.setPendingTx.type);
 
         expect(pendingTxAction?.payload).toMatchObject({
+            flowType: 'withdraw',
             tx: { type: 'redeem', amount: '100' },
             receiptAmount: '105',
         });
@@ -299,16 +300,16 @@ describe('submitYieldWithdrawThunk', () => {
         expect(toast?.payload).toMatchObject({ txid: '0xwithdraw' });
     });
 
-    it.each(['withdraw', 'redeem'] as const)('keeps %s when broadcast fails', async flowType => {
+    it.each(['withdraw', 'redeem'] as const)('keeps %s when broadcast fails', async operation => {
         mockSendEarnTransaction.mockRejectedValue(
             new Error('private backend error', { cause: PUSH_TRANSACTION_FAILED_CAUSE }),
         );
-        const store = await dispatchWithdraw(jest.fn(), { flowType });
+        const store = await dispatchWithdraw(jest.fn(), { operation });
         expect(
             store.getActions().filter(transactionsActions.transactionBroadcastStatus.match),
         ).toEqual([
             expect.objectContaining({
-                payload: { account, flow: `yield-${flowType}`, status: 'error' },
+                payload: { account, flow: `yield-${operation}`, status: 'error' },
             }),
         ]);
     });

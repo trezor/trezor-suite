@@ -164,10 +164,6 @@ export type YieldDepositRevokeReviewParams = YieldFlowParams & {
     isAmountUnlimited: boolean;
 };
 
-export type YieldWithdrawParams = YieldFlowParams & {
-    withdrawFlowType?: 'withdraw' | 'redeem';
-};
-
 export type YieldStackParamList = {
     [YieldStackRoutes.HowYieldWorks]: YieldFlowParams & { isInfoOnly?: boolean };
     [YieldStackRoutes.YieldConsents]: YieldFlowParams;
@@ -180,15 +176,15 @@ export type YieldStackParamList = {
     [YieldStackRoutes.YieldDeposit]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositNoBalance]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositRevoke]: YieldDepositRevokeParams;
-    [YieldStackRoutes.YieldWithdraw]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdraw]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositApprovalReview]: YieldDepositApprovalReviewParams;
     [YieldStackRoutes.YieldDepositRevokeReview]: YieldDepositRevokeReviewParams;
     [YieldStackRoutes.YieldDepositReview]: YieldFlowParams;
-    [YieldStackRoutes.YieldWithdrawUnwrap]: YieldWithdrawParams;
-    [YieldStackRoutes.YieldWithdrawUnwrapReview]: YieldWithdrawParams;
-    [YieldStackRoutes.YieldWithdrawReview]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdrawUnwrap]: YieldFlowParams;
+    [YieldStackRoutes.YieldWithdrawUnwrapReview]: YieldFlowParams;
+    [YieldStackRoutes.YieldWithdrawReview]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositComplete]: YieldFlowParams;
-    [YieldStackRoutes.YieldWithdrawComplete]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdrawComplete]: YieldFlowParams;
 };
 
 type WrappedNativeTokenFormParams = {

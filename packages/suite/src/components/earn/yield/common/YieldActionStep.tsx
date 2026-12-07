@@ -28,11 +28,6 @@ const actionStepTranslationMap = {
         submitTranslationId: 'TR_EARN_YIELD_WITHDRAW',
         balanceLabelTranslationId: 'TR_EARN_YIELD_DEPOSITED',
     },
-    redeem: {
-        amountLabelTranslationId: 'TR_EARN_YIELD_AMOUNT_TO_WITHDRAW',
-        submitTranslationId: 'TR_EARN_YIELD_WITHDRAW',
-        balanceLabelTranslationId: 'TR_EARN_YIELD_DEPOSITED',
-    },
 } as const;
 
 export type YieldActionStepProps = {

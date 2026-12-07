@@ -42,7 +42,6 @@ const mockData = mockResolvedYieldFlowData({
     }),
 });
 const mockNavigation = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn() };
-let mockFlowType: 'withdraw' | 'redeem' = 'withdraw';
 let mockSignAction: Parameters<typeof useEarnTransactionReview>[0]['signAction'];
 const unsignedTransaction = JSON.stringify({
     from: '0x1111111111111111111111111111111111111111',
@@ -66,7 +65,7 @@ const feeInfo: FeeInfo = {
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => mockNavigation,
-    useRoute: () => ({ params: { withdrawFlowType: mockFlowType } }),
+    useRoute: () => ({ params: {} }),
 }));
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
@@ -106,11 +105,10 @@ jest.mock('../../components/yield/YieldWithdrawReviewContent', () => ({
     },
 }));
 
-describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowType => {
+describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operation => {
     beforeEach(() => {
         jest.useFakeTimers();
         jest.clearAllMocks();
-        mockFlowType = flowType;
         jest.mocked(selectSelectedDevice).mockReturnValue(
             mockSuiteDevice({}, { major_version: 2, minor_version: 13, patch_version: 0 }),
         );
@@ -140,18 +138,21 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowTyp
         const services = { store, analytics: mockNativeAnalytics() };
         // The form remains mounted below Review in the native navigation stack.
         const { result } = await renderHookWithStoreProvider(useYieldWithdrawFees, {
-            initialProps: { ...mockData, amount: '1', flowType, isEnabled: true },
+            initialProps: { ...mockData, amount: '1', operation, isEnabled: true },
             services,
         });
         await act(() => jest.advanceTimersByTimeAsync(300));
         const prepared = result.current.preparedAction!;
         expect(prepared).not.toBeNull();
-        store.dispatch(yieldActions.initSession({ flowType, flowKey: mockData.flowKey }));
+        store.dispatch(
+            yieldActions.initSession({ flowType: 'withdraw', flowKey: mockData.flowKey }),
+        );
         store.dispatch(
             yieldActions.storeActionReviewData({
                 ...prepared,
                 receiptAmount: '0.4',
-                flowType,
+                flowType: 'withdraw',
+                operation,
                 flowKey: mockData.flowKey,
             }),
         );

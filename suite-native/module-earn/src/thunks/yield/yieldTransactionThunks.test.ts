@@ -7,7 +7,7 @@ import { type TestCompositionStore, createTestCompositionRoot } from '@suite-com
 import {
     type YieldFlowResolvedData,
     type YieldFlowToken,
-    type YieldPositionFlowType,
+    type YieldPositionAction,
     type YieldRootState,
     selectYieldSession,
     selectYieldTxReview,
@@ -154,16 +154,14 @@ const buildStore = () =>
 
 type PrepareParams = {
     store: TestCompositionStore<YieldRootState, PushYieldActionReviewThunkDeps>;
-    flowType: YieldPositionFlowType;
     flowKey: string;
-};
+} & YieldPositionAction;
 
-const prepareActionReview = ({ store, flowType, flowKey }: PrepareParams) => {
-    store.dispatch(yieldActions.initSession({ flowType, flowKey }));
+const prepareActionReview = ({ store, ...params }: PrepareParams) => {
+    store.dispatch(yieldActions.initSession(params));
     store.dispatch(
         yieldActions.storeActionReviewData({
-            flowType,
-            flowKey,
+            ...params,
             amount: '100',
             receiptAmount: '99',
             unsignedTransaction: '0xunsignedtx',
@@ -171,14 +169,15 @@ const prepareActionReview = ({ store, flowType, flowKey }: PrepareParams) => {
     );
 };
 
-const storeSignedTransaction = ({ flowType, flowKey, store }: PrepareParams) => {
+const storeSignedTransaction = ({ store, ...params }: PrepareParams) => {
     store.dispatch(
         yieldActions.storePrecomposedTransaction({
             precomposedTx: precomposedTransaction,
             precomposedForm,
             accountKey: account.key,
-            flowKey,
-            flowType,
+            flowKey: params.flowKey,
+            flowType: params.flowType,
+            withdrawOperation: params.flowType === 'withdraw' ? params.operation : undefined,
         }),
     );
     store.dispatch(
@@ -193,22 +192,15 @@ const storeSignedTransaction = ({ flowType, flowKey, store }: PrepareParams) => 
 
 type DispatchPushParams = {
     store: TestCompositionStore<YieldRootState, PushYieldActionReviewThunkDeps>;
-    flowType: YieldPositionFlowType;
     flowKey: string;
     flowAccount?: Account;
-};
+} & YieldPositionAction;
 
-const dispatchPush = async ({
-    store,
-    flowType,
-    flowKey,
-    flowAccount = account,
-}: DispatchPushParams) => {
+const dispatchPush = async ({ store, flowAccount = account, ...params }: DispatchPushParams) => {
     const action = await store.dispatch(
         pushYieldActionReviewThunk({
             flowData: buildFlowData(flowAccount),
-            flowKey,
-            flowType,
+            ...params,
         }) as any,
     );
 
@@ -234,28 +226,32 @@ describe('pushYieldActionReviewThunk', () => {
     });
 
     it.each(
-        (['deposit', 'withdraw', 'redeem'] as const).flatMap(flowType =>
-            [true, false].map(success => ({ flowType, success })),
+        (['deposit', 'withdraw', 'redeem'] as const).flatMap(transactionType =>
+            [true, false].map(success => ({ transactionType, success })),
         ),
     )(
-        'registers the $flowType broadcast outcome (success: $success)',
-        async ({ flowType, success }) => {
+        'registers the $transactionType broadcast outcome (success: $success)',
+        async ({ transactionType, success }) => {
+            const review: YieldPositionAction =
+                transactionType === 'deposit'
+                    ? { flowType: 'deposit' }
+                    : { flowType: 'withdraw', operation: transactionType };
             const store = buildStore();
-            prepareActionReview({ store, flowType, flowKey: FLOW_KEY });
-            storeSignedTransaction({ store, flowType, flowKey: FLOW_KEY });
+            prepareActionReview({ store, ...review, flowKey: FLOW_KEY });
+            storeSignedTransaction({ store, ...review, flowKey: FLOW_KEY });
             pushTransactionMock.mockResolvedValue(
                 success
                     ? { success: true, payload: { txid: 'status-txid' } }
                     : { success: false, error: { message: 'backend-private-details' } },
             );
-            await dispatchPush({ store, flowType, flowKey: FLOW_KEY });
+            await dispatchPush({ store, ...review, flowKey: FLOW_KEY });
             const outcomes = store
                 .getActions()
                 .filter(transactionsActions.transactionBroadcastStatus.match);
             expect(outcomes.map(action => action.payload)).toEqual([
                 {
                     account,
-                    flow: `yield-${flowType}`,
+                    flow: `yield-${transactionType}`,
                     ...(success ? { status: 'success', txid: 'status-txid' } : { status: 'error' }),
                 },
             ]);
@@ -319,9 +315,34 @@ describe('pushYieldActionReviewThunk', () => {
         const store = buildStore();
         prepareActionReview({ store, flowType: 'deposit', flowKey: FLOW_KEY });
         storeSignedTransaction({ store, flowType: 'deposit', flowKey: FLOW_KEY });
-        prepareActionReview({ store, flowType: 'withdraw', flowKey: FLOW_KEY });
+        prepareActionReview({
+            store,
+            flowType: 'withdraw',
+            operation: 'withdraw',
+            flowKey: FLOW_KEY,
+        });
 
-        const result = await dispatchPush({ store, flowType: 'withdraw', flowKey: FLOW_KEY });
+        const result = await dispatchPush({
+            store,
+            flowType: 'withdraw',
+            operation: 'withdraw',
+            flowKey: FLOW_KEY,
+        });
+
+        expect(result).toEqual({
+            ok: false,
+            error: { error: 'push-transaction-failed', message: 'Transaction not found.' },
+        });
+        expect(pushTransactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a signed asset withdrawal when the current review redeems shares', async () => {
+        const store = buildStore();
+        const session = { store, flowType: 'withdraw', flowKey: FLOW_KEY } as const;
+        storeSignedTransaction({ ...session, operation: 'withdraw' });
+        prepareActionReview({ ...session, operation: 'redeem' });
+
+        const result = await dispatchPush({ ...session, operation: 'redeem' });
 
         expect(result).toEqual({
             ok: false,

@@ -53,7 +53,7 @@ const pricePerShareState = {
 };
 
 const baseUnwrapParams: Parameters<typeof getYieldUnwrapDefaultAmount>[0] = {
-    flowType: 'withdraw',
+    operation: 'withdraw',
     withdrawnAmount: '0.5',
     token: {
         networkSymbol: ethSymbol,
@@ -164,7 +164,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'withdraw',
+                    operation: 'withdraw',
                     withdrawnAmount: '0.5',
                 }),
             ).toBe('0.5');
@@ -174,7 +174,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'redeem',
+                    operation: 'redeem',
                     withdrawnAmount: '1',
                 }),
             ).toBe('0.02');
@@ -184,7 +184,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'redeem',
+                    operation: 'redeem',
                     withdrawnAmount: '1',
                     pricePerShareState: undefined,
                     persistedAssetAmount: '0.019',
@@ -196,7 +196,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'redeem',
+                    operation: 'redeem',
                     withdrawnAmount: '1',
                     persistedAssetAmount: '0.019',
                 }),
@@ -207,7 +207,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'redeem',
+                    operation: 'redeem',
                     withdrawnAmount: '1',
                     pricePerShareState: undefined,
                     // The reducer's initial `completedReceiptAmount` is '0'.
@@ -220,7 +220,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'redeem',
+                    operation: 'redeem',
                     withdrawnAmount: '1',
                     pricePerShareState: undefined,
                 }),
@@ -231,7 +231,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    flowType: 'withdraw',
+                    operation: 'withdraw',
                     withdrawnAmount: '0',
                 }),
             ).toBe('');
@@ -356,7 +356,7 @@ describe('yieldFlowUtils', () => {
             expect(
                 getYieldFiatRateToken({
                     step: 'action',
-                    flowType: 'redeem',
+                    flowType: 'withdraw',
                     accountSymbol: ethSymbol,
                     token: ethToken,
                 }),

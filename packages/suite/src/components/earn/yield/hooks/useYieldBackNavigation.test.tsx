@@ -105,11 +105,10 @@ const vaultDetailLocation = {
 } as const;
 
 const setup = (
-    sessionType: 'deposit' | 'withdraw' | 'redeem' | 'claim',
+    flowType: 'deposit' | 'withdraw' | 'claim',
     complete = false,
     wrapper?: typeof CompletionScreen,
 ) => {
-    const flowType = sessionType === 'redeem' ? 'withdraw' : sessionType;
     const flowKey = flowType === 'claim' ? account.key : 'test-yield-flow';
     const analytics = mockDesktopAnalytics(mock<DesktopAnalytics['report']>());
     const { services } = createTestCompositionRoot<
@@ -130,7 +129,7 @@ const setup = (
             wallet: {
                 stablecoinYield: {
                     ...initialStablecoinYieldState,
-                    [sessionType]: {
+                    [flowType]: {
                         [getYieldSessionKey(flowKey)]: {
                             ...initialStablecoinYieldSessionState,
                             step: complete ? 'complete' : 'action',
@@ -155,7 +154,7 @@ describe('useYieldBackNavigation', () => {
         mockResolvedFlowKey = 'test-yield-flow';
     });
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports an unfinished %s exit through the Earn sidebar or browser history',
         sessionType => {
             const { analytics, store, unmount, flowType } = setup(sessionType);
@@ -176,7 +175,7 @@ describe('useYieldBackNavigation', () => {
         },
     );
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports one unfinished %s exit through the page back button',
         sessionType => {
             const { analytics, result, unmount, flowType } = setup(sessionType);
@@ -215,7 +214,7 @@ describe('useYieldBackNavigation', () => {
         },
     );
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports continue when leaving a completed %s through the sidebar',
         sessionType => {
             const { analytics, store, unmount } = setup(sessionType, true);
