@@ -36,6 +36,11 @@ export interface BluetoothDevice {
      *      [2]: device code (see MODEL_BLE_CODE)
      */
     data: number[]; // advertisement data bytes
+    // when `data` was last advertised, 0 until the first advertisement.
+    // only an advertisement refreshes it: a properties read returns the system cache, so `data` can be newer
+    dataTimestamp: number;
+    // when the device started to advertise: discovery, or the first advertisement after a silence
+    advertisingSinceTimestamp: number;
     connected: boolean;
     connectionStatus: DeviceConnectionStatus;
     lastUpdatedTimestamp: number; // last known activity from the device (discovery, advertisements)
