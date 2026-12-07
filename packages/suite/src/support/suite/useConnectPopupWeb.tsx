@@ -162,14 +162,20 @@ export const useConnectPopupWeb = () => {
         const isFromCallerPage = (pageId: unknown) =>
             !pageIdRef.current || pageId === pageIdRef.current;
 
+        const isFromCallerOrigin = (origin: unknown) =>
+            isEstablishedOrigin(originRef.current) && origin === originRef.current;
+
         const onMessage = (event: MessageEvent) => {
             const { data } = event;
             if (!data?.type) return;
 
-            // Another popup with this channel peer takes over the call.
+            // Another popup with this channel peer takes over the call. Once the page is named, the
+            // popup has to come from the page's origin, not from its page id: a page that rebuilds
+            // its bootstrap iframe on the channel gets a new page id.
             if (
                 data.type === 'channel-handshake-request' &&
-                data.channel?.peer === '@trezor/connect-bootstrap-popup'
+                data.channel?.peer === '@trezor/connect-bootstrap-popup' &&
+                (!pageIdRef.current || isFromCallerOrigin(data.origin))
             ) {
                 window.close();
 
