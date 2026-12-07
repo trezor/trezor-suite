@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-12-10T14:26:52+00:00",
-    "sequence": 181,
+    "timestamp": "2026-12-14T14:26:52+00:00",
+    "sequence": 182,
     "actions": [
         {
             "conditions": [
@@ -1490,7 +1490,7 @@
                         "chromeos": "!"
                     },
                     "environment": {
-                        "desktop": "*",
+                        "desktop": "<27.1.0",
                         "mobile": "!",
                         "web": "!"
                     }
