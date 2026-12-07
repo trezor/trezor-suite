@@ -1,4 +1,4 @@
-import { TrezorConnectDeeplink } from '../index';
+import { TrezorConnectDeeplink } from './index';
 
 const initConnect = async () => {
     const connect = new TrezorConnectDeeplink();
