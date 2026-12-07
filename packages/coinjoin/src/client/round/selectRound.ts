@@ -1,3 +1,4 @@
+import type { Logger } from '@trezor/logger';
 import { arrayPartition, arrayToDictionary } from '@trezor/utils';
 
 import { ROUND_SELECTION_MAX_OUTPUTS, ROUND_SELECTION_REGISTRATION_OFFSET } from '../../constants';
@@ -24,6 +25,20 @@ export interface SelectRoundProps {
     options: CoinjoinRoundOptions;
 }
 
+type ReleaseRefusedBlameRoundParams = Pick<SelectRoundProps, 'prison'> & {
+    blameOf: string;
+    logger: Logger;
+};
+
+// Inputs waiting for a blame round keep all accounts out of regular rounds (see
+// selectInputsForRound), release them when their blame round is refused.
+const releaseRefusedBlameRound = ({ blameOf, prison, logger }: ReleaseRefusedBlameRoundParams) => {
+    if (!prison.getBlameOfInmates().some(inmate => inmate.roundId === blameOf)) return;
+
+    logger.info(`Releasing inputs waiting for a refused blame round of ~~${blameOf}~~`);
+    prison.releaseBlameOfInmates(blameOf);
+};
+
 // Basic preselect CoinjoinRound candidates
 // reuse existing CoinjoinRounds or create new one
 export const getRoundCandidates = ({
@@ -34,6 +49,7 @@ export const getRoundCandidates = ({
     prison,
 }: Omit<SelectRoundProps, 'aliceGenerator' | 'accounts'>) => {
     const now = Date.now();
+    const { logger, minInputCount } = options;
 
     return statusRounds
         .filter(
@@ -52,6 +68,16 @@ export const getRoundCandidates = ({
                 // constructor fails on invalid round data (highly unlikely)
                 return [];
             }
+        })
+        .filter(round => {
+            // MinInputCountByRound is not part of the round id, so the filter only preselects
+            // rounds, assertRoundInputs checks the actual inputs.
+            if (round.roundParameters.MinInputCountByRound >= minInputCount) return true;
+
+            // no round is created for these inputs, so nothing else would release them
+            releaseRefusedBlameRound({ blameOf: round.blameOf, prison, logger });
+
+            return false;
         });
 };
 
