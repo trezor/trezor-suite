@@ -162,16 +162,30 @@ Real cases in Suite:
 
 #### 🟢 Dependency Injection
 
-The package's composition root owns `clientA`: it creates it once, injects it into the services that use it and disposes it with the root:
+A stateful service owns `clientA`: it creates it on first use, shares it with every call and disposes it. The package's composition root creates the service once and injects it into the services that use it:
 
 ```ts
-// package/src/createPackageCompositionRoot.ts
-export const createPackageCompositionRoot = (deps: DispatchDep) => {
-    const clientA = createClientA({ onEvent: event => deps.dispatch(eventReceived(event)) });
+// package/src/createClientAService.ts
+export const createClientAService = (deps: DispatchDep) => {
+    let clientA: ClientA | undefined; // owned by this instance, not by the module
 
     return {
-        servicePublicB: createServicePublicB({ clientA }),
-        dispose: () => clientA.dispose(),
+        get: () => {
+            clientA ??= createClientA({ onEvent: event => deps.dispatch(eventReceived(event)) });
+
+            return clientA;
+        },
+        dispose: () => clientA?.dispose(),
+    };
+};
+
+// package/src/createPackageCompositionRoot.ts
+export const createPackageCompositionRoot = (deps: DispatchDep) => {
+    const clientAService = createClientAService(deps);
+
+    return {
+        servicePublicB: createServicePublicB({ clientAService }),
+        dispose: () => clientAService.dispose(),
     };
 };
 ```
@@ -251,7 +265,7 @@ The logic of a thunk is written (kinda) "in Redux":
 
 - **It runs only through `dispatch`.** Its inputs come from `dispatch`, `getState` and `extra`, and its result comes back as the payload of an action. Callers need `.unwrap()` just to get results and errors back out.
 - **Errors become actions.** `createAsyncThunk` catches what the logic throws and dispatches a `rejected` action instead. A caller that awaits `dispatch` without `.unwrap()` never sees the failure.
-- **Every call is a series of actions.** Each thunk dispatches `pending` and `fulfilled` or `rejected` actions that mostly no reducer listens to.
+- **Every call is a series of actions.** Each thunk dispatches `pending` and `fulfilled` or `rejected` actions. Many middlewares and reducers listen to them, so these lifecycle actions became an implicit public API of the thunk.
 
 ```ts
 // Called through `dispatch`, the result comes back as an action.
@@ -292,6 +306,8 @@ const result = await publicA();
 
 In a service, `dispatch` only passes a plain action to the reducers to update the UI, and its result is treated as `void`. Logic never awaits it, reads a result from it or reaches its dependencies through it.
 
+Until [Revisit](#revisit) 2, "independent of Redux" means: the logic never reads its own results back from the store. A service computes with its arguments, its dependencies and the state it holds, and returns the result. If `dispatch` were a no-op, the service would still return the correct result. Getters read only data that someone else owns.
+
 ## Decision
 
 > [!IMPORTANT]
@@ -301,7 +317,7 @@ In a service, `dispatch` only passes a plain action to the reducers to update th
 
 - **Only direct collaborators.** A service is created by `createX(deps)` and declares only what it uses itself. A collaborator's own dependencies are wired in the composition root and never reach the caller. The compiler checks the wiring once, at the root. The [dependency injection skill](../../skills/dependency-injection/SKILL.md) defines the shape (`XDeps`, `X`, `XDep`, `createX`, `injectX`).
 - **Redux holds data, not logic.** Services dispatch their results as plain actions and read data through getters. The result of `dispatch` is never used. Reducers, actions and selectors stay.
-- **No module-level state.** SDK clients, provider instances, timers, registries and mutexes belong to a service created in a composition root, with explicit initialization and disposal. Two roots never share them.
+- **No module-level state.** SDK clients, provider instances, timers, registries and mutexes belong to a service created in a composition root, with explicit initialization and disposal (see [Lifecycle](#stateful-and-stateless-services)). Two roots never share them.
 - **SDKs are injected.** Trezor Connect is reached through `getTrezorConnect`, never through a direct import in application logic.
 - **Callers.** Services get each other as dependencies. Components get them with `useServices` or as dependencies of a component factory (see [Components](#components)).
 
@@ -309,6 +325,11 @@ In a service, `dispatch` only passes a plain action to the reducers to update th
 
 - **Stateless service:** holds no state between calls. Everything it needs comes from its dependencies and arguments.
 - **Stateful service:** owns state, such as an SDK client, a timer or a running process, with explicit initialization and disposal.
+
+Lifecycle:
+
+- **Composition is synchronous.** A root only constructs and wires services. Asynchronous initialization happens on first use or in an explicit `start()` that the caller of the root runs after composition.
+- **The creator disposes.** A root that creates stateful services returns `dispose`, which disposes them in reverse order of creation and may be asynchronous. The app shell disposes the top-level root, and tests dispose the roots they compose.
 
 A composition root can register the same factory more than once, under different names, with different dependencies:
 
@@ -373,6 +394,7 @@ Its dependencies are explicit and checked by the compiler, and one component can
 - **New code** adds no thunks, no `extra.thunks` entries and no module-level mutable state.
 - **Thunks and services coexist.** A remaining thunk may call a service through `extra.services`. A service that still needs a legacy thunk receives it as an injected function created in the root.
 - **Existing thunks** move to services feature by feature, in epics. A feature moves whole: its thunks become services, its module-level state gets an owner, and its tests are ported to mock only direct collaborators.
+- **Lifecycle actions keep their listeners.** Before a thunk is removed, every middleware or reducer that listens to its `pending`, `fulfilled` or `rejected` action gets an explicit plain action dispatched by the service instead.
 
 ## Rejected alternatives
 
@@ -419,6 +441,8 @@ This follows from:
 1. **Observable services** will be needed, so that components reactively observe state that a service owns instead of Redux. Probably a new ADR. The refactoring of discovery will most likely need them.
 2. **Business logic needs to be decoupled from Redux.** Services then get no `getState` or `dispatch` at all.
 3. **Composition roots** will need better organization as they grow. We may consider better tooling or a library.
+4. **Middlewares** react to thunk lifecycle actions today. How they work once thunks are gone is a topic for another ADR.
+5. **Lazy loading.** A root that imports every factory pulls all logic into the initial bundle, while thunks load with their lazily loaded pages. Loading a module's composition root per route and registering it into the app, like a plugin system, is a topic for another ADR. This ADR does not mean that everything is wired eagerly at startup.
 
 ## Sources
 
