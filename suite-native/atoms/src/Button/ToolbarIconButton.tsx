@@ -4,7 +4,7 @@ import { IconButton, type IconButtonProps } from './IconButton';
 
 export type ToolbarIconButtonProps = Pick<
     IconButtonProps,
-    'iconName' | 'isLoading' | 'isDisabled' | 'testID'
+    'iconName' | 'isLoading' | 'isDisabled' | 'testID' | 'priority'
 > & {
     accessibilityLabel: string;
     intent?: 'neutral' | 'critical';
