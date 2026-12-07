@@ -289,7 +289,15 @@ export const exposeConnectWs = ({
                         logger.info(LOG_PREFIX, 'waiting for window to start');
                     }
 
+                    // Looked up before the checks below, because nothing may be awaited between
+                    // them and the send: the connection could close in between.
+                    const processIcon = processOnPort
+                        ? await getProcessIcon({ path: processOnPort.fullPath, logger })
+                        : undefined;
                     const isRendererReady = await waitForRendererReady(RENDERER_READY_TIMEOUT_MS);
+                    // The connection may have closed while the call waited. Its cancel went out
+                    // before the call, so the renderer would show a popup nobody answers.
+                    if (!connectionPendingMessages.has(storeId)) return;
                     const mainWindow = mainWindowProxy.getInstance();
                     if (!mainWindow || !isRendererReady) {
                         logger.error(
@@ -325,10 +333,7 @@ export const exposeConnectWs = ({
                                   name: processOnPort.name,
                                   fullPath: processOnPort.fullPath,
                                   warning: !!processOnPort.warning,
-                                  icon: await getProcessIcon({
-                                      path: processOnPort.fullPath,
-                                      logger,
-                                  }),
+                                  icon: processIcon,
                               }
                             : undefined,
                         manifest: {

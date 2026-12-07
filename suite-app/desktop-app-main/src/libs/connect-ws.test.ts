@@ -285,9 +285,7 @@ describe('connect-ws', () => {
         );
     });
 
-    // Documents a bug: a held call still goes to the renderer after its connection closed, so the
-    // renderer shows a popup for a caller that is gone.
-    it('sends a held call whose connection closed before the renderer got ready', async () => {
+    it('drops a held call whose connection closed before the renderer got ready', async () => {
         const send = jest.fn();
         const port = await startServer({
             mainWindowProxy: {
@@ -317,7 +315,7 @@ describe('connect-ws', () => {
         markRendererReady();
         await new Promise(resolve => setTimeout(resolve, 50));
         expect(send).toHaveBeenCalledWith('connect-popup/cancel', expect.anything());
-        expect(send).toHaveBeenCalledWith('connect-popup/call', expect.anything());
+        expect(send).not.toHaveBeenCalledWith('connect-popup/call', expect.anything());
     });
 
     describe('idle timeout', () => {
