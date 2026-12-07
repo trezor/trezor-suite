@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 
+import { InputError } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { type FormState } from '@suite-common/wallet-types';
@@ -8,7 +9,6 @@ import { isEip1559 } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
 
-import { InputError } from '#src/components/wallet/InputError';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type CustomFeeBasicProps } from './CustomFeeBasicProps';

@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
+import { InputError, type InputErrorProps } from '@suite/form';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { selectIsMetadataEnabled } from '@suite/metadata';
@@ -56,8 +57,6 @@ import {
 import { capitalizeFirstLetter } from '@trezor/utils';
 
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
-import { InputError } from '#src/components/wallet/InputError';
-import { type InputErrorProps } from '#src/components/wallet/InputError';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useReportEnsResolutionToAnalytics } from '#src/hooks/wallet/useReportEnsResolutionToAnalytics';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';

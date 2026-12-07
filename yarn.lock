@@ -18017,8 +18017,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/form@workspace:suite/form"
   dependencies:
+    "@suite/external-links": "workspace:*"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
+    "@trezor/components": "workspace:*"
+    "@trezor/urls": "workspace:*"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
   languageName: unknown

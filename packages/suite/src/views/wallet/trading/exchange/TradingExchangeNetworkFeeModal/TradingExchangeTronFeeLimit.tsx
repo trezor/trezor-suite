@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { InputError } from '@suite/form';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { type FormState } from '@suite-common/wallet-types';
@@ -10,7 +11,6 @@ import { NumberInput } from '@trezor/product-components';
 import { FEE_LIMIT } from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/constants';
 import { getTronFeeLimitRules } from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/getTronFeeLimitRules';
 import { useFeesContext } from '#src/components/wallet/Fees/context/FeesContext';
-import { InputError } from '#src/components/wallet/InputError';
 
 export type TradingExchangeTronFeeLimitProps = {
     composeRequest: (field: typeof FEE_LIMIT) => void;
