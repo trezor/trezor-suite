@@ -18,7 +18,7 @@ export const InactiveTokensName = () => {
             <IconButton
                 icon={CaretLeftIcon}
                 intent="neutral"
-                priority="secondary"
+                priority="tertiary"
                 size="large"
                 onClick={goBack}
                 data-testid="@inactive-tokens/back"

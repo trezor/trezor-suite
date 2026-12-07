@@ -83,7 +83,7 @@ export const DesktopSuiteBanner = () => {
                                 onClick={handleClose}
                                 data-testid="@banner/install-desktop-suite/close-button"
                                 intent="neutral"
-                                priority="secondary"
+                                priority="tertiary"
                                 isInverse
                                 tooltip={{ content: <Translation id="TR_CLOSE" /> }}
                             />

@@ -150,7 +150,7 @@ export const Banner = ({
                     icon={XIcon}
                     isInverse={isCloseButtonInverse}
                     intent="neutral"
-                    priority="secondary"
+                    priority="tertiary"
                     size="small"
                     onClick={onClose}
                     tooltip={{ content: <Translation id="TR_CLOSE" /> }}

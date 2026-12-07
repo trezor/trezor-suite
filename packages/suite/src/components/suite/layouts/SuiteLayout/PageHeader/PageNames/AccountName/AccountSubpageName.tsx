@@ -26,7 +26,7 @@ export const AccountSubpageName = ({ selectedAccount }: AccountSubpageNameProps)
             <IconButton
                 icon={CaretLeftIcon}
                 intent="neutral"
-                priority="secondary"
+                priority="tertiary"
                 size="large"
                 onClick={handleBackClick}
                 data-testid="@account-subpage/back"

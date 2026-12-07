@@ -113,7 +113,7 @@ const ModalBase = ({
                                 {onBackClick && (
                                     <IconButton
                                         intent="neutral"
-                                        priority="secondary"
+                                        priority="tertiary"
                                         icon={CaretLeftIcon}
                                         data-testid="@modal/back-button"
                                         onClick={onBackClick}
@@ -150,7 +150,7 @@ const ModalBase = ({
                                 {onCancel && (
                                     <IconButton
                                         intent="neutral"
-                                        priority="secondary"
+                                        priority="tertiary"
                                         icon={XIcon}
                                         data-testid="@modal/close-button"
                                         onClick={onCancel}

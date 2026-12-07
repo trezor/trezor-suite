@@ -10,7 +10,7 @@ export const EarnPageHeaderBackButton = ({ onClick }: EarnPageHeaderBackButtonPr
     <IconButton
         icon={CaretLeftIcon}
         intent="neutral"
-        priority="secondary"
+        priority="tertiary"
         size="large"
         onClick={onClick}
         isDisabled={!onClick}
