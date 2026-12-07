@@ -287,13 +287,13 @@ const test = suiteBaseTest.extend<Fixtures>({
     toastSection: async ({ page }, use) => {
         await use(new ToastSection(page));
     },
-    clipboard: async ({ page, target, webClipboardRead }, use) => {
+    clipboard: async ({ page, electronApp, target, webClipboardRead }, use) => {
         if (!isDesktopProject(target) && !webClipboardRead) {
             throw new Error(
                 'Reading the clipboard in the web app requires test.use({ webClipboardRead: true }).',
             );
         }
-        const clipboard = new ClipboardFixture(page);
+        const clipboard = new ClipboardFixture(page, electronApp);
         await clipboard.clear();
         await use(clipboard);
     },
