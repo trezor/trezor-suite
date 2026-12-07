@@ -27,7 +27,6 @@ import {
     wireEnabledNetworksMock,
 } from '@suite-common/test-utils';
 import { prepareTradingReducer, tradingActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type ChangeCoinVisibilityThunkState,
     blockchainInitialState,
@@ -46,6 +45,7 @@ import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getAccountIdentifier, getAccountTransactions } from '@suite-common/wallet-utils';
 import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

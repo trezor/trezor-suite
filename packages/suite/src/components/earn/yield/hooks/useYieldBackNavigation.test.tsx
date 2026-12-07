@@ -14,7 +14,6 @@ import {
     routerReducer,
 } from '@suite/router';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldRootState,
     getYieldSessionKey,
@@ -25,6 +24,7 @@ import {
 } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useYieldBackNavigation } from './useYieldBackNavigation';

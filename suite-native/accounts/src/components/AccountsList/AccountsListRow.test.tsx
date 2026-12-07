@@ -1,7 +1,7 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountsListRow } from './AccountsListRow';
 

@@ -1,11 +1,11 @@
 import { type ExchangeIssue } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent } from '@suite-native/test-utils-store';
 import { createPrecomposedTxFinal, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ExchangePreviewIssueBanner } from './ExchangePreviewIssueBanner';
 import { useExchangeIssue } from '../../../hooks/exchange/useExchangeIssue';

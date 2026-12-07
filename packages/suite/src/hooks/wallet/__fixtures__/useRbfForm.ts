@@ -1,5 +1,4 @@
 import { type CoinjoinState } from '@suite/coinjoin';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type ChainedTransactions,
     type FeesState,
@@ -9,6 +8,7 @@ import {
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { type AccountUtxo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type DeepPartial } from '@trezor/type-utils';
 
 export { getRootReducer } from './useSendForm';

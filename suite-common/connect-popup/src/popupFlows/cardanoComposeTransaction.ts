@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { selectCardanoProtocolParameters } from '@suite-common/wallet-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { CommonPopupFlow } from './CommonPopupFlow';
 

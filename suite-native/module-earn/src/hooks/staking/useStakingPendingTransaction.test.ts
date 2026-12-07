@@ -1,5 +1,4 @@
 import { testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FeesRootState,
     type TransactionsRootState,
@@ -18,6 +17,7 @@ import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { useStakingPendingTransaction } from './useStakingPendingTransaction';

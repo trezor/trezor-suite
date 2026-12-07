@@ -18,8 +18,8 @@ import {
     createSuiteSyncAddressId,
     createSuiteSyncUpdateError,
 } from '@suite-common/suite-sync-storage';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { normalizeLabel } from './normalizeLabel';

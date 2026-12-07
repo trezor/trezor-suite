@@ -1,7 +1,7 @@
 import { Locator, Page, expect } from '@playwright/test';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../common';
 import { TradingAssetPicker } from './trading/assetsModal';

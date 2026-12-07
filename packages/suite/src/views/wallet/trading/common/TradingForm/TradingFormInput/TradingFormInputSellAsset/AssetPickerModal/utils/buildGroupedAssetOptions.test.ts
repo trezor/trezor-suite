@@ -1,7 +1,6 @@
 import { type CryptoId } from 'invity-api';
 
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type RatesByKey,
@@ -11,6 +10,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { getAssetGroupKey } from '#src/components/suite/asset-picker/utils/assetGroupKey';

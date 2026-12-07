@@ -1,7 +1,7 @@
 import { type CryptoId } from 'invity-api';
 
 import { type TradingTransaction, cryptoIdToNetwork, toTokenCryptoId } from '@suite-common/trading';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
 import {
     findAccountsByAddress,
@@ -9,6 +9,7 @@ import {
     findAccountsByNetwork,
     getContractAddressForNetworkSymbol,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type OnUpgradeFunc } from '@trezor/suite-storage';
 
 import { type SuiteDBSchema } from '#src/storage/definitions';

@@ -31,7 +31,7 @@
     },
     "devDependencies": {
         "@suite-common/test-utils": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
-        "@trezor/dependency-injection": "workspace:*"
+        "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-module-types": "workspace:*"
     }
 }

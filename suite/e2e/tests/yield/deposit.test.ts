@@ -1,8 +1,9 @@
 import { feedbackRatingSelectedEvent, feedbackSentEvent } from '@suite/analytics';
 import { messages } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { PROD_STAKING_SYMBOLS, asNetworkSymbol } from '@suite-common/wallet-config';
+import { PROD_STAKING_SYMBOLS } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';

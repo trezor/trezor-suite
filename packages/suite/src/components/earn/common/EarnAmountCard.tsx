@@ -5,8 +5,8 @@ import { Translation, useTranslation } from '@suite/intl';
 import type { TranslationKey } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { toTokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { Banner, Card, Column, Row, Text } from '@trezor/components';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { NumberInput } from '@trezor/product-components';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';

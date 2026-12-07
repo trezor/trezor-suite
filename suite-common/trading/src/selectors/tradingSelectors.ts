@@ -15,11 +15,7 @@ import {
     selectDeviceFirmwareVersion,
     selectDeviceUnavailableCapabilities,
 } from '@suite-common/device';
-import {
-    type NetworkSymbol,
-    type NetworksRootState,
-    selectSupportedNetworkSymbols,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
 import {
     type TokenDefinitionsRootState,
@@ -49,6 +45,7 @@ import {
     type AccountKey,
     type SelectedAccountStatus,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { unique, versionUtils } from '@trezor/utils';

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { CompactCryptoAmountFormatter } from './CompactCryptoAmountFormatter';
 import { ExactCryptoAmountFormatter } from './ExactCryptoAmountFormatter';

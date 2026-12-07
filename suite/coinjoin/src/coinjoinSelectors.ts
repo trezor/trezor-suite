@@ -9,7 +9,6 @@ import {
     selectFeatureConfig,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -18,6 +17,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getInputSize, getOutputSize } from '@trezor/coinjoin';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

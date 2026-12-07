@@ -15,11 +15,7 @@ import { type AdaPools } from '@suite-common/earn-staking-api';
 import { type StakingProductTarget } from '@suite-common/earn-staking-common';
 import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    EVERSTAKE_POOL_NAMES,
-    type NetworkSymbol,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+import { EVERSTAKE_POOL_NAMES, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     type AccountVotingDelegation,
@@ -72,6 +68,7 @@ import {
     getProtocolMagic,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import type { EstimatedFee } from '@trezor/network-solana/types'; // TODO should be Cardano instead?
 import { type WithServices, weakMapMemoize } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';

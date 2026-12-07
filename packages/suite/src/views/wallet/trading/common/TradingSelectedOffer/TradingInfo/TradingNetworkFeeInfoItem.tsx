@@ -5,10 +5,10 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type TradingComposedTransactionInfo } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type FeeInfo, type FormState } from '@suite-common/wallet-types';
 import { InfoItem, Skeleton, Text, TextButton, Tooltip } from '@trezor/components';
 import { PencilSimpleIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';

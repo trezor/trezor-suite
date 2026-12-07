@@ -4,10 +4,10 @@ import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectAssetSendTargets } from './selectAssetSendTargets';
 

@@ -1,6 +1,5 @@
 import { buildStablecoinYieldTransactionReview } from '@suite-common/earn-stablecoin';
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { buildEvmFeeFields, buildEvmSelectedFee } from '@suite-common/wallet-core';
 import {
     type FeeInfo,
@@ -11,6 +10,7 @@ import {
     type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { calculateTotalGasCost, fromHex, isEip1559 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { validateEarnCustomFee } from './validateEarnCustomFee';

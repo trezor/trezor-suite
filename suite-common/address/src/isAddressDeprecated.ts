@@ -1,5 +1,5 @@
 import { type AddressValidator } from '@suite-common/networks';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 type IsAddressDeprecatedParams = {
     addressValidator: AddressValidator;

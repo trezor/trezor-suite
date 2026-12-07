@@ -3,7 +3,7 @@ import { A } from '@mobily/ts-belt';
 import type { DeviceRootState } from '@suite-common/device';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenInfoBranded, type TokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol, isNetworkWithTokens } from '@suite-common/wallet-config';
+import { isNetworkWithTokens } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -19,6 +19,7 @@ import {
 } from '@suite-common/wallet-types';
 import { shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type WalletAccountTransaction } from './types';

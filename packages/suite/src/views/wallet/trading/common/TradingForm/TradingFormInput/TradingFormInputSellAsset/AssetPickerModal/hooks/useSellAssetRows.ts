@@ -4,8 +4,8 @@ import { useThrottle } from 'react-use';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectVisibleDeviceAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useFreshRef } from '@trezor/react-utils';
 
 import { type AssetRowOption } from '#src/components/suite/asset-picker/types';

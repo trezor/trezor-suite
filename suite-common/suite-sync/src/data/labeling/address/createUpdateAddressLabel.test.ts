@@ -1,8 +1,8 @@
 import { type UpdateAddressLabelParams } from '@suite-common/suite-sync-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import type { StaticSessionId } from '@trezor/connect';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { type UpdateAddressLabelDeps, createUpdateAddressLabel } from './createUpdateAddressLabel';

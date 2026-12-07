@@ -1,10 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type NetworkSymbol,
-    type NetworksRootState,
-    selectNetworkColor,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectNetworkColor } from '@suite-common/networks';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     BottomSheetModal,
@@ -15,6 +11,7 @@ import {
 } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { type EarnType } from '../../types';

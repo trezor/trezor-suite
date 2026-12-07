@@ -7,7 +7,6 @@ import { stakingInitialState } from '@suite-common/earn-staking';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletAssetKey,
     initialWalletSettingsState,
@@ -28,6 +27,7 @@ import {
     within,
 } from '@suite-native/test-utils-store';
 import { FirmwareType, type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { PortfolioAssetsContent } from './PortfolioAssetsContent';

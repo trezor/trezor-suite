@@ -1,8 +1,8 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type EthereumStakingScenario,
     mockEthereumStakingAccount,
 } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectEthereumNextRewardPayout,

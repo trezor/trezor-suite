@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { Account, StakingPoolExtended } from '@suite-common/wallet-types';
 import {
     type CardanoStakingScenario,
@@ -13,6 +12,7 @@ import {
     mockTronStakingAccount,
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getMaxStakeAmount,

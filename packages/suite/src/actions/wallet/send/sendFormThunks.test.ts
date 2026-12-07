@@ -5,7 +5,6 @@ import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockMigrateSuiteSyncLabelsForRbfTransaction } from '@suite-common/suite-rbf-labels-migrations-types/mocks';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type SerializedTx,
     type SignTransactionError,
@@ -17,6 +16,7 @@ import {
 import { type FormState, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {

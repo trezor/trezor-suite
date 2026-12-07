@@ -5,7 +5,6 @@ import {
 } from '@suite-common/token-definitions';
 import { type TokenSymbol } from '@suite-common/tokens';
 import {
-    type NetworkSymbol,
     getNetworkDisplaySymbol,
     getNetworkFeatures,
     getNetworkType,
@@ -13,6 +12,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { isNftMatchesSearch, isNftToken, isTokenMatchesSearch } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type GetTokensInput<T extends TokenInfo> = {

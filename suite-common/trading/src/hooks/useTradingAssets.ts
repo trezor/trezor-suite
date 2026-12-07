@@ -8,8 +8,6 @@ import { toTokenAddress } from '@suite-common/tokens';
 import {
     type Network,
     type NetworkConfigWithoutTestnets,
-    type NetworkSymbol,
-    asNetworkSymbol,
     getDisplaySymbol,
     getMainnets,
     getNetwork,
@@ -17,6 +15,7 @@ import {
     isNetworkSymbol,
 } from '@suite-common/wallet-config';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { isNotNull } from '@trezor/utils';
 
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../constants';

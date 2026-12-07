@@ -1,6 +1,7 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { Badge } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type PlatformBadgeProps = {
     symbol: NetworkSymbol;

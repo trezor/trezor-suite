@@ -5,7 +5,6 @@ import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation, useTranslation } from '@suite/intl';
 import { type TrxStats } from '@suite-common/earn-staking-api';
 import { injectAddressValidator } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     Button,
     Card,
@@ -19,6 +18,7 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { PlusIcon, TrashIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TronRepresentativeApr } from './TronRepresentativeApr';
 import { TronRepresentativeCell } from './TronRepresentativeCell';

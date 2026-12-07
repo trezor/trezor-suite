@@ -13,11 +13,11 @@ import {
     useFormatCryptoValue,
     useTradingAssets,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export type TradingHistoryDetailCryptoAsset = {

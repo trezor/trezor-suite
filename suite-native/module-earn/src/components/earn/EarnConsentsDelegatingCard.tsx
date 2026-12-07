@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { AssetSymbol } from '@suite-native/assets';
 import {
     Box,
@@ -14,6 +14,7 @@ import {
     VStack,
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type EarnConsentsDelegatingCardProps = {
     symbol: NetworkSymbol;

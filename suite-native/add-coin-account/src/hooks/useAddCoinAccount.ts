@@ -10,12 +10,7 @@ import {
     selectSelectedDevice,
 } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
-import {
-    type AccountType,
-    NORMAL_ACCOUNT_TYPE,
-    type NetworkSymbol,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type AccountType, NORMAL_ACCOUNT_TYPE, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     accountsActions,
@@ -55,6 +50,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';

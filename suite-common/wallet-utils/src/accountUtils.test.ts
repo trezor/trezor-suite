@@ -1,6 +1,6 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkFeature, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkFeature } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type Account,
@@ -17,6 +17,7 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import type { AccountInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as fixtures from './__fixtures__/accountUtils';
 import {

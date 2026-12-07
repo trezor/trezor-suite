@@ -6,11 +6,11 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesRootState, type TronStakeStepId } from '@suite-common/wallet-core';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import TrezorConnect, { type TronComposedTransaction } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

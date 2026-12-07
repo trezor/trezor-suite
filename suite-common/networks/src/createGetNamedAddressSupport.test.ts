@@ -1,6 +1,6 @@
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { asNetworkSymbol } from './NetworkModules';
 import {
     type GetNamedAddressSupportDeps,
     type SymbolNamedAddressResolver,

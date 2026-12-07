@@ -1,7 +1,6 @@
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type DiscoveryRootState,
@@ -13,6 +12,7 @@ import {
     selectWalletSettings,
 } from '@suite-common/wallet-core';
 import { type Account, type DiscoveryStatus } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type DiscoveryStatusType } from '../../types/wallet/wallet';

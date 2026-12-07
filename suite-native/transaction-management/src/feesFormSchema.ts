@@ -1,8 +1,9 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import type { FeeInfo, FeeLevelLabel } from '@suite-common/wallet-types';
 import { isDecimalsValid } from '@suite-common/wallet-utils';
 import { type UseFormReturn, yup } from '@suite-native/forms';
 import { type Translate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { getFeeDecimals } from './utils';

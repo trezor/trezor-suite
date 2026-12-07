@@ -1,12 +1,9 @@
 import { type TokenSymbol } from '@suite-common/tokens';
-import {
-    type NetworkSymbol,
-    getNetworkDisplaySymbol,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol, isNetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { yup } from '@suite-native/forms';
 import { type TradingFormContext } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 // Yup uses the test name as the error type

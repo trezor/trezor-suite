@@ -6,7 +6,7 @@ import {
     selectIsSpecificCoinDefinitionKnown,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkFeatures } from '@suite-common/wallet-config';
+import { getNetworkFeatures } from '@suite-common/wallet-config';
 import {
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
@@ -27,6 +27,7 @@ import {
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, weakMapMemoize } from '@trezor/redux-utils';
 import { BigNumber, createStableBigNumbers } from '@trezor/utils';
 

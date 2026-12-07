@@ -5,11 +5,11 @@ import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey, type StellarTokenInfo } from '@suite-common/wallet-types';
 import { lazyStellarTokenMetadata as lazyTokenMetadata } from '@suite-common/wallet-utils';
 import { type TokenDetailByMint } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_DECIMALS, isStellarClassicAssetKey } from '@trezor/network-stellar/constants';
 
 export const useInactiveStellarTokens = (accountKey?: AccountKey) => {

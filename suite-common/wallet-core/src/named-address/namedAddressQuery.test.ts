@@ -1,10 +1,9 @@
 import {
     type GetNamedAddressSupport,
-    type NetworkSymbol,
     type SymbolNamedAddressResolver,
 } from '@suite-common/networks';
 import { QueryClient } from '@suite-common/react-query';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getResolveNamedAddressQueryOptions,

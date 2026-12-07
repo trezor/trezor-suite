@@ -2,10 +2,10 @@ import { type IDBPDatabase, openDB } from 'idb';
 
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { installFakeIndexedDb } from '@suite-common/test-utils/fakeIndexedDb';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SuiteDBSchema } from '#src/storage/definitions';
 import { serializeDevice } from '#src/utils/suite/storage';

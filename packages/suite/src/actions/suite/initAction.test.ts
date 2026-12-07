@@ -59,7 +59,6 @@ import {
     periodicCheckTokenDefinitionsThunk,
     tokenDefinitionsInitialState,
 } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type InitBlockchainThunkDeps,
@@ -82,6 +81,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asGetter, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

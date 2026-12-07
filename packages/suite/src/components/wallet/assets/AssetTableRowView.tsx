@@ -2,9 +2,9 @@ import { type ReactNode } from 'react';
 
 import { AssetItem } from '@suite/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AssetBalance } from '@suite-common/wallet-types';
 import { Column, Table } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';

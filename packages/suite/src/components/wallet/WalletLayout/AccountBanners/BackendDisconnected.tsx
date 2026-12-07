@@ -1,11 +1,11 @@
 import { selectFullSelectedAccount, selectSelectedAccountBlockchainInfo } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { blockchainActions, selectIsCustomBackendConfigured } from '@suite-common/wallet-core';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';

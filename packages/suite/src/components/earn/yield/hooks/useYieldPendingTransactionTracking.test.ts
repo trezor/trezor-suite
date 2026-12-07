@@ -4,7 +4,6 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { events } from '@suite-common/analytics';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldPendingTransactionState,
     type YieldRootState,
@@ -15,6 +14,7 @@ import {
 } from '@suite-common/wallet-core';
 import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useYieldPendingTransactionTracking } from './useYieldPendingTransactionTracking';

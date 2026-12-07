@@ -1,7 +1,6 @@
-import type { NetworkSymbol } from '@suite-common/networks';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export {
-    asNetworkSymbol,
     TREZOR_CONNECT_BACKENDS,
     type AccountType,
     type BackendOption,
@@ -9,7 +8,6 @@ export {
     type Explorer,
     type NetworkAccount,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkType,
     type ServerType,
     type TrezorConnectBackendType,

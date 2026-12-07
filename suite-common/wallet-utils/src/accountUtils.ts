@@ -4,7 +4,6 @@ import {
     type AccountType,
     type NetworkAccount,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
     type TrezorConnectBackendType,
@@ -44,6 +43,7 @@ import {
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path, Bip43PathTemplate } from '@trezor/crypto-utils';
 import { getDerivationType } from '@trezor/network-cardano-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SYSTEM_PROGRAM_PUBLIC_KEY } from '@trezor/network-solana/constants';
 import { exhaustive } from '@trezor/type-utils';
 import { HELP_CENTER_ADDRESSES_URL, HELP_CENTER_TAPROOT_URL } from '@trezor/urls';

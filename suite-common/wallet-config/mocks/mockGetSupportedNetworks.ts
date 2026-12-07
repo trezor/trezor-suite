@@ -1,6 +1,4 @@
-import { asNetworkSymbols } from '@trezor/network-module-types';
-
-import type { NetworkSymbol } from '../src/networkTypes';
+import { type NetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 
 export const mockGetSupportedNetworks = (): readonly NetworkSymbol[] =>
     asNetworkSymbols([

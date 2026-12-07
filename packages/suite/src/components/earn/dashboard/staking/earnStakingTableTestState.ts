@@ -13,11 +13,11 @@ import { Feature, type MessageSystemState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey, type CurrentRate } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { type VersionArray } from '@trezor/utils';
 
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';

@@ -3,8 +3,8 @@ import { type PlatformOSType } from 'react-native';
 import { type AttributeDef, type EventDef } from '@suite-common/analytics';
 import { type Locale } from '@suite-common/locale';
 import { type UNIT_ABBREVIATION } from '@suite-common/suite-constants';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EventType } from '../constants';
 

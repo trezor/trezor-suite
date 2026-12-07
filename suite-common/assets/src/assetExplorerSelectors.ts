@@ -1,8 +1,9 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type ExplorerState, type WalletAssetKey, selectExplorer } from '@suite-common/wallet-core';
 import { getTokenExplorerUrl } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type AssetsRootState, selectAssetTokenInfo } from './assetSelectors';
 import {

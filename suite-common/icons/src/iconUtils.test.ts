@@ -1,4 +1,5 @@
-import { asNetworkSymbol, getNetworks, isNetworkSymbol } from '@suite-common/wallet-config';
+import { getNetworks, isNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getNativeAssetIconSymbol } from './iconUtils';
 

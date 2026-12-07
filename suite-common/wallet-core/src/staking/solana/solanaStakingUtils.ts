@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
 import {
     calculateTotalSolStakingBalance,
@@ -6,6 +5,7 @@ import {
     getSolAccountTotalStakingBalance,
     networkAmountToSmallestUnit,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
     MIN_STAKE_DELEGATION,

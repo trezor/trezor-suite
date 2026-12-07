@@ -1,10 +1,4 @@
-import {
-    type NetworkSymbol,
-    asNetworkSymbol,
-    getNetwork,
-    getSupportedNetworks,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getSupportedNetworks, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type BackendSettings,
@@ -21,6 +15,7 @@ import { parseAsset } from '@trezor/blockchain-link-utils/src/blockfrost';
 import { type DeviceState, FirmwareType } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { isDesktop } from '@trezor/env-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import type { OnUpgradeFunc } from '@trezor/suite-storage';
 import { BigNumber } from '@trezor/utils';
 

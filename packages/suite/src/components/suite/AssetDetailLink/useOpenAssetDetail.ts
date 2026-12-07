@@ -1,8 +1,8 @@
 import { gotoThunk } from '@suite/router';
 import { selectWalletAssetKey, selectWalletAssetNetworkSymbol } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

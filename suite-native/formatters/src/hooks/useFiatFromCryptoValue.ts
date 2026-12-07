@@ -2,13 +2,13 @@ import { useSelector } from 'react-redux';
 
 import { convertCryptoToFiatAmount } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
     type WalletSettingsRootState,
     selectFiatRateByAsset,
 } from '@suite-common/wallet-core';
 import { isTestnet, toFiatCurrency } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { convertTokenValueToDecimal } from '../utils';

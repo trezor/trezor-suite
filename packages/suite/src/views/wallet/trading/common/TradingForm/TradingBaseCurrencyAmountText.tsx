@@ -4,10 +4,10 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { selectLanguage } from '@suite/settings';
 import { getFormattedCurrencySymbol } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency, selectIsBaseCurrencyInSats } from '@suite-common/wallet-core';
 import { parseCryptoToFormattedBaseCurrency } from '@suite-common/wallet-utils';
 import { Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { useTradingFiatRate } from '#src/hooks/wallet/trading/form/common/useTradingFiatRate';

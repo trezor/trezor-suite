@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedLevels,
@@ -12,6 +11,7 @@ import {
     RootStackRoutes,
     TransactionDetailStackRoutes,
 } from '@suite-native/navigation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SendOutputsFormValues } from './sendOutputsFormSchema';
 import {

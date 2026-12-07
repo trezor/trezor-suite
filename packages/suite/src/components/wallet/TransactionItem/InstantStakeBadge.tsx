@@ -1,12 +1,13 @@
 import { memo } from 'react';
 
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, isNetworkSymbol } from '@suite-common/wallet-config';
+import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { getInstantStakeType } from '@suite-common/wallet-core';
 import { type StakeType, type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { Badge, Row } from '@trezor/components';
 import { LightningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 

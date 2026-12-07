@@ -1,10 +1,10 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, HStack, PressableOpacity, Text } from '@suite-native/atoms';
 import { CompactTokenAmountFormatter, asDecimalTokenAmount } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { TokenIcon } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type YieldDepositApprovedAmountCardProps = {
     actionType?: 'edit' | 'revoke';

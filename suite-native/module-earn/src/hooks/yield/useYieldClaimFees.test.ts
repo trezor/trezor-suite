@@ -1,7 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { buildClaimCalldata } from '@suite-common/earn-stablecoin';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type StablecoinYieldAccountRewards,
     blockchainInitialState,
@@ -29,6 +28,7 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { BigNumber, createDeferred } from '@trezor/utils';
 

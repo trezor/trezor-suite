@@ -7,7 +7,6 @@ import {
     sortRewardsByUnderlyingToken,
 } from '@suite-common/earn-stablecoin-api';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/networks';
 import { type Account } from '@suite-common/wallet-types';
 import { getApyPercent } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
@@ -15,6 +14,7 @@ import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnRateBreakdownBottomSheet } from '../earn/EarnRateBreakdownBottomSheet';
 import { EarnRateBreakdownRow } from '../earn/EarnRateBreakdownRow';

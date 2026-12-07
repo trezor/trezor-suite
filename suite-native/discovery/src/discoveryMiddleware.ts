@@ -4,7 +4,6 @@ import { deviceActions, selectSelectedDevice } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { periodicCheckTokenDefinitionsThunk } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletCoreCompoundRootState,
     changeCoinVisibilityThunk,
@@ -25,6 +24,7 @@ import {
 import { isPassphraseDiscoveryFailure } from '@suite-native/passphrase';
 import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
 import { getDiscoveryTrigger } from './getDiscoveryTrigger';

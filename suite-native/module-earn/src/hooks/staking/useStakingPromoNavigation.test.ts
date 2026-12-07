@@ -3,7 +3,6 @@ import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type useAlert } from '@suite-native/alerts';
@@ -19,6 +18,7 @@ import {
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
 import { DeviceModelInternal, FirmwareType } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useStakingPromoNavigation } from './useStakingPromoNavigation';
 

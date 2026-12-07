@@ -15,13 +15,9 @@ import {
     type TradingAssetSellOption,
     type TradingExchangeFormProps,
 } from '@suite-common/trading';
-import {
-    type Network,
-    type NetworkSymbol,
-    getNetwork,
-    toNetworkSymbolNonTestnet,
-} from '@suite-common/wallet-config';
+import { type Network, getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';

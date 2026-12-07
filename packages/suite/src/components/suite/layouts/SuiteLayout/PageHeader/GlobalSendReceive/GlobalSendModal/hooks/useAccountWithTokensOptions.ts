@@ -7,7 +7,6 @@ import {
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectBaseCurrency,
     selectCurrentFiatRates,
@@ -16,6 +15,7 @@ import {
 import { type AccountKey } from '@suite-common/wallet-types';
 import { filterAccountsByNetworkSymbol } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useCurrentRef } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 

@@ -1,9 +1,9 @@
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/networks';
 import { AssetSymbol } from '@suite-native/assets';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { ApyValue } from '../earn/ApyValue';
 import { EarnRateBreakdownBottomSheet } from '../earn/EarnRateBreakdownBottomSheet';

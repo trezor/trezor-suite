@@ -1,6 +1,5 @@
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
 import { flattenEvmFees, parseEvmFeeHex } from '@suite-common/schemas/src/evm';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type EvmSelectedFee,
     type FormState,
@@ -17,6 +16,7 @@ import {
     type FeeLevel,
     type TokenInfo,
 } from '@trezor/connect-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 // Codes TrezorConnect returns when the user backs out of signing on purpose (device button, PIN

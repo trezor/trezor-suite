@@ -78,7 +78,7 @@ import {
     selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
 import type { TradingTransaction } from '@suite-common/trading';
-import type { Explorer, NetworkSymbol } from '@suite-common/wallet-config';
+import type { Explorer } from '@suite-common/wallet-config';
 import { FormDraftPrefixKeyValues } from '@suite-common/wallet-constants';
 import {
     type AccountsRootState,
@@ -120,6 +120,7 @@ import {
 import { type WalletConnectStateRootState, selectSessions } from '@suite-common/walletconnect';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
 import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 

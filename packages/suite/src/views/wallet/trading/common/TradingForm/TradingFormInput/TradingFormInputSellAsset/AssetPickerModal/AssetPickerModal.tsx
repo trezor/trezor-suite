@@ -1,8 +1,8 @@
 import { memo, useCallback, useState } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Column } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';

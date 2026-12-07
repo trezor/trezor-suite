@@ -1,9 +1,9 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectFromEntries } from '@trezor/utils';
 
 import type { NetworkMetadata } from './NetworkMetadata';
-import type { NetworkSymbol } from '../src/NetworkModules';
 
 export type NetworksState = Record<NetworkSymbol, NetworkMetadata> | null;
 

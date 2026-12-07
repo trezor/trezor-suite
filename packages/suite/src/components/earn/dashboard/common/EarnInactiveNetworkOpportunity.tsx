@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, Column, Paragraph, Row, Table } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnAccountCell } from './EarnAccountCell';
 import { EarnActivateButton } from './EarnActivateButton';

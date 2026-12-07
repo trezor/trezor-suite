@@ -1,8 +1,8 @@
 import type { AccountTable } from '@suite-common/suite-sync-storage';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor, createAccountKey } from '@suite-common/wallet-types';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { ok } from '@trezor/type-utils';
 
 import { type WriteAccountLabelDeps, createWriteAccountLabel } from './createWriteAccountLabel';

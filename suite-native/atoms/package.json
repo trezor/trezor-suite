@@ -28,6 +28,7 @@
         "@suite-native/icons": "workspace:*",
         "@suite-native/intl": "workspace:^",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/react-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/theme": "workspace:*",

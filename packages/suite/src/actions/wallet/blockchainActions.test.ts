@@ -19,7 +19,6 @@ import {
     tokenDefinitionsInitialState,
 } from '@suite-common/token-definitions';
 import { type TradingRootState, prepareTradingReducer } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type AccountsRootState,
@@ -56,6 +55,7 @@ import { BLOCKCHAIN, BLOCKCHAIN_EVENT, TrezorBlockchain } from '@trezor/blockcha
 import { PROTO } from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import { DEFAULT_ACCOUNT_SYNC_INTERVAL } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectKeys } from '@trezor/utils';
 
 import * as fixtures from './__fixtures__/blockchainActions';

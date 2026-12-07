@@ -2,7 +2,6 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import { tradingActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type FeesRootState } from '@suite-common/wallet-core';
 import { type PrecomposedLevels } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -11,6 +10,7 @@ import { getTranslation } from '@suite-native/intl';
 import { renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import { createPrecomposedTxFinal, invityDexQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mergeDeepObject } from '@trezor/utils';
 
 import { useEvmApprovalFees } from './useEvmApprovalFees';

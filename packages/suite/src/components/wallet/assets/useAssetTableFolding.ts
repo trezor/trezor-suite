@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { type AssetTableFrom } from '@suite-common/analytics';
 import { getAssetTableRowLimit } from '@suite-common/assets';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 /** Where an asset table is, as its analytics events report it. */

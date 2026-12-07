@@ -2,9 +2,9 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
 import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';

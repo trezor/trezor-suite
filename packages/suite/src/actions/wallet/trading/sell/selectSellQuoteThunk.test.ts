@@ -14,11 +14,11 @@ import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialState as tradingInitialState, tradingSellActions } from '@suite-common/trading';
 import { mockBankAccount } from '@suite-common/trading/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type SelectSellQuoteThunkState, selectSellQuoteThunk } from './selectSellQuoteThunk';

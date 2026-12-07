@@ -21,9 +21,10 @@ import {
     tradingActions,
     tradingExchangeActions,
 } from '@suite-common/trading';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDidUpdate } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

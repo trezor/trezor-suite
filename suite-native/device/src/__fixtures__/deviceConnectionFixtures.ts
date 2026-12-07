@@ -12,7 +12,6 @@ import {
     mockSuiteDevice,
 } from '@suite-common/suite-types/mocks';
 import { prepareThpReducer } from '@suite-common/thp';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { prepareWalletSettingsReducer } from '@suite-common/wallet-core';
 import { deviceOnboardingSlice } from '@suite-native/device-onboarding';
 import { featureFlagsSlice } from '@suite-native/feature-flags';
@@ -27,6 +26,7 @@ import type { RootStackParamList } from '@suite-native/navigation';
 import { type AppSettingsState, appSettingsReducer } from '@suite-native/settings';
 import { FirmwareType, UI_EVENTS } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 const INIT_ACTION = { type: 'foo' };

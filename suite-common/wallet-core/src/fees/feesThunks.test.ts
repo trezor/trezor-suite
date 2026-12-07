@@ -2,9 +2,9 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { DEFAULT_FEE_INFO } from './feesConstants';

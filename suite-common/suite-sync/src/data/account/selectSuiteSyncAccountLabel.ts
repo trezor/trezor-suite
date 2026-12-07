@@ -1,6 +1,6 @@
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import type { AccountDescriptor } from '@suite-common/wallet-types';
 import type { WalletDescriptor } from '@trezor/device-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type SuiteSyncDataRootState } from '../suiteSyncDataReducer';

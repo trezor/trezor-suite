@@ -1,4 +1,6 @@
-import { type Network, asNetworkSymbol } from './networkTypes';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import { type Network } from './networkTypes';
 import {
     filterNetworksByName,
     getDisplaySymbol,

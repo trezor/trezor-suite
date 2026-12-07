@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { isProgramDerivedAccount } from '@suite-common/wallet-utils';
 import { useFormContext } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const useSolAssociatedTokenAddress = () => {
     const [isSolATA, setIsSolATA] = useState(false);

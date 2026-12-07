@@ -2,7 +2,6 @@ import { useLayoutEffect } from 'react';
 
 import { type UnknownAction, combineReducers, createAction } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -31,6 +30,7 @@ import {
     useFeeSelection,
     useFeesForm,
 } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

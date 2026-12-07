@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBlockchainUrlBySymbol } from '@suite-common/wallet-core';
 import { Button, Column, DotIndicator, Input, List, Row, Text } from '@trezor/components';
 import { PlusIcon, TrashIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type BackendsForm } from '#src/hooks/settings/backends/useBackendsForm';
 import { useDefaultUrls } from '#src/hooks/settings/backends/useDefaultUrls';

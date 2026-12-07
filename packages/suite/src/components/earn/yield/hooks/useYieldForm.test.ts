@@ -5,7 +5,6 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenSymbol } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     FALLBACK_YIELD_GAS_RESERVE,
     type ResolvedYieldFlowData,
@@ -15,6 +14,7 @@ import {
     initialStablecoinYieldSessionState,
 } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useYieldForm } from './useYieldForm';

@@ -1,11 +1,7 @@
 import { bech32 } from '@scure/base';
 
 import { type AdaPools } from '@suite-common/earn-staking-api';
-import {
-    EVERSTAKE_POOLS,
-    FIVE_BINARIES_POOLS,
-    type NetworkSymbol,
-} from '@suite-common/wallet-config';
+import { EVERSTAKE_POOLS, FIVE_BINARIES_POOLS } from '@suite-common/wallet-config';
 import {
     CARDANO_EVERSTAKE_DREP,
     CARDANO_EVERSTAKE_STAKING_POOL,
@@ -18,6 +14,7 @@ import {
     supportedCardanoNetworkSymbols,
 } from '@suite-common/wallet-types';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 
 import {

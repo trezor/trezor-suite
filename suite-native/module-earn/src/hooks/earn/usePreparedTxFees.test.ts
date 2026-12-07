@@ -1,6 +1,5 @@
 import { type UnknownAction, combineReducers, createAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type EarnTransactionFlow, formDraftReducer } from '@suite-common/wallet-core';
 import {
     type FeesState,
@@ -16,6 +15,7 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

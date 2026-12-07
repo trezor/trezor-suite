@@ -1,4 +1,4 @@
-import { type NetworkSymbol, getNetworkOptional } from '@suite-common/wallet-config';
+import { getNetworkOptional } from '@suite-common/wallet-config';
 import {
     selectBitcoinAmountUnit,
     setBitcoinAmountUnits,
@@ -6,6 +6,7 @@ import {
 } from '@suite-common/wallet-core';
 import { PROTO } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

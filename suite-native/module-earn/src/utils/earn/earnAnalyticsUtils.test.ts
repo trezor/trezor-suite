@@ -1,9 +1,9 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FormState, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { reportTransactionCreated } from './earnAnalyticsUtils';
 

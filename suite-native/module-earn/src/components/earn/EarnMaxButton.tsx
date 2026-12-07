@@ -6,7 +6,6 @@ import {
     formatStakingAmount,
     selectStakingAccountTotals,
 } from '@suite-common/earn-staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     getMaxStakeAmount,
@@ -22,6 +21,7 @@ import { useCryptoFiatConverters } from '@suite-native/formatters';
 import { useFormContext } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';

@@ -1,7 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { step } from '../../common';

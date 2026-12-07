@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { MIN_CARDANO_AMOUNT_FOR_SEND } from '@suite-common/wallet-constants';
 import {
     type Account,
@@ -8,6 +7,7 @@ import {
     type PrecomposedTransactionFinalCardano,
 } from '@suite-common/wallet-types';
 import { type CardanoCertificate, PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type AmountSubunit, asAmountSubunit, asAmountUnit } from './AmountTypes';

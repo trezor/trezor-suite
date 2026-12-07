@@ -5,7 +5,6 @@ import {
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Alert } from '@suite-native/alerts';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -15,6 +14,7 @@ import {
     renderWithStoreProvider,
     screen,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsHideTokenAction } from './AssetSettingsHideTokenAction';
 

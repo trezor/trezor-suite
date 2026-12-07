@@ -23,7 +23,6 @@ import {
     type ThpHostNameDep,
     type TransportsDep,
 } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type GetTradedAccountKeysDep,
     type SelectedAccountStatus,
@@ -31,6 +30,7 @@ import {
 import type { ThpSettings } from '@trezor/connect';
 import { type Getter } from '@trezor/dependency-injection';
 import type { CreateLoggerDep } from '@trezor/logger';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type CommonServices = SuiteSyncDep &
     NetworksDep &

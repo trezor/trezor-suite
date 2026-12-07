@@ -6,11 +6,11 @@ import { FlashList } from '@shopify/flash-list';
 
 import { selectIsDeviceInViewOnlyMode } from '@suite-common/device';
 import { type TradingType } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Divider } from '@suite-native/atoms';
 import { TradingStackRoutes } from '@suite-native/navigation';
 import { type SectionListData, useSectionList } from '@suite-native/trading-atoms';
 import { type ReceiveAccount, type TradingStackNavigationProp } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AccountListFooter } from './AccountListFooter';

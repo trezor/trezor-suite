@@ -6,8 +6,8 @@ import {
     selectIsSpecificCoinDefinitionKnown,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { NativeTokenName } from './NativeTokenName';
 

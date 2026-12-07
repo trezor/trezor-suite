@@ -1,4 +1,5 @@
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 /**
  * Whether the network's stake stays inside the account balance, as a Cardano delegation does: the

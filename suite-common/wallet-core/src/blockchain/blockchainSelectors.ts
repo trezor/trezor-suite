@@ -1,4 +1,5 @@
-import { type BackendType, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type BackendType, getNetwork } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type BlockchainRootState, selectNetworkBlockchainInfo } from './blockchainReducer';
 

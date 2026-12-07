@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type {
     Account,
     PrecomposedTransactionError,
@@ -6,6 +5,7 @@ import type {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTronFeeBreakdown } from './useTronFeeBreakdown';
 import { ETH_ACCOUNT_KEY, getWalletState } from '../../__fixtures__/walletState';

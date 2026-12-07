@@ -3,10 +3,10 @@ import {
     FIVE_BINARIES_POOLS,
     LUGANODES_TRON_SRS,
     P2P_ORG_TRON_SRS,
-    asNetworkSymbol,
 } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { EVERSTAKE_VOTER_PUBKEYS, StakeState } from '@trezor/network-solana/constants';
 import { type DeepPartial } from '@trezor/type-utils';
 import { mergeDeepObject } from '@trezor/utils';

@@ -2,7 +2,6 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type TokenInfoBranded, toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
 import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -11,6 +10,7 @@ import {
     mockEthereumStakingAccount,
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type AccountListSectionsRootState,

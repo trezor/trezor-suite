@@ -4,9 +4,9 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { useNetworkStakingPeriods } from '@suite-common/earn-staking';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { StepList } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnInfoRow, getEarnInfoRowDaysContent } from './EarnInfoRow';
 

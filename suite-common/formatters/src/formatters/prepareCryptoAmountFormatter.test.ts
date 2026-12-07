@@ -1,8 +1,8 @@
 import { createIntl } from 'react-intl';
 
 import { type TokenSymbol } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { joinAmountWithSymbol, prepareCryptoAmountFormatter } from './prepareCryptoAmountFormatter';
 

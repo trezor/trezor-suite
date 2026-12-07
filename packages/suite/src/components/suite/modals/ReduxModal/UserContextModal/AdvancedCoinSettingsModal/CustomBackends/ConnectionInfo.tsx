@@ -1,10 +1,11 @@
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, selectNetworkConfig } from '@suite-common/networks';
+import { selectNetworkConfig } from '@suite-common/networks';
 import {
     selectBlockchainUrlBySymbol,
     selectNetworkBlockchainInfo,
 } from '@suite-common/wallet-core';
 import { Column, InfoItem, Paragraph } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

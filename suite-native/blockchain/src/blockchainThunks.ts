@@ -1,8 +1,4 @@
-import {
-    type NetworkSymbol,
-    getNetworkOptional,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { getNetworkOptional, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FetchAndUpdateAccountThunkDeps,
     type FetchAndUpdateAccountThunkState,
@@ -15,6 +11,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type BlockchainNotification } from '@trezor/blockchain-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 
 const BLOCKCHAIN_MODULE_PREFIX = '@suite-native/blockchain';

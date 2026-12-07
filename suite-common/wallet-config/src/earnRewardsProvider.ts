@@ -1,6 +1,5 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-
-import { type NetworkSymbol } from './networkTypes';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const EARN_YIELD_CLAIM_PROVIDER = 'Merkl.xyz';
 

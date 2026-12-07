@@ -1,8 +1,8 @@
 import { deviceInitialState } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as STORAGE from '#src/actions/suite/constants/storageConstants';
 import { createEmptyStoragePayload } from '#src/storage/createEmptyStoragePayload';

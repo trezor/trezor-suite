@@ -1,7 +1,6 @@
 import { A, F } from '@mobily/ts-belt';
 
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
@@ -14,6 +13,7 @@ import {
     isTestnet,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export type EarnFiatPosition = {

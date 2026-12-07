@@ -1,9 +1,8 @@
 import type { CryptoId } from 'invity-api';
 
-import { type NetworkSymbol, type NetworksRootState } from '@suite-common/networks';
+import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { selectTradingExchangeQuotes } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -13,6 +12,7 @@ import {
     featureFlagsInitialState,
 } from '@suite-native/feature-flags';
 import { exchangeQuotes, getBtcAccount, getWalletState } from '@suite-native/trading-fixtures';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState } from '../reducers';
 import {

@@ -12,7 +12,6 @@ import {
 } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot, initPreloadedState, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -24,6 +23,7 @@ import '@suite-common/test-utils/globalOverrides';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { promiseAllSequence } from '@trezor/utils';
 

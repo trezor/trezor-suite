@@ -1,12 +1,12 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type FormState,
     type PrecomposedTransactionFinal,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isSafeObjectKey } from '@trezor/utils';
 
 import { transactionsActions } from '../transactions/transactionsActions';

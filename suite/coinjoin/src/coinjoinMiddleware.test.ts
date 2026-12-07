@@ -10,9 +10,9 @@ import {
     prepareMessageSystemReducer,
 } from '@suite-common/message-system';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import '@suite-common/test-utils/globalOverrides';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

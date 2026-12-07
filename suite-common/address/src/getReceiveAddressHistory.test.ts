@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type AccountAddress } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getReceiveAddressForFlowEntry,

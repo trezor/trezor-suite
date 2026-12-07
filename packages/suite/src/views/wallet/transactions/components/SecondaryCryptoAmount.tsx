@@ -1,6 +1,6 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';

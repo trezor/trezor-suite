@@ -1,8 +1,8 @@
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Button } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnEstimatedRewards } from '../earn/EarnEstimatedRewards';
 import { EarnScreenFooter } from '../earn/EarnScreenFooter';

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type EvmSelectedFee } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { buildEarnTransactionReview } from './stablecoinYieldSigningUtils';
 

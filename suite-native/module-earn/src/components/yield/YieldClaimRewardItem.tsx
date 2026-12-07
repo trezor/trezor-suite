@@ -1,8 +1,9 @@
 import { useTokenMetadata } from '@suite-common/token';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type StablecoinYieldAccountRewards } from '@suite-common/wallet-core';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { YieldClaimRewardRow } from './YieldClaimRewardRow';

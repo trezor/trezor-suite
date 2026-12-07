@@ -1,9 +1,9 @@
 import { mockGetNamedAddressSupport } from '@suite-common/address/mocks';
 import { type AddressValidator, type SymbolNamedAddressResolver } from '@suite-common/networks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { useForm } from '@suite-native/forms';
 import { act, renderHookWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type RecipientComposeError,

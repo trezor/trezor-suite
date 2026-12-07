@@ -4,7 +4,7 @@ import { isRejected } from '@reduxjs/toolkit';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -51,6 +51,7 @@ import { getSolanaTokenDefinition } from '@trezor/connect-core/src/api/solana/so
 import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
 import { type Ok, err, exhaustive } from '@trezor/type-utils';
 import { BigNumber, cloneObject, typedObjectEntries } from '@trezor/utils';

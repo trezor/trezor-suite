@@ -8,10 +8,10 @@ import {
     prepareTradingReducer,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingFormAccount } from './useTradingFormAccount';
 import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtraDependenciesForReducers';

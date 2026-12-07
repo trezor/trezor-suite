@@ -30,12 +30,11 @@
         "@trezor/device-authenticity": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     },
-    "devDependencies": {
-        "@suite-common/wallet-config": "workspace:^"
-    }
+    "devDependencies": {}
 }

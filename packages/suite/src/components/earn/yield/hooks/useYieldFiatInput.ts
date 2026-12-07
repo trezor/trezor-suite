@@ -4,7 +4,6 @@ import { type UseFormReturn, useWatch } from 'react-hook-form';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldFlowFormValues,
     getTokenFiatRate,
@@ -13,6 +12,7 @@ import {
 } from '@suite-common/wallet-core';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/EarnAmountCard';
 import { useSelector } from '#src/hooks/suite/useSelector';

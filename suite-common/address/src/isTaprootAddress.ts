@@ -1,5 +1,5 @@
 import { type AddressValidator } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type IsTaprootAddressParams = {
     addressValidator: AddressValidator;

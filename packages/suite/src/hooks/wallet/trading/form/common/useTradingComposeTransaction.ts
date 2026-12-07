@@ -16,7 +16,6 @@ import {
     selectTradingBtcSwapComposeTemplate,
     tradingActions,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import {
     deriveTronColdRecipient,
@@ -31,6 +30,7 @@ import {
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, noop } from '@trezor/utils';
 

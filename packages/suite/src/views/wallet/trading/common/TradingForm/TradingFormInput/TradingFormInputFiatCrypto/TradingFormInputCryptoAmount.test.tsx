@@ -17,8 +17,9 @@ import {
     type TradingBuyFormProps,
     type TradingExchangeFormProps,
 } from '@suite-common/trading';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { BTC_ACCOUNT } from '#src/actions/wallet/trading/__fixtures__/tradingCommonActions/accounts';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

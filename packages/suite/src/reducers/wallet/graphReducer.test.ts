@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as GRAPH from '#src/actions/wallet/constants/graphConstants';
 import { type AccountHistoryWithBalance, type AccountIdentifier } from '#src/types/wallet/graph';

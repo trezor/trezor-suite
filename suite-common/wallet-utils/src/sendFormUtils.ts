@@ -8,12 +8,7 @@ import {
 } from 'react-hook-form';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import {
-    type Network,
-    type NetworkSymbol,
-    type NetworkType,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type Network, type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import {
     COMPOSE_ERROR_TYPES,
     DEFAULT_PAYMENT,
@@ -51,6 +46,7 @@ import {
     type PROTO,
     type TokenInfo,
 } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
 import {

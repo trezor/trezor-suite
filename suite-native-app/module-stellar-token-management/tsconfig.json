@@ -43,6 +43,9 @@
             "path": "../../packages/dependency-injection"
         },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../networks/stellar/network-stellar"
         },
         { "path": "../../packages/redux-utils" },

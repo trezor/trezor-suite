@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import type { Account, AccountWithNetworkType } from '@suite-common/wallet-types';
 import {
@@ -8,6 +7,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import type { AccountInfo, TokenInfo } from '@trezor/connect';
 import type { Bip43Path, Bip43PathTemplate } from '@trezor/crypto-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const sortByCoin = [
     {

@@ -8,9 +8,9 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { mockBankAccount, mockSellFiatTrade } from '@suite-common/trading/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingSellTradeActions } from './useTradingSellTradeActions';
 import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';

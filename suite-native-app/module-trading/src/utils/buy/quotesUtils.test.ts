@@ -3,7 +3,6 @@ import type { BuyTrade, CryptoId } from 'invity-api';
 import { deviceInitialState } from '@suite-common/device';
 import { mockNetworkMetadata, mockNetworksState } from '@suite-common/networks/mocks';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
@@ -14,6 +13,7 @@ import {
     mercuryoApplePayBuyQuote,
 } from '@suite-native/trading-fixtures';
 import { type BuyFormType } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getPaymentMethodFromBuyForm, tradingBuyFormToTradingBuyFormProps } from './quotesUtils';
 import { useBuyForm } from '../../hooks/buy/useBuyForm';

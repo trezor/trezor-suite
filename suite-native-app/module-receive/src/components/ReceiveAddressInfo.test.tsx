@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ReceiveAddressInfo } from './ReceiveAddressInfo';
 

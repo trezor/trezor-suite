@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TronFeeSummaryRow, type TronFeeSummaryRowProps } from './TronFeeSummaryRow';
 import { getWalletState } from '../../../__fixtures__/walletState';

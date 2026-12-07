@@ -8,10 +8,11 @@ import type {
     TradingCountrySubdivisionOption,
     TradingTradeType,
 } from '@suite-common/trading';
-import type { NetworkSymbol, NetworkSymbolExtended } from '@suite-common/wallet-config';
+import type { NetworkSymbolExtended } from '@suite-common/wallet-config';
 import type { Account, BaseCurrencyAmount } from '@suite-common/wallet-types';
 import type { Translate } from '@suite-native/intl';
 import type { Address } from '@trezor/blockchain-link-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type TradeableAsset = {
     symbol: NetworkSymbolExtended;

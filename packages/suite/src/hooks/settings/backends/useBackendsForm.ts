@@ -5,7 +5,6 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useTranslation } from '@suite/intl';
 import { isOnionUrl } from '@suite/tor';
 import {
-    type NetworkSymbol,
     type ServerType,
     getNetwork,
     getServerAddressExample,
@@ -15,6 +14,7 @@ import { blockchainActions, selectNetworkBlockchainInfo } from '@suite-common/wa
 import { type BackendSettings } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

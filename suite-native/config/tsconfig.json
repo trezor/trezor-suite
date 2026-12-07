@@ -7,6 +7,9 @@
         },
         {
             "path": "../../suite-common/wallet-utils"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         }
     ]
 }

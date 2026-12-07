@@ -1,7 +1,6 @@
 import { type PropsWithChildren, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -11,6 +10,7 @@ import { getTranslation } from '@suite-native/intl';
 import { RootStackRoutes, type StakingPendingTxParams } from '@suite-native/navigation';
 import { act, fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { UnstakeFlowScreen } from './UnstakeFlowScreen';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';

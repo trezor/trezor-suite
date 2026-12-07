@@ -8,8 +8,7 @@ import {
     selectIsSpecificCoinDefinitionKnown,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { type NetworkConfigState } from '@trezor/network-module-types';
+import { type NetworkConfigState, type NetworkSymbol } from '@trezor/network-module-types';
 import { selectShouldShowNetworkIcon } from '@trezor/product-components';
 
 import { AssetItemIdentityLayout } from './AssetItemIdentityLayout';

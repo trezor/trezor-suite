@@ -1,6 +1,6 @@
 import { AssetSymbol } from '@suite/assets';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Rate } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnAmountCurrencySwitch } from '#src/components/earn/common/EarnAmountCurrencySwitch';
 

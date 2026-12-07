@@ -9,7 +9,6 @@ import {
     selectStakingAccountAmount,
     selectStakingPromoProductDescriptors,
 } from '@suite-common/earn-staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     createStableFiatRateKeys,
     selectBaseCurrency,
@@ -20,6 +19,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, type RatesByKey } from '@suite-common/wallet-types';
 import { getFiatRateKey, isTestnet, toFiatCurrency } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     lruMemoize,

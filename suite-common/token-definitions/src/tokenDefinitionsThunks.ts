@@ -1,6 +1,6 @@
 import { D } from '@mobily/ts-belt';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type TimerId } from '@trezor/type-utils';
 

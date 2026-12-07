@@ -3,7 +3,6 @@ import { type ReactNode } from 'react';
 import { selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { selectHasActiveModal } from '@suite/modal';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectSuspiciousTransactionsFilter,
     setSuspiciousTransactionsFilter,
@@ -26,6 +25,7 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { FunnelSimpleIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { zIndices } from '@trezor/theme';
 

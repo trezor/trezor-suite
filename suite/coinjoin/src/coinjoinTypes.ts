@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 // @trezor/coinjoin package is meant to be imported dynamically
 // importing types is safe, but importing an enum thru index will bundle whole lib
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -14,6 +13,7 @@ import {
     type SessionPhase,
     WabiSabiProtocolErrorCode,
 } from '@trezor/coinjoin/src/enums';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type PartialRecord } from '@trezor/type-utils';
 
 import type { CoinjoinNetworksConfig, CoinjoinServerEnvironment } from './config';

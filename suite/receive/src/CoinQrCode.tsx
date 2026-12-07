@@ -1,4 +1,4 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { QrCode, TokenIcon } from '@trezor/product-components';
 
 // Kept small so the badge stays well within QR level H's ~30% error-correction budget and never

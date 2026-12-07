@@ -2,7 +2,6 @@ import { type CSSProperties } from 'react';
 
 import { Translation } from '@suite/intl';
 import { truncateCryptoAmount } from '@suite-common/formatters';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     asAmountSubunit,
     asAmountUnit,
@@ -10,6 +9,7 @@ import {
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { type FractionButtonProps } from '@trezor/components';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { typographyStylesBase } from '@trezor/theme';
 import { BigNumber, clamp } from '@trezor/utils';
 

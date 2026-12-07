@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectConvertedNetworkFeeInfo } from './feesReducer';
 import { type FeesRootState } from './feesSelectors';

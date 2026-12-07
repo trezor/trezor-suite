@@ -13,6 +13,8 @@
             "path": "../../packages/blockchain-link-types"
         },
         { "path": "../../packages/utils" },
-        { "path": "../wallet-config" }
+        {
+            "path": "../../networks/network-module/network-module-types"
+        }
     ]
 }

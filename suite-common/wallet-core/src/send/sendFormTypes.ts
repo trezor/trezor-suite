@@ -1,5 +1,4 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type ComposeActionContext,
@@ -9,6 +8,7 @@ import {
 } from '@suite-common/wallet-types';
 import { type PROTO } from '@trezor/connect';
 import { type ERRORS as CONNECT_ERRORS } from '@trezor/connect-common/src/constants';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type SerializedTx = { tx: string; symbol: NetworkSymbol };
 

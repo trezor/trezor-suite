@@ -1,5 +1,4 @@
 import { isDevEnv } from '@suite-common/suite-utils';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import type { CoinjoinBackendSettings, CoinjoinClientSettings } from '@trezor/coinjoin';
 import {
     COORDINATOR_FEE_RATE_FALLBACK,
@@ -7,6 +6,7 @@ import {
     MIN_ALLOWED_AMOUNT_FALLBACK,
     PLEBS_DONT_PAY_THRESHOLD_FALLBACK,
 } from '@trezor/coinjoin/src/constants';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import type { PartialRecord } from '@trezor/type-utils';
 
 export type CoinjoinSymbol = NetworkSymbol & ('btc' | 'test' | 'regtest');

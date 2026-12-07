@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -13,6 +12,7 @@ import { Button, HStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { KeyboardToolbarPortal } from '@suite-native/keyboard';
 import { type TokensRootState, selectAccountTokenBalance } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     MAX_TRADING_TOOLBAR_PERCENTAGE,

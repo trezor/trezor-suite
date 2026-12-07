@@ -6,11 +6,11 @@ import {
 } from 'invity-api';
 
 import { toChecksumAddress } from '@suite-common/address';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { Network } from '@suite-common/wallet-config';
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import { type PROTO } from '@trezor/connect';
 import { validatePath } from '@trezor/connect-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, formatBigUintToLE } from '@trezor/utils';
 
 import { cryptoIdToNetworkAndContractAddress } from '../../utils';

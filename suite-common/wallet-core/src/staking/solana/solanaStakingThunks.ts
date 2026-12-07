@@ -1,4 +1,4 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -11,6 +11,7 @@ import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { getSuiteVersion } from '@trezor/env-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import solana from '@trezor/network-solana/runtime';
 import type {
     Fee,

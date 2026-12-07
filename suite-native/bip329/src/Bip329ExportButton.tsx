@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { selectAllLabelsForAccount } from '@suite-common/suite-sync';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Button } from '@suite-native/atoms';
@@ -9,6 +8,7 @@ import { Translation } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { useToast } from '@suite-native/toasts';
 import { type StaticSessionId, parseStaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { exportBip329 } from './exportBip329';

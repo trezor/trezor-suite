@@ -1,6 +1,6 @@
 import { createRouterStateMock, createRouterStateMockForRoute } from '@suite/router/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletParams } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 const BTC_ACCOUNT_PARAMS: WalletParams = {
     symbol: asNetworkSymbol('btc'),

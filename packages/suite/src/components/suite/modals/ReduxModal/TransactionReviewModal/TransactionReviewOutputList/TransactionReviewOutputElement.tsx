@@ -5,13 +5,13 @@ import styled, { css } from 'styled-components';
 import { Address } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from '@suite-common/wallet-utils';
 import { Box, Card, Column, H4, InfoItem, Note, Row, Text, TextButton } from '@trezor/components';
 import { type TokenInfo } from '@trezor/connect';
 import { CaretDownIcon, CaretUpIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
 import { exhaustive } from '@trezor/type-utils';
 

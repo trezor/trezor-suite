@@ -1,8 +1,8 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { Box, CardWithIconLayout, HStack, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { Bip329ExportButton } from './Bip329ExportButton';
 import { Bip329ImportButton } from './Bip329ImportButton';

@@ -2,8 +2,8 @@ import { AssetName, AssetSymbol } from '@suite/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { selectIsNativeTokenNetworkNameRedundant } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Badge, Column, Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

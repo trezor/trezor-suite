@@ -1,8 +1,8 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, type AllowanceAction } from '@suite-common/wallet-types';
 import { Button } from '@suite-native/atoms';
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnEstimatedRewards } from '../earn/EarnEstimatedRewards';
 import { EarnScreenFooter } from '../earn/EarnScreenFooter';

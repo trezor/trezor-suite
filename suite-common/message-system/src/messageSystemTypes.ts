@@ -6,7 +6,8 @@ import type {
     WrappedNativeFlowType,
     YieldFlowType,
 } from '@suite-common/suite-types';
-import type { AccountType, NetworkSymbol, StakingNetworkSymbol } from '@suite-common/wallet-config';
+import type { AccountType, StakingNetworkSymbol } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type EarnDashboardType = 'staking' | 'yield';
 

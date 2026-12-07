@@ -1,7 +1,6 @@
 import { CommonActions } from '@react-navigation/native';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type FormOptions,
@@ -19,6 +18,7 @@ import {
 } from '@suite-native/navigation';
 import { type Utxo } from '@trezor/blockchain-link-types';
 import { type FeeLevel } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type SendOutputFieldName, type SendOutputsFormValues } from './sendOutputsFormSchema';

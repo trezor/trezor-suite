@@ -1,5 +1,4 @@
 import {
-    type NetworkSymbol,
     type NetworkType,
     getStakingProviderByCardanoPoolId,
     getStakingProviderByEthereumPoolName,
@@ -32,6 +31,7 @@ import {
     signatureToStakeTypeMap,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     MAX_SOL_AMOUNT_FOR_STAKING,
     MIN_SOL_AMOUNT_FOR_STAKING,

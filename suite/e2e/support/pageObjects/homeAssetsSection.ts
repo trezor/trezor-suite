@@ -1,7 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 
 import { ExperimentId, messageSystemActions } from '@suite-common/message-system';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../common';
 

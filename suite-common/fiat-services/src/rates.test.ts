@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as blockbookService from './blockbook';
 import * as coingeckoService from './coingecko';

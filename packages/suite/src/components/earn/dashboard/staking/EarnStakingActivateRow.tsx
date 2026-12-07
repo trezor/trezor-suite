@@ -5,7 +5,8 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

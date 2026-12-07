@@ -1,11 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletSettingsRootState,
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { decimalTransformer, integerTransformer } from '@trezor/utils';
 
 export { decimalTransformer, integerTransformer } from '@trezor/utils';

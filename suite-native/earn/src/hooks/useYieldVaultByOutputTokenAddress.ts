@@ -1,7 +1,8 @@
 import { type YieldDtoV2, useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { getYieldVaultByOutputTokenAddress } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type UseYieldVaultByOutputTokenAddressParams = {
     networkSymbol: NetworkSymbol;

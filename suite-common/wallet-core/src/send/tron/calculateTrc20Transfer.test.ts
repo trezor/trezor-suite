@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type ExternalOutput } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { calculateTrc20Transfer } from './calculateTrc20Transfer';
 import { type EstimateFeeLevel } from './types';

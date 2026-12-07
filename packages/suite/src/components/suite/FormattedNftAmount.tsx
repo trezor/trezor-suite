@@ -4,11 +4,12 @@ import { Translation, useTranslation } from '@suite/intl';
 import { TokenUrlBlur } from '@suite/token';
 import { type SignValue } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getExplorerUrl, getNetworkType } from '@suite-common/wallet-config';
+import { getExplorerUrl, getNetworkType } from '@suite-common/wallet-config';
 import { selectExplorer } from '@suite-common/wallet-core';
 import { isNftMultitokenTransfer } from '@suite-common/wallet-utils';
 import { Column, Row, Text } from '@trezor/components';
 import { type TokenTransfer } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

@@ -1,5 +1,4 @@
 import { type NetworksRootState } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type BlockchainRootState,
@@ -13,6 +12,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type Blockchain, type ConnectionStatus } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 // every network, enabled or not: a disabled one would reconnect to its custom backend once enabled again

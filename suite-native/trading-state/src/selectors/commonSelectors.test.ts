@@ -18,7 +18,6 @@ import {
     type TradingType,
     selectTradingProviderMetadata,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import {
@@ -43,6 +42,7 @@ import {
     usdcAsset,
 } from '@suite-native/trading-fixtures';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState, tradingInitialState } from '../reducers';
 import {

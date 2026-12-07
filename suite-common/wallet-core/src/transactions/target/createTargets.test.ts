@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import {
     type Target as BlockchainTarget,
@@ -6,6 +5,7 @@ import {
     type TokenTransfer,
     type Transaction,
 } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createTargets } from './createTargets';
 

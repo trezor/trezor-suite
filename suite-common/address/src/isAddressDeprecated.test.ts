@@ -1,6 +1,6 @@
 import { type AddressValidatorDep } from '@suite-common/networks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { isAddressDeprecated } from './isAddressDeprecated';
 

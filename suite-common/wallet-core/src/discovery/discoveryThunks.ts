@@ -26,11 +26,7 @@ import {
 } from '@suite-common/suite-types';
 import { getNewInstanceNumber } from '@suite-common/suite-utils';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
-import {
-    type BackendType,
-    type TrezorConnectBackendType,
-    asNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { type BackendType, type TrezorConnectBackendType } from '@suite-common/wallet-config';
 import {
     type DiscoveryOutcome,
     type DiscoveryStatus,
@@ -50,6 +46,7 @@ import TrezorConnect, {
 } from '@trezor/connect';
 import { type DiscoverAccountsProgress } from '@trezor/connect-common/src/types/api/account/discoverAccounts';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type SuiteCompatibleThunk, type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { createAccountInfoRequestListener } from './accountInfoRequestListener';

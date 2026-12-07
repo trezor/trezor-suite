@@ -1,12 +1,8 @@
-import {
-    type AccountType,
-    type NetworkSymbol,
-    getNetwork,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { type AccountType, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import { getAvailableAccountTypes } from '@suite-common/wallet-utils';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type SelectionType } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     CommonPopupFlow,

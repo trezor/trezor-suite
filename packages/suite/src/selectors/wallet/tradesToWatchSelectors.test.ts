@@ -10,10 +10,10 @@ import {
     type TradingTransactionSell,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectDeviceTradesToWatchByAccount } from './tradesToWatchSelectors';
 

@@ -1,5 +1,5 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { getRandomInt } from '@trezor/utils';
 
 import { expect, test } from '../../support/fixtures';

@@ -3,7 +3,8 @@ import { useCallback } from 'react';
 import type { CryptoId } from 'invity-api';
 
 import { type CryptoAmountFormatterFormatStyle, useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol, getNetworkDecimals } from '@suite-common/wallet-config';
+import { getNetworkDecimals } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingUtils } from './useTradingUtils';
 

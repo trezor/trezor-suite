@@ -1,4 +1,4 @@
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { getStakeFormsDefaultValues } from '@suite-common/wallet-core';
 import {
     type ComposeActionContext,
@@ -7,6 +7,7 @@ import {
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { composeTransaction } from './stakeFormEthereumActions';
 

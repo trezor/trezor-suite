@@ -1,9 +1,9 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { useTxValidityTimer } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useEarnTxValidityFlow } from './useEarnTxValidityFlow';
 

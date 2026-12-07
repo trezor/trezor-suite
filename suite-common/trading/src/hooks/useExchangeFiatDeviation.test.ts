@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { type CryptoId } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeFiatDeviation } from './useExchangeFiatDeviation';
 import { type TradingFiatRatesReturn, useTradingFiatValues } from './useTradingFiatValues';

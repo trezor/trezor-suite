@@ -1,7 +1,8 @@
 import { getLegacyNetworkConfigs } from '@suite-common/networks';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectEntries } from '@trezor/utils';
 
-import { type NetworkFeature, type NetworkSymbol } from './networkTypes';
+import { type NetworkFeature } from './networkTypes';
 
 /**
  * @deprecated TODO: Replace with a networks store selector or a DI service

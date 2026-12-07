@@ -1,5 +1,4 @@
 import {
-    type NetworkSymbol,
     type NetworkType,
     STAKING_SYMBOLS,
     STAKING_TYPES,
@@ -18,6 +17,7 @@ import {
     type TronAccountExtraData,
     type TronStakingInfo,
 } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 
 import { asAmountSubunit } from './AmountTypes';

@@ -6,9 +6,10 @@ import { messages } from '@suite/intl';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { FIVE_BINARIES_POOLS, asNetworkSymbol } from '@suite-common/wallet-config';
+import { FIVE_BINARIES_POOLS } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { getIndexOrThrow } from '@trezor/utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

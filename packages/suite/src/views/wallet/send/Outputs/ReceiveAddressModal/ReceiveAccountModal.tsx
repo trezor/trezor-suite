@@ -1,8 +1,8 @@
 import { selectPhysicalDeviceWallets, selectSelectedDevice } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Badge, Column, Modal, Row, Select } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { WalletLabeling } from '#src/components/suite/labeling/WalletLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';

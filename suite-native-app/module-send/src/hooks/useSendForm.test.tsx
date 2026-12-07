@@ -1,6 +1,5 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     composeSendFormTransactionFeeLevelsThunk,
     sendFormActions,
@@ -26,6 +25,7 @@ import {
     waitFor,
 } from '@suite-native/test-utils-store';
 import { transactionManagementActions } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Deferred, createDeferred } from '@trezor/utils';
 

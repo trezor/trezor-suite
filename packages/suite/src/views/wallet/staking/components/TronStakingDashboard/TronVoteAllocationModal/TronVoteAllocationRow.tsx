@@ -1,7 +1,7 @@
 import { formatStakingAmount } from '@suite-common/earn-staking';
 import { type StakingPositionTarget } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Table } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 

@@ -1,6 +1,6 @@
 import { isAddressDeprecated, isBech32AddressUppercase } from '@suite-common/address';
 import { type AddressValidator, type NamedAddressSupport } from '@suite-common/networks';
-import { type NetworkSymbol, getDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
 import { U_INT_32 } from '@suite-common/wallet-constants';
 import { type FeeInfo, type Output } from '@suite-common/wallet-types';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
 import { type FeeLevelsMaxAmount } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_MEMO_MAX_BYTES } from '@trezor/network-solana/constants';
 import { STELLAR_TEXT_MEMO_MAX_BYTES } from '@trezor/network-stellar/constants';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';

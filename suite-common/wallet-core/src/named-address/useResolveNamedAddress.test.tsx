@@ -5,12 +5,11 @@ import { type ReactNode } from 'react';
 
 import {
     type GetNamedAddressSupport,
-    type NetworkSymbol,
     type SymbolNamedAddressResolver,
 } from '@suite-common/networks';
 import { renderHookWithQueryClient, waitFor } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useResolveNamedAddress } from './useResolveNamedAddress';
 

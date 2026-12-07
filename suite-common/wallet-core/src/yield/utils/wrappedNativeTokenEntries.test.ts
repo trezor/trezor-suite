@@ -1,5 +1,5 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getWrappedNativeTokenEntries } from './wrappedNativeTokenEntries';
 

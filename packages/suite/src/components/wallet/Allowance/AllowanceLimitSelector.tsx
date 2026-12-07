@@ -4,7 +4,6 @@ import { AssetIcon, AssetSymbol } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AllowanceLimitType } from '@suite-common/wallet-types';
 import { type AmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import {
@@ -19,6 +18,7 @@ import {
     Text,
 } from '@trezor/components';
 import { CaretDownIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { zIndices } from '@trezor/theme';
 
 import type { AllowanceProvider } from './AllowanceProviderInfo';

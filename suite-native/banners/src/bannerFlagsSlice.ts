@@ -2,8 +2,8 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 import { type DeviceConnectActionPayload } from '@suite-common/device';
 import { type BlackFridayHolidayBannerType } from '@suite-common/suite-constants';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { DEVICE } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export interface BannerFlagsState {
     isGetTrezorBannerClosed: boolean; // promo banner on Home dashboard nudging users without a device to the eShop

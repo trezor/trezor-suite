@@ -38,6 +38,7 @@
         "@suite-native/navigation": "workspace:*",
         "@suite-native/performance-metrics": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/type-utils": "workspace:*",

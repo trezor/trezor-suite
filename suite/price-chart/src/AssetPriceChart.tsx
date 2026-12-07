@@ -4,9 +4,9 @@ import { useSelector } from 'react-redux';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type TokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { Button, Skeleton } from '@trezor/components';
 import { ArrowsClockwiseIcon } from '@trezor/icons';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { CHART_HEIGHT, ChartFrame } from './ChartFrame';
 import { ChartNote } from './ChartNote';

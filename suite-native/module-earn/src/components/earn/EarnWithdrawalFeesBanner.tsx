@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     getStakingLimitsByNetworkSymbol,
@@ -12,6 +12,7 @@ import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { BannerInline } from '@suite-native/atoms';
 import { useField } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type EarnWithdrawalFeesBannerProps = {

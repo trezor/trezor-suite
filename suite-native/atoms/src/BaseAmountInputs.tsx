@@ -1,8 +1,8 @@
 import { type ReactNode, useRef } from 'react';
 import { LinearTransition } from 'react-native-reanimated';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AnimatedView } from './Animated/AnimatedView';
 import {

@@ -1,6 +1,5 @@
 import { getNativeAssetIconSymbol } from '@suite-common/icons';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type StakeType, type TransactionType } from '@suite-common/wallet-types';
 import {
     Box,
@@ -11,6 +10,7 @@ import {
 } from '@suite-native/atoms';
 import { type IconName } from '@suite-native/icons';
 import { TokenIcon } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type TransactionIconProps = {

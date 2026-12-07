@@ -1,10 +1,10 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { explorerInitialState } from '@suite-common/wallet-core';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { mockTransaction } from '@suite-native/tokens';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldPendingTransactionDetails } from './useYieldPendingTransactionDetails';
 

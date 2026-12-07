@@ -3,10 +3,11 @@ import { type ReactNode } from 'react';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { getCoinUnavailabilityMessage } from '@suite-common/suite-utils';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { selectBlockchainState } from '@suite-common/wallet-core';
 import { Column, Tooltip } from '@trezor/components';
 import { getFirmwareVersion, isDeviceInBootloaderMode } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { versionUtils } from '@trezor/utils';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';

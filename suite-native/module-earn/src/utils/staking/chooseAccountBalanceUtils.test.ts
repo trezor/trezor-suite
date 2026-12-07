@@ -1,6 +1,6 @@
 import { toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getChooseAccountBalanceData } from './chooseAccountBalanceUtils';
 

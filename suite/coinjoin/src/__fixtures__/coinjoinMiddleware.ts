@@ -1,12 +1,12 @@
 import { type RouterState, routerLocationChange } from '@suite/router';
 import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { TorStatus, torActions } from '@suite/tor';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions } from '@suite-common/wallet-core';
 import { type Account, type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type AnonymitySet } from '@trezor/blockchain-link';
 import { DEVICE, type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as COINJOIN from '../coinjoinConstants';
 import { type CoinjoinAccount, type CoinjoinSession, type CoinjoinState } from '../coinjoinTypes';

@@ -10,7 +10,6 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
@@ -19,6 +18,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { buildApprovalTransactionData, isAllowanceUnlimited } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getCustomFeeEthereumRules } from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
 

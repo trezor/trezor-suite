@@ -4,7 +4,6 @@ import { type PersistentDeviceDataRootState } from '@suite-common/persistent-dev
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type Network,
-    type NetworkSymbol,
     getNetwork,
     isSingleAccountType,
     networksCollection,
@@ -21,6 +20,7 @@ import {
     isAccountFailed,
 } from '@suite-common/wallet-utils';
 import { type StaticSessionId, type TrezorConnectCallable } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { arrayToDictionary } from '@trezor/utils';
 

@@ -1,7 +1,8 @@
 import type { SuiteCommonNetworkModule } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
-import type { NetworkSymbol, StaticNetworkModulesDep } from './NetworkModules';
+import type { StaticNetworkModulesDep } from './NetworkModules';
 
 export type NetworkModuleRepositoryDeps = StaticNetworkModulesDep;
 

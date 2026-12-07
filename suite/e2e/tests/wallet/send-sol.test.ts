@@ -1,5 +1,6 @@
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { Model } from '@trezor/trezor-user-env-link';
 import { localizeNumber } from '@trezor/utils';
 

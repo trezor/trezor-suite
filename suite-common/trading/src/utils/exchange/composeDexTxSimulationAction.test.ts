@@ -1,7 +1,7 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { composeDexTxSimulationAction } from './composeDexTxSimulationAction';
 

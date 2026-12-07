@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { type DeviceRootState } from '@suite-common/device';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectSendFormReviewButtonRequestsCount } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const useYieldReviewActiveStep = (networkSymbol: NetworkSymbol) => {
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>

@@ -1,11 +1,11 @@
 import { RefreshControl } from 'react-native';
 
 import { type SolRewardsHistoryRewardsItem } from '@suite-common/earn-staking-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act, renderWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SolanaStakingRewardsList } from './SolanaStakingRewardsList';
 

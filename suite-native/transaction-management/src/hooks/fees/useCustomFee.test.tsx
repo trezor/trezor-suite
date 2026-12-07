@@ -1,10 +1,10 @@
 import { type PropsWithChildren } from 'react';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FormState } from '@suite-common/wallet-types';
 import { Form, useForm } from '@suite-native/forms';
 import { getTranslation, useTranslate } from '@suite-native/intl';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { type CustomFeeLevelBuilder, useCustomFee } from './useCustomFee';

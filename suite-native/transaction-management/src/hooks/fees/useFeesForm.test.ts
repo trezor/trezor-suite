@@ -1,7 +1,6 @@
 import { type UnknownAction, combineReducers, configureStore } from '@reduxjs/toolkit';
 
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { mockTronResources } from '@suite-common/wallet-core/mocks';
 import type { Account, AccountKey } from '@suite-common/wallet-types';
@@ -14,6 +13,7 @@ import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type UseFeesFormProps, useFeesForm } from './useFeesForm';
 import { createFeeLevel } from '../../__fixtures__/feeLevels';

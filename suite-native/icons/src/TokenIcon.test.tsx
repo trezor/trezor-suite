@@ -7,13 +7,13 @@ import {
 } from '@suite-common/networks';
 import { mockNetworkMetadata } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { act, fireEvent, renderWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import { getAssetLogoUrl } from '@trezor/asset-utils';
 import { mock } from '@trezor/dependency-injection';
 import type { GetTokenLogoIdentifiers } from '@trezor/network-assets-types';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { TokenIcon } from './TokenIcon';

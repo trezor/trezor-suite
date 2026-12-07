@@ -25,7 +25,7 @@ Does the flow need real contract execution or real chain state?
 ## Setup
 
 ```typescript
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 test.use({
     deviceSetup: { mnemonic: FRESH_MNEMONIC },

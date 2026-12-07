@@ -1,6 +1,6 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import type {

@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
 
-import {
-    type NetworkSymbol,
-    getNetwork,
-    isEarnYieldClaimSupported,
-} from '@suite-common/wallet-config';
+import { getNetwork, isEarnYieldClaimSupported } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { unique } from '@trezor/utils';
 
 class ChainAddressKey {

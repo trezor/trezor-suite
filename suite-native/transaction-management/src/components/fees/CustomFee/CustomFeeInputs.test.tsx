@@ -1,6 +1,5 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesRootState } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { Form } from '@suite-native/forms';
@@ -12,6 +11,7 @@ import {
     renderWithStoreProvider,
     userEvent,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFeeInputs, type CustomFeeInputsProps } from './CustomFeeInputs';
 import { type FeesFormType } from '../../..';

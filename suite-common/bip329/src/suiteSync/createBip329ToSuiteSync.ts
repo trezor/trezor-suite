@@ -3,7 +3,7 @@ import {
     type UpdateAddressLabelDep,
     type UpdateOutputLabelDep,
 } from '@suite-common/suite-sync-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive, ok } from '@trezor/type-utils';
 
 export type ImportBip329ToSuiteSyncDep = {

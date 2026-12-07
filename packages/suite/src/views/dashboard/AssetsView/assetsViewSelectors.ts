@@ -4,7 +4,7 @@ import {
     selectDeviceActiveStakingPositionEntriesBySymbol,
 } from '@suite-common/earn-staking';
 import { getStakingPositionAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 // The staking row shows what the network holds outside its balance: a liquid delegation, as on

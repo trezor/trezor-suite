@@ -1,6 +1,5 @@
 import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { feesReducer, formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData } from '@suite-common/wallet-core/mocks';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
@@ -14,6 +13,7 @@ import {
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { useWrappedNativeTokenFees } from './useWrappedNativeTokenFees';

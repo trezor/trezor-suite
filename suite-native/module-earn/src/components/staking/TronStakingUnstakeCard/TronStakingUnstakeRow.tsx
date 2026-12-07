@@ -1,7 +1,7 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnApproximateFiatAmount } from '../../earn/EarnApproximateFiatAmount';
 

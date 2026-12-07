@@ -1,5 +1,6 @@
 import { getStakingBatch } from '@suite-common/earn-staking-api';
-import { PROD_STAKING_SYMBOLS, asNetworkSymbol } from '@suite-common/wallet-config';
+import { PROD_STAKING_SYMBOLS } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type TimerId } from '@trezor/type-utils';
 

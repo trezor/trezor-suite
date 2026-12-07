@@ -1,8 +1,8 @@
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Column, Icon, Table, Text } from '@trezor/components';
 import { PiggyBankFilledIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CoinBalance } from '#src/components/suite/CoinBalance';

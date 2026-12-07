@@ -4,7 +4,7 @@ import {
     getStakingBatch,
 } from '@suite-common/earn-staking-api';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { stakeDataActions, stakeDataInitialState } from './stakingDataSlice';
 import { stakeInitialState } from './stakingReducer';

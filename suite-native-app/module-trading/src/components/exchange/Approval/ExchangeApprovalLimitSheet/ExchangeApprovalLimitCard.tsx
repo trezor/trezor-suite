@@ -1,9 +1,9 @@
 import { type PropsWithChildren, type ReactNode, memo } from 'react';
 import { Pressable } from 'react-native';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, HStack, Radio, Text, VStack } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type ExchangeApprovalLimitCardProps = {
     title: ReactNode;

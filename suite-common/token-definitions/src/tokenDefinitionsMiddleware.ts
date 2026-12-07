@@ -1,6 +1,6 @@
 import { type PayloadActionCreator, type UnknownAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
 import { selectNetworkTokenDefinitions } from './tokenDefinitionsSelectors';

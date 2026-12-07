@@ -1,8 +1,8 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectAccountsByDeviceStateAndNetworkSymbol } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList, CollapsibleBox, Column, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { arrayPartition } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

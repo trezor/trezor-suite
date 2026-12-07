@@ -1,8 +1,8 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type Timestamp } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectExpectedRewardsForEpoch,
