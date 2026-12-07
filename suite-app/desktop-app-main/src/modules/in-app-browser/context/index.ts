@@ -81,7 +81,7 @@ export const activeViewContext = createContext<ActiveViewContext>();
 
 /**
  * Ids of the view's and its popups' `WebContents`, for which the global navigation lock in
- * createDesktopMainApp.ts defers to this module's own guards.
+ * libs/navigationLock.ts defers to this module's own guards.
  * - A plain set rather than a context field: the lock has to answer synchronously, since a
  *   `preventDefault()` behind an unsettled await no longer blocks anything.
  * - Empty until a view opens, so the lock denies by default even when this module never initialised.

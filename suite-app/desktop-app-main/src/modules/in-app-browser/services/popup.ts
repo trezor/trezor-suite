@@ -33,7 +33,7 @@ export async function registerPopup(popupWindow: BrowserWindow) {
         isNavigationToAllowedOrigin(url, allowedPopupOrigins);
 
     openPopups.add(popupWindow);
-    // Both halves are needed: registering makes the global lock in createDesktopMainApp.ts
+    // Both halves are needed: registering makes the global lock in libs/navigationLock.ts
     // defer, and the guard below is then the only thing standing between the popup and an
     // arbitrary origin.
     inAppBrowserWebContentsIds.add(popupContentsId);

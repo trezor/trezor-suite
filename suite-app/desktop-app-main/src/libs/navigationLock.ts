@@ -15,11 +15,12 @@ export const installNavigationLock = (
     contents: Pick<WebContents, 'id' | 'on'>,
     { isInAppBrowser, logger }: NavigationLockDeps,
 ) => {
-    /**
-     * The apps-embedding module installs its own origin-scoped guard on its view,
-     * and that guard is what reports a block back to the renderer.
-     * Deferring keeps the decision in one place.
-     */
+    /*
+     The in-app browser view and its popups have their own origin-scoped guards on will-navigate
+     and on main-frame will-redirect, which also report a block back to the renderer. Their
+     subframes are guarded by nothing: they hold third-party pages, sandboxed and without the
+     preload, so they cannot reach IPC.
+    */
     const preventUnexpectedNavigation = (
         event: { preventDefault: () => void },
         navigationUrl: string,
@@ -32,5 +33,17 @@ export const installNavigationLock = (
         event.preventDefault();
     };
 
+    // Fires only for navigations the main frame starts itself, e.g. a link or `window.location`.
     contents.on('will-navigate', preventUnexpectedNavigation);
+    // Server-side redirects, which will-navigate does not see, in any frame.
+    contents.on('will-redirect', preventUnexpectedNavigation);
+    // Subframe navigations, which will-navigate does not see either.
+    contents.on('will-frame-navigate', details => {
+        // For the main frame it fires exactly when will-navigate does, which already decides.
+        if (details.isMainFrame) {
+            return;
+        }
+
+        preventUnexpectedNavigation(details, details.url);
+    });
 };
