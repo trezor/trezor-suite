@@ -264,6 +264,11 @@ describe('Storage actions', () => {
     let db: Db;
     let preloadStore: PreloadStore;
 
+    beforeAll(() => {
+        // The in-memory DB starts empty, so every test runs the whole migration chain and logs each step.
+        jest.spyOn(console, 'log').mockImplementation();
+    });
+
     beforeEach(() => {
         db = createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
         preloadStore = createPreloadStore({ db });

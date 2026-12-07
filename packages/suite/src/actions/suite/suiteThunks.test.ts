@@ -74,6 +74,11 @@ const setup = (db: Db) => {
 };
 
 describe('resetCustomServersThunk', () => {
+    beforeAll(() => {
+        // The in-memory DB starts empty, so every test runs the whole migration chain and logs each step.
+        jest.spyOn(console, 'log').mockImplementation();
+    });
+
     const setupWithStoredSettings = async () => {
         const db = createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
         await db.addItem('backendSettings', customBackend, btc, true);
