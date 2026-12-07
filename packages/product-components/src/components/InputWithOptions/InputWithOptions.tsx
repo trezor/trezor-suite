@@ -11,15 +11,23 @@ import {
     TextButton,
 } from '@trezor/components';
 
-import { NumberInput, type NumberInputProps } from '../NumberInput/NumberInput';
+import {
+    NumberInput,
+    type NumberInputFieldPath,
+    type NumberInputProps,
+} from '../NumberInput/NumberInput';
 
 const InputWithOptionsContainer = styled.div`
     width: 100%;
 `;
 
-export type InputWithOptionsProps<TFieldValues extends FieldValues> = {
-    cryptoInputProps: NumberInputProps<TFieldValues>;
-    fiatInputProps?: NumberInputProps<TFieldValues>;
+export type InputWithOptionsProps<
+    TFieldValues extends FieldValues,
+    TCryptoName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
+    TFiatName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
+> = {
+    cryptoInputProps: NumberInputProps<TFieldValues, TCryptoName>;
+    fiatInputProps?: NumberInputProps<TFieldValues, TFiatName>;
     fiatValue?: React.ReactNode;
     options: FractionButtonProps[];
     switchTranslation?: {
@@ -30,7 +38,11 @@ export type InputWithOptionsProps<TFieldValues extends FieldValues> = {
     'data-testid'?: string;
 };
 
-export const InputWithOptions = <TFieldValues extends FieldValues>({
+export const InputWithOptions = <
+    TFieldValues extends FieldValues,
+    TCryptoName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
+    TFiatName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
+>({
     cryptoInputProps,
     fiatInputProps,
     fiatValue,
@@ -38,7 +50,7 @@ export const InputWithOptions = <TFieldValues extends FieldValues>({
     switchTranslation,
     onCurrencyChange,
     'data-testid': dataTest,
-}: InputWithOptionsProps<TFieldValues>) => {
+}: InputWithOptionsProps<TFieldValues, TCryptoName, TFiatName>) => {
     const [amountInCrypto, setAmountInCrypto] = React.useState(true);
 
     useEffect(() => {
@@ -61,7 +73,7 @@ export const InputWithOptions = <TFieldValues extends FieldValues>({
         ) : null;
 
     const cryptoNumberInput = (
-        <NumberInput
+        <NumberInput<TFieldValues, TCryptoName>
             data-testid={`${dataTest}/crypto-input`}
             key={cryptoInputProps.name}
             labelRight={labelRight}
@@ -70,7 +82,7 @@ export const InputWithOptions = <TFieldValues extends FieldValues>({
     );
 
     const fiatNumberInput = canSwitchInputs ? (
-        <NumberInput
+        <NumberInput<TFieldValues, TFiatName>
             data-testid={`${dataTest}/fiat-input`}
             key={fiatInputProps.name}
             labelRight={labelRight}
