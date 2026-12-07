@@ -5,16 +5,13 @@ import {
     type FiatCurrencyCode,
 } from 'invity-api';
 
-import {
-    type QueryClient,
-    type UseQueryOptions,
-    queryOptions,
-    tradingQueryKeys,
-    useQuery,
-} from '@suite-common/react-query';
+import { type QueryClient, type UseQueryOptions, useQuery } from '@suite-common/react-query';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { TRADE_API_RELOAD_DATA_AFTER_MS, TRADING_ANONYMOUS_ID } from '../../constants';
+import {
+    type TradingCatalogQueryKey,
+    getTradingCatalogQueryOptions,
+} from './tradingCatalogQueryOptions';
 import { tradeApi } from '../../tradeApi';
 import { type TradingFiatCurrenciesProps } from '../../types';
 import { getCryptoId } from '../../utils';
@@ -31,8 +28,6 @@ export type TradingBuyCatalog = {
     supportedFiatCurrencies: Set<FiatCurrencyCode>;
     supportedCryptoCurrencies: Set<CryptoId>;
 };
-
-const getTradingBuyCatalogQueryKey = () => tradingQueryKeys.catalog('buy');
 
 export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
     const buyList = await tradeApi.getBuyList();
@@ -72,20 +67,7 @@ export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
 };
 
 export const getTradingBuyCatalogQueryOptions = () =>
-    queryOptions({
-        queryKey: getTradingBuyCatalogQueryKey(),
-        queryFn: () => {
-            if (!tradeApi.getCurrentApiKey()) {
-                tradeApi.createAnonymousApiKey(TRADING_ANONYMOUS_ID);
-            }
-
-            return fetchTradingBuyCatalog();
-        },
-        staleTime: TRADE_API_RELOAD_DATA_AFTER_MS,
-        gcTime: Infinity,
-        // The catalog holds sets and maps, which structural sharing cannot compare.
-        structuralSharing: false,
-    });
+    getTradingCatalogQueryOptions('buy', fetchTradingBuyCatalog);
 
 /**
  * The buy catalog in the cache, for code outside React such as thunks.
@@ -98,12 +80,7 @@ export const getCachedTradingBuyProvider = (queryClient: QueryClient, name: stri
 
 export const useTradingBuyCatalogQuery = <TData = TradingBuyCatalog>(
     options?: Omit<
-        UseQueryOptions<
-            TradingBuyCatalog,
-            Error,
-            TData,
-            ReturnType<typeof getTradingBuyCatalogQueryKey>
-        >,
+        UseQueryOptions<TradingBuyCatalog, Error, TData, TradingCatalogQueryKey>,
         'queryKey' | 'queryFn'
     >,
 ) =>
