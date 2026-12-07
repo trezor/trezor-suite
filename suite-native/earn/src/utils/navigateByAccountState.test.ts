@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { RootStackRoutes } from '@suite-native/navigation';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type StakingNavigateFn, navigateByAccountState } from './navigateByAccountState';
 

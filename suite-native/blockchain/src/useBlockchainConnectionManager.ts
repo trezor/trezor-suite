@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type BlockchainRootState,
     reconnectBlockchainThunk,
@@ -11,6 +10,7 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 // No other networks need managing at the moment.

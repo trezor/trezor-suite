@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import { useIsFocused } from '@react-navigation/native';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type EarnTransactionFlow,
     type FeesRootState,
@@ -26,6 +25,7 @@ import {
     transactionManagementActions,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebounce, useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { deepEqual } from '@trezor/utils';

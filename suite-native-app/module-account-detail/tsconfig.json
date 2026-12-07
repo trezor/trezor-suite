@@ -46,6 +46,9 @@
         {
             "path": "../../packages/dependency-injection"
         },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../suite-common/networks" },
         {

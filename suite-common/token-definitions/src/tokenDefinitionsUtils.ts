@@ -1,13 +1,9 @@
-import {
-    type NetworkSymbol,
-    getCoingeckoId,
-    getNetworkFeatures,
-    getNetworkType,
-} from '@suite-common/wallet-config';
+import { getCoingeckoId, getNetworkFeatures, getNetworkType } from '@suite-common/wallet-config';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { parseAsset } from '@trezor/blockchain-link-utils/src/blockfrost';
 import { type TokenInfo } from '@trezor/connect';
 import { isCodesignBuild } from '@trezor/env-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isSafeObjectKey } from '@trezor/utils';
 
 import {

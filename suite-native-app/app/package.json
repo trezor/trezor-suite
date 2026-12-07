@@ -124,6 +124,7 @@
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/e2e-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/react-native-usb": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/theme": "workspace:*",

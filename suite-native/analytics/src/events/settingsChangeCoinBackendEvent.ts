@@ -1,5 +1,6 @@
 import type { AttributeDef, EventDef } from '@suite-common/analytics';
-import { type BackendType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type BackendType } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EventType } from '../constants';
 

@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type ResolvedYieldFlowData } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -12,6 +11,7 @@ import {
 } from '@suite-native/earn';
 import { YieldStackRoutes } from '@suite-native/navigation';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { mockYieldWrappedNativeStepResult } from '../../../../mocks/mockYieldWrappedNativeStepResult';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';

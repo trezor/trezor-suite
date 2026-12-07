@@ -1,8 +1,9 @@
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, getRepresentativeAssets } from '@suite-common/wallet-config';
+import { getRepresentativeAssets } from '@suite-common/wallet-config';
 import { Row, Text, Tooltip } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIconSet } from '@trezor/product-components';
 
 const ICON_SIZE = 24;

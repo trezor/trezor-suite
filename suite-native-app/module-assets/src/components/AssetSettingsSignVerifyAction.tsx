@@ -9,7 +9,6 @@ import {
 } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Translation } from '@suite-native/intl';
 import {
     type AssetsStackParamList,
@@ -18,6 +17,7 @@ import {
     RootStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 

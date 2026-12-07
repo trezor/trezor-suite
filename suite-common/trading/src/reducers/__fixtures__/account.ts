@@ -1,10 +1,10 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type WalletAccountTransaction,
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const accounts: Account[] = [
     {

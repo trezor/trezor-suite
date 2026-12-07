@@ -1,11 +1,12 @@
 import { type CryptoId } from 'invity-api';
 
 import { type TradingTransactionExchange, initialState } from '@suite-common/trading';
-import { asNetworkSymbol, getTxExplorerUrl } from '@suite-common/wallet-config';
+import { getTxExplorerUrl } from '@suite-common/wallet-config';
 import { explorerInitialState, transactionsInitialState } from '@suite-common/wallet-core';
 import { type WalletAccountTransaction, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useOpenTradeTransaction } from './useOpenTradeTransaction';
 

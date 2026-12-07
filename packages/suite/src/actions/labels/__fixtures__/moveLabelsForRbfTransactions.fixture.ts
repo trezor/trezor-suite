@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type TransactionsRootState } from '@suite-common/wallet-core';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { accountReceivingCoins, accountSpendingCoins } from './moveLabelsForRbfAccounts.fixture';
 

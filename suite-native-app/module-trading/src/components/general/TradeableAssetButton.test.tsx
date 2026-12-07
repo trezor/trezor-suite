@@ -1,11 +1,11 @@
 import { mockNetworkMetadata, mockNetworksServices } from '@suite-common/networks/mocks';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { act, fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { adaAsset, btcAsset, ethOnBaseAsset, usdcAsset } from '@suite-native/trading-fixtures';
 import { type TradeableAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TradeableAssetButton, type TradeableAssetButtonProps } from './TradeableAssetButton';
 

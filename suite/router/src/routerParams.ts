@@ -1,7 +1,6 @@
 import { yup } from '@suite/forms';
 import {
     type AccountType,
-    type NetworkSymbol,
     getNetworkOptional,
     isAccountOfNetwork,
     isNetworkSymbol,
@@ -10,6 +9,7 @@ import {
     type WalletParams as CommonWalletParams,
     type GlobalSendReceiveType,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const accountTypes = [
     'normal',

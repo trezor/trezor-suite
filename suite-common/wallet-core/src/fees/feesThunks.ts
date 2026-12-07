@@ -1,7 +1,8 @@
-import { type NetworkSymbol, getNetwork, networksCollection } from '@suite-common/wallet-config';
+import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { isNotUndefined, resolveAfter, typedObjectFromEntries } from '@trezor/utils';
 

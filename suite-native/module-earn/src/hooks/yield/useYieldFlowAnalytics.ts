@@ -3,10 +3,10 @@ import { useCallback, useContext, useEffect } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 
 import { type EventInstance, events } from '@suite-common/analytics';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldPositionFlowType } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldFlowExitAnalyticsContext } from '../../contexts/YieldFlowExitAnalyticsContext';
 import { useEarnDeviceStatus } from '../earn/useEarnDeviceStatus';

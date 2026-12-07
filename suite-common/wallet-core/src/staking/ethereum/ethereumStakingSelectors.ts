@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/networks';
 import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -6,6 +5,7 @@ import {
     isPending,
     secondsToDays,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getDaysToAddToPoolInitial } from './ethereumStaking';
 import { type AccountsRootState } from '../../accounts/accountsReducer';

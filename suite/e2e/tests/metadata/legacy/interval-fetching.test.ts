@@ -1,7 +1,7 @@
 // Hack: direct import to prevent some nasty import cascade resulting in error while importing icons
 import * as METADATA_LABELING from '@suite/metadata/src/metadataLabelingConstants';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../../support/fixtures';
 import { MetadataProvider } from '../../../support/mocks/metadataMock';

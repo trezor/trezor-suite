@@ -1,7 +1,6 @@
 import type { CryptoId } from 'invity-api';
 
 import { getUnusedAddressFromAccount, tradingExchangeActions } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -14,6 +13,7 @@ import {
     type ExchangeFormValidatedValues,
     type ExchangeFormValues,
 } from '@suite-native/trading-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeAssetsSwitch } from './useExchangeAssetsSwitch';
 import {

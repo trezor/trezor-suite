@@ -6,8 +6,8 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SendContext } from '#src/hooks/wallet/useSendForm';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

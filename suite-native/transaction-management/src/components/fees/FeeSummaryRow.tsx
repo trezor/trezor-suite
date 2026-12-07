@@ -1,9 +1,10 @@
 import { type ReactNode } from 'react';
 
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FeeLabelTranslation } from './FeeLabelTranslation';
 

@@ -1,11 +1,11 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import type { accountsActions as AccountsActions } from '@suite-common/wallet-core';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import type { blockchainMiddleware as BlockchainMiddleware } from './blockchainMiddleware';
 import type * as BlockchainThunks from './blockchainThunks';

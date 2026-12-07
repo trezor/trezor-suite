@@ -2,7 +2,7 @@ import { createReducer } from '@reduxjs/toolkit';
 
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { formatDurationStrict } from '@suite-common/suite-utils';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import {
     type FeeInfo,
     type FeeLevelLabel,
@@ -11,6 +11,7 @@ import {
 } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo, isEip1559 } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { feesActions } from './feesActions';

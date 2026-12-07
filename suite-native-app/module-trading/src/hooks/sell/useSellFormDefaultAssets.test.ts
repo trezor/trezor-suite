@@ -2,7 +2,6 @@ import { type Store } from '@reduxjs/toolkit';
 import type { CryptoId } from 'invity-api';
 
 import { tradingSellActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -18,6 +17,7 @@ import {
     tradingActions,
 } from '@suite-native/trading-state';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellFormDefaultAssets } from './useSellFormDefaultAssets';

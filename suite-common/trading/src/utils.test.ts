@@ -6,9 +6,9 @@ import {
     type SellFiatTrade,
 } from 'invity-api';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as BUY_FIXTURE from './__fixtures__/buyUtils';
 import * as EXCHANGE_FIXTURE from './__fixtures__/exchangeUtils';

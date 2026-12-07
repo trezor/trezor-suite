@@ -2,7 +2,7 @@
 
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type Action, type GuideNode, type MessageSystem } from '@suite-common/suite-types';
-import { asNetworkSymbol, networksCollection } from '@suite-common/wallet-config';
+import { networksCollection } from '@suite-common/wallet-config';
 import {
     type BlockchainNetworks,
     type FeeInfo,
@@ -11,6 +11,7 @@ import {
 } from '@suite-common/wallet-types';
 import type { AccountUtxo, Device, Features, TrezorConnectPrivilegedAPI } from '@trezor/connect';
 import { DeviceModelInternal, FirmwareType } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 /**
  * device.firmwareReleaseConfigInfo property

@@ -1,8 +1,8 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { blockchainInitialState, prepareBlockchainReducer } from './blockchainReducer';

@@ -1,6 +1,5 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type SendRootState,
@@ -25,6 +24,7 @@ import {
     prepareSendFormReducer,
 } from '@suite-native/transaction-management';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { useTradingOutputsReviewScreenControls } from './useTradingOutputsReviewScreenControls';

@@ -8,7 +8,7 @@ import {
 } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol, type NetworkType, getNetworkType } from '@suite-common/wallet-config';
+import { type NetworkType, getNetworkType } from '@suite-common/wallet-config';
 import {
     EVM_FEE_RATE_DECIMALS,
     type FeesRootState,
@@ -29,6 +29,7 @@ import {
 } from '@suite-native/formatters';
 import { FormContext, useWatch } from '@suite-native/forms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color } from '@trezor/theme';
 import { BigNumber } from '@trezor/utils';

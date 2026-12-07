@@ -6,7 +6,6 @@ import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockGetIsWindowVisible, mockOnModalCancel } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type PushSendFormTransactionThunkState,
     type PushStakeTransactionThunkDeps,
@@ -34,6 +33,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { signStakeTransactionThunk } from './stakingThunks';

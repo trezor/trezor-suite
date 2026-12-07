@@ -2,10 +2,10 @@ import { Translation } from '@suite/intl';
 import { getYieldClaimFeedbackContext } from '@suite-common/feedback';
 import { useFormatters } from '@suite-common/formatters';
 import { toTokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldFlowCompleteRewardItem } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Column, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { YieldFlowComplete } from './YieldFlowComplete';

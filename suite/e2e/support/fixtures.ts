@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 
 import { checkEvoluRelayServerRunning } from '@suite-common/e2e-evolu-client';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { PerfMetrics } from '@trezor/perf-e2e';
 
 import { AnalyticsFixture, AnalyticsHelper } from './analytics';

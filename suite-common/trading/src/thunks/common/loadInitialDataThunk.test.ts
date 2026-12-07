@@ -1,9 +1,10 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type SelectedAccountStatus, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

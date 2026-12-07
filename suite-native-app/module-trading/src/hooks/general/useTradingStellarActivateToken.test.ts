@@ -1,6 +1,5 @@
 import type { BuyTrade, CryptoId, ExchangeTrade } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
@@ -9,6 +8,7 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingStellarActivateToken } from './useTradingStellarActivateToken';
 

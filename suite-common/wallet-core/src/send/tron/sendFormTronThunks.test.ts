@@ -1,5 +1,5 @@
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import {
     type Account,
@@ -12,6 +12,7 @@ import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getDefaultValues } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 
 import {

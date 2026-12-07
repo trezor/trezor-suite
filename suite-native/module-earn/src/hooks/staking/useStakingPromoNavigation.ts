@@ -10,7 +10,7 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingProductAccess,
 } from '@suite-common/earn-staking';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectSupportedNetworkByDevice,
@@ -29,6 +29,7 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { useEarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfolioTrackerGuard';

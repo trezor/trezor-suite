@@ -1,7 +1,7 @@
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createNetworkModuleRepository } from './NetworkModuleRepository';
-import { asNetworkSymbol } from './NetworkModules';
 import {
     type GetAccountSyncIntervalDeps,
     createGetAccountSyncInterval,

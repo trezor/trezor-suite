@@ -3,9 +3,9 @@ import '@suite-common/test-utils/globalOverrides';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type CoinDefinitionsDataRootState } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type CurrentRate, asTimestamp } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 

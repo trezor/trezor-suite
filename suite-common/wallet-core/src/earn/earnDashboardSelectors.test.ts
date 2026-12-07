@@ -6,7 +6,6 @@ import {
     FIVE_BINARIES_POOLS,
     PROD_STAKING_SYMBOLS,
     STAKING_SYMBOLS,
-    asNetworkSymbol,
 } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
@@ -27,6 +26,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {

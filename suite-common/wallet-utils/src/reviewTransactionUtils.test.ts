@@ -1,6 +1,6 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { EARN_YIELD_CLAIM_PROVIDER, asNetworkSymbol } from '@suite-common/wallet-config';
+import { EARN_YIELD_CLAIM_PROVIDER } from '@suite-common/wallet-config';
 import {
     type Account,
     type FormState,
@@ -14,6 +14,7 @@ import {
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { CardanoOutput, TokenInfo } from '@trezor/connect';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { buildApprovalTransactionData } from './allowanceUtils';

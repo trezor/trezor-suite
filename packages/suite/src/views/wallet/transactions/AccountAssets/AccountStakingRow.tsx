@@ -2,11 +2,11 @@ import { AssetItem } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, type AssetBalance } from '@suite-common/wallet-types';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Badge, IconCircle } from '@trezor/components';
 import { PiggyBankFilledIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
 import { StakingRateText } from '#src/components/wallet/assets/StakingRateText';

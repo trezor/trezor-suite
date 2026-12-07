@@ -8,10 +8,10 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { useGetMerklRewards } from '@suite-common/earn-stablecoin-api';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { EarnYieldTable } from './EarnYieldTable';

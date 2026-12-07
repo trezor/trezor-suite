@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
     type WalletSettingsRootState,
@@ -21,6 +20,7 @@ import {
     toFiatCurrency,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { type BigNumber } from '@trezor/utils';
 
 type UseConvertFiatToCryptoParams = {

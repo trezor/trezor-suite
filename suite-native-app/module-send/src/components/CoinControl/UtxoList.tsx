@@ -2,12 +2,12 @@ import { useCallback } from 'react';
 
 import { FlashList } from '@shopify/flash-list';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isSameUtxo } from '@suite-common/wallet-utils';
 import { Box } from '@suite-native/atoms';
 import { type Utxo } from '@trezor/blockchain-link-types';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { UtxoCard } from './UtxoCard';

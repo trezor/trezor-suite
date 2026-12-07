@@ -2,9 +2,9 @@ import { combineReducers } from '@reduxjs/toolkit';
 import { type SellFiatTrade } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 

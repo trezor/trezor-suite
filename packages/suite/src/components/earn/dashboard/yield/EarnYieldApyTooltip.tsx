@@ -3,9 +3,9 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';

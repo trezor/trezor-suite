@@ -4,9 +4,9 @@ import { Translation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import { selectWalletAssetCandidateAccounts } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';

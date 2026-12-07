@@ -4,7 +4,6 @@ import { USER_CANCELLED_ERROR_CODES } from '@suite-common/earn-stablecoin';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { selectYieldTxReview, yieldReducer } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -16,6 +15,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { asDeviceUniquePath } from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { cancelSigningModalOnDisconnectThunk } from '#src/actions/suite/cancelSigningModalOnDisconnectThunk';

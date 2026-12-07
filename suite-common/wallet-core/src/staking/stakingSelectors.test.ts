@@ -1,12 +1,12 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DEFAULT_VOTING_OPTION } from './cardano/cardanoStakingConstants';
 import { type AccountVotingDelegation } from './cardano/cardanoStakingTypes';

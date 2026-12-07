@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 
-import { NetworkSymbol } from '@suite-common/wallet-config';
+import { NetworkSymbol } from '@trezor/network-module-types';
 
 // The staking part of the Earn dashboard: one row per account that stakes or could, one activate
 // row per network without an account, and the header total above them.

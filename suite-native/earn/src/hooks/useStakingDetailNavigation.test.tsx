@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { RootStackRoutes } from '@suite-native/navigation';
 import { renderHook } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useStakingDetailNavigation } from './useStakingDetailNavigation';
 

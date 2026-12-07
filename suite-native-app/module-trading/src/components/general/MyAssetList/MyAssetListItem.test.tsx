@@ -2,9 +2,9 @@ import { type CryptoId } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { type TokenSymbol, toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { MyAssetListItem } from './MyAssetListItem';

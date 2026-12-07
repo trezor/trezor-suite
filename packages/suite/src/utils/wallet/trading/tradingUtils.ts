@@ -9,7 +9,7 @@ import {
     cryptoIdToNetwork,
     tradeApi,
 } from '@suite-common/trading';
-import { type Network, type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { type Network, getNetworkType } from '@suite-common/wallet-config';
 import {
     type Account,
     type Output,
@@ -19,6 +19,7 @@ import {
 import { asAmountSubunit, substituteBip43Path, subunitsToUnits } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 

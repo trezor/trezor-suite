@@ -1,5 +1,4 @@
 import { type DeviceRootState } from '@suite-common/device';
-import { asNetworkSymbol } from '@suite-common/networks';
 import { testMocks } from '@suite-common/test-utils';
 import {
     type NotificationsRootState,
@@ -18,6 +17,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { transactionsInitialState } from './transactionsReducer';
 import { type TransactionsRootState } from './transactionsReducerTypes';

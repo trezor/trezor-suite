@@ -4,9 +4,9 @@ import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { appSettingsInitialState } from '@suite-native/settings';
 import { DeviceModelInternal, FirmwareType } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectStakingPromoListDescriptors } from './earnScreenSelectors';
 

@@ -16,7 +16,6 @@
         { "path": "../suite-types" },
         { "path": "../toast-notifications" },
         { "path": "../transaction-search" },
-        { "path": "../wallet-config" },
         { "path": "../wallet-core" },
         { "path": "../wallet-types" },
         { "path": "../wallet-utils" },
@@ -34,6 +33,9 @@
         { "path": "../../packages/device-utils" },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/lazy-loading" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/urls" },

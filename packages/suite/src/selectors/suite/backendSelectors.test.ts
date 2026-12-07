@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { BLOCKCHAIN, type BlockchainCoin, type BlockchainError } from '@trezor/blockchain-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
 

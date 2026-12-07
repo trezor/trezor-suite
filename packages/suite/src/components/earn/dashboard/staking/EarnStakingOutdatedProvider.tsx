@@ -1,10 +1,10 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type StakingPositionNotice } from '@suite-common/earn-staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Icon, Paragraph, Row } from '@trezor/components';
 import { InfoIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 

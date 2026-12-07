@@ -1,6 +1,5 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-
-import { type NetworkSymbol } from './networkTypes';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type RepresentativeAsset = {
     symbol: string;

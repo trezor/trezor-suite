@@ -6,9 +6,9 @@ import {
     groupTradeableAssetsByTradability,
     usePreferredCurrencyUsdThreshold,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { type MyAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingMyAssets } from './useTradingMyAssets';
 

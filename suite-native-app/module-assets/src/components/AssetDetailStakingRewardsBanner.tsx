@@ -9,13 +9,13 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { AssetSymbol } from '@suite-native/assets';
 import { EarnPromoBanner } from '@suite-native/banners';
 import { useFormattedEarnRate } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetDetailStakingRewardsBannerProps = {
     networkSymbol: NetworkSymbol;

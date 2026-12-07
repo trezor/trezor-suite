@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 

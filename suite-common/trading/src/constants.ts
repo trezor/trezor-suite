@@ -1,7 +1,8 @@
 import { type CryptoId, type SellFiatFlowType } from 'invity-api';
 
-import { type NetworkType, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { type FeeLevelLabel } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getRandomAccountDescriptor } from './utils/apiKeyUtils';
 

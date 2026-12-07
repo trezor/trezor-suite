@@ -7,10 +7,11 @@ import {
     selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
 import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { CompoundRoundedIcon } from '@suite-native/atoms';
 import { type IconName, type IconSize } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
 
 import { ExternalPoolBadge } from './ExternalPoolBadge';

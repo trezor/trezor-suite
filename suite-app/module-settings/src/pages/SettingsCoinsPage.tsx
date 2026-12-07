@@ -11,7 +11,7 @@ import { ContextMessage } from '@suite/message-system';
 import { openModal } from '@suite/modal';
 import { selectIsTestnetNetworksEnabled } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import {
     changeCoinVisibilityThunk,
     selectDeviceSupportedNetworks,
@@ -23,6 +23,7 @@ import { Box, Button, Column, Switch, Text, Tooltip, motionEasing } from '@trezo
 import { useServices } from '@trezor/dependency-injection';
 import { hasBitcoinOnlyFirmware, isBitcoinOnlyDevice } from '@trezor/device-utils';
 import { CoinIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SettingsSection } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import {

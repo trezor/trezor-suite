@@ -95,7 +95,7 @@ const doSomething = (networkSymbol: Account['symbol']) => {};
 🟢 Direct assignment:
 
 ```tsx
-import { NetworkSymbol } from '@suite-common/wallet-config';
+import { NetworkSymbol } from '@trezor/network-module-types';
 
 const doSomething = (networkSymbol: NetworkSymbol) => {};
 ```

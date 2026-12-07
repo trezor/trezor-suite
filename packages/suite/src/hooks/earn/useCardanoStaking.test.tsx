@@ -17,7 +17,7 @@ import {
     mockStakingProductInfo,
 } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_STAKING_POOL } from '@suite-common/wallet-constants';
 import { poolBech32ToHex } from '@suite-common/wallet-core';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
@@ -27,6 +27,7 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import TrezorConnect, { type CardanoCertificate, PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 

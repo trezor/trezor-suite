@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, HStack, Text } from '@suite-native/atoms';
 import {
     ExactCryptoAmountFormatter,
@@ -8,6 +7,7 @@ import {
 } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 import { TokenIcon } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type YieldWrappedNativeReceivingCardProps = {
     amount: string;

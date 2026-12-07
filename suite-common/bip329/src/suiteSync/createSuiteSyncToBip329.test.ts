@@ -2,9 +2,9 @@ import {
     createSuiteSyncAddressId,
     createSuiteSyncOutputId,
 } from '@suite-common/suite-sync-storage';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asTxTargetId } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createSuiteSyncToBip329 } from './createSuiteSyncToBip329';
 

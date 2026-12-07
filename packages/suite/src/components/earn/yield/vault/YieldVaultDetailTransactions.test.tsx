@@ -3,7 +3,6 @@ import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
 
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type TransactionsRootState,
     accountsInitialState,
@@ -13,6 +12,7 @@ import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldVaultDetailTransactions } from './YieldVaultDetailTransactions';
 

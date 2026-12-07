@@ -5,7 +5,6 @@ import {
     createTestCompositionRoot,
     testMocks,
 } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type PrecomposedTransactionCardanoFinal,
@@ -23,6 +22,7 @@ import {
 import { isPending } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type AccountInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import {
     SOLANA_BLOCKHASH_VALIDITY_BLOCKS,
     SOLANA_SLOT_TIME_MS,

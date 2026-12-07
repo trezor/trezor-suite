@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type TransactionReviewSummaryOutput } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { Text as MockText } from '@suite-native/atoms';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     TradingTransactionReviewSummaryCard,

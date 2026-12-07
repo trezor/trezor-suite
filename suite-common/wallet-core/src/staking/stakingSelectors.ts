@@ -1,6 +1,6 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isStakingSymbol } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
 import { exhaustive } from '@trezor/type-utils';
 

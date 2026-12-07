@@ -1,6 +1,6 @@
 import { ASSET_TABLE_ROW_LIMIT } from '@suite-common/assets';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import dump from '../../fixtures/remembered-wallet-db-lite.json';
 import { expect, test } from '../../support/fixtures';

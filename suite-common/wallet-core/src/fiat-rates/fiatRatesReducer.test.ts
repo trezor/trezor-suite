@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type CryptoBaseCurrencyPair,
@@ -7,6 +6,7 @@ import {
     asTimestamp,
 } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
 import { updateTxsFiatRatesThunk } from './fiatRatesThunks';

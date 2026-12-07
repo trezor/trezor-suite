@@ -4,7 +4,6 @@ import {
     discreetModeReducer,
 } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Discreet } from '@suite-native/atoms';
 import {
     act,
@@ -14,6 +13,7 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DiscreetAmountText } from './DiscreetAmountText';
 

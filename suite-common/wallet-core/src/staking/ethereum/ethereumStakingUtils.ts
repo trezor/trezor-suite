@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type SupportedEthereumNetworkSymbol,
@@ -11,6 +10,7 @@ import {
     getSignatureByEthereumDataHex,
     isUnstakeTx,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 
 export const getEthereumCryptoBalanceWithStaking = (account: Account) => {

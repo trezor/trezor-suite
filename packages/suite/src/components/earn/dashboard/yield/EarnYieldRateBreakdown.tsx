@@ -6,9 +6,9 @@ import {
     sortRewardsByUnderlyingToken,
 } from '@suite-common/earn-stablecoin-api';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { getApyPercent } from '@suite-common/wallet-utils';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnRateBreakdown } from '../../common/EarnRateBreakdown';

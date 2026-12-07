@@ -84,6 +84,7 @@
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/react-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
@@ -110,7 +111,6 @@
         "@suite-native/test-utils": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
         "@suite-native/trading-fixtures": "workspace:*",
-        "@trezor/network-module-types": "workspace:*",
         "@trezor/requirements": "workspace:*",
         "@types/invity-api": "^1.1.24"
     }

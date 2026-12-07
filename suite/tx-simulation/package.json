@@ -19,6 +19,7 @@
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/icons": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0"

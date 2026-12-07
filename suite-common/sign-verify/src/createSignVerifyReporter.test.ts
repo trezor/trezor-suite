@@ -1,11 +1,11 @@
 import { events } from '@suite-common/analytics';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import {
     type SignReportParams,
     type SignVerifyError,
     connectErrorToSignVerifyError,
 } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type SignVerifyReporterDeps, createSignVerifyReporter } from './createSignVerifyReporter';

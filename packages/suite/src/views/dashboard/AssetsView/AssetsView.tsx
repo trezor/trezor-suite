@@ -14,7 +14,7 @@ import {
     selectTradingActiveSection,
     tradingThunks,
 } from '@suite-common/trading';
-import { type NetworkSymbol, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
+import { getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
     selectBaseCurrency,
@@ -42,6 +42,7 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { GridNineFilledIcon, PlusIcon, RowsFilledIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 import { type PartialRecord } from '@trezor/type-utils';

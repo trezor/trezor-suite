@@ -4,8 +4,6 @@ import { type GetAccountSyncIntervalDep, type NetworksRootState } from '@suite-c
 import { type GetIsWindowVisibleDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    type NetworkSymbol,
-    asNetworkSymbol,
     getNetworkOptional,
     isNetworkSymbol,
     isNetworkUsingExternalBackend,
@@ -33,6 +31,7 @@ import {
 } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type Getter } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import type { TimerId } from '@trezor/type-utils';
 import { BigNumber, arrayToDictionary, unique } from '@trezor/utils';

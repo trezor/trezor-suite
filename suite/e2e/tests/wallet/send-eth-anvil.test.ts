@@ -1,7 +1,7 @@
 import { type Hash, formatEther, isAddressEqual, parseEther } from 'viem';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines, toCompactAmount } from '../../support/common';

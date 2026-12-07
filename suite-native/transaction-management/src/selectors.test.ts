@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type {
     FeeLevelLabel,
     FormState,
@@ -8,6 +7,7 @@ import {
     getDefaultValues,
     isClearSignedEvmTradingSwapTransaction,
 } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     BTC_ACCOUNT_KEY,

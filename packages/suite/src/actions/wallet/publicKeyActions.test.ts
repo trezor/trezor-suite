@@ -22,12 +22,13 @@ import {
     mockSuiteDevice,
 } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type ShowXpubThunkState } from '#src/actions/wallet/publicKeyActions';
 

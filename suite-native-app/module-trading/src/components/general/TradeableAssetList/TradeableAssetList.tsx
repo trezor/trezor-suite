@@ -5,10 +5,10 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TradeableAssetBalances } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, EdgeFades, VStack } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { type TradeableAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { TradeableAssetListItem } from './TradeableAssetListItem';

@@ -1,4 +1,4 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 // React Hook Form cannot resolve nested values through branded keys, so form keys use strings.
 // Helpers still accept NetworkSymbol and filter selected symbols against supported networks.

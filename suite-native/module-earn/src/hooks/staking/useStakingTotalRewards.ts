@@ -6,10 +6,11 @@ import {
     selectStakingAccountTotals,
 } from '@suite-common/earn-staking';
 import { useSolanaRewardsTotal } from '@suite-common/earn-staking-api';
-import { asNetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountDescriptor, type AccountKey } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 const NON_SOLANA_PLACEHOLDER_ACCOUNT = {

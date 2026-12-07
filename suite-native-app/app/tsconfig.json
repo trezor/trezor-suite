@@ -141,6 +141,9 @@
         },
         { "path": "../../packages/e2e-utils" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/react-native-usb"
         },
         {

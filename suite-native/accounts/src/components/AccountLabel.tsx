@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountDescriptor,
@@ -10,6 +9,7 @@ import {
 import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { selectAccountLabel } from '../selectors';
 import { AccountTypeBadge } from './AccountTypeBadge';

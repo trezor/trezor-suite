@@ -1,5 +1,5 @@
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type FeesRootState, selectConvertedNetworkFeeInfo } from '../fees/feesReducer';

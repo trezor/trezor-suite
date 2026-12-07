@@ -6,7 +6,7 @@ import { initialMetadataState } from '@suite/metadata';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type FormState,
@@ -17,6 +17,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type AccountUtxo, type PROTO } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
 import { ShieldCheckIcon } from '@trezor/icons';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useUtxoSelection } from '#src/hooks/wallet/form/useUtxoSelection';

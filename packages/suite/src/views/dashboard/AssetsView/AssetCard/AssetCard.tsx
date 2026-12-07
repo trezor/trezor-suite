@@ -24,7 +24,7 @@ import {
     type TradingRootState,
     selectIsTradingBuyAvailableForNetworkSymbol,
 } from '@suite-common/trading';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
 import { type AmountUnit, isPositiveBalance } from '@suite-common/wallet-utils';
@@ -33,6 +33,7 @@ import { Card, Column, Icon, InfoItem, Note, Row, Skeleton, Text } from '@trezor
 import { type TokenInfo } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';

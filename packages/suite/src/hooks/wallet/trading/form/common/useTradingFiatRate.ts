@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
     type WalletSettingsRootState,
@@ -10,6 +9,7 @@ import {
     selectFiatRatesByFiatRateKey,
 } from '@suite-common/wallet-core';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type UseTradingFiatRateParams = {
     symbol: NetworkSymbol | undefined;

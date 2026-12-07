@@ -1,4 +1,4 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type CoinSymbol,
     type EnabledNetwork,
@@ -7,6 +7,7 @@ import {
     asCoinSymbol,
     isCoinSymbol,
 } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 import { unique } from '@trezor/utils/src/unique';
 

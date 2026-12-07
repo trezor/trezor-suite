@@ -1,6 +1,6 @@
 import { formatStakingAmount, getPotentialStakingRewards } from '@suite-common/earn-staking';
 import { type StakingProductLimits } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export type GetEarnStakingPotentialRewardsParams = {

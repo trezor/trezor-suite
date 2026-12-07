@@ -4,8 +4,8 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';

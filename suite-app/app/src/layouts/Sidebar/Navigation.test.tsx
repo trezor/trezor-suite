@@ -26,7 +26,7 @@ import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-sy
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransactionNotification } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { SIDEBAR_MIN_WIDTH } from '@trezor/suite';
 import {

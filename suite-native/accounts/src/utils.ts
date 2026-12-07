@@ -2,7 +2,7 @@ import { A } from '@mobily/ts-belt';
 
 import { type AccountWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type AccountType, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type AccountType, getNetwork } from '@suite-common/wallet-config';
 import { getFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
@@ -11,6 +11,7 @@ import {
     isStellarContractToken,
 } from '@suite-common/wallet-utils';
 import { orderedAccountTypes } from '@suite-native/config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const accountTypeToSectionHeader: Readonly<Partial<Record<AccountType, string>>> = {
     normal: 'default',

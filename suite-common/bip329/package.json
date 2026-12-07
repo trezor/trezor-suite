@@ -16,9 +16,9 @@
         "@suite-common/metadata-types": "workspace:*",
         "@suite-common/suite-sync-storage": "workspace:*",
         "@suite-common/suite-sync-types": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*"
     }
 }

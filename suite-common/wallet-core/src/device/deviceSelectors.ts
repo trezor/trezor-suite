@@ -3,8 +3,8 @@ import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-co
 import { BITCOIN_ONLY_SYMBOLS } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getStatus } from '@suite-common/suite-utils';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { getFirmwareVersion, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isArrayMember } from '@trezor/utils';
 

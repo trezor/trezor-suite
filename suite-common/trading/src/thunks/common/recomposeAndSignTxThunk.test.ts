@@ -4,7 +4,6 @@ import { type DeviceReducerState, prepareDeviceReducer } from '@suite-common/dev
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
@@ -17,6 +16,7 @@ import {
     type FormStateTradingExchange,
 } from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

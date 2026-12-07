@@ -24,7 +24,6 @@ import type { PersistentDeviceData } from '@suite-common/suite-types';
 import { prepareThpReducer } from '@suite-common/thp';
 import { createNotificationsReducer } from '@suite-common/toast-notifications';
 import { prepareTokenDefinitionsReducer } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     accountsRefreshTimeReducer,
     earnTransactionsReducer,
@@ -90,6 +89,7 @@ import {
     tradingSlice,
 } from '@suite-native/trading-shared';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { appReducer } from './appSlice';
 import { extraDependencies } from './createNativeExtraDependencies';

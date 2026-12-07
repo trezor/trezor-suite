@@ -2,11 +2,7 @@ import { type PayloadAction } from '@reduxjs/toolkit';
 
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
-import {
-    type NetworkSymbol,
-    getNetworkOptional,
-    networksCollection,
-} from '@suite-common/wallet-config';
+import { getNetworkOptional, networksCollection } from '@suite-common/wallet-config';
 import { type Blockchain, type BlockchainNetworks } from '@suite-common/wallet-types';
 import { getCustomBackends } from '@suite-common/wallet-utils';
 import {
@@ -16,6 +12,7 @@ import {
     type BlockchainInfo,
     type BlockchainReconnecting,
 } from '@trezor/blockchain-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     type ActionTypesDep,
     type ReducersDep,

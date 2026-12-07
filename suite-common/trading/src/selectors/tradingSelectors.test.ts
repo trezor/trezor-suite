@@ -11,7 +11,7 @@ import {
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type NetworkSymbol, asNetworkSymbol, getTxExplorerUrl } from '@suite-common/wallet-config';
+import { getTxExplorerUrl } from '@suite-common/wallet-config';
 import { explorerInitialState, transactionsInitialState } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -22,6 +22,7 @@ import {
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type TradingFormAccountRootState,

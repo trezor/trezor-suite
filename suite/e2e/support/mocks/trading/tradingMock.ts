@@ -2,7 +2,8 @@ import { Page } from '@playwright/test';
 import type { ExchangeTrade } from 'invity-api';
 
 import { getSimulatedReceiveAmount } from '@suite-common/trading';
-import type { BackendType, NetworkSymbol } from '@suite-common/wallet-config';
+import type { BackendType } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { TradingChainBackend, createTradingChainBackend } from './tradingChainBackend';
 import { tradeEndpoint } from '../../../fixtures/trading';

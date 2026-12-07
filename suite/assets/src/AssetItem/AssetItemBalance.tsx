@@ -5,7 +5,6 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import { useCurrencyAmountParts, useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AssetBalance } from '@suite-common/wallet-types';
 import { asAmountUnit } from '@suite-common/wallet-utils';
 import {
@@ -15,6 +14,7 @@ import {
     Text,
     TruncateWithTooltip,
 } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { AssetValue } from '../AssetValue';

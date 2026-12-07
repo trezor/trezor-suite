@@ -1,7 +1,6 @@
 import { MODAL_CLOSE, MODAL_OPEN_USER_CONTEXT } from '@suite/modal';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type CoinjoinClientEvents,
     type CoinjoinRequestOwnershipEvent,
@@ -11,6 +10,7 @@ import {
     type SerializedCoinjoinRound,
 } from '@trezor/coinjoin';
 import type TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type DeepPartial } from '@trezor/type-utils';
 
 import * as COINJOIN from '../coinjoinConstants';

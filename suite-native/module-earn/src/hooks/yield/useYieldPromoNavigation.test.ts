@@ -1,6 +1,5 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldPromoListItem } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -12,6 +11,7 @@ import {
 } from '@suite-native/navigation';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldPromoNavigation } from './useYieldPromoNavigation';
 

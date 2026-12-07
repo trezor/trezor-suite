@@ -1,4 +1,4 @@
-import { asNetworkSymbol, getNetworkOptional } from '@suite-common/wallet-config';
+import { getNetworkOptional } from '@suite-common/wallet-config';
 import { getDescriptorForNetworkType } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, {
@@ -7,6 +7,7 @@ import TrezorConnect, {
     type MethodInfo,
     type Params,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { promiseAllSequence } from '@trezor/utils';
 
 import {

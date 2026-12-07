@@ -21,6 +21,6 @@
         "@evolu/common": "8.10.0",
         "@evolu/nodejs": "4.0.0",
         "@suite-common/suite-sync-evolu": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*"
+        "@trezor/network-module-types": "workspace:*"
     }
 }

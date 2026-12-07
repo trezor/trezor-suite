@@ -1,8 +1,9 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { getStakingLimitsByNetworkSymbol } from '@suite-common/wallet-core';
 import { isDecimalsValid } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
 import { type Translate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export type EarnFormContext = {

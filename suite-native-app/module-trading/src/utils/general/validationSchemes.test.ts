@@ -1,10 +1,10 @@
 import { joinAmountWithSymbol, useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type yup } from '@suite-native/forms';
 import { getTranslation } from '@suite-native/intl';
 import { renderHookWithBasicProvider } from '@suite-native/test-utils';
 import type { TradingFormContext } from '@suite-native/trading-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {

@@ -13,7 +13,6 @@ import {
     TRADING_FORM_OUTPUT_MAX,
     getNetworkDecimalsWithFallback,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     AMOUNT_MAX_LENGTH,
     selectBaseCurrency,
@@ -24,6 +23,7 @@ import {
     parseCryptoToFormattedBaseCurrency,
 } from '@suite-common/wallet-utils';
 import { Row, Skeleton, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { NumberInputField } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 

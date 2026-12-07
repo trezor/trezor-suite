@@ -1,6 +1,6 @@
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon, type TokenIconProps } from '@trezor/product-components';
 
 type AssetIconProps = Omit<

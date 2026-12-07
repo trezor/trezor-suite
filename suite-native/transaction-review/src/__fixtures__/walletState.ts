@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FiatRatesState } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -12,6 +11,7 @@ import {
     asTimestamp,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 const ETH_ACCOUNT_DESCRIPTOR = '0x73d0385F4d8E00C5e6504C6030F47BF6212736A8';
 const ADA_ACCOUNT_DESCRIPTOR =

@@ -21,10 +21,10 @@ import {
     selectTradingSellTransactionId,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useMessageSystemTrading } from '#src/hooks/suite/useMessageSystemTrading';

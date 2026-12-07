@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { shouldDisplayExportImportBip329Labels } from '@suite-common/bip329';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -26,6 +26,7 @@ import {
     ScreenHeader,
     type StackToStackCompositeScreenProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountRenameButton } from '../components/AccountRenameButton';
 import { AccountSettingsRemoveCoinButton } from '../components/AccountSettingsRemoveCoinButton';

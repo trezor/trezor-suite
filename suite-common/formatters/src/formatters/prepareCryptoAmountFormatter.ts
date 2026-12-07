@@ -3,17 +3,13 @@ import { pipe } from '@mobily/ts-belt';
 import { DISCREET_PLACEHOLDER } from '@suite-common/discreet-mode';
 import { LANGUAGES, type Locale } from '@suite-common/locale';
 import { type TokenSymbol } from '@suite-common/tokens';
-import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkOptional,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworkOptional, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 

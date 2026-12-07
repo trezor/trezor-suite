@@ -10,7 +10,6 @@ import {
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type AssetAccountKey,
@@ -26,6 +25,7 @@ import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { findToken, getAccountBalanceWithStaking, isNftToken } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,

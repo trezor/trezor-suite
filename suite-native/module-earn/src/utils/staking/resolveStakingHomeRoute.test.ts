@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { RootStackRoutes } from '@suite-native/navigation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { resolveStakingHomeRoute } from './resolveStakingHomeRoute';
 

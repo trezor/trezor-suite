@@ -1,10 +1,6 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { type ChainRewardsWithFiat, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import {
-    type NetworksRootState,
-    asNetworkSymbol,
-    selectSupportedNetworkSymbols,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type TokenAddress,
     type TokenSymbol,
@@ -12,7 +8,6 @@ import {
     toTokenSymbol,
 } from '@suite-common/tokens';
 import {
-    type NetworkSymbol,
     PROD_STAKING_SYMBOLS,
     STAKING_SYMBOLS,
     getNetworkByYieldXyzId,
@@ -37,6 +32,7 @@ import {
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,

@@ -1,8 +1,9 @@
 import { type ReactNode, useMemo } from 'react';
 
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import type { PrecomposedTransactionError } from '@suite-common/wallet-types';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
 export type UsePrecomposedTransactionErrorProps = {

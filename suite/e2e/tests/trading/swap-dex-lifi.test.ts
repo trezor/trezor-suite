@@ -1,9 +1,9 @@
 import { decodeFunctionData, formatUnits, isHex, parseAbi, slice, toFunctionSelector } from 'viem';
 
 import { formatSlippagePercent, getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { fromGwei } from '@suite-common/wallet-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { dexSwapStatusFlow } from '../../fixtures/trading/statusFlow';

@@ -2,11 +2,11 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { type AnalyticsDep, type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountFailureSpecific } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { type StaticSessionId, asDeviceUniquePath } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { discoveryActions } from './discoveryActions';

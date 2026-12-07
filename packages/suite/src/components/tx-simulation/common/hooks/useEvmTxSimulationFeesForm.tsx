@@ -3,7 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { AssetSymbol } from '@suite/assets';
 import { type TxSimulationEVMResult } from '@suite-common/tx-simulation';
-import { type NetworkSymbol, type NetworkType, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type EvmSelectedFee, type FeeLevelLabel } from '@suite-common/wallet-types';
@@ -12,6 +12,7 @@ import {
     fromIntegerString,
     getConvertedOrDefaultFeeInfo,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

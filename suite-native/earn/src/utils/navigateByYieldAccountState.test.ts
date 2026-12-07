@@ -1,7 +1,7 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { RootStackRoutes, YieldStackRoutes } from '@suite-native/navigation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type YieldNavigationItem,

@@ -7,11 +7,11 @@ import { ThemeProvider } from 'styled-components';
 
 import { IntlProviderForTests, Translation } from '@suite/intl';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { intermediaryTheme } from '@trezor/components';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type ReceiveAddressItem } from '../src/address/buildReceiveAddressItems';
 

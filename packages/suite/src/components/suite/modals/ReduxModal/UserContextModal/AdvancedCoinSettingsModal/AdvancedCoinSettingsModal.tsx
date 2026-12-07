@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
 import { TorModal, type TorResult, toggleTorThunk } from '@suite/tor-desktop';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { blockchainActions, selectNetworkExplorers } from '@suite-common/wallet-core';
 import {
     Badge,
@@ -19,6 +19,7 @@ import {
     Text,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useBackendsForm } from '#src/hooks/settings/backends/useBackendsForm';

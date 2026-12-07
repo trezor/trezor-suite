@@ -1,6 +1,6 @@
 import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const useDefaultUrls = (symbol: NetworkSymbol) =>
     useQuery({

@@ -10,11 +10,11 @@ import {
     selectIsSuiteSyncEnabled,
     selectSuiteSyncAccountLabel,
 } from '@suite-common/suite-sync';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import type { AccountDescriptor, AccountKey } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 type SelectAccountLabelParams = {

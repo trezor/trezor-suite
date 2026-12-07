@@ -1,6 +1,6 @@
 import { AddressFormatter } from '@suite-common/formatters';
-import { asNetworkSymbol } from '@suite-common/networks';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
 import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';

@@ -8,8 +8,8 @@ import {
     createTestCompositionRoot,
     renderHookWithStoreProvider,
 } from '@suite-common/test-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo, type FeesStatus } from '@suite-common/wallet-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { feesActions } from '../../fees/feesActions';
 import { type FeesRootState, feesReducer } from '../../fees/feesReducer';

@@ -1,11 +1,11 @@
 import { renderHook } from '@testing-library/react';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type UseNetworkFeeOptionsProps, useNetworkFeeOptions } from './useNetworkFeeOptions';

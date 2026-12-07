@@ -1,7 +1,7 @@
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { BlockchainEstimatedFee } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 export type YieldFeeEstimationError = 'fee-estimation-failed';

@@ -1,6 +1,6 @@
 import { stakingNavigateEvent } from '@suite/analytics';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 

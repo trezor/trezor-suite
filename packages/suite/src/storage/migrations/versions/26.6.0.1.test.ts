@@ -1,9 +1,9 @@
 import { type IDBPDatabase, openDB } from 'idb';
 
 import { installFakeIndexedDb } from '@suite-common/test-utils/fakeIndexedDb';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SuiteDBSchema } from '#src/storage/definitions';
 

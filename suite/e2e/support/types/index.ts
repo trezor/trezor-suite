@@ -1,7 +1,8 @@
 import type { CryptoId } from 'invity-api';
 
 import { AnalyticsDesktopEvents } from '@suite/analytics';
-import type { NetworkConfigWithoutTestnets, NetworkSymbol } from '@suite-common/wallet-config';
+import type { NetworkConfigWithoutTestnets } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import type { TrezorUserEnvLinkClass } from '@trezor/trezor-user-env-link';
 
 import { LaunchSuiteParams } from '../electron';

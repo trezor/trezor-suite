@@ -9,9 +9,9 @@ import {
     renderHookWithStoreProvider,
     testMocks,
 } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type FeesRootState, feesReducer } from '../../fees/feesReducer';
 import { type TransactionsState } from '../transactionsReducerTypes';

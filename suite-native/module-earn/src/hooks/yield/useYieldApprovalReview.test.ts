@@ -2,7 +2,6 @@ import {
     type MessageSystemRootState,
     messageSystemInitialState,
 } from '@suite-common/message-system';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type SendRootState,
     type WalletSettingsRootState,
@@ -20,6 +19,7 @@ import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { useYieldApprovalReview } from './useYieldApprovalReview';

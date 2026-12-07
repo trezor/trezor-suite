@@ -1,10 +1,11 @@
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import {
     type FeeLevelLabel,
     type FormState,
     type GeneralPrecomposedLevels,
     isFinalPrecomposedTransaction,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getReferenceFeeLevel } from './referenceFeeLevel';
 import { getDefaultFeeLimit } from './useFeesForm';

@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
 
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     Button,
     type DropdownMenuItemProps,
@@ -14,6 +14,7 @@ import {
     Text,
 } from '@trezor/components';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { NetworkIcon } from '@trezor/product-components';
 import { zIndices } from '@trezor/theme';
 

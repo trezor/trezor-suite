@@ -34,6 +34,9 @@
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../networks/solana/network-solana"
         },
         {

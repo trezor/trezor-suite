@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Card, Column, Icon, Paragraph } from '@trezor/components';
 import { PercentIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 

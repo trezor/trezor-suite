@@ -2,8 +2,8 @@ import { memo, useCallback, useState } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Column } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetRowAsset } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAsset/AssetRowAsset';
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';

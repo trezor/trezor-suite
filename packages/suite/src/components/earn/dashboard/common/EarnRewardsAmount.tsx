@@ -2,8 +2,8 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Text, type TextProps } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type EarnRewardsAmountProps = {
     symbol: NetworkSymbol | TokenSymbol;

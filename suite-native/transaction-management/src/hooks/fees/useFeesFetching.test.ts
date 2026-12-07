@@ -1,11 +1,11 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesRootState } from '@suite-common/wallet-core';
 import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useFeesFetching } from './useFeesFetching';
 import { getWalletState } from '../../__fixtures__/walletState';

@@ -2,9 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { type NetworksRootState, selectNetworkDisplaySymbol } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Text, type TextProps } from '@suite-native/atoms';
 import { TokenSymbol } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetSymbolProps = Omit<TextProps, 'children'> & {
     networkSymbol: NetworkSymbol;

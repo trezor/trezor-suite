@@ -1,6 +1,6 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 export type FeesRootState = { wallet: { fees: FeesState } };

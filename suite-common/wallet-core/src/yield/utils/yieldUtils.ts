@@ -1,5 +1,5 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol, getNetworkByYieldXyzId } from '@suite-common/wallet-config';
+import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
 import { type AccountKey, type EvmSelectedFee } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
@@ -14,6 +14,7 @@ import {
     type EvmAddress,
     isWrappedNativeToken,
 } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { YIELD_FLOW_AVAILABLE_STEPS } from '../yieldConstants';

@@ -25,6 +25,9 @@
         { "path": "../../packages/crypto-utils" },
         { "path": "../../packages/env-utils" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../networks/stellar/network-stellar"
         },
         { "path": "../../packages/redux-utils" },

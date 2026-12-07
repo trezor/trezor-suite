@@ -1,10 +1,11 @@
 import { type CryptoId } from 'invity-api';
 
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelectedTradingAsset } from './useSelectedTradingAsset';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';

@@ -69,12 +69,7 @@ export {
     type NetworkModuleRepositoryDep,
     type NetworkModuleRepositoryDeps,
 } from './NetworkModuleRepository';
-export {
-    asNetworkSymbol,
-    type NetworkSymbol,
-    type NetworkModules,
-    type StaticNetworkModulesDep,
-} from './NetworkModules';
+export { type NetworkModules, type StaticNetworkModulesDep } from './NetworkModules';
 
 export {
     createAddressValidator,

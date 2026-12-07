@@ -2,7 +2,6 @@ import { Address } from '@suite/address';
 import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import {
@@ -17,6 +16,7 @@ import {
     TextButton,
 } from '@trezor/components';
 import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { HELP_CENTER_REPLACE_BY_FEE_BITCOIN } from '@trezor/urls';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';

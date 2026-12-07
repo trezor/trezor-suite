@@ -1,6 +1,5 @@
 import { type ThunkDispatch, type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     feesActions,
     feesReducer,
@@ -25,6 +24,7 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

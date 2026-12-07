@@ -3,9 +3,9 @@ import type { FiatCurrencyCode } from 'invity-api';
 import { mockNetworkMetadata, mockNetworksServices } from '@suite-common/networks/mocks';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Text } from '@suite-native/atoms';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TradingAsset } from './TradingAsset';
 

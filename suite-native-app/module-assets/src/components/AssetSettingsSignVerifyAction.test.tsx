@@ -1,10 +1,10 @@
 import { selectWalletAssetSignVerifyAccounts } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { RootStackRoutes } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsSignVerifyAction } from './AssetSettingsSignVerifyAction';
 

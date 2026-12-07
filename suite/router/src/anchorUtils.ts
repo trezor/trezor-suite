@@ -1,5 +1,6 @@
-import type { AccountType, NetworkSymbol } from '@suite-common/wallet-config';
+import type { AccountType } from '@suite-common/wallet-config';
 import type { WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountTransactionBaseAnchor, type AnchorType, EarnAnchor } from './anchors';
 

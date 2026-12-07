@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
 import {
     mockCardanoStakingAccount,
@@ -7,6 +6,7 @@ import {
     mockTronStakingAccount,
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getAccountTotalStakingBalance } from './stakingUtils';
 

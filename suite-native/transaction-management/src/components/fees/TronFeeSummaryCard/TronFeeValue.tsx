@@ -1,6 +1,6 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, Text } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type TronFeeValueProps = {
     trxBurned: string | null;

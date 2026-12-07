@@ -1,6 +1,6 @@
 import { type SuiteSyncAccount } from '@suite-common/suite-sync-storage';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountDescriptor } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const findSuiteSyncAccountLabel = (params: {
     accounts: SuiteSyncAccount[];

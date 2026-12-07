@@ -1,10 +1,11 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import {
     getWrappedNativeAddress,
     isNativeTokenWrappable,
     isWrappedNativeToken,
 } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type WrappedNativeFlowType } from '../yieldTypes';
 

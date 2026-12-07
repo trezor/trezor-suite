@@ -1,4 +1,5 @@
 import { type TokenDtoV2 } from '@suite-common/earn-stablecoin-defs';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { typedObjectValues } from '@trezor/utils';
 
@@ -7,7 +8,6 @@ import {
     type AccountType,
     type Network,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
 } from './networkTypes';

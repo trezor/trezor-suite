@@ -22,6 +22,9 @@
         },
         { "path": "../../packages/icons" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/product-components"
         },
         { "path": "../../packages/utils" }

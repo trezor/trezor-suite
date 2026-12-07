@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { type DeviceRootState } from '@suite-common/device';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectDeviceAccountByDescriptorAndNetworkSymbol,
@@ -16,6 +15,7 @@ import { AddressFormatter } from '@suite-native/formatters';
 import { selectIsLabellingAllowed } from '@suite-native/labeling';
 import { TransactionOutputLabelEditable } from '@suite-native/transactions';
 import type { StaticSessionId } from '@trezor/connect';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 type TransactionAddressProps = {
     address: string;

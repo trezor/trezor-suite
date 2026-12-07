@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { type SolanaStakingAccount } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { StakeState } from '@trezor/network-solana/constants';
 
 import { type UnstakeFormContext, unstakeFormValidationSchema } from './unstakeFormSchema';

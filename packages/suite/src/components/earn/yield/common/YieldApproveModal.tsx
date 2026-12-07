@@ -1,7 +1,7 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
 import { useYieldOpportunity } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol, getCoingeckoId } from '@suite-common/wallet-config';
+import { getCoingeckoId } from '@suite-common/wallet-config';
 import {
     type Account,
     type AllowanceLimitType,
@@ -11,6 +11,7 @@ import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { getAssetLogoUrl } from '@trezor/asset-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type AllowanceProvider } from '#src/components/wallet/Allowance/AllowanceProviderInfo';

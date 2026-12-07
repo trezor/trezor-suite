@@ -1,6 +1,5 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FeesRootState,
@@ -20,6 +19,7 @@ import {
     renderWithStoreProvider,
     userEvent,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { FeeOptionsList, type FeeOptionsListProps } from './FeeOptionsList';
 import { createFeeLevel, createFeeLevels } from '../../../__fixtures__/feeLevels';

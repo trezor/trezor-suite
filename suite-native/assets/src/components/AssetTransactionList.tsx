@@ -5,7 +5,6 @@ import { FlashList } from '@shopify/flash-list';
 
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, useScrollDivider } from '@suite-native/atoms';
 import {
     OlderHistoryStatus,
@@ -15,6 +14,7 @@ import {
     TransactionListItem,
     TransactionsListFooter,
 } from '@suite-native/transactions';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AssetTransactionSubtitle } from './AssetTransactionSubtitle';

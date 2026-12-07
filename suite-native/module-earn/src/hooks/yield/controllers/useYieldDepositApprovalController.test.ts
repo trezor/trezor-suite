@@ -2,7 +2,6 @@ import { Keyboard } from 'react-native';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { yieldActions } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -15,6 +14,7 @@ import {
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldDepositApprovalController } from './useYieldDepositApprovalController';
 import { useYieldFlowScreenBase } from './useYieldFlowScreenBase';

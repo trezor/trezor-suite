@@ -11,7 +11,7 @@ import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import type { Network, NetworkAccount, NetworkSymbol } from '@suite-common/wallet-config';
+import type { Network, NetworkAccount } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type BlockchainRootState,
@@ -32,6 +32,7 @@ import {
 import { type BroadcastedTransactionDetails, type ScanAccountProgress } from '@trezor/coinjoin';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Dispatch } from '@trezor/redux-utils';
 import { promiseAllSequence } from '@trezor/utils';
 

@@ -1,7 +1,7 @@
 import { Translation } from '@suite/intl';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { ApyValue } from '#src/views/wallet/staking/components/ApyValue';
 

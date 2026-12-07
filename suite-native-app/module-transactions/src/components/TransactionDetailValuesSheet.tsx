@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { pipe } from '@mobily/ts-belt';
 
 import { convertCryptoToFiatAmount } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
     selectBaseCurrency,
@@ -18,6 +17,7 @@ import {
     PercentageDifferenceFormatter,
 } from '@suite-native/formatters';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TransactionDetailSheet } from './TransactionDetailSheet';
 

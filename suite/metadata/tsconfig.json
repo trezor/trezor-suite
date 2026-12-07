@@ -39,9 +39,6 @@
             "path": "../../suite-common/transaction-search"
         },
         {
-            "path": "../../suite-common/wallet-config"
-        },
-        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -62,6 +59,9 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/eslint" },
         { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },

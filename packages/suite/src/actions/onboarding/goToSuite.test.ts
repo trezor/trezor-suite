@@ -9,7 +9,6 @@ import { persistentDeviceDataInitialState } from '@suite-common/persistent-devic
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type StartDiscoveryThunkDeps,
     accountsInitialState,
@@ -20,6 +19,7 @@ import {
     transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import {

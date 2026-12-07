@@ -1,7 +1,8 @@
 import { type AddressValidator } from '@suite-common/networks';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { isAddressBasedNetwork } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
 export type XpubFormContext = {

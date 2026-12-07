@@ -1,5 +1,4 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import {
@@ -9,6 +8,7 @@ import {
     userEvent,
     waitFor,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { FeesBottomSheet } from './FeesBottomSheet';
 import { createFeeLevel } from '../../__fixtures__/feeLevels';

@@ -13,10 +13,10 @@ import {
     selectIsHomeAssetTableFoldable,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { setHomeAssetsTableGrouping } from '@suite-common/wallet-core';
 import { type HomeAssetsTableGrouping } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetTableFilterHeader } from '#src/components/wallet/assets/AssetTableFilter';

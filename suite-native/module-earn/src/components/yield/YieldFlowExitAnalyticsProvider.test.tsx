@@ -7,13 +7,13 @@ import {
     createNativeStackNavigator,
 } from '@react-navigation/native-stack';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldPositionFlowType } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { useNavigateToInitialScreen } from '@suite-native/navigation';
 import { act, fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldFlowExitAnalyticsProvider } from './YieldFlowExitAnalyticsProvider';
 import { useYieldFormExitAnalytics } from '../../hooks/yield/useYieldFlowAnalytics';

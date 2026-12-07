@@ -5,10 +5,10 @@ import { useAtomValue } from 'jotai';
 
 import { useAssetPriceHistoryQuery } from '@suite-common/price-chart';
 import type { TokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
 import { type GraphPoint } from '@suite-native/react-native-graph';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetPriceChartRangeSelector } from './AssetPriceChartRangeSelector';
 import { PriceChartBody } from './PriceChartBody';

@@ -23,7 +23,6 @@ import {
     selectSelectedDevice,
 } from '@suite-common/device';
 import { type BackupType } from '@suite-common/suite-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type StartDiscoveryThunkDeps,
     type StartDiscoveryThunkState,
@@ -33,6 +32,7 @@ import {
     startDiscoveryThunk,
 } from '@suite-common/wallet-core';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import * as ONBOARDING from '#src/actions/onboarding/constants/onboarding';

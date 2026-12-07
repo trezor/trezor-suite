@@ -1,9 +1,9 @@
 import { gotoThunk } from '@suite/router';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as COINJOIN from '../coinjoinConstants';
 import type { CoinjoinSessionParameters } from '../coinjoinTypes';

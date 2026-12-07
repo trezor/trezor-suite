@@ -1,7 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 import type { CryptoId } from 'invity-api';
 
-import type { NetworkSymbol } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../../common';
 import { AssetPickerNetworkFilter, BuyAsset, SellAsset, SellAssetGroup } from '../../types';

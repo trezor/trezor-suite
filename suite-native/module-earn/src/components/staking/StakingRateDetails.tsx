@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/networks';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { useBottomSheetModal } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingRateBreakdownBottomSheet } from './StakingRateBreakdownBottomSheet';
 import { ApyDottedUnderline } from '../earn/ApyDottedUnderline';

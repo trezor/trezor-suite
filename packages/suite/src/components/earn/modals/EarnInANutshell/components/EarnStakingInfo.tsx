@@ -10,13 +10,13 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
     CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
 } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { StepList } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 

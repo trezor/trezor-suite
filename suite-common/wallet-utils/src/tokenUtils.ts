@@ -1,6 +1,5 @@
 import {
     type Explorer,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
     getExplorerUrl,
@@ -14,6 +13,7 @@ import {
     type TokenStandard,
     type TokenTransfer,
 } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const getContractAddressForNetworkSymbol = (
     symbol: NetworkSymbolExtended,

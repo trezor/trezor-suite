@@ -1,13 +1,13 @@
 import { type PropsWithChildren } from 'react';
 
 import { type ResolvedStakingProductAccess } from '@suite-common/earn-staking';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { HowStakeWorksScreen } from './HowStakeWorksScreen';
 

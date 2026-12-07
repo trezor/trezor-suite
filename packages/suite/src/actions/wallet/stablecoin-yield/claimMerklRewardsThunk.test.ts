@@ -10,7 +10,6 @@ import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type EthereumGetCurrentNonceThunkState,
     yieldActions,
@@ -22,6 +21,7 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type DeviceUniquePath } from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SendEarnTransactionDeps, type SendEarnTransactionState } from '../earnTransaction';
 import { claimMerklRewardsThunk } from './claimMerklRewardsThunk';

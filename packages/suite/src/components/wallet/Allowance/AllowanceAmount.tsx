@@ -1,9 +1,9 @@
 import { Translation } from '@suite/intl';
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isAllowanceUnlimited } from '@suite-common/wallet-utils';
 import { Spinner, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';

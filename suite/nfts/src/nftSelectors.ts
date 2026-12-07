@@ -6,7 +6,7 @@ import {
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type Explorer, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Explorer } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type ExplorerState,
@@ -22,6 +22,7 @@ import {
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { getNftContractExplorerUrl, getNftExplorerUrl } from '@suite-common/wallet-utils';
 import { type MultiTokenValue, type TokenInfo } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

@@ -9,9 +9,10 @@ import { setConnectionModal } from '@suite/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider, mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 

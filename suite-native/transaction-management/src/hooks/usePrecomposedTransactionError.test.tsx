@@ -1,8 +1,8 @@
 import { Text } from 'react-native';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { renderHookWithBasicProvider, renderWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type UsePrecomposedTransactionErrorProps,

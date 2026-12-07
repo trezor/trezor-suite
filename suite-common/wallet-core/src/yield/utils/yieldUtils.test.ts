@@ -1,6 +1,6 @@
 import type { YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import type { YieldPendingTransactionState } from '../yieldTypes';
 import {

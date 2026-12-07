@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 import { type SendEnsResolutionDirection, events, injectDesktopAnalytics } from '@suite/analytics';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type ResolveState, getSettledResolveDirection } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type UseReportEnsResolutionToAnalyticsParams = ResolveState & {
     symbol: NetworkSymbol;

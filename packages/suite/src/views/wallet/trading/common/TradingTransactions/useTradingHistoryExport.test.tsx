@@ -15,10 +15,10 @@ import {
     initialState as tradingInitialState,
 } from '@suite-common/trading';
 import { mockGetTradingEnvironment, mockTradingQueryClient } from '@suite-common/trading/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';

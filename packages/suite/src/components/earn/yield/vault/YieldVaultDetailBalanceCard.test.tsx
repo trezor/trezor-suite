@@ -3,9 +3,9 @@ import { type PropsWithChildren } from 'react';
 import { render, screen } from '@testing-library/react';
 
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldVaultDetailBalanceCard } from './YieldVaultDetailBalanceCard';
 

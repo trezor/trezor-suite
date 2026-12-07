@@ -6,12 +6,12 @@ import {
     selectStakingPositionEntriesByAccount,
 } from '@suite-common/earn-staking';
 import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
 import { BannerFull } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type SolExternalStakingBannerProps = {
     accountKey: AccountKey;

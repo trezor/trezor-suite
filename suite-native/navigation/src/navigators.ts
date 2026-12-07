@@ -4,7 +4,7 @@ import { type RequireAllOrNone } from 'type-fest';
 import { type BackupType } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type TradingAssetOption, type TradingType } from '@suite-common/trading';
-import { type AccountType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -16,6 +16,7 @@ import {
 import { type ExperimentalFeature } from '@suite-native/settings';
 import { type AccountInfo } from '@trezor/connect';
 import { type DeviceModelInternal } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type AccountDetailStackRoutes,

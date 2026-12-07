@@ -1,7 +1,6 @@
 import { type Store } from '@reduxjs/toolkit';
 
 import { tradingExchangeActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { events } from '@suite-native/analytics';
@@ -10,6 +9,7 @@ import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider, userEvent } from '@suite-native/test-utils-store';
 import { mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     APPROVAL_CONTINUE_BUTTON_TEST_ID,

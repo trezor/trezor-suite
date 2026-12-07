@@ -1,7 +1,7 @@
 import type { YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import type { EvmHexString } from '@suite-common/schemas/src/evm';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import type { Account, AllowanceTransactionType } from '@suite-common/wallet-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export const YIELD_FLOW_TYPES = ['deposit', 'withdraw', 'redeem', 'claim'] as const;
 export const YIELD_FLOW_STEPS = ['wrap', 'approve', 'action', 'unwrap', 'complete'] as const;

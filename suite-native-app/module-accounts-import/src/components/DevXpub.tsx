@@ -1,7 +1,7 @@
 import { G } from '@mobily/ts-belt';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { Button, VStack } from '@suite-native/atoms';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 type DevXpubProps = {
     symbol: NetworkSymbol;

@@ -1,16 +1,12 @@
 import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import {
-    type AccountType,
-    type Network,
-    type NetworkSymbol,
-    isNetworkWithTokens,
-} from '@suite-common/wallet-config';
+import { type AccountType, type Network, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { getFormattedAccountType, getFormattedAccountTypeWithDefault } from './accountsConstants';

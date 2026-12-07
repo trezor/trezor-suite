@@ -1,4 +1,5 @@
-import { type NetworkSymbol, getNetworkOptional } from '@suite-common/wallet-config';
+import { getNetworkOptional } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 // Public endpoints, so no secret is needed in CI. ANVIL_FORK_URL_<SYMBOL> points a run elsewhere,
 // e.g. at an archive node when a test outlives the few minutes of recent state a public L2 node

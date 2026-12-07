@@ -1,12 +1,12 @@
 import { renderHook } from '@testing-library/react';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountWithNetworkType,
     asAccountDescriptor,
     asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useYieldClaimRewardsData } from './useYieldClaimRewardsData';

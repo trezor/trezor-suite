@@ -9,7 +9,7 @@ import {
 } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type WrappedNativeFlowType,
     getWrappedNativeTokenEntries,
@@ -23,6 +23,7 @@ import {
 import { type IconName } from '@suite-native/icons';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { isDevUtilsEnabledAtom } from '@suite-native/storage';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 import { useNavigateToWrappedNativeFlow } from './useNavigateToWrappedNativeFlow';

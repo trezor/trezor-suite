@@ -2,7 +2,6 @@ import {
     type MessageSystemRootState,
     messageSystemInitialState,
 } from '@suite-common/message-system';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type FormDraftRootState } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
@@ -13,6 +12,7 @@ import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { useHandleOnEarnTransactionReview } from './useHandleOnEarnTransactionReview';

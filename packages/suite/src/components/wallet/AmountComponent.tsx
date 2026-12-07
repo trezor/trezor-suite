@@ -1,10 +1,10 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     convertAmountSubunitsToUnits,
     getTxOperation,
     isNftTokenTransfer,
 } from '@suite-common/wallet-utils';
 import { type TokenTransfer } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';

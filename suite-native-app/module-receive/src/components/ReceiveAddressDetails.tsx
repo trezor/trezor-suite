@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { AddressLabelEditable } from '@suite-native/address';
 import { Box, VStack } from '@suite-native/atoms';
 import { ClipboardCopyMenu } from '@suite-native/clipboard';
 import { AddressFormatter } from '@suite-native/formatters';
 import type { StaticSessionId } from '@trezor/connect';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { useReceiveAddressInteractions } from './ReceiveAddressInteractionsProvider';

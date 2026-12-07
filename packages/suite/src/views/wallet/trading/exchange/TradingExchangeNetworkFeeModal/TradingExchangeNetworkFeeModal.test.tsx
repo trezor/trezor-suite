@@ -2,11 +2,11 @@ import { type PropsWithChildren } from 'react';
 
 import { render } from '@testing-library/react';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import { type FeeInfo, type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type useCompose } from '#src/hooks/wallet/form/useCompose';
 

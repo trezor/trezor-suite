@@ -1,7 +1,6 @@
 import { selectWalletAssetAccounts } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { selectFilteredDeviceAccountListRows } from '@suite-native/accounts';
@@ -14,6 +13,7 @@ import {
     SendStackRoutes,
 } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetDetailActions } from './AssetDetailActions';
 

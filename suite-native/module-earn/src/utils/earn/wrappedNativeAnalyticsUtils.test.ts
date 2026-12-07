@@ -1,5 +1,5 @@
 import { events } from '@suite-common/analytics';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type WrappedNativeFlowPayload,

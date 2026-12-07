@@ -5,7 +5,7 @@ import {
 } from '@suite/suite-sync';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { resetCustomServersThunk } from '#src/actions/suite/suiteThunks';

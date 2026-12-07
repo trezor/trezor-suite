@@ -4,7 +4,6 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Badge, Box, Icon, Link, Row, Text, TextButton } from '@trezor/components';
@@ -15,6 +14,7 @@ import {
     EyeIcon,
     EyeSlashIcon,
 } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { NetworkIcon } from '@trezor/product-components';
 
 import { NFT_ROW_PADDING } from './NftItemRow';

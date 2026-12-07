@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react';
 import { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { AnimatedView, BannerInline, HStack, Text, VStack } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFeeInputs } from './CustomFeeInputs';
 

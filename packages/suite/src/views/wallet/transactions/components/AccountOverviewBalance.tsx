@@ -5,11 +5,11 @@ import {
     selectIsStakingAccountActive,
     selectStakingAccountLockup,
 } from '@suite-common/earn-staking';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { Column, Icon, Paragraph, Row, Skeleton } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 import { FiatHeader } from '#src/components/wallet/FiatHeader';

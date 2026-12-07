@@ -1,5 +1,6 @@
-import { type NetworkSymbol, type ServerType, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type ServerType } from '@suite-common/wallet-config';
 import { BlockbookProxyMock, TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';

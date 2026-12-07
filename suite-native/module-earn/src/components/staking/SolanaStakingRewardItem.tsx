@@ -1,6 +1,5 @@
 import { type SolRewardsHistoryRewardsItem } from '@suite-common/earn-staking-api';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, Card, HStack, IconCircle, Text, VStack } from '@suite-native/atoms';
 import {
     CompactCryptoAmountFormatter,
@@ -8,6 +7,7 @@ import {
     SignValueFormatter,
 } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type SolanaStakingRewardItemProps = {
     reward: SolRewardsHistoryRewardsItem;
