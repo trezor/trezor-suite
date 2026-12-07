@@ -16,7 +16,7 @@ import { AbstractMessageChannel, type AbstractMessageChannelConstructorParams } 
 export class ServiceWorkerWindowExtConnectableChannel<
     IncomingMessages extends { type: string },
 > extends AbstractMessageChannel<IncomingMessages> {
-    private currentId?: () => Promise<number | undefined> | undefined;
+    private currentId: () => Promise<number | undefined> | undefined;
     /**
      * Expected origin (scheme + host[:port]) of the popup page.
      * When set, onMessageExternal messages are accepted only when the parsed
@@ -61,7 +61,7 @@ export class ServiceWorkerWindowExtConnectableChannel<
         currentId,
         allowedOrigin,
     }: Pick<AbstractMessageChannelConstructorParams, 'channel' | 'logger'> & {
-        currentId?: () => Promise<number | undefined> | undefined;
+        currentId: () => Promise<number | undefined> | undefined;
         allowedOrigin?: string;
     }) {
         super({
@@ -98,7 +98,7 @@ export class ServiceWorkerWindowExtConnectableChannel<
      */
     private async doSend(message: any): Promise<void> {
         try {
-            const tabId = await this.currentId?.();
+            const tabId = await this.currentId();
             this.logger?.debug('CHANNEL sending to tab:', tabId, 'message:', message);
 
             if (!tabId) {
