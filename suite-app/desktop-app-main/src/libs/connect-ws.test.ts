@@ -248,6 +248,37 @@ describe('connect-ws', () => {
         );
     });
 
+    // Documents a bug: the call goes out as soon as the window exists, although the renderer has
+    // not called connect-popup/ready yet and may not have registered its listener.
+    it('sends a call before the renderer says it listens', async () => {
+        const rendererCall = createDeferred<unknown>();
+        const send = jest.fn((_channel: string, call: unknown) => rendererCall.resolve(call));
+        const port = await startServer({
+            mainWindowProxy: {
+                getInstance: () => ({ webContents: { send } }),
+            } as unknown as ExposeConnectWsParams['mainWindowProxy'],
+            store: {
+                setConnectSettings: () => {},
+            } as unknown as ExposeConnectWsParams['store'],
+        });
+        // The window exists, but the renderer has not mounted its listener yet.
+
+        const client = await openClient(port, 'https://app.test');
+        jest.mocked(findProcessFromIncomingPort).mockResolvedValueOnce({
+            name: 'app',
+            pid: '1',
+            fullPath: '/Applications/App.app/',
+        });
+        expect(await request(client, handshake)).toMatchObject({ payload: 'ok' });
+
+        void request(client, { type: CORE_CALL, payload: { method: 'getFeatures' } });
+        await rendererCall.promise;
+        expect(send).toHaveBeenCalledWith(
+            'connect-popup/call',
+            expect.objectContaining({ method: 'getFeatures' }),
+        );
+    });
+
     describe('idle timeout', () => {
         beforeEach(() => {
             jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
