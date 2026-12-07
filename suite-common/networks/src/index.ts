@@ -96,7 +96,6 @@ export {
 
 export type { NetworksServices, NetworksDep } from './NetworksServices';
 
-export type { Network, Networks } from './Network';
 export {
     createNetworkIcon,
     injectNetworkIcon,

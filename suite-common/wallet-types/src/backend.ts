@@ -1,6 +1,7 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-import { type BackendType, type NetworkSymbol } from '@suite-common/wallet-config';
 import type { CardanoProtocolParameters } from '@trezor/blockchain-link-types';
+import { type BackendType } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TimerId } from '@trezor/type-utils';
 
 /**

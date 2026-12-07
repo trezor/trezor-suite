@@ -1,5 +1,6 @@
 import { type TokenSymbol } from '@suite-common/tokens';
-import { type AccountType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';

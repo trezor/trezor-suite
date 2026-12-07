@@ -1,5 +1,5 @@
-import { type AccountType } from '@suite-common/wallet-config';
 import { type FormStateTxType } from '@suite-common/wallet-types';
+import { type AccountType } from '@trezor/network-module-suite-common-types';
 
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';
