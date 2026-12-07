@@ -1,5 +1,6 @@
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     type TRADING_FORM_CRYPTO_INPUT,
     type TRADING_FORM_OUTPUT_AMOUNT,
@@ -14,7 +15,6 @@ import {
 import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingAllFormProps } from '#src/types/trading/tradingForm';
 
 const bitcoinSymbol = asNetworkSymbol('btc');

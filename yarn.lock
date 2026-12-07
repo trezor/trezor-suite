@@ -17585,6 +17585,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/amount@workspace:*, @suite/amount@workspace:suite/amount":
+  version: 0.0.0-use.local
+  resolution: "@suite/amount@workspace:suite/amount"
+  dependencies:
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/analytics@workspace:*, @suite/analytics@workspace:suite/analytics":
   version: 0.0.0-use.local
   resolution: "@suite/analytics@workspace:suite/analytics"
@@ -21137,6 +21150,7 @@ __metadata:
     "@suite-common/walletconnect": "workspace:*"
     "@suite/account": "workspace:*"
     "@suite/address": "workspace:*"
+    "@suite/amount": "workspace:*"
     "@suite/analytics": "workspace:*"
     "@suite/app-assets": "workspace:*"
     "@suite/assets": "workspace:*"

@@ -57,7 +57,7 @@ jest.mock('@suite/intl', () => ({
     useTranslation: () => ({ translationString: (id: string) => id }),
 }));
 
-jest.mock('#src/hooks/wallet/useBitcoinAmountUnit', () => ({
+jest.mock('@suite/amount', () => ({
     useBitcoinAmountUnit: () => ({ isBtcSatsAmountUnit: false }),
 }));
 

@@ -1,3 +1,4 @@
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_DEFAULT_CRYPTO_CURRENCY,
     type TradingFiatRatesProps,
@@ -6,7 +7,6 @@ import {
     useTradingFiatValues as useCommonTradingFiatValues,
 } from '@suite-common/trading';
 
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 
 type SuiteTradingFiatRatesProps = Omit<TradingFiatRatesProps, 'shouldSendInSats'>;
 

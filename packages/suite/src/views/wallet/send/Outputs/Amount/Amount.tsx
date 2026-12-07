@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
@@ -27,7 +28,6 @@ import { BigNumber } from '@trezor/utils';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import {
     validateDecimals,

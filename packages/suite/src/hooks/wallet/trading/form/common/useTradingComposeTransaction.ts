@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
@@ -45,7 +46,6 @@ import {
 } from '#src/types/trading/tradingForm';
 import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';
 
-import { useBitcoinAmountUnit } from '../../../useBitcoinAmountUnit';
 
 type BitcoinSwapFromAddressInputKeyParams = {
     symbol: NetworkSymbol;

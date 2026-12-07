@@ -110,6 +110,7 @@
         "@suite-common/walletconnect": "workspace:*",
         "@suite/account": "workspace:*",
         "@suite/address": "workspace:*",
+        "@suite/amount": "workspace:*",
         "@suite/analytics": "workspace:*",
         "@suite/app-assets": "workspace:*",
         "@suite/assets": "workspace:*",

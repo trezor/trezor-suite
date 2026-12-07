@@ -1,5 +1,6 @@
 import type { BankAccount } from 'invity-api';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
@@ -26,7 +27,6 @@ import { submitRequestFormThunk } from '#src/actions/wallet/trading/tradingCommo
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTradingFormAccount';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { buildSellReturnUrl } from '#src/utils/wallet/trading/buildSellReturnUrl';
 
 import { useTradingErrorToast } from './useTradingErrorToast';
