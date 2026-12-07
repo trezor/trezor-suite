@@ -43,6 +43,9 @@ module.exports = {
     // Coverage is still collected and its thresholds enforced; only the text reporter's table is
     // dropped from the output. The json/lcov artifacts are written as before.
     coverageReporters: ['clover', 'json', 'lcov'],
+    // The generated Stablecoin API schemas are one ~9k-line file; instrumenting it makes Babel print
+    // a "code generator has deoptimised" note on every run and says nothing about test quality.
+    coveragePathIgnorePatterns: ['/node_modules/', '/earn-stablecoin-defs/'],
 
     // An array of regexp patterns that are matched against all source file paths before re-running tests in watch mode
     watchPathIgnorePatterns: ['libDev', 'lib'],
