@@ -167,9 +167,7 @@ export class WebExtensionPopup extends Popup {
             // The newer open() has its own tab; this one would only linger.
             this.logger.debug('closing popup tab of a superseded open:', tab?.id);
             if (tab?.id) {
-                chrome.tabs.remove(tab.id, () => {
-                    this.logChromeError('close', chrome.runtime.lastError);
-                });
+                this.closeTab(tab.id);
             }
 
             return;
@@ -201,10 +199,12 @@ export class WebExtensionPopup extends Popup {
         const tabId = this.popupWindow?.id;
         if (!tabId) return;
 
-        chrome.tabs.remove(tabId, () => {
-            this.logChromeError('close', chrome.runtime.lastError);
-        });
+        this.closeTab(tabId);
         this.popupWindow = undefined;
+    }
+
+    private closeTab(tabId: number): void {
+        chrome.tabs.remove(tabId, () => this.logChromeError('close', chrome.runtime.lastError));
     }
 
     protected isOpen(): Promise<boolean> {
@@ -214,6 +214,12 @@ export class WebExtensionPopup extends Popup {
     }
 
     protected onReset(focus = true): void {
+        // An open() still waiting for chrome must not adopt its tab after reset():
+        // settle the deferred it would resolve and drop it, so its callbacks are
+        // superseded like those of an open() replaced by a newer one.
+        this.popupWindowPromise?.reject(new Error('Popup open superseded'));
+        this.popupWindowPromise = undefined;
+
         if (!focus || !this.extensionTabId) return;
 
         this.logger.debug('Focusing back to extension tab:', this.extensionTabId);
