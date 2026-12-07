@@ -120,8 +120,18 @@ Fetch `runs/…` under the same prefix for the document behind a point.
 ## Lighthouse
 
 Lighthouse records a timespan around each `@perf` measurement and the run stores the flow result —
-one audited step per timespan — as an artifact of kind `flow-result`. Fetch one and render it, with
-nothing installed but Lighthouse itself:
+one audited step per timespan — as an artifact of kind `flow-result`.
+
+On the dashboard, every point of a run that has one links it as **report**, opened in the
+[Lighthouse viewer](https://googlechrome.github.io/lighthouse/viewer/) through `?jsonurl=`, which
+fetches the file from the store (it serves `access-control-allow-origin: *`). A card whose scenario
+has a report also offers **Lighthouse against develop**: opened, it downloads the latest report and
+develop's latest for the same scenario and model (on develop, the one before it) and lists the
+audits whose values moved, biggest relative change first. Pull request runs record no Lighthouse
+report, so a pull request's card offers no diff; its points table links reports only for the branch
+runs drawn beside the PR's.
+
+Or fetch one and render it, with nothing installed but Lighthouse itself:
 
 ```sh
 curl -sO https://dev.suite.sldev.cz/e2e/perf/v1/runs/web/develop/<commit-id>/<run>-1/shard-web-3/flow-<test>-T3W1-0.json
