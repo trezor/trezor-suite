@@ -92,6 +92,23 @@ export const fetchBaselineDocument = async (
 };
 
 /**
+ * The platforms whose develop trend exists, for the links that point at it. Probed by the sealed
+ * baseline, a small object written by the same runs, rather than the index, which grows with every
+ * run. Only a confirmed 404 hides one: an unreachable store is no reason to drop a working link.
+ */
+export const listPlatformsWithHistory = async (
+    platforms: readonly PerfPlatform[],
+    branch: string,
+    fetchImpl: FetchLike = fetch,
+): Promise<PerfPlatform[]> => {
+    const outcomes = await Promise.all(
+        platforms.map(platform => fetchStoreText(baselineUrl(platform, branch), fetchImpl)),
+    );
+
+    return platforms.filter((_, index) => outcomes[index]?.status !== 'absent');
+};
+
+/**
  * The served baseline wins over the numbers committed in a `budgets.ts`, metric by metric: the
  * committed values stay as the offline fallback and as what a local run compares against, while the
  * served ones are what CI measured last on the base branch.

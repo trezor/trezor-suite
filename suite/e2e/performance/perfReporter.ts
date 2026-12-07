@@ -3,6 +3,7 @@ import chalk from 'chalk';
 
 import {
     Baselines,
+    COMMITTED_BASELINE_SOURCE,
     Limits,
     PerfJsonReport,
     PerfMetrics,
@@ -11,6 +12,7 @@ import {
     buildJsonReport,
     compareScenario,
     formatMetricValue,
+    loadComparisonBaselines,
     measurementKey,
     resolveBudget,
     resolvePlatform,
@@ -142,6 +144,18 @@ class PerfReporter implements Reporter {
             return;
         }
 
+        // In CI, develop's sealed baseline: what the base branch last measured untraced, the way a
+        // pull request measures. Elsewhere, and whenever it cannot be read, the committed numbers.
+        const platform = resolvePlatform(process.env.PERF_PLATFORM);
+        const {
+            baselines,
+            source: baselineSource,
+            servedLabels,
+        } = await loadComparisonBaselines({
+            platform,
+            committed: BASELINES,
+        });
+
         // Aggregate retries: one median comparison per measurement (a test may run 2-3× on CI).
         // Grouping by scenario alone would average a slow device model with a fast one and hide a
         // breach in the middle.
@@ -170,7 +184,7 @@ class PerfReporter implements Reporter {
                 const comparison = compareScenario(
                     scenario,
                     median,
-                    resolveBudget(BASELINES, scenario, project),
+                    resolveBudget(baselines, scenario, project),
                     resolveBudget(LIMITS, scenario, project),
                 );
 
@@ -190,12 +204,19 @@ class PerfReporter implements Reporter {
         const hasProfiled = scenarios.some(entry => entry.profiled);
         // Chalk keeps its colors in GitHub Actions logs, so a failure is visible at a glance.
         const headerStyle = overLimit.length > 0 ? chalk.bold.red : chalk.bold.green;
+        const committedFallbacks =
+            baselineSource === COMMITTED_BASELINE_SOURCE
+                ? 0
+                : scenarios.filter(
+                      entry => !servedLabels.has(measurementKey(entry.scenario, entry.project)),
+                  ).length;
 
         const lines: string[] = [
             '',
             headerStyle('━'.repeat(72)),
             headerStyle('PERFORMANCE REPORT'),
             headerStyle('━'.repeat(72)),
+            `Baselines: ${baselineSource}${committedFallbacks > 0 ? ` (${COMMITTED_BASELINE_SOURCE} for ${committedFallbacks} measurement(s) it does not hold)` : ''}`,
         ];
 
         if (hasProfiled) {
@@ -297,8 +318,6 @@ class PerfReporter implements Reporter {
         );
 
         // For the publish job; a platform it cannot name contributes no history.
-        const platform = resolvePlatform(process.env.PERF_PLATFORM);
-
         if (platform) {
             writeHistoryFile(
                 buildHistoryFile(
@@ -325,9 +344,15 @@ class PerfReporter implements Reporter {
                 runs: entry.runs,
                 report: entry.report,
                 suggestedLimits: suggestedLimits[entry.key],
+                // Develop's baseline may not hold every measurement; those fall back to budgets.ts.
+                baselineSource: servedLabels.has(entry.key)
+                    ? baselineSource
+                    : COMMITTED_BASELINE_SOURCE,
+                profiled: entry.profiled,
             })),
             budgetsPath: BUDGETS_MODULE_PATH,
             profiled: hasProfiled,
+            baselineSource,
             log: message => {
                 // eslint-disable-next-line no-console
                 console.log(message);

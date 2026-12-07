@@ -4,8 +4,15 @@ import * as path from 'path';
 
 import { PERF_REPORT_MARKER, formatDashboardSection, perfReportComment } from './markdown';
 import type { PerfPlatform, PerfRun, PerfRunContext, PerfUploadFile } from './store';
-import { STORE_PREFIX, buildUploadBundle, dashboardUrl, indexKey, publicUrl } from './store';
-import { fetchStoreText } from './storeReader';
+import {
+    STORE_PREFIX,
+    TREND_PLATFORMS,
+    buildUploadBundle,
+    dashboardUrl,
+    indexKey,
+    publicUrl,
+} from './store';
+import { fetchStoreText, listPlatformsWithHistory } from './storeReader';
 
 /**
  * The half of publishing that every platform shares: who the run is, reading back the rolling index,
@@ -244,12 +251,14 @@ const linkOnPullRequest = async ({
             runUrl: identity.runUrl,
         }),
     }));
+    // The preamble is rewritten on every pass, so this writer names the same trends as the e2e jobs.
+    const trendPlatforms = await listPlatformsWithHistory(TREND_PLATFORMS, 'develop');
     const result = await upsertPrComment({
         marker: PERF_REPORT_MARKER,
         buildBody: existingBody =>
             sections.reduce<string | undefined>(
                 (body, { label, section }) =>
-                    perfReportComment({ existingBody: body, label, section }),
+                    perfReportComment({ existingBody: body, label, section, trendPlatforms }),
                 existingBody,
             ) ?? '',
         holdsOwnContent: body => sections.every(({ section }) => body.includes(section)),
