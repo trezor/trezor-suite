@@ -17,6 +17,7 @@ import { isMainWindowUsable } from './libs/isMainWindowUsable';
 import { loadIndex } from './libs/loadIndex';
 import type { ILogger } from './libs/logger';
 import { type MainWindowProxy } from './libs/main-window-proxy';
+import { installNavigationLock } from './libs/navigationLock';
 import { hasSwitch } from './libs/process-switches';
 import { isValidProtocol } from './libs/protocol';
 import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
@@ -77,20 +78,9 @@ export const createDesktopMainApp =
         });
 
         app.on('web-contents-created', (_, contents) => {
-            contents.on('will-navigate', (event, navigationUrl) => {
-                /**
-                 * The apps-embedding module installs its own origin-scoped guard on its view,
-                 * and that guard is what reports a block back to the renderer.
-                 * Deferring keeps the decision in one place.
-                 */
-                if (isWebContentsOfInAppBrowser(contents.id)) {
-                    return;
-                }
-
-                // See: https://www.electronjs.org/docs/latest/tutorial/security#13-disable-or-limit-navigation
-
-                deps.logger.error('electron', `Prevented unexpected redirect to: ${navigationUrl}`);
-                event.preventDefault();
+            installNavigationLock(contents, {
+                isInAppBrowser: isWebContentsOfInAppBrowser,
+                logger: deps.logger,
             });
         });
 
