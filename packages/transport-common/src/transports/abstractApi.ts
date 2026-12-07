@@ -199,11 +199,21 @@ export abstract class AbstractApiTransport extends AbstractTransport {
                     return error({ code: releaseIntentResponse.error.code });
                 }
 
-                await this.api.closeDevice(releaseIntentResponse.payload.path, { channel: 'read' });
-
-                await this.sessionsClient.releaseDone({
-                    path: releaseIntentResponse.payload.path,
-                });
+                try {
+                    await this.api.closeDevice(releaseIntentResponse.payload.path, {
+                        channel: 'read',
+                    });
+                } catch (err) {
+                    // releaseDone below releases the session anyway, so the release
+                    // itself succeeded, as in releaseSync
+                    this.logger?.error(this.name, 'release: closeDevice error: ', err);
+                } finally {
+                    // always reached, even when closeDevice failed, so the lock
+                    // taken by releaseIntent is freed
+                    await this.sessionsClient.releaseDone({
+                        path: releaseIntentResponse.payload.path,
+                    });
+                }
 
                 return success(null);
             },
