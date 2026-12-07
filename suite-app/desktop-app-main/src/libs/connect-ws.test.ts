@@ -5,7 +5,7 @@ import { CORE_CALL, POPUP } from '@trezor/connect';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
 import { createDeferred } from '@trezor/utils';
 
-import { rejectMessage } from './connect-popup-messages';
+import { markRendererReady, rejectMessage, setRendererNotReady } from './connect-popup-messages';
 import {
     MAX_CONCURRENT_CONNECTIONS,
     MAX_CONNECTIONS_PER_ORIGIN,
@@ -105,6 +105,9 @@ describe('connect-ws', () => {
             store: {} as ExposeConnectWsParams['store'],
             ...dependencies,
         });
+        // The renderer mounts and calls connect-popup/ready; a test that needs the time before
+        // that calls setRendererNotReady().
+        markRendererReady();
 
         return startResult.payload.port;
     };
@@ -248,9 +251,7 @@ describe('connect-ws', () => {
         );
     });
 
-    // Documents a bug: the call goes out as soon as the window exists, although the renderer has
-    // not called connect-popup/ready yet and may not have registered its listener.
-    it('sends a call before the renderer says it listens', async () => {
+    it('holds a call until the renderer says it listens', async () => {
         const rendererCall = createDeferred<unknown>();
         const send = jest.fn((_channel: string, call: unknown) => rendererCall.resolve(call));
         const port = await startServer({
@@ -262,6 +263,7 @@ describe('connect-ws', () => {
             } as unknown as ExposeConnectWsParams['store'],
         });
         // The window exists, but the renderer has not mounted its listener yet.
+        setRendererNotReady();
 
         const client = await openClient(port, 'https://app.test');
         jest.mocked(findProcessFromIncomingPort).mockResolvedValueOnce({
@@ -272,6 +274,10 @@ describe('connect-ws', () => {
         expect(await request(client, handshake)).toMatchObject({ payload: 'ok' });
 
         void request(client, { type: CORE_CALL, payload: { method: 'getFeatures' } });
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(send).not.toHaveBeenCalled();
+
+        markRendererReady();
         await rendererCall.promise;
         expect(send).toHaveBeenCalledWith(
             'connect-popup/call',
