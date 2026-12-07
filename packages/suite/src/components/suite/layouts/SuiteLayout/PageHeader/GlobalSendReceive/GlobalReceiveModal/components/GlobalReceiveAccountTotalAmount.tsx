@@ -1,15 +1,13 @@
 import { useSelector } from 'react-redux';
 
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { AssetFiatValue, AssetItemBalanceLayout } from '@suite/assets';
 import {
     type StakingRootState,
     selectStakingAccountAmountOutsideBalance,
 } from '@suite-common/earn-staking';
-import { useFormatters } from '@suite-common/formatters';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { BASE_CURRENCY_ZERO, getAccountFiatBalance } from '@suite-common/wallet-utils';
-import { Text } from '@trezor/components';
 
 type GlobalReceiveAccountTotalAmountProps = {
     account: Account;
@@ -19,7 +17,6 @@ type GlobalReceiveAccountTotalAmountProps = {
 export const GlobalReceiveAccountTotalAmount = ({
     account,
 }: GlobalReceiveAccountTotalAmountProps) => {
-    const { BaseCurrencyAmountFormatter } = useFormatters();
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const rates = useSelector(selectCurrentFiatRates);
 
@@ -36,13 +33,8 @@ export const GlobalReceiveAccountTotalAmount = ({
     });
 
     return (
-        <Text typographyStyle="body-md">
-            <HiddenPlaceholder>
-                <BaseCurrencyAmountFormatter
-                    value={fiatAmount ?? BASE_CURRENCY_ZERO}
-                    currency={baseCurrencyCode}
-                />
-            </HiddenPlaceholder>
-        </Text>
+        <AssetItemBalanceLayout
+            primaryContent={<AssetFiatValue amount={fiatAmount ?? BASE_CURRENCY_ZERO} />}
+        />
     );
 };

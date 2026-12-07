@@ -4,8 +4,8 @@ import { Column, Row, Text } from '@trezor/components';
 
 type AssetItemIdentityLayoutProps = {
     icon: ReactNode;
-    name: ReactNode;
-    networkName: ReactNode;
+    primaryContent: ReactNode;
+    secondaryContent?: ReactNode;
     badge?: ReactNode;
     'data-testid'?: string;
     isDisabled?: boolean;
@@ -13,8 +13,8 @@ type AssetItemIdentityLayoutProps = {
 
 export const AssetItemIdentityLayout = ({
     icon,
-    name,
-    networkName,
+    primaryContent,
+    secondaryContent,
     badge,
     'data-testid': dataTestId,
     isDisabled,
@@ -23,6 +23,7 @@ export const AssetItemIdentityLayout = ({
         {icon}
         <Column alignItems="flex-start" overflow="hidden" minWidth={0}>
             <Text
+                as="div"
                 typographyStyle="body-md"
                 intent="neutral"
                 ellipsisLineCount={1}
@@ -30,21 +31,26 @@ export const AssetItemIdentityLayout = ({
                 isDisabled={isDisabled}
                 data-testid={dataTestId}
             >
-                {name}
+                {primaryContent}
             </Text>
-            <Row gap={8} maxWidth="100%">
-                <Text
-                    typographyStyle="body-sm"
-                    intent="neutral"
-                    priority="secondary"
-                    ellipsisLineCount={1}
-                    maxWidth="100%"
-                    isDisabled={isDisabled}
-                >
-                    {networkName}
-                </Text>
-                {badge}
-            </Row>
+            {(secondaryContent != null || badge != null) && (
+                <Row gap={8} maxWidth="100%">
+                    {secondaryContent != null && (
+                        <Text
+                            as="div"
+                            typographyStyle="body-sm"
+                            intent="neutral"
+                            priority="secondary"
+                            ellipsisLineCount={1}
+                            maxWidth="100%"
+                            isDisabled={isDisabled}
+                        >
+                            {secondaryContent}
+                        </Text>
+                    )}
+                    {badge}
+                </Row>
+            )}
         </Column>
     </Row>
 );

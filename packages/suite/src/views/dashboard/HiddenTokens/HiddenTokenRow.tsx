@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { AssetItem } from '@suite/assets';
+import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
 import { gotoThunk } from '@suite/router';
 import {
     selectHiddenAssetAmount,
@@ -81,14 +81,14 @@ export const HiddenTokenRow = memo(function HiddenTokenRow({
             data-testid={`@hidden-tokens/item/${networkSymbol}/${contractAddress ?? 'coin'}`}
         >
             <Row gap={16} padding={HIDDEN_TOKEN_ROW_PADDING} justifyContent="space-between">
-                <AssetItem.Identity
+                <AssetItemIdentity
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}
                     showNetworkIcon
                     data-testid="@dashboard/home-asset/name"
                 />
                 {amount !== undefined && (
-                    <AssetItem.Balance
+                    <AssetItemBalance
                         fiatAmountTestId="@asset-table/fiat-balance"
                         cryptoAmountTestId="@asset-table/crypto-balance"
                         networkSymbol={networkSymbol}

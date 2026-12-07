@@ -1,4 +1,4 @@
-import { AssetItem } from '@suite/assets';
+import { AssetItemBalance } from '@suite/assets';
 import { selectAccountAssetCryptoBalance } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectAccountByKey, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
@@ -43,7 +43,7 @@ export const AssetDetailAccountListItem = ({
                 account={account}
                 data-testid={`${dataTestId}/${account.accountType}/${account.index}`}
             />
-            <AssetItem.Balance
+            <AssetItemBalance
                 networkSymbol={account.symbol}
                 contractAddress={contractAddress}
                 balance={{ cryptoAmount: cryptoBalance, fiatAmount }}

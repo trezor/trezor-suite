@@ -1,4 +1,4 @@
-import { AssetItem } from '@suite/assets';
+import { AssetItemIdentityLayout } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { useNetworkStakingRate } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
@@ -37,10 +37,10 @@ export const AccountStakingRow = ({
             isStaking
             networkSymbol={networkSymbol}
             identity={
-                <AssetItem.IdentityLayout
+                <AssetItemIdentityLayout
                     icon={<IconCircle icon={PiggyBankFilledIcon} size={40} intent="neutral" />}
-                    name={<Translation id="TR_EARN_STAKING" />}
-                    networkName={<NetworkNameFormatter value={networkSymbol} />}
+                    primaryContent={<Translation id="TR_EARN_STAKING" />}
+                    secondaryContent={<NetworkNameFormatter value={networkSymbol} />}
                     data-testid="@dashboard/home-asset/name"
                     badge={
                         isApyAvailable(rate) &&

@@ -3,17 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
-import { toTokenAddress } from '@suite-common/tokens';
-import { type Account } from '@suite-common/wallet-types';
-import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { Box, Divider } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetRowAccountWithBalance } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAccount/AssetRowAccountWithBalance';
-import { AssetRowToken } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowToken/AssetRowToken';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
 import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
@@ -28,6 +23,7 @@ import { globalSendReceiveFiltersSelectors } from '#src/slices/wallet/globalSend
 
 import { AssetSearchWithNetworkFilter } from '../AssetSearchWithNetworkFilter/AssetSearchWithNetworkFilter';
 import { type GlobalSendTarget } from '../types';
+import { GlobalSendAssetRow } from './GlobalSendAssetRow';
 import { useAccountWithTokensOptions } from './hooks/useAccountWithTokensOptions';
 import { type SendTargetOptionsState, selectSendTargetOptions } from './selectSendTargetOptions';
 
@@ -71,18 +67,9 @@ export function GlobalSendModal({
     const listRef = useRef<HTMLDivElement>(null);
     const filledSearch = useSelector(globalSendReceiveFiltersSelectors.filledSearch);
 
-    const handleAccountClick = useCallback(
-        (account: Account) => {
-            submitRef.current?.({ account }, filledSearch);
-        },
-        [submitRef, filledSearch],
-    );
-    const handleTokenClick = useCallback(
-        (token: TokenInfo, account: Account) => {
-            submitRef.current?.(
-                { account, contractAddress: toTokenAddress(token.contract) },
-                filledSearch,
-            );
+    const handleAssetClick = useCallback(
+        (target: GlobalSendTarget) => {
+            submitRef.current?.(target, filledSearch);
         },
         [submitRef, filledSearch],
     );
@@ -97,23 +84,8 @@ export function GlobalSendModal({
                     return <AssetGroupSpace size={item.size} />;
 
                 case 'account':
-                    return (
-                        <AssetRowAccountWithBalance
-                            dataTestId={`@asset-picker/send/option/${item.account.accountType}/${item.account.symbol}/${item.account.index}`}
-                            account={item.account}
-                            onClick={handleAccountClick}
-                        />
-                    );
-
                 case 'token':
-                    return (
-                        <AssetRowToken
-                            dataTestId={`@asset-picker/send/option/${item.account.accountType}/${item.account.symbol}/${item.account.index}/token/${item.token.symbol}`}
-                            token={item.token}
-                            account={item.account}
-                            onClick={handleTokenClick}
-                        />
-                    );
+                    return <GlobalSendAssetRow item={item} onClick={handleAssetClick} />;
 
                 case 'hidden-tokens':
                     return (
@@ -126,10 +98,9 @@ export function GlobalSendModal({
                                 )}
                                 renderItem={groupItem =>
                                     groupItem.type === 'token' && (
-                                        <AssetRowToken
-                                            token={groupItem.token}
-                                            account={groupItem.account}
-                                            onClick={handleTokenClick}
+                                        <GlobalSendAssetRow
+                                            item={groupItem}
+                                            onClick={handleAssetClick}
                                             isInsideGroup
                                         />
                                     )
@@ -143,7 +114,7 @@ export function GlobalSendModal({
                     );
             }
         },
-        [handleAccountClick, handleTokenClick, toggleGroup],
+        [handleAssetClick, toggleGroup],
     );
 
     return (

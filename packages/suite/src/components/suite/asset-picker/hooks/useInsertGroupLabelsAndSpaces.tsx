@@ -21,7 +21,13 @@ export function useInsertGroupLabelsAndSpaces(
 
                 list.push({
                     type: 'group-label',
-                    label: <AccountLabel account={item.account} showAccountTypeBadge={true} />,
+                    label: (
+                        <AccountLabel
+                            account={item.account}
+                            showAccountTypeBadge={true}
+                            accountTypeBadgeSize="small"
+                        />
+                    ),
                 });
 
                 currentAccount = item.account;
