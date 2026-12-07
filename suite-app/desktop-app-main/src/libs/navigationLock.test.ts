@@ -43,4 +43,24 @@ describe(installNavigationLock.name, () => {
         expect(event.preventDefault).not.toHaveBeenCalled();
         expect(deps.logger.error).not.toHaveBeenCalled();
     });
+
+    // Documents the current gap: a server redirect and a subframe navigation do not fire
+    // will-navigate, so the lock does not block them.
+    it('does not prevent will-redirect', () => {
+        const { contents } = setup();
+        const event = createEvent();
+
+        contents.emit('will-redirect', event, NAVIGATION_URL);
+
+        expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('does not prevent will-frame-navigate of a subframe', () => {
+        const { contents } = setup();
+        const details = { ...createEvent(), isMainFrame: false, url: NAVIGATION_URL };
+
+        contents.emit('will-frame-navigate', details);
+
+        expect(details.preventDefault).not.toHaveBeenCalled();
+    });
 });
