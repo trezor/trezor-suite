@@ -3,13 +3,15 @@ import type { EvmHexString } from '@suite-common/schemas/src/evm';
 import type { Account, AllowanceTransactionType } from '@suite-common/wallet-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-export const YIELD_FLOW_TYPES = ['deposit', 'withdraw', 'redeem', 'claim'] as const;
+export const YIELD_FLOW_TYPES = ['deposit', 'withdraw', 'claim'] as const;
 export const YIELD_FLOW_STEPS = ['wrap', 'approve', 'action', 'unwrap', 'complete'] as const;
 
 export type YieldFlowType = (typeof YIELD_FLOW_TYPES)[number];
 export type WrappedNativeFlowType = 'wrap' | 'unwrap';
 export type YieldPositionFlowType = Exclude<YieldFlowType, 'claim'>;
-export type YieldWithdrawFlowType = Extract<YieldFlowType, 'withdraw' | 'redeem'>;
+export type YieldWithdrawOperation = 'withdraw' | 'redeem';
+export type YieldPositionAction =
+    { flowType: 'deposit' } | { flowType: 'withdraw'; operation: YieldWithdrawOperation };
 export type YieldFlowStepId = (typeof YIELD_FLOW_STEPS)[number];
 export type WrappedNativeStepId = Extract<YieldFlowStepId, 'wrap' | 'unwrap'>;
 export type YieldApprovalOrigin = 'flow' | 'modify';

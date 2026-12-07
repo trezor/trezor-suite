@@ -261,7 +261,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
                     account,
                     token,
                     unwrapAmount: '1',
-                    yieldFlow: { flowKey: 'yield-flow', flowType: 'redeem' },
+                    yieldFlow: { operation: 'redeem' },
                 }),
             )
             .unwrap();
@@ -273,8 +273,7 @@ describe('submitUnwrapNativeTokenThunk', () => {
 
     describe('in-flow failure analytics', () => {
         const yieldFlow = {
-            flowKey: 'yield-flow',
-            flowType: 'redeem',
+            operation: 'redeem',
             vaultId: 'vault-1',
         } as const;
 

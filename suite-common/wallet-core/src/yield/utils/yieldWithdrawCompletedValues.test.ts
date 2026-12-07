@@ -34,13 +34,13 @@ const base = {
     token,
     receiptToken,
     pricePerShareState,
-} satisfies Omit<Params, 'flowType' | 'completedAmount' | 'unwrappedAmount'>;
+} satisfies Omit<Params, 'operation' | 'completedAmount' | 'unwrappedAmount'>;
 
 describe('getYieldWithdrawCompletedValues', () => {
     it('redeem without unwrap: sends the trSHETHp shares entered, receives WETH', () => {
         const { input, output } = getYieldWithdrawCompletedValues({
             ...base,
-            flowType: 'redeem',
+            operation: 'redeem',
             completedAmount: '2', // shares
             unwrappedAmount: null,
         });
@@ -52,7 +52,7 @@ describe('getYieldWithdrawCompletedValues', () => {
     it('redeem with unwrap: sends the trSHETHp shares, receives native ETH', () => {
         const { input, output } = getYieldWithdrawCompletedValues({
             ...base,
-            flowType: 'redeem',
+            operation: 'redeem',
             completedAmount: '2', // shares
             unwrappedAmount: '2.1', // ETH received after unwrap
         });
@@ -65,7 +65,7 @@ describe('getYieldWithdrawCompletedValues', () => {
     it('withdraw (asset unit) without unwrap: derives the trSHETHp shares sent, receives WETH', () => {
         const { input, output } = getYieldWithdrawCompletedValues({
             ...base,
-            flowType: 'withdraw',
+            operation: 'withdraw',
             completedAmount: '2.1', // WETH
             unwrappedAmount: null,
         });
@@ -78,7 +78,7 @@ describe('getYieldWithdrawCompletedValues', () => {
     it('withdraw (asset unit) with unwrap: derives the trSHETHp shares sent, receives native ETH', () => {
         const { input, output } = getYieldWithdrawCompletedValues({
             ...base,
-            flowType: 'withdraw',
+            operation: 'withdraw',
             completedAmount: '2.1', // WETH
             unwrappedAmount: '2.1', // ETH received after unwrap
         });
@@ -90,11 +90,11 @@ describe('getYieldWithdrawCompletedValues', () => {
 
     it.each(['redeem', 'withdraw'] as const)(
         '%s without a known price per share: falls back to the completed amount for both legs',
-        flowType => {
+        operation => {
             const { input, output } = getYieldWithdrawCompletedValues({
                 ...base,
                 pricePerShareState: undefined,
-                flowType,
+                operation,
                 completedAmount: '2.1',
                 unwrappedAmount: null,
             });

@@ -25,7 +25,7 @@ import type {
     YieldFlowStepId,
     YieldFlowType,
     YieldPendingTransactionState,
-    YieldWithdrawFlowType,
+    YieldWithdrawOperation,
 } from '../yieldTypes';
 
 type TokenLike = {
@@ -83,7 +83,7 @@ type BuildYieldWithdrawCalldataParams = {
     flowData: YieldFlowResolvedData;
     ownerAddress: EvmAddress;
     receiverAddress: EvmAddress;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
 };
 
 type BuildYieldDepositCalldataParams = {
@@ -113,8 +113,10 @@ type BuildEvmFeeFieldsParams = {
 export const getYieldFlowKey = ({ accountKey, tokenContract, yieldId }: GetYieldFlowKeyParams) =>
     `${accountKey}:${yieldId}:${tokenContract?.toLowerCase() ?? ''}`;
 
-export const isYieldWithdrawFlow = (flowType: YieldFlowType): flowType is YieldWithdrawFlowType =>
-    flowType === 'withdraw' || flowType === 'redeem';
+export const isYieldActionForFlow = (
+    type: YieldPendingTransactionState['type'],
+    flowType: YieldFlowType,
+) => type === flowType || (flowType === 'withdraw' && type === 'redeem');
 
 type GetYieldFlowStepSequenceParams<TFlowType extends YieldFlowType> = {
     flowType: TFlowType;
@@ -162,24 +164,24 @@ export const getNextYieldFlowStep = (
 };
 type GetYieldWithdrawInputTokenParams = {
     flowData: YieldFlowResolvedData;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
 };
 
 export const getYieldWithdrawInputToken = ({
     flowData,
-    flowType,
+    operation,
 }: GetYieldWithdrawInputTokenParams): YieldFlowDisplayToken =>
-    flowType === 'redeem' ? flowData.receiptToken : flowData.token;
+    operation === 'redeem' ? flowData.receiptToken : flowData.token;
 
 export const buildYieldWithdrawCalldata = ({
     amount,
     flowData,
     ownerAddress,
     receiverAddress,
-    flowType,
+    operation,
 }: BuildYieldWithdrawCalldataParams) => {
-    const isRedeem = flowType === 'redeem';
-    const inputToken = getYieldWithdrawInputToken({ flowData, flowType });
+    const isRedeem = operation === 'redeem';
+    const inputToken = getYieldWithdrawInputToken({ flowData, operation });
     const amountSubunits = unitsToSubunits({
         value: asAmountUnit(new BigNumber(amount)),
         decimals: inputToken.decimals,
@@ -473,6 +475,7 @@ type YieldTxReviewFlowIdentity = {
     accountKey?: AccountKey;
     flowKey?: string;
     flowType?: YieldFlowType;
+    withdrawOperation?: YieldWithdrawOperation;
     createdTimestamp?: number;
 };
 
@@ -480,21 +483,23 @@ type YieldTxReviewFlowMatchParams = {
     accountKey: AccountKey;
     flowKey: string;
     flowType: YieldFlowType;
+    withdrawOperation?: YieldWithdrawOperation;
     notBefore?: number;
 };
 
 export const isYieldTxReviewForFlow = (
     txReview: YieldTxReviewFlowIdentity,
-    { accountKey, flowKey, flowType, notBefore }: YieldTxReviewFlowMatchParams,
+    { accountKey, flowKey, flowType, withdrawOperation, notBefore }: YieldTxReviewFlowMatchParams,
 ) =>
     txReview.accountKey === accountKey &&
     txReview.flowKey === flowKey &&
     txReview.flowType === flowType &&
+    txReview.withdrawOperation === withdrawOperation &&
     (notBefore === undefined || (txReview.createdTimestamp ?? 0) >= notBefore);
 
 export const splitYieldPendingTransaction = (
     pendingTransaction: YieldPendingTransactionState | null,
-    actionKind: YieldFlowType,
+    flowType: YieldFlowType,
 ) => {
     const isApprovalPending =
         pendingTransaction?.type === 'approve' || pendingTransaction?.type === 'revoke';
@@ -502,7 +507,9 @@ export const splitYieldPendingTransaction = (
     return {
         approvalPendingTransaction: isApprovalPending ? pendingTransaction : undefined,
         actionPendingTransaction:
-            pendingTransaction?.type === actionKind ? pendingTransaction : undefined,
+            pendingTransaction && isYieldActionForFlow(pendingTransaction.type, flowType)
+                ? pendingTransaction
+                : undefined,
     };
 };
 

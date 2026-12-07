@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type YieldFlowCompleteValue,
-    type YieldWithdrawFlowType,
+    type YieldRootState,
+    type YieldWithdrawOperation,
     getYieldWithdrawCompletedValues,
+    selectYieldWithdrawOperation,
+    yieldActions,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
 
 import { type YieldFlowContextValues, useYieldFlow } from '../hooks/useYieldFlow';
 
@@ -16,10 +22,10 @@ type UseYieldWithdrawProps = {
 };
 
 export type YieldWithdrawContextValues = Omit<YieldFlowContextValues, 'flowType'> & {
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     completedInput: YieldFlowCompleteValue;
     completedOutput: YieldFlowCompleteValue;
-    toggleWithdrawFlowType: () => void;
+    toggleWithdrawOperation: () => void;
     selectMaxWithdraw: () => void;
     isMaxWithdrawInfoVisible: boolean;
 };
@@ -28,41 +34,63 @@ export const useYieldWithdraw = ({
     account,
     vault,
 }: UseYieldWithdrawProps): YieldWithdrawContextValues | null => {
-    const [flowType, setFlowType] = useState<YieldWithdrawFlowType>('withdraw');
+    const { dispatch } = useServices(injectDispatch);
     const [isMaxWithdrawSelectionPending, setIsMaxWithdrawSelectionPending] = useState(false);
     const [maxWithdrawInfoAmount, setMaxWithdrawInfoAmount] = useState<string | null>(null);
 
     const flowResult = useYieldFlow({
         account,
         vault,
-        flowType,
+        flowType: 'withdraw',
     });
-    const { token, receiptToken, depositedSharesAmount, setAmountInput, liveAmount, flow } =
-        flowResult;
+    const {
+        token,
+        receiptToken,
+        depositedSharesAmount,
+        setAmountInput,
+        liveAmount,
+        flow,
+        flowKey,
+    } = flowResult;
+    const operation = useSelector((state: YieldRootState) =>
+        selectYieldWithdrawOperation(state, flowKey),
+    );
 
-    const toggleWithdrawFlowType = useCallback(() => {
+    const setOperation = useCallback(
+        (nextOperation: YieldWithdrawOperation) =>
+            dispatch(
+                yieldActions.setWithdrawOperation({
+                    flowType: 'withdraw',
+                    flowKey,
+                    operation: nextOperation,
+                }),
+            ),
+        [dispatch, flowKey],
+    );
+
+    const toggleWithdrawOperation = useCallback(() => {
         setIsMaxWithdrawSelectionPending(false);
         setMaxWithdrawInfoAmount(null);
-        setFlowType(prev => (prev === 'redeem' ? 'withdraw' : 'redeem'));
-    }, []);
+        setOperation(operation === 'redeem' ? 'withdraw' : 'redeem');
+    }, [operation, setOperation]);
 
     const selectMaxWithdraw = useCallback(() => {
         // Max redeems the whole share balance; shares have no fiat rate, so the input stays in crypto.
-        if (flowType === 'redeem') {
+        if (operation === 'redeem') {
             setAmountInput(depositedSharesAmount);
 
             return;
         }
 
         setIsMaxWithdrawSelectionPending(true);
-        setFlowType('redeem');
-    }, [depositedSharesAmount, flowType, setAmountInput]);
+        setOperation('redeem');
+    }, [depositedSharesAmount, operation, setAmountInput, setOperation]);
 
     // The flow resets the form while switching units, so fill it only after redeem is ready.
     useEffect(() => {
         if (
             !isMaxWithdrawSelectionPending ||
-            flowType !== 'redeem' ||
+            operation !== 'redeem' ||
             flow.currentStep !== 'action'
         ) {
             return;
@@ -74,7 +102,7 @@ export const useYieldWithdraw = ({
     }, [
         depositedSharesAmount,
         flow.currentStep,
-        flowType,
+        operation,
         isMaxWithdrawSelectionPending,
         setAmountInput,
     ]);
@@ -92,7 +120,7 @@ export const useYieldWithdraw = ({
     const { completedAmount, unwrappedAmount } = flowResult;
     const { input: completedInput, output: completedOutput } = getYieldWithdrawCompletedValues({
         networkSymbol: account.symbol,
-        flowType,
+        operation,
         completedAmount,
         unwrappedAmount,
         token,
@@ -102,13 +130,13 @@ export const useYieldWithdraw = ({
 
     return {
         ...flowResult,
-        flowType,
+        operation,
         token,
         receiptToken,
         vault,
         completedInput,
         completedOutput,
-        toggleWithdrawFlowType,
+        toggleWithdrawOperation,
         selectMaxWithdraw,
         isMaxWithdrawInfoVisible: maxWithdrawInfoAmount !== null,
     };

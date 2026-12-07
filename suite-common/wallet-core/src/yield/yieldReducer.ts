@@ -23,7 +23,8 @@ import {
     type YieldFlowType,
     type YieldGasReserve,
     type YieldPendingTransactionState,
-    type YieldPositionFlowType,
+    type YieldPositionAction,
+    type YieldWithdrawOperation,
 } from './yieldTypes';
 
 // Message ids must exist in the desktop `suite/intl` messages — the desktop app renders
@@ -42,7 +43,7 @@ type YieldSerializedTx = {
 
 export type YieldActionReviewState =
     | {
-          type: YieldPositionFlowType;
+          type: 'deposit' | YieldWithdrawOperation;
           amount: string;
           receiptAmount: string;
           unsignedTransaction: string;
@@ -60,11 +61,10 @@ export type YieldActionReviewState =
 
 type YieldStoreActionReviewDataPayload =
     | (YieldSessionActionPayload & {
-          flowType: YieldPositionFlowType;
           amount: string;
           receiptAmount: string;
           unsignedTransaction: string;
-      })
+      } & YieldPositionAction)
     | (YieldSessionActionPayload & {
           flowType: 'claim';
           rewards: YieldFlowCompleteRewardItem[];
@@ -81,12 +81,15 @@ export type YieldTxReviewState = {
     accountKey?: AccountKey;
     flowKey?: string;
     flowType?: YieldFlowType;
+    withdrawOperation?: YieldWithdrawOperation;
     createdTimestamp?: number;
 };
 
 export type YieldSessionState = {
     step: YieldFlowStepId;
     isWrappedNativeVault: boolean;
+    /** Amount unit of a withdrawal: assets for `withdraw`, vault shares for `redeem`. */
+    withdrawOperation: YieldWithdrawOperation;
     /**
      * Set once the session broadcasts a transaction and never cleared while the flow runs.
      * `action.pendingTransaction` only marks a transaction still in flight — every resolution
@@ -144,6 +147,7 @@ type YieldSessionActionPayload = {
 export const initialStablecoinYieldSessionState: YieldSessionState = {
     step: 'approve',
     isWrappedNativeVault: false,
+    withdrawOperation: 'withdraw',
     hasBroadcastTransaction: false,
     gasReserve: null,
     error: null,
@@ -180,13 +184,13 @@ export const initialStablecoinYieldTxReviewState: YieldTxReviewState = {
     accountKey: undefined,
     flowKey: undefined,
     flowType: undefined,
+    withdrawOperation: undefined,
     createdTimestamp: undefined,
 };
 
 export const initialStablecoinYieldState: YieldState = {
     deposit: Object.create(null),
     withdraw: Object.create(null),
-    redeem: Object.create(null),
     claim: Object.create(null),
     txReview: initialStablecoinYieldTxReviewState,
 };
@@ -616,6 +620,25 @@ const yieldSlice = createSlice({
                 session.action.pendingTransaction = null;
             });
         },
+        setWithdrawOperation(
+            state: YieldState,
+            action: PayloadAction<
+                YieldSessionActionPayload & { operation: YieldWithdrawOperation }
+            >,
+        ) {
+            withSession(state, action.payload, session => {
+                if (
+                    session.step !== 'action' ||
+                    session.action.isSubmitting ||
+                    session.action.pendingTransaction
+                ) {
+                    return;
+                }
+
+                session.withdrawOperation = action.payload.operation;
+                session.action.amount = null;
+            });
+        },
         startSubmittingAction(
             state: YieldState,
             action: PayloadAction<
@@ -665,7 +688,10 @@ const yieldSlice = createSlice({
 
                 session.action.amount = action.payload.amount;
                 session.action.review = {
-                    type: action.payload.flowType,
+                    type:
+                        action.payload.flowType === 'withdraw'
+                            ? action.payload.operation
+                            : 'deposit',
                     amount: action.payload.amount,
                     receiptAmount: action.payload.receiptAmount,
                     unsignedTransaction: action.payload.unsignedTransaction,
@@ -773,6 +799,7 @@ const yieldSlice = createSlice({
                     precomposedTx: PrecomposedTransactionFinal;
                     precomposedForm: FormState;
                     availableRewards?: YieldClaimReward[];
+                    withdrawOperation?: YieldWithdrawOperation;
                     accountKey: AccountKey;
                 }
             >,
@@ -783,6 +810,7 @@ const yieldSlice = createSlice({
             state.txReview.accountKey = action.payload.accountKey;
             state.txReview.flowKey = action.payload.flowKey;
             state.txReview.flowType = action.payload.flowType;
+            state.txReview.withdrawOperation = action.payload.withdrawOperation;
             state.txReview.createdTimestamp = new Date().getTime();
             state.txReview.serializedTx = undefined;
         },
@@ -800,6 +828,7 @@ const yieldSlice = createSlice({
             state.txReview.accountKey = undefined;
             state.txReview.flowKey = undefined;
             state.txReview.flowType = undefined;
+            state.txReview.withdrawOperation = undefined;
             state.txReview.createdTimestamp = undefined;
         },
     },

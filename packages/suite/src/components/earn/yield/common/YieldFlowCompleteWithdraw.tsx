@@ -1,24 +1,22 @@
 import { Translation } from '@suite/intl';
-import { type YieldFlowCompleteValue, type YieldWithdrawFlowType } from '@suite-common/wallet-core';
+import { type YieldFlowCompleteValue } from '@suite-common/wallet-core';
 
 import { YieldFlowComplete } from './YieldFlowComplete';
 import { YieldFlowTransferRow } from './YieldFlowTransferRow';
 
 type YieldFlowCompleteWithdrawProps = {
-    flowType: YieldWithdrawFlowType;
     input: YieldFlowCompleteValue;
     output: YieldFlowCompleteValue;
     vaultId: string;
 };
 
 export const YieldFlowCompleteWithdraw = ({
-    flowType,
     input,
     output,
     vaultId,
 }: YieldFlowCompleteWithdrawProps) => (
     <YieldFlowComplete
-        type={flowType}
+        type="withdraw"
         heading={<Translation id="TR_EARN_YIELD_WITHDRAW_COMPLETE" />}
         description={
             <Translation

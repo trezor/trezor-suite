@@ -72,7 +72,7 @@ describe('isYieldSupported', () => {
         );
     });
 
-    it.each(['deposit', 'withdraw', 'redeem'] as const)(
+    it.each(['deposit', 'withdraw'] as const)(
         'requires firmware 2.12.4 for %s into a wrapped-native vault',
         flowType => {
             expect(

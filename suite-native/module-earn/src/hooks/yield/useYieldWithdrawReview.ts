@@ -7,7 +7,7 @@ import {
     type YieldFlowDisplayToken,
     type YieldFlowResolvedData,
     type YieldRootState,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     isYieldTxReviewForFlow,
     selectYieldTxReview,
 } from '@suite-common/wallet-core';
@@ -34,7 +34,7 @@ type NavigationProps = StackNavigationProps<
 interface UseYieldWithdrawReviewProps {
     flowData: YieldFlowResolvedData;
     flowKey: string;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     onReviewLeave?: () => void;
     reviewToken: YieldFlowDisplayToken;
 }
@@ -42,7 +42,7 @@ interface UseYieldWithdrawReviewProps {
 export const useYieldWithdrawReview = ({
     flowData,
     flowKey,
-    flowType,
+    operation,
     onReviewLeave,
     reviewToken,
 }: UseYieldWithdrawReviewProps) => {
@@ -54,7 +54,7 @@ export const useYieldWithdrawReview = ({
             flow: 'withdraw',
             networkSymbol: flowData.account.symbol,
             vaultId: flowData.vault.id,
-            operation: flowType,
+            operation,
         });
 
     const txReview = useSelector((state: YieldRootState) => selectYieldTxReview(state));
@@ -67,7 +67,8 @@ export const useYieldWithdrawReview = ({
         isYieldTxReviewForFlow(txReview, {
             accountKey: flowData.account.key,
             flowKey,
-            flowType,
+            flowType: 'withdraw',
+            withdrawOperation: operation,
             notBefore: reviewOpenedAt,
         }) && !!txReview.serializedTx;
 
@@ -77,16 +78,20 @@ export const useYieldWithdrawReview = ({
                 signYieldActionReviewThunk({
                     flowData,
                     flowKey,
-                    flowType,
+                    flowType: 'withdraw',
+                    operation,
                     reviewToken,
                 }),
             ),
-        [dispatch, flowData, flowKey, flowType, reviewToken],
+        [dispatch, flowData, flowKey, operation, reviewToken],
     );
 
     const pushAction = useCallback(
-        () => dispatch(pushYieldActionReviewThunk({ flowData, flowKey, flowType })),
-        [dispatch, flowData, flowKey, flowType],
+        () =>
+            dispatch(
+                pushYieldActionReviewThunk({ flowData, flowKey, flowType: 'withdraw', operation }),
+            ),
+        [dispatch, flowData, flowKey, operation],
     );
 
     const onPushSuccess = useCallback(() => navigation.goBack(), [navigation]);

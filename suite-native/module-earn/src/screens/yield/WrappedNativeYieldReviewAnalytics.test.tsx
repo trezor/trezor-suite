@@ -29,11 +29,14 @@ let mockOnError: ComponentProps<typeof WrappedNativeTokenReviewContent>['onError
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => mockNavigation,
-    useRoute: () => ({ params: { withdrawFlowType: mockOperation } }),
+    useRoute: () => ({ params: {} }),
 }));
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
-    selectYieldSessionByFlowKey: () => mockSessions[mockStep],
+    selectYieldSessionByFlowKey: () => ({
+        ...mockSessions[mockStep],
+        withdrawOperation: mockOperation,
+    }),
 }));
 jest.mock('@suite-native/earn', () => ({
     ...jest.requireActual('@suite-native/earn'),
@@ -56,7 +59,7 @@ describe.each([
     { step: 'wrap', operation: 'withdraw', event: 'yield/deposit' },
     { step: 'unwrap', operation: 'withdraw', event: 'yield/withdraw' },
     { step: 'unwrap', operation: 'redeem', event: 'yield/withdraw' },
-] as const)('$step errors in $operation flow', ({ step, operation, event }) => {
+] as const)('$step errors for $operation', ({ step, operation, event }) => {
     it.each(['submit-failed', 'push-failed'] as const)(
         'attributes %s to its parent yield flow',
         async errorMessage => {

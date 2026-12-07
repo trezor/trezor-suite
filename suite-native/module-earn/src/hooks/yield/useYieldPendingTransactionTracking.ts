@@ -5,7 +5,7 @@ import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type YieldFlowType,
     type YieldPendingTransactionState,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     useYieldPendingTxStatus,
     yieldActions,
 } from '@suite-common/wallet-core';
@@ -28,6 +28,7 @@ type UseYieldPendingTransactionTrackingParams = {
     pendingTransaction: YieldPendingTransactionState | undefined;
     vault?: YieldDtoV2 | null;
     waitForMerklToResolveClaim?: () => Promise<unknown>;
+    withdrawOperation?: YieldWithdrawOperation;
 };
 
 type YieldResolutionOutcome = 'success' | 'error' | 'leftPending';
@@ -39,11 +40,8 @@ type ReportYieldTransactionResolutionParams = {
     pendingTransactionType: YieldPendingTransactionState['type'];
     submittedAt: number | undefined;
     vault: YieldDtoV2 | null | undefined;
-    withdrawOperation?: YieldWithdrawFlowType;
+    withdrawOperation?: YieldWithdrawOperation;
 };
-
-const getWithdrawOperation = (flowType: YieldFlowType): YieldWithdrawFlowType | undefined =>
-    flowType === 'withdraw' || flowType === 'redeem' ? flowType : undefined;
 
 const reportYieldTransactionResolution = ({
     analytics,
@@ -158,6 +156,7 @@ export const useYieldPendingTransactionTracking = ({
     pendingTransaction,
     vault,
     waitForMerklToResolveClaim,
+    withdrawOperation,
 }: UseYieldPendingTransactionTrackingParams) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const pendingTxidRef = useRef(pendingTransaction?.txid);
@@ -186,7 +185,7 @@ export const useYieldPendingTransactionTracking = ({
                   pendingTransactionType: pendingTransaction.type,
                   submittedAt: pendingTransaction.submittedAt,
                   vault,
-                  withdrawOperation: getWithdrawOperation(flowType),
+                  withdrawOperation,
               }
             : null;
 
@@ -231,7 +230,7 @@ export const useYieldPendingTransactionTracking = ({
                 pendingTransactionType: pendingTransaction.type,
                 submittedAt: pendingTransaction.submittedAt,
                 vault,
-                withdrawOperation: getWithdrawOperation(flowType),
+                withdrawOperation,
             });
         };
 
@@ -346,5 +345,6 @@ export const useYieldPendingTransactionTracking = ({
         pendingTxStatus,
         vault,
         waitForMerklToResolveClaim,
+        withdrawOperation,
     ]);
 };

@@ -67,7 +67,7 @@ const feeInfo: FeeInfo = {
 const initialProps: Parameters<typeof useYieldWithdrawFees>[0] = {
     ...FLOW,
     amount: '1',
-    flowType: 'withdraw',
+    operation: 'withdraw',
     isEnabled: true,
 };
 const settle = () => act(() => jest.advanceTimersByTimeAsync(300));
@@ -330,9 +330,9 @@ describe('Yield withdraw fee selection', () => {
     });
 
     it.each([
-        { amount: '2', flowType: 'withdraw' as const },
-        { amount: '1', flowType: 'redeem' as const },
-    ])('invalidates the Custom builder while preparing $amount/$flowType', async next => {
+        { amount: '2', operation: 'withdraw' as const },
+        { amount: '1', operation: 'redeem' as const },
+    ])('invalidates the Custom builder while preparing $amount/$operation', async next => {
         const { result, rerender } = await renderFees();
         await settle();
         const originalBuilder = result.current.getCustomFeeLevel;
@@ -392,10 +392,10 @@ describe('Yield withdraw fee selection', () => {
 
     it.each(['withdraw', 'redeem'] as const)(
         'reports %s failure, retry and usable recovery through the real fee hook',
-        async flowType => {
+        async operation => {
             mockCompose.mockResolvedValueOnce({ type: 'error', reason: 'fee-estimation-failed' });
             mockCompose.mockResolvedValueOnce({ type: 'error', reason: 'fee-estimation-failed' });
-            const { result, analytics } = await renderFees({ flowType });
+            const { result, analytics } = await renderFees({ operation });
 
             await act(() => jest.advanceTimersByTimeAsync(300));
             expect(result.current.hasFeeEstimationError).toBe(true);
@@ -416,7 +416,7 @@ describe('Yield withdraw fee selection', () => {
                     'fee-estimation-recovered',
                 ].map(element => ({
                     type: 'yield/interaction',
-                    payload: { element, value: `yield-${flowType}`, networkSymbol: 'eth' },
+                    payload: { element, value: `yield-${operation}`, networkSymbol: 'eth' },
                 })),
             );
         },

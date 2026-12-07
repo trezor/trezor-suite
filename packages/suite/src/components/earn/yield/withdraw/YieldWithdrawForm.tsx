@@ -46,12 +46,12 @@ export const YieldWithdrawForm = () => {
         pendingTransaction,
         amountIssues,
         isSubmittingAction,
-        flowType,
+        operation,
         completedInput,
         completedOutput,
         selectMaxWithdraw,
         isMaxWithdrawInfoVisible,
-        toggleWithdrawFlowType,
+        toggleWithdrawOperation,
         submitAction,
         submitUnwrap,
         skipUnwrap,
@@ -80,22 +80,22 @@ export const YieldWithdrawForm = () => {
 
     const { actionPendingTransaction: withdrawPendingTransaction } = splitYieldPendingTransaction(
         pendingTransaction,
-        flowType,
+        'withdraw',
     );
     const unwrapPendingTransaction =
         pendingTransaction?.type === 'unwrap' ? pendingTransaction : undefined;
-    const isSharesInput = flowType === 'redeem';
+    const isSharesInput = operation === 'redeem';
     const withdrawInputUnit = isSharesInput ? 'shares' : 'asset';
     const inputTokenSymbol = getYieldWithdrawInputToken({
         flowData: { account, vault, token, receiptToken },
-        flowType,
+        operation,
     }).symbol;
     const otherUnitTokenSymbol = isSharesInput ? token.symbol : receiptToken.symbol;
     const isAmountTooHigh = amountIssues.includes('amount-too-high');
     const isAmountInvalidDecimals = amountIssues.includes('amount-invalid-decimals');
     const hasBlockingAmountIssue = amountIssues.length > 0;
 
-    const withdrawActionToken = flowType === 'redeem' ? receiptToken : token;
+    const withdrawActionToken = operation === 'redeem' ? receiptToken : token;
     // Approximate fiat value shown under the amount input, from the token's own rate.
     const actionApproxFiat = {
         symbol: withdrawActionToken.networkSymbol,
@@ -106,7 +106,7 @@ export const YieldWithdrawForm = () => {
         tokenContractAddress: token.contractAddress,
     };
     const sequence = getYieldFlowStepSequence({
-        flowType,
+        flowType: 'withdraw',
         isWrappedNativeVault: flow.isWrappedNativeVault,
     });
 
@@ -121,7 +121,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'withdraw',
-                operation: flowType,
+                operation,
                 action: 'continue',
                 deviceStatus,
                 networkSymbol: token.networkSymbol,
@@ -139,7 +139,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'unwrap',
-                operation: flowType,
+                operation,
                 action: 'continue',
                 deviceStatus,
                 networkSymbol: token.networkSymbol,
@@ -155,7 +155,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'unwrap',
-                operation: flowType,
+                operation,
                 action: 'cancel',
                 networkSymbol: token.networkSymbol,
                 vaultId: vault.id,
@@ -178,7 +178,7 @@ export const YieldWithdrawForm = () => {
             },
         });
 
-        toggleWithdrawFlowType();
+        toggleWithdrawOperation();
     };
 
     // Fire once per form mount when the user first hits the insufficient-funds banner
@@ -274,7 +274,7 @@ export const YieldWithdrawForm = () => {
                             title: <Translation id="TR_EARN_YIELD_WITHDRAW_ASSETS" />,
                             content: () => (
                                 <YieldActionStep
-                                    flowType={flowType}
+                                    flowType="withdraw"
                                     token={withdrawActionToken}
                                     approxFiat={actionApproxFiat}
                                     summaryValue={
@@ -293,8 +293,7 @@ export const YieldWithdrawForm = () => {
                                     isPending={isSubmittingAction}
                                     pendingTransaction={withdrawPendingTransaction}
                                     unitToggle={
-                                        // Switching flow mid-submit can dispose its session before
-                                        // the pending transaction is stored.
+                                        // The unit is part of the transaction being signed.
                                         !isDisabled && !isSubmittingAction
                                             ? {
                                                   otherTokenSymbol: otherUnitTokenSymbol,
@@ -375,7 +374,6 @@ export const YieldWithdrawForm = () => {
                             isListItem: false,
                             content: () => (
                                 <YieldFlowCompleteWithdraw
-                                    flowType={flowType}
                                     input={completedInput}
                                     output={completedOutput}
                                     vaultId={vault.id}

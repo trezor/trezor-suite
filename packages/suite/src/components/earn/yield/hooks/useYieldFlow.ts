@@ -23,7 +23,6 @@ import {
     handleYieldApproveSuccessTxidThunk,
     hasYieldSessionTransactionActivity,
     initYieldAllowanceThunk,
-    isYieldWithdrawFlow,
     selectYieldSession,
     submitYieldApproveThunk,
     submitYieldRevokeThunk,
@@ -146,6 +145,7 @@ export const useYieldFlow = ({
     // Fresh rather than commit-lagging: callbacks read the current step and pending transaction
     // when invoked, including before the next effect commit.
     const sessionRef = useFreshRef(session);
+    const { withdrawOperation } = session;
 
     // Frozen into the deposit session only; the other flows do not keep a reserve aside.
     const gasReserve = useYieldGasReserve({
@@ -367,7 +367,7 @@ export const useYieldFlow = ({
         async (step: 'wrap' | 'unwrap') => {
             if (
                 (step === 'wrap' && flowType !== 'deposit') ||
-                (step === 'unwrap' && !isYieldWithdrawFlow(flowType))
+                (step === 'unwrap' && flowType !== 'withdraw')
             ) {
                 return;
             }
@@ -414,13 +414,13 @@ export const useYieldFlow = ({
                             yieldFlow: { flowType: 'deposit', flowKey, vaultId: vault.id },
                         }),
                     ).unwrap();
-                } else if (isYieldWithdrawFlow(flowType)) {
+                } else if (flowType === 'withdraw') {
                     broadcastTx = await dispatch(
                         submitUnwrapNativeTokenThunk({
                             account,
                             token: wrappedToken,
                             unwrapAmount: amount,
-                            yieldFlow: { flowType, flowKey, vaultId: vault.id },
+                            yieldFlow: { operation: withdrawOperation, vaultId: vault.id },
                         }),
                     ).unwrap();
                 }
@@ -460,6 +460,7 @@ export const useYieldFlow = ({
             ensureDeviceReady,
             flowKey,
             flowType,
+            withdrawOperation,
             methodsRef,
             resolveWrappedNativeStep,
             token,
@@ -618,13 +619,13 @@ export const useYieldFlow = ({
 
         const amount = methodsRef.current.getValues('amountInput');
 
-        if (isYieldWithdrawFlow(flowType)) {
+        if (flowType === 'withdraw') {
             await dispatch(
                 submitYieldWithdrawThunk({
                     flowKey,
                     flowData: { account, vault, token, receiptToken },
                     amount,
-                    flowType,
+                    operation: withdrawOperation,
                 }),
             );
 
@@ -648,6 +649,7 @@ export const useYieldFlow = ({
         vault,
         methodsRef,
         ensureDeviceReady,
+        withdrawOperation,
     ]);
 
     const handleApproveModalCancel = useCallback(async () => {

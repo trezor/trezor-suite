@@ -8,7 +8,7 @@ import {
     type YieldActionReviewState,
     type YieldFlowDisplayToken,
     type YieldFlowResolvedData,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
 } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -33,7 +33,7 @@ type YieldActionReview = Extract<
     { type: 'deposit' | 'withdraw' | 'redeem' }
 >;
 type YieldDepositReview = YieldActionReview & { type: 'deposit' };
-type YieldWithdrawScreenReview = YieldActionReview & { type: YieldWithdrawFlowType };
+type YieldWithdrawScreenReview = YieldActionReview & { type: YieldWithdrawOperation };
 type YieldClaimReview = Extract<YieldActionReviewState, { type: 'claim' }>;
 
 export type YieldReviewEvmTransactionPurpose = Extract<

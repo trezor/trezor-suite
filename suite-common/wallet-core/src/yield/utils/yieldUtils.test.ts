@@ -66,7 +66,7 @@ describe('yieldUtils', () => {
                 flowData,
                 ownerAddress: ACCOUNT_DESCRIPTOR,
                 receiverAddress: ACCOUNT_DESCRIPTOR,
-                flowType: 'withdraw',
+                operation: 'withdraw',
             });
 
             expect(Calldata.evm.erc4626.withdraw.decode(calldata)).toEqual({
@@ -82,7 +82,7 @@ describe('yieldUtils', () => {
                 flowData,
                 ownerAddress: ACCOUNT_DESCRIPTOR,
                 receiverAddress: ACCOUNT_DESCRIPTOR,
-                flowType: 'redeem',
+                operation: 'redeem',
             });
 
             expect(Calldata.evm.erc4626.redeem.decode(calldata)).toEqual({
@@ -101,7 +101,7 @@ describe('yieldUtils', () => {
                         typeof buildYieldWithdrawCalldata
                     >[0]['ownerAddress'],
                     receiverAddress: ACCOUNT_DESCRIPTOR,
-                    flowType: 'withdraw',
+                    operation: 'withdraw',
                 }),
             ).toThrow('Failed to encode withdraw calldata');
         });
@@ -114,20 +114,14 @@ describe('yieldUtils', () => {
             expect(getNextYieldFlowStep('deposit', 'action', true)).toBe('complete');
         });
 
-        it.each(['withdraw', 'redeem', 'claim'] as const)(
-            'advances %s from action to complete',
-            flowType => {
-                expect(getNextYieldFlowStep(flowType, 'action')).toBe('complete');
-            },
-        );
+        it.each(['withdraw', 'claim'] as const)('advances %s from action to complete', flowType => {
+            expect(getNextYieldFlowStep(flowType, 'action')).toBe('complete');
+        });
 
-        it.each(['withdraw', 'redeem'] as const)(
-            'advances wrapped-native %s through unwrap',
-            flowType => {
-                expect(getNextYieldFlowStep(flowType, 'action', true)).toBe('unwrap');
-                expect(getNextYieldFlowStep(flowType, 'unwrap', true)).toBe('complete');
-            },
-        );
+        it('advances wrapped-native withdraw through unwrap', () => {
+            expect(getNextYieldFlowStep('withdraw', 'action', true)).toBe('unwrap');
+            expect(getNextYieldFlowStep('withdraw', 'unwrap', true)).toBe('complete');
+        });
 
         it('stays on the last step of the flow', () => {
             expect(getNextYieldFlowStep('deposit', 'complete')).toBe('complete');
@@ -158,16 +152,11 @@ describe('yieldUtils', () => {
             ).toEqual(['wrap', 'approve', 'action', 'complete']);
         });
 
-        it.each(['withdraw', 'redeem'] as const)(
-            'includes the unwrap step in %s for a wrapped-native vault',
-            flowType => {
-                expect(getYieldFlowStepSequence({ flowType, isWrappedNativeVault: true })).toEqual([
-                    'action',
-                    'unwrap',
-                    'complete',
-                ]);
-            },
-        );
+        it('includes the unwrap step in withdraw for a wrapped-native vault', () => {
+            expect(
+                getYieldFlowStepSequence({ flowType: 'withdraw', isWrappedNativeVault: true }),
+            ).toEqual(['action', 'unwrap', 'complete']);
+        });
 
         it('keeps flows without optional steps unchanged', () => {
             expect(
@@ -185,17 +174,17 @@ describe('yieldUtils', () => {
             amount: '10',
         });
 
-        it('matches a redeem tx only for the redeem flow', () => {
+        it('shows a pending redemption in the withdrawal flow', () => {
             const redeemTx = mockPendingTx('redeem');
 
-            expect(splitYieldPendingTransaction(redeemTx, 'redeem')).toEqual({
+            expect(splitYieldPendingTransaction(redeemTx, 'withdraw')).toEqual({
                 approvalPendingTransaction: undefined,
                 actionPendingTransaction: redeemTx,
             });
         });
 
-        it('does not treat a redeem tx as a withdraw action', () => {
-            expect(splitYieldPendingTransaction(mockPendingTx('redeem'), 'withdraw')).toEqual({
+        it('does not treat a redemption as a deposit', () => {
+            expect(splitYieldPendingTransaction(mockPendingTx('redeem'), 'deposit')).toEqual({
                 approvalPendingTransaction: undefined,
                 actionPendingTransaction: undefined,
             });

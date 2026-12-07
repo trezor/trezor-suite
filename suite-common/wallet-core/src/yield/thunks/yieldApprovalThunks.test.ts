@@ -158,7 +158,7 @@ describe('initYieldAllowanceThunk', () => {
         },
     );
 
-    it.each(['withdraw', 'redeem', 'claim'] as const)(
+    it.each(['withdraw', 'claim'] as const)(
         'does not report a deposit approval skip for the %s flow',
         async flowType => {
             jest.mocked(fetchAllowance).mockResolvedValue(toSubunits('0.3'));

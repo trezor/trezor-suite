@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import {
     type ComposeYieldWithdrawErrorReason,
     type ResolvedYieldFlowData,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     composeYieldWithdrawTransactionThunk,
     getYieldWithdrawInputToken,
     updateFeeInfoThunk,
@@ -23,13 +23,13 @@ import {
 type UseYieldWithdrawFeesParams = Pick<ResolvedYieldFlowData, 'flowData' | 'flowKey'> & {
     onComposeError?: (reason: ComposeYieldWithdrawErrorReason) => void;
     amount: string;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     isEnabled: boolean;
 };
 
 export const useYieldWithdrawFees = ({
     amount,
-    flowType,
+    operation,
     flowData,
     flowKey,
     isEnabled,
@@ -51,7 +51,7 @@ export const useYieldWithdrawFees = ({
                 composeYieldWithdrawTransactionThunk({
                     flowData: currentFlowData,
                     amount: composeAmount,
-                    flowType,
+                    operation,
                 }),
             ).unwrap();
 
@@ -63,20 +63,20 @@ export const useYieldWithdrawFees = ({
                           symbol: currentFlowData.account.symbol,
                           token: getYieldWithdrawInputToken({
                               flowData: currentFlowData,
-                              flowType,
+                              operation,
                           }),
                           unsignedTransaction: result.unsignedTransaction,
                       },
                   };
         },
-        [dispatch, flowDataRef, flowKey, flowType],
+        [dispatch, flowDataRef, flowKey, operation],
     );
     const fees = usePreparedTxFees({
         amount,
-        analyticsFlow: flowType === 'redeem' ? 'yield-redeem' : 'yield-withdraw',
+        analyticsFlow: operation === 'redeem' ? 'yield-redeem' : 'yield-withdraw',
         availableBalance: flowData?.account.availableBalance,
         composeTransaction,
-        contextKey: `${formDraftKey}/${flowType}`,
+        contextKey: `${formDraftKey}/${operation}`,
         formDraftKey,
         hasInvalidContext: !amount || !flowData || !flowKey,
         isEnabled,

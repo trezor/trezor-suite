@@ -39,7 +39,6 @@ export class YieldFlowSection {
     readonly depositButton: Locator;
     readonly depositedToast: Locator;
     readonly withdrawButton: Locator;
-    readonly redeemButton: Locator;
     readonly unitToggleButton: Locator;
     readonly maxButton: Locator;
     readonly maxWithdrawInfoBanner: Locator;
@@ -101,7 +100,6 @@ export class YieldFlowSection {
         this.depositButton = this.page.getByTestId('@yield/form/deposit-button');
         this.depositedToast = this.page.getByTestId('@toast/tx-yield-deposit');
         this.withdrawButton = this.page.getByTestId('@yield/form/withdraw-button');
-        this.redeemButton = this.page.getByTestId('@yield/form/redeem-button');
         this.unitToggleButton = this.page.getByTestId('@yield/form/unit-toggle-button');
         this.maxButton = this.page.getByTestId('@yield/form/max-button');
         this.maxWithdrawInfoBanner = this.page.getByTestId('@yield/form/max-withdraw-info');

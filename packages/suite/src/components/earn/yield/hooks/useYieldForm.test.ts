@@ -257,15 +257,19 @@ describe('useYieldForm', () => {
     });
 
     it.each([
-        { flowType: 'deposit', expected: '25' },
-        { flowType: 'withdraw', expected: '10' },
-        { flowType: 'redeem', expected: '4' },
-    ] as const)('derives the $flowType action max amount', ({ flowType, expected }) => {
-        mockSession.step = 'action';
-        const { result } = renderYieldForm({ flowType });
+        { flowType: 'deposit', withdrawOperation: 'withdraw', expected: '25' },
+        { flowType: 'withdraw', withdrawOperation: 'withdraw', expected: '10' },
+        { flowType: 'withdraw', withdrawOperation: 'redeem', expected: '4' },
+    ] as const)(
+        'derives the $flowType action max amount ($withdrawOperation)',
+        ({ flowType, withdrawOperation, expected }) => {
+            mockSession.step = 'action';
+            mockSession.withdrawOperation = withdrawOperation;
+            const { result } = renderYieldForm({ flowType });
 
-        expect(result.current.maxAmount).toBe(expected);
-    });
+            expect(result.current.maxAmount).toBe(expected);
+        },
+    );
 
     it('uses the token balance as the unwrap max amount', () => {
         mockSession.step = 'unwrap';
