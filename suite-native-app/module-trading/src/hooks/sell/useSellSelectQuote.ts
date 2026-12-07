@@ -4,10 +4,10 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
-    selectTradingSellInfo,
     selectTradingSellIsLoading,
     sellThunks,
     tradingSellActions,
+    useTradingSellProviders,
 } from '@suite-common/trading';
 import { useFormState, useWatch } from '@suite-native/forms';
 import {
@@ -42,7 +42,7 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
     const { isValid } = useFormState({ control });
     const candidateQuote = useWatch({ control, name: 'quote' });
     const isLoading = useSelector(selectTradingSellIsLoading);
-    const sellInfo = useSelector(selectTradingSellInfo);
+    const sellProviders = useTradingSellProviders();
 
     const sendAccount = useSelector(selectSellSelectedSendAccount);
 
@@ -57,7 +57,7 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
         analyticsReportCallback('sell-form', 'continue');
 
         const provider = candidateQuote.exchange
-            ? sellInfo?.providerInfos[candidateQuote.exchange]
+            ? sellProviders?.[candidateQuote.exchange]
             : undefined;
 
         if (provider?.flow === 'BANK_ACCOUNT') {
@@ -79,14 +79,7 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
                 nextStep,
             }),
         );
-    }, [
-        candidateQuote,
-        isLoading,
-        analyticsReportCallback,
-        sellInfo?.providerInfos,
-        dispatch,
-        navigation,
-    ]);
+    }, [candidateQuote, isLoading, analyticsReportCallback, sellProviders, dispatch, navigation]);
 
     return {
         canProceed,

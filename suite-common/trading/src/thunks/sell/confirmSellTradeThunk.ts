@@ -3,6 +3,7 @@ import { type BankAccount, type SellFiatTrade } from 'invity-api';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
+    type HandleSellTradeThunkDeps,
     type HandleSellTradeThunkProps,
     type HandleSellTradeThunkState,
     handleSellTradeThunk,
@@ -20,10 +21,12 @@ export type ConfirmSellTradeThunkProps = {
 
 export type ConfirmSellTradeThunkState = HandleSellTradeThunkState;
 
+export type ConfirmSellTradeThunkDeps = HandleSellTradeThunkDeps;
+
 export const confirmSellTradeThunk = createThunk<
     SellFiatTrade | undefined,
     ConfirmSellTradeThunkProps,
-    { state: ConfirmSellTradeThunkState }
+    { state: ConfirmSellTradeThunkState; extra: ConfirmSellTradeThunkDeps }
 >(
     `${TRADING_SELL_THUNK_PREFIX}/confirmTrade`,
     async (

@@ -34,11 +34,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 jest.mock('../hooks/buy/useBuyData', () => ({
-    useBuyData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
+    useBuyData: () => ({ isLoading: false, hasProviders: true }),
 }));
 
 jest.mock('../hooks/exchange/useExchangeData', () => ({

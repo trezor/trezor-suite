@@ -1,15 +1,12 @@
-import type { FiatCurrencyCode } from 'invity-api';
-
 import {
     type TradingPaymentMethodProps,
+    type TradingSellCatalog,
     getCurrencyLabel,
     getDefaultCountrySubdivision,
     getTradingQuotesByPaymentMethod,
     nonSanctionedRegional,
     selectTradingCoins,
     selectTradingSellAccountKey,
-    selectTradingSellInfo,
-    selectTradingSellState,
     selectValidTradingSellQuotes,
 } from '@suite-common/trading';
 import {
@@ -18,8 +15,6 @@ import {
     selectBaseCurrency,
 } from '@suite-common/wallet-core';
 import { type FiatCurrencyItem, type SellFormValues } from '@suite-native/trading-types';
-import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
-import { unique } from '@trezor/utils';
 
 import { getDefaultFiatCurrency } from '../utils';
 import {
@@ -32,42 +27,34 @@ import {
     createMemoizedSelectorWithWalletSettings,
 } from '../reducers';
 
-export const selectSellSupportedFiatCurrencies = (state: TradingRootState) =>
-    returnStableArrayIfEmpty(
-        selectTradingSellState(state).sellInfo?.supportedFiatCurrencies as FiatCurrencyCode[],
-    );
-
-export const selectSellSupportedFiatCurrenciesList = createMemoizedSelector(
-    [selectSellSupportedFiatCurrencies],
-    (currencies): FiatCurrencyItem[] =>
-        unique(currencies).map(code => ({
-            value: code,
-            displayValue: code.toUpperCase(),
-            label: getCurrencyLabel(code),
-        })),
-);
+export const getSellSupportedFiatCurrencyItems = (
+    sellCatalog: TradingSellCatalog,
+): FiatCurrencyItem[] =>
+    Array.from(sellCatalog.supportedFiatCurrencies, code => ({
+        value: code,
+        displayValue: code.toUpperCase(),
+        label: getCurrencyLabel(code),
+    }));
 
 export const selectSellFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
-        selectTradingSellInfo as unknown as (
-            state: TradingRootState,
-        ) => ReturnType<typeof selectTradingSellInfo>,
+        (_: TradingRootState, sellCatalog: TradingSellCatalog | undefined) => sellCatalog,
         selectTradingCoins,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
     ],
-    (sellInfo, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
-        if (!sellInfo || !coins) {
+    (sellCatalog, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
+        if (!sellCatalog || !coins) {
             return {};
         }
 
-        const country = residenceCountry ?? sellInfo.country;
+        const country = residenceCountry ?? sellCatalog.country;
 
         const fiatCurrency = getDefaultFiatCurrency({
             baseCurrency,
-            supportedFiatCurrencies: sellInfo.supportedFiatCurrencies,
-            suggestedFiatCurrency: sellInfo.suggestedFiatCurrency,
+            supportedFiatCurrencies: sellCatalog.supportedFiatCurrencies,
+            suggestedFiatCurrency: sellCatalog.suggestedFiatCurrency,
         });
         const countryDefaultValue =
             nonSanctionedRegional.getCountryOptionWithWorldwideFallback(country);

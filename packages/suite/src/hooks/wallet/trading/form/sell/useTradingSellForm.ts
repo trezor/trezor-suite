@@ -8,14 +8,15 @@ import {
     TRADING_FORM_OUTPUT_FIAT,
     type TradingAmountLimitProps,
     type TradingSellFormProps,
+    hasTradingSellProviders,
     selectTradingComposedTransactionInfo,
     selectTradingSellAmountLimits,
     selectTradingSellFormValues,
-    selectTradingSellInfo,
     selectTradingSellIsLoading,
     selectTradingSendAccount,
     tradingSellActions,
     tradingThunks,
+    useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
@@ -48,7 +49,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
-    const sellInfo = useSelector(selectTradingSellInfo);
+    const { data: sellCatalog, isError: hasSellCatalogFailed } = useTradingSellCatalogQuery();
     const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
@@ -66,8 +67,8 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { defaultValues } = useTradingSellFormDefaultValues(
         accountKey,
         defaultCryptoId,
-        sellInfo?.country,
-        sellInfo?.countrySubdivision,
+        sellCatalog?.country,
+        sellCatalog?.countrySubdivision,
     );
     const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingSellFormProps>({
@@ -85,8 +86,8 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const formIsValid = Object.keys(formState.errors).length === 0;
     const hasValues = !!activeAmount;
     const isAmountEmpty = activeAmount === '';
-    const noProviders = Object.keys(sellInfo?.providerInfos ?? {}).length === 0;
-    const isInitialDataLoading = !sellInfo?.providerInfos;
+    const noProviders = !hasTradingSellProviders(sellCatalog);
+    const isInitialDataLoading = !sellCatalog && !hasSellCatalogFailed;
 
     const setAmountLimits = (limits: TradingAmountLimitProps | undefined) => {
         dispatch(tradingSellActions.setAmountLimits(limits));
@@ -163,7 +164,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     useTradingFormReset({
         // The default asset is built from the coin info, which can arrive after the sell catalog.
-        isInfoReady: !!sellInfo && isCoinInfoSettled,
+        isInfoReady: (!!sellCatalog || hasSellCatalogFailed) && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
     });

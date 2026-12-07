@@ -1,14 +1,7 @@
 import { type CryptoId, type SellFiatTrade, type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { type TradingAmountLimitProps } from '../../types';
-import { type SellInfo, sellInitialState, tradingSellActions } from '../sellReducer';
-
-const sellInfo: SellInfo = {
-    providerInfos: {},
-    supportedFiatCurrencies: ['USD'],
-    supportedCryptoCurrencies: ['bitcoin'] as CryptoId[],
-    country: 'US',
-};
+import { sellInitialState, tradingSellActions } from '../sellReducer';
 
 const quotesRequest: SellFiatTradeQuoteRequest = {
     amountInCrypto: true,
@@ -61,20 +54,6 @@ const amountLimits: TradingAmountLimitProps = {
 };
 
 export const sellTradingFixtures = [
-    {
-        description: 'should save sell info',
-        initialState: sellInitialState,
-        actions: [
-            {
-                type: tradingSellActions.saveSellInfo.type,
-                payload: sellInfo,
-            },
-        ],
-        result: {
-            ...sellInitialState,
-            sellInfo,
-        },
-    },
     {
         description: 'should save transaction detail id',
         initialState: sellInitialState,

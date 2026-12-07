@@ -13,12 +13,15 @@ import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import {
+    type CreatePaymentRequestsThunkDeps,
     type CreatePaymentRequestsThunkState,
     createPaymentRequestsThunk,
 } from './createPaymentRequestsThunk';
 import { getNonceThunk } from './getNonce';
 import { getPurchaseAddressThunk } from './getPurchaseAddress';
 import { getRefundAddressThunk } from './getRefundAddress';
+import { mockTradingQueryClient } from '../../../mocks';
+import { type TradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { tradeApi } from '../../tradeApi';
@@ -152,7 +155,7 @@ describe('createPaymentRequestsThunk', () => {
         refundAddress: 'refundAddress',
     };
 
-    const mockSellProviders = {
+    const mockSellCatalog = {
         providerInfos: {
             coinbase: {
                 companyName: 'Coinbase',
@@ -164,7 +167,10 @@ describe('createPaymentRequestsThunk', () => {
                 flow: 'DEFAULT' as const,
             },
         },
-    };
+        supportedCryptoCurrencies: new Set(),
+        supportedFiatCurrencies: new Set(),
+        country: 'CZ',
+    } as unknown as TradingSellCatalog;
 
     const mockSignedSellTrade = {
         ...mockSellQuote,
@@ -218,7 +224,7 @@ describe('createPaymentRequestsThunk', () => {
     });
 
     const createMockStore = (preloadedState = {}) =>
-        createTestCompositionRoot<void, CreatePaymentRequestsThunkState>({
+        createTestCompositionRoot<CreatePaymentRequestsThunkDeps, CreatePaymentRequestsThunkState>({
             reducer: combineReducers({
                 device: (): DeviceReducerState => ({
                     ...deviceInitialState,
@@ -246,6 +252,9 @@ describe('createPaymentRequestsThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({ sellCatalog: mockSellCatalog }),
+            }),
         }).services.store;
 
     describe('exchange flow', () => {
@@ -500,7 +509,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: mockSellQuote,
-                    sellInfo: mockSellProviders,
                 },
                 info: mockInfoCoins,
             });
@@ -527,7 +535,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: { ...mockSellQuote, orderId: 'sell-order-123' },
-                    sellInfo: mockSellProviders,
                 },
                 info: mockInfoCoins,
                 trades: [
@@ -575,7 +582,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: mockSellQuote,
-                    sellInfo: mockSellProviders,
                 },
             });
 
@@ -600,7 +606,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: { ...mockSellQuote, paymentId: undefined },
-                    sellInfo: mockSellProviders,
                 },
             });
 
@@ -630,7 +635,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: mockSellQuote,
-                    sellInfo: mockSellProviders,
                 },
                 info: mockInfoCoins,
             });
@@ -707,7 +711,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 sell: {
                     selectedQuote: mockSellQuote,
-                    sellInfo: mockSellProviders,
                 },
                 info: mockInfoCoins,
             });

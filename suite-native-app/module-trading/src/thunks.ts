@@ -5,17 +5,18 @@ import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type TradingExchangeType,
     type TradingSellType,
     type TradingSignAndPushError,
     type TradingSignAndPushSendFormTransactionProps,
+    getCachedTradingSellCatalog,
     getSignAndPushRejectionError,
     parseCryptoId,
     selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
     tradingBuyActions,
     tradingActions as tradingCommonActions,
@@ -68,7 +69,7 @@ import {
     type PrecomposedTransactionFinal,
     isFinalPrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 
 import { createFormStateForSendForm } from './utils';
@@ -120,7 +121,8 @@ export type ComposeTradingTransactionThunkState = TradingRootState &
     ComposeSendFormTransactionFeeLevelsThunkState &
     EnhancePrecomposedTransactionThunkState;
 
-export type ComposeTradingTransactionThunkDeps = EnhancePrecomposedTransactionThunkDeps;
+export type ComposeTradingTransactionThunkDeps = EnhancePrecomposedTransactionThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const composeTradingTransactionThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,
@@ -145,7 +147,7 @@ export const composeTradingTransactionThunk = createThunk<
             maxPriorityFeePerGas,
             maxFeePerGas,
         },
-        { dispatch, getState, rejectWithValue, fulfillWithValue },
+        { dispatch, getState, rejectWithValue, fulfillWithValue, extra },
     ) => {
         try {
             const selectedQuote =
@@ -156,7 +158,8 @@ export const composeTradingTransactionThunk = createThunk<
             const providers =
                 tradeType === 'exchange'
                     ? (selectTradingExchangeProviders(getState()) ?? {})
-                    : (selectTradingSellProviders(getState()) ?? {});
+                    : (getCachedTradingSellCatalog(extra.services.queryClient)?.providerInfos ??
+                      {});
 
             const receiveAccountKey =
                 tradeType === 'exchange'

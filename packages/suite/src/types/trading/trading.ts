@@ -12,7 +12,7 @@ import type {
     TradingExchangeInfoSelector,
     TradingExchangeType,
     TradingProviderInfo,
-    TradingSellInfoSelector,
+    TradingSellCatalog,
     TradingSellType,
     TradingTransactionBuy,
     TradingTransactionExchange,
@@ -36,7 +36,7 @@ export type TradingTradeDetailBuySellType = BuyTrade | SellFiatTrade;
 
 export type TradingTradeInfoMapProps = {
     buy: TradingBuyCatalog;
-    sell: TradingSellInfoSelector;
+    sell: TradingSellCatalog;
     exchange: TradingExchangeInfoSelector;
 };
 

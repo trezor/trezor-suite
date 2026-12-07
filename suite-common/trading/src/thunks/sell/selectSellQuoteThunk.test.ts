@@ -1,11 +1,16 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type CryptoId, type SellFiatTradeQuoteRequest } from 'invity-api';
+import { type CryptoId, type FiatCurrencyCode, type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type SelectSellQuoteThunkState } from './selectSellQuoteThunk';
-import { type SellInfo, type TradingSellState } from '../../reducers/sellReducer';
+import {
+    type SelectSellQuoteThunkDeps,
+    type SelectSellQuoteThunkState,
+} from './selectSellQuoteThunk';
+import { mockTradingQueryClient } from '../../../mocks';
+import { type TradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
+import { type TradingSellState } from '../../reducers/sellReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { sellUtilsFixtures } from '../../utils/sell/__fixtures__/sellUtils';
@@ -30,9 +35,9 @@ describe('selectSellQuoteThunk', () => {
         const cryptoCurrency = quote.cryptoCurrency as CryptoId;
         const fiatCurrency = quote.fiatCurrency as string;
 
-        const sellInfo: SellInfo = {
-            supportedCryptoCurrencies: [cryptoCurrency],
-            supportedFiatCurrencies: [fiatCurrency],
+        const sellCatalog: TradingSellCatalog = {
+            supportedCryptoCurrencies: new Set([cryptoCurrency]),
+            supportedFiatCurrencies: new Set([fiatCurrency as FiatCurrencyCode]),
 
             providerInfos: {
                 [quoteExchange]: {
@@ -62,15 +67,22 @@ describe('selectSellQuoteThunk', () => {
 
         return {
             quote,
+            sellCatalog,
             state: {
-                sellInfo,
                 quotesRequest,
             },
         };
     };
 
-    const getMocks = (initialSellState?: Partial<TradingSellState>) => {
-        const { store } = createTestCompositionRoot<void, SelectSellQuoteThunkState>({
+    const getMocks = (
+        initialSellState?: Partial<TradingSellState>,
+        // `null` leaves the sell catalog unloaded.
+        sellCatalog: TradingSellCatalog | null = getDataMocks().sellCatalog,
+    ) => {
+        const { store } = createTestCompositionRoot<
+            SelectSellQuoteThunkDeps,
+            SelectSellQuoteThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -87,6 +99,9 @@ describe('selectSellQuoteThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({ sellCatalog: sellCatalog ?? undefined }),
+            }),
         }).services;
 
         const mockNextStep = jest.fn();
@@ -115,12 +130,9 @@ describe('selectSellQuoteThunk', () => {
     });
 
     describe('should not be possible to save selected quote', () => {
-        it('when sellInfo is undefined', async () => {
+        it('when the sell catalog is not loaded', async () => {
             const { quote, state } = getDataMocks();
-            const { store, mockNextStep } = getMocks({
-                ...state,
-                sellInfo: undefined,
-            });
+            const { store, mockNextStep } = getMocks(state, null);
 
             await store
                 .dispatch(

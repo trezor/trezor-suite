@@ -1,45 +1,34 @@
-import { useCallback, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useEffect } from 'react';
 
-import { injectQueryClient } from '@suite-common/react-query';
 import {
-    TRADING_SECTION_CATALOGS,
-    TRADING_STORE_CATALOGS,
-    getTradingBuyCatalogQueryOptions,
-    selectIsTradingSellFullyLoaded,
+    hasTradingSellProviders,
     tradingThunks,
-    useTradingCatalogStatus,
+    useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const useSellData = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { queryClient } = useServices(injectQueryClient);
-
-    const loadData = useCallback(
-        (forceReload = true) => {
-            queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined);
-
-            return dispatch(
-                tradingThunks.loadTradingCatalogsThunk({
-                    // Every catalog, so that switching the trading tabs is instant.
-                    catalogs: TRADING_STORE_CATALOGS,
-                    forceReload,
-                }),
-            );
-        },
-        [dispatch, queryClient],
-    );
+    const {
+        data: hasProviders = false,
+        isPending,
+        isFetching,
+        refetch: refetchSellCatalog,
+    } = useTradingSellCatalogQuery({ select: hasTradingSellProviders });
 
     useEffect(() => {
-        loadData(false);
-    }, [loadData]);
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'] }));
+    }, [dispatch]);
 
-    const { isLoading, lastLoadedTimestamp } = useTradingCatalogStatus(
-        TRADING_SECTION_CATALOGS.sell,
-    );
-    const isFullyLoaded = useSelector(selectIsTradingSellFullyLoaded);
+    const refetch = () => {
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'], forceReload: true }));
+        refetchSellCatalog();
+    };
 
-    return { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch: loadData };
+    return {
+        isLoading: !hasProviders && (isPending || isFetching),
+        hasProviders,
+        refetch,
+    };
 };

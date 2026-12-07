@@ -213,11 +213,11 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
             selectTokenDefinitions,
             selectCurrentFiatRates,
             selectBaseCurrency,
-            (state, tradingType: TradingType) =>
-                tradingType === 'buy'
-                    ? undefined
-                    : selectTradingSupportedSymbols(state, tradingType),
-            (_state, tradingType: TradingType) => tradingType,
+            (
+                state,
+                tradingType: Exclude<TradingType, 'buy'>,
+                sellCatalogCryptoIds?: ReadonlySet<CryptoId> | undefined,
+            ) => selectTradingSupportedSymbols(state, tradingType, sellCatalogCryptoIds),
             selectSupportedNetworkSymbols,
         ],
         (
@@ -226,12 +226,8 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
             fiatRates,
             localCurrency,
             sellCryptoIds,
-            tradingType,
             supportedNetworks,
         ) => {
-            if (tradingType === 'buy') {
-                return returnStableArrayIfEmpty([]);
-            }
             const sellCryptoIdsSet = new Set(sellCryptoIds);
 
             const filteredAccounts = accounts.filter(

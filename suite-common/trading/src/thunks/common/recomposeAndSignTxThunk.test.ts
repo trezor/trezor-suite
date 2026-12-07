@@ -20,7 +20,11 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { type RecomposeAndSignTxThunkState } from './recomposeAndSignTxThunk';
+import {
+    type RecomposeAndSignTxThunkDeps,
+    type RecomposeAndSignTxThunkState,
+} from './recomposeAndSignTxThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { accountBtc } from '../../__fixtures__/utils';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '../../constants';
 import { type TradingState, initialState } from '../../reducers/tradingCommonReducer';
@@ -165,7 +169,10 @@ describe('recomposeAndSignTxThunk', () => {
             } as TrezorDevice,
         };
 
-        const { store } = createTestCompositionRoot<void, RecomposeAndSignTxThunkState>({
+        const { store } = createTestCompositionRoot<
+            RecomposeAndSignTxThunkDeps,
+            RecomposeAndSignTxThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     accounts: () => [account],
@@ -195,6 +202,7 @@ describe('recomposeAndSignTxThunk', () => {
                     },
                 },
             },
+            services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
         const tradingFormState = {
             activeSection: 'exchange' as const,

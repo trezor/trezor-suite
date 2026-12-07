@@ -1,8 +1,9 @@
-import { type CryptoId, type SellFiatTrade } from 'invity-api';
+import { type CryptoId, type SellFiatTrade, type SellProviderInfo } from 'invity-api';
 
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialState as tradingInitialState } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
@@ -85,7 +86,6 @@ const buildStore = (accounts: Account[] = [ACCOUNT]) =>
                     composedTransactionInfo: { selectedFee: 'normal', composed: undefined },
                     sell: {
                         ...tradingInitialState.sell,
-                        sellInfo: { providerInfos: { cexdirect: { flow: 'PAYMENT_GATE' } } },
                         quotesRequest: {
                             country: 'DE',
                             fiatCurrency: 'EUR',
@@ -96,7 +96,17 @@ const buildStore = (accounts: Account[] = [ACCOUNT]) =>
                 },
             },
         },
-        services: () => ({ desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() } }),
+        services: () => ({
+            desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
+            queryClient: mockTradingQueryClient({
+                sellCatalog: {
+                    providerInfos: { cexdirect: { flow: 'PAYMENT_GATE' } as SellProviderInfo },
+                    supportedCryptoCurrencies: new Set(),
+                    supportedFiatCurrencies: new Set(),
+                    country: 'DE',
+                },
+            }),
+        }),
     }).services.store;
 
 describe('requestSellTradeThunk', () => {

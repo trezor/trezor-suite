@@ -3,7 +3,6 @@ import {
     type Coins,
     type CryptoId,
     type ExchangeTrade,
-    type FiatCurrencyCode,
     type Platforms,
     type SellFiatTrade,
 } from 'invity-api';
@@ -35,7 +34,6 @@ import {
     selectGroupedTradingExchangeQuotes,
     selectIsTradingExchangeFullyLoaded,
     selectIsTradingNetworkFeeMissing,
-    selectIsTradingSellFullyLoaded,
     selectTradedAccountKeys,
     selectTradingAccountAccordingActiveSection,
     selectTradingAccountKeyByOrderId,
@@ -102,19 +100,16 @@ import {
     selectTradingSellAmountLimits,
     selectTradingSellFormStep,
     selectTradingSellFormValues,
-    selectTradingSellInfo,
     selectTradingSellIsFromRedirect,
     selectTradingSellLastErrorMessage,
     selectTradingSellOfferQuotes,
     selectTradingSellPaymentMethods,
-    selectTradingSellProviders,
     selectTradingSellQuotes,
     selectTradingSellQuotesByPaymentMethod,
     selectTradingSellQuotesPerPaymentMethod,
     selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
     selectTradingSellSupportedCryptoIds,
-    selectTradingSupportedFiatCurrenciesByTradeType,
     selectTradingSupportedSymbols,
     selectTradingSymbolAndContractAddressByCryptoId,
     selectTradingTradeByOrderId,
@@ -138,7 +133,7 @@ import {
 import { getProviderMetadataFixture } from '../reducers/__fixtures__/providerMetadata';
 import { type TradingBuyState } from '../reducers/buyReducer';
 import { type ExchangeInfo, exchangeInitialState } from '../reducers/exchangeReducer';
-import { type SellInfo, sellInitialState } from '../reducers/sellReducer';
+import { sellInitialState } from '../reducers/sellReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import type { TradingTransactionExchange, TradingTransactionSell, TradingType } from '../types';
 
@@ -203,20 +198,6 @@ describe('tradingSelectors', () => {
 
     const getSellState = () => ({
         ...initialState.sell,
-        sellInfo: {
-            providerInfos: { test: tradeApiFixtures.sellList[0] },
-            supportedFiatCurrencies: ['usd', 'eur', 'czk'],
-            supportedCryptoCurrencies: [
-                'eos',
-                'bitcoin',
-                'bitcoin', // seems that there can be duplicated values
-                'ethereum',
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-                'ethereum--0xWithoutObjectInCoinsInfo', // there are values not presented in info.coins map
-            ] as CryptoId[],
-            country: 'CZ',
-        },
         quotes: [
             {
                 amountInCrypto: false,
@@ -434,48 +415,6 @@ describe('tradingSelectors', () => {
         });
     });
 
-    describe('selectTradingSellInfo', () => {
-        it('should return correct data', () => {
-            const stateExchange = {
-                wallet: {
-                    trading: {
-                        sell: {
-                            sellInfo: {
-                                providerInfos: {},
-                                supportedFiatCurrencies: [] as FiatCurrencyCode[],
-                                supportedCryptoCurrencies: [] as CryptoId[],
-                            },
-                        },
-                    },
-                },
-            } as TradingRootState;
-
-            expect(selectTradingSellInfo(stateExchange)).toEqual({
-                providerInfos: {},
-                supportedFiatCurrencies: new Set(),
-                supportedCryptoCurrencies: new Set(),
-            });
-        });
-
-        const stateSellWithUndefinedInfo = {
-            wallet: {
-                trading: {
-                    sell: {},
-                },
-            },
-        } as TradingRootState;
-
-        it('should return undefined', () => {
-            expect(selectTradingSellInfo(stateSellWithUndefinedInfo)).toEqual(undefined);
-        });
-
-        it('should be stable', () => {
-            expect(selectTradingSellInfo(stateSellWithUndefinedInfo)).toBe(
-                selectTradingSellInfo(stateSellWithUndefinedInfo),
-            );
-        });
-    });
-
     describe('selectTradingExchangeProviders', () => {
         it('should return correct data', () => {
             expect(selectTradingExchangeProviders(state)).toEqual(
@@ -487,18 +426,6 @@ describe('tradingSelectors', () => {
             expect(selectTradingExchangeProviders(state)).toBe(
                 selectTradingExchangeProviders(state),
             );
-        });
-    });
-
-    describe('selectTradingSellProviders', () => {
-        it('should return correct data', () => {
-            expect(selectTradingSellProviders(state)).toEqual(
-                state.wallet.trading.sell.sellInfo?.providerInfos,
-            );
-        });
-
-        it('should be stable', () => {
-            expect(selectTradingSellProviders(state)).toBe(selectTradingSellProviders(state));
         });
     });
 
@@ -1068,8 +995,18 @@ describe('tradingSelectors', () => {
     });
 
     describe('selectTradingSellSupportedCryptoIds', () => {
-        it('should select only coins presented in sellInfo and info', () => {
-            expect(selectTradingSellSupportedCryptoIds(state)).toEqual([
+        // There can be ids that the coin info does not list.
+        const sellCatalogCryptoIds = new Set([
+            'eos',
+            'bitcoin',
+            'ethereum',
+            'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+            'base--0x0000000000000000000000000000000000000000',
+            'ethereum--0xWithoutObjectInCoinsInfo',
+        ] as CryptoId[]);
+
+        it('should select only coins presented in the sell catalog and info', () => {
+            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([
                 'bitcoin',
                 'ethereum',
                 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
@@ -1078,8 +1015,8 @@ describe('tradingSelectors', () => {
         });
 
         it('should be stable', () => {
-            const first = selectTradingSellSupportedCryptoIds(state);
-            const second = selectTradingSellSupportedCryptoIds(state);
+            const first = selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds);
+            const second = selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds);
 
             expect(first).toBe(second);
         });
@@ -1087,19 +1024,17 @@ describe('tradingSelectors', () => {
         it('should be empty array when platforms are not set', () => {
             state.wallet.trading.info.platforms = undefined;
 
-            expect(selectTradingSellSupportedCryptoIds(state)).toEqual([]);
+            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([]);
         });
 
         it('should be empty array when coins are not set', () => {
             state.wallet.trading.info.coins = undefined;
 
-            expect(selectTradingSellSupportedCryptoIds(state)).toEqual([]);
+            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([]);
         });
 
-        it('should be empty array when supportedCryptoCurrencies are not set', () => {
-            state.wallet.trading.sell.sellInfo = undefined;
-
-            expect(selectTradingSellSupportedCryptoIds(state)).toEqual([]);
+        it('should be empty array before the sell catalog loads', () => {
+            expect(selectTradingSellSupportedCryptoIds(state, undefined)).toEqual([]);
         });
     });
 
@@ -2390,30 +2325,6 @@ describe('tradingSelectors', () => {
         });
     });
 
-    describe('selectIsTradingSellFullyLoaded', () => {
-        it('should be false when trading info is empty', () => {
-            state.wallet.trading.info = {};
-
-            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be false when trading sellInfo is empty', () => {
-            state.wallet.trading.sell.sellInfo = undefined;
-
-            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be false when providers info is empty', () => {
-            state.wallet.trading.sell.sellInfo!.providerInfos = {};
-
-            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be true otherwise', () => {
-            expect(selectIsTradingSellFullyLoaded(state)).toBe(true);
-        });
-    });
-
     describe('selectTradingSellQuotes', () => {
         it('should return quotes from trading sell state', () => {
             expect(selectTradingSellQuotes(state)).toBe(state.wallet.trading.sell.quotes);
@@ -2540,42 +2451,16 @@ describe('tradingSelectors', () => {
     });
 
     describe('selectTradingProvidersByTradeType', () => {
-        it.each([
-            ['exchange', () => state.wallet.trading.exchange.exchangeInfo?.providerInfos],
-            ['sell', () => state.wallet.trading.sell.sellInfo?.providerInfos],
-        ] as [TradingTypeWithStoreCatalog, () => unknown][])(
-            'should return the providers for %s',
-            (type, expected) => {
-                expect(selectTradingProvidersByTradeType(state, type)).toEqual(expected());
-            },
-        );
+        it.each([['exchange', () => state.wallet.trading.exchange.exchangeInfo?.providerInfos]] as [
+            TradingTypeWithStoreCatalog,
+            () => unknown,
+        ][])('should return the providers for %s', (type, expected) => {
+            expect(selectTradingProvidersByTradeType(state, type)).toEqual(expected());
+        });
 
         it('should throw an error for an invalid trade type', () => {
             expect(() =>
                 selectTradingProvidersByTradeType(state, 'invalid' as TradingTypeWithStoreCatalog),
-            ).toThrow('Unreachable case: ["invalid"]');
-        });
-    });
-
-    describe('selectTradingSupportedFiatCurrenciesByTradeType', () => {
-        it('should return the supported fiat currencies for sell', () => {
-            expect(selectTradingSupportedFiatCurrenciesByTradeType(state, 'sell')).toEqual(
-                new Set(['usd', 'eur', 'czk']),
-            );
-        });
-
-        it('should return undefined for exchange', () => {
-            expect(
-                selectTradingSupportedFiatCurrenciesByTradeType(state, 'exchange'),
-            ).toBeUndefined();
-        });
-
-        it('should throw an error for an invalid trade type', () => {
-            expect(() =>
-                selectTradingSupportedFiatCurrenciesByTradeType(
-                    state,
-                    'invalid' as TradingTypeWithStoreCatalog,
-                ),
             ).toThrow('Unreachable case: ["invalid"]');
         });
     });
@@ -2594,26 +2479,17 @@ describe('tradingSelectors', () => {
             expect(result).toEqual({ name: providerName });
         });
 
-        it('should return the correct provider for sell trade type', () => {
-            const providerName = 'provider3';
-            state.wallet.trading.sell.sellInfo = {
-                ...state.wallet.trading.sell.sellInfo,
-                providerInfos: {
-                    [providerName]: { name: providerName },
-                },
-            } as unknown as SellInfo;
-
-            const result = selectTradingProviderByNameAndTradeType(state, providerName, 'sell');
-            expect(result).toEqual({ name: providerName });
-        });
-
         it('should return undefined if provider name is not provided', () => {
-            const result = selectTradingProviderByNameAndTradeType(state, undefined, 'sell');
+            const result = selectTradingProviderByNameAndTradeType(state, undefined, 'exchange');
             expect(result).toBeUndefined();
         });
 
         it('should return undefined if provider is not found', () => {
-            const result = selectTradingProviderByNameAndTradeType(state, 'nonexistent', 'sell');
+            const result = selectTradingProviderByNameAndTradeType(
+                state,
+                'nonexistent',
+                'exchange',
+            );
             expect(result).toBeUndefined();
         });
 
@@ -2632,12 +2508,18 @@ describe('tradingSelectors', () => {
             'base--0x0000000000000000000000000000000000000000',
         ];
 
-        it('should return supported symbols for sell', () => {
-            expect(selectTradingSupportedSymbols(state, 'sell')).toEqual(supportedSymbols);
+        it('should return supported symbols of the sell catalog for sell', () => {
+            const sellCatalogCryptoIds = new Set([...supportedSymbols, 'eos'] as CryptoId[]);
+
+            expect(selectTradingSupportedSymbols(state, 'sell', sellCatalogCryptoIds)).toEqual(
+                supportedSymbols,
+            );
         });
 
         it('should return supported symbols for exchange', () => {
-            expect(selectTradingSupportedSymbols(state, 'exchange')).toEqual(supportedSymbols);
+            expect(selectTradingSupportedSymbols(state, 'exchange', undefined)).toEqual(
+                supportedSymbols,
+            );
         });
     });
 
