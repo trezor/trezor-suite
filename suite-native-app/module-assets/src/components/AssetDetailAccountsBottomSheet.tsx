@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
@@ -15,6 +16,7 @@ type AssetDetailAccountsBottomSheetProps = {
     ref: BottomSheetModalRef;
     title: ReactNode;
     accountKeys: readonly AccountKey[];
+    contractAddress: TokenAddress | undefined;
     onAccountPress: (accountKey: AccountKey) => void;
 };
 
@@ -22,9 +24,10 @@ export const AssetDetailAccountsBottomSheet = ({
     ref,
     title,
     accountKeys,
+    contractAddress,
     onAccountPress,
 }: AssetDetailAccountsBottomSheetProps) => {
-    const { networkSymbol, tokenContract } =
+    const { networkSymbol } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
 
     return (
@@ -39,7 +42,7 @@ export const AssetDetailAccountsBottomSheet = ({
                             <AssetSymbol
                                 isTruncated
                                 networkSymbol={networkSymbol}
-                                contractAddress={tokenContract}
+                                contractAddress={contractAddress}
                                 variant="body-sm"
                                 color="contentSecondary"
                             />
@@ -56,7 +59,7 @@ export const AssetDetailAccountsBottomSheet = ({
                         <AssetDetailAccountListItem
                             key={accountKey}
                             accountKey={accountKey}
-                            contractAddress={tokenContract}
+                            contractAddress={contractAddress}
                             onAccountPress={onAccountPress}
                         />
                     ))}

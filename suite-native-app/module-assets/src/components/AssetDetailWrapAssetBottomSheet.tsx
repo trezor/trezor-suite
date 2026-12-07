@@ -46,6 +46,7 @@ export const AssetDetailWrapAssetBottomSheet = ({
             ref={ref}
             title={<Translation id={WRAPPED_NATIVE_ACTIONS[flow].labelId} />}
             accountKeys={holdingAccountKeys}
+            contractAddress={tokenContract}
             onAccountPress={handleAccountPress}
         />
     );

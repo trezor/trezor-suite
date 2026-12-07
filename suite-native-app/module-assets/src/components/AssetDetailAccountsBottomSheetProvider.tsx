@@ -59,6 +59,7 @@ export const AssetDetailAccountsBottomSheetProvider = ({ children }: PropsWithCh
                 ref={bottomSheetRef}
                 title={<Translation id="moduleAssets.assetDetailScreen.settings.accounts" />}
                 accountKeys={accountKeys}
+                contractAddress={tokenContract}
                 onAccountPress={handleAccountPress}
             />
         </AssetDetailAccountsModalContext.Provider>
