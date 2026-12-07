@@ -70,6 +70,6 @@
         "lodash": "^4.18.1",
         "minimizer-webpack-plugin": "5.14.0",
         "rimraf": "^6.1.2",
-        "webpack": "5.112.2"
+        "webpack": "5.111.1"
     }
 }

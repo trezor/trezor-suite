@@ -11577,7 +11577,7 @@ __metadata:
     redux-logger: "npm:^3.0.6"
     stream-browserify: "npm:^3.0.0"
     styled-components: "npm:^6.6.0"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-bundle-analyzer: "npm:^5.4.3"
     webpack-plugin-serve: "npm:^1.6.0"
   languageName: unknown
@@ -11665,7 +11665,7 @@ __metadata:
     node-loader: "npm:^2.1.0"
     openpgp: "npm:^6.3.2"
     rimraf: "npm:^6.1.2"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     ws: "npm:^8.23.0"
   languageName: unknown
   linkType: soft
@@ -11729,7 +11729,7 @@ __metadata:
     styled-components: "npm:^6.6.0"
     stylelint: "npm:^18.0.0"
     stylelint-config-standard: "npm:^41.0.0"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-cli: "npm:^7.3.1"
     webpack-merge: "npm:^6.0.1"
   languageName: unknown
@@ -12185,7 +12185,7 @@ __metadata:
     tsx: "npm:^4.21.0"
     vite: "npm:^8.3.8"
     vite-plugin-wasm: "npm:^3.6.0"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-cli: "npm:^7.3.1"
     webpack-merge: "npm:^6.0.1"
   languageName: unknown
@@ -17620,7 +17620,7 @@ __metadata:
     style-loader: "npm:^4.0.0"
     ts-node: "npm:^10.9.2"
     tsx: "npm:^4.21.0"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-cli: "npm:^7.3.1"
   languageName: unknown
   linkType: soft
@@ -19555,7 +19555,7 @@ __metadata:
     socks-proxy-agent: "npm:8.0.5"
     tiny-worker: "npm:^2.3.0"
     viem: "npm:^2.57.16"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     worker-loader: "npm:^3.0.8"
   peerDependencies:
     tslib: ^2.6.2
@@ -19566,7 +19566,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/bundler-security@workspace:packages/bundler-security"
   dependencies:
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
   languageName: unknown
   linkType: soft
 
@@ -19882,7 +19882,7 @@ __metadata:
     stylelint-config-standard: "npm:^41.0.0"
     swr: "npm:^2.5.1"
     typescript-styled-plugin: "npm:^0.18.3"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-cli: "npm:^7.3.1"
   languageName: unknown
   linkType: soft
@@ -21298,7 +21298,7 @@ __metadata:
     html-webpack-plugin: "npm:5.6.8"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
   languageName: unknown
   linkType: soft
 
@@ -21330,7 +21330,7 @@ __metadata:
     styled-components: "npm:^6.6.0"
     usb: "npm:^3.2.1"
     usb-legacy: "npm:usb@2.19.1"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
     webpack-cli: "npm:^7.3.1"
   languageName: unknown
   linkType: soft
@@ -21492,7 +21492,7 @@ __metadata:
     "@types/chrome": "npm:^0.3.7"
     copy-webpack-plugin: "npm:^14.0.0"
     html-webpack-plugin: "npm:5.6.8"
-    webpack: "npm:5.112.2"
+    webpack: "npm:5.111.1"
   languageName: unknown
   linkType: soft
 
@@ -29420,7 +29420,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"enhanced-resolve@npm:^5.26.0":
+"enhanced-resolve@npm:^5.25.0":
   version: 5.27.0
   resolution: "enhanced-resolve@npm:5.27.0"
   dependencies:
@@ -39009,7 +39009,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimizer-webpack-plugin@npm:5.14.0, minimizer-webpack-plugin@npm:^5.13.0":
+"minimizer-webpack-plugin@npm:5.14.0, minimizer-webpack-plugin@npm:^5.7.0":
   version: 5.14.0
   resolution: "minimizer-webpack-plugin@npm:5.14.0"
   dependencies:
@@ -44965,7 +44965,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"schema-utils@npm:^4.0.0, schema-utils@npm:^4.2.0, schema-utils@npm:^4.3.0, schema-utils@npm:^4.6.0, schema-utils@npm:^4.8.1":
+"schema-utils@npm:^4.0.0, schema-utils@npm:^4.2.0, schema-utils@npm:^4.3.0, schema-utils@npm:^4.5.0, schema-utils@npm:^4.6.0":
   version: 4.8.5
   resolution: "schema-utils@npm:4.8.5"
   dependencies:
@@ -49653,7 +49653,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"watchpack@npm:^2.6.3":
+"watchpack@npm:^2.5.2":
   version: 2.6.4
   resolution: "watchpack@npm:2.6.4"
   dependencies:
@@ -49876,7 +49876,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-sources@npm:^3.6.0":
+"webpack-sources@npm:^3.5.1":
   version: 3.7.1
   resolution: "webpack-sources@npm:3.7.1"
   checksum: 10/8cc64bcb3729f8b3251d32ff077824c8de7d4c9589fe34c8d0350f82deb4153eb7d719100bd88c5d0442dce68fd186a1db30d28d37726f0160181904476d52cc
@@ -49890,9 +49890,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack@npm:5, webpack@npm:5.112.2, webpack@npm:^5":
-  version: 5.112.2
-  resolution: "webpack@npm:5.112.2"
+"webpack@npm:5, webpack@npm:5.111.1, webpack@npm:^5":
+  version: 5.111.1
+  resolution: "webpack@npm:5.111.1"
   dependencies:
     "@types/estree": "npm:^1.0.8"
     "@types/json-schema": "npm:^7.0.15"
@@ -49901,22 +49901,22 @@ __metadata:
     "@webassemblyjs/wasm-parser": "npm:^1.14.1"
     browserslist: "npm:^4.28.1"
     chrome-trace-event: "npm:^1.0.2"
-    enhanced-resolve: "npm:^5.26.0"
+    enhanced-resolve: "npm:^5.25.0"
     es-module-lexer: "npm:^2.1.0"
     events: "npm:^3.2.0"
     graceful-fs: "npm:^4.2.11"
     mime-db: "npm:^1.54.0"
-    minimizer-webpack-plugin: "npm:^5.13.0"
-    schema-utils: "npm:^4.8.1"
+    minimizer-webpack-plugin: "npm:^5.7.0"
+    schema-utils: "npm:^4.5.0"
     tapable: "npm:^2.3.0"
-    watchpack: "npm:^2.6.3"
-    webpack-sources: "npm:^3.6.0"
+    watchpack: "npm:^2.5.2"
+    webpack-sources: "npm:^3.5.1"
   peerDependenciesMeta:
     webpack-cli:
       optional: true
   bin:
     webpack: bin/webpack.js
-  checksum: 10/a7984abc97dff58052bbbdffefde990bca393dc6699554328f7b190feb90f8525331f78020cd8813eda8486a08a6fc7f2729e97e8d882e4374c677b5cc9c9389
+  checksum: 10/1ce6844f0e2709083c8e24165dfa526d08a52ad2dfd7d39eed87edb170618ad5e23ac50deb646b019c41d576eed071e6bf407b7f9fce2010643f9fc9a705d284
   languageName: node
   linkType: hard
 
