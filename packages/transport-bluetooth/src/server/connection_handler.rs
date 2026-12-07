@@ -5,12 +5,12 @@ use hyper::{
     Response as HyperResponse,
 };
 use hyper_tungstenite::{tungstenite::Message, HyperWebsocket};
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{TokioIo, TokioTimer};
 use log::info;
 use std::sync::Arc;
 use tokio::{
     net::TcpListener,
-    sync::{broadcast::error::RecvError, Mutex},
+    sync::{broadcast::error::RecvError, Mutex, Semaphore},
 };
 
 use crate::server::{
@@ -38,6 +38,12 @@ pub enum ServerError {
     #[error("AdapterManagerError: {0}")]
     AdapterManager(#[from] AdapterError),
 }
+
+// A websocket peer is one client; more connections than this are refused instead of held open.
+const MAX_CONNECTIONS: usize = 32;
+// A socket that has not sent its request headers by then is closed, so idle sockets without
+// the token cannot hold the connection slots. Also closes idle keep-alive sockets.
+const HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 async fn handle_ws_connection(
     peer: String,
@@ -229,11 +235,23 @@ async fn serve(
     manager: AdapterManager,
     ws_token: Arc<Option<String>>,
 ) -> Result<(), ServerError> {
+    let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+
     let mut http = hyper::server::conn::http1::Builder::new();
     http.keep_alive(true);
+    // without a timer hyper silently drops its default header read timeout
+    http.timer(TokioTimer::new());
+    http.header_read_timeout(HEADER_READ_TIMEOUT);
 
     loop {
         let (stream, _) = tcp_listener.accept().await?;
+        let permit = match connections.clone().try_acquire_owned() {
+            Ok(permit) => permit,
+            Err(_) => {
+                info!("Connection limit reached, refusing a new connection");
+                continue;
+            }
+        };
         let peer = stream.peer_addr()?;
         let manager = manager.clone();
         let ws_token = ws_token.clone();
@@ -246,6 +264,7 @@ async fn serve(
             .with_upgrades();
 
         tokio::spawn(async move {
+            let _permit = permit;
             if let Err(err) = connection.await {
                 info!("HTTP connection error {err:?}");
             }
@@ -257,7 +276,10 @@ async fn serve(
 mod tests {
     use super::*;
     use std::{net::SocketAddr, time::Duration};
-    use tokio::{io::AsyncReadExt, net::TcpStream};
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpStream,
+    };
 
     const TOKEN: &str = "secret";
 
@@ -269,23 +291,60 @@ mod tests {
         addr
     }
 
-    // Documents a bug: sockets that never send a request are held open, with no time limit
-    // and no limit on their number.
+    // Sends an authenticated websocket handshake and returns the socket with the status line,
+    // or `None` when the server closed the socket without a response.
+    async fn handshake(addr: SocketAddr) -> (TcpStream, Option<String>) {
+        let mut stream = TcpStream::connect(addr).await.expect("connect");
+        let request = format!(
+            "GET / HTTP/1.1\r\nHost: {addr}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+             Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+             Authorization: Bearer {TOKEN}\r\n\r\n"
+        );
+        if stream.write_all(request.as_bytes()).await.is_err() {
+            return (stream, None);
+        }
+        let mut head = Vec::new();
+        let mut byte = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            match stream.read(&mut byte).await {
+                Ok(1) => head.push(byte[0]),
+                _ => return (stream, None),
+            }
+        }
+        let head = String::from_utf8(head).expect("utf8 headers");
+        let status = head.lines().next().map(str::to_string);
+        (stream, status)
+    }
+
+    // The server frees slots asynchronously, so a refusal right after a slot was released
+    // is retried for a while.
+    async fn handshake_until(addr: SocketAddr, expected: &str) -> TcpStream {
+        for _ in 0..100 {
+            let (stream, status) = handshake(addr).await;
+            if status.as_deref().is_some_and(|s| s.starts_with(expected)) {
+                return stream;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("no `{expected}` response");
+    }
+
     #[tokio::test]
-    async fn idle_sockets_are_held_open() {
+    async fn idle_sockets_are_closed_and_free_their_slots() {
         let addr = spawn_server().await;
 
         let mut idle = Vec::new();
-        for _ in 0..33 {
+        for _ in 0..MAX_CONNECTIONS {
             idle.push(TcpStream::connect(addr).await.expect("connect"));
         }
 
-        tokio::time::sleep(Duration::from_secs(10)).await;
         for mut stream in idle {
-            let mut byte = [0u8; 1];
-            let read =
-                tokio::time::timeout(Duration::from_millis(10), stream.read(&mut byte)).await;
-            assert!(read.is_err(), "idle socket was closed");
+            let mut buf = Vec::new();
+            let closed =
+                tokio::time::timeout(HEADER_READ_TIMEOUT * 2, stream.read_to_end(&mut buf)).await;
+            assert!(closed.is_ok(), "idle socket was not closed");
         }
+
+        handshake_until(addr, "HTTP/1.1 101").await;
     }
 }
