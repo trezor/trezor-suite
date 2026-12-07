@@ -1,12 +1,12 @@
 import { useLayoutEffect } from 'react';
 import { FormProvider } from 'react-hook-form';
 
+import { useFeesContextValue } from '@suite/fees';
 import { type Account } from '@suite-common/wallet-types';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { useCurrentRef } from '@trezor/react-utils';
 
 import { useAllowanceCompose } from '#src/components/wallet/Allowance/hooks/useAllowanceCompose';
-import { useFeesContextValue } from '#src/components/wallet/Fees/context/useFeesContextValue';
 import { TradingExchangeNetworkFeeModalLayout } from '#src/views/wallet/trading/exchange/TradingExchangeNetworkFeeModal/TradingExchangeNetworkFeeModalLayout';
 
 import {

@@ -1,16 +1,11 @@
 import { useCallback } from 'react';
 import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 
+import { type CustomFeeRules, getCustomFeeEthereumRules, getCustomFeeRuleError } from '@suite/fees';
 import { useTranslation } from '@suite/intl';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { isEip1559 } from '@suite-common/wallet-utils';
-
-import {
-    type CustomFeeRules,
-    getCustomFeeEthereumRules,
-    getCustomFeeRuleError,
-} from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
 
 import { type FeesFormValues } from './useFees';
 

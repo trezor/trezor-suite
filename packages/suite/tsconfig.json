@@ -194,6 +194,7 @@
         {
             "path": "../../suite/feature-feedback"
         },
+        { "path": "../../suite/fees" },
         {
             "path": "../../suite/firmware-upgrade"
         },

@@ -18035,6 +18035,41 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/fees@workspace:*, @suite/fees@workspace:suite/fees":
+  version: 0.0.0-use.local
+  resolution: "@suite/fees@workspace:suite/fees"
+  dependencies:
+    "@suite-common/suite-utils": "workspace:*"
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@suite/amount": "workspace:*"
+    "@suite/assets": "workspace:*"
+    "@suite/debug": "workspace:*"
+    "@suite/external-links": "workspace:*"
+    "@suite/form": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@suite/modal": "workspace:*"
+    "@suite/settings": "workspace:*"
+    "@testing-library/dom": "npm:^10.4.2"
+    "@testing-library/react": "npm:^16.3.3"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/icons": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
+    "@trezor/product-components": "workspace:*"
+    "@trezor/theme": "workspace:*"
+    "@trezor/urls": "workspace:*"
+    "@trezor/utils": "workspace:*"
+    react: "npm:19.3.0"
+    react-hook-form: "npm:^7.91.0"
+    react-redux: "npm:9.3.1"
+    styled-components: "npm:^6.6.0"
+  languageName: unknown
+  linkType: soft
+
 "@suite/firmware-upgrade@workspace:*, @suite/firmware-upgrade@workspace:suite/firmware-upgrade":
   version: 0.0.0-use.local
   resolution: "@suite/firmware-upgrade@workspace:suite/firmware-upgrade"
@@ -21222,6 +21257,7 @@ __metadata:
     "@suite/experimental": "workspace:*"
     "@suite/external-links": "workspace:*"
     "@suite/feature-feedback": "workspace:*"
+    "@suite/fees": "workspace:*"
     "@suite/firmware-upgrade": "workspace:*"
     "@suite/flags": "workspace:*"
     "@suite/form": "workspace:*"

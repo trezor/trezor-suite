@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
 import { useExternalLink } from '@suite/external-links';
+import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Network } from '@suite-common/wallet-config';
@@ -46,7 +47,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { FormattedDateWithBullet } from '#src/components/suite/FormattedDateWithBullet';
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { TransactionHeader } from '#src/components/wallet/TransactionItem/TransactionHeader';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { getTransactionIcon } from '#src/utils/wallet/transactionIconUtils';

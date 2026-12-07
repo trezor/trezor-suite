@@ -1,5 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { getCustomFeeEthereumRules } from '@suite/fees';
 import { type TranslationFunction } from '@suite/intl';
 import {
     act,
@@ -9,8 +10,6 @@ import {
 import { type TxSimulationEVMResult } from '@suite-common/tx-simulation';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
-
-import { getCustomFeeEthereumRules } from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
 
 import { useEvmTxSimulationFeesForm } from './useEvmTxSimulationFeesForm';
 

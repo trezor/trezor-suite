@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
+import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     type TradingComposedTransactionInfo,
@@ -26,7 +27,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { selectIsFeeRefetchBlockedByModal } from '#src/components/wallet/Fees/feeSelectors';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 
 export const useTradingSellConfirmFees = (account: Account | undefined) => {

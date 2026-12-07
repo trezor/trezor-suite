@@ -126,6 +126,7 @@
         "@suite/experimental": "workspace:*",
         "@suite/external-links": "workspace:*",
         "@suite/feature-feedback": "workspace:*",
+        "@suite/fees": "workspace:*",
         "@suite/firmware-upgrade": "workspace:*",
         "@suite/flags": "workspace:*",
         "@suite/form": "workspace:*",

@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { selectFullSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
@@ -26,7 +27,6 @@ import {
     BASE_VOTING_PREFERENCE_OPTIONS,
     VotingPreferenceCard,
 } from '#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';

@@ -1,17 +1,21 @@
-import { BaseCurrencyValue } from '@suite/amount';
-import { Translation } from '@suite/intl';
-import { formatDurationStrict } from '@suite-common/suite-utils';
-import { selectAreFeesLoading, useDisplayBaseCurrency } from '@suite-common/wallet-core';
-import { getFeeUnits } from '@suite-common/wallet-utils';
+import { useSelector } from 'react-redux';
 
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
-import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { BaseCurrencyValue } from '@suite/amount';
+import { Translation, useDateFnsLocale } from '@suite/intl';
+import { selectLanguage } from '@suite/settings';
+import { formatDurationStrict } from '@suite-common/suite-utils';
+import {
+    type FeesRootState,
+    selectAreFeesLoading,
+    useDisplayBaseCurrency,
+} from '@suite-common/wallet-core';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 
 import { FeeCard, type FeeCardAppearance } from './FeeCard';
 import { FeeCardsWrapper } from './StandardFee.styles';
 import { feeLevelTranslationMap } from './constants';
 import { DustPreventionNotice } from '../../DustPreventionNotice';
+import { FeeRate } from '../../FeeRate';
 import { type FeeOptionType } from './hooks/useNetworkFeeOptions';
 import { useFeesContext } from '../../context/FeesContext';
 
@@ -30,8 +34,10 @@ export const BitcoinFeeCards = ({ feeOptions, feeCardAppearance }: BitcoinFeeCar
         selectedFeeLevel,
         isComposing,
     } = useFeesContext();
-    const locale = useConnectedDateFnsLocale();
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, networkSymbol));
+    const locale = useDateFnsLocale(useSelector(selectLanguage));
+    const areFeesLoading = useSelector((state: FeesRootState) =>
+        selectAreFeesLoading(state, networkSymbol),
+    );
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(networkSymbol);
     const transactionInfo = selectedFeeLevel ? composedLevels?.[selectedFeeLevel.label] : null;
 

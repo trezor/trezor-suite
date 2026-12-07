@@ -1,0 +1,44 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "outDir": "libDev" },
+    "references": [
+        {
+            "path": "../../suite-common/suite-utils"
+        },
+        {
+            "path": "../../suite-common/wallet-config"
+        },
+        {
+            "path": "../../suite-common/wallet-core"
+        },
+        {
+            "path": "../../suite-common/wallet-types"
+        },
+        {
+            "path": "../../suite-common/wallet-utils"
+        },
+        { "path": "../amount" },
+        { "path": "../assets" },
+        { "path": "../debug" },
+        { "path": "../external-links" },
+        { "path": "../form" },
+        { "path": "../intl" },
+        { "path": "../modal" },
+        { "path": "../settings" },
+        {
+            "path": "../../packages/blockchain-link-types"
+        },
+        { "path": "../../packages/components" },
+        { "path": "../../packages/connect" },
+        { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
+            "path": "../../packages/product-components"
+        },
+        { "path": "../../packages/theme" },
+        { "path": "../../packages/urls" },
+        { "path": "../../packages/utils" }
+    ]
+}

@@ -4,6 +4,7 @@ import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
@@ -21,7 +22,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
 import { useClaimForm } from '#src/hooks/earn/useClaimForm';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';

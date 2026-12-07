@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { selectSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation, useTranslation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -28,7 +29,6 @@ import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useComposedLevelsPlaceholder } from '#src/hooks/wallet/form/useComposedLevelsPlaceholder';
 import { useFees } from '#src/hooks/wallet/form/useFees';

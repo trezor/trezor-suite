@@ -1,9 +1,8 @@
+import { Fees, type FeesProps } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { type Account, type FeeInfo, type PrecomposedLevels } from '@suite-common/wallet-types';
 import { Banner, Card, Column } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
-
-import { Fees, type FeesProps } from '#src/components/wallet/Fees/Fees';
 
 import { type AllowanceComposeError } from './hooks/useAllowanceTransaction';
 

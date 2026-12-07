@@ -1,11 +1,10 @@
 import { useSelector } from 'react-redux';
 
+import { getFeeTooltipTextId } from '@suite/fees';
 import { selectTradingComposedTransactionInfo } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
-
-import { getFeeTooltipTextId } from '#src/components/wallet/Fees/feeUtils';
 
 import {
     TradingNetworkFeeInfoItem,
