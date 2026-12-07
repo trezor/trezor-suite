@@ -36,4 +36,3 @@ export {
     type BitcoinVerifyResult,
 } from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
-export { isBech32AddressUppercase } from './addressValidator/isBech32AddressUppercase';

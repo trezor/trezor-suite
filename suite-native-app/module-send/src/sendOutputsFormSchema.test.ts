@@ -12,7 +12,7 @@ import {
     sendOutputsFormValidationSchema,
 } from './sendOutputsFormSchema';
 
-const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+const EVM_ADDRESS_REGEX = /^0[xX][a-fA-F0-9]{40}$/;
 const btcSymbol = asNetworkSymbol('btc');
 
 const networkFeeInfo: FeeInfo = {
@@ -38,7 +38,10 @@ const formValues = {
 const addressValidator = {
     isAddressValid: (_symbol: string, address: string) => EVM_ADDRESS_REGEX.test(address),
     getAddressType: () => 'p2pkh',
-    autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
+    autocorrectAddress: (_symbol: string, address: string) =>
+        address.startsWith('0X')
+            ? { address: `0x${address.slice(2)}`, type: 'hexPrefix' }
+            : { address, type: 'unchanged' },
 } as unknown as AddressValidator;
 
 const namedAddressResolver = {
@@ -104,6 +107,12 @@ const validateEnteredAmount = (enteredAmount: string, context: SendFormFormConte
 describe('sendOutputsFormValidationSchema address', () => {
     it('accepts a hex address', async () => {
         await expect(validateAddress({ address: resolvedAddress })).resolves.toBeDefined();
+    });
+
+    it('rejects a valid address that the network would autocorrect', async () => {
+        await expect(
+            validateAddress({ address: `0X${resolvedAddress.slice(2)}` }),
+        ).rejects.toMatchObject({ message: 'The address format is incorrect.' });
     });
 
     it('rejects a malformed hex address', async () => {

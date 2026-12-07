@@ -1,9 +1,9 @@
-import type { AddressValidator as NetworkAddressValidator } from '@trezor/network-module-suite-common-types';
+import type { ResolvedAddressValidator } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import type { NetworkModuleRepositoryDep } from './NetworkModuleRepository';
 
-export type AddressValidator = Required<NetworkAddressValidator<NetworkSymbol>>;
+export type AddressValidator = ResolvedAddressValidator<NetworkSymbol>;
 
 export type AddressValidatorDeps = NetworkModuleRepositoryDep;
 
