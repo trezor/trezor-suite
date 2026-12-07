@@ -14,15 +14,23 @@ export const useAssetPriceHistoryQuery = ({
     fiatCurrency,
     range,
 }: FetchAssetPriceHistoryParams): UseQueryResult<AssetPricePoint[] | null> =>
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is ticker.symbol + ticker.tokenAddress + fiatCurrency + range, as before the typed keys; the queryFn passes the full ticker, whose protocols were never part of the key
     useQuery({
         queryKey: priceChartQueryKeys
             .priceHistory(ticker.symbol, ticker.tokenAddress)
             ._ctx.chart(fiatCurrency, range).queryKey,
-        queryFn: ({ queryKey: [, , , , , chartFiatCurrency, chartRange], signal }) =>
-            fetchAssetPriceHistory(
-                { ticker, fiatCurrency: chartFiatCurrency, range: chartRange },
-                signal,
-            ),
+        queryFn: ({
+            queryKey: [, , symbol, tokenAddress, , chartFiatCurrency, chartRange],
+            signal,
+        }) =>
+            symbol
+                ? fetchAssetPriceHistory(
+                      {
+                          ticker: { symbol, tokenAddress },
+                          fiatCurrency: chartFiatCurrency,
+                          range: chartRange,
+                      },
+                      signal,
+                  )
+                : null,
         staleTime: ASSET_PRICE_HISTORY_STALE_TIME_MS,
     });
