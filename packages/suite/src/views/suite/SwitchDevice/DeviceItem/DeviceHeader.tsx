@@ -46,7 +46,7 @@ export const DeviceHeader = ({
                     icon={CaretLeftIcon}
                     onClick={onBackButtonClick}
                     intent="neutral"
-                    priority="secondary"
+                    priority="tertiary"
                     data-testid="@switch-device/back-button"
                     tooltip={{ content: <Translation id="TR_BACK" /> }}
                 />
@@ -65,7 +65,7 @@ export const DeviceHeader = ({
                     <IconButton
                         icon={XIcon}
                         intent="neutral"
-                        priority="secondary"
+                        priority="tertiary"
                         onClick={() => onCancel()}
                         data-testid="@switch-device/close-button"
                         tooltip={{

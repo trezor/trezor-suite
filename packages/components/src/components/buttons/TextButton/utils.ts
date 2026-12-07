@@ -53,10 +53,12 @@ const neutralColorMap: Record<InverseKey, Record<ButtonPriority, Color>> = {
     normal: {
         primary: 'contentPrimary',
         secondary: 'contentSecondary',
+        tertiary: 'contentSecondary',
     },
     inverse: {
         primary: 'contentOnDarkPrimary',
         secondary: 'contentOnDarkSecondary',
+        tertiary: 'contentOnDarkSecondary',
     },
 };
 
@@ -81,10 +83,12 @@ const neutralColorMapHovered: Record<InverseKey, Record<ButtonPriority, Color>> 
     normal: {
         primary: 'contentPrimaryHovered',
         secondary: 'contentSecondaryHovered',
+        tertiary: 'contentSecondaryHovered',
     },
     inverse: {
         primary: 'contentOnDarkPrimaryHovered',
         secondary: 'contentOnDarkSecondaryHovered',
+        tertiary: 'contentOnDarkSecondaryHovered',
     },
 };
 
@@ -109,10 +113,12 @@ const neutralColorMapPressed: Record<InverseKey, Record<ButtonPriority, Color>> 
     normal: {
         primary: 'contentSecondaryPressed',
         secondary: 'contentNeutralPressed',
+        tertiary: 'contentNeutralPressed',
     },
     inverse: {
         primary: 'contentOnDarkSecondaryPressed',
         secondary: 'contentOnDarkNeutralPressed',
+        tertiary: 'contentOnDarkNeutralPressed',
     },
 };
 

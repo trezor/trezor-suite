@@ -128,6 +128,14 @@ const colorMap: Record<InverseKey, Record<ButtonPriority, Record<ButtonIntent, C
             critical: 'contentCritical',
             explore: 'contentAccentViolet',
         },
+        tertiary: {
+            brand: 'contentPrimary',
+            neutral: 'contentPrimary',
+            info: 'contentPrimary',
+            warning: 'contentPrimary',
+            critical: 'contentPrimary',
+            explore: 'contentPrimary',
+        },
     },
     inverse: {
         primary: {
@@ -145,6 +153,14 @@ const colorMap: Record<InverseKey, Record<ButtonPriority, Record<ButtonIntent, C
             warning: 'contentOnDarkWarning',
             critical: 'contentOnDarkCritical',
             explore: 'contentOnDarkAccentViolet',
+        },
+        tertiary: {
+            brand: 'contentOnDarkPrimary',
+            neutral: 'contentOnDarkPrimary',
+            info: 'contentOnDarkPrimary',
+            warning: 'contentOnDarkPrimary',
+            critical: 'contentOnDarkPrimary',
+            explore: 'contentOnDarkPrimary',
         },
     },
 };
@@ -168,10 +184,12 @@ const backgroundMapDisabled: Record<InverseKey, Record<ButtonPriority, Color>> =
     normal: {
         primary: 'elementFillBoldDisabled',
         secondary: 'elementFillSoftDisabled',
+        tertiary: 'transparent',
     },
     inverse: {
         primary: 'elementFillOnDarkBoldDisabled',
         secondary: 'elementFillOnDarkSoftDisabled',
+        tertiary: 'transparent',
     },
 };
 
@@ -193,6 +211,14 @@ const backgroundMapBase: Record<InverseKey, Record<ButtonPriority, Record<Button
             critical: 'elementFillCriticalSoft',
             explore: 'elementFillAccentVioletSoft',
         },
+        tertiary: {
+            brand: 'transparent',
+            neutral: 'transparent',
+            info: 'transparent',
+            warning: 'transparent',
+            critical: 'transparent',
+            explore: 'transparent',
+        },
     },
     inverse: {
         primary: {
@@ -210,6 +236,14 @@ const backgroundMapBase: Record<InverseKey, Record<ButtonPriority, Record<Button
             warning: 'elementFillOnDarkWarningSoft',
             critical: 'elementFillOnDarkCriticalSoft',
             explore: 'elementFillOnDarkAccentVioletSoft',
+        },
+        tertiary: {
+            brand: 'transparent',
+            neutral: 'transparent',
+            info: 'transparent',
+            warning: 'transparent',
+            critical: 'transparent',
+            explore: 'transparent',
         },
     },
 };
@@ -235,6 +269,14 @@ const backgroundMapHovered: Record<
             critical: 'elementFillCriticalSoftHovered',
             explore: 'elementFillAccentVioletSoftHovered',
         },
+        tertiary: {
+            brand: 'elementFillGhostHovered',
+            neutral: 'elementFillGhostHovered',
+            info: 'elementFillGhostHovered',
+            warning: 'elementFillGhostHovered',
+            critical: 'elementFillGhostHovered',
+            explore: 'elementFillGhostHovered',
+        },
     },
     inverse: {
         primary: {
@@ -252,6 +294,14 @@ const backgroundMapHovered: Record<
             warning: 'elementFillOnDarkWarningSoftHovered',
             critical: 'elementFillOnDarkCriticalSoftHovered',
             explore: 'elementFillOnDarkAccentVioletSoftHovered',
+        },
+        tertiary: {
+            brand: 'elementFillOnDarkNeutralSofter',
+            neutral: 'elementFillOnDarkNeutralSofter',
+            info: 'elementFillOnDarkNeutralSofter',
+            warning: 'elementFillOnDarkNeutralSofter',
+            critical: 'elementFillOnDarkNeutralSofter',
+            explore: 'elementFillOnDarkNeutralSofter',
         },
     },
 };
@@ -277,6 +327,14 @@ const backgroundMapPressed: Record<
             critical: 'elementFillCriticalSoftPressed',
             explore: 'elementFillAccentVioletSoftPressed',
         },
+        tertiary: {
+            brand: 'elementFillGhostPressed',
+            neutral: 'elementFillGhostPressed',
+            info: 'elementFillGhostPressed',
+            warning: 'elementFillGhostPressed',
+            critical: 'elementFillGhostPressed',
+            explore: 'elementFillGhostPressed',
+        },
     },
     inverse: {
         primary: {
@@ -294,6 +352,14 @@ const backgroundMapPressed: Record<
             warning: 'elementFillOnDarkWarningSoftPressed',
             critical: 'elementFillOnDarkCriticalSoftPressed',
             explore: 'elementFillOnDarkAccentVioletSoftPressed',
+        },
+        tertiary: {
+            brand: 'elementFillOnDarkNeutralSofter',
+            neutral: 'elementFillOnDarkNeutralSofter',
+            info: 'elementFillOnDarkNeutralSofter',
+            warning: 'elementFillOnDarkNeutralSofter',
+            critical: 'elementFillOnDarkNeutralSofter',
+            explore: 'elementFillOnDarkNeutralSofter',
         },
     },
 };
