@@ -59,10 +59,6 @@ describe('transactionSigning', () => {
                         'account-A',
                         '1b5b1feea4dfed4253db5f639011a744a337b25a67975310439233bd8a1dc49f00000000',
                     ),
-                    createInput(
-                        'account-A',
-                        '1b5b1feea4dfed4253db5f639011a744a337b25a67975310439233bd8a1dc49f00000000',
-                    ),
                 ],
                 {
                     ...server?.requestOptions,
@@ -102,19 +98,6 @@ describe('transactionSigning', () => {
                                         TxOut: {
                                             ScriptPubKey:
                                                 '1 b899b1962f24757bf8f641d125a88944d1541272cc86da7815ff7899e368b2d4',
-                                            Value: 12300000,
-                                        },
-                                    },
-                                    OwnershipProof: 'not-relevant',
-                                },
-                                {
-                                    Type: 'InputAdded',
-                                    Coin: {
-                                        Outpoint:
-                                            '1B5B1FEEA4DFED4253DB5F639011A744A337B25A67975310439233BD8A1DC49F00000000',
-                                        TxOut: {
-                                            ScriptPubKey:
-                                                '1 6a6daebd9abae25cdd376b811190163eb00c58e87da1867ba8546229098231c3',
                                             Value: 12300000,
                                         },
                                     },
@@ -198,6 +181,19 @@ describe('transactionSigning', () => {
                                         TxOut: {
                                             ScriptPubKey:
                                                 '1 6a6daebd9abae25cdd376b811190163eb00c58e87da1867ba8546229098231c3',
+                                            Value: 12300000,
+                                        },
+                                    },
+                                    OwnershipProof: 'not-relevant',
+                                },
+                                {
+                                    Type: 'InputAdded', // external input
+                                    Coin: {
+                                        Outpoint:
+                                            '000000000000000000000000000000000000000000000000000000000000000001000000',
+                                        TxOut: {
+                                            ScriptPubKey:
+                                                '1 b899b1962f24757bf8f641d125a88944d1541272cc86da7815ff7899e368b2d4',
                                             Value: 12300000,
                                         },
                                     },
