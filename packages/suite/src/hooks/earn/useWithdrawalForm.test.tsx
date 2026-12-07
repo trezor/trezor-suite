@@ -12,7 +12,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { fromEther } from '@suite-common/wallet-utils';
 import { createDeferred } from '@trezor/utils';
 
-import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
+import { renderHookWithProviders, settlePendingUpdates } from '#src/support/test-utils/hooksHelper';
 import {
     adaAccount,
     adaEverstakeProduct,
@@ -108,7 +108,7 @@ const renderFormWithPositionSync = (staked: string) => {
 };
 
 describe('useWithdrawalForm', () => {
-    it('lets an Ethereum position unstake its staked balance, restaked rewards included', () => {
+    it('lets an Ethereum position unstake its staked balance, restaked rewards included', async () => {
         const { result } = renderForm(
             ethAccount,
             mockPosition(ethProduct.id, {
@@ -128,9 +128,11 @@ describe('useWithdrawalForm', () => {
             maxFiat: '6036.00',
         });
         expect(result.current.getValues('cryptoInput')).toBe('2.012');
+
+        await settlePendingUpdates();
     });
 
-    it('lets a Solana position unstake its active stake', () => {
+    it('lets a Solana position unstake its active stake', async () => {
         const { result } = renderForm(
             solAccount,
             mockPosition(solProduct.id, {
@@ -141,9 +143,11 @@ describe('useWithdrawalForm', () => {
 
         expect(result.current.unstakableBalance).toBe('2.5');
         expect(result.current.amountLimits.maxCrypto).toBe('2.5');
+
+        await settlePendingUpdates();
     });
 
-    it('lets a Cardano delegation unstake the delegated balance, reward balance included', () => {
+    it('lets a Cardano delegation unstake the delegated balance, reward balance included', async () => {
         const { result } = renderForm(
             adaAccount,
             mockPosition(adaEverstakeProduct.id, {
@@ -159,9 +163,11 @@ describe('useWithdrawalForm', () => {
 
         expect(result.current.unstakableBalance).toBe('100.056398');
         expect(result.current.isCardanoBalanceEmpty).toBe(false);
+
+        await settlePendingUpdates();
     });
 
-    it('blocks a Cardano unstake while nothing is spendable, whatever the reward balance', () => {
+    it('blocks a Cardano unstake while nothing is spendable, whatever the reward balance', async () => {
         const { result } = renderForm(
             { ...adaAccount, availableBalance: '0', formattedBalance: '0' },
             mockPosition(adaEverstakeProduct.id, {
@@ -173,13 +179,17 @@ describe('useWithdrawalForm', () => {
 
         expect(result.current.unstakableBalance).toBe('0.056398');
         expect(result.current.isCardanoBalanceEmpty).toBe(true);
+
+        await settlePendingUpdates();
     });
 
-    it('offers nothing to unstake without a position', () => {
+    it('offers nothing to unstake without a position', async () => {
         const { result } = renderForm(ethAccount, null);
 
         expect(result.current.unstakableBalance).toBe('0');
         expect(result.current.amountLimits.maxCrypto).toBe('0');
+
+        await settlePendingUpdates();
     });
 
     it('keeps a typed amount when the account object updates with the same values', async () => {

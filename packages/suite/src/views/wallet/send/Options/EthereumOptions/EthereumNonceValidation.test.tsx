@@ -3,7 +3,6 @@ import '@suite-common/test-utils/globalOverrides';
 import { useForm } from 'react-hook-form';
 
 import { act, fireEvent, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -93,10 +92,12 @@ const render = (props: Props) => {
     return renderWithProviders(services, <Harness {...props} />);
 };
 
-const typeNonce = async (text: string) => {
+// A single change event instead of userEvent typing: the per-keystroke waits run with act() disabled,
+// so react-hook-form's async formState updates land as "not configured to support act" warnings.
+const typeNonce = async (value: string) => {
     const input = screen.getByTestId('ethereum-nonce-input') as HTMLInputElement;
-    await act(async () => {
-        await userEvent.type(input, text);
+    await act(() => {
+        fireEvent.change(input, { target: { value } });
     });
 };
 
@@ -140,7 +141,7 @@ describe('EthereumNonce validation', () => {
         expect(screen.queryByTestId('send/apply-nonce-fee-bump')).not.toBeInTheDocument();
 
         // replacement nonce -> bump button applies the (already-bumped) composed fee as custom
-        await typeNonce('{backspace}{backspace}6');
+        await typeNonce('6');
         fireEvent.click(screen.getByTestId('send/apply-nonce-fee-bump'));
 
         expect(changeFeeLevelMock).toHaveBeenCalledWith('custom');
@@ -160,7 +161,7 @@ describe('EthereumNonce validation', () => {
         expect(screen.queryByTestId('send/apply-nonce-fee-bump')).not.toBeInTheDocument();
 
         // switch to another replacement nonce -> the previously-applied bump no longer applies
-        await typeNonce('{backspace}7');
+        await typeNonce('7');
         expect(screen.getByTestId('send/apply-nonce-fee-bump')).toBeInTheDocument();
         expect(
             screen.queryByTestId('@send/ethereum-nonce-replacement-info'),
