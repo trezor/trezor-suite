@@ -321,6 +321,11 @@ const bootstrapIframe = (): Promise<void> => {
     return new Promise<void>(resolve => {
         // Handle 3rd party window -> iframe.
         window.addEventListener('message', async (event: MessageEvent) => {
+            // Only the page that embedded this iframe may hand its channel over.
+            if (event.source !== window.parent) {
+                return;
+            }
+
             if (event.data.channel?.here !== PEERS.WEB || event.data.channel?.peer !== PEERS.HERE) {
                 return;
             }

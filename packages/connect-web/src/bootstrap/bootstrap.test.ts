@@ -265,7 +265,7 @@ describe('bootstrap (iframe mode)', () => {
         );
     });
 
-    it('accepts a handshake request from a window other than its parent', async () => {
+    it('ignores a handshake request from a window other than its parent', async () => {
         const fakeBc = new MockBroadcastChannel('test');
         const requestStorageAccess = jest.fn().mockResolvedValue({
             BroadcastChannel: () => fakeBc,
@@ -278,7 +278,15 @@ describe('bootstrap (iframe mode)', () => {
 
         await jest.advanceTimersByTimeAsync(0);
 
-        expect(requestStorageAccess).toHaveBeenCalled();
+        expect(requestStorageAccess).not.toHaveBeenCalled();
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalled();
+
+        // The page that embedded the iframe can still hand its channel over.
+        startHandshake();
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(requestStorageAccess).toHaveBeenCalledTimes(1);
     });
 
     it('handles requestStorageAccess failure', async () => {
