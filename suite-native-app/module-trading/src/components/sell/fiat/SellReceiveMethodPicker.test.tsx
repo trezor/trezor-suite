@@ -67,9 +67,7 @@ describe('SellReceiveMethodPicker', () => {
             wallet: { trading: { sell: { isLoading: true } } },
         });
 
-        expect(
-            getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
-        ).toBeOnTheScreen();
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
     });
 
     it('should render "Not selected" when no quote is selected', async () => {
@@ -110,7 +108,7 @@ describe('SellReceiveMethodPicker', () => {
             });
 
             expect(
-                getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
+                getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel')),
             ).toBeOnTheScreen();
         });
 

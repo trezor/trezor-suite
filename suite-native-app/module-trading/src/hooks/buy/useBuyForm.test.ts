@@ -11,6 +11,7 @@ import {
     type WalletSettingsRootState,
     setBaseCurrency,
 } from '@suite-common/wallet-core';
+import { getTranslation } from '@suite-native/intl';
 import { act, renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import {
     btc1NormalAccount,
@@ -389,8 +390,8 @@ describe('useBuyForm', () => {
 
     describe('validations', () => {
         it.each([
-            ['10', 'Minimum is $1,000.00'],
-            ['3000', 'Maximum is $2,000.00'],
+            ['10', getTranslation('moduleTrading.validators.min', { min: '$1,000.00' })],
+            ['3000', getTranslation('moduleTrading.validators.max', { max: '$2,000.00' })],
         ])('should display fiat error for amount %s', async (amount, expectedValue) => {
             const store = getInitializedStore(true);
 
@@ -420,10 +421,34 @@ describe('useBuyForm', () => {
         });
 
         it.each([
-            ['0.01', false, `Minimum is ${joinAmountWithSymbol('0.1', 'BTC')}`],
-            ['3', false, `Maximum is ${joinAmountWithSymbol('2', 'BTC')}`],
-            ['10', true, `Minimum is ${joinAmountWithSymbol('10,000,000', 'sat')}`],
-            ['300000000', true, `Maximum is ${joinAmountWithSymbol('200,000,000', 'sat')}`],
+            [
+                '0.01',
+                false,
+                getTranslation('moduleTrading.validators.min', {
+                    min: joinAmountWithSymbol('0.1', 'BTC'),
+                }),
+            ],
+            [
+                '3',
+                false,
+                getTranslation('moduleTrading.validators.max', {
+                    max: joinAmountWithSymbol('2', 'BTC'),
+                }),
+            ],
+            [
+                '10',
+                true,
+                getTranslation('moduleTrading.validators.min', {
+                    min: joinAmountWithSymbol('10,000,000', 'sat'),
+                }),
+            ],
+            [
+                '300000000',
+                true,
+                getTranslation('moduleTrading.validators.max', {
+                    max: joinAmountWithSymbol('200,000,000', 'sat'),
+                }),
+            ],
         ])(
             'should display crypto error for amount %s',
             async (amount, amountInSats, expectedValue) => {
@@ -517,7 +542,9 @@ describe('useBuyForm', () => {
             expect(invalid).toBe(true);
             expect(error).toEqual(
                 expect.objectContaining({
-                    message: `Minimum is ${joinAmountWithSymbol('0.1', 'BTC')}`,
+                    message: getTranslation('moduleTrading.validators.min', {
+                        min: joinAmountWithSymbol('0.1', 'BTC'),
+                    }),
                 }),
             );
         });
@@ -564,7 +591,9 @@ describe('useBuyForm', () => {
             expect(invalid).toBe(true);
             expect(error).toEqual(
                 expect.objectContaining({
-                    message: `Maximum is ${joinAmountWithSymbol('2', 'BTC')}`,
+                    message: getTranslation('moduleTrading.validators.max', {
+                        max: joinAmountWithSymbol('2', 'BTC'),
+                    }),
                 }),
             );
         });
@@ -625,7 +654,7 @@ describe('useBuyForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    getTranslation('moduleTrading.validators.noQuotes'),
                 );
             });
 

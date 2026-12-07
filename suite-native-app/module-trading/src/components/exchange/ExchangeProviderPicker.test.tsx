@@ -38,9 +38,7 @@ describe('ExchangeProviderPicker', () => {
         });
 
         expect(getByText(getTranslation('moduleTrading.tradingScreen.provider'))).toBeOnTheScreen();
-        expect(
-            getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
-        ).toBeOnTheScreen();
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
     });
 
     it('should render provider when quote is selected', async () => {

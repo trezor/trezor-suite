@@ -80,8 +80,18 @@ describe('useSellForm', () => {
     describe('validations', () => {
         describe('cryptoStringAmount', () => {
             it.each([
-                ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-                ['100', `Maximum is ${joinAmountWithSymbol('50', 'BTC')}`],
+                [
+                    '0.00001',
+                    getTranslation('moduleTrading.validators.min', {
+                        min: joinAmountWithSymbol('0.0001', 'BTC'),
+                    }),
+                ],
+                [
+                    '100',
+                    getTranslation('moduleTrading.validators.max', {
+                        max: joinAmountWithSymbol('50', 'BTC'),
+                    }),
+                ],
                 ['1', 'Insufficient funds'],
             ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
                 const { result } = await renderUseSellForm();
@@ -107,8 +117,18 @@ describe('useSellForm', () => {
             });
 
             it.each([
-                ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-                ['10000000000', `Maximum is ${joinAmountWithSymbol('5,000,000,000', 'sat')}`],
+                [
+                    '100',
+                    getTranslation('moduleTrading.validators.min', {
+                        min: joinAmountWithSymbol('10,000', 'sat'),
+                    }),
+                ],
+                [
+                    '10000000000',
+                    getTranslation('moduleTrading.validators.max', {
+                        max: joinAmountWithSymbol('5,000,000,000', 'sat'),
+                    }),
+                ],
                 ['10000000', 'Insufficient funds'],
             ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
                 store = getInitializedStore(PROTO.AmountUnit.SATOSHI);
@@ -186,8 +206,8 @@ describe('useSellForm', () => {
 
         describe('fiatStringAmount', () => {
             it.each([
-                ['10', 'Minimum is $1,000.00'],
-                ['3000', 'Maximum is $2,000.00'],
+                ['10', getTranslation('moduleTrading.validators.min', { min: '$1,000.00' })],
+                ['3000', getTranslation('moduleTrading.validators.max', { max: '$2,000.00' })],
             ])('should display fiat error for amount %s', async (amount, expectedValue) => {
                 const { result } = await renderUseSellForm();
                 await act(() => {
@@ -314,7 +334,7 @@ describe('useSellForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    getTranslation('moduleTrading.validators.noQuotes'),
                 );
             });
 
