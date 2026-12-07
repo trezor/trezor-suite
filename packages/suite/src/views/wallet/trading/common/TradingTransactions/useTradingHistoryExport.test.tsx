@@ -17,6 +17,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type LoadTradingCatalogsThunkDeps,
+    type TradingTransaction,
     type TradingTransactionBuy,
     type TradingTransactionExchange,
     prepareTradingReducer,
@@ -152,7 +153,7 @@ const exchangeInfo = {
     sellCryptoIds: [],
 };
 
-const buildState = (trades = [exchange]): MockSuiteState => ({
+const buildState = (trades: TradingTransaction[] = [exchange]): MockSuiteState => ({
     ...mockInitialAppState,
     device: { ...mockInitialAppState.device, selectedDevice },
     wallet: {
