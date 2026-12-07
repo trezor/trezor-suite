@@ -1,9 +1,10 @@
-import type { Coins, CryptoId, FiatCurrencyCode, Platforms } from 'invity-api';
+import type { Coins, CryptoId, Platforms } from 'invity-api';
 
 import {
     type TradingBuyCatalog,
     type TradingBuyState,
     type TradingExchangeState,
+    type TradingSellCatalog,
     type TradingSellState,
     type TradingType,
 } from '@suite-common/trading';
@@ -50,6 +51,23 @@ export const getBuyCatalog = (): TradingBuyCatalog => ({
         ['cexdirect']: buyCexdirect,
     },
     supportedFiatCurrencies: new Set(['usd', 'eur', 'czk']),
+});
+
+export const getSellCatalog = (): TradingSellCatalog => ({
+    providerInfos: {
+        ['invity']: sellInvity,
+        ['mercuryo']: sellMercuryo,
+        ['cexdirect']: sellCexdirect,
+        ['banxa-sell']: sellBanxa,
+        ['moonpay-sell']: sellMoonpay,
+    },
+    supportedFiatCurrencies: new Set(['usd', 'eur', 'pln']),
+    supportedCryptoCurrencies: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    country: 'CZ',
 });
 
 const getInitializedBuyState = () =>
@@ -100,22 +118,6 @@ const getInitializedExchangeState = () =>
 const getInitializedSellState = () =>
     ({
         ...tradingInitialState.sell,
-        sellInfo: {
-            providerInfos: {
-                ['invity']: sellInvity,
-                ['mercuryo']: sellMercuryo,
-                ['cexdirect']: sellCexdirect,
-                ['banxa-sell']: sellBanxa,
-                ['moonpay-sell']: sellMoonpay,
-            },
-            supportedFiatCurrencies: ['usd', 'eur', 'pln'] as FiatCurrencyCode[],
-            supportedCryptoCurrencies: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            country: 'CZ',
-        },
         amountLimits: {
             currency: 'BTC',
             minCrypto: '0.0001',

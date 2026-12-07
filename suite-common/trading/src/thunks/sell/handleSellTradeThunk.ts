@@ -1,12 +1,13 @@
 import { type SellFiatTrade, type SellFiatTradeResponse } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_SELL_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingSellProvider } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import { selectTradingSellInfo } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { getUnusedAddressFromAccount } from '../../utils';
 import { logErrorThunk } from '../common/logErrorThunk';
@@ -21,22 +22,19 @@ export type HandleSellTradeThunkProps = {
 
 export type HandleSellTradeThunkState = TradingRootState;
 
+export type HandleSellTradeThunkDeps = WithServices<QueryClientDep>;
+
 export const handleSellTradeThunk = createThunk<
     SellFiatTrade | undefined,
     HandleSellTradeThunkProps,
-    { state: HandleSellTradeThunkState }
+    { state: HandleSellTradeThunkState; extra: HandleSellTradeThunkDeps }
 >(
     `${TRADING_SELL_THUNK_PREFIX}/handleTrade`,
     async (
         { account, trade, returnUrl, processResponseData },
-        { dispatch, getState, fulfillWithValue },
+        { dispatch, fulfillWithValue, extra },
     ) => {
-        const sellInfo = selectTradingSellInfo(getState());
-
-        const provider =
-            sellInfo?.providerInfos && trade.exchange
-                ? sellInfo.providerInfos[trade.exchange]
-                : undefined;
+        const provider = getCachedTradingSellProvider(extra.services.queryClient, trade.exchange);
 
         if (!provider) {
             console.warn('doSellTrade: No provider found');

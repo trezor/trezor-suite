@@ -26,7 +26,10 @@ import { PROTO } from '@trezor/connect';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useSellForm } from './useSellForm';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -37,7 +40,9 @@ describe('useSellForm', () => {
     let store: Store<State>;
 
     const renderUseSellForm = () =>
-        renderHookWithStoreProvider(() => useSellForm(), { services: { store } });
+        renderHookWithStoreProvider(() => useSellForm(), {
+            services: { store, queryClient: createTradingTestQueryClient() },
+        });
 
     const getInitializedStore = (bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN) =>
         createTradingTestStore({

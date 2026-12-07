@@ -3,9 +3,10 @@ import { type SellFiatTrade } from 'invity-api';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
 import {
+    type SelectSellQuoteThunkDeps as SelectCommonSellQuoteThunkDeps,
     type TradingRootState,
     cryptoIdToNetworkSymbolAndContractAddress,
-    selectTradingSellInfo,
+    getCachedTradingSellProvider,
     selectTradingSellQuotesRequest,
     selectTradingSymbolAndContractAddressByCryptoId,
     sellThunks,
@@ -18,7 +19,9 @@ type SelectSellQuoteThunkParams = { quote: SellFiatTrade; fractionButton?: numbe
 
 export type SelectSellQuoteThunkState = GotoThunkState & TradingRootState;
 
-type SelectSellQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectSellQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonSellQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 export const selectSellQuoteThunk = createThunk<
     void,
@@ -27,16 +30,14 @@ export const selectSellQuoteThunk = createThunk<
 >(
     'trading/sell/selectQuoteWithAnalytics',
     async ({ quote, fractionButton }, { dispatch, getState, extra }) => {
-        const sellInfo = selectTradingSellInfo(getState());
         const quotesRequest = selectTradingSellQuotesRequest(getState());
+        const provider = getCachedTradingSellProvider(extra.services.queryClient, quote.exchange);
 
-        const provider = sellInfo && quote.exchange ? sellInfo.providerInfos[quote.exchange] : null;
-
-        if (!quotesRequest || !sellInfo || !provider) {
+        if (!quotesRequest || !provider) {
             return;
         }
 
-        dispatch(tradingSellActions.setFormStep(sellUtils.getStepForQuote({ sellInfo, quote })));
+        dispatch(tradingSellActions.setFormStep(sellUtils.getStepForQuote({ provider, quote })));
 
         const { coinSymbol: cryptoLabel, contractAddress: cryptoContractAddress } =
             selectTradingSymbolAndContractAddressByCryptoId(

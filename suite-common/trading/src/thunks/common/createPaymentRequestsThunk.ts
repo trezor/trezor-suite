@@ -5,12 +5,13 @@ import {
     type SellFiatTradeSigned,
 } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type PROTO } from '@trezor/connect';
 import { getSlip44ByPath, validatePath } from '@trezor/connect-common';
 import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type GetNonceThunkState, getNonceThunk } from './getNonce';
@@ -21,6 +22,7 @@ import {
 import { type GetPurchaseAddressThunkState, getPurchaseAddressThunk } from './getPurchaseAddress';
 import { type GetRefundAddressThunkState, getRefundAddressThunk } from './getRefundAddress';
 import { TRADING_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingSellProvider } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingCoinSymbolByCryptoId,
@@ -28,7 +30,6 @@ import {
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeReceiveAddress,
     selectTradingExchangeSelectedQuote,
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
     selectTradingTradeApiKey,
 } from '../../selectors/tradingSelectors';
@@ -57,18 +58,21 @@ export type CreatePaymentRequestsThunkState = AccountsRootState &
     GetRefundAddressThunkState &
     TradingRootState;
 
+export type CreatePaymentRequestsThunkDeps = WithServices<QueryClientDep>;
+
 export const createPaymentRequestsThunk = createThunk<
     PROTO.PaymentRequest[],
     CreateSignatureThunkProps,
     {
         rejectValue: TradingError;
         state: CreatePaymentRequestsThunkState;
+        extra: CreatePaymentRequestsThunkDeps;
     }
 >(
     `${TRADING_THUNK_PREFIX}/createPaymentRequests`,
     async (
         { type, account, composedLevels, formattedMaxAmount, destinationTag },
-        { dispatch, getState, fulfillWithValue, rejectWithValue },
+        { dispatch, getState, fulfillWithValue, rejectWithValue, extra },
     ) => {
         try {
             const { mac: macRefund, path: pathRefund } = await dispatch(
@@ -190,7 +194,6 @@ export const createPaymentRequestsThunk = createThunk<
                 }
                 case 'sell': {
                     const quote = selectTradingSellSelectedQuote(getState());
-                    const providers = selectTradingSellProviders(getState());
 
                     if (!quote?.paymentId || !quote.cryptoCurrency) {
                         return rejectWithValue({
@@ -249,7 +252,10 @@ export const createPaymentRequestsThunk = createThunk<
                         tradeApiKey,
                     );
 
-                    const provider = trade?.exchange ? providers?.[trade.exchange] : undefined;
+                    const provider = getCachedTradingSellProvider(
+                        extra.services.queryClient,
+                        trade?.exchange,
+                    );
                     const sendStringAmount = formattedMaxAmount ?? trade?.cryptoStringAmount;
 
                     if (!provider || !trade || !sendStringAmount) {

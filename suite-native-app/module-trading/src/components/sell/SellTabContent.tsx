@@ -6,15 +6,14 @@ import { useSellData } from '../../hooks/sell/useSellData';
 import { TradingFormSkeleton } from '../general/TradingFormSkeleton';
 
 export const SellTabContent = () => {
-    const { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch } = useSellData();
-    const isLoadingFinished = !isLoading && lastLoadedTimestamp > 0;
+    const { isLoading, hasProviders, refetch } = useSellData();
 
-    if (isLoadingFinished && !isFullyLoaded) {
-        return <ServerOffline onRetryPress={refetch} />;
+    if (isLoading) {
+        return <TradingFormSkeleton hasResidenceField />;
     }
 
-    if (!isFullyLoaded) {
-        return <TradingFormSkeleton hasResidenceField />;
+    if (!hasProviders) {
+        return <ServerOffline onRetryPress={refetch} />;
     }
 
     return (

@@ -2,10 +2,10 @@ import {
     type BankAccount,
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
+    type SellProviderInfo,
     type SellTradeStatus,
 } from 'invity-api';
 
-import { type TradingSellInfoSelector } from '../../selectors/tradingSelectors';
 import { type TradingAmountLimitProps, type TradingSellStepType } from '../../types';
 
 type GetAmountLimitsProps = {
@@ -83,19 +83,14 @@ const getStatusMessage = (status: SellTradeStatus) => {
     }
 };
 type SellQuoteParams = {
-    sellInfo: TradingSellInfoSelector;
+    provider: SellProviderInfo | undefined;
     quote: SellFiatTrade;
 };
-
-const getProvider = ({ sellInfo, quote }: SellQuoteParams) =>
-    quote.exchange ? sellInfo.providerInfos[quote.exchange] : undefined;
 
 const hasVerifiedBankAccount = (quote: SellFiatTrade) =>
     !!quote.bankAccounts?.some(bankAccount => bankAccount.verified);
 
-const needToRegisterOrVerifyBankAccount = ({ sellInfo, quote }: SellQuoteParams) => {
-    const provider = getProvider({ sellInfo, quote });
-
+const needToRegisterOrVerifyBankAccount = ({ provider, quote }: SellQuoteParams) => {
     // for BANK_ACCOUNT flow a message is shown if bank account is not verified
     if (provider?.flow === 'BANK_ACCOUNT') {
         return !!quote.quoteId && !hasVerifiedBankAccount(quote);
@@ -104,13 +99,10 @@ const needToRegisterOrVerifyBankAccount = ({ sellInfo, quote }: SellQuoteParams)
     return false;
 };
 
-const getStepForQuote = ({ sellInfo, quote }: SellQuoteParams): TradingSellStepType => {
-    const provider = getProvider({ sellInfo, quote });
-
-    return provider?.flow === 'BANK_ACCOUNT' && !!quote.quoteId && hasVerifiedBankAccount(quote)
+const getStepForQuote = ({ provider, quote }: SellQuoteParams): TradingSellStepType =>
+    provider?.flow === 'BANK_ACCOUNT' && !!quote.quoteId && hasVerifiedBankAccount(quote)
         ? 'BANK_ACCOUNT'
         : 'PREVIEW';
-};
 
 const isReadyToSendCrypto = (trade: SellFiatTrade) =>
     trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress;

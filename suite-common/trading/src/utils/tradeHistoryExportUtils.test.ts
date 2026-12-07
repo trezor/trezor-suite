@@ -283,7 +283,10 @@ describe('tradeHistoryExportUtils', () => {
         };
 
         it('resolves coin tickers from state and falls back to the raw provider name', () => {
-            const csv = prepareTradingHistoryCsv(labels)(state, [sellTrade], undefined);
+            const csv = prepareTradingHistoryCsv(labels)(state, [sellTrade], {
+                buy: undefined,
+                sell: undefined,
+            });
             const [, row] = csv.split('\n');
 
             // BTC ticker resolved from state coins, provider name falls back to the raw exchange id.

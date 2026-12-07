@@ -8,7 +8,9 @@ import {
     TRADING_SECTION_CATALOGS,
     type TradingHistoryCsvColumnLabels,
     type TradingRootStateWithDeviceAndAccounts,
+    type TradingType,
     getTradingBuyCatalogQueryOptions,
+    getTradingSellCatalogQueryOptions,
     isTradingStoreCatalog,
     prepareTradingHistoryCsv,
     selectDeviceTradingTradesOrderedByDate,
@@ -54,10 +56,14 @@ export const useTradingHistoryExport = () => {
 
     const exportTradeHistory = async () => {
         const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
-        const hasBuyTrades = trades.some(trade => trade.tradeType === 'buy');
-        const [buyCatalog] = await Promise.all([
-            hasBuyTrades
+        const hasTradesOfType = (tradeType: TradingType) =>
+            trades.some(trade => trade.tradeType === tradeType);
+        const [buyCatalog, sellCatalog] = await Promise.all([
+            hasTradesOfType('buy')
                 ? queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined)
+                : undefined,
+            hasTradesOfType('sell')
+                ? queryClient.query(getTradingSellCatalogQueryOptions()).catch(() => undefined)
                 : undefined,
             dispatch(
                 tradingThunks.loadTradingCatalogsThunk({
@@ -71,7 +77,7 @@ export const useTradingHistoryExport = () => {
         const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
             store.getState(),
             trades,
-            buyCatalog,
+            { buy: buyCatalog, sell: sellCatalog },
         );
 
         triggerWebDownloadFile(

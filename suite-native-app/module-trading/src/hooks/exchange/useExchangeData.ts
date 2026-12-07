@@ -6,6 +6,7 @@ import {
     TRADING_SECTION_CATALOGS,
     TRADING_STORE_CATALOGS,
     getTradingBuyCatalogQueryOptions,
+    getTradingSellCatalogQueryOptions,
     selectIsTradingExchangeFullyLoaded,
     tradingThunks,
     useTradingCatalogStatus,
@@ -20,6 +21,7 @@ export const useExchangeData = () => {
     const loadData = useCallback(
         (forceReload = true) => {
             queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined);
+            queryClient.query(getTradingSellCatalogQueryOptions()).catch(() => undefined);
 
             return dispatch(
                 tradingThunks.loadTradingCatalogsThunk({

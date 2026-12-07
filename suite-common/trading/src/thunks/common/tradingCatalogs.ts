@@ -13,12 +13,10 @@ import { exhaustive } from '@trezor/type-utils';
 
 import { TRADE_API_RELOAD_DATA_AFTER_MS } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
-import { tradingSellActions } from '../../reducers/sellReducer';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import { tradeApi } from '../../tradeApi';
 import { type TradingType } from '../../types';
 import { loadExchangeInfoThunk } from '../exchange/loadExchangeInfoThunk';
-import { loadSellInfoThunk } from '../sell/loadSellInfoThunk';
 
 export const TRADING_CATALOGS = ['info', 'buy', 'sell', 'exchange'] as const;
 
@@ -30,7 +28,6 @@ export type TradingCatalog = (typeof TRADING_CATALOGS)[number];
  */
 export const TRADING_STORE_CATALOGS = [
     'info',
-    'sell',
     'exchange',
 ] as const satisfies readonly TradingCatalog[];
 
@@ -146,13 +143,6 @@ export const loadTradingCatalog = (
                         dispatch(tradingActions.saveInfo(info));
                     }
                 },
-            });
-        case 'sell':
-            return loadCatalog({
-                ...context,
-                catalog,
-                fetchCatalog: () => dispatch(loadSellInfoThunk()).unwrap(),
-                saveCatalog: sellInfo => dispatch(tradingSellActions.saveSellInfo(sellInfo)),
             });
         case 'exchange':
             return loadCatalog({
