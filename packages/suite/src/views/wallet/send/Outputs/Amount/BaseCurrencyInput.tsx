@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Controller } from 'react-hook-form';
 
-import { useBitcoinAmountUnit } from '@suite/amount';
+import { useBitcoinAmountUnit, validateDecimals } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -33,7 +33,6 @@ import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-import { validateDecimals } from '#src/utils/suite/validation';
 
 type FiatInputProps = {
     output: Partial<Output>;

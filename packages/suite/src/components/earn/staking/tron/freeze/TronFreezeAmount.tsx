@@ -1,7 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFormState } from 'react-hook-form';
 
-import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
+import {
+    BaseCurrencyValue,
+    FormattedCryptoAmount,
+    validateDecimals,
+    validateMin,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -22,11 +28,6 @@ import { BigNumber } from '@trezor/utils';
 
 import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    validateDecimals,
-    validateMin,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 
 import { TronCurrencySwitchButton } from '../TronCurrencySwitchButton';
 import { useTronStakeContext } from '../TronStakeContext';

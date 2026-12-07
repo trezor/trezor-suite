@@ -36,6 +36,9 @@
         { "path": "../discreet-mode" },
         { "path": "../intl" },
         { "path": "../ui-animations" },
+        {
+            "path": "../../packages/blockchain-link-types"
+        },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {

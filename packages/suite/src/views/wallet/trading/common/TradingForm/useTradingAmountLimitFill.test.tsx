@@ -3,6 +3,7 @@ import { type DefaultValues, useForm } from 'react-hook-form';
 
 import { act, renderHook } from '@testing-library/react';
 
+import { type AmountLimitProps } from '@suite/amount';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import {
@@ -20,7 +21,6 @@ import {
     type TradingAllFormProps,
     type TradingUseFormActionsReturnProps,
 } from '#src/types/trading/tradingForm';
-import { type AmountLimitProps } from '#src/utils/suite/validation';
 
 import {
     TRADING_CRYPTO_LIMITS_RULE,

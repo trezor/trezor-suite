@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, validateDecimals } from '@suite/amount';
 import { Translation, useTranslation } from '@suite/intl';
 import type { TranslationKey } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -11,7 +11,6 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { NumberInput } from '@trezor/product-components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { validateDecimals } from '#src/utils/suite/validation';
 
 import { EarnAmountCurrencySwitch } from './EarnAmountCurrencySwitch';
 import { EarnAmountInputAddon } from './EarnAmountInputAddon';

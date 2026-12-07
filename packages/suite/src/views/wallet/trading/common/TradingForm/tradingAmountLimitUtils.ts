@@ -1,11 +1,10 @@
+import { type AmountLimitProps } from '@suite/amount';
 import {
     type TradingAmountLimitType,
     getTradingCryptoLimitAmount,
     getTradingFiatLimitAmount,
 } from '@suite-common/trading';
 import { BigNumber } from '@trezor/utils';
-
-import { type AmountLimitProps } from '#src/utils/suite/validation';
 
 import {
     TRADING_CRYPTO_LIMITS_RULE,
