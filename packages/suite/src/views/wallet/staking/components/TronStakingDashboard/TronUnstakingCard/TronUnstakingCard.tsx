@@ -1,4 +1,4 @@
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import {
     formatStakingAmount,
@@ -17,7 +17,6 @@ import {
     Text,
 } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TronUnstakingRow } from './TronUnstakingRow';

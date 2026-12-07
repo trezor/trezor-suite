@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useFormState } from 'react-hook-form';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -21,7 +21,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     validateDecimals,

@@ -2,12 +2,10 @@ import { type ReactNode } from 'react';
 
 import styled from 'styled-components';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { typography } from '@trezor/theme';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 const Container = styled.div`
     display: flex;

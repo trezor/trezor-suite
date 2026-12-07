@@ -1,4 +1,4 @@
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -15,7 +15,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { ChecksIcon, InfoIcon, LightningIcon, SpinnerGapIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

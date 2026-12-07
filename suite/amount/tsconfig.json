@@ -3,8 +3,15 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../suite-common/discreet-mode"
+        },
+        {
             "path": "../../suite-common/formatters"
         },
+        {
+            "path": "../../suite-common/suite-types"
+        },
+        { "path": "../../suite-common/token" },
         {
             "path": "../../suite-common/token-definitions"
         },
@@ -12,6 +19,9 @@
         { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-config"
+        },
+        {
+            "path": "../../suite-common/wallet-constants"
         },
         {
             "path": "../../suite-common/wallet-core"
@@ -22,7 +32,9 @@
         {
             "path": "../../suite-common/wallet-utils"
         },
+        { "path": "../assets" },
         { "path": "../discreet-mode" },
+        { "path": "../intl" },
         { "path": "../ui-animations" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },

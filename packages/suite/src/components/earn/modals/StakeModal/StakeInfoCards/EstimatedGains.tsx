@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import {
     formatStakingAmount,
@@ -11,7 +11,6 @@ import {
 import { calculateGains } from '@suite-common/wallet-core';
 import { Column, Grid, Image, Paragraph, Text } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
 import { useSelector } from '#src/hooks/suite/useSelector';

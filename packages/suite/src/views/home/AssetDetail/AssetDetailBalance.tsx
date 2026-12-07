@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
@@ -15,7 +16,6 @@ import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Card, Column, Row, Skeleton, Text, TextButton } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountsModal } from './AssetDetailModals/AssetDetailAccountsModal';

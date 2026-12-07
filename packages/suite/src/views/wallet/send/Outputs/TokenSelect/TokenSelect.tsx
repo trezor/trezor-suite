@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { Address, copyAddressToClipboard, showCopyAddressModal } from '@suite/address';
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon, AssetName, AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { selectIsCopyAddressModalShown } from '@suite/flags';
@@ -23,7 +23,6 @@ import { CaretDownIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setSendFormPrefill } from '#src/actions/suite/suiteActions';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { selectSendFormPrefill } from '#src/selectors/suite/suiteSelectors';

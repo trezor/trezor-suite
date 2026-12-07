@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { selectTradingCoinSymbolByCryptoId } from '@suite-common/trading';
@@ -8,7 +9,6 @@ import type { NotificationViewProps } from '#src/components/suite/notifications/
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';
-import { FormattedCryptoAmount } from '../../FormattedCryptoAmount';
 import { AccountLabeling } from '../../labeling/AccountLabeling';
 
 type ExchangeInfoRendererProps = Omit<NotificationViewProps, 'messageValues'> &

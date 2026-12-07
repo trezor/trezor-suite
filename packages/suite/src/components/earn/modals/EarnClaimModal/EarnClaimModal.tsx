@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
@@ -20,7 +20,6 @@ import { InfoIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';

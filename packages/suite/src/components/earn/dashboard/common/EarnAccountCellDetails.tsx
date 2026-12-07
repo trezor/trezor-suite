@@ -1,11 +1,10 @@
 import { type ReactNode } from 'react';
 
 import { AccountLabel } from '@suite/account';
+import { FormattedCryptoAmount } from '@suite/amount';
 import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Text } from '@trezor/components';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { type EarnTokenBalance } from './types';
 

@@ -1,4 +1,4 @@
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
 import { type TronResourceType } from '@suite-common/wallet-types';
@@ -6,7 +6,6 @@ import { Column, Divider, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';

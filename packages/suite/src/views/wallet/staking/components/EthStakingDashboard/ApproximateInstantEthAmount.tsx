@@ -1,7 +1,6 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Row, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 interface ApproximateInstantEthAmountProps {
     value: string | number;

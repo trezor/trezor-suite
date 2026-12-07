@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 
-import { useBitcoinAmountUnit } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
@@ -20,7 +19,8 @@ import { type AmountUnit } from '@suite-common/wallet-utils';
 import { BlurUrls, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { Sign } from '#src/components/suite/Sign';
+import { Sign } from './Sign';
+import { useBitcoinAmountUnit } from './useBitcoinAmountUnit';
 
 const MAX_TOKEN_DISPLAYED_DECIMALS = 18;
 

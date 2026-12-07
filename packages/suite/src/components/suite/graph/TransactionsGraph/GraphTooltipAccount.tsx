@@ -1,12 +1,12 @@
 import { type TooltipProps } from 'recharts';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { type Formatters, useFormatters } from '@suite-common/formatters';
 import { type SignOperator } from '@suite-common/suite-types';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Row } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import type { CryptoGraphProps } from '#src/components/suite/graph/types';
 import { type CommonAggregatedHistory, type GraphRange } from '#src/types/wallet/graph';
 

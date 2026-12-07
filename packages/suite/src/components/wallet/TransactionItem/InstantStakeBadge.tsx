@@ -1,5 +1,6 @@
 import { memo } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type NetworkSymbol, isNetworkSymbol } from '@suite-common/wallet-config';
 import { getInstantStakeType } from '@suite-common/wallet-core';
@@ -7,8 +8,6 @@ import { type StakeType, type WalletAccountTransaction } from '@suite-common/wal
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { Badge, Row } from '@trezor/components';
 import { LightningIcon } from '@trezor/icons';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 const getTranslationId = (instantStakeType: StakeType) => {
     switch (instantStakeType) {

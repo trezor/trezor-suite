@@ -1,11 +1,11 @@
 import { type CryptoId } from 'invity-api';
 import styled from 'styled-components';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { cryptoIdToNetworkSymbolAndContractAddress, useTradingUtils } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
 import { Row } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { TradingCoinLogo } from '#src/views/wallet/trading/common/TradingCoinLogo';
 
 const LogoWrapper = styled.div`

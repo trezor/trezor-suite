@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { getFiatCurrencyFlag } from '@suite-common/flags';
 import { cryptoIdToNetworkSymbolAndContractAddress } from '@suite-common/trading';
@@ -5,7 +6,6 @@ import { Flag, Row } from '@trezor/components';
 import { selectShouldShowNetworkIcon } from '@trezor/product-components';
 import { exhaustive } from '@trezor/type-utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingCoinLogo } from '#src/views/wallet/trading/common/TradingCoinLogo';
 

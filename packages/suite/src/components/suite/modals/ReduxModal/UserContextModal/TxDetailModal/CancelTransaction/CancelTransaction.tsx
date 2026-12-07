@@ -1,10 +1,9 @@
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { Column, Divider, InfoItem, Row, Skeleton, Text } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCancelTxContext } from '#src/hooks/wallet/useCancelTxContext';

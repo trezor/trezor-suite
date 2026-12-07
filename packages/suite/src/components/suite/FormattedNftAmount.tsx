@@ -1,3 +1,4 @@
+import { Sign } from '@suite/amount';
 import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { TrezorLink } from '@suite/external-links';
 import { Translation, useTranslation } from '@suite/intl';
@@ -12,8 +13,6 @@ import { type TokenTransfer } from '@trezor/connect';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { Sign } from './Sign';
 
 export interface FormattedNftAmountProps {
     transfer: TokenTransfer;

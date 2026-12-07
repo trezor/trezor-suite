@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import type { YieldPendingTransactionState } from '@suite-common/wallet-core';
 import { Button, Column, Row } from '@trezor/components';
@@ -9,7 +10,6 @@ import {
     type EarnAmountCardFiatToggleProps,
     type EarnApproxFiat,
 } from '#src/components/earn/common/EarnAmountCard';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { YieldPendingTransaction } from './YieldPendingTransaction';
 

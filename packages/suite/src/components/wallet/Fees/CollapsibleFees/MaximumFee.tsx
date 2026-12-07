@@ -1,12 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { BaseCurrencyValue } from '@suite/amount';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { Column, LoadingContent, Skeleton, Text } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { useFeesContext } from '../context/FeesContext';
 import { type TransactionMaxFee } from './hooks/useTransactionMaxFee';
