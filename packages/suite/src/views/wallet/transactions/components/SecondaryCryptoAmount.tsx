@@ -1,9 +1,9 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type SecondaryCryptoAmountProps = {

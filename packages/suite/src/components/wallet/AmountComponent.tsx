@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import {
     convertAmountSubunitsToUnits,
     getTxOperation,
@@ -7,7 +8,6 @@ import { type TokenTransfer } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FormattedNftAmount } from '#src/components/suite/FormattedNftAmount';
 
 type AmountComponentProps = {

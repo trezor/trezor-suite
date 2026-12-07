@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_EXCHANGE_FORM,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -39,7 +40,6 @@ import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useT
 import { useTradingExchangeFormDefaultValues } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeFormDefaultValues';
 import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingExchangeFormContextProps } from '#src/types/trading/tradingForm';
 
 import { useExchangeApproval } from './useExchangeApproval';

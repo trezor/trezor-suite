@@ -2,12 +2,11 @@ import { type MouseEvent, type ReactNode } from 'react';
 
 import styled from 'styled-components';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { TOOLTIP_DELAY_NONE, TOOLTIP_DELAY_NORMAL, Tooltip } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { mediaQueries } from '@trezor/styles';
-
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 
 const Container = styled.div`
     position: relative;

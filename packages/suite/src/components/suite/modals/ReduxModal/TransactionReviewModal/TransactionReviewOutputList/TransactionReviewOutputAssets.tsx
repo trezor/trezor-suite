@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { type CryptoId } from 'invity-api';
 
 import { Address } from '@suite/address';
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { getFiatCurrencyFlag } from '@suite-common/flags';
 import { useFormatters } from '@suite-common/formatters';
@@ -18,7 +19,6 @@ import { Card, Column, Divider, Flag, H4, InfoItem, Row, Text } from '@trezor/co
 import { TokenIcon, selectShouldShowNetworkIcon } from '@trezor/product-components';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { TransactionReviewOutputStatus } from '#src/components/suite/modals/ReduxModal/TransactionReviewModal/TransactionReviewOutputList/TransactionReviewOutputStatus';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

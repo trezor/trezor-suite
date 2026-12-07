@@ -1,9 +1,8 @@
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Column, type Padding, Table, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 const CELL_PADDING = { vertical: 12, horizontal: 20 } satisfies Padding;
 

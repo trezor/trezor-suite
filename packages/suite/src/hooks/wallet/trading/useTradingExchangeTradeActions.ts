@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
@@ -32,7 +33,6 @@ import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/se
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingExchangeTradeRequest } from '#src/hooks/wallet/trading/form/common/useTradingExchangeTradeRequest';
 import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTradingFormAccount';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingExchangeConfirmTradeProps } from '#src/types/trading/tradingForm';
 
 import { useTradingErrorToast } from './useTradingErrorToast';

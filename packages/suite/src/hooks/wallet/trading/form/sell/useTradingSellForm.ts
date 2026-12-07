@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -25,7 +26,6 @@ import { useSolanaSubscribeBlocks } from '#src/hooks/wallet/form/useSolanaSubscr
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
 import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingSellFormContextProps } from '#src/types/trading/tradingForm';
 
 import { useSellFormInputs } from './useSellFormInputs';

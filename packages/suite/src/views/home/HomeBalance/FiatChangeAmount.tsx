@@ -1,10 +1,9 @@
+import { Sign } from '@suite/amount';
 import { redactNumericalSubstring, useShouldRedactNumbers } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Row, Text } from '@trezor/components';
 import { type BigNumber } from '@trezor/utils';
-
-import { Sign } from '#src/components/suite/Sign';
 
 const MIN_EXACT_DECIMALS = 2;
 

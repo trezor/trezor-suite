@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
 
 import { AccountLabel } from '@suite/account';
+import { FormattedCryptoAmount } from '@suite/amount';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { PageHeader } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageHeader';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 

@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type StakingRateResult, isStakeInsideAccountBalance } from '@suite-common/earn-staking';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
@@ -5,8 +6,6 @@ import { Box, Card, Column, Row, SegmentedBar, Text, TextButton } from '@trezor/
 import { ArrowRightIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 import { StakingRateText } from './StakingRateText';
 import { StakingSplitLegendSquare } from './StakingSplitLegendSquare';

@@ -1,5 +1,6 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type CoinDefinitionsDataRootState } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -9,7 +10,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
-import { BaseCurrencyValue } from './BaseCurrencyValue';
 import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockInitialAppState';
 
 const ethereum = asNetworkSymbol('eth');

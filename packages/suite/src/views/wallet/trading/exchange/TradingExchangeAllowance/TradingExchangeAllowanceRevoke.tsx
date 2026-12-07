@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Address } from '@suite/address';
+import { BaseCurrencyValue } from '@suite/amount';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -14,7 +15,6 @@ import { useAsyncClickHandler } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { type AllowanceStepToken } from '#src/components/wallet/Allowance/AllowanceStepToken';
 import { useAllowanceTransaction } from '#src/components/wallet/Allowance/hooks/useAllowanceTransaction';
 import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';

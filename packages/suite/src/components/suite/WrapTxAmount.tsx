@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -9,8 +10,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
-
-import { FormattedCryptoAmount } from './FormattedCryptoAmount';
 
 interface WrapTxAmountProps {
     transaction: WalletAccountTransaction;

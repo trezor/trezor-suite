@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { Address } from '@suite/address';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
@@ -15,8 +16,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
 import { exhaustive } from '@trezor/type-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import {
     type TransactionReviewOutputState,
     TransactionReviewOutputStatus,

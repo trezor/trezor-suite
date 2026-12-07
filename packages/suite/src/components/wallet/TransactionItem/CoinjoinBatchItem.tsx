@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type WalletAccountTransaction } from '@suite-common/wallet-types';
@@ -8,7 +9,6 @@ import { ShuffleIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 
 import { TransactionLayout } from './TransactionLayout';

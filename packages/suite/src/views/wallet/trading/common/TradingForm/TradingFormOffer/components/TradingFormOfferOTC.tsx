@@ -1,5 +1,6 @@
 import { type FiatCurrencyCode } from 'invity-api';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
@@ -20,7 +21,6 @@ import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import {
     isTradingBuyContext,
     isTradingSellContext,

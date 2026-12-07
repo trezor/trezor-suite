@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { asAmountUnit } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 export const CardanoSentTokenInfo = () => {

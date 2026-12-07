@@ -9,6 +9,7 @@
 import { useCallback } from 'react';
 import { type FieldPath, type UseFormReturn } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type FormOptions, type FormState, type Output } from '@suite-common/wallet-types';
@@ -26,8 +27,6 @@ import {
     type SendContextValues,
     type UseSendFormState,
 } from '#src/types/wallet/sendForm';
-
-import { useBitcoinAmountUnit } from './useBitcoinAmountUnit';
 
 type UseSendFormFieldsParams = UseFormReturn<FormState> & {
     network: UseSendFormState['network'];

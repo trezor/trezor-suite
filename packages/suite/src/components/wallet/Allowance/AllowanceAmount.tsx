@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -5,8 +6,6 @@ import { isAllowanceUnlimited } from '@suite-common/wallet-utils';
 import { Spinner, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type AllowanceAmountProps = {
     amount: string;

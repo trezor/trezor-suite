@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { type ExchangeTrade } from 'invity-api';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Form } from '@suite/form';
 import { openModal } from '@suite/modal';
@@ -20,7 +21,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { useAsyncClickHandler } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { AllowanceLimitModal } from '#src/components/wallet/Allowance/AllowanceLimitModal';
 import { AllowanceStepCard } from '#src/components/wallet/Allowance/AllowanceStepCard';
 import { type AllowanceStepToken } from '#src/components/wallet/Allowance/AllowanceStepToken';

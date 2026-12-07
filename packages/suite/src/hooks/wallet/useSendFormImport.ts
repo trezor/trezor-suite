@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { openDeferredModal } from '@suite/modal';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
@@ -22,7 +23,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { unique } from '@trezor/utils';
 
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type UseSendFormState } from '#src/types/wallet/sendForm';
 
 type useSendFormImportProps = {

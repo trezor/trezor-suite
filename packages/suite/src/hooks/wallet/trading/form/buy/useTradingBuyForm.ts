@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_DEFAULT_CRYPTO_CURRENCY,
     TRADING_FORM_CRYPTO_CURRENCY_SELECT,
@@ -26,7 +27,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingBuyFormContextProps } from '#src/types/trading/tradingForm';
 
 import { useBuyQuotes } from './useBuyQuotes';

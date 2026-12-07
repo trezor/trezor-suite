@@ -1,7 +1,6 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import type { NetworkSymbolExtended } from '@suite-common/wallet-config';
 import { type AmountUnit } from '@suite-common/wallet-utils';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 interface CoinBalanceProps {
     value: string | AmountUnit; // Todo: `string` only for back compatibility

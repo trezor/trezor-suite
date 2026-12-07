@@ -1,11 +1,11 @@
 import styled, { useTheme } from 'styled-components';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type ExchangeAllowanceCoverage } from '@suite-common/trading';
 import { Column, ProgressBar, Row, Text, type TextIntent } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { AllowanceAmount } from '#src/components/wallet/Allowance/AllowanceAmount';
 import { type AllowanceStepToken } from '#src/components/wallet/Allowance/AllowanceStepToken';
 

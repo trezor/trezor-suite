@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, useNetworkStakingRate } from '@suite-common/earn-staking';
 import {
@@ -13,8 +14,6 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 import { EarnPositionCard } from '../EarnPositionCard';
 import { StakingPositionBadges } from './StakingPositionBadges';

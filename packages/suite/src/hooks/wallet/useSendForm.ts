@@ -10,6 +10,7 @@ import {
 import { useFieldArray, useForm } from 'react-hook-form';
 
 import { type SelectedAccountState } from '@suite/account';
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { gotoThunk } from '@suite/router';
 import { useExcludedUtxos } from '@suite-common/transaction-search';
 import { selectCurrentFiatRates } from '@suite-common/wallet-core';
@@ -42,7 +43,6 @@ import { type SendContextValues, type UseSendFormState } from '#src/types/wallet
 
 import { useFees } from './form/useFees';
 import { useUtxoSelection } from './form/useUtxoSelection';
-import { useBitcoinAmountUnit } from './useBitcoinAmountUnit';
 import { useSendFormChangeHandlers } from './useSendFormChangeHandlers';
 import { useSendFormCompose } from './useSendFormCompose';
 import { useSendFormFields } from './useSendFormFields';

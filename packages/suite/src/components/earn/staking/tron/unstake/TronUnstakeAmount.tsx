@@ -1,5 +1,6 @@
 import { useFormState, useWatch } from 'react-hook-form';
 
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -11,8 +12,6 @@ import { NumberInput } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
 import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { validateDecimals, validateMin } from '#src/utils/suite/validation';
 

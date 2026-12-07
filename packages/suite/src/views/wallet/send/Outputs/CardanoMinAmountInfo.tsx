@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
@@ -7,7 +8,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { Banner, InfoItem, Text, Tooltip } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 export const CardanoMinAmountInfo = () => {

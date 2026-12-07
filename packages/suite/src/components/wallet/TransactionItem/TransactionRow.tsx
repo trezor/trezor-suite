@@ -1,3 +1,4 @@
+import { BaseCurrencyValue, FormattedCryptoAmount, Sign } from '@suite/amount';
 import { type ExtendedMessageDescriptor, Translation } from '@suite/intl';
 import { type SignOperator } from '@suite-common/suite-types';
 import { selectBaseCurrency, selectHistoricFiatRatesByTimestamp } from '@suite-common/wallet-core';
@@ -11,9 +12,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { Sign } from '#src/components/suite/Sign';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TransactionTargetLayout } from './TransactionTargetLayout';

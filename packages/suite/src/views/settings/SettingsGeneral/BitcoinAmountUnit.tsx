@@ -1,10 +1,9 @@
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
 import { UNIT_LABELS, UNIT_OPTIONS } from '@suite-common/suite-constants';
 import { type PROTO } from '@trezor/connect';
 import { SectionItem } from '@trezor/product-components';
-
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 
 export const BitcoinAmountUnit = () => {
     const { bitcoinAmountUnit, setBitcoinAmountUnits } = useBitcoinAmountUnit();

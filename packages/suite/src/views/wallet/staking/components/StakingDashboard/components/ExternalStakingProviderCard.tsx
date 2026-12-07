@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
@@ -7,7 +8,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 type ExternalStakingProviderCardProps = {
     symbol: NetworkSymbol;

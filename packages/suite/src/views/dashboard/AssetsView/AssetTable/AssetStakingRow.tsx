@@ -1,10 +1,10 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { Column, Icon, Table, Text } from '@trezor/components';
 import { PiggyBankFilledIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CoinBalance } from '#src/components/suite/CoinBalance';
 
 import { AssetTableExtraRowsSection as Section } from './AssetTableExtraRowsSection';
