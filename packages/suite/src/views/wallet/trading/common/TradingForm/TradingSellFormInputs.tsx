@@ -14,8 +14,8 @@ import {
     type TradingSellType,
     isCountrySubdivisionRequired,
     selectTradingSellQuotes,
-    selectTradingSellSupportedCryptoIds,
     selectTradingSendAccount,
+    useTradingSellSupportedCryptoIds,
 } from '@suite-common/trading';
 import { useFetchFees } from '@suite-common/wallet-core';
 import { Column, Row } from '@trezor/components';
@@ -91,7 +91,7 @@ export const TradingSellFormInputs = () => {
         },
         [onCryptoCurrencyChangeRef],
     );
-    const sellSupportedCryptoIds = useSelector(selectTradingSellSupportedCryptoIds);
+    const sellSupportedCryptoIds = useTradingSellSupportedCryptoIds();
 
     const countryRequiresSubdivision = isCountrySubdivisionRequired(countrySelect?.value);
 

@@ -11,6 +11,7 @@ import {
 } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type SuiteSyncDataRootState,
     type WithSuiteSyncState,
@@ -63,13 +64,13 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getBuyCatalog, getWalletState } from '@suite-native/trading-fixtures';
+import { getBuyCatalog, getSellCatalog, getWalletState } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import {
     type NativeSendRootState,
     sendFormInitialState,
 } from '@suite-native/transaction-management';
-import { type ReduxStoreWithThunk } from '@trezor/redux-utils';
+import { type ReduxStoreWithThunk, type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
@@ -134,10 +135,10 @@ type TradingProviderOptions = {
 };
 
 /**
- * A query client holding the buy catalog, which the buy screens read from its query.
+ * A query client holding the buy and sell catalogs, which their screens read from their queries.
  */
 export const createTradingTestQueryClient = () =>
-    mockTradingQueryClient({ buyCatalog: getBuyCatalog() });
+    mockTradingQueryClient({ buyCatalog: getBuyCatalog(), sellCatalog: getSellCatalog() });
 
 export const createTradingFeatureFlags = (
     overrides: Partial<FeatureFlagsState> = {},
@@ -152,9 +153,12 @@ export const createTradingPreloadedState = ({
 }: TradingProviderOptions = {}): TradingTestPreloadedState =>
     mergePreloadedState(createBaseTradingPreloadedState(tradeType), overrides);
 
+/** The services that the trading thunks read, such as the query client with the sell catalog. */
+export type TradingTestStoreServices = WithServices<QueryClientDep>;
+
 export const createTradingTestStore = (
     args: TradingProviderOptions = {},
-): ReduxStoreWithThunk<TradingTestPreloadedState, Record<never, never>> => {
+): ReduxStoreWithThunk<TradingTestPreloadedState, TradingTestStoreServices> => {
     const preloadedState = createTradingPreloadedState(args);
 
     const reducer = {
@@ -196,7 +200,11 @@ export const createTradingTestStore = (
         preloadedState,
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({
-                thunk: { extraArgument: {} },
+                thunk: {
+                    extraArgument: {
+                        services: { queryClient: createTradingTestQueryClient() },
+                    } satisfies TradingTestStoreServices,
+                },
                 serializableCheck: false,
                 immutableCheck: false,
             }),

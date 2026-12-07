@@ -3,6 +3,7 @@ import {
     type SellFiatFlowType,
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
+    type SellProviderInfo,
 } from 'invity-api';
 
 import { type DesktopAnalytics, type DesktopAnalyticsDep } from '@suite/analytics';
@@ -11,8 +12,12 @@ import { modalReducer } from '@suite/modal';
 import { type GotoThunkDeps, routerLocationChange, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { initialState as tradingInitialState, tradingSellActions } from '@suite-common/trading';
-import { mockBankAccount } from '@suite-common/trading/mocks';
+import {
+    type SelectSellQuoteThunkDeps as SelectCommonSellQuoteThunkDeps,
+    initialState as tradingInitialState,
+    tradingSellActions,
+} from '@suite-common/trading';
+import { mockBankAccount, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
@@ -25,7 +30,9 @@ import { type SelectSellQuoteThunkState, selectSellQuoteThunk } from './selectSe
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
 
-type SelectSellQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectSellQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonSellQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 const ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
@@ -72,9 +79,6 @@ const buildStore = (params: BuildStoreParams = {}) => {
                     },
                     sell: {
                         ...tradingInitialState.sell,
-                        sellInfo: {
-                            providerInfos: { testExchange: { flow } },
-                        },
                         quotesRequest,
                     },
                 },
@@ -83,6 +87,14 @@ const buildStore = (params: BuildStoreParams = {}) => {
         services: () => ({
             analytics: mockDesktopAnalytics(params.report),
             suiteRouterHistory: mockSuiteRouterHistory(),
+            queryClient: mockTradingQueryClient({
+                sellCatalog: {
+                    providerInfos: { testExchange: { flow } as SellProviderInfo },
+                    supportedCryptoCurrencies: new Set(),
+                    supportedFiatCurrencies: new Set(),
+                    country: 'CZ',
+                },
+            }),
         }),
     }).services.store;
 };

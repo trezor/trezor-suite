@@ -9,12 +9,14 @@ import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import {
+    type ConfirmSellTradeThunkDeps,
     type ConfirmSellTradeThunkProps,
     type ConfirmSellTradeThunkState,
 } from './confirmSellTradeThunk';
 import { handleSellTradeThunk } from './handleSellTradeThunk';
 import { mockBankAccount } from '../../../mocks/mockBankAccount';
 import { mockSellFiatTrade } from '../../../mocks/mockSellFiatTrade';
+import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { type TradingSellState } from '../../reducers/sellReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
@@ -52,7 +54,7 @@ const mockHandleTradeResponse = (response: SellFiatTrade | undefined) => {
 };
 
 const getStore = (sellState?: Partial<TradingSellState>) =>
-    createTestCompositionRoot<void, ConfirmSellTradeThunkState>({
+    createTestCompositionRoot<ConfirmSellTradeThunkDeps, ConfirmSellTradeThunkState>({
         reducer: combineReducers({
             wallet: combineReducers({
                 trading: tradingReducer,
@@ -66,6 +68,7 @@ const getStore = (sellState?: Partial<TradingSellState>) =>
                 },
             },
         },
+        services: () => ({ queryClient: mockTradingQueryClient() }),
     }).services.store;
 
 const confirmTrade = (

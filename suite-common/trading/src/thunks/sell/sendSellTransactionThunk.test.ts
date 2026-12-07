@@ -15,6 +15,7 @@ import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
+import { mockTradingQueryClient } from '../../../mocks';
 import { accountBtc } from '../../__fixtures__/utils';
 import { type TradingSellState, sellInitialState } from '../../reducers/sellReducer';
 import { initialState, tradingActions } from '../../reducers/tradingCommonReducer';
@@ -22,7 +23,10 @@ import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { tradeApi } from '../../tradeApi';
 import { sellUtilsFixtures } from '../../utils/sell/__fixtures__/sellUtils';
 import { tradingThunks } from '../common';
-import { type SendSellTransactionThunkState } from './sendSellTransactionThunk';
+import {
+    type SendSellTransactionThunkDeps,
+    type SendSellTransactionThunkState,
+} from './sendSellTransactionThunk';
 import { type TradingError, type TradingTransactionSell } from '../../types';
 
 import { sellThunks } from './index';
@@ -67,7 +71,10 @@ describe('sendSellTransactionThunk', () => {
         }) as SellFiatTrade;
 
     const getMocks = (initialSellState?: Partial<TradingSellState>) => {
-        const { store } = createTestCompositionRoot<void, SendSellTransactionThunkState>({
+        const { store } = createTestCompositionRoot<
+            SendSellTransactionThunkDeps,
+            SendSellTransactionThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     accounts: (): Account[] => [],
@@ -91,6 +98,7 @@ describe('sendSellTransactionThunk', () => {
                     },
                 },
             },
+            services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
 
         const account = accountBtc as Account;

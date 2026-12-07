@@ -4,7 +4,7 @@ import { initialState } from '../reducers/tradingCommonReducer';
 import {
     createBuyCatalog,
     createExchangeInfoState,
-    createSellInfoState,
+    createSellCatalog,
     createTradingTestState,
     renderHookWithTradingStore,
 } from '../test-utils/testUtils';
@@ -99,13 +99,8 @@ describe('useProviderMetadataChangeEffect', () => {
         const { result } = renderHookWithTradingStore(
             () => useProviderMetadataChangeEffect('sell', 'sellProvider', true),
             {
-                preloadedState: createTradingTestState({
-                    sell: {
-                        ...initialState.sell,
-                        sellInfo: createSellInfoState({
-                            sellProvider: mockProviderMetadataChangeNow,
-                        }),
-                    },
+                sellCatalog: createSellCatalog({
+                    sellProvider: mockProviderMetadataChangeNow,
                 }),
             },
         );

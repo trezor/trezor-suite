@@ -18,7 +18,7 @@ import { useMyAssetsFilteredData } from '../hooks/general/useMyAssetsFilteredDat
 type TradingMyAssetListProps = {
     onAssetSelect: MyAssetListProps['onAssetSelect'];
     testID?: string;
-    tradingType: TradingType;
+    tradingType: Exclude<TradingType, 'buy'>;
 };
 
 const TradingMyAssetList = ({ onAssetSelect, testID, tradingType }: TradingMyAssetListProps) => {

@@ -89,6 +89,8 @@ describe('TradingMyAssetScreen', () => {
             expect(selectAccountsWithTokensToSellSectionListByTradingType).toHaveBeenCalledWith(
                 expect.anything(),
                 tradingType,
+                // Only the sell section reads the sell catalog.
+                tradingType === 'sell' ? expect.any(Set) : undefined,
             );
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,

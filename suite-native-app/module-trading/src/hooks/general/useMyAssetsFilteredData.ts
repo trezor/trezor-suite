@@ -42,7 +42,7 @@ const getSortWeight = (asset: MyAsset, normalizedFilterValue: string): number =>
     return 6;
 };
 
-export const useMyAssetsFilteredData = (tradingType: TradingType) => {
+export const useMyAssetsFilteredData = (tradingType: Exclude<TradingType, 'buy'>) => {
     const sections = useTradingMyAssets(tradingType);
     const preferredCurrencyUsdThreshold = usePreferredCurrencyUsdThreshold();
     const [filterSymbol, setFilterSymbol] = useState<NetworkSymbol | undefined>(undefined);

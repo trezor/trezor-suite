@@ -1,14 +1,22 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type CryptoId, type SellFiatTrade, type SellFiatTradeResponse } from 'invity-api';
+import {
+    type CryptoId,
+    type SellFiatTrade,
+    type SellFiatTradeResponse,
+    type SellProviderInfo,
+} from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type HandleSellTradeThunkState } from './handleSellTradeThunk';
+import {
+    type HandleSellTradeThunkDeps,
+    type HandleSellTradeThunkState,
+} from './handleSellTradeThunk';
 import { handleSellTradeThunk } from './handleSellTradeThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { accountBtc } from '../../__fixtures__/utils';
-import { type TradingSellState } from '../../reducers/sellReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { tradeApi } from '../../tradeApi';
@@ -40,8 +48,18 @@ describe('handleSellTradeThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    const getMocks = (initialSellState?: Partial<TradingSellState>) => {
-        const { store } = createTestCompositionRoot<void, HandleSellTradeThunkState>({
+    const paymentGateProviders = {
+        provider1: { flow: 'PAYMENT_GATE' },
+    } as unknown as Record<string, SellProviderInfo>;
+
+    // `null` leaves the sell catalog unloaded.
+    const getMocks = (
+        providerInfos: Record<string, SellProviderInfo> | null = paymentGateProviders,
+    ) => {
+        const { store } = createTestCompositionRoot<
+            HandleSellTradeThunkDeps,
+            HandleSellTradeThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -58,16 +76,22 @@ describe('handleSellTradeThunk', () => {
                                 cryptoCurrency: 'bitcoin',
                                 amount: '100',
                             },
-                            sellInfo: {
-                                providerInfos: {
-                                    provider1: { flow: 'PAYMENT_GATE' },
-                                },
-                            },
-                            ...(initialSellState ?? {}),
                         },
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({
+                    sellCatalog: providerInfos
+                        ? {
+                              providerInfos,
+                              supportedCryptoCurrencies: new Set(),
+                              supportedFiatCurrencies: new Set(),
+                              country: 'CZ',
+                          }
+                        : undefined,
+                }),
+            }),
         }).services;
 
         const mockProcessResponseData = jest.fn();
@@ -92,10 +116,10 @@ describe('handleSellTradeThunk', () => {
 
     describe('should return undefined', () => {
         it.each([
-            ['when provider is undefined', { sellInfo: {} }, {}],
+            ['when the sell catalog is not loaded', null, {}],
             [
                 'when quote`s provider was not found',
-                {},
+                paymentGateProviders,
                 {
                     exchange: 'provider2',
                     cryptoCurrency: 'bitcoin' as CryptoId,
@@ -104,10 +128,9 @@ describe('handleSellTradeThunk', () => {
                     rate: 50000,
                 },
             ],
-        ])('%s', async (_, initialSellState, quoteData) => {
-            const { store, returnUrl, account, quote, mockProcessResponseData } = getMocks({
-                ...(initialSellState as unknown as Partial<TradingSellState>),
-            });
+        ])('%s', async (_, providerInfos, quoteData) => {
+            const { store, returnUrl, account, quote, mockProcessResponseData } =
+                getMocks(providerInfos);
 
             jest.spyOn(tradeApi, 'doSellTrade');
 
@@ -323,23 +346,16 @@ describe('handleSellTradeThunk', () => {
 
     it('should handle with different provider flow', async () => {
         const { store, returnUrl, account, quote, mockProcessResponseData } = getMocks({
-            sellInfo: {
-                providerInfos: {
-                    provider2: {
-                        name: 'provider2',
-                        companyName: 'provider2',
-                        logo: 'provider.png',
-                        type: 'Fiat',
-                        isActive: true,
-                        tradedCoins: ['bitcoin'] as CryptoId[],
-                        supportedCountries: ['CZ'],
-                        flow: 'BANK_ACCOUNT',
-                        supportedSubdivisions: {},
-                    },
-                },
-                supportedCryptoCurrencies: ['bitcoin'] as CryptoId[],
-                supportedFiatCurrencies: ['USD'],
-                country: 'CZ',
+            provider2: {
+                name: 'provider2',
+                companyName: 'provider2',
+                logo: 'provider.png',
+                type: 'Fiat',
+                isActive: true,
+                tradedCoins: ['bitcoin'] as CryptoId[],
+                supportedCountries: ['CZ'],
+                flow: 'BANK_ACCOUNT',
+                supportedSubdivisions: {},
             },
         });
 

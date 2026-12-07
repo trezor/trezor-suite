@@ -324,15 +324,7 @@ class TradeApi {
         }
     };
 
-    getSellList = async (): Promise<SellListResponse | undefined> => {
-        try {
-            const response = await this.request(this.SELL_LIST, {}, 'GET');
-
-            return response;
-        } catch (error) {
-            console.error('[getSellList]', error);
-        }
-    };
+    getSellList = (): Promise<SellListResponse> => this.request(this.SELL_LIST, {}, 'GET');
 
     getSellQuotes = async (
         params: SellFiatTradeQuoteRequest,

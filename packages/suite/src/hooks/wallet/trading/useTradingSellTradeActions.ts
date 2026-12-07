@@ -12,10 +12,10 @@ import {
     selectTradingComposedTransactionInfo,
     selectTradingIsSlip24SellAllowed,
     selectTradingSellActiveTrade,
-    selectTradingSellInfo,
     selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
     sellThunks,
+    useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
@@ -41,7 +41,7 @@ export const useTradingSellTradeActions = () => {
 
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const trade = useSelector(selectTradingSellActiveTrade);
-    const sellInfo = useSelector(selectTradingSellInfo);
+    const { data: sellCatalog } = useTradingSellCatalogQuery();
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const composedInfo = useSelector(selectTradingComposedTransactionInfo);
 
@@ -79,7 +79,7 @@ export const useTradingSellTradeActions = () => {
             desktopApi,
             quote,
             account,
-            sellInfo,
+            sellCatalog,
             quotesRequest,
             composedInfo,
         });

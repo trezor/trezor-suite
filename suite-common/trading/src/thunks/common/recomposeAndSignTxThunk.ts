@@ -21,6 +21,7 @@ import {
     composeTradingTransactionThunk,
 } from './composeTradingTransactionThunk';
 import {
+    type CreatePaymentRequestsThunkDeps,
     type CreatePaymentRequestsThunkState,
     createPaymentRequestsThunk,
 } from './createPaymentRequestsThunk';
@@ -132,12 +133,15 @@ const getSignAndPushErrorCode = (signAndPushError: TradingSignAndPushError): Tra
 export type RecomposeAndSignTxThunkState = ComposeTradingTransactionThunkState &
     CreatePaymentRequestsThunkState;
 
+export type RecomposeAndSignTxThunkDeps = CreatePaymentRequestsThunkDeps;
+
 export const recomposeAndSignTxThunk = createThunk<
     Ok<{ txid: string }>,
     RecomposeAndSignTxThunkProps,
     {
         rejectValue: TradingError;
         state: RecomposeAndSignTxThunkState;
+        extra: RecomposeAndSignTxThunkDeps;
     }
 >(
     `${TRADING_THUNK_PREFIX}/recomposeAndSignTx`,

@@ -12,10 +12,10 @@ import {
     selectTradingComposedTransactionInfo,
     selectTradingSellActiveTrade,
     selectTradingSellFormValues,
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
     sellThunks,
     tradingActions,
+    useTradingSellProviders,
 } from '@suite-common/trading';
 import {
     type FeesRootState,
@@ -38,7 +38,7 @@ export const useTradingSellConfirmFees = (account: Account | undefined) => {
         selectConvertedNetworkFeeInfo(state, account?.symbol),
     );
     const device = useSelector((state: DeviceRootState) => selectSelectedDevice(state));
-    const providers = useSelector(selectTradingSellProviders);
+    const providers = useTradingSellProviders();
     const formValues = useSelector(selectTradingSellFormValues);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
