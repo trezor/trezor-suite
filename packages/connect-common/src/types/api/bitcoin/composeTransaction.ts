@@ -22,6 +22,11 @@ export type PrecomposeParams = ComposeParams & {
     utxo: ComposeUtxo[];
     changeAddress?: ComposeChangeAddress;
     feeLevels: { feePerUnit: string }[];
+    /**
+     * See `ComposeRequest.consolidateSpentAddresses` in @trezor/utxo-lib. Not on `ComposeParams`,
+     * which sendTransaction shares without forwarding it.
+     */
+    consolidateSpentAddresses?: boolean;
 };
 
 // @trezor/utxo-lib `composeTx` transaction.input (ComposeInput) response intersects AccountUtxo

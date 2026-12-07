@@ -13,6 +13,7 @@ export {
 export type { AccountKeyExposureTier, ExposedAddresses, KeyExposure } from './keyExposureTypes';
 export {
     type KeyExposureRootState,
+    selectExposedAddressAmountsByAccountKey,
     selectExposedAddressSummariesByAccountKey,
     selectExposedAddressesByAccountKey,
     selectKeyExposureSummaryByAccountKey,

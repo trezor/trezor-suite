@@ -2,6 +2,7 @@ import { type DefaultValues, useForm } from 'react-hook-form';
 
 import { type CoinjoinAccount, type CoinjoinState } from '@suite/coinjoin';
 import { getExposedCoinsSendDraft } from '@suite/key-exposure';
+import { type SuiteSettingsState } from '@suite/settings';
 import {
     act,
     createTestCompositionRoot,
@@ -87,7 +88,9 @@ const mockComposedLevels = (inputs: AccountUtxo[]): PrecomposedLevels => ({
 });
 
 type UtxoSelectionTestState = {
+    suiteSettings: Pick<SuiteSettingsState, 'experimental'>;
     wallet: {
+        accounts: Account[];
         transactions: Pick<TransactionsState, 'transactions'>;
         coinjoin: Pick<CoinjoinState, 'accounts'>;
     };
@@ -112,7 +115,9 @@ const renderUtxoSelection = ({
     coinjoinAccounts = [],
 }: RenderUtxoSelectionParams) => {
     const preloadedState: UtxoSelectionTestState = {
+        suiteSettings: { experimental: undefined },
         wallet: {
+            accounts: [account],
             transactions: { transactions: {} },
             coinjoin: { accounts: coinjoinAccounts },
         },

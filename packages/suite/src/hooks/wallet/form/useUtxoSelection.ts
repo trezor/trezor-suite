@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { type UseFormReturn } from 'react-hook-form';
 
+import { useCoinSelectionExposedAddresses } from '@suite/key-exposure';
 import { selectAccountTransactionsWithNulls } from '@suite-common/wallet-core';
 import { type ExcludedUtxos, type FormState, type UtxoSorting } from '@suite-common/wallet-types';
 import { getUtxoOutpoint, isSameUtxo } from '@suite-common/wallet-utils';
@@ -43,6 +44,7 @@ export const useUtxoSelection = ({
     const accountTransactions = useSelector(state =>
         selectAccountTransactionsWithNulls(state, account.key),
     );
+    const exposedAddresses = useCoinSelectionExposedAddresses(account);
 
     // register custom form field (without HTMLElement)
     useEffect(() => {
@@ -111,7 +113,12 @@ export const useUtxoSelection = ({
     // Skip sorting and categorizing UTXOs if coin control is not enabled.
     const utxos =
         options?.includes('utxoSelection') && account?.utxo
-            ? sortUtxos(account?.utxo, utxoSorting, accountTransactions)
+            ? sortUtxos({
+                  utxos: account.utxo,
+                  utxoSorting,
+                  accountTransactions,
+                  exposedAddresses,
+              })
             : account?.utxo;
 
     if (utxos?.length) {

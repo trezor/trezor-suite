@@ -25,6 +25,7 @@ type Options = {
     coinInfo: BitcoinNetworkInfo;
     baseFee?: number;
     sortingStrategy: TransactionInputOutputSortingStrategy;
+    consolidateSpentAddresses?: boolean;
 };
 
 export const createComposer = ({
@@ -34,6 +35,7 @@ export const createComposer = ({
     coinInfo,
     baseFee = 0,
     sortingStrategy,
+    consolidateSpentAddresses,
     utxos,
 }: Options) => {
     // map to @trezor/utxo-lib/compose format
@@ -70,6 +72,7 @@ export const createComposer = ({
             dustThreshold: coinInfo.dustLimit,
             baseFee,
             feePolicy,
+            consolidateSpentAddresses,
         });
     };
 };

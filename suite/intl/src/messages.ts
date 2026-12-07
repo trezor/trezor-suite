@@ -6513,6 +6513,19 @@ export const messages = defineMessages({
         defaultMessage:
             'Marks Bitcoin accounts and addresses holding coins whose public key is already on the blockchain, where a future quantum computer could work on it.',
     },
+    TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION: {
+        id: 'TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION',
+        defaultMessage: 'Quantum-aware coin selection',
+    },
+    TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_QUANTUM_COIN_SELECTION_DESCRIPTION',
+        defaultMessage:
+            'When sending Bitcoin, Suite spends coins on addresses with a published public key first and empties every address it spends from. Transactions can include more inputs and cost more in fees.',
+    },
+    TR_EXPOSED_FIRST: {
+        id: 'TR_EXPOSED_FIRST',
+        defaultMessage: 'Exposed first',
+    },
     TR_KEY_EXPOSURE_ACCOUNT_TOOLTIP: {
         id: 'TR_KEY_EXPOSURE_ACCOUNT_TOOLTIP',
         defaultMessage:

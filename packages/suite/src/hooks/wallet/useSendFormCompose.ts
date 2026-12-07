@@ -11,6 +11,7 @@ import { type FieldPath, type UseFormReturn } from 'react-hook-form';
 import { isFulfilled } from '@reduxjs/toolkit';
 
 import { type TranslationKey, isTranslationKey, useTranslation } from '@suite/intl';
+import { useExposedAddressAmounts } from '@suite/key-exposure';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
 import {
@@ -63,6 +64,8 @@ export const useSendFormCompose = ({
     prison,
     setShowReserveBanner,
 }: Props) => {
+    const exposedAddressAmounts = useExposedAddressAmounts(account);
+
     const [composedLevels, setComposedLevels] =
         useState<SendContextValues['composedLevels']>(undefined);
     const [composeField, setComposeField] = useState<FieldPath<FormState> | undefined>(undefined);
@@ -89,6 +92,7 @@ export const useSendFormCompose = ({
                         network: state.network,
                         feeInfo,
                         excludedUtxos,
+                        exposedAddressAmounts,
                         prison,
                     },
                 }),
@@ -101,7 +105,16 @@ export const useSendFormCompose = ({
                 setLoading(false);
             }
         },
-        [account, dispatch, prison, excludedUtxos, setLoading, state.network, feeInfo],
+        [
+            account,
+            dispatch,
+            prison,
+            excludedUtxos,
+            exposedAddressAmounts,
+            setLoading,
+            state.network,
+            feeInfo,
+        ],
     );
 
     // Create a compose request
@@ -141,6 +154,7 @@ export const useSendFormCompose = ({
                             network: state.network,
                             feeInfo,
                             excludedUtxos,
+                            exposedAddressAmounts,
                             prison,
                         },
                     }),
@@ -173,6 +187,7 @@ export const useSendFormCompose = ({
             state.network,
             feeInfo,
             excludedUtxos,
+            exposedAddressAmounts,
             prison,
         ],
     );

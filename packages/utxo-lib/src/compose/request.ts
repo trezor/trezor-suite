@@ -59,12 +59,21 @@ function transformInput(
         throw new Error('Invalid amount');
     }
 
+    const exposedAddressValue =
+        utxo.exposedAddressAmount === undefined
+            ? undefined
+            : parseBigInt(utxo.exposedAddressAmount);
+    if (utxo.exposedAddressAmount !== undefined && exposedAddressValue === undefined) {
+        throw new Error('Invalid exposedAddressAmount');
+    }
+
     return {
         ...utxo,
         type: txType,
         i,
         script: { length: INPUT_SCRIPT_LENGTH[txType] },
         value,
+        exposedAddressValue,
     };
 }
 
@@ -240,5 +249,6 @@ export function validateAndParseRequest(request: Request): CoinSelectRequest | C
         dustThreshold: request.dustThreshold,
         baseFee: request.baseFee,
         sortingStrategy: request.sortingStrategy,
+        consolidateSpentAddresses: request.consolidateSpentAddresses,
     };
 }
