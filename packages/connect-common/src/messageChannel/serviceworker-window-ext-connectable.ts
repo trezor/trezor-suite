@@ -22,10 +22,7 @@ export class ServiceWorkerWindowExtConnectableChannel<
      * When set, onMessageExternal messages are accepted only when the parsed
      * `URL(sender.tab.url).origin` is strictly equal to `URL(allowedOrigin).origin`.
      * Senders whose URL is malformed, or whose origin does not match exactly,
-     * are silently dropped. This is a defense-in-depth measure: the
-     * externally_connectable manifest entry may match more origins than
-     * intended (e.g. wildcards), so we double-check that only the popup we
-     * actually opened can talk to us.
+     * are silently dropped.
      */
     private allowedOrigin?: string;
     private messageListener?: (
@@ -181,6 +178,50 @@ export class ServiceWorkerWindowExtConnectableChannel<
         this.sendChain = Promise.resolve();
     }
 
+    /**
+     * Whether a reply came from the popup tab. The origin check cannot tell: externally_connectable
+     * matches every tab on the popup origin and the channel tags are public constants.
+     * `sender.tab.id` is the browser's own account of the sender; the page cannot supply it.
+     *
+     * The popup tab is resolved asynchronously: the page sends its handshake request as soon as
+     * it loads, which can be before the tab create callback has resolved. Awaiting the same
+     * promise for every message keeps their order, so a message is never delivered ahead of one
+     * that arrived earlier.
+     */
+    private async isPopupTab(senderTabId: number | undefined): Promise<boolean> {
+        if (senderTabId === undefined) {
+            this.logger?.warn('CHANNEL: Sender without a tab id, ignoring');
+
+            return false;
+        }
+
+        let popupTabId: number | undefined;
+        try {
+            popupTabId = await this.currentId();
+        } catch (error) {
+            this.logger?.warn('CHANNEL: Could not resolve the popup tab id, ignoring', error);
+
+            return false;
+        }
+
+        // Without a known popup tab nothing can be verified, so a message is not accepted.
+        if (popupTabId === undefined) {
+            this.logger?.warn('CHANNEL: Popup tab id is unknown, ignoring');
+
+            return false;
+        }
+
+        if (popupTabId !== senderTabId) {
+            this.logger?.warn(
+                `CHANNEL: Sender tab ${senderTabId} is not the popup tab ${popupTabId}, ignoring`,
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
     connect() {
         // Prevent duplicate listeners
         if (this.messageListener) {
@@ -201,10 +242,7 @@ export class ServiceWorkerWindowExtConnectableChannel<
                 return false;
             }
 
-            // Defense-in-depth: verify the sender's page origin matches the
-            // popup we opened.  externally_connectable patterns may be broader
-            // than our popup URL (e.g. wildcard sub-domains), so this ensures
-            // only the exact popup origin is accepted.
+            // Defense-in-depth: externally_connectable may match more than the exact popup origin.
             if (this.allowedOrigin) {
                 if (!sender.tab.url) {
                     // tab.url is only populated when the extension has either
@@ -247,8 +285,18 @@ export class ServiceWorkerWindowExtConnectableChannel<
                 return false;
             }
 
-            this.logger?.debug('CHANNEL: Processing message through onMessage');
-            this.onMessage(message);
+            this.isPopupTab(sender.tab.id)
+                .then(isPopupTab => {
+                    if (!isPopupTab) return;
+
+                    this.logger?.debug('CHANNEL: Processing message through onMessage');
+                    this.onMessage(message);
+                })
+                // A handler that throws must not become an unhandled rejection in the service
+                // worker; the listener used to run synchronously, where the browser logged it.
+                .catch(error => this.logger?.error('CHANNEL: Failed to handle a message', error));
+
+            return false;
         };
 
         chrome.runtime.onMessageExternal.addListener(this.messageListener);
