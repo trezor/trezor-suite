@@ -23,6 +23,9 @@ import { budgetsFor, targetOf } from './platformBudgets';
  */
 const MAX_SETTLE_MS = 400;
 
+/** On a test whose `perf.measure` ran without measuring, one per call, so the reporter can say so. */
+export const PERF_NOT_MEASURED_ANNOTATION = 'perf-not-measured';
+
 /**
  * Measures a single interaction and reports it against the limits of its scenario. Going over a
  * limit never fails the test.
@@ -56,6 +59,13 @@ export const measurePerformance = async (
     if (skipReason) {
         // eslint-disable-next-line no-console
         console.log(`[perf] ${skipReason} — skipping "${scenario}"`);
+        // Missing instrumentation is a fault on any target; a coverage build is skipped on purpose.
+        if (!installed) {
+            testInfo.annotations.push({
+                type: PERF_NOT_MEASURED_ANNOTATION,
+                description: scenario,
+            });
+        }
         await interaction();
 
         return null;

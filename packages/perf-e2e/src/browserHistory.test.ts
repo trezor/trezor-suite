@@ -1,6 +1,8 @@
 import {
     BROWSER_METRIC_PREFIX,
     buildHistoryFile,
+    findMissingFlows,
+    findUnmeasuredHistories,
     historyToPerfRun,
     mergeHistories,
     resolvePlatform,
@@ -167,6 +169,16 @@ describe('mergeHistories', () => {
     it('is null when the shard left nothing', () => {
         expect(mergeHistories([])).toBeNull();
     });
+
+    it('adds up the perf.measure calls that measured nothing across batches', () => {
+        expect(
+            mergeHistories([
+                { ...history, unmeasured: 2 },
+                { ...second, unmeasured: 1 },
+            ])?.unmeasured,
+        ).toBe(3);
+        expect(mergeHistories([history, second])).not.toHaveProperty('unmeasured');
+    });
 });
 
 describe('historyToPerfRun with Lighthouse flows', () => {
@@ -295,5 +307,76 @@ describe('historyToPerfRun with Lighthouse flows', () => {
 
         expect(run?.measurements[0]?.metrics['lh:total-blocking-time']).toBe(999);
         expect(run?.measurements[0]?.artifact).toBe(flowArtifactName(flow({ retry: 1 })));
+    });
+});
+
+describe('findMissingFlows', () => {
+    const traced: PerfHistoryFile = {
+        ...history,
+        measurements: [{ ...history.measurements[0]!, profiled: true, flowExpected: true }],
+    };
+    const flowFor = (scenario: string) =>
+        buildFlowDocument({
+            platform: 'web',
+            model: 'T3W1',
+            title: 'wallet discovery',
+            retry: 0,
+            generatedAt: '2026-09-22T08:00:00.000Z',
+            flow: { steps: [{ name: scenario, lhr: { audits: {} } }] },
+        });
+
+    it('names a profiled measurement that left no flow', () => {
+        expect(findMissingFlows(traced, [])).toEqual(['wallet-discovery [T3W1]']);
+        expect(findMissingFlows(traced, [flowFor('account-switch')])).toEqual([
+            'wallet-discovery [T3W1]',
+        ]);
+    });
+
+    it('accepts a profiled measurement with its flow, and any unprofiled one', () => {
+        expect(findMissingFlows(traced, [flowFor('wallet-discovery')])).toEqual([]);
+        expect(findMissingFlows(history, [])).toEqual([]);
+    });
+
+    it('expects no flow from a profiled test that failed, which writes none', () => {
+        const failed: PerfHistoryFile = {
+            ...history,
+            measurements: [{ ...history.measurements[0]!, profiled: true }],
+        };
+
+        expect(findMissingFlows(failed, [])).toEqual([]);
+    });
+});
+
+describe('findUnmeasuredHistories', () => {
+    it('names every shard that ran perf.measure without measuring, or lost an expected flow', () => {
+        const unmeasured = findUnmeasuredHistories([
+            { shard: 'desktop-1', history, flows: [] },
+            {
+                shard: 'desktop-2',
+                history: { ...history, measurements: [], unmeasured: 2 },
+                flows: [],
+            },
+            {
+                shard: 'desktop-3',
+                history: {
+                    ...history,
+                    measurements: [
+                        { ...history.measurements[0]!, profiled: true, flowExpected: true },
+                    ],
+                },
+                flows: [],
+            },
+        ]);
+
+        expect(unmeasured).toEqual([
+            {
+                shard: 'desktop-2',
+                detail: '2 perf.measure call(s) ran without the instrumentation installed',
+            },
+            {
+                shard: 'desktop-3',
+                detail: 'wallet-discovery [T3W1] was profiled in a passing test but left no Lighthouse flow document',
+            },
+        ]);
     });
 });

@@ -89,6 +89,8 @@ describe('Tests with T3T1 device model [@T3T1]', () => {
 }
 ```
 
+A `// @perf` comment line in a test file marks a file that opens a measured screen (Home, Accounts, Receive, Send). A shard that ran such a file and logged no performance sample gets a warning instead of passing silently. It is a comment, not a title tag, so test names in Currents stay unchanged; see [docs/tests/perf-history.md](../../../docs/tests/perf-history.md).
+
 ## Working with Launch Arguments
 
 You can pass launch arguments to the app when running tests. This is useful for testing specific scenarios. To do so you can pass arbitrary arguments via `openApp` or `restartApp` util functions.

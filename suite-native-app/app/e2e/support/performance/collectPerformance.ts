@@ -14,7 +14,10 @@ const REPORT_PATH = path.join(ARTIFACTS_DIR, 'performance', 'perf-report.json');
  * Reads the performance samples the app logged during the run, reduces them to one report and
  * prints it. Over-limit is printed loudly and returned in the report, never turned into a failure.
  */
-export const collectPerformanceReport = (detoxConfigurations: readonly string[]): void => {
+export const collectPerformanceReport = (
+    detoxConfigurations: readonly string[],
+    { expectsSamples }: { expectsSamples: boolean },
+): void => {
     const appDir = process.cwd();
     const logs = readDeviceLogs(path.resolve(appDir, ARTIFACTS_DIR));
     const { samples, malformedLineCount } = parsePerformanceLogs(logs);
@@ -25,12 +28,19 @@ export const collectPerformanceReport = (detoxConfigurations: readonly string[])
         );
     }
 
+    // Written even empty when the shard ran a `@perf` test, so the publish job can tell a shard that
+    // measured nothing from one that had nothing to measure.
     if (samples.length === 0) {
-        console.log(
-            `[performance] No performance samples found in ${logs.length} device log(s); no report written.`,
-        );
+        if (!expectsSamples) {
+            console.log(
+                `[performance] No performance samples and no @perf test in this shard; no report written.`,
+            );
 
-        return;
+            return;
+        }
+        console.log(
+            `[performance] No performance samples found in ${logs.length} device log(s) although this shard ran a @perf test; writing an empty report.`,
+        );
     }
 
     const report = buildPerformanceReport(samples, resolveReportMeta(appDir, detoxConfigurations));

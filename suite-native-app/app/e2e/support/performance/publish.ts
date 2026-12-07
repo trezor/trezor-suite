@@ -1,5 +1,5 @@
 import { publishFromCi } from '@trezor/perf-e2e';
 
-import { collectRuns } from './publishPerformance';
+import { collectRuns, findUnmeasured } from './publishPerformance';
 
-publishFromCi(collectRuns);
+publishFromCi(collectRuns, { findUnmeasured });

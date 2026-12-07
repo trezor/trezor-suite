@@ -17,6 +17,7 @@ const preloadedState = preparePreloadedReduxState(
     portfolioTrackerBtcAccountState,
 );
 
+// @perf
 describe('Account management [@noDevice]', () => {
     beforeEach(async () => {
         await openApp({ args: { preloadedState } });

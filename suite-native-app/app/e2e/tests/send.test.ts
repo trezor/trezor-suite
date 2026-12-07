@@ -61,6 +61,7 @@ const preloadedState = preparePreloadedReduxState(
         : regtestDiscoveryFinishedStateT3W1,
 );
 
+// @perf
 describe('Send transaction flow. [@androidOnly @T3T1 @T3W1]', () => {
     beforeAll(async () => {
         await TrezorUserEnvLink.sendToAddressAndMineBlock({
