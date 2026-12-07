@@ -29,9 +29,6 @@ packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/TxDetailM
 packages/suite/src/components/suite/notifications/NotificationRenderer/NotificationRenderer.tsx	bail	Expected a break target
 packages/suite/src/components/suite/notifications/ReleaseNotes/ReleaseNotes.tsx	partial	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/components/suite/troubleshooting/TroubleshootingTips.tsx	bail	Hooks must be called at the top level in the body of a function component or custom hook, and may not be called within function expressions. See the Rules of Hooks (https://react.dev/warnings/invalid-hook-call-warning)
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
 packages/suite/src/hooks/earn/useClaimForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useStakeForm.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
 packages/suite/src/hooks/earn/useWithdrawalForm.ts	opt-out	'use no memo'
@@ -102,3 +99,6 @@ packages/suite/src/views/wallet/transactions/TransactionList/useFetchTransaction
 suite-common/trading/src/hooks/useChangeStringsExtractor.ts	opt-out	'use no memo'
 suite-common/trading/src/hooks/useTradingAssets.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `NewExpression` cannot be safely reordered
 suite-common/trading/src/hooks/useTradingRefetchScheduler.ts	bail	Cannot access refs during render
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled

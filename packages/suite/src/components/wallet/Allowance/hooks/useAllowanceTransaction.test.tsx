@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { getCustomFeeEthereumRules } from '@suite/fees';
 import { type TranslationFunction } from '@suite/intl';
 import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 import {
@@ -19,8 +20,6 @@ import { buildApprovalTransactionData, isAllowanceUnlimited } from '@suite-commo
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-
-import { getCustomFeeEthereumRules } from '#src/components/wallet/Fees/CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
 
 import {
     type UseAllowanceTransactionParams,

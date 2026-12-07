@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useMutation } from '@tanstack/react-query';
 
 import { AssetSymbol } from '@suite/assets';
+import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -28,7 +29,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { submitWrapNativeTokenThunk } from '#src/actions/wallet/wrapNativeTokenThunks';
-import { selectIsFeeRefetchBlockedByModal } from '#src/components/wallet/Fees/feeSelectors';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 

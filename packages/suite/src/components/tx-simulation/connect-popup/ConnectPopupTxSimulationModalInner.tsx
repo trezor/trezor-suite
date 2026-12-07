@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import {
     TxSimulationError,
@@ -26,7 +27,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 
 import { TxSimulationDisclaimer } from '../common/components/TxSimulationDisclaimer';
 import { TxSimulationErrorBoundary } from '../common/components/TxSimulationErrorBoundary';

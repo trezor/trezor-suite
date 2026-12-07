@@ -1,6 +1,6 @@
+import { Fees } from '@suite/fees';
 import { getNetwork } from '@suite-common/wallet-config';
 
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useRbfContext } from '#src/hooks/wallet/useRbfForm';
 
 // wrapper for shareable Fees component

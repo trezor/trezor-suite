@@ -1,6 +1,6 @@
+import { Fees } from '@suite/fees';
 import { Card } from '@trezor/components';
 
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 export const SendFees = () => {

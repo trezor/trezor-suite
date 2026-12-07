@@ -1,4 +1,5 @@
 import { type FieldPath, useFormContext, useFormState } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { validateDecimals } from '@suite/amount';
 import { selectLanguage } from '@suite/settings';
@@ -6,8 +7,6 @@ import { type FormState } from '@suite-common/wallet-types';
 import { Text } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type CustomFeeBasicProps } from './CustomFeeBasicProps';
 import { FEE_LIMIT, FEE_PER_UNIT } from './constants';

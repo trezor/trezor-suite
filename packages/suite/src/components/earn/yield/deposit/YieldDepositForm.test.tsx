@@ -46,7 +46,8 @@ jest.mock('#src/hooks/suite/useMessageSystemYield', () => ({
 jest.mock('#src/hooks/earn/useEarnDeviceStatus', () => ({
     useEarnDeviceStatus: () => 'connected',
 }));
-jest.mock('#src/components/wallet/Fees/CollapsibleFees/hooks/useIsFeeRefetchDisabled', () => ({
+jest.mock('@suite/fees', () => ({
+    ...jest.requireActual('@suite/fees'),
     useIsFeeRefetchDisabled: () => false,
 }));
 jest.mock('./useYieldDepositContext', () => ({
