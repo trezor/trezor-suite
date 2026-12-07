@@ -6,7 +6,7 @@ import { getAccountsWithSomeTransactionHistory } from '@suite-common/wallet-util
 import {
     getStakingProvidersForAnalytics,
     hasAccountStakedForAnalytics,
-} from '../staking/shared/stakingUtils';
+} from './accountsInfoStakingAnalytics';
 import { getAccountAnalyticsTokenSymbols } from '../tokens/tokenUtils';
 
 export const isAccountActiveForAnalytics = (account: Account) =>
@@ -23,5 +23,5 @@ export const getAccountInfoAnalyticsPayload = (
     hasStaked: hasAccountStakedForAnalytics(account),
     hasTraded,
     tokenSymbols: getAccountAnalyticsTokenSymbols(account, tokenDefinitions),
-    stakingProviders: getStakingProvidersForAnalytics([account]),
+    stakingProviders: getStakingProvidersForAnalytics(account),
 });

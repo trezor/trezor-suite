@@ -227,8 +227,3 @@ export interface ReceiveInfo {
     path: string;
     address: string;
 }
-
-export interface StakingPoolExtended extends StakingPool {
-    totalPendingStakeBalance: string;
-    canClaim: boolean;
-}

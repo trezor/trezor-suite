@@ -8,7 +8,6 @@ import { getMaxStakeAmount, getStakingLimitsByNetworkSymbol } from './stakingUti
 describe('getStakingLimitsByNetworkSymbol', () => {
     const ETHEREUM_LIMITS = {
         MIN_AMOUNT_FOR_STAKING: '0.01',
-        MIN_AMOUNT_FOR_STAKING_DASHBOARD: '0.01',
         MAX_AMOUNT_FOR_STAKING: '1000000',
         MIN_FOR_WITHDRAWALS: '0.005',
         MIN_BALANCE_FOR_FEE_BUFFER: '0.005',
@@ -18,12 +17,10 @@ describe('getStakingLimitsByNetworkSymbol', () => {
     const HOODI_LIMITS = {
         ...ETHEREUM_LIMITS,
         MIN_AMOUNT_FOR_STAKING: '0.1',
-        MIN_AMOUNT_FOR_STAKING_DASHBOARD: '0.1',
         MIN_BALANCE_FOR_STAKING: '0.105',
     };
     const SOLANA_LIMITS = {
         MIN_AMOUNT_FOR_STAKING: '1',
-        MIN_AMOUNT_FOR_STAKING_DASHBOARD: '1',
         MAX_AMOUNT_FOR_STAKING: '10000000',
         MIN_FOR_WITHDRAWALS: '0.02',
         MIN_BALANCE_FOR_FEE_BUFFER: '0.005',
@@ -39,7 +36,6 @@ describe('getStakingLimitsByNetworkSymbol', () => {
             symbol: 'ada',
             limits: {
                 MIN_AMOUNT_FOR_STAKING: '0',
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: '2',
                 MAX_AMOUNT_FOR_STAKING: '72000000',
                 MIN_FOR_WITHDRAWALS: '0',
                 MIN_BALANCE_FOR_FEE_BUFFER: '0',
@@ -50,7 +46,6 @@ describe('getStakingLimitsByNetworkSymbol', () => {
             symbol: 'trx',
             limits: {
                 MIN_AMOUNT_FOR_STAKING: '1',
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: '1',
                 MAX_AMOUNT_FOR_STAKING: '1000000000',
                 MIN_FOR_WITHDRAWALS: '0.01',
                 MIN_BALANCE_FOR_FEE_BUFFER: '5',

@@ -10,7 +10,6 @@ export type StakingLimits = {
     MIN_FOR_WITHDRAWALS: BigNumber;
     MIN_BALANCE_FOR_FEE_BUFFER: BigNumber;
     MIN_BALANCE_FOR_STAKING: BigNumber;
-    MIN_AMOUNT_FOR_STAKING_DASHBOARD: BigNumber;
 };
 
 // TODO: is this still needed?

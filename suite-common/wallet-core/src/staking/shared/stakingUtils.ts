@@ -1,19 +1,8 @@
-import {
-    type NetworkType,
-    getStakingProviderByCardanoPoolId,
-    getStakingProviderByEthereumPoolName,
-    getStakingProviderBySolanaVoterPubkey,
-    getStakingProviderByTronSrAddress,
-} from '@suite-common/wallet-config';
-import {
-    CARDANO_STAKING_REGISTRATION_DEPOSIT,
-    MIN_ETH_BALANCE_FOR_FEE_BUFFER,
-} from '@suite-common/wallet-constants';
+import { type NetworkType } from '@suite-common/wallet-config';
+import { MIN_ETH_BALANCE_FOR_FEE_BUFFER } from '@suite-common/wallet-constants';
 import { type Account, type StakeType, type StakingLimits } from '@suite-common/wallet-types';
 import {
-    getAccountTotalStakingBalance,
     isStakeTypeTx,
-    isStakingNetworkType,
     isStakingSymbol,
     signatureToStakeTypeMap,
 } from '@suite-common/wallet-utils';
@@ -61,7 +50,7 @@ import {
     MIN_TRON_BALANCE_FOR_STAKING,
     MIN_TRON_FOR_WITHDRAWALS,
 } from '../tron/tronStakingConstants';
-import { getTronVotes, isTronStakingTx } from '../tron/tronStakingUtils';
+import { isTronStakingTx } from '../tron/tronStakingUtils';
 
 export const getStakingLimitsByNetworkSymbol = (
     symbol: NetworkSymbol | undefined,
@@ -72,7 +61,6 @@ export const getStakingLimitsByNetworkSymbol = (
         case 'eth':
             return {
                 MIN_AMOUNT_FOR_STAKING: MIN_ETH_AMOUNT_FOR_STAKING,
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: MIN_ETH_AMOUNT_FOR_STAKING,
                 MAX_AMOUNT_FOR_STAKING: MAX_ETH_AMOUNT_FOR_STAKING,
                 MIN_FOR_WITHDRAWALS: MIN_ETH_FOR_WITHDRAWALS,
                 MIN_BALANCE_FOR_FEE_BUFFER: MIN_ETH_BALANCE_FOR_FEE_BUFFER,
@@ -82,7 +70,6 @@ export const getStakingLimitsByNetworkSymbol = (
         case 'thod':
             return {
                 MIN_AMOUNT_FOR_STAKING: MIN_THOD_AMOUNT_FOR_STAKING,
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: MIN_THOD_AMOUNT_FOR_STAKING,
                 MAX_AMOUNT_FOR_STAKING: MAX_ETH_AMOUNT_FOR_STAKING,
                 MIN_FOR_WITHDRAWALS: MIN_ETH_FOR_WITHDRAWALS,
                 MIN_BALANCE_FOR_FEE_BUFFER: MIN_ETH_BALANCE_FOR_FEE_BUFFER,
@@ -93,7 +80,6 @@ export const getStakingLimitsByNetworkSymbol = (
         case 'sol':
             return {
                 MIN_AMOUNT_FOR_STAKING: MIN_SOL_AMOUNT_FOR_STAKING,
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: MIN_SOL_AMOUNT_FOR_STAKING,
                 MAX_AMOUNT_FOR_STAKING: MAX_SOL_AMOUNT_FOR_STAKING,
                 MIN_FOR_WITHDRAWALS: MIN_SOL_FOR_WITHDRAWALS,
                 MIN_BALANCE_FOR_FEE_BUFFER: MIN_SOL_BALANCE_FOR_FEE_BUFFER,
@@ -103,9 +89,6 @@ export const getStakingLimitsByNetworkSymbol = (
         case 'ada':
             return {
                 MIN_AMOUNT_FOR_STAKING: MIN_CARDANO_AMOUNT_FOR_STAKING,
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: MIN_CARDANO_AMOUNT_FOR_STAKING.plus(
-                    CARDANO_STAKING_REGISTRATION_DEPOSIT,
-                ),
                 MAX_AMOUNT_FOR_STAKING: MAX_CARDANO_AMOUNT_FOR_STAKING,
                 MIN_FOR_WITHDRAWALS: MIN_CARDANO_FOR_WITHDRAWALS,
                 MIN_BALANCE_FOR_FEE_BUFFER: MIN_CARDANO_BALANCE_FOR_FEE_BUFFER,
@@ -115,7 +98,6 @@ export const getStakingLimitsByNetworkSymbol = (
         case 'trx':
             return {
                 MIN_AMOUNT_FOR_STAKING: MIN_TRON_AMOUNT_FOR_STAKING,
-                MIN_AMOUNT_FOR_STAKING_DASHBOARD: MIN_TRON_AMOUNT_FOR_STAKING,
                 MAX_AMOUNT_FOR_STAKING: MAX_TRON_AMOUNT_FOR_STAKING,
                 MIN_FOR_WITHDRAWALS: MIN_TRON_FOR_WITHDRAWALS,
                 MIN_BALANCE_FOR_FEE_BUFFER: MIN_TRON_BALANCE_FOR_FEE_BUFFER,
@@ -181,94 +163,6 @@ export const getStakingContractAddress = (account: Account, stakeType: StakeType
         default:
             return account.descriptor;
     }
-};
-
-export const hasAccountStakedForAnalytics = (account: Account): boolean => {
-    if (account.networkType === 'solana') {
-        return [
-            ...(account.misc?.solStakingAccounts ?? []),
-            ...(account.misc?.solExternalStakingAccounts ?? []),
-        ].some(stakingAccount => new BigNumber(stakingAccount.stake ?? '0').gt(0));
-    }
-
-    return new BigNumber(getAccountTotalStakingBalance(account) ?? '0').gt(0);
-};
-
-export const getStakingProvidersForAnalytics = (accounts: Account[]): string[] => {
-    const providers = new Set<string>();
-
-    accounts.forEach(account => {
-        if (!hasAccountStakedForAnalytics(account)) {
-            return;
-        }
-
-        if (!isStakingNetworkType(account.networkType)) {
-            return;
-        }
-
-        switch (account.networkType) {
-            case 'ethereum':
-                account.misc?.stakingPools?.forEach(pool => {
-                    const provider = getStakingProviderByEthereumPoolName(pool.name);
-                    if (provider) {
-                        providers.add(provider.id);
-                    } else {
-                        // Account is staked but provider is unknown
-                        providers.add('unknown');
-                    }
-                });
-                break;
-            case 'solana':
-                [
-                    ...(account.misc?.solStakingAccounts ?? []),
-                    ...(account.misc?.solExternalStakingAccounts ?? []),
-                ].forEach(stakingAccount => {
-                    if (
-                        stakingAccount.voterPubkey &&
-                        new BigNumber(stakingAccount.stake ?? '0').gt(0)
-                    ) {
-                        const provider = getStakingProviderBySolanaVoterPubkey(
-                            stakingAccount.voterPubkey,
-                        );
-                        if (provider) {
-                            providers.add(provider.id);
-                        } else {
-                            // Account is staked but provider is unknown
-                            providers.add('unknown');
-                        }
-                    }
-                });
-                break;
-            case 'cardano': {
-                const poolId = account.misc?.staking?.poolId;
-                if (!poolId) break;
-
-                const provider = getStakingProviderByCardanoPoolId(poolId);
-                if (provider) {
-                    providers.add(provider.id);
-                } else {
-                    // Account is staked but provider is unknown
-                    providers.add('unknown');
-                }
-                break;
-            }
-            case 'tron':
-                getTronVotes(account).forEach(vote => {
-                    const provider = getStakingProviderByTronSrAddress(vote.address);
-                    if (provider) {
-                        providers.add(provider.id);
-                    } else {
-                        // Account is staked but provider is unknown
-                        providers.add('unknown');
-                    }
-                });
-                break;
-            default:
-                exhaustive(account.networkType);
-        }
-    });
-
-    return Array.from(providers);
 };
 
 export const getTxStakeType = (tx: WalletAccountTransaction) => {
