@@ -61,12 +61,14 @@ const cleanString = (value: string, locale: string) => {
 
 // The browser hands over plain text. Cleaning it is where that text becomes the value of the
 // field it is typed into, so this is the one place its type is asserted.
-const cleanValueString = <TValue = string,>(value: string, locale: string) =>
-    cleanString(value, locale) as TValue & string;
+const cleanValueString = <TValue extends string | undefined = string>(
+    value: string,
+    locale: string,
+) => cleanString(value, locale) as TValue & string;
 
 const DECIMAL_SEPARATORS = [',', '.'];
 
-export type NumberInputBaseProps<TValue = string> = Omit<
+export type NumberInputBaseProps<TValue extends string | undefined = string> = Omit<
     InputProps,
     'defaultValue' | 'value' | 'onChange' | 'style' | 'innerRef'
 > & {
@@ -77,7 +79,7 @@ export type NumberInputBaseProps<TValue = string> = Omit<
     style?: CSSProperties | ((displayValue: string) => CSSProperties);
 };
 
-export const NumberInputBase = <TValue = string,>({
+export const NumberInputBase = <TValue extends string | undefined = string>({
     value,
     onChange,
     innerRef,
