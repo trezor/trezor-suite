@@ -424,25 +424,18 @@ describe('useSendForm hook', () => {
                         <Component callback={callback} />
                     </SendFormWrapper>,
                 );
-                console.log('renderWithProviders');
                 // wait for first render
                 await waitForLoader();
-                console.log('waitForLoader');
-                console.log('waitForOutputsRender');
-                const renderedOutputs = await waitForOutputsRender();
+                await waitForOutputsRender();
 
-                console.log('waitForOutputsRender', renderedOutputs);
                 // execute user actions sequence
                 if (f.actions) {
-                    console.log('actionSequence');
                     await actionSequence(f.actions, a => actionCallback(callback, a));
                 }
 
-                console.log('actionCallback');
                 // validate finalResult
                 actionCallback(callback, { result: f.finalResult });
 
-                console.log('unmount');
                 unmount();
             },
             TEST_TIMEOUT,
