@@ -114,7 +114,7 @@ jobs:
       - name: Generate GitHub App token
         if: inputs.run-reporter == 'true'
         id: trezor-bot-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           app-id: ${{ secrets.trezor-bot-app-id }}
           private-key: ${{ secrets.trezor-bot-private-key }}
@@ -198,7 +198,7 @@ jobs:
           mv ${{ github.workspace }}/artifact-download ${{ github.workspace }}/packages/connect-explorer/build-webextension
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+        uses: safedep/pmg@089142e28961c08c6f2bde4c4668ca49a3dfa7d6 # v2
         continue-on-error: true
         with:
           version: v0.32.0
@@ -230,7 +230,7 @@ jobs:
 
       # Provides `anvil` for the tests that run Suite against a local Ethereum mainnet fork.
       - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: v1.5.1
           # The fork follows the latest mainnet block, so cached RPC responses are never reused.
