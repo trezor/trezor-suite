@@ -32,7 +32,10 @@ import {
 } from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
 import { type ERRORS } from '@trezor/connect-common';
-import { type Network, type SuiteCommonNetworkConfig } from '@trezor/network-module-suite-common-types';
+import {
+    type Network,
+    type SuiteCommonNetworkConfig,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Err, type Ok } from '@trezor/type-utils';
 
