@@ -6,6 +6,7 @@ import { ServiceWorkerWindowExtConnectableChannel } from './serviceworker-window
 type TestMessage = { type: 'test-message'; channel?: { peer: string; here: string } };
 
 const ALLOWED_ORIGIN = 'https://connect.trezor.io';
+const POPUP_TAB_ID = 42;
 
 type MessageListener = (
     message: any,
@@ -65,6 +66,7 @@ describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
                 here: '@trezor/connect-webextension',
                 peer: '@trezor/connect-popup',
             },
+            currentId: () => Promise.resolve(POPUP_TAB_ID),
             allowedOrigin: ALLOWED_ORIGIN,
         });
         // `onMessage` is protected; spy on the instance to observe acceptance.
@@ -118,6 +120,7 @@ describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
                 here: '@trezor/connect-webextension',
                 peer: '@trezor/connect-popup',
             },
+            currentId: () => Promise.resolve(POPUP_TAB_ID),
             allowedOrigin: 'not a url',
         });
         const badOnMessage = jest
