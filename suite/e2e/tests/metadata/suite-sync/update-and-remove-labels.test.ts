@@ -1,3 +1,5 @@
+import { omit } from 'lodash';
+
 import { mnemonic12Fixtures } from '@suite-common/e2e-evolu-client';
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -29,25 +31,35 @@ const updatedAccountLabel = 'Evolu updated BTC account';
 const updatedWalletLabel = 'Evolu updated wallet';
 const updatedAddressLabel = 'Evolu updated BTC address';
 const updatedOutputLabel = 'Evolu updated output';
-const expectedUpdatedAccount = buildExpectedAccount({ label: updatedAccountLabel });
-const expectedUpdatedWallet = buildExpectedWallet({ label: updatedWalletLabel });
-const expectedUpdatedAddress = buildExpectedAddress({
-    address: addressSeed.address,
-    label: updatedAddressLabel,
-});
-const expectedUpdatedOutput = buildExpectedOutput({
-    txId: outputSeed.txId,
-    outputIndex: outputSeed.outputIndex,
-    label: updatedOutputLabel,
-});
-const expectedAccount = buildExpectedAccount({ label: null });
-const expectedWallet = buildExpectedWallet({ label: null });
-const expectedAddress = buildExpectedAddress({ address: addressSeed.address, label: null });
-const expectedOutput = buildExpectedOutput({
-    txId: outputSeed.txId,
-    outputIndex: outputSeed.outputIndex,
-    label: null,
-});
+// Changing a seeded row sets its `updatedAt` to the time of the change, which the test cannot know.
+const changedRowOmittedFields = ['createdAt', 'updatedAt'];
+const withoutUpdatedAt = <T extends object>(row: T) => omit(row, 'updatedAt');
+const expectedUpdatedAccount = withoutUpdatedAt(
+    buildExpectedAccount({ label: updatedAccountLabel }),
+);
+const expectedUpdatedWallet = withoutUpdatedAt(buildExpectedWallet({ label: updatedWalletLabel }));
+const expectedUpdatedAddress = withoutUpdatedAt(
+    buildExpectedAddress({ address: addressSeed.address, label: updatedAddressLabel }),
+);
+const expectedUpdatedOutput = withoutUpdatedAt(
+    buildExpectedOutput({
+        txId: outputSeed.txId,
+        outputIndex: outputSeed.outputIndex,
+        label: updatedOutputLabel,
+    }),
+);
+const expectedAccount = withoutUpdatedAt(buildExpectedAccount({ label: null }));
+const expectedWallet = withoutUpdatedAt(buildExpectedWallet({ label: null }));
+const expectedAddress = withoutUpdatedAt(
+    buildExpectedAddress({ address: addressSeed.address, label: null }),
+);
+const expectedOutput = withoutUpdatedAt(
+    buildExpectedOutput({
+        txId: outputSeed.txId,
+        outputIndex: outputSeed.outputIndex,
+        label: null,
+    }),
+);
 
 test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ wipeEvoluRelay: true });
@@ -138,15 +150,19 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
                 await evoluClient.init({ ownerSecret: mnemonic12Fixtures.ownerSecret });
                 await evoluClient.expectInTable('account', [expectedUpdatedAccount], {
                     softExpect: true,
+                    omit: changedRowOmittedFields,
                 });
                 await evoluClient.expectInTable('wallet', [expectedUpdatedWallet], {
                     softExpect: true,
+                    omit: changedRowOmittedFields,
                 });
                 await evoluClient.expectInTable('address', [expectedUpdatedAddress], {
                     softExpect: true,
+                    omit: changedRowOmittedFields,
                 });
                 await evoluClient.expectInTable('output', [expectedUpdatedOutput], {
                     softExpect: true,
+                    omit: changedRowOmittedFields,
                 });
             });
 
@@ -191,10 +207,22 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
             await test.step('Verify labels are removed in relay (label is null)', async () => {
                 await evoluClient.init({ ownerSecret: mnemonic12Fixtures.ownerSecret });
 
-                await evoluClient.expectInTable('account', [expectedAccount], { softExpect: true });
-                await evoluClient.expectInTable('wallet', [expectedWallet], { softExpect: true });
-                await evoluClient.expectInTable('address', [expectedAddress], { softExpect: true });
-                await evoluClient.expectInTable('output', [expectedOutput], { softExpect: true });
+                await evoluClient.expectInTable('account', [expectedAccount], {
+                    softExpect: true,
+                    omit: changedRowOmittedFields,
+                });
+                await evoluClient.expectInTable('wallet', [expectedWallet], {
+                    softExpect: true,
+                    omit: changedRowOmittedFields,
+                });
+                await evoluClient.expectInTable('address', [expectedAddress], {
+                    softExpect: true,
+                    omit: changedRowOmittedFields,
+                });
+                await evoluClient.expectInTable('output', [expectedOutput], {
+                    softExpect: true,
+                    omit: changedRowOmittedFields,
+                });
             });
         },
     );
