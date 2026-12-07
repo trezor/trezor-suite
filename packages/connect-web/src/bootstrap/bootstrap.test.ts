@@ -58,7 +58,10 @@ beforeEach(() => {
 const POPUP_URL = 'https://suite.trezor.io/connect-popup/';
 const OWNER_ORIGIN = 'https://thirdparty.example.com';
 
-const startHandshake = (origin: string = OWNER_ORIGIN) => {
+const startHandshake = (
+    origin: string = OWNER_ORIGIN,
+    source: MessageEventSource | null = window.parent,
+) => {
     window.dispatchEvent(
         new MessageEvent('message', {
             data: {
@@ -69,6 +72,7 @@ const startHandshake = (origin: string = OWNER_ORIGIN) => {
                 },
             },
             origin,
+            source,
         }),
     );
 };
@@ -259,6 +263,22 @@ describe('bootstrap (iframe mode)', () => {
             expect.objectContaining({ type: 'channel-handshake-confirm' }),
             OWNER_ORIGIN,
         );
+    });
+
+    it('accepts a handshake request from a window other than its parent', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        const requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+        (document as any).requestStorageAccess = requestStorageAccess;
+        const anotherWindow = {} as Window;
+
+        bootstrap();
+        startHandshake(OWNER_ORIGIN, anotherWindow);
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(requestStorageAccess).toHaveBeenCalled();
     });
 
     it('handles requestStorageAccess failure', async () => {
