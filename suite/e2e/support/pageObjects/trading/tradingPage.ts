@@ -110,7 +110,7 @@ export class TradingPage {
     ) {
         this.fees = new FeeSection(page);
         this.assetPicker = new TradingAssetPicker(page);
-        this.receiveAccount = new TradingReceiveAccount(page);
+        this.receiveAccount = new TradingReceiveAccount(page, devicePrompt);
         this.quotes = new TradingQuotesSection(page);
         this.confirmation = new TradingConfirmationModal(page, devicePrompt);
         this.approvalSteps = new TradingApprovalStepsSection(page);
