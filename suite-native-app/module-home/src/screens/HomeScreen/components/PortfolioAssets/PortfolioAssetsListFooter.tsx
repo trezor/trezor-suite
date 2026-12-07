@@ -20,7 +20,7 @@ export const PortfolioAssetsListFooter = ({
     isLoadingSkeletonVisible,
     onShowMorePress,
 }: PortfolioAssetsListFooterProps) => (
-    <VStack spacing="sp16">
+    <VStack spacing="sp16" paddingBottom="sp16">
         <Box>
             {isLoadingSkeletonVisible && (
                 <PortfolioAssetsLoadingSkeleton isFirst={isListEmpty} isLast={!isFoldable} />
