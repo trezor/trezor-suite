@@ -203,6 +203,32 @@ describe('mergeHistories', () => {
         expect(merged?.metrics.totalBlockingTimeMs).toBe(540);
     });
 
+    describe('a document written without samples', () => {
+        const withoutSamples = (
+            file: PerfHistoryFile,
+            metrics: PerfHistoryFile['measurements'][number]['metrics'],
+        ): PerfHistoryFile => ({
+            ...file,
+            measurements: file.measurements.map(measurement => ({
+                ...measurement,
+                metrics,
+                runSamples: undefined,
+            })),
+        });
+        const older = withoutSamples(history, { totalBlockingTimeMs: 1 });
+
+        it('yields to the sampled measurement whichever batch came first', () => {
+            expect(mergeHistories([older, history])?.measurements).toEqual(history.measurements);
+            expect(mergeHistories([history, older])?.measurements).toEqual(history.measurements);
+        });
+
+        it('lets the later one win when neither has samples', () => {
+            const later = withoutSamples(history, { totalBlockingTimeMs: 2 });
+
+            expect(mergeHistories([older, later])?.measurements).toEqual(later.measurements);
+        });
+    });
+
     it('keeps a measurement found once as it is', () => {
         expect(mergeHistories([history])?.measurements).toEqual(history.measurements);
     });

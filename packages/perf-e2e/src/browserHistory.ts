@@ -16,8 +16,11 @@ export type PerfHistoryMeasurement = {
     runs: number;
     /** The median of `runSamples`. */
     metrics: Partial<PerfMetrics>;
-    /** Every attempt's own numbers, so a merge can take the median again over all of them. */
-    runSamples: PerfMetrics[];
+    /**
+     * Every attempt's own numbers, so a merge can take the median again over all of them. Absent
+     * from a document a reporter older than this field wrote.
+     */
+    runSamples?: PerfMetrics[];
     /** Lighthouse was attached while at least one of the samples was measured. */
     profiled?: boolean;
 };
@@ -65,6 +68,12 @@ const poolSamples = (
     a: PerfHistoryMeasurement,
     b: PerfHistoryMeasurement,
 ): PerfHistoryMeasurement => {
+    // A reporter older than `runSamples` (a pull request not rebased yet) leaves nothing to pool, so
+    // the side that has them wins whichever batch came first; between two without, the later.
+    if (!a.runSamples || !b.runSamples) {
+        return a.runSamples ? a : b;
+    }
+
     const runSamples = [...a.runSamples, ...b.runSamples];
 
     return {

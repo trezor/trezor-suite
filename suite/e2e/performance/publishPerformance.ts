@@ -1,7 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import type { FlowDocument, PerfHistoryFile, PerfRun, PerfRunIdentity } from '@trezor/perf-e2e';
+import type {
+    FlowDocument,
+    PerfHistoryFile,
+    PerfHistoryMeasurement,
+    PerfRun,
+    PerfRunIdentity,
+} from '@trezor/perf-e2e';
 import {
     historyToPerfRun,
     isFlowDocument,
@@ -20,15 +26,27 @@ const ARTIFACT_DIR_PATTERN = /^perf-history-(.+)$/;
 
 export type ShardHistory = { shard: string; history: PerfHistoryFile; flows: FlowDocument[] };
 
+// `runSamples` is checked only when present: a reporter older than it still publishes.
+const isHistoryMeasurement = (value: unknown): value is PerfHistoryMeasurement => {
+    const measurement = value as PerfHistoryMeasurement | null;
+
+    return (
+        typeof measurement === 'object' &&
+        measurement !== null &&
+        typeof measurement.scenario === 'string' &&
+        typeof measurement.runs === 'number' &&
+        typeof measurement.metrics === 'object' &&
+        measurement.metrics !== null &&
+        (measurement.runSamples === undefined || Array.isArray(measurement.runSamples))
+    );
+};
+
 const isHistoryFile = (value: unknown): value is PerfHistoryFile =>
     typeof value === 'object' &&
     value !== null &&
     typeof (value as PerfHistoryFile).platform === 'string' &&
     Array.isArray((value as PerfHistoryFile).measurements) &&
-    // Merging pools the samples; one document without them would fail the whole publish.
-    (value as PerfHistoryFile).measurements.every(measurement =>
-        Array.isArray(measurement.runSamples),
-    );
+    (value as PerfHistoryFile).measurements.every(isHistoryMeasurement);
 
 /** Our medians and a Lighthouse flow per profiled test sit side by side, told apart by shape. */
 const readDocuments = (directory: string) => {
