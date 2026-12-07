@@ -34,7 +34,7 @@ import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { TransactionReviewModalExchange } from './TransactionReviewModalExchange';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalSell } from './TransactionReviewModalSell';
-import { type TxInfoState } from './utils';
+import { type TransactionReview } from './utils';
 
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
@@ -51,40 +51,40 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
     const { dispatch } = useServices(injectDispatch);
 
     const getReviewSource = (): {
-        txInfoState: TxInfoState;
+        review: TransactionReview;
         precomposedForm: FormState | undefined;
         cancelSignTx: () => void;
     } => {
         if (tronStakeTxReview.precomposedTx) {
             return {
-                txInfoState: tronStakeTxReview,
+                review: { source: 'tronStake', txInfoState: tronStakeTxReview },
                 precomposedForm: tronStakeTxReview.precomposedForm,
                 cancelSignTx: () => dispatch(cancelSignTronFreezeTxThunk()),
             };
         }
         if (yieldTxReview.precomposedTx) {
             return {
-                txInfoState: yieldTxReview,
+                review: { source: 'yield', txInfoState: yieldTxReview },
                 precomposedForm: yieldTxReview.precomposedForm,
                 cancelSignTx: () => dispatch(cancelSignYieldTxThunk()),
             };
         }
         if (sendPrecomposedTx) {
             return {
-                txInfoState: send,
+                review: { source: 'send', txInfoState: send },
                 precomposedForm: sendPrecomposedForm,
                 cancelSignTx: () => dispatch(cancelSignSendFormTransactionThunk()),
             };
         }
 
         return {
-            txInfoState: stake,
+            review: { source: 'stake', txInfoState: stake },
             precomposedForm: stakePrecomposedForm,
             cancelSignTx: () => dispatch(cancelSignStakingTx()),
         };
     };
 
-    const { txInfoState, precomposedForm, cancelSignTx } = getReviewSource();
+    const { review, precomposedForm, cancelSignTx } = getReviewSource();
 
     const isRbfConfirmedError = type === 'review-transaction-rbf-previous-transaction-mined-error';
     const isExchange = precomposedForm?.trading?.activeSection === 'exchange';
@@ -136,7 +136,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         return (
             <TransactionReviewModalExchange
                 decision={decision}
-                txInfoState={txInfoState}
+                review={review}
                 cancelSignTx={cancelSignTx}
                 isRbfConfirmedError={isRbfConfirmedError}
                 precomposedForm={precomposedForm}
@@ -148,7 +148,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         return (
             <TransactionReviewModalSell
                 decision={decision}
-                txInfoState={txInfoState}
+                review={review}
                 cancelSignTx={cancelSignTx}
                 isRbfConfirmedError={isRbfConfirmedError}
                 precomposedForm={precomposedForm}
@@ -159,7 +159,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
     return (
         <TransactionReviewModalBody
             decision={decision}
-            txInfoState={txInfoState}
+            review={review}
             tryAgainSignTx={handleTryAgainSignTx}
             cancelSignTx={cancelSignTx}
             isRbfConfirmedError={isRbfConfirmedError}

@@ -9,7 +9,5 @@ export {
     mockYieldVault,
 } from './mockResolvedYieldFlowData';
 export { mockYieldSessionState } from './mockYieldSessionState';
-export { mockEthereumStakingTransaction } from './mockEthereumStakingTransaction';
-export { mockStakeData, mockStakeRootState } from './mockStakeRootState';
-export { mockTronUnfreezeTransaction } from './mockTronUnfreezeTransaction';
+export { mockStakeRootState } from './mockStakeRootState';
 export { mockTronResources } from './mockTronResources';
