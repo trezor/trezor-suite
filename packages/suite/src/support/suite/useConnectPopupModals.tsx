@@ -19,7 +19,11 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { isDiscoveryInProgress, selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
+import {
+    isDiscoveryInProgress,
+    selectDiscoveryForSelectedDevice,
+    selectIsAddingPassphraseWallet,
+} from '@suite-common/wallet-core';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -31,6 +35,7 @@ export const useConnectPopupModals = () => {
     const popupCall = useSelector(selectConnectPopupCall);
     const discovery = useSelector(selectDiscoveryForSelectedDevice);
     const isInDiscoveryFlow = isDiscoveryInProgress(discovery);
+    const isAddingPassphraseWallet = useSelector(selectIsAddingPassphraseWallet);
 
     // Modal opening control
     const modalContext = useSelector(selectModalContext);
@@ -122,6 +127,26 @@ export const useConnectPopupModals = () => {
             }
             case 'error':
             case 'call-error': {
+                // A wallet added in the device list of the error modal is authorized by a
+                // discovery, which asks for its PIN or passphrase. Continue waits for it.
+                if (
+                    isInDiscoveryFlow &&
+                    (modalContext === MODAL_CONTEXT_DEVICE ||
+                        modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION)
+                ) {
+                    // The prompt inherits preserve from the error modal, which would keep it on
+                    // screen after the discovery's call has ended.
+                    dispatch(removePreserveModal());
+
+                    return;
+                }
+
+                // The passphrase steps of a passphrase wallet are not a Redux modal. An error
+                // modal opened after them covers them, for example after a T1 PIN prompt.
+                if (isAddingPassphraseWallet && modalContext === MODAL_CONTEXT_NONE) {
+                    return;
+                }
+
                 return openIfNeeded('connect-error');
             }
             case 'deeplink-callback': {
@@ -172,7 +197,15 @@ export const useConnectPopupModals = () => {
                 return;
             }
         }
-    }, [popupCall?.state, modalType, modalContext, activeRoute, dispatch, isInDiscoveryFlow]);
+    }, [
+        popupCall?.state,
+        modalType,
+        modalContext,
+        activeRoute,
+        dispatch,
+        isInDiscoveryFlow,
+        isAddingPassphraseWallet,
+    ]);
 
     // Restart thunk once device is selected
     useEffect(() => {
