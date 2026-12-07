@@ -329,6 +329,23 @@ mod tests {
         panic!("no `{expected}` response");
     }
 
+    // Documents a bug: open websocket sessions are not limited; a socket gives up its
+    // connection slot once it upgrades.
+    #[tokio::test]
+    async fn websocket_sessions_are_not_capped() {
+        let addr = spawn_server().await;
+
+        let mut sessions = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            let (stream, status) = handshake(addr).await;
+            assert_eq!(status.as_deref(), Some("HTTP/1.1 101 Switching Protocols"));
+            sessions.push(stream);
+        }
+
+        // nothing limits the upgraded sockets
+        handshake_until(addr, "HTTP/1.1 101").await;
+    }
+
     #[tokio::test]
     async fn idle_sockets_are_closed_and_free_their_slots() {
         let addr = spawn_server().await;
