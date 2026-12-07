@@ -4,16 +4,20 @@
  * to route responses from the renderer back to the correct caller.
  */
 import type { ConnectPopupResponse } from '@suite/desktop-app-api';
-import { type Deferred, createDeferred } from '@trezor/utils';
+import { type Deferred, createDeferred, resolveAfter } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
 import type { ILogger } from './logger';
+import type { MainWindowProxy } from './main-window-proxy';
 
 const LOG_PREFIX = 'connect-popup-messages';
 
 const messages: Record<string, Deferred<any>> = {};
-let appInit: Deferred<void> | undefined;
 let initialized = false;
+// Set when the renderer has registered its popup listeners and called connect-popup/ready. A call
+// that arrives earlier waits for it instead of being sent to a renderer that cannot receive it.
+let rendererReady = false;
+let rendererReadyDeferred: Deferred<void> | undefined;
 
 const DEFERRED_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -52,17 +56,58 @@ export const rejectMessage = (id: string, error: Error) => {
     deferred.reject(error);
 };
 
-export const setAppInit = (deferred: Deferred<void> | undefined) => {
-    appInit = deferred;
+/** The renderer has mounted, registered its listeners and can receive a call. */
+export const markRendererReady = () => {
+    rendererReady = true;
+    rendererReadyDeferred?.resolve();
+    rendererReadyDeferred = undefined;
+};
+
+/** The window is being created or reloaded, so the renderer has to say it is ready again. */
+export const setRendererNotReady = () => {
+    rendererReady = false;
 };
 
 /**
- * Register the shared IPC handlers for connect-popup/response and connect-popup/ready.
- * Must be called exactly once, before any connect-popup calls are made.
+ * Resolves when the renderer listens, or after `timeoutMs`. Returns whether it is ready, so a
+ * caller can answer instead of waiting for a response that would never come.
  */
-export const initConnectPopupResponseHandler = (logger: ILogger) => {
+export const waitForRendererReady = async (timeoutMs: number) => {
+    if (!rendererReady) {
+        rendererReadyDeferred ??= createDeferred<void>();
+        // Abort the timeout once the race settles, so it does not outlive a renderer that got ready.
+        const timeout = new AbortController();
+        await Promise.race([
+            rendererReadyDeferred.promise,
+            resolveAfter(timeoutMs, timeout.signal).catch(() => {}),
+        ]).finally(() => timeout.abort());
+    }
+
+    return rendererReady;
+};
+/**
+ * Register the shared IPC handlers for connect-popup/response and connect-popup/ready, and keep
+ * the renderer readiness current. Must be called exactly once, before any connect-popup calls are
+ * made.
+ */
+export const initConnectPopupResponseHandler = (
+    logger: ILogger,
+    mainWindowProxy: MainWindowProxy,
+) => {
     if (initialized) return;
     initialized = true;
+
+    // A new or reloaded window has no listener until the renderer mounts and calls
+    // connect-popup/ready, so a call that arrives in between has to wait for that.
+    mainWindowProxy.on('init', window => {
+        setRendererNotReady();
+        // Not did-start-loading: it also fires for an iframe, a same-document navigation or a
+        // navigation the will-navigate guard blocks. The page that said it is ready keeps running
+        // after those and does not say it again.
+        window.webContents.on('did-navigate', () => setRendererNotReady());
+        window.webContents.on('render-process-gone', () => setRendererNotReady());
+    });
+    mainWindowProxy.on('destroy', () => setRendererNotReady());
 
     ipcMain.handle('connect-popup/response', (_, response: ConnectPopupResponse) => {
         const success = (response as { success?: boolean })?.success;
@@ -89,6 +134,6 @@ export const initConnectPopupResponseHandler = (logger: ILogger) => {
     });
 
     ipcMain.handle('connect-popup/ready', () => {
-        appInit?.resolve();
+        markRendererReady();
     });
 };
