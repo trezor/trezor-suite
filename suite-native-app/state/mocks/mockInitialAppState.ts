@@ -28,7 +28,6 @@ import {
     initialStablecoinYieldState,
     initialWalletSettingsState,
     phishingInitialState,
-    stakeInitialState,
     stellarContractTokensInitialState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
@@ -101,7 +100,6 @@ export const mockInitialAppState = (partialState?: Partial<FullAppState>): FullA
         discovery: discoveryInitialState,
         send: sendFormInitialState,
         fees: feesInitialState,
-        stake: stakeInitialState,
         stablecoinYield: initialStablecoinYieldState,
         trading: tradingInitialState,
         settings: initialWalletSettingsState,

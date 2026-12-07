@@ -36,7 +36,6 @@ import {
     prepareExplorerReducer,
     prepareFiatRatesReducer,
     preparePhishingReducer,
-    prepareStakeReducer,
     prepareStellarContractTokensReducer,
     prepareTransactionsReducer,
     prepareWalletSettingsReducer,
@@ -111,7 +110,6 @@ const tokenDefinitionsReducer = prepareTokenDefinitionsReducer(extraDependencies
 const sendFormReducer = prepareSendFormReducer(extraDependencies);
 const stellarContractTokensReducer = prepareStellarContractTokensReducer(extraDependencies);
 const tradingReducer = tradingSlice.prepareReducer(extraDependencies);
-const stakeReducer = prepareStakeReducer(extraDependencies);
 const firmwareReducer = prepareFirmwareReducer(extraDependencies);
 const connectPopupReducer = prepareConnectPopupReducer(extraDependencies);
 const walletConnectReducer = prepareWalletConnectReducer(extraDependencies);
@@ -301,7 +299,6 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         discovery: discoveryReducer,
         send: sendFormReducer,
         fees: feesReducer,
-        stake: stakeReducer,
         stablecoinYield: yieldReducer,
         trading: tradingPersistedReducer,
         settings: walletSettingsPersistedReducer,
