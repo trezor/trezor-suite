@@ -402,6 +402,23 @@ export const findComposeErrors = <T extends FieldValues>(
     return composeErrors;
 };
 
+export const hasNonComposeErrors = <T extends FieldValues>(errors: FieldErrors<T>) => {
+    const errorCount = Object.values(errors).reduce<number>(
+        (count, error) =>
+            count +
+            (Array.isArray(error)
+                ? error.reduce<number>(
+                      (sum, output: FieldErrors<Output> | undefined) =>
+                          sum + Object.keys(output ?? {}).length,
+                      0,
+                  )
+                : 1),
+        0,
+    );
+
+    return errorCount > findComposeErrors(errors).length;
+};
+
 export const findToken = (tokens: Account['tokens'], address?: string | null) => {
     if (!address || !tokens) return;
 

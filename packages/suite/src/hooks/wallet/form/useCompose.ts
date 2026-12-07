@@ -7,7 +7,7 @@ import { isTranslationKey, useTranslation } from '@suite/intl';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
 import { type ComposeActionContext, type FormState } from '@suite-common/wallet-types';
-import { findComposeErrors } from '@suite-common/wallet-utils';
+import { findComposeErrors, hasNonComposeErrors } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import {
@@ -77,19 +77,7 @@ export const useCompose = <TFieldValues extends FormState>({
             // store current request ID before async debounced process and compare it later. see explanation below
             const resultID = composeRequestIDRef.current;
             const result = await debounce(() => {
-                const errors = getErrors();
-                const errorCount = Object.values(errors).reduce(
-                    (count, error) =>
-                        count +
-                        (Array.isArray(error)
-                            ? error.reduce(
-                                  (sum, output) => sum + Object.keys(output ?? {}).length,
-                                  0,
-                              )
-                            : 1),
-                    0,
-                );
-                if (errorCount > findComposeErrors(errors).length) {
+                if (hasNonComposeErrors(getErrors())) {
                     return Promise.resolve(undefined);
                 }
 
