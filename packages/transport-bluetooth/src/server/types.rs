@@ -239,6 +239,9 @@ pub enum MethodError {
 
     #[error(transparent)]
     PlatformError(#[from] Box<dyn std::error::Error + Send + Sync>),
+
+    #[error("Invalid parameters: {0}")]
+    InvalidParams(String),
 }
 
 pub type MethodResult = Result<WsResponsePayload, MethodError>;

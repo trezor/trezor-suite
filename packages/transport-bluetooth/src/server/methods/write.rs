@@ -7,12 +7,28 @@ use crate::server::{
 use btleplug::api::{CharPropFlags, Peripheral as _, WriteType};
 use log::info;
 
+// A write without response must fit one BLE packet; a longer one stalls the stack on macOS.
+// Same size as the client's chunk (`chunkSize` in src/client/bluetooth-api.ts).
+const MAX_WRITE_WITHOUT_RESPONSE_LEN: usize = 244;
+
+fn check_write_len(len: usize, with_response: bool) -> Result<(), MethodError> {
+    if !with_response && len > MAX_WRITE_WITHOUT_RESPONSE_LEN {
+        return Err(MethodError::InvalidParams(format!(
+            "write without response is limited to {MAX_WRITE_WITHOUT_RESPONSE_LEN} bytes"
+        )));
+    }
+    Ok(())
+}
+
 pub async fn write(manager: AdapterManager, params: WriteParams) -> MethodResult {
     let WriteParams {
         id,
         data,
         with_response,
     } = params;
+
+    check_write_len(data.len(), with_response)?;
+
     info!("write {id}");
 
     manager.get_powered_adapter_or_die().await?;
@@ -55,4 +71,19 @@ pub async fn write(manager: AdapterManager, params: WriteParams) -> MethodResult
     peripheral.write(rx, &vec, write_type).await?;
 
     Ok(WsResponsePayload::Success { success: true })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_write_without_response_longer_than_one_packet_is_rejected() {
+        assert!(check_write_len(MAX_WRITE_WITHOUT_RESPONSE_LEN, false).is_ok());
+        assert!(matches!(
+            check_write_len(MAX_WRITE_WITHOUT_RESPONSE_LEN + 1, false),
+            Err(MethodError::InvalidParams(_))
+        ));
+        assert!(check_write_len(4096, true).is_ok());
+    }
 }
