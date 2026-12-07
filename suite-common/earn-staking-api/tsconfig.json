@@ -3,6 +3,7 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../http-client" },
+        { "path": "../query-keys" },
         { "path": "../react-query" },
         { "path": "../wallet-types" },
         { "path": "../../packages/env-utils" },
