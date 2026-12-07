@@ -8,9 +8,15 @@ import {
 
 import { NumberInputBase, type NumberInputBaseProps } from './NumberInputBase';
 
+/** A field the input can be bound to: one that holds the text the input writes. */
+export type NumberInputFieldPath<TFieldValues extends FieldValues> = FieldPathByValue<
+    TFieldValues,
+    string | undefined
+>;
+
 export type NumberInputFieldProps<
     TFieldValues extends FieldValues,
-    TName extends FieldPathByValue<TFieldValues, string | undefined>,
+    TName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
 > = Omit<
     NumberInputBaseProps<PathValue<TFieldValues, TName>>,
     'name' | 'value' | 'onChange' | 'innerRef'
@@ -25,7 +31,7 @@ export type NumberInputFieldProps<
  */
 export const NumberInputField = <
     TFieldValues extends FieldValues,
-    TName extends FieldPathByValue<TFieldValues, string | undefined>,
+    TName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
 >({
     name,
     control,

@@ -11,11 +11,8 @@ import {
     TextButton,
 } from '@trezor/components';
 
-import {
-    NumberInput,
-    type NumberInputFieldPath,
-    type NumberInputProps,
-} from '../NumberInput/NumberInput';
+import { NumberInput, type NumberInputProps } from '../NumberInput/NumberInput';
+import { type NumberInputFieldPath } from '../NumberInput/NumberInputField';
 
 const InputWithOptionsContainer = styled.div`
     width: 100%;

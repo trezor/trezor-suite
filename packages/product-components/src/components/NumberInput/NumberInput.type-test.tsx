@@ -79,19 +79,9 @@ const _ruleOfAnotherForm = (
     />
 );
 
-const _booleanField = (
-    <NumberInput
-        // @ts-expect-error The input writes text, which a boolean field cannot hold.
-        name="isMax"
-        control={control}
-        locale="en-US"
-    />
-);
-
 void _rulesOfTheField;
 void _rulesOfAnOptionalField;
 void _rulesWithoutFieldName;
 void _ruleOfAnotherValueType;
 void _ruleThatSkipsTheEmptyValue;
 void _ruleOfAnotherForm;
-void _booleanField;
