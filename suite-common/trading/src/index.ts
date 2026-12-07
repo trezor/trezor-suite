@@ -106,5 +106,13 @@ export {
     useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
     useTradingCatalogStatus,
+    type TradingSellCatalog,
+    getCachedTradingSellCatalog,
+    getCachedTradingSellProvider,
+    getTradingSellCatalogQueryOptions,
+    hasTradingSellProviders,
+    useTradingSellCatalogCryptoIds,
+    useTradingSellCatalogQuery,
+    useTradingSellProviders,
 } from './queries';
 export * from './utils/currencyUtils';
