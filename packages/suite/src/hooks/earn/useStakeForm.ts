@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
+import type { AmountLimitProps } from '@suite/amount';
 import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -32,7 +33,6 @@ import { BigNumber } from '@trezor/utils/src/bigNumber';
 import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import type { AmountLimitProps } from '#src/utils/suite/validation';
 
 import { type StakeContextValues } from '../../components/earn/forms/StakeFormContext';
 import { useFees } from '../wallet/form/useFees';

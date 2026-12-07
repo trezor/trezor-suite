@@ -1,8 +1,7 @@
+import { validateDecimals, validateInteger } from '@suite/amount';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { BigNumber } from '@trezor/utils';
-
-import { validateDecimals, validateInteger } from '#src/utils/suite/validation';
 
 import { type CustomFeeBasicProps } from './CustomFeeBasicProps';
 import { MAX_FEE_PER_GAS, MAX_PRIORITY_FEE_PER_GAS } from './constants';

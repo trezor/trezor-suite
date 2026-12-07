@@ -1,3 +1,12 @@
+import {
+    type AmountLimitProps,
+    validateCryptoLimits,
+    validateDecimals,
+    validateInteger,
+    validateMin,
+    validateNetworkReserve,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { type TranslationFunction } from '@suite/intl';
 import { type Formatter } from '@suite-common/formatters';
 import { type Account } from '@suite-common/wallet-types';
@@ -8,16 +17,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { BigNumber } from '@trezor/utils';
-
-import {
-    type AmountLimitProps,
-    validateCryptoLimits,
-    validateDecimals,
-    validateInteger,
-    validateMin,
-    validateNetworkReserve,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 
 export const TRADING_FIAT_MIN_RULE = 'minFiat';
 export const TRADING_FIAT_MAX_RULE = 'maxFiat';

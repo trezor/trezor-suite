@@ -7,6 +7,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type BuyTrade, type CryptoId } from 'invity-api';
 
+import { type AmountLimitProps } from '@suite/amount';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -24,7 +25,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BTC_ACCOUNT } from '#src/actions/wallet/trading/__fixtures__/tradingCommonActions/accounts';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
-import { type AmountLimitProps } from '#src/utils/suite/validation';
 
 import { TradingFormInputCryptoAmount } from './TradingFormInputCryptoAmount';
 import {

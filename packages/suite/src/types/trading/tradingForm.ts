@@ -5,6 +5,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import type { BuyTrade, ExchangeTrade, FiatCurrencyCode } from 'invity-api';
 import { type ThunkDispatch } from 'redux-thunk';
 
+import { type AmountLimitProps, type CryptoAmountLimitProps } from '@suite/amount';
 import type { TranslationKey } from '@suite/intl';
 import { type OpenModalDep } from '@suite-common/suite-types';
 import type {
@@ -48,7 +49,6 @@ import {
     type TradingTradeSellExchangeType,
 } from '#src/types/trading/trading';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
-import { type AmountLimitProps, type CryptoAmountLimitProps } from '#src/utils/suite/validation';
 
 export interface TradingBuyFormDefaultValuesProps {
     defaultValues: TradingBuyFormProps;

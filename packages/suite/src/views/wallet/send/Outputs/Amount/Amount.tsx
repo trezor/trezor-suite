@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 
-import { BaseCurrencyValue, useBitcoinAmountUnit } from '@suite/amount';
+import {
+    BaseCurrencyValue,
+    useBitcoinAmountUnit,
+    validateDecimals,
+    validateInteger,
+    validateMin,
+    validateNetworkReserve,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
@@ -28,13 +36,6 @@ import { BigNumber } from '@trezor/utils';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-import {
-    validateDecimals,
-    validateInteger,
-    validateMin,
-    validateNetworkReserve,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 import { getFeeInUnits } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingNetworkReserveBanner } from '#src/views/wallet/trading/common/TradingForm/TradingNetworkReserveBanner';
 
