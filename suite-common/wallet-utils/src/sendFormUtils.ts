@@ -830,7 +830,7 @@ interface IsAmountWithinNetworkReserveProps {
     reserve?: string;
     balance?: string;
     fee?: string;
-    amount: string;
+    amount?: string;
 }
 
 /**

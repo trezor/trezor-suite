@@ -13,8 +13,6 @@ const t = ((key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key) as TranslationFunction;
 
 type Props = Parameters<typeof getFiatInputRules>[0];
-type Validator = (value: string) => string | undefined;
-type ValidateMap = Record<'min' | 'decimals' | 'minFiat' | 'maxFiat', Validator>;
 
 const baseProps: Props = {
     translationString: t,
@@ -22,8 +20,7 @@ const baseProps: Props = {
     selectedCurrencyCode: 'usd' as BaseCurrencyCode,
 };
 
-const getValidators = (props: Props) =>
-    (getFiatInputRules(props) as { validate: ValidateMap }).validate;
+const getValidators = (props: Props) => getFiatInputRules(props).validate;
 
 describe('getFiatInputRules', () => {
     it('validates the amount limits and the currency decimals only', () => {

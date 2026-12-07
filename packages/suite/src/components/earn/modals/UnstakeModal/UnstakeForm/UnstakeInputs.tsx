@@ -76,18 +76,21 @@ export const UnstakeInputs = () => {
     const cryptoError = errors.cryptoInput;
     const fiatError = errors.fiatInput;
 
+    const validateFiatAmountLimits = validateFiatLimits(translationString, {
+        amountLimits,
+        localCurrency: baseCurrencyCode,
+        formatter: CryptoAmountFormatter,
+        fiatFormatter: BaseCurrencyAmountFormatter,
+        decimals: network.decimals,
+        rate: currentRate?.rate,
+    });
+
     const fiatInputRules = {
         validate: {
             min: validateMin(translationString),
             decimals: validateDecimals(translationString, { decimals: 2 }),
-            limits: validateFiatLimits(translationString, {
-                amountLimits,
-                localCurrency: baseCurrencyCode,
-                formatter: CryptoAmountFormatter,
-                fiatFormatter: BaseCurrencyAmountFormatter,
-                decimals: network.decimals,
-                rate: currentRate?.rate,
-            }),
+            // The withdrawal form has no Max mode, so the limits get no form values to read it from.
+            limits: (value?: string) => validateFiatAmountLimits(value),
             solanaUnstakeAmount: validateSolanaUnstakeFiatAmount(translationString, {
                 account,
                 decimals: network.decimals,

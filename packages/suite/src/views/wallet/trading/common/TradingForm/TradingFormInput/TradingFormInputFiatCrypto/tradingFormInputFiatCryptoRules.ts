@@ -1,5 +1,3 @@
-import { type UseControllerProps } from 'react-hook-form';
-
 import { type TranslationFunction } from '@suite/intl';
 import { type Formatter } from '@suite-common/formatters';
 import { type Account } from '@suite-common/wallet-types';
@@ -40,7 +38,7 @@ export const getFiatInputRules = ({
     translationString,
     amountLimits,
     selectedCurrencyCode,
-}: FiatInputRulesProps): UseControllerProps['rules'] => {
+}: FiatInputRulesProps) => {
     const fiatInputDecimals = getDecimalsForBaseCurrency({
         code: selectedCurrencyCode,
         isInSats: false,
@@ -55,7 +53,7 @@ export const getFiatInputRules = ({
         validate: {
             min: validateMin(translationString),
             decimals: validateDecimals(translationString, { decimals: fiatInputDecimals }),
-            [TRADING_FIAT_MIN_RULE]: (value: string) => {
+            [TRADING_FIAT_MIN_RULE]: (value?: string) => {
                 if (
                     value &&
                     amountLimits?.minFiat &&
@@ -70,7 +68,7 @@ export const getFiatInputRules = ({
                     });
                 }
             },
-            [TRADING_FIAT_MAX_RULE]: (value: string) => {
+            [TRADING_FIAT_MAX_RULE]: (value?: string) => {
                 if (
                     value &&
                     amountLimits?.maxFiat &&
@@ -115,7 +113,7 @@ export const getCryptoInputRules = ({
     isNetworkReserveEnabled,
     contractAddress,
     feeInUnits,
-}: CryptoInputRulesProps): UseControllerProps['rules'] => ({
+}: CryptoInputRulesProps) => ({
     validate: {
         min: validateMin(translationString),
         integer: validateInteger(translationString, { except: !shouldSendInSats }),
