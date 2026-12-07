@@ -43,6 +43,9 @@ pub enum ServerError {
 // applies twice: to sockets that have not upgraded to a websocket yet, and to open websocket
 // sessions (a socket gives up its connection slot once it upgrades).
 const MAX_CONNECTIONS: usize = 32;
+// Messages of one connection are handled concurrently, but a peer cannot spawn tasks without bound;
+// further messages are not read until a slot frees up.
+const MAX_IN_FLIGHT_MESSAGES: usize = 16;
 // A socket that has not sent its request headers by then is closed, so idle sockets without
 // the token cannot hold the connection slots. Also closes idle keep-alive sockets.
 const HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -58,6 +61,8 @@ async fn handle_ws_connection(
     let (ws_write, mut ws_read) = websocket.split();
     let broadcast = ConnectionBroadcast::new(peer.clone())?;
     let mut receiver = broadcast.subscribe();
+    // A peer cannot spawn unbounded work by sending messages faster than they are handled.
+    let in_flight = Arc::new(Semaphore::new(MAX_IN_FLIGHT_MESSAGES));
 
     manager.add_listener(broadcast.clone()).await;
 
@@ -103,7 +108,16 @@ async fn handle_ws_connection(
 
     // in current thread keep listening for incoming websocket messages
     let ws_write_method = ws_write.clone();
-    while let Some(msg) = ws_read.next().await {
+    loop {
+        // Wait for a free slot before reading the next message: TCP flow control then throttles
+        // the peer and no request is lost. The semaphore is never closed, so this only ends
+        // with the socket.
+        let Ok(permit) = in_flight.clone().acquire_owned().await else {
+            break;
+        };
+        let Some(msg) = ws_read.next().await else {
+            break;
+        };
         // TODO: panic thrown here when computer suspended (macos?)
         // fallback to empty json. it should fail in handle_message serialization
         let request = msg.unwrap_or(Message::text("{}"));
@@ -113,6 +127,7 @@ async fn handle_ws_connection(
         let manager = manager.clone();
         // spawn new thread and process request
         tokio::spawn(async move {
+            let _permit = permit;
             let response = handle_message(request.clone(), broadcast_ref, manager).await;
             match response {
                 Some(response) => {
