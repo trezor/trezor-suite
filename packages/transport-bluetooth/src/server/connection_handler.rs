@@ -280,9 +280,17 @@ async fn serve(
         let (stream, peer) = match tcp_listener.accept().await {
             Ok(accepted) => accepted,
             Err(err) => {
-                info!("Failed to accept a connection: {err:?}");
-                // EMFILE/ENFILE persist until a socket closes; do not spin
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                // ECONNABORTED (macOS) / WSAECONNRESET (Windows): one peer reset before accept;
+                // the next socket can be accepted at once
+                let peer_reset = matches!(
+                    err.kind(),
+                    std::io::ErrorKind::ConnectionAborted | std::io::ErrorKind::ConnectionReset
+                );
+                if !peer_reset {
+                    info!("Failed to accept a connection: {err:?}");
+                    // EMFILE/ENFILE persist until a socket closes; do not spin
+                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                }
                 continue;
             }
         };
