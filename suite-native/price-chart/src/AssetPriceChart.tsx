@@ -73,6 +73,7 @@ export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChar
                 date: new Date(movement.timestamp),
                 payload: {
                     ...movement,
+                    networkSymbol,
                     dotColor:
                         movement.received >= movement.sent
                             ? colors.contentBrand
@@ -80,7 +81,7 @@ export const AssetPriceChart = ({ networkSymbol, tokenContract }: AssetPriceChar
                     ringColor: colors.surfaceFillPage,
                 },
             })) ?? [],
-        [movements, colors],
+        [movements, networkSymbol, colors],
     );
 
     if (data === null) {

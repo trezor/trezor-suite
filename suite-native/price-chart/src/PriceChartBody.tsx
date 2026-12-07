@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useSetAtom } from 'jotai';
 
+import { findClosestBalanceMovement, getBalanceMovementMaxGap } from '@suite-common/price-chart';
 import { Translation } from '@suite-native/intl';
 import { type GraphEvent, type GraphPoint, LineGraph } from '@suite-native/react-native-graph';
 import { useNativeStyles } from '@trezor/styles-native';
@@ -14,6 +15,7 @@ import { PriceChartNote } from './PriceChartNote';
 import { PriceSelectionTooltip } from './PriceSelectionTooltip';
 import { SelectionDotWithLine } from './SelectionDotWithLine';
 import { priceChartGraphStyle } from './priceChartGraphStyle';
+import { selectedBalanceMovementAtom } from './selectedBalanceMovementAtom';
 import { selectedPricePointAtom } from './selectedPricePointAtom';
 
 type PriceChartBodyProps = {
@@ -39,11 +41,27 @@ export const PriceChartBody = ({
     } = useNativeStyles();
     const [isScrubbing, setIsScrubbing] = useState(false);
     const setSelectedPricePoint = useSetAtom(selectedPricePointAtom);
+    const setSelectedBalanceMovement = useSetAtom(selectedBalanceMovementAtom);
 
     const handleGestureStart = () => setIsScrubbing(true);
     const handleGestureEnd = () => {
         setIsScrubbing(false);
         setSelectedPricePoint(null);
+        setSelectedBalanceMovement(null);
+    };
+    const handlePointSelected = (point: GraphPoint) => {
+        setSelectedPricePoint(point);
+
+        const interval = (points.at(-1)?.date.getTime() ?? 0) - (points.at(0)?.date.getTime() ?? 0);
+        // Markers are more than the gap apart, so each owns the line within half of it.
+        const maxDistance = getBalanceMovementMaxGap(interval) / 2;
+        setSelectedBalanceMovement(
+            findClosestBalanceMovement(
+                events.map(({ payload }) => payload),
+                point.date.getTime(),
+                maxDistance,
+            ),
+        );
     };
 
     if (isError) {
@@ -76,7 +94,7 @@ export const PriceChartBody = ({
                 loadingLineColor={colors.borderNeutral}
                 onGestureEnd={handleGestureEnd}
                 onGestureStart={handleGestureStart}
-                onPointSelected={setSelectedPricePoint}
+                onPointSelected={handlePointSelected}
                 panGestureDelay={PAN_GESTURE_DELAY}
                 points={points}
                 SelectionDot={SelectionDotWithLine}

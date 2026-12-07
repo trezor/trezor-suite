@@ -3,10 +3,12 @@ import { useDerivedValue, withSpring } from 'react-native-reanimated';
 import { Circle, Group } from '@shopify/react-native-skia';
 
 import type { BalanceMovement } from '@suite-common/price-chart';
+import type { NetworkSymbol } from '@suite-common/wallet-config';
 import type { EventComponentProps } from '@suite-native/react-native-graph';
 
 /** Colors come with the payload: the Skia canvas has no access to the theme context. */
 export type BalanceMovementEventPayload = BalanceMovement & {
+    networkSymbol: NetworkSymbol;
     dotColor: string;
     ringColor: string;
 };
