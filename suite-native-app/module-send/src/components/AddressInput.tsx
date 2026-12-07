@@ -34,8 +34,8 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import {
-    type AddressCorrection,
     type AddressCorrectionType,
+    type AppliedAddressCorrection,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectGetState } from '@trezor/redux-utils';
@@ -107,7 +107,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         resolvedAddress,
     });
 
-    const [addressCorrection, setAddressCorrection] = useState<AddressCorrection | null>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(null);
 
     const correctAddress = (value: string): string => {
         if (!symbol) return value;
@@ -133,6 +133,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                 ? parsed.payload
                 : null;
         if (erc681) {
+            const erc681Address = correctAddress(erc681.address);
             // Token amount is in subunits; convert it to display units using the holding
             // account's decimals (the target account when switching networks, see below).
             const toDisplayAmount = (tokenAccount: typeof account) => {
@@ -156,7 +157,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                     navigation.replace(SendStackRoutes.SendOutputs, {
                         accountKey: matchingAccount.key,
                         tokenContract: erc681.token ? toTokenAddress(erc681.token) : undefined,
-                        initialAddress: erc681.address,
+                        initialAddress: erc681Address,
                         initialAmount: toDisplayAmount(matchingAccount),
                     });
 
@@ -166,7 +167,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
             } else {
                 onQrNetworkMismatch?.(null);
             }
-            setValue(addressFieldName, erc681.address, { shouldValidate: true });
+            setValue(addressFieldName, erc681Address, { shouldValidate: true });
             if (erc681.token) {
                 setValue(tokenFieldName, erc681.token, { shouldDirty: true });
                 const displayAmount = toDisplayAmount(account);
@@ -190,7 +191,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         ) {
             const bip321 = parsed.payload;
             onQrNetworkMismatch?.(null);
-            setValue(addressFieldName, bip321.address, { shouldValidate: true });
+            setValue(addressFieldName, correctAddress(bip321.address), { shouldValidate: true });
             if (bip321.amount) {
                 prefillAmount({ amount: bip321.amount, recipientIndex: index });
             }
@@ -300,11 +301,9 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                 />
             )}
             {/* Shown until the address changes, so the user has time to read it. */}
-            {addressCorrection &&
-                addressCorrection.type !== 'unchanged' &&
-                addressCorrection.address === address && (
-                    <AddressInfoMessage txId={autocorrectMessageKeys[addressCorrection.type]} />
-                )}
+            {addressCorrection && addressCorrection.address === address && (
+                <AddressInfoMessage txId={autocorrectMessageKeys[addressCorrection.type]} />
+            )}
             {isSolATA && (
                 <AddressInfoMessage
                     type="warning"

@@ -4,13 +4,12 @@ import { selectSelectedAccountSymbol } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouteName } from '@suite/router';
-import { selectNetworkSymbolForProtocol } from '@suite-common/networks';
+import { injectAddressValidator, selectNetworkSymbolForProtocol } from '@suite-common/networks';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import { selectDeviceAccountsByNetworkSymbol } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { isBech32AddressUppercase } from '@trezor/network-bitcoin-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -34,7 +33,7 @@ export const CoinProtocolRenderer = ({
     render,
     notification,
 }: NotificationRendererProps<'coin-scheme-protocol'>) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, addressValidator } = useServices(injectDispatch, injectAddressValidator);
     const selectedAccountSymbol = useSelector(selectSelectedAccountSymbol);
     const routeName = useSelector(selectRouteName);
 
@@ -92,13 +91,10 @@ export const CoinProtocolRenderer = ({
         onCancel(false);
     };
 
-    const renderAddress = () => {
-        if (networkSymbol === 'btc' && isBech32AddressUppercase(notification.address)) {
-            return notification.address.toLowerCase();
-        }
-
-        return notification.address;
-    };
+    const renderAddress = () =>
+        networkSymbol
+            ? addressValidator.autocorrectAddress(networkSymbol, notification.address).address
+            : notification.address;
 
     return (
         <ConditionalActionRenderer

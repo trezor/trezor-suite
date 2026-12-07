@@ -44,8 +44,8 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
 import {
-    type AddressCorrection,
     type AddressCorrectionType,
+    type AppliedAddressCorrection,
 } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
@@ -86,7 +86,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
     const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
-    const [addressCorrection, setAddressCorrection] = useState<AddressCorrection | null>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(null);
     const { device } = useDevice();
     const {
         account,
@@ -581,11 +581,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         }
 
         // Shown until the address changes, so the user has time to read it.
-        if (
-            addressCorrection &&
-            addressCorrection.type !== 'unchanged' &&
-            addressCorrection.address === address
-        ) {
+        if (addressCorrection && addressCorrection.address === address) {
             return {
                 text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
                 icon: <Icon as={InfoIcon} size={16} intent="info" />,
