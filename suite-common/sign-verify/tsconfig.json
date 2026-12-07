@@ -3,9 +3,7 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../analytics" },
-        { "path": "../receive" },
         { "path": "../toast-notifications" },
-        { "path": "../wallet-config" },
         { "path": "../wallet-types" },
         {
             "path": "../../packages/analytics-uploader"
@@ -13,7 +11,9 @@
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
-        { "path": "../../packages/redux-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
         { "path": "../../packages/zod" }

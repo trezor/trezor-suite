@@ -3,6 +3,9 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../suite-common/receive"
+        },
+        {
             "path": "../../../suite-common/sign-verify"
         },
         { "path": "../../../suite/intl" },

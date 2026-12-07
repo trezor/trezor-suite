@@ -19,9 +19,8 @@ export {
 } from './signVerifySignature';
 export { requiredStringSchema, type SignVerifyValidationError } from './signVerifyValidation';
 export {
-    selectAccountSignAddresses,
+    getAccountSignAddresses,
     type SignAddress,
     type SignAddressCategory,
     type SignAddressGroup,
-    type SignAddressesRootState,
-} from './signVerifySelectors';
+} from './signAddressGroups';

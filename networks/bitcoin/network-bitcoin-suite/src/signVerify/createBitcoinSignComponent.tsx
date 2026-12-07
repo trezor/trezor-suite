@@ -1,4 +1,4 @@
-import { type FunctionComponent } from 'react';
+import { type FunctionComponent, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
@@ -11,13 +11,13 @@ import {
     SignVerifySignature,
     renderSignVerifyError,
 } from '@suite/sign-verify';
+import { type ReceiveRootState, selectTouchedAddresses } from '@suite-common/receive';
 import {
-    type SignAddressesRootState,
     type SignVerifyMessageValue,
     createPathSchema,
     flattenMessage,
+    getAccountSignAddresses,
     messageSchema,
-    selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
@@ -72,8 +72,12 @@ export type BitcoinSignComponent = FunctionComponent<SignVerifyProps<BitcoinNetw
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
     ({ networkSymbol, account, device }) => {
-        const addressGroups = useSelector((state: SignAddressesRootState) =>
-            selectAccountSignAddresses(state, account),
+        const touchedAddresses = useSelector((state: ReceiveRootState) =>
+            selectTouchedAddresses(state, account.key),
+        );
+        const addressGroups = useMemo(
+            () => getAccountSignAddresses(account.addresses, touchedAddresses),
+            [account.addresses, touchedAddresses],
         );
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
