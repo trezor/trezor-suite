@@ -1,9 +1,21 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectIsDeviceUsingPassphrase, selectSelectedDevice } from '@suite-common/device';
+import { selectSelectedDevice } from '@suite-common/device';
+import {
+    VOUCHER_WAITING_PERIOD_DAYS_CARD,
+    VOUCHER_WAITING_PERIOD_DAYS_OTHER,
+    fetchReferralAccountThunk,
+    fetchReferralProgramThunk,
+    selectDoesReferralExistOnlyForOtherWallets,
+    selectIsReferralWalletDescriptorAvailable,
+    selectReferralAccountState,
+    selectReferralAnnualRewardLimit,
+    selectReferralProgram,
+    selectReferralWalletRecord,
+} from '@suite-common/refer-a-friend';
 import {
     Box,
     Card,
@@ -11,38 +23,33 @@ import {
     Column,
     Paragraph,
     Row,
-    Select,
     StepList,
     Text,
     TextButton,
 } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
 import { CaretDownIcon, CaretUpDownIcon } from '@trezor/icons';
+import { injectDispatch } from '@trezor/redux-utils';
 import {
     LeaveProgramModal,
     PageHeader,
     ReferralDisconnected,
+    ReferralError,
     ReferralInvitation,
-    ReferralLinkCard,
-    ReferralRewards,
+    ReferralJoinedContent,
+    ReferralLoading,
+    ReferralOtherWalletBanner,
     ReferralUnavailable,
-    getReferralRewardsSummary,
-    mockReferralProgram,
-    mockReferralScenarios,
-    selectIsReferralAvailable,
+    selectIsReferAFriendDisabledByMessageSystem,
     useLayout,
     useModal,
+    useReferralActions,
 } from '@trezor/suite';
 
 const referralSteps: { title: TranslationKey; description: TranslationKey }[] = [
     { title: 'TR_REFERRAL_GET_LINK', description: 'TR_REFERRAL_GET_LINK_DESCRIPTION' },
     { title: 'TR_REFERRAL_INVITE_FRIENDS', description: 'TR_REFERRAL_INVITE_FRIENDS_DESCRIPTION' },
     { title: 'TR_REFERRAL_SPEND_REWARDS', description: 'TR_REFERRAL_SPEND_REWARDS_DESCRIPTION' },
-];
-
-const mockScenarioOptions: { value: keyof typeof mockReferralScenarios; label: string }[] = [
-    { value: 'allStates', label: 'Active vouchers' },
-    { value: 'empty', label: 'No vouchers' },
-    { value: 'limitReached', label: 'Limit reached' },
 ];
 
 type ReferralFAQ = {
@@ -53,24 +60,91 @@ type ReferralFAQ = {
 };
 
 export const ReferAFriendPage = () => {
-    const [isJoined, setIsJoined] = useState(false);
-    const [mockScenario, setMockScenario] =
-        useState<keyof typeof mockReferralScenarios>('allStates');
-    const leaveModal = useModal();
     const device = useSelector(selectSelectedDevice);
-    const isReferralAvailable = useSelector(selectIsReferralAvailable);
-    const isDeviceUsingPassphrase = useSelector(selectIsDeviceUsingPassphrase);
+    const deviceId = device?.id ?? undefined;
+    const program = useSelector(selectReferralProgram);
+    const annualRewardLimit = useSelector(selectReferralAnnualRewardLimit);
+    const isReferralWalletDescriptorAvailable = useSelector(
+        selectIsReferralWalletDescriptorAvailable,
+    );
+    const isReferralDisabledByMessageSystem = useSelector(
+        selectIsReferAFriendDisabledByMessageSystem,
+    );
+    const isReferralAvailable =
+        isReferralWalletDescriptorAvailable && !isReferralDisabledByMessageSystem;
+
+    const walletRecord = useSelector(selectReferralWalletRecord);
+    const accountState = useSelector(selectReferralAccountState);
+    const doesReferralAccountExistOnlyForOtherWalletDescriptors = useSelector(
+        selectDoesReferralExistOnlyForOtherWallets,
+    );
+
+    const leaveModal = useModal();
+    const { dispatch } = useServices(injectDispatch);
+    const { formatNumber } = useIntl();
+    const { join, leave } = useReferralActions();
+
     const isDeviceConnected = !!device?.connected;
+    const shareUrl = walletRecord?.shareUrl ?? null;
+    const isJoined = shareUrl !== null;
     const closeLeaveModal = leaveModal.closeModal;
-    const { formatNumber, formatDate } = useIntl();
-    const {
-        fiatCurrency,
-        rewardAmount,
-        minimumOrderAmount,
-        friendDiscountPercentage,
-        annualReferralLimit,
-        annualRewardLimit,
-    } = mockReferralProgram;
+
+    useLayout('Refer-A-Friend', <PageHeader />);
+
+    useEffect(() => {
+        if (isReferralAvailable) {
+            dispatch(fetchReferralProgramThunk());
+        }
+    }, [isReferralAvailable, dispatch]);
+
+    useEffect(() => {
+        if (isReferralAvailable && deviceId !== undefined) {
+            dispatch(fetchReferralAccountThunk({ deviceId }));
+        }
+    }, [isReferralAvailable, deviceId, dispatch]);
+
+    useEffect(() => {
+        if (!isReferralAvailable || !isJoined) {
+            closeLeaveModal();
+        }
+    }, [isReferralAvailable, isJoined, closeLeaveModal]);
+
+    if (isReferralDisabledByMessageSystem) {
+        return <ReferralUnavailable description="TR_REFERRAL_UNAVAILABLE" />;
+    }
+
+    // All referral data belong to the standard wallet, without it there is nothing to show.
+    if (!isReferralWalletDescriptorAvailable) {
+        return <ReferralUnavailable description="TR_REFERRAL_DISCOVER_STANDARD_WALLET" />;
+    }
+
+    if (program.status === 'error') {
+        return (
+            <Column width="100%" maxWidth={760} margin={{ horizontal: 'auto' }}>
+                <ReferralError
+                    title="TR_REFERRAL_ERROR_PROGRAM"
+                    onRetry={() => dispatch(fetchReferralProgramThunk())}
+                />
+            </Column>
+        );
+    }
+
+    // annualRewardLimit is guaranteed to be defined if program.data is valid, see fetchReferralProgramThunk.
+    if (program.data === null || annualRewardLimit === null) {
+        return <ReferralLoading />;
+    }
+
+    if (!isJoined && !isDeviceConnected) {
+        return (
+            <Column width="100%" data-testid="@referral/page">
+                <ReferralDisconnected />
+            </Column>
+        );
+    }
+
+    const { fiatCurrency, rewardAmount, minimumOrderAmount, friendDiscountPercentage, termsUrl } =
+        program.data;
+    const annualReferralLimit = program.data.redemptionLimit;
     const translationValues = {
         rewardAmount: formatNumber(rewardAmount, {
             style: 'currency',
@@ -126,6 +200,20 @@ export const ReferAFriendPage = () => {
                         annualReferralLimit,
                         annualRewardLimit: translationValues.annualRewardLimit,
                         friendDiscountPercentage,
+                    }}
+                />
+            ),
+            visibility: 'both',
+        },
+        {
+            id: 'pending',
+            question: <Translation id="TR_REFERRAL_FAQ_PENDING" />,
+            answer: (
+                <Translation
+                    id="TR_REFERRAL_FAQ_PENDING_ANSWER"
+                    values={{
+                        cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
+                        otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
                     }}
                 />
             ),
@@ -189,35 +277,6 @@ export const ReferAFriendPage = () => {
     const faqItems = referralFAQs.filter(
         faq => faq.visibility === 'both' || faq.visibility === (isJoined ? 'after' : 'before'),
     );
-    const vouchers = mockReferralScenarios[mockScenario];
-    const rewardsSummary = getReferralRewardsSummary(vouchers, rewardAmount);
-    const isLimitReached =
-        rewardsSummary.totalEarned >= annualRewardLimit ||
-        rewardsSummary.referralCount >= annualReferralLimit;
-
-    useLayout('Refer-A-Friend', <PageHeader />);
-
-    useEffect(() => {
-        if (!isDeviceConnected || !isReferralAvailable || isDeviceUsingPassphrase) {
-            closeLeaveModal();
-        }
-    }, [isDeviceConnected, isReferralAvailable, isDeviceUsingPassphrase, closeLeaveModal]);
-
-    if (!isReferralAvailable) {
-        return <ReferralUnavailable description="TR_REFERRAL_UNAVAILABLE" />;
-    }
-
-    if (isDeviceUsingPassphrase) {
-        return <ReferralUnavailable description="TR_REFERRAL_SWITCH_TO_STANDARD_WALLET" />;
-    }
-
-    if (!isDeviceConnected) {
-        return (
-            <Column width="100%" data-testid="@referral/page">
-                <ReferralDisconnected />
-            </Column>
-        );
-    }
 
     return (
         <Column
@@ -227,47 +286,27 @@ export const ReferAFriendPage = () => {
             gap={24}
             data-testid="@referral/page"
         >
-            {isJoined ? (
+            {isJoined && deviceId !== undefined ? (
+                <ReferralJoinedContent
+                    deviceId={deviceId}
+                    shareUrl={shareUrl}
+                    program={program.data}
+                    annualRewardLimit={annualRewardLimit}
+                />
+            ) : (
                 <>
-                    <Select
-                        label="Debug: mock state"
-                        aria-label="Debug: mock state"
-                        size="medium"
-                        options={mockScenarioOptions}
-                        value={mockScenarioOptions.find(option => option.value === mockScenario)}
-                        onChange={option => setMockScenario(option.value)}
-                        isClearable={false}
-                        data-testid="@referral/debug/mock-state"
-                    />
-                    <ReferralLinkCard
-                        referralLink={mockReferralProgram.referralLink}
+                    <ReferralInvitation
                         rewardAmount={translationValues.rewardAmount}
                         minimumOrderAmount={translationValues.minimumOrderAmount}
                         friendDiscountPercentage={friendDiscountPercentage}
-                        annualReferralLimit={annualReferralLimit}
-                        annualRewardLimit={translationValues.annualRewardLimit}
-                        nextResetDate={formatDate(mockReferralProgram.nextResetDate, {
-                            dateStyle: 'long',
-                            timeZone: 'UTC',
-                        })}
-                        isLimitReached={isLimitReached}
+                        termsUrl={termsUrl}
+                        isJoining={accountState.pendingAction === 'join'}
+                        onJoin={join}
                     />
-                    <ReferralRewards
-                        vouchers={vouchers}
-                        rewardAmount={rewardAmount}
-                        fiatCurrency={fiatCurrency}
-                        annualRewardLimit={annualRewardLimit}
-                        annualReferralLimit={annualReferralLimit}
-                        rewardWaitingPeriodDays={mockReferralProgram.rewardWaitingPeriodDays}
-                    />
+                    {doesReferralAccountExistOnlyForOtherWalletDescriptors && (
+                        <ReferralOtherWalletBanner />
+                    )}
                 </>
-            ) : (
-                <ReferralInvitation
-                    rewardAmount={translationValues.rewardAmount}
-                    minimumOrderAmount={translationValues.minimumOrderAmount}
-                    friendDiscountPercentage={friendDiscountPercentage}
-                    onJoin={() => setIsJoined(true)}
-                />
             )}
             <Card type="sunken" paddingType="none">
                 <Collapsible
@@ -383,8 +422,8 @@ export const ReferAFriendPage = () => {
                 <LeaveProgramModal
                     onCancel={leaveModal.closeModal}
                     onConfirm={() => {
-                        setIsJoined(false);
                         leaveModal.closeModal();
+                        leave();
                     }}
                 />
             )}

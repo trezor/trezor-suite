@@ -9,9 +9,9 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, initPreloadedState, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import * as fixtures from './__fixtures__/coinjoinAccountActions';
@@ -40,14 +40,6 @@ const networks = mockNetworksState([
 
 const rootReducer = combineReducers({
     networks: () => networks,
-    suite: createReducer(
-        {
-            settings: {
-                debug: {},
-            },
-        },
-        () => ({}),
-    ),
     locks: locksReducer,
     messageSystem: prepareMessageSystemReducer({
         actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -73,7 +65,6 @@ const rootReducer = combineReducers({
 // These fixtures dispatch several account thunks and assert changes across their shared reducers.
 type State = {
     networks: NetworksState;
-    suite: { settings: { debug: Record<never, never> } };
     locks: LocksState;
     messageSystem: MessageSystemState;
     device: {
@@ -181,6 +172,36 @@ describe('coinjoinAccountActions', () => {
             const actions = store.getActions();
 
             expect(actions.map(a => a.type)).toEqual(f.result.actions);
+        });
+    });
+
+    describe('authorizes the coordinator fee rate in whole firmware units', () => {
+        const f = fixtures.coordinatorFeeRateInFirmwareUnits;
+        const { authorizeCoinjoin } = testMocks.getTrezorConnectMock();
+
+        it('startCoinjoinSession', async () => {
+            const store = initStore(f.startState as Wallet);
+            testMocks.setTrezorConnectFixtures(f.connect);
+            await store.dispatch(
+                // @ts-expect-error params are incomplete
+                coinjoinAccountActions.startCoinjoinSessionThunk(f.account, f.sessionParams),
+            );
+
+            expect(authorizeCoinjoin).toHaveBeenCalledWith(
+                expect.objectContaining({ maxCoordinatorFeeRate: f.authorizedFeeRate }),
+            );
+        });
+
+        it('restoreCoinjoinSession', async () => {
+            const store = initStore(f.restoreState as Wallet);
+            testMocks.setTrezorConnectFixtures(f.connect);
+            await CoinjoinService.createInstance({ symbol: asNetworkSymbol('btc') });
+
+            await store.dispatch(coinjoinAccountActions.restoreCoinjoinSessionThunk(f.accountKey));
+
+            expect(authorizeCoinjoin).toHaveBeenCalledWith(
+                expect.objectContaining({ maxCoordinatorFeeRate: f.authorizedFeeRate }),
+            );
         });
     });
 });

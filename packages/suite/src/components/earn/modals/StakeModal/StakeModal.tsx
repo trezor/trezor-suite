@@ -1,15 +1,19 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import {
+    selectIsStakingAccountActive,
+    useRefreshStakingProductInfo,
+} from '@suite-common/earn-staking';
 import { type StakeModalFlow } from '@suite-common/suite-types/src/staking';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { selectAccountIsStakingActive } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Grid, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 import { earnFlowToEventTypeMap } from '#src/constants/suite/staking';
 import { StakeFormContext, useStakeForm } from '#src/hooks/earn/useStakeForm';
-import { useLayoutSize, useSelector } from '#src/hooks/suite';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakeButton } from './StakeForm/StakeButton';
 import { StakeForm } from './StakeForm/StakeForm';
@@ -26,7 +30,14 @@ export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
     const stakeContextValues = useStakeForm({ account });
     const { isBelowTablet } = useLayoutSize();
 
-    const isStakingActive = useSelector(state => selectAccountIsStakingActive(state, account.key));
+    /**
+     * Refreshes product info older than five minutes.
+     * The Cardano compose and sign read the pools from whatever is cached,
+     * which is older while this refresh runs or after it fails.
+     */
+    useRefreshStakingProductInfo();
+
+    const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const isUpdateProviderFlow = isStakingActive && account.networkType === 'cardano';
 
     const onCancelClick = () => {
@@ -55,7 +66,7 @@ export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
                         id={
                             isUpdateProviderFlow ? 'TR_EARN_UPDATE_PROVIDER' : 'TR_EARN_STAKE_TOKEN'
                         }
-                        values={{ symbol: getNetworkDisplaySymbol(account.symbol) }}
+                        values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                     />
                 }
                 onCancel={onCancelClick}

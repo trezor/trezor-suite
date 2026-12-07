@@ -1,6 +1,6 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
-import { type FlagsRootState } from '@suite/flags';
+import { type FlagsRootState, selectHasSeenDisconnectTooltip } from '@suite/flags';
 import { METADATA } from '@suite/metadata';
 import { type ModalRootState } from '@suite/modal';
 import { recoveryActions } from '@suite/recovery';
@@ -11,7 +11,6 @@ import {
     selectCanSwitchDevice,
     selectRoute,
 } from '@suite/router';
-import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import {
     type DeviceRootState,
     deviceActions,
@@ -32,10 +31,10 @@ import {
     observeSelectedDeviceThunk,
     selectAccounts,
     selectIsDeviceAutoEjectEnabled,
-    startOrRestartDiscoveryThunk,
 } from '@suite-common/wallet-core';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
+import { cancelSigningModalOnDisconnectThunk } from '#src/actions/suite/cancelSigningModalOnDisconnectThunk';
 import { handleProtocolRequestThunk } from '#src/actions/suite/protocolActions';
 import { desktopHandshake, setRecentlyDisconnectedDevice } from '#src/actions/suite/suiteActions';
 
@@ -43,10 +42,9 @@ type SuiteMiddlewareState = AccountsRootState &
     DeviceRootState &
     EndUnfinishedDiscoveryThunkState &
     RouterRootState &
-    WalletSettingsRootState & {
-        flags: Pick<FlagsRootState['flags'], 'hasSeenDisconnectTooltip'>;
-        modal: Pick<ModalRootState['modal'], 'context'>;
-    };
+    WalletSettingsRootState &
+    FlagsRootState &
+    ModalRootState;
 
 const isActionDeviceRelated = (action: UnknownAction): boolean => {
     if (
@@ -96,6 +94,7 @@ export const prepareSuiteMiddleware = createSuiteMiddleware(
             // eslint-disable-next-line no-restricted-syntax
             const state = getState();
             const isAutoEjectEnabled = selectIsDeviceAutoEjectEnabled(state);
+            dispatch(cancelSigningModalOnDisconnectThunk(action.payload.path));
             // A run that never reached Connect would otherwise never report an outcome.
             dispatch(
                 endUnfinishedDiscoveryThunk({
@@ -126,7 +125,7 @@ export const prepareSuiteMiddleware = createSuiteMiddleware(
                     const isModalActive = hasModalContext || isForegroundApp;
 
                     if (
-                        !state.flags.hasSeenDisconnectTooltip &&
+                        !selectHasSeenDisconnectTooltip(state) &&
                         selectAccounts(state).length > 0 &&
                         !isModalActive
                     ) {
@@ -176,9 +175,6 @@ export const prepareSuiteMiddleware = createSuiteMiddleware(
             } else {
                 dispatch(handleDeviceDisconnectThunk(action.payload));
             }
-        } else if (updateOnlineStatus.match(action) && action.payload) {
-            // Restart discovery to reconnect to backends when user goes offline -> online.
-            dispatch(startOrRestartDiscoveryThunk({ trigger: 'reconnect' }));
         }
         if (isActionDeviceRelated(action)) {
             // keep suite reducer synchronized with other reducers (selected device)

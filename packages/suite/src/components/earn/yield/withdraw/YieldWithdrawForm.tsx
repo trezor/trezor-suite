@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     getYieldFlowStepSequence,
     getYieldVaultContractAddress,
@@ -20,6 +21,7 @@ import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/Collapsible
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 import { useYieldWithdrawContext } from './useYieldWithdrawContext';
 import { YieldActionStep } from '../common/YieldActionStep';
@@ -32,6 +34,7 @@ import { YieldUnwrapStep } from '../common/YieldUnwrapStep';
 export const YieldWithdrawForm = () => {
     const deviceStatus = useEarnDeviceStatus();
     const { analytics } = useServices(injectDesktopAnalytics);
+    const isAssetFirstHome = useIsAssetFirstHome();
 
     const {
         account,
@@ -92,7 +95,6 @@ export const YieldWithdrawForm = () => {
     const isAmountInvalidDecimals = amountIssues.includes('amount-invalid-decimals');
     const hasBlockingAmountIssue = amountIssues.length > 0;
 
-    const nativeSymbol = getNetworkDisplaySymbol(account.symbol);
     const withdrawActionToken = flowType === 'redeem' ? receiptToken : token;
     // Approximate fiat value shown under the amount input, from the token's own rate.
     const actionApproxFiat = {
@@ -278,7 +280,7 @@ export const YieldWithdrawForm = () => {
                                     summaryValue={
                                         <FormattedCryptoAmount
                                             value={maxAmount}
-                                            symbol={inputTokenSymbol}
+                                            networkSymbol={inputTokenSymbol}
                                         />
                                     }
                                     warning={getWithdrawWarning()}
@@ -310,10 +312,20 @@ export const YieldWithdrawForm = () => {
                             title: (
                                 <Translation
                                     id="TR_EARN_YIELD_UNWRAP_TITLE"
-                                    values={{ tokenSymbol: token.symbol, nativeSymbol }}
+                                    values={{
+                                        tokenSymbol: token.symbol,
+                                        nativeSymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
+                                        ),
+                                    }}
                                 />
                             ),
-                            description: (
+                            description: isAssetFirstHome ? (
+                                <Translation
+                                    id="TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION"
+                                    values={{ tokenSymbol: token.symbol }}
+                                />
+                            ) : (
                                 <Translation
                                     id="TR_EARN_YIELD_UNWRAP_DESCRIPTION"
                                     values={{
@@ -363,6 +375,7 @@ export const YieldWithdrawForm = () => {
                             isListItem: false,
                             content: () => (
                                 <YieldFlowCompleteWithdraw
+                                    flowType={flowType}
                                     input={completedInput}
                                     output={completedOutput}
                                     vaultId={vault.id}

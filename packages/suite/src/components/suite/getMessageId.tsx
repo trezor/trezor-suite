@@ -2,7 +2,7 @@ import { type TranslationKey } from '@suite/intl';
 import { type DeviceStatus as ConnectedDeviceStatus } from '@suite-common/suite-utils';
 import { isDesktop } from '@trezor/env-utils';
 
-import type { PrerequisiteType } from '#src/types/suite';
+import type { PrerequisiteType } from '#src/utils/suite/prerequisites';
 
 type GetWarningMessageParams = {
     deviceStatus: ConnectedDeviceStatus | null;
@@ -103,6 +103,7 @@ export const getMessageId = ({
         'device-rebooting': { heading: 'TR_RESTARTING_TREZOR' }, // device is booting to normal mode
         'device-bootloader-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' }, // device is  a) rebooting or b) its was rebooted to bootloader
         'device-hard-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' }, // device is hard locked and will not respond to messages, unlock it
+        'device-pin-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' },
         'device-disconnect-required': {
             heading: 'TR_INITIAL_RECONNECT_DEVICE_TITLE',
             description: 'TR_INITIAL_RECONNECT_DEVICE_DESCRIPTION',

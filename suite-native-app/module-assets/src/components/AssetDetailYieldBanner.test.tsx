@@ -1,6 +1,5 @@
 import { type useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -15,6 +14,7 @@ import {
     screen,
 } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
 

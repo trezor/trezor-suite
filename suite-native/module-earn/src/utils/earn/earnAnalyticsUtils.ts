@@ -1,7 +1,7 @@
 import { events } from '@suite-common/analytics';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type FormState, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type ReportTransactionCreatedParams = {
     analytics: NativeAnalyticsDep['analytics'];

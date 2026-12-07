@@ -1,9 +1,10 @@
 import { isEvmTxSimulationSupported } from '@suite-common/tx-simulation';
-import { asNetworkSymbol, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import TrezorConnect, {
     type EthereumSignTypedData as EthereumSignTypedDataParams,
     type EthereumSignTypedDataTypes,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 

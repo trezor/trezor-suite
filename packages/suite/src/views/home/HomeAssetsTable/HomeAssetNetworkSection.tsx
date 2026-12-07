@@ -1,21 +1,20 @@
 import { memo } from 'react';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import {
     selectDisplayedWalletAssetKeysOfNetwork,
     selectNetworkFiatValue,
     selectNetworkName,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Table, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import { HiddenPlaceholder } from '#src/components/suite';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { HomeAssetRow } from './HomeAssetRow';
-import { HOME_ASSET_CELL_PADDING } from './homeAssetTableLayout';
+import { HomeAssetRowContainer } from './HomeAssetRowContainer';
 
 type HomeAssetNetworkSectionProps = {
     symbol: NetworkSymbol;
@@ -37,12 +36,12 @@ export const HomeAssetNetworkSection = memo(
                     isHighlightedOnHover={false}
                     data-testid={`@dashboard/home-asset-group/${symbol}`}
                 >
-                    <Table.Cell colSpan={2} padding={HOME_ASSET_CELL_PADDING.first}>
+                    <Table.Cell colSpan={2}>
                         <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                             {name ?? symbol.toUpperCase()}
                         </Text>
                     </Table.Cell>
-                    <Table.Cell align="end" padding={HOME_ASSET_CELL_PADDING.last}>
+                    <Table.Cell align="end">
                         {fiatValue !== undefined && (
                             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                                 <HiddenPlaceholder>
@@ -55,7 +54,7 @@ export const HomeAssetNetworkSection = memo(
                     </Table.Cell>
                 </Table.Row>
                 {assetKeys.map(assetKey => (
-                    <HomeAssetRow
+                    <HomeAssetRowContainer
                         key={assetKey}
                         assetKey={assetKey}
                         hasBorderTop={false}

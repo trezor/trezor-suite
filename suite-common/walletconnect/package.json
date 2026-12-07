@@ -8,7 +8,8 @@
     "scripts": {
         "depcheck": "yarn g:depcheck",
         "type-check": "yarn g:tsc --build",
-        "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
+        "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'",
+        "test:unit": "yarn g:jest"
     },
     "dependencies": {
         "@reduxjs/toolkit": "2.13.0",
@@ -26,13 +27,14 @@
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
-        "@trezor/type-utils": "workspace:^",
         "@trezor/utils": "workspace:*",
         "@walletconnect/core": "^2.25.0",
         "@walletconnect/types": "^2.25.0",

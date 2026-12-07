@@ -1,13 +1,23 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { type NetworkFeature, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type TokenAddress } from '@suite-common/tokens';
+import { type NetworkFeature } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type Account,
+    type CurrentRate,
+    type RatesByKey,
     type WalletAccountTransaction,
     asAccountDescriptor,
+    asTimestamp,
     createAccountKey,
 } from '@suite-common/wallet-types';
-import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    mockAccountToken,
+    mockSolanaStakingAccount,
+    mockWalletAccount,
+} from '@suite-common/wallet-types/mocks';
+import type { AccountInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as fixtures from './__fixtures__/accountUtils';
 import {
@@ -16,6 +26,8 @@ import {
     findAccountDevice,
     findAccountsByAddress,
     findTransactionSenderAccount,
+    getAccountBalanceWithStaking,
+    getAccountFiatBalance,
     getAccountIdentifier,
     getAccountSpecific,
     getAccountTypeDesc,
@@ -27,6 +39,7 @@ import {
     getHistoryCoveredSince,
     getNetworkAccountFeatures,
     getOlderHistoryFrom,
+    getTotalFiatBalance,
     getUtxoFromSignedTransaction,
     getUtxoOutpoint,
     hasNetworkFeatures,
@@ -44,6 +57,7 @@ import {
     formatNetworkAmount,
     networkAmountToSmallestUnit,
 } from './amountUtils';
+import { getFiatRateKey } from './fiatRatesUtils';
 
 const supportedNetworks = mockGetSupportedNetworks();
 
@@ -573,6 +587,42 @@ describe('account utils', () => {
         account.addresses = enhanceAddresses(accountInfo, account);
         expect(account.addresses.change).toEqual([]);
     });
+
+    it('enhanceAddresses: count each pending tx once per address', () => {
+        const getAddr = (address: string, transfers: number) => ({ address, transfers });
+        const account: Pick<Account, 'networkType' | 'index' | 'addresses'> = {
+            networkType: 'bitcoin',
+            index: 0,
+            addresses: undefined,
+        };
+        const accountInfo = {
+            addresses: {
+                change: [getAddr('A', 0), getAddr('B', 0), getAddr('C', 0)],
+            },
+            history: {
+                transactions: [
+                    // A is in an input and twice in the outputs of one tx
+                    {
+                        blockHeight: 0,
+                        details: {
+                            vin: [{ addresses: ['A'] }, {}],
+                            vout: [{ addresses: ['A', 'B'] }, { addresses: ['A'] }],
+                        },
+                    },
+                    { blockHeight: -1, details: { vin: [{ addresses: ['B', 'B'] }], vout: [] } },
+                    // confirmed, not counted
+                    { blockHeight: 1, details: { vin: [{ addresses: ['C'] }], vout: [] } },
+                ],
+            },
+            page: { index: 1 },
+        } as Partial<AccountInfo> as AccountInfo;
+
+        expect(enhanceAddresses(accountInfo, account)?.change).toEqual([
+            getAddr('A', 1),
+            getAddr('B', 2),
+            getAddr('C', 0),
+        ]);
+    });
 });
 
 describe(haveTokenBalancesChanged.name, () => {
@@ -707,6 +757,59 @@ describe(getDirectRpcHistoryState.name, () => {
 });
 
 describe(isAccountOutdated.name, () => {
+    it('detects a changed external stake balance in the same epoch', () => {
+        const account = mockSolanaStakingAccount('everstakeAndExternal');
+        const externalStakes = account.misc?.solExternalStakingAccounts ?? [];
+        expect(externalStakes).toHaveLength(2);
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: {
+                    ...account.misc,
+                    solExternalStakingAccounts: externalStakes.map(stake => ({
+                        ...stake,
+                        stake: '1',
+                    })),
+                },
+            }),
+        ).toBe(true);
+    });
+
+    it('ignores reordered Solana stake accounts while still detecting changed balances', () => {
+        const account = mockSolanaStakingAccount('mixed');
+        const stakes = account.misc?.solStakingAccounts ?? [];
+        expect(stakes.length).toBeGreaterThan(1);
+        const reordered = [...stakes].reverse();
+        const changed = reordered.map((stake, index) =>
+            index === 0 ? { ...stake, stake: '1' } : stake,
+        );
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: reordered },
+            }),
+        ).toBe(false);
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: changed },
+            }),
+        ).toBe(true);
+    });
+
+    it('refreshes withdrawn Solana stake even when epoch and wallet history are unchanged', () => {
+        const account = mockSolanaStakingAccount('deactivated');
+        const freshInfo = { ...account, misc: { ...account.misc, solStakingAccounts: [] } };
+
+        expect(isAccountOutdated(account, account)).toBe(false);
+        expect(isAccountOutdated(account, freshInfo)).toBe(true);
+        const withoutStakeSnapshot = { ...account, misc: { solEpoch: account.misc?.solEpoch } };
+        expect(isAccountOutdated(account, withoutStakeSnapshot)).toBe(false);
+        expect(isAccountOutdated(withoutStakeSnapshot, freshInfo)).toBe(false);
+    });
+
     fixtures.isAccountOutdated.forEach(f => {
         it(f.description, () => {
             expect(isAccountOutdated(f.account, f.freshInfo)).toBe(f.result);
@@ -747,5 +850,85 @@ describe(getFirmwareDescriptor.name, () => {
         expect(getFirmwareDescriptor({ descriptor }, { withChecksum: true })).toEqual(
             firmwareDescriptor,
         );
+    });
+});
+
+describe(getAccountBalanceWithStaking.name, () => {
+    it('adds the staking balance in the smallest unit to the formatted balance', () => {
+        expect(
+            getAccountBalanceWithStaking({
+                account: { symbol: ethSymbol, formattedBalance: '1.5' },
+                stakingBalance: '2050000000000000000',
+            }),
+        ).toBe('3.55');
+    });
+
+    it('keeps the formatted balance as it is without staking, its reserve included', () => {
+        expect(
+            getAccountBalanceWithStaking({
+                account: { symbol: asNetworkSymbol('xrp'), formattedBalance: '3.11' },
+                stakingBalance: '0',
+            }),
+        ).toBe('3.11');
+    });
+});
+
+describe(getAccountFiatBalance.name, () => {
+    const usdt = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
+    const account = mockWalletAccount({
+        symbol: ethSymbol,
+        formattedBalance: '1.5',
+        tokens: [mockAccountToken({ contract: usdt, balance: '250' })],
+    });
+    const createRate = (rate: number): CurrentRate => ({
+        ticker: { symbol: ethSymbol },
+        rate,
+        usdRate: rate,
+        lastTickerTimestamp: asTimestamp(0),
+        lastSuccessfulFetchTimestamp: asTimestamp(0),
+        isLoading: false,
+        error: null,
+    });
+    const rates: RatesByKey = {
+        [getFiatRateKey(ethSymbol, 'usd')]: createRate(2000),
+        [getFiatRateKey(ethSymbol, 'usd', usdt)]: createRate(1),
+    };
+
+    it('adds the native token, its tokens and the staking balance it is given', () => {
+        expect(
+            getAccountFiatBalance({
+                account,
+                baseCurrencyCode: 'usd',
+                rates,
+                stakingBalance: '2050000000000000000',
+            })?.toFixed(),
+        ).toBe('7350');
+    });
+
+    it('leaves staking out when no staking balance is given', () => {
+        expect(getAccountFiatBalance({ account, baseCurrencyCode: 'usd', rates })?.toFixed()).toBe(
+            '3250',
+        );
+    });
+
+    it('is null without the native token rate', () => {
+        expect(getAccountFiatBalance({ account, baseCurrencyCode: 'usd', rates: {} })).toBeNull();
+    });
+
+    it('gives each account of a total its own staking balance by key', () => {
+        const other = mockWalletAccount({
+            symbol: ethSymbol,
+            descriptor: asAccountDescriptor('other'),
+            formattedBalance: '1',
+        });
+
+        expect(
+            getTotalFiatBalance({
+                deviceAccounts: [account, other],
+                baseCurrencyCode: 'usd',
+                rates,
+                stakingBalances: { [other.key]: '1000000000000000000' },
+            }).toFixed(),
+        ).toBe('7250');
     });
 });

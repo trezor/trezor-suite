@@ -3,7 +3,10 @@ import { useSelector } from 'react-redux';
 
 import type { SellFiatTrade } from 'invity-api';
 
-import { selectTradingSellIsLoading } from '@suite-common/trading';
+import {
+    selectTradingSellIsLoading,
+    selectTradingSellQuotesPerPaymentMethod,
+} from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, Text } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
@@ -12,7 +15,6 @@ import {
     OverviewValueSkeleton,
     PaymentMethodDisplay,
 } from '@suite-native/trading-atoms';
-import { selectSellBestQuotesForAvailablePaymentMethods } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 
 import { useSheetControls } from '../../../hooks/general/useSheetControls';
@@ -63,7 +65,7 @@ export const SellReceiveMethodPicker = () => {
     const { translate } = useTranslate();
     const { analytics } = useServices(injectNativeAnalytics);
     const form = useSellFormContext();
-    const quotes = useSelector(selectSellBestQuotesForAvailablePaymentMethods);
+    const quotes = useSelector(selectTradingSellQuotesPerPaymentMethod);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');

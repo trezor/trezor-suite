@@ -1,20 +1,26 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { useSolanaRewardsTotal } from '@suite-common/earn-staking-api/src/staking';
-import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
-    getStakingDataForNetwork,
-    isCardanoStakedWithEverstake,
-    isCardanoWithdrawalBlockedByMissingDrep,
-    selectAccountIsStakingActive,
-    selectAccountStakeTypeTransactions,
-    selectCardanoPoolsInfo,
-    stakeActions,
-} from '@suite-common/wallet-core';
+    formatStakingAmount,
+    isStakingOperationAvailable,
+    selectHasStakingAccountWarning,
+    selectIsStakingAccountStakedWithOfferedProvider,
+    selectIsStakingOperationPending,
+    selectStakingAccountNotice,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
+import {
+    type StakingAmount,
+    type StakingOperation,
+    ZERO_STAKING_AMOUNT,
+    getStakingPositionPrincipal,
+} from '@suite-common/earn-staking-common';
+import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
+import { stakeActions, useCardanoStakingActivation } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { isPending } from '@suite-common/wallet-utils';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import {
     Badge,
     Button,
@@ -33,14 +39,16 @@ import { CheckIcon, InfoIcon, LockIcon, PlusCircleIcon, SpinnerGapIcon } from '@
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue, FormattedCryptoAmount } from '#src/components/suite';
-import { useLayoutSize, useSelector } from '#src/hooks/suite';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
+import { useStakingTotalRewards } from '#src/hooks/earn/useStakingTotalRewards';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useIsTxStatusShown } from '../hooks/useIsTxStatusShown';
 import { useProgressLabelsData } from '../hooks/useProgressLabelsData';
 import { ProgressLabels } from './ProgressLabels/ProgressLabels';
-import { getStakingTotalRewards } from './utils/stakingTotalRewards';
 
 type ItemProps = {
     label: React.ReactNode;
@@ -83,146 +91,149 @@ const Item = ({
         )}
     </InfoItem>
 );
+
 type StakingCardProps = {
-    isValidatorsQueueLoading?: boolean;
-    daysToAddToPool?: number;
-    daysToUnstake?: number;
     account: Account;
+    daysToAddToPool?: number | null;
+    daysToUnstake?: number | null;
 };
 
 export const StakingCard = ({
-    isValidatorsQueueLoading,
-    daysToAddToPool,
-    daysToUnstake,
     account,
+    daysToAddToPool = null,
+    daysToUnstake = null,
 }: StakingCardProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isBelowLaptop } = useLayoutSize();
+    const isCardanoNetworkType = account.networkType === 'cardano';
 
-    const cardanoStakingPools = useSelector(selectCardanoPoolsInfo);
-    const isStakingActive = useSelector(state => selectAccountIsStakingActive(state, account.key));
-
-    const solanaRewardsTotalQuery = useSolanaRewardsTotal(account);
-    const { totalRewards, isTotalRewardsLoading } = getStakingTotalRewards(
-        account,
-        solanaRewardsTotalQuery,
+    const { productId, descriptor, position, totals, access } = useStakingAccountPosition(
+        account.key,
+    );
+    const isDrepDelegationRequired = useSelector(state =>
+        selectHasStakingAccountWarning(state, account.key, 'missing-drep'),
+    );
+    const hasNoPool = useSelector(
+        state => selectStakingAccountNotice(state, account.key)?.kind === 'no-stake-pool',
+    );
+    const isStakedWithProvider = useSelector(state =>
+        selectIsStakingAccountStakedWithOfferedProvider(state, account.key),
+    );
+    const hasPendingOperation = useSelector(state =>
+        selectIsStakingOperationPending(state, account.key),
     );
 
-    const {
-        isStakingDisabled,
-        isUnstakingDisabled,
-        isClaimingDisabled,
-        isVotingDisabled,
-        stakingMessageContent,
-        unstakingMessageContent,
-        claimingMessageContent,
-        votingMessageContent,
-    } = useMessageSystemStaking(account.symbol);
+    const { isActivating, lastConfirmedStakeType } = useCardanoStakingActivation({
+        account,
+        rewards: totals.rewards,
+    });
 
-    const {
-        autocompoundBalance = '0',
-        depositedBalance = '0',
-        totalPendingStakeBalance = '0',
-        withdrawTotalAmount = '0',
-        claimableAmount = '0',
-        restakedReward = '0',
-    } = getStakingDataForNetwork(account) ?? {};
+    const { totalRewards, isTotalRewardsLoading } = useStakingTotalRewards(account);
 
-    const isUnstakePending = new BigNumber(withdrawTotalAmount).gt(0);
+    const { message: stakingMessageContent } = useStakingOperationSwitch(productId, 'stake');
+    const { message: unstakingMessageContent } = useStakingOperationSwitch(productId, 'unstake');
+    const { message: claimingMessageContent } = useStakingOperationSwitch(productId, 'claim');
+    const { message: votingMessageContent } = useStakingOperationSwitch(productId, 'vote');
+
+    const isAvailable = (operation: StakingOperation) =>
+        isStakingOperationAvailable({ position, access, operation });
+
+    const isWithheld = (operation: StakingOperation) => access.disabled[operation] !== undefined;
+
+    const formatAmount = (amount: StakingAmount) =>
+        formatStakingAmount({ amount, networkSymbol: account.symbol });
+
+    const principal =
+        position === null || descriptor === null
+            ? ZERO_STAKING_AMOUNT
+            : getStakingPositionPrincipal(position, descriptor.rewardsKind);
+    const depositedBalance = formatAmount(principal);
+    const totalPendingStakeBalance = formatAmount(totals.pending);
+    const unstakingBalance = formatAmount(totals.unstaking);
+
+    const isCardanoActivating = isStakedWithProvider && isActivating;
+    const isStakePending = isPositiveBalance(totalPendingStakeBalance) || isCardanoActivating;
+    const isPendingUnstakeShown = isPositiveBalance(unstakingBalance);
 
     const { isTxStatusShown } = useIsTxStatusShown(
-        new BigNumber(totalPendingStakeBalance),
+        new BigNumber(isCardanoActivating ? depositedBalance : totalPendingStakeBalance),
         account.descriptor,
     );
 
-    const isDaysToAddToPoolShown = daysToAddToPool !== undefined && !isValidatorsQueueLoading;
-    const isPendingUnstakeShown =
-        isUnstakePending && !new BigNumber(withdrawTotalAmount).eq(claimableAmount);
-    const isDaysToUnstakeShown = daysToUnstake !== undefined && !isValidatorsQueueLoading;
+    const isDaysToUnstakeShown = daysToUnstake !== null;
 
-    const stakeTxs = useSelector(state =>
-        selectAccountStakeTypeTransactions(state, account.key || ''),
-    );
     // A pending Solana stake-type tx is only the stand-in kept until the backend reports it; it
     // does not lock unstaking or reward claims the way an unconfirmed Ethereum stake does.
-    const isStakeConfirming =
-        account.networkType !== 'solana' && stakeTxs.some(tx => isPending(tx));
+    const isStakeConfirming = account.networkType !== 'solana' && hasPendingOperation;
 
-    const isCardanoNetworkType = account.networkType === 'cardano';
-    const canUnstake =
-        (new BigNumber(autocompoundBalance).gt(0) || (isCardanoNetworkType && isStakingActive)) &&
-        !isStakeConfirming;
-    const canClaimRewards = new BigNumber(restakedReward).gt(0) && !isStakeConfirming;
-    const isStakePending = new BigNumber(totalPendingStakeBalance).gt(0);
-
-    const isStakedWithEverstake = isCardanoStakedWithEverstake(account, cardanoStakingPools);
+    const isStakingDisabled = !isAvailable('stake');
+    const isUnstakeDisabled = !isAvailable('unstake');
+    const isClaimDisabled = !isAvailable('claim');
+    const isChangeDelegateDisabled = !isAvailable('vote') || isStakeConfirming;
 
     const progressLabelsData = useProgressLabelsData({
         daysToAddToPool,
-        isDaysToAddToPoolShown,
         isStakeConfirming,
         isStakePending,
         account,
-        stakeTxs,
-        isStakedWithEverstake,
+        position,
+        lastTxStakeType: lastConfirmedStakeType,
+        isStakedWithProvider,
     });
 
     const shouldShowProgressLabels =
         (isStakeConfirming || isTxStatusShown) && !!progressLabelsData.length;
 
-    const isDrepDelegationRequired = isCardanoWithdrawalBlockedByMissingDrep(account);
-    const isClaimDisabled = !canClaimRewards || isClaimingDisabled || isDrepDelegationRequired;
     const drepDelegationRequiredMessage = isDrepDelegationRequired ? (
         <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />
     ) : undefined;
 
     const openStakeModal = () => {
-        if (!isStakingDisabled) {
-            dispatch(
-                openModal({
-                    type: 'earn-in-a-nutshell',
-                    flow: EarnFlow.Stake,
-                    provider: EarnProvider.Everstake,
-                    account,
-                    analyticsStep: 'staking-dashboard',
-                }),
-            );
-        }
+        if (isStakingDisabled) return;
+
+        dispatch(
+            openModal({
+                type: 'earn-in-a-nutshell',
+                flow: EarnFlow.Stake,
+                provider: EarnProvider.Everstake,
+                account,
+                analyticsStep: 'staking-dashboard',
+            }),
+        );
     };
 
     const openClaimModal = () => {
-        if (canClaimRewards && !isClaimingDisabled && !isDrepDelegationRequired) {
-            dispatch(openModal({ type: 'claim', account }));
+        if (isClaimDisabled) return;
 
-            analytics.report({
-                type: events.stakingClaimEvent.name,
-                payload: {
-                    action: 'continue',
-                    step: 'staking-dashboard',
-                    networkSymbol: account.symbol,
-                },
-            });
-        }
+        dispatch(openModal({ type: 'claim', account }));
+
+        analytics.report({
+            type: events.stakingClaimEvent.name,
+            payload: {
+                action: 'continue',
+                step: 'staking-dashboard',
+                networkSymbol: account.symbol,
+            },
+        });
     };
 
     const openUnstakeModal = () => {
-        if (!isUnstakingDisabled && !isDrepDelegationRequired) {
-            dispatch(openModal({ type: 'unstake', account }));
+        if (isUnstakeDisabled) return;
 
-            analytics.report({
-                type: events.stakingUnstakeEvent.name,
-                payload: {
-                    action: 'continue',
-                    step: 'staking-dashboard',
-                    networkSymbol: account.symbol,
-                },
-            });
-        }
+        dispatch(openModal({ type: 'unstake', accountKey: account.key }));
+
+        analytics.report({
+            type: events.stakingUnstakeEvent.name,
+            payload: {
+                action: 'continue',
+                step: 'staking-dashboard',
+                networkSymbol: account.symbol,
+            },
+        });
     };
 
     const openChangeDelegateModal = () => {
-        if (!isCardanoNetworkType || !isStakingActive || isStakeConfirming || isVotingDisabled)
-            return;
+        if (!isCardanoNetworkType || isChangeDelegateDisabled) return;
 
         dispatch(
             stakeActions.setAccountVotingDelegation({
@@ -256,7 +267,7 @@ export const StakingCard = ({
                                 <FormattedCryptoAmount
                                     data-testid="@account/staking/pending"
                                     value={totalPendingStakeBalance}
-                                    symbol={account.symbol}
+                                    networkSymbol={account.symbol}
                                 />
                             }
                             description={
@@ -269,7 +280,7 @@ export const StakingCard = ({
                         />
                     )}
 
-                    {isCardanoNetworkType ? (
+                    {isCardanoNetworkType && !hasNoPool && (
                         <Item
                             label={<Translation id="TR_STAKE_STAKED_AUTOMATICALLY" />}
                             icon={CheckIcon}
@@ -278,28 +289,30 @@ export const StakingCard = ({
                                 <Translation
                                     id="TR_STAKE_FUNDS_FULLY_ACCESSIBLE"
                                     values={{
-                                        networkDisplaySymbol: getNetworkDisplaySymbol(
-                                            account.symbol,
+                                        networkDisplaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
                                         ),
                                     }}
                                 />
                             }
                             data-testid="@account/staking/full-balance"
                         />
-                    ) : (
+                    )}
+
+                    {!isCardanoNetworkType && (
                         <Item
                             label={<Translation id="TR_STAKE_STAKED" />}
                             icon={LockIcon}
                             title={
                                 <FormattedCryptoAmount
                                     data-testid="@account/staking/staked"
-                                    value={depositedBalance || '0'}
-                                    symbol={account.symbol}
+                                    value={depositedBalance}
+                                    networkSymbol={account.symbol}
                                 />
                             }
                             description={
                                 <BaseCurrencyValue
-                                    amount={depositedBalance || '0'}
+                                    amount={depositedBalance}
                                     symbol={account.symbol}
                                     showApproximationIndicator
                                 />
@@ -317,23 +330,27 @@ export const StakingCard = ({
                                             : 'TR_STAKE_REWARDS'
                                     }
                                 />
-                                <Tooltip
-                                    maxWidth={250}
-                                    content={
-                                        <Translation
-                                            id="TR_STAKE_ETH_REWARDS_EARN_APY"
-                                            values={{
-                                                networkDisplaySymbol: getNetworkDisplaySymbol(
-                                                    account.symbol,
-                                                ),
-                                            }}
-                                        />
-                                    }
-                                >
-                                    <Badge intent="brand" iconRight={InfoIcon} size="small">
-                                        <Translation id="TR_STAKE_RESTAKED_BADGE" />
-                                    </Badge>
-                                </Tooltip>
+                                {!hasNoPool && (
+                                    <Tooltip
+                                        maxWidth={250}
+                                        content={
+                                            <Translation
+                                                id="TR_STAKE_ETH_REWARDS_EARN_APY"
+                                                values={{
+                                                    networkDisplaySymbol: (
+                                                        <AssetSymbol
+                                                            networkSymbol={account.symbol}
+                                                        />
+                                                    ),
+                                                }}
+                                            />
+                                        }
+                                    >
+                                        <Badge intent="brand" iconRight={InfoIcon} size="small">
+                                            <Translation id="TR_STAKE_RESTAKED_BADGE" />
+                                        </Badge>
+                                    </Tooltip>
+                                )}
                             </Row>
                         }
                         icon={PlusCircleIcon}
@@ -342,7 +359,7 @@ export const StakingCard = ({
                             <FormattedCryptoAmount
                                 data-testid="@account/staking/rewards"
                                 value={totalRewards}
-                                symbol={account.symbol}
+                                networkSymbol={account.symbol}
                             />
                         }
                         description={
@@ -379,13 +396,13 @@ export const StakingCard = ({
                             title={
                                 <FormattedCryptoAmount
                                     data-testid="@account/staking/unstaking"
-                                    value={withdrawTotalAmount}
-                                    symbol={account.symbol}
+                                    value={unstakingBalance}
+                                    networkSymbol={account.symbol}
                                 />
                             }
                             description={
                                 <BaseCurrencyValue
-                                    amount={withdrawTotalAmount}
+                                    amount={unstakingBalance}
                                     symbol={account.symbol}
                                     showApproximationIndicator
                                 />
@@ -400,7 +417,7 @@ export const StakingCard = ({
                             <Button
                                 onClick={openStakeModal}
                                 isDisabled={isStakingDisabled}
-                                iconLeft={isStakingDisabled ? InfoIcon : undefined}
+                                iconLeft={isWithheld('stake') ? InfoIcon : undefined}
                                 intent="neutral"
                                 priority="secondary"
                                 data-testid="@account/staking/stake-more-button"
@@ -414,7 +431,7 @@ export const StakingCard = ({
                                 onClick={openClaimModal}
                                 isDisabled={isClaimDisabled}
                                 iconLeft={
-                                    isClaimingDisabled || isDrepDelegationRequired
+                                    isWithheld('claim') || isDrepDelegationRequired
                                         ? InfoIcon
                                         : undefined
                                 }
@@ -428,12 +445,10 @@ export const StakingCard = ({
                     )}
                     <Tooltip content={unstakingMessageContent ?? drepDelegationRequiredMessage}>
                         <Button
-                            isDisabled={
-                                !canUnstake || isUnstakingDisabled || isDrepDelegationRequired
-                            }
+                            isDisabled={isUnstakeDisabled}
                             onClick={openUnstakeModal}
                             iconLeft={
-                                isUnstakingDisabled || isDrepDelegationRequired
+                                isWithheld('unstake') || isDrepDelegationRequired
                                     ? InfoIcon
                                     : undefined
                             }
@@ -454,10 +469,8 @@ export const StakingCard = ({
                         <Tooltip content={votingMessageContent}>
                             <Button
                                 onClick={openChangeDelegateModal}
-                                isDisabled={
-                                    !isStakingActive || isStakeConfirming || isVotingDisabled
-                                }
-                                iconLeft={isVotingDisabled ? InfoIcon : undefined}
+                                isDisabled={isChangeDelegateDisabled}
+                                iconLeft={isWithheld('vote') ? InfoIcon : undefined}
                                 intent={isDrepDelegationRequired ? 'brand' : 'neutral'}
                                 priority={isDrepDelegationRequired ? 'primary' : 'secondary'}
                                 data-testid="@account/staking/change-delegate-button"

@@ -1,4 +1,6 @@
+import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, useTranslation } from '@suite/intl';
+import { events } from '@suite-common/analytics';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     Banner,
@@ -33,10 +35,15 @@ export const ReferralLinkCard = ({
     isLimitReached,
     ...values
 }: ReferralLinkCardProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
 
     const copyLink = async () => {
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'copy-link' },
+        });
+
         const result = await copyToClipboard(referralLink);
         dispatch(
             notificationsActions.addToast(
@@ -79,7 +86,7 @@ export const ReferralLinkCard = ({
                     <H2 typographyStyle="headline-md" color="contentOnDarkPrimaryInverse">
                         <Translation id="TR_REFERRAL_INVITATION_TITLE" />
                     </H2>
-                    <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                    <Text typographyStyle="body-sm" color="contentOnDarkSecondaryInverse">
                         <Translation id="TR_REFERRAL_SHARE_DESCRIPTION" values={values} />
                     </Text>
                 </Column>

@@ -19,7 +19,7 @@ import { type TradingType } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
 
 type TradingDetailFeedbackProps = {
@@ -51,10 +51,10 @@ export const TradingDetailFeedback = ({
         });
     };
 
-    const handleSubmit = (rating: Rating, description: string) => {
+    const handleSubmit = async (rating: Rating, description: string) => {
         const userData = buildUserFeedbackData(device);
 
-        dispatch(
+        await dispatch(
             sendFeedbackThunk({
                 type: 'SUGGESTION',
                 payload: {
@@ -75,7 +75,7 @@ export const TradingDetailFeedback = ({
                     ...userData,
                 },
             }),
-        );
+        ).unwrap();
 
         analytics.report({
             type: events.feedbackSentEvent.name,

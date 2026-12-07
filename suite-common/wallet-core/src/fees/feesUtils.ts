@@ -1,8 +1,10 @@
-import { type Network, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type Network, getNetwork } from '@suite-common/wallet-config';
 import { isEip1559 } from '@suite-common/wallet-utils';
-import TrezorConnect, { type FeeLevel } from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type BlockchainEstimatedFeeLevel } from '@trezor/blockchain-core';
+import { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
-import { type BlockchainEstimatedFeeLevel } from '@trezor/connect-common/src/types/api/blockchain/blockchainEstimateFee';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 const NETWORK_FEE_OVERRIDES: Record<
@@ -40,7 +42,7 @@ export const getNewFeeInfo = async ({
     const { symbol } = network;
 
     if (network.networkType === 'ethereum') {
-        const result = await TrezorConnect.blockchainEstimateFee({
+        const result = await TrezorBlockchain.estimateFeeLevels({
             coin: asCoinSymbol(symbol),
             request: {
                 blocks: [2],
@@ -77,7 +79,7 @@ export const getNewFeeInfo = async ({
         };
     }
 
-    const result = await TrezorConnect.blockchainEstimateFee({
+    const result = await TrezorBlockchain.estimateFeeLevels({
         coin: asCoinSymbol(symbol),
         request: {
             feeLevels: 'smart',

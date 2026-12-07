@@ -3,134 +3,97 @@ import { useEffect, useRef, useState } from 'react';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { openModal, selectDeviceContextWindowType } from '@suite/modal';
+import { selectSuiteLifecycleStatus } from '@suite/suite-lifecycle';
 import { events } from '@suite-common/analytics';
 import {
     CALL_SOURCE_DESKTOP_WS,
     CALL_SOURCE_MCP,
     UNKNOWN_PROCESS,
-    connectPopupCallThunk,
-    connectPopupCancelThunk,
-    getPopupCallDeferred,
-    queuePopupCall,
+    injectRequestPopupCall,
     selectConnectPopupCall,
     selectIsConnectAppSilentModeByOrigin,
     toConnectV9ErrorPayload,
 } from '@suite-common/connect-popup';
-import TrezorConnect, {
+import {
     type CallMethodKeys,
-    type CallMethodPayload,
     type PermissionRequest,
     UI_EVENTS,
     UI_REQUESTS,
 } from '@trezor/connect';
-import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { useServices } from '@trezor/dependency-injection';
 import { isMacOs } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { isArrayMember } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
-import { selectSuiteLifecycle } from '#src/selectors/suite/suiteSelectors';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 // `connectionId` is undefined for MCP calls, so no connect-ws cancel can match them.
-type TrackedPopupCall = { connectionId?: string };
+type PendingPopupCall = {
+    connectionId?: string;
+    // The id the client gave the call, by which its cancel names it. Suite runs the call under an
+    // id of its own.
+    callId?: string;
+    abortController: AbortController;
+};
+
+const getClientCallId = (payload: unknown) =>
+    typeof payload === 'object' &&
+    payload !== null &&
+    'callId' in payload &&
+    typeof payload.callId === 'string'
+        ? payload.callId
+        : undefined;
 
 export const useConnectPopupDesktop = () => {
-    const { desktopApi, analytics, dispatch } = useServices(
+    const { desktopApi, analytics, dispatch, requestPopupCall } = useServices(
         injectDesktopAnalytics,
         injectDispatch,
         injectDesktopApi,
+        injectRequestPopupCall,
     );
     const popupCall = useSelector(selectConnectPopupCall);
-    const lifecycle = useSelector(selectSuiteLifecycle);
+    const lifecycleStatus = useSelector(selectSuiteLifecycleStatus);
     const initialized = useRef(false);
 
-    const queuedPopupCalls = useRef(new Set<TrackedPopupCall>());
-    const activePopupCall = useRef<TrackedPopupCall | undefined>(undefined);
+    const pendingPopupCalls = useRef(new Set<PendingPopupCall>());
 
     useEffect(() => {
         const init = async () => {
-            if (lifecycle.status !== 'ready') return;
+            if (lifecycleStatus !== 'ready') return;
             if (!desktopApi.available || !(await desktopApi.connectPopupEnabled())) return;
-            // Only methods which need neither the device nor user confirmation are allowed to
-            // bypass the connect-popup UI. Everything else must go through the full approval flow
-            // to prevent a caller from silently signing transactions or extracting keys.
-            const SILENT_ALLOWED_METHODS = new Set(['blockchainEstimateFee']);
 
             desktopApi.on('connect-popup/call', async params => {
-                // Silent calls bypass the connect-popup flow entirely and call
-                // TrezorConnect directly.
-                if (params.silent && SILENT_ALLOWED_METHODS.has(params.method)) {
-                    try {
-                        const { method: _m, device: _d, ...safePayload } = params.payload ?? {};
-                        const response = await TrezorConnect.call({
-                            method: params.method,
-                            ...safePayload,
-                        } as CallMethodPayload);
-                        desktopApi.connectPopupResponse({
-                            ...response,
-                            id: params.id,
-                        });
-                    } catch (error) {
-                        desktopApi.connectPopupResponse({
-                            success: false,
-                            error: error instanceof Error ? error.message : String(error),
-                            payload: error instanceof Error ? error.message : String(error),
-                            id: params.id,
-                        });
-                    }
-
-                    return;
-                }
-
-                queuedPopupCalls.current.add(params);
-                await queuePopupCall();
-                const isCanceled = !queuedPopupCalls.current.delete(params);
-
-                // Removed by a cancel while queued: don't open the popup or start a device flow
-                // for a client that already gave up.
-                if (isCanceled) {
-                    const error = serializeError(TypedError('Method_Cancel'));
-                    desktopApi.connectPopupResponse({
-                        success: false,
-                        error,
-                        payload: toConnectV9ErrorPayload(error),
-                        id: params.id,
-                    });
-
-                    return;
-                }
-
-                const deferred = getPopupCallDeferred(true);
                 const isMcp = params.sourceType === CALL_SOURCE_MCP;
-                dispatch(
-                    connectPopupCallThunk({
-                        method: params.method as CallMethodKeys,
-                        payload: params.payload,
-                        source: isMcp
-                            ? {
-                                  type: CALL_SOURCE_MCP,
-                                  process: params.process,
-                                  origin: params.origin,
-                                  manifest: params.manifest,
-                              }
-                            : {
-                                  type: CALL_SOURCE_DESKTOP_WS,
-                                  process: params.process ?? UNKNOWN_PROCESS,
-                                  origin: params.origin,
-                                  manifest: params.manifest,
-                                  // Cast across the IPC boundary, same as `params.method` above.
-                                  requestedPermissions: params.requestedPermissions as
-                                      PermissionRequest[] | undefined,
-                              },
-                    }),
-                );
-                activePopupCall.current = params;
-                const response = await deferred.promise;
-                if (activePopupCall.current === params) {
-                    activePopupCall.current = undefined;
-                }
+                const pendingCall: PendingPopupCall = {
+                    connectionId: params.connectionId,
+                    callId: getClientCallId(params.payload),
+                    abortController: new AbortController(),
+                };
+                pendingPopupCalls.current.add(pendingCall);
+                const response = await requestPopupCall({
+                    method: params.method as CallMethodKeys,
+                    payload: params.payload,
+                    source: isMcp
+                        ? {
+                              type: CALL_SOURCE_MCP,
+                              process: params.process,
+                              origin: params.origin,
+                              manifest: params.manifest,
+                          }
+                        : {
+                              type: CALL_SOURCE_DESKTOP_WS,
+                              process: params.process ?? UNKNOWN_PROCESS,
+                              origin: params.origin,
+                              manifest: params.manifest,
+                              // Cast across the IPC boundary, same as `params.method` above.
+                              requestedPermissions: params.requestedPermissions as
+                                  PermissionRequest[] | undefined,
+                          },
+                    signal: pendingCall.abortController.signal,
+                });
+                pendingPopupCalls.current.delete(pendingCall);
+
                 if (response.success) {
                     desktopApi.connectPopupResponse({ ...response, id: params.id });
                 } else {
@@ -142,19 +105,17 @@ export const useConnectPopupDesktop = () => {
                     });
                 }
             });
-            desktopApi.on('connect-popup/cancel', params => {
-                const { connectionId } = params;
-                queuedPopupCalls.current.forEach(queuedPopupCall => {
-                    if (queuedPopupCall.connectionId === connectionId) {
-                        queuedPopupCalls.current.delete(queuedPopupCall);
+            desktopApi.on('connect-popup/cancel', ({ connectionId, callId, error }) => {
+                // A client cancels only the calls of its own connection: the one it names, or all
+                // of them when it names none (a closed connection, an older client).
+                pendingPopupCalls.current.forEach(pendingCall => {
+                    if (
+                        pendingCall.connectionId === connectionId &&
+                        (!callId || pendingCall.callId === callId)
+                    ) {
+                        pendingCall.abortController.abort(error);
                     }
                 });
-                // One client must not be able to cancel another client's active call.
-                if (activePopupCall.current?.connectionId === connectionId) {
-                    dispatch(
-                        connectPopupCancelThunk({ error: params.error, callId: params.callId }),
-                    );
-                }
             });
             desktopApi.on('app/auto-start/popup-request', () => {
                 dispatch(openModal({ type: 'auto-start-before-quit' }));
@@ -180,7 +141,7 @@ export const useConnectPopupDesktop = () => {
                 desktopApi.removeAllListeners('app/auto-start/popup-request');
             }
         };
-    }, [desktopApi, dispatch, analytics, lifecycle.status]);
+    }, [desktopApi, dispatch, analytics, requestPopupCall, lifecycleStatus]);
 
     // App focus control
     const callOrigin = popupCall && 'source' in popupCall ? popupCall.source.origin : undefined;

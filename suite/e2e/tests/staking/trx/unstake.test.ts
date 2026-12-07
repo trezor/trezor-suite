@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     buildTrxUnstakingAccountState,
@@ -42,20 +42,30 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            tronEarnApiMock: _tronEarnApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
 
-        await test.step('Enable Tron with a staked and voted account', async () => {
-            await settingsPage.navigateTo('coins');
-            await blockbookMock.start('trx');
-            blockbookMock.updateAccountState(buildTrxVotedAccountState(stakedAccount));
-            await settingsPage.changeNetworks({
-                enableNetworks: [
-                    { symbol: trxSymbol, backend: { type: 'blockbook', url: blockbookMock.url } },
-                ],
+            await test.step('Enable Tron with a staked and voted account', async () => {
+                await settingsPage.navigateTo('coins');
+                await blockbookMock.start('trx');
+                blockbookMock.updateAccountState(buildTrxVotedAccountState(stakedAccount));
+                await settingsPage.changeNetworks({
+                    enableNetworks: [
+                        {
+                            symbol: trxSymbol,
+                            backend: { type: 'blockbook', url: blockbookMock.url },
+                        },
+                    ],
+                });
             });
-        });
-    });
+        },
+    );
 
     test(
         'Unstake Tron',

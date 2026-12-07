@@ -2,24 +2,20 @@ import { differenceInMonths, fromUnixTime, getUnixTime, isWithinInterval } from 
 
 import { getFiatRatesForTimestamps } from '@suite-common/fiat-services';
 import { resetTime } from '@suite-common/suite-utils';
-import {
-    type BackendType,
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkFeatures,
-} from '@suite-common/wallet-config';
+import { type BackendType, getNetwork, getNetworkFeatures } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { formatNetworkAmount, isDirectRpcBackendType } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type { BlockchainAccountBalanceHistory, StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, arrayToDictionary } from '@trezor/utils';
 
-import { type GraphState } from '#src/reducers/wallet/graphReducer';
 import {
     type AccountHistoryWithBalance,
     type CommonAggregatedHistory,
     type GraphData,
     type GraphRange,
+    type GraphState,
 } from '#src/types/wallet/graph';
 
 import { type FiatValueMap, type GraphDataPoint, type TypeName } from './types';

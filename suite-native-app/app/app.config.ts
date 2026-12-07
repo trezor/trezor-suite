@@ -135,12 +135,6 @@ const getPlugins = (): ExpoPlugins => {
                 android: {
                     minSdkVersion: 28,
                     enableMinifyInReleaseBuilds: false,
-                    // react-native-quick-crypto (since v1) and expo-sqlite both bundle their
-                    // own OpenSSL libcrypto.so, which collides during mergeDebugNativeLibs.
-                    // pickFirst resolves the duplicate-.so packaging conflict.
-                    packagingOptions: {
-                        pickFirst: ['**/libcrypto.so'],
-                    },
                 },
                 ios: {
                     deploymentTarget: '16.4',
@@ -180,12 +174,6 @@ const getPlugins = (): ExpoPlugins => {
             },
         ],
         ['expo-localization'],
-        [
-            'expo-sqlite',
-            {
-                useSQLCipher: true,
-            },
-        ],
         [
             'expo-dev-client',
             {

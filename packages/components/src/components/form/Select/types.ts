@@ -1,10 +1,11 @@
 import { type ReactNode } from 'react';
-import { type Props as ReactSelectProps } from 'react-select';
+import { type GroupBase, type Props as ReactSelectProps } from 'react-select';
 
 import { type FrameProps } from '../../../utils/frameProps';
 import { type FormCellProps, type allowedFormCellFrameProps } from '../FormCell/FormCell';
 import { type InputSize } from '../types';
 
+// The custom react-select components render options of any `Select`, so they keep them untyped.
 export type Option = any;
 
 export type SelectMenuAlign = 'start' | 'end';
@@ -28,9 +29,12 @@ export type SelectRef = {
     clearValue: () => void;
 };
 
-export type SelectProps = AllowedFrameProps &
+export type SelectProps<TOption = Option> = AllowedFrameProps &
     Omit<FormCellProps, 'children'> &
-    Omit<ReactSelectProps<Option>, 'onChange' | 'menuIsOpen' | 'styles'> &
+    Omit<
+        ReactSelectProps<TOption, false, GroupBase<TOption>>,
+        'onChange' | 'menuIsOpen' | 'styles'
+    > &
     CustomSelectProps & {
         label?: ReactNode;
         size?: InputSize;
@@ -38,7 +42,7 @@ export type SelectProps = AllowedFrameProps &
         isClean?: boolean;
         isMenuOpen?: boolean;
         isLoading?: boolean;
-        onChange?: (value: Option, ref?: SelectRef | null) => void;
+        onChange?: (option: TOption, ref?: SelectRef | null) => void;
         'data-testid'?: string;
         openMenuOnFocus?: boolean;
         /** When using menuPortalTarget (e.g. in modals), set this so the menu appears above the modal */

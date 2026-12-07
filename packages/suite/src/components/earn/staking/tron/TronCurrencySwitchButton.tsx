@@ -1,13 +1,15 @@
-import { Translation } from '@suite/intl';
+import { AssetSymbol } from '@suite/assets';
 import { type Rate } from '@suite-common/wallet-types';
-import { TextButton } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { EarnAmountCurrencySwitch } from '#src/components/earn/common/EarnAmountCurrencySwitch';
 
 interface TronCurrencySwitchButtonProps {
     rate?: Rate;
     currency: 'crypto' | 'fiat';
     setCurrency: (currency: 'crypto' | 'fiat') => void;
     fiatCurrencySymbol: string;
-    cryptoCurrencySymbol: string;
+    networkSymbol: NetworkSymbol;
 }
 
 export const TronCurrencySwitchButton = ({
@@ -15,11 +17,12 @@ export const TronCurrencySwitchButton = ({
     currency,
     setCurrency,
     fiatCurrencySymbol,
-    cryptoCurrencySymbol,
+    networkSymbol,
 }: TronCurrencySwitchButtonProps) => {
     if (!rate?.rate) return null;
 
-    const currencySymbol = currency === 'crypto' ? fiatCurrencySymbol : cryptoCurrencySymbol;
+    const currencySymbol =
+        currency === 'crypto' ? fiatCurrencySymbol : <AssetSymbol networkSymbol={networkSymbol} />;
 
     const onToggle = () => {
         const newCurrency = currency === 'crypto' ? 'fiat' : 'crypto';
@@ -27,13 +30,10 @@ export const TronCurrencySwitchButton = ({
     };
 
     return (
-        <TextButton
-            type="button"
-            size="small"
+        <EarnAmountCurrencySwitch
+            currency={currencySymbol}
             onClick={onToggle}
             data-testid="@staking/tron-form/currency-switch-button"
-        >
-            <Translation id="TR_ENTER_AMOUNT_IN" values={{ currency: currencySymbol }} />
-        </TextButton>
+        />
     );
 };

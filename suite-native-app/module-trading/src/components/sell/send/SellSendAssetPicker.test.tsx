@@ -3,7 +3,6 @@ import type { CryptoId } from 'invity-api';
 
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -29,6 +28,7 @@ import {
     sellActions,
 } from '@suite-native/trading-state';
 import { type MyAsset, type SellFormType } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { SellSendAssetPicker } from './SellSendAssetPicker';

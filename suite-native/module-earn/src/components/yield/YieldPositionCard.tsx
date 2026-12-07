@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
-import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type YieldListItem,
@@ -12,6 +11,7 @@ import {
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Text } from '@suite-native/atoms';
+import { useYieldDetailNavigation } from '@suite-native/earn';
 import {
     CompactCryptoAmountFormatter,
     CompactTokenAmountFormatter,
@@ -22,7 +22,6 @@ import { TokenIcon } from '@suite-native/tokens';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 
-import { useYieldDetailNavigation } from '../../hooks/yield/useYieldDetailNavigation';
 import { ApyValue } from '../earn/ApyValue';
 import { EarnAccountCardLayout } from '../earn/EarnAccountCardLayout';
 
@@ -32,7 +31,7 @@ type YieldPositionCardProps = {
 };
 
 export const YieldPositionCard = ({ item, onClose }: YieldPositionCardProps) => {
-    const { PercentageFormatter } = useFormatters();
+    const { PercentageFormatter, NetworkNameFormatter } = useFormatters();
     const { analytics } = useServices(injectNativeAnalytics);
     const { navigateToYieldDetail } = useYieldDetailNavigation();
 
@@ -83,13 +82,13 @@ export const YieldPositionCard = ({ item, onClose }: YieldPositionCardProps) => 
             title={item.vaultName}
             description={
                 <Text variant="body-sm" color="contentSecondary">
-                    {account?.accountLabel || getNetworkDisplaySymbolName(item.networkSymbol)}
+                    {account?.accountLabel || <NetworkNameFormatter value={item.networkSymbol} />}
                 </Text>
             }
             value={
                 isWrappedNativeToken(item.networkSymbol, item.tokenContractAddress) ? (
                     <CompactCryptoAmountFormatter
-                        value={item.tokenBalance}
+                        value={item.tokenBalance ?? '0'}
                         symbol={item.networkSymbol}
                         isBalance={true}
                         numberOfLines={1}
@@ -101,7 +100,7 @@ export const YieldPositionCard = ({ item, onClose }: YieldPositionCardProps) => 
                     <CompactTokenAmountFormatter
                         networkSymbol={item.networkSymbol}
                         contractAddress={item.tokenContractAddress}
-                        value={asDecimalTokenAmount(item.tokenBalance)}
+                        value={asDecimalTokenAmount(item.tokenBalance ?? '0')}
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         variant="body-md"

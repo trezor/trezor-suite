@@ -1,12 +1,24 @@
 export { DEFAULT_ACCOUNT_SYNC_INTERVAL } from './AccountSyncInterval';
-export { addressType } from './AddressValidator';
-export type { AddressType, AddressValidator } from './AddressValidator';
-export type { NamedAddressResolveOptions, NamedAddressResolver } from './NamedAddressResolver';
+export { addressType } from './addressValidator/AddressValidator';
+export type { AddressType, AddressValidator } from './addressValidator/AddressValidator';
+export type {
+    NamedAddressResolveOptions,
+    NamedAddressResolver,
+} from './namedAddressResolver/NamedAddressResolver';
 export type { IsWrappedNativeToken } from './IsWrappedNativeToken';
+export type { SignVerifyError } from './signVerify/SignVerifyResult';
+export { connectErrorToSignVerifyError } from './signVerify/signVerifyErrors';
+export type {
+    SignReportParams,
+    SignVerifyReporter,
+    SignVerifyReporterDep,
+    VerifyReportParams,
+} from './signVerify/SignVerifyReporter';
 export { createNetworkModule } from './createNetworkModule';
 export type { NetworkModuleDefinition } from './createNetworkModule';
 export { asDisplayOrderKey } from './DisplayOrderKey';
 export type { DisplayOrderKey } from './DisplayOrderKey';
+export type { Network } from './Network';
 export type { NetworkSuiteCommonModuleApi } from './NetworkSuiteCommonModuleApi';
 export { asProtocol } from './Protocol';
 export type { Protocol } from './Protocol';

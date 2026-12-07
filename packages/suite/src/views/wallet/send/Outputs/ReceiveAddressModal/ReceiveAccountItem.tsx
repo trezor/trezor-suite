@@ -1,18 +1,18 @@
-import { selectSelectedAccount } from '@suite/account';
+import { selectSelectedAccountKey } from '@suite/account';
 import { Address } from '@suite/address';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { getUnusedAddressFromAccount } from '@suite-common/trading';
-import { selectBaseCurrency } from '@suite-common/wallet-core';
+import { selectBaseCurrency, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { BASE_CURRENCY_ZERO, isUtxoBased } from '@suite-common/wallet-utils';
 import { Badge, CardList, Column, Icon, Row, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 
-import { CoinBalance, HiddenPlaceholder } from '#src/components/suite';
+import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
-import { useSelector } from '#src/hooks/suite';
-import { useFiatFromCryptoValue } from '#src/hooks/suite/useFiatFromCryptoValue';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface ReceiveAccountItemProps {
     account: Account;
@@ -22,12 +22,11 @@ interface ReceiveAccountItemProps {
 export const ReceiveAccountItem = ({ account, onAccountSelect }: ReceiveAccountItemProps) => {
     const baseCurrency = useSelector(selectBaseCurrency);
     const { BaseCurrencyAmountFormatter } = useFormatters();
-    const selectedAccount = useSelector(selectSelectedAccount);
+    const selectedAccountKey = useSelector(selectSelectedAccountKey);
 
-    const { fiatAmount } = useFiatFromCryptoValue({
-        amount: account.formattedBalance,
-        symbol: account.symbol,
-    });
+    const fiatAmount = useSelector(state =>
+        selectFiatFromCryptoValue(state, account.formattedBalance, account.symbol),
+    );
 
     const isUtxoBasedNetwork = isUtxoBased(account);
     const { address } = getUnusedAddressFromAccount(account);
@@ -37,7 +36,7 @@ export const ReceiveAccountItem = ({ account, onAccountSelect }: ReceiveAccountI
     return (
         <CardList.Item onClick={() => onAccountSelect(account)}>
             <Row gap={12}>
-                <TokenIcon size={24} symbol={account.symbol} />
+                <TokenIcon size={24} networkSymbol={account.symbol} />
 
                 <Column>
                     <Row alignItems="center" gap={8}>
@@ -49,7 +48,7 @@ export const ReceiveAccountItem = ({ account, onAccountSelect }: ReceiveAccountI
                             />
                         </Text>
 
-                        {account.key === selectedAccount?.key && (
+                        {account.key === selectedAccountKey && (
                             <Badge intent="explore" size="small">
                                 Myself
                             </Badge>

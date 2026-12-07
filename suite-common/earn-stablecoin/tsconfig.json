@@ -16,6 +16,10 @@
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
-        { "path": "../../packages/utils" }
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" }
     ]
 }

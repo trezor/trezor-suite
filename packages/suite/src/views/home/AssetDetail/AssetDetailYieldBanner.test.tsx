@@ -7,12 +7,12 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { getWrappedNativeToken } from '@trezor/network-ethereum/constants';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -34,10 +34,10 @@ const USDC_ON_ETH = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress
 
 const USDC_ASSET_KEY = getWalletAssetKey({
     deviceState: DEVICE_STATE,
-    symbol: ETH,
+    networkSymbol: ETH,
     contractAddress: USDC_ON_ETH,
 });
-const ETH_ASSET_KEY = getWalletAssetKey({ deviceState: DEVICE_STATE, symbol: ETH });
+const ETH_ASSET_KEY = getWalletAssetKey({ deviceState: DEVICE_STATE, networkSymbol: ETH });
 
 const ethereumAccount = mockWalletAccount({
     symbol: ETH,

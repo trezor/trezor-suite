@@ -1,7 +1,7 @@
 import type { BuyTradeQuoteRequest } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { tradeEndpoint } from '../../fixtures/trading';
@@ -72,9 +72,7 @@ test.describe('Trading - Buy BTC', { tag: ['@T3W1', '@T3T1'] }, () => {
         { annotation: createTestAnnotation({ stream: TestStream.Trade }) },
         async ({ page, tradingPage, tradingMock, tradingResponses }) => {
             await test.step('Base currency amount converts to the crypto the buy requests', async () => {
-                await page.expectReduxObjectNotToBeEmpty('wallet.trading.buy.buyInfo', {
-                    timeout: 30_000,
-                });
+                await tradingPage.waitForFormReset('wallet.trading.buy.buyInfo');
                 const quotesRequest = page.waitForRequest(tradeEndpoint.buyQuotes);
                 await tradingPage.inputs.baseCurrencyAmount.fill(baseCurrencyAmount);
 

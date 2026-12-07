@@ -1,8 +1,9 @@
 import { isEvmTxSimulationSupported } from '@suite-common/tx-simulation';
-import { asNetworkSymbol, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import { type Account, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { getPrecomposedTxWithAccountToken } from '@suite-common/wallet-utils';
 import TrezorConnect, { type MethodInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 import { selectConnectPopupCall } from '../connectPopupReducer';

@@ -35,12 +35,14 @@ type GetQuoteRequestData = {
     formValues: MinimalExchangeFormProps;
     network: Network;
     shouldSendInSats: boolean | undefined;
+    isDexOnly?: boolean;
 };
 
 export const getQuoteRequestData = ({
     formValues,
     network,
     shouldSendInSats,
+    isDexOnly,
 }: GetQuoteRequestData): ExchangeTradeQuoteRequest | undefined => {
     const { outputs, receiveCryptoSelect, sendCryptoSelect, receiveAddress, fromAddress } =
         formValues;
@@ -67,7 +69,7 @@ export const getQuoteRequestData = ({
         receive: receiveCryptoSelect.id,
         send: sendCryptoSelect.id,
         sendStringAmount,
-        dex: 'enable',
+        dex: isDexOnly ? 'exclusively' : 'enable',
         receiveAddress,
         fromAddress,
     };
@@ -90,13 +92,21 @@ export const handleExchangeRequestThunk = createThunk<
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/handleRequest`,
     async (
-        { formValues, network, shouldSendInSats, composeRequestCallback, resolveFromAddress },
+        {
+            formValues,
+            network,
+            shouldSendInSats,
+            composeRequestCallback,
+            resolveFromAddress,
+            isDexOnly,
+        },
         { dispatch, getState, fulfillWithValue, rejectWithValue, signal, extra },
     ) => {
         const formRequestData = getQuoteRequestData({
             formValues,
             network,
             shouldSendInSats,
+            isDexOnly,
         });
 
         if (!formRequestData) {

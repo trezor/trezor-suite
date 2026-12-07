@@ -2,10 +2,10 @@ import React from 'react';
 import { Text } from 'react-native';
 
 import { type TradingExchangeType, type TradingSellType } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { btc1NormalAccount, mercuryoDexQuote } from '@suite-native/trading-fixtures';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TradeInfo } from './TradeInfo';
 import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils';

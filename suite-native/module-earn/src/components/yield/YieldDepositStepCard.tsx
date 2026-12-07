@@ -1,6 +1,7 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { Translation } from '@suite-native/intl';
 import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type YieldFlowStep, YieldFlowStepCard } from './YieldFlowStepCard';
 

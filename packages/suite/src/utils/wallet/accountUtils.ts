@@ -1,7 +1,6 @@
+import { type WalletParams } from '@suite/router';
 import { type Account } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
-
-import { type WalletParams } from '#src/types/wallet';
 
 export const getSelectedAccount = (
     deviceState: StaticSessionId | undefined,
@@ -27,3 +26,13 @@ export const getSelectedAccount = (
         ) || null
     );
 };
+
+type IsAccountBalanceOnlyCoinParams = {
+    shownTokenCount: number;
+    hasStaking: boolean;
+};
+
+export const isAccountBalanceOnlyCoin = ({
+    shownTokenCount,
+    hasStaking,
+}: IsAccountBalanceOnlyCoinParams): boolean => shownTokenCount === 0 && !hasStaking;

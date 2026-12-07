@@ -1,24 +1,26 @@
+import { type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
+
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import {
+    type StakingRootState,
+    selectStakingAccountNotice,
+    useNetworkStakingPeriods,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
     CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
-    CARDANO_EPOCH_DAYS,
 } from '@suite-common/wallet-constants';
-import {
-    getDaysToAddToPoolInitial,
-    selectEthereumValidatorsQueue,
-    selectPoolStatsApy,
-} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { StepList } from '@trezor/components';
-import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
-import { useSelector } from '#src/hooks/suite';
+import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 
-import { EarnInfoRow } from './EarnInfoRow';
+import { EarnInfoRow, getEarnInfoRowDaysContent } from './EarnInfoRow';
 
 interface EarnStakingInfoProps {
     account: Account;
@@ -27,9 +29,10 @@ interface EarnStakingInfoProps {
 
 interface EarnStakingRowsProps {
     flow: EarnFlow;
-    displaySymbol: string;
-    apy: number | null;
-    daysToAddToPool?: number;
+    networkSymbol: NetworkSymbol;
+    rate: ReactNode;
+    entryPeriodDays: number | null;
+    rewardPeriodDays: number | null;
 }
 
 const StakingSignRow = ({ flow }: Pick<EarnStakingRowsProps, 'flow'>) => (
@@ -47,21 +50,18 @@ const StakingSignRow = ({ flow }: Pick<EarnStakingRowsProps, 'flow'>) => (
     />
 );
 
-const ApproximateApy = ({ apy }: Pick<EarnStakingRowsProps, 'apy'>) => {
-    const formatApyValue = useFormatApy();
-
-    return apy === null ? (
-        <Translation id="TR_EARN_APY_N_A" />
+const RewardsEveryHeading = ({ days }: { days: number | null }) =>
+    days === null ? (
+        <Translation id="TR_EARN_REWARDS_EVERY_WITHOUT_DAYS" />
     ) : (
-        <Translation id="TR_EARN_APY_APPROX" values={{ apyPercent: formatApyValue(apy) }} />
+        <Translation id="TR_EARN_REWARDS_EVERY" values={{ days }} />
     );
-};
 
 const EthereumStakingRows = ({
     flow,
-    displaySymbol,
-    apy,
-    daysToAddToPool,
+    networkSymbol,
+    rate,
+    entryPeriodDays,
 }: EarnStakingRowsProps) => (
     <>
         <StakingSignRow flow={flow} />
@@ -70,27 +70,26 @@ const EthereumStakingRows = ({
             subheading={
                 <Translation
                     id="TR_EARN_STAKING_GETTING_READY"
-                    values={{ networkDisplaySymbol: displaySymbol }}
+                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={{
-                text: (
-                    <Translation
-                        id="TR_EARN_APPROXIMATE_DAYS"
-                        values={{ count: daysToAddToPool }}
-                    />
-                ),
-            }}
+            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_REWARDS_WEEKLY" />}
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
 
-const SolanaStakingRows = ({ flow, displaySymbol, apy }: EarnStakingRowsProps) => (
+const SolanaStakingRows = ({
+    flow,
+    networkSymbol,
+    rate,
+    entryPeriodDays,
+    rewardPeriodDays,
+}: EarnStakingRowsProps) => (
     <>
         <StakingSignRow flow={flow} />
         <EarnInfoRow
@@ -98,31 +97,32 @@ const SolanaStakingRows = ({ flow, displaySymbol, apy }: EarnStakingRowsProps) =
             subheading={
                 <Translation
                     id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
-                    values={{ networkDisplaySymbol: displaySymbol }}
+                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={{
-                text: <Translation id="TR_UP_TO_DAYS" values={{ count: SOLANA_EPOCH_DAYS }} />,
-            }}
+            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_UP_TO_DAYS')}
         />
         <EarnInfoRow
-            heading={
-                <Translation id="TR_EARN_REWARDS_EVERY" values={{ days: SOLANA_EPOCH_DAYS }} />
-            }
+            heading={<RewardsEveryHeading days={rewardPeriodDays} />}
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
 
-const CardanoStakingRows = ({ flow, apy }: EarnStakingRowsProps) => (
+const CardanoStakingRows = ({
+    flow,
+    rate,
+    rewardPeriodDays,
+    hasCurrentProvider,
+}: EarnStakingRowsProps & { hasCurrentProvider: boolean }) => (
     <>
         <StakingSignRow flow={flow} />
         <EarnInfoRow
             heading={
                 <Translation
                     id={
-                        flow === EarnFlow.UpdateProvider
+                        flow === EarnFlow.UpdateProvider && hasCurrentProvider
                             ? 'TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER'
                             : 'TR_EARN_ENTER_ACTIVATION_PERIOD'
                     }
@@ -143,44 +143,43 @@ const CardanoStakingRows = ({ flow, apy }: EarnStakingRowsProps) => (
         />
         <EarnInfoRow
             heading={
-                <Translation
-                    id={
-                        flow === EarnFlow.UpdateProvider
-                            ? 'TR_EARN_START_EARNING_FROM_NEW_PROVIDER'
-                            : 'TR_EARN_REWARDS_EVERY'
-                    }
-                    values={{ days: CARDANO_EPOCH_DAYS }}
-                />
+                flow === EarnFlow.UpdateProvider ? (
+                    <Translation id="TR_EARN_START_EARNING_FROM_NEW_PROVIDER" />
+                ) : (
+                    <RewardsEveryHeading days={rewardPeriodDays} />
+                )
             }
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
-            content={{ text: <ApproximateApy apy={apy} /> }}
+            content={{ text: rate }}
         />
     </>
 );
 
 export const EarnStakingInfo = ({ account, flow }: EarnStakingInfoProps) => {
-    const validatorsQueue = useSelector(selectEthereumValidatorsQueue);
-
-    const apy = useSelector(state => selectPoolStatsApy(state, { networkSymbol: account.symbol }));
-
-    const daysToAddToPoolInitial = getDaysToAddToPoolInitial(validatorsQueue);
-    const displaySymbol = getNetworkDisplaySymbol(account.symbol);
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol });
+    const { entryPeriodDays, rewardPeriodDays } = useNetworkStakingPeriods(account.symbol);
+    const hasCurrentProvider = useSelector(
+        (state: StakingRootState) =>
+            selectStakingAccountNotice(state, account.key)?.kind !== 'no-stake-pool',
+    );
+    const rowsProps: EarnStakingRowsProps = {
+        flow,
+        networkSymbol: account.symbol,
+        rate: <StakingRateTooltip networkSymbol={account.symbol} rate={rate} rateKind={rateKind} />,
+        entryPeriodDays,
+        rewardPeriodDays,
+    };
 
     const content = (() => {
         switch (account.networkType) {
             case 'ethereum':
-                return (
-                    <EthereumStakingRows
-                        flow={flow}
-                        displaySymbol={displaySymbol}
-                        apy={apy}
-                        daysToAddToPool={daysToAddToPoolInitial}
-                    />
-                );
+                return <EthereumStakingRows {...rowsProps} />;
             case 'solana':
-                return <SolanaStakingRows flow={flow} displaySymbol={displaySymbol} apy={apy} />;
+                return <SolanaStakingRows {...rowsProps} />;
             case 'cardano':
-                return <CardanoStakingRows flow={flow} displaySymbol={displaySymbol} apy={apy} />;
+                return (
+                    <CardanoStakingRows {...rowsProps} hasCurrentProvider={hasCurrentProvider} />
+                );
             default:
                 return null;
         }

@@ -1,4 +1,6 @@
-import { type Network, asNetworkSymbol } from './networkTypes';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import { type Network } from './networkTypes';
 import {
     filterNetworksByName,
     getDisplaySymbol,
@@ -162,7 +164,7 @@ describe(isNetworkUsingExternalBackend.name, () => {
 describe(getNetworksWithMevProtection.name, () => {
     it('returns string with all networks with MEV protection', () => {
         expect(getNetworksWithMevProtection()).toEqual(
-            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain',
+            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain, Solana',
         );
     });
 });
@@ -188,7 +190,7 @@ describe(getDisplaySymbol.name, () => {
         expect(getDisplaySymbol('USDC', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')).toBe('USDC');
     });
 
-    it('truncates symbols longer than the maximum length', () => {
-        expect(getDisplaySymbol('SUPERLONGTOKEN')).toBe('SUPERLONGT...');
+    it('returns long token symbols whole', () => {
+        expect(getDisplaySymbol('SUPERLONGTOKEN')).toBe('SUPERLONGTOKEN');
     });
 });

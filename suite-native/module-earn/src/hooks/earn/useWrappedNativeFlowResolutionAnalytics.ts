@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type EvmPendingTxStatus, type WrappedNativeFlowType } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useCurrentRef } from '@trezor/react-utils';
 
 import { useWrappedNativeFlowReport } from './useWrappedNativeFlowReport';

@@ -1,7 +1,7 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import type * as metadataActions from '../metadataActions';
 import * as METADATA from '../metadataConstants';
@@ -536,7 +536,6 @@ const init: Fixture<(typeof metadataLabelingActions)['initThunk']>[] = [
                 providers: [],
                 selectedProvider: {},
             },
-            suite: { online: true },
         },
         params: [false],
         result: [

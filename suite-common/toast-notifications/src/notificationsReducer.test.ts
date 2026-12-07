@@ -1,5 +1,5 @@
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { notificationsActions } from './notificationsActions';
 import { createNotificationsReducer } from './notificationsReducer';

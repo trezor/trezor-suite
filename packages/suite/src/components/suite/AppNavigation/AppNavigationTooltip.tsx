@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react';
 
-import { selectFullSelectedAccount } from '@suite/account';
+import { selectIsSelectedAccountLoading } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { Tooltip } from '@trezor/components';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface AppNavigationTooltipProps {
     children: ReactNode;
@@ -12,9 +12,7 @@ interface AppNavigationTooltipProps {
 }
 
 export const AppNavigationTooltip = ({ children, isActiveTab }: AppNavigationTooltipProps) => {
-    const selectedAccount = useSelector(selectFullSelectedAccount);
-
-    const isAccountLoading = selectedAccount.status === 'loading';
+    const isAccountLoading = useSelector(selectIsSelectedAccountLoading);
 
     return (
         <Tooltip

@@ -1,9 +1,11 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type ExternalOutput, type PrecomposedTransaction } from '@suite-common/wallet-types';
-import { calculateTotal } from '@suite-common/wallet-utils';
+import { calculateTronContractCallBurnSun } from '@suite-common/wallet-utils';
+import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TRON_MEMO_FEE_SUN } from '@trezor/network-tron/constants';
-import { BigNumber } from '@trezor/utils';
 
+import { getContractCallFeeFields } from './getContractCallFeeFields';
 import { type EstimateFeeLevel } from './types';
 
 export const calculateRawContractCall = (
@@ -13,13 +15,29 @@ export const calculateRawContractCall = (
     networkSymbol: NetworkSymbol,
     bytes: number,
     hasMemo: boolean,
+    tronResources?: TronAccountExtraData,
 ): PrecomposedTransaction => {
-    const baseFeeInSun = feeLevel.feePerTx || '0';
-    const memoFeeInSun = hasMemo ? TRON_MEMO_FEE_SUN : 0;
-    const totalFeeInSun = new BigNumber(baseFeeInSun).plus(memoFeeInSun).toString();
+    const feeFields = getContractCallFeeFields(feeLevel);
     const amount = 'amount' in output ? (output.amount ?? '0') : '0';
 
-    if (new BigNumber(calculateTotal(amount, totalFeeInSun)).isGreaterThan(availableBalance)) {
+    const payloadData = {
+        type: 'nonfinal' as const,
+        totalSpent: amount,
+        max: undefined,
+        memoFee: hasMemo ? String(TRON_MEMO_FEE_SUN) : undefined,
+        ...feeFields,
+        bytes,
+        inputs: [],
+    };
+    const burnedFeeSun = calculateTronContractCallBurnSun({
+        energyCostSun: payloadData.feeLimit,
+        energyPrice: payloadData.feePerByte ?? '0',
+        bytes,
+        memoFeeSun: payloadData.memoFee ?? 0,
+        tronResources,
+    });
+
+    if (burnedFeeSun.plus(amount).isGreaterThan(availableBalance)) {
         return {
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
@@ -32,26 +50,10 @@ export const calculateRawContractCall = (
         } as const;
     }
 
-    const energyConsumed =
-        feeLevel.feePerTx && feeLevel.feePerUnit && !new BigNumber(feeLevel.feePerUnit).isZero()
-            ? new BigNumber(feeLevel.feePerTx).dividedToIntegerBy(feeLevel.feePerUnit).toNumber()
-            : 0;
-    const payloadData = {
-        type: 'nonfinal' as const,
-        totalSpent: amount,
-        max: undefined,
-        fee: baseFeeInSun,
-        memoFee: hasMemo ? String(TRON_MEMO_FEE_SUN) : undefined,
-        feePerByte: feeLevel.feePerUnit,
-        feeLimit: feeLevel.feeLimit,
-        energyConsumed,
-        bytes,
-        inputs: [],
-    };
-
     if (output.type === 'payment') {
         return {
             ...payloadData,
+            burnedFee: burnedFeeSun.toString(),
             type: 'final',
             inputs: [],
             outputsPermutation: [0],
@@ -59,5 +61,5 @@ export const calculateRawContractCall = (
         };
     }
 
-    return payloadData;
+    return { ...payloadData, burnedFee: burnedFeeSun.toString() };
 };

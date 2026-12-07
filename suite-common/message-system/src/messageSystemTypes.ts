@@ -6,7 +6,8 @@ import type {
     WrappedNativeFlowType,
     YieldFlowType,
 } from '@suite-common/suite-types';
-import type { AccountType, NetworkSymbol, StakingNetworkSymbol } from '@suite-common/wallet-config';
+import type { AccountType, StakingNetworkSymbol } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type EarnDashboardType = 'staking' | 'yield';
 
@@ -228,6 +229,7 @@ export type ContextDomain = FunctionContextReturnValues;
 
 export enum ExperimentId {
     assetFirstHomeTable = 'da21537c-d393-4292-9908-cba1eabdb651',
+    // No code reads it; kept so experiment analytics name it until its config.v1.json entry is retired.
     assetFirstHomeTableMobile = 'd0dca9bc-578f-47c9-97a9-fc83d2b27713',
     tradingFeedbackForm = '092db279-98dc-418e-bbfa-ef70716fb211',
     tradingFiatValues = 'b73df44d-37ed-4b66-aba1-5c4164493bae',

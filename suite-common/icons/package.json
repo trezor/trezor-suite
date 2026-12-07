@@ -16,7 +16,7 @@
     "devDependencies": {
         "@trezor/dependency-injection": "workspace:*",
         "fantasticon": "4.1.0",
-        "prettier": "^3.9.9",
+        "prettier": "^3.10.1",
         "sharp": "^0.35.5",
         "svgo": "^4.1.0"
     },
@@ -27,6 +27,6 @@
         "@trezor/logger": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
-        "zod": "4.6.7"
+        "@trezor/zod": "workspace:*"
     }
 }

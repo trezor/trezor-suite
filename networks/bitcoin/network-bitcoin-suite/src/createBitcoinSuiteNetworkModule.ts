@@ -1,0 +1,30 @@
+import {
+    type BitcoinSignDeps,
+    type BitcoinSuiteCommonNetworkModule,
+    type BitcoinVerifyDeps,
+    createBitcoinSign,
+    createBitcoinSuiteCommonNetworkModule,
+    createBitcoinVerify,
+} from '@trezor/network-bitcoin-suite-common';
+import { supportedBitcoinNetworks } from '@trezor/network-bitcoin-types';
+import {
+    type SuiteNetworkModule,
+    createNetworkModuleSuite,
+} from '@trezor/network-module-suite-types';
+
+import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
+import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
+
+export type BitcoinSuiteNetworkModuleDeps = BitcoinSignDeps & BitcoinVerifyDeps;
+
+export type BitcoinSuiteNetworkModule = SuiteNetworkModule<BitcoinSuiteCommonNetworkModule>;
+
+export const createBitcoinSuiteNetworkModule = (
+    deps: BitcoinSuiteNetworkModuleDeps,
+): BitcoinSuiteNetworkModule =>
+    createNetworkModuleSuite(createBitcoinSuiteCommonNetworkModule(), supportedBitcoinNetworks, {
+        signVerify: {
+            Sign: createBitcoinSignComponent({ bitcoinSign: createBitcoinSign(deps) }),
+            Verify: createBitcoinVerifyComponent({ bitcoinVerify: createBitcoinVerify(deps) }),
+        },
+    });

@@ -1,5 +1,5 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type StakeFormState, type StakeType } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type EthNetwork = 'hoodi' | 'mainnet';
 

@@ -1,8 +1,9 @@
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import TrezorConnect, { type AccountInfo, type PROTO } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type DeviceIdentity } from '@trezor/connect-common/src/types/params';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Result, exhaustive } from '@trezor/type-utils';
 
 type DeviceParam = DeviceIdentity & { useEmptyPassphrase?: boolean };
@@ -23,6 +24,8 @@ type GetPublicKeyForNetworkTypeParams = {
     showOnTrezor?: boolean;
     // Only meaningful for `cardano`.
     derivationType?: PROTO.CardanoDerivationType;
+    // Names the call for `TrezorConnect.cancel`, which then ends this work on the device as well.
+    callId?: string;
 };
 
 // Single entry point for "show/derive the public key on-device", used both by regular account
@@ -36,9 +39,10 @@ export const getPublicKeyForNetworkType = ({
     coin: symbol,
     showOnTrezor = true,
     derivationType,
+    callId,
 }: GetPublicKeyForNetworkTypeParams) => {
     const coin = symbol && asCoinSymbol(symbol);
-    const params = { device, path, coin, showOnTrezor, derivationType };
+    const params = { device, path, coin, showOnTrezor, derivationType, callId };
 
     switch (networkType) {
         case 'bitcoin':
@@ -72,6 +76,8 @@ type GetAddressForNetworkTypeParams = {
     // Required to resolve `cardano` — omitted callers (e.g. a bare candidate with no derived
     // Account) get the same "not defined" error as a genuinely unsupported network.
     cardano?: CardanoAddressForNetworkTypeParams;
+    // Names the call for `TrezorConnect.cancel`, which then ends this work on the device as well.
+    callId?: string;
 };
 
 // Single entry point for "show/derive an address on-device". `getAddress` only understands
@@ -85,9 +91,10 @@ export const getAddressForNetworkType = ({
     chunkify = false,
     unlockPath,
     cardano,
+    callId,
 }: GetAddressForNetworkTypeParams) => {
     const coin = symbol && asCoinSymbol(symbol);
-    const params = { device, path, unlockPath, coin, chunkify, showOnTrezor };
+    const params = { device, path, unlockPath, coin, chunkify, showOnTrezor, callId };
 
     switch (networkType) {
         case 'tron':
@@ -96,7 +103,7 @@ export const getAddressForNetworkType = ({
             return TrezorConnect.ethereumGetAddress(params);
         case 'cardano':
             return cardano
-                ? TrezorConnect.cardanoGetAddress({ device, chunkify, ...cardano })
+                ? TrezorConnect.cardanoGetAddress({ device, chunkify, callId, ...cardano })
                 : methodNotDefinedError('getAddress');
         case 'ripple':
             return TrezorConnect.rippleGetAddress(params);
@@ -118,6 +125,8 @@ type GetDescriptorForNetworkTypeParams = {
     coin?: NetworkSymbol;
     // Only meaningful for `cardano`.
     derivationType?: PROTO.CardanoDerivationType;
+    // Names the call for `TrezorConnect.cancel`, which then ends this work on the device as well.
+    callId?: string;
 };
 
 type DeviceAccountDescriptor = Pick<
@@ -126,18 +135,19 @@ type DeviceAccountDescriptor = Pick<
 >;
 
 // Returns the account descriptor (xpub for UTXO networks, address for account-based networks)
-// with the device-derived fields which `TrezorConnect.getAccountInfo({ descriptor })` lacks.
+// with the device-derived fields which `TrezorBlockchain.getAccountInfo({ descriptor })` lacks.
 export const getDescriptorForNetworkType = ({
     device,
     networkType,
     path,
     coin: symbol,
     derivationType,
+    callId,
 }: GetDescriptorForNetworkTypeParams): Promise<
     Result<DeviceAccountDescriptor, SerializedError>
 > => {
     const coin = symbol && asCoinSymbol(symbol);
-    const params = { device, path, coin, showOnTrezor: false, derivationType };
+    const params = { device, path, coin, showOnTrezor: false, derivationType, callId };
 
     const extractDescriptor =
         <T, E>(extract: (payload: T) => DeviceAccountDescriptor) =>

@@ -21,7 +21,7 @@ import { NumberInput } from '@trezor/product-components';
 import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSelectedTradingAsset } from '#src/hooks/wallet/trading/form/common/useSelectedTradingAsset';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import {
@@ -34,7 +34,7 @@ import { useTradingQuoteAmounts } from '#src/views/wallet/trading/common/hooks/u
 import { useTradingSelectedQuote } from '#src/views/wallet/trading/common/hooks/useTradingSelectedQuote';
 
 import { TradingFormInputAmountPlaceholder } from './TradingFormInputAmountPlaceholder';
-import { getFiatInputRules } from './tradingFormInputFiatCryptoRules';
+import { getFiatInputRules, isTradingAmountLimitError } from './tradingFormInputFiatCryptoRules';
 import {
     TRADING_AMOUNT_HEIGHT,
     TRADING_AMOUNT_PLACEHOLDER,
@@ -56,6 +56,7 @@ const TradingFormInputFiatContent = ({
         control,
         formState: { errors },
         getValues,
+        getFieldState,
         setValue,
         trigger,
         clearErrors,
@@ -143,10 +144,10 @@ const TradingFormInputFiatContent = ({
     ]);
 
     useDidUpdate(() => {
-        if (amountLimits) {
+        if (amountLimits || isTradingAmountLimitError(getFieldState(fiatInputName).error?.type)) {
             trigger(fiatInputName);
         }
-    }, [amountLimits, fiatInputName, trigger]);
+    }, [amountLimits, fiatInputName, getFieldState, trigger]);
 
     const isDerivedAmountLoading =
         !!amountInCrypto && !context.isAmountEmpty && context.form.state.isFormLoading;

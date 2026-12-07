@@ -10,10 +10,24 @@ import {
 import { type DebugRootState, selectDebug } from '@suite/debug';
 import { type FeedbackFeatureName } from '@suite/experimental';
 import { type FlagsRootState, selectFlags } from '@suite/flags';
-import { selectMetadata, selectMetadataError } from '@suite/metadata';
-import { type SuiteSettingsRootState, selectSuiteSettings } from '@suite/settings';
-import { type DesktopSuiteSyncRootState, selectSuiteSync } from '@suite/suite-sync';
-import { type AnalyticsRootState, selectAnalytics } from '@suite-common/analytics-redux';
+import { selectMetadata, selectMetadataEnabled, selectMetadataError } from '@suite/metadata';
+import {
+    type SuiteSettingsRootState,
+    selectExperimentalFeatures,
+    selectSuiteSettings,
+} from '@suite/settings';
+import {
+    type DesktopSuiteSyncRootState,
+    selectIsUnsupportedDeviceBannerDismissed,
+    selectSuiteSync,
+} from '@suite/suite-sync';
+import {
+    type AnalyticsRootState,
+    selectAnalytics,
+    selectAnalyticsInstanceId,
+    selectCustomAnalyticsUrl,
+    selectLoggerEnabled,
+} from '@suite-common/analytics-redux';
 import { type WithBluetoothState, selectKnownDevices } from '@suite-common/bluetooth';
 import {
     type ConnectPopupStateRootState,
@@ -23,7 +37,15 @@ import { type DeviceRootState, deviceActions, selectDevices } from '@suite-commo
 import { type DiscreetModeRootState, selectDiscreetMode } from '@suite-common/discreet-mode';
 import { type FeatureFeedbackRootState, selectFeatureFeedback } from '@suite-common/feedback';
 import { type FirmwareRootState, selectFirmwareChannel } from '@suite-common/firmware';
-import { type MessageSystemRootState, selectMessageSystem } from '@suite-common/message-system';
+import {
+    type MessageSystemRootState,
+    selectAllManuallyAddedExperimentIds,
+    selectAllManuallyAddedMessageIds,
+    selectDismissedMessages,
+    selectMessageSystemConfig,
+    selectMessageSystemConfigSource,
+    selectMessageSystemCurrentSequence,
+} from '@suite-common/message-system';
 import { type MetadataState } from '@suite-common/metadata-types';
 import {
     type PersistentDeviceDataRootState,
@@ -32,21 +54,31 @@ import {
 import { type EncryptedHex } from '@suite-common/platform-encryption';
 import { type ReceiveRootState, selectReceiveAccountState } from '@suite-common/receive';
 import {
+    type ReferAFriendRootState,
+    selectReferAFriendSettings,
+    selectReferAFriendWallets,
+} from '@suite-common/refer-a-friend';
+import { selectIsSuiteSyncDebugEnabled } from '@suite-common/suite-sync';
+import {
     type WithSuiteSyncQuotaManagerState,
-    selectSuiteSyncQuotaManager,
+    selectEnforceQuotaManager,
+    selectOwnersAllowance,
+    selectQuotaManagerBaseUrl,
+    selectRegisteredDevices,
 } from '@suite-common/suite-sync-quota-manager';
 import { type SuiteSyncOwnerSerialized } from '@suite-common/suite-sync-storage';
+import type { TrezorDevice } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
-import { type ThpRootState, selectThp } from '@suite-common/thp';
+import { type ThpRootState, selectThpCredentials } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type DefinitionType,
     type TokenDefinitionsRootState,
     type TokenManagementAction,
-    selectTokenDefinitions,
+    selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
 import type { TradingTransaction } from '@suite-common/trading';
-import type { Explorer, NetworkSymbol } from '@suite-common/wallet-config';
+import type { Explorer } from '@suite-common/wallet-config';
 import { FormDraftPrefixKeyValues } from '@suite-common/wallet-constants';
 import {
     type AccountsRootState,
@@ -73,6 +105,7 @@ import {
     selectWalletSettings,
 } from '@suite-common/wallet-core';
 import type {
+    Account,
     AccountKey,
     FormDraftKeyPrefix,
     FormState,
@@ -87,24 +120,22 @@ import {
 import { type WalletConnectStateRootState, selectSessions } from '@suite-common/walletconnect';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
 import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
-import { type GraphState } from '#src/reducers/wallet/graphReducer';
-import { selectGraph } from '#src/reducers/wallet/graphReducer';
 import {
     selectEvmSettings,
     selectSeenDisconnectNotificationForDeviceIds,
 } from '#src/selectors/suite/suiteSelectors';
-import { type DbDep } from '#src/storage/createDb';
-import type { TrezorDevice } from '#src/types/suite';
-import type { Account } from '#src/types/wallet';
-import { type GraphData } from '#src/types/wallet/graph';
+import { selectGraph } from '#src/selectors/wallet/graphSelectors';
+import { type DbDep } from '#src/storage/Db';
+import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
-import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph';
+import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
 
-import { STORAGE } from './constants';
+import * as STORAGE from './constants/storageConstants';
 
 type SaveExplorerParams = {
     symbol: NetworkSymbol;
@@ -254,7 +285,7 @@ export const saveThpCredentialsThunk = createThunk<
     { state: SaveThpCredentialsThunkState; extra: SaveThpCredentialsThunkDeps }
 >(`${STORAGE.MODULE_PREFIX}/saveThpCredentials`, async (_, { getState, extra }) => {
     if (!extra.services.db.isAccessible()) return;
-    const { credentials } = selectThp(getState());
+    const credentials = selectThpCredentials(getState());
     await extra.services.db.addItem('thp', { credentials }, 'value', true);
 });
 
@@ -417,7 +448,7 @@ export const forgetDeviceThunk =
         const hasLegacyLabelsMigrated = cloneObject(metadata.hasLegacyLabelsMigrated);
         delete hasLegacyLabelsMigrated[walletDescriptor];
 
-        const metadataError = metadata.error;
+        const metadataError = selectMetadataError(getState());
         const error = metadataError ? cloneObject(metadataError) : undefined;
         delete error?.[staticSessionId];
 
@@ -696,7 +727,9 @@ export const saveSuiteSettingsThunk =
                 settings: {
                     ...suiteSettings,
                     // Temporary measure to always start Suite with password manager off
-                    experimental: suiteSettings.experimental?.filter(e => e !== 'password-manager'),
+                    experimental: selectExperimentalFeatures(getState())?.filter(
+                        e => e !== 'password-manager',
+                    ),
                 },
                 flags,
                 evmSettings,
@@ -756,9 +789,7 @@ export const saveTokenManagementThunk =
         extra: SaveTokenManagementThunkDeps,
     ) => {
         if (!extra.services.db.isAccessible()) return;
-        const tokenDefinitions = selectTokenDefinitions(getState());
-        const tokenDefinitionsType = tokenDefinitions[symbol]?.[type];
-        const data = tokenDefinitionsType?.[status];
+        const data = selectNetworkTokenDefinitions(getState(), symbol)?.[type]?.[status];
 
         const key = `${symbol}-${type}-${status}`;
 
@@ -785,10 +816,10 @@ export const saveAnalyticsThunk =
             'analytics',
             {
                 enabled: analytics.enabled,
-                instanceId: analytics.instanceId,
+                instanceId: selectAnalyticsInstanceId(getState()),
                 confirmed: analytics.confirmed,
-                customAnalyticsUrl: analytics.customAnalyticsUrl,
-                loggerEnabled: analytics.loggerEnabled,
+                customAnalyticsUrl: selectCustomAnalyticsUrl(getState()),
+                loggerEnabled: selectLoggerEnabled(getState()),
             },
             'suite',
             true,
@@ -841,7 +872,7 @@ export const saveMetadataSettingsThunk =
 
         await saveMetadata(extra.services, {
             providers: metadata.providers,
-            enabled: metadata.enabled,
+            enabled: selectMetadataEnabled(getState()),
             selectedProvider: metadata.selectedProvider,
             hasLegacyLabelsMigrated: metadata.hasLegacyLabelsMigrated,
         });
@@ -866,9 +897,10 @@ export const saveSuiteSyncSettingsThunk =
             'suiteSyncSettings',
             {
                 isSuiteSyncEnabled: suiteSync.settings.isSuiteSyncEnabled,
-                isSuiteSyncDebugEnabled: suiteSync.settings.isSuiteSyncDebugEnabled,
+                isSuiteSyncDebugEnabled: selectIsSuiteSyncDebugEnabled(getState()),
                 suiteSyncRelayUrl: suiteSync.settings.suiteSyncRelayUrl,
-                isUnsupportedDeviceBannerDismissed: suiteSync.isUnsupportedDeviceBannerDismissed,
+                isUnsupportedDeviceBannerDismissed:
+                    selectIsUnsupportedDeviceBannerDismissed(getState()),
             },
             'suiteSyncSettings',
             true,
@@ -911,17 +943,39 @@ export const saveSuiteSyncQuotaManagerThunk =
     ) => {
         if (!extra.services.db.isAccessible()) return;
 
-        const suiteSyncQuotaManager = selectSuiteSyncQuotaManager(getState());
-
         return extra.services.db.addItem(
             'suiteSyncQuotaManager',
             {
-                baseUrl: suiteSyncQuotaManager.baseUrl,
-                enforceQuotaManager: suiteSyncQuotaManager.enforceQuotaManager,
-                registeredDevices: suiteSyncQuotaManager.registeredDevices,
-                ownersAllowance: suiteSyncQuotaManager.ownersAllowance,
+                baseUrl: selectQuotaManagerBaseUrl(getState()),
+                enforceQuotaManager: selectEnforceQuotaManager(getState()),
+                registeredDevices: selectRegisteredDevices(getState()),
+                ownersAllowance: selectOwnersAllowance(getState()),
             },
             'suiteSyncQuotaManager',
+            true,
+        );
+    };
+
+type SaveReferAFriendThunkState = ReferAFriendRootState;
+
+type SaveReferAFriendThunkDeps = WithServices<DbDep>;
+
+export const saveReferAFriendThunk =
+    () =>
+    (
+        _dispatch: Dispatch<UnknownAction>,
+        getState: () => SaveReferAFriendThunkState,
+        extra: SaveReferAFriendThunkDeps,
+    ) => {
+        if (!extra.services.db.isAccessible()) return;
+
+        return extra.services.db.addItem(
+            'referAFriend',
+            {
+                settings: selectReferAFriendSettings(getState()),
+                wallets: selectReferAFriendWallets(getState()),
+            },
+            'referAFriend',
             true,
         );
     };
@@ -958,31 +1012,22 @@ export const saveMessageSystemThunk =
     ) => {
         if (!extra.services.db.isAccessible()) return;
 
-        const {
-            dismissedMessages,
-            config,
-            currentSequence,
-            configSource,
-            manuallyAddedMessageIds,
-            manuallyAddedExperimentIds,
-        } = selectMessageSystem(getState());
-
         extra.services.db.addItem(
             'messageSystem',
             {
-                config,
-                currentSequence,
-                dismissedMessages,
-                configSource,
-                manuallyAddedMessageIds,
-                manuallyAddedExperimentIds,
+                config: selectMessageSystemConfig(getState()),
+                currentSequence: selectMessageSystemCurrentSequence(getState()),
+                dismissedMessages: selectDismissedMessages(getState()),
+                configSource: selectMessageSystemConfigSource(getState()),
+                manuallyAddedMessageIds: selectAllManuallyAddedMessageIds(getState()),
+                manuallyAddedExperimentIds: selectAllManuallyAddedExperimentIds(getState()),
             },
             'suite',
             true,
         );
     };
 
-type SavePersistentDeviceDataThunkState = PersistentDeviceDataRootState;
+export type SavePersistentDeviceDataThunkState = PersistentDeviceDataRootState;
 
 type SavePersistentDeviceDataThunkDeps = WithServices<DbDep>;
 
@@ -1071,7 +1116,7 @@ export const saveFeatureFeedbackThunk =
         );
     };
 
-type RemoveDatabaseThunkState = DeviceRootState;
+export type RemoveDatabaseThunkState = DeviceRootState;
 
 type RemoveDatabaseThunkDeps = WithServices<DbDep>;
 

@@ -1,5 +1,14 @@
 # Storage changelog
 
+## 26.12.0.1
+
+- replace the optional `descriptor` of `persistentDeviceData` entries with the `descriptors` array
+- add a unique `key` to every remembered device in the `devices` store
+
+## 26.12.0
+
+- add `referAFriend` object store (Refer a Friend API settings and per-device referral records)
+
 ## 26.11.0.2
 
 - add `tradeApiInstallSalt` (per-installation trade API salt) object store

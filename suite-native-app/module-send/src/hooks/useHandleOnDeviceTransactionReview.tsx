@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { isRejected } from '@reduxjs/toolkit';
 
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -18,8 +17,9 @@ import {
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
+    AppTabsRoutes,
     AssetsStackRoutes,
+    HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
     type SendStackParamList,
@@ -57,10 +57,6 @@ export const useHandleOnDeviceTransactionReview = ({
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
     const { showAlert } = useAlert();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
     );
@@ -127,22 +123,18 @@ export const useHandleOnDeviceTransactionReview = ({
                 return;
             }
 
-            if (isAssetsFirstEnabled && networkSymbol) {
-                navigation.navigate(RootStackRoutes.AssetsStack, {
-                    screen: AssetsStackRoutes.AssetDetail,
-                    params: { networkSymbol, tokenContract },
+            if (!networkSymbol) {
+                navigation.popTo(RootStackRoutes.AppTabs, {
+                    screen: AppTabsRoutes.HomeStack,
+                    params: { screen: HomeStackRoutes.Home },
                 });
 
                 return;
             }
 
-            navigation.navigate(RootStackRoutes.AccountDetailStack, {
-                screen: AccountDetailStackRoutes.AccountDetail,
-                params: {
-                    accountKey,
-                    tokenContract,
-                    closeActionType: 'back',
-                },
+            navigation.navigate(RootStackRoutes.AssetsStack, {
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol, tokenContract },
             });
         }
     }, [
@@ -150,7 +142,6 @@ export const useHandleOnDeviceTransactionReview = ({
         tokenContract,
         transaction,
         navigation,
-        isAssetsFirstEnabled,
         networkSymbol,
         handleCommonSignRejection,
         dispatch,

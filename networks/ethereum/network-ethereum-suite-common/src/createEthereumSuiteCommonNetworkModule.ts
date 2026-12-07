@@ -13,9 +13,9 @@ import {
 } from './namedAddress/createEthereumNamedAddressResolverCompositionRoot';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 
-type EthereumSuiteCommonNetworkModuleDeps = EthereumNamedAddressResolverCompositionRootDeps;
+export type EthereumSuiteCommonNetworkModuleDeps = EthereumNamedAddressResolverCompositionRootDeps;
 
-type EthereumSuiteCommonNetworkModule = SuiteCommonNetworkModule;
+export type EthereumSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
 export const createEthereumSuiteCommonNetworkModule = (
     deps: EthereumSuiteCommonNetworkModuleDeps,

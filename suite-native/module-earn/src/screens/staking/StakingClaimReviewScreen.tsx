@@ -3,19 +3,20 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import {
+    formatStakingAmount,
+    isStakingOperationAvailable,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
-    type StakeRootState,
     buildClaimWithdrawRequestData,
     getStakingContractAddress,
-    isSupportedEthStakingNetworkSymbol,
-    isSupportedSolStakingNetworkSymbol,
     selectAccountByKey,
-    selectCanClaimByAccountKey,
-    selectClaimableAmountByAccountKey,
 } from '@suite-common/wallet-core';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
+import { AssetSymbol } from '@suite-native/assets';
 import { BannerInline, Box, Button, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -27,7 +28,6 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT } from '@trezor/network-solana/constants';
-import { BigNumber } from '@trezor/utils';
 
 import { EarnAmountCard } from '../../components/earn/EarnAmountCard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
@@ -46,7 +46,6 @@ export const StakingClaimReviewScreen = () => {
             StackNavigationProps<RootStackParamList, RootStackRoutes.StakingClaimReview>
         >();
     const { accountKey, symbol, pendingTransaction } = route.params;
-    const displaySymbol = getNetworkDisplaySymbol(symbol);
 
     const { isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
@@ -54,34 +53,41 @@ export const StakingClaimReviewScreen = () => {
         stakeType: 'claim',
     });
 
-    const canClaimInstantly = useSelector((state: StakeRootState) =>
-        selectCanClaimByAccountKey(state, accountKey),
-    );
-    const claimableAmount = useSelector((state: StakeRootState) =>
-        selectClaimableAmountByAccountKey(state, accountKey),
-    );
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const { position, totals, access } = useStakingAccountPosition(accountKey);
+
+    const canClaimInstantly = isStakingOperationAvailable({
+        position,
+        access,
+        operation: 'withdraw',
+    });
+    const claimableAmount = formatStakingAmount({
+        amount: totals.withdrawable,
+        networkSymbol: symbol,
+    });
+    const networkType = account?.networkType;
+    const contractAddress = account ? getStakingContractAddress(account, 'claim') : undefined;
+    const hasNoClaimableSolanaStake =
+        networkType === 'solana' && !isPositiveBalance(claimableAmount);
 
     const claimFormState = useMemo(() => {
-        if (!account) return undefined;
-
-        const contractAddress = getStakingContractAddress(account, 'claim');
+        if (contractAddress === undefined) return undefined;
 
         // Ethereum claims via calldata, Solana via the claimable amount.
-        if (account.networkType === 'ethereum') {
+        if (networkType === 'ethereum') {
             return buildEarnComposeFormState(contractAddress, '0', buildClaimWithdrawRequestData());
         }
 
-        if (account.networkType === 'solana') {
-            if (!claimableAmount || !new BigNumber(claimableAmount).gt(0)) return undefined;
+        if (networkType === 'solana') {
+            if (!isPositiveBalance(claimableAmount)) return undefined;
 
             return buildEarnComposeFormState(contractAddress, claimableAmount, '');
         }
 
         return buildEarnComposeFormState(contractAddress, '0', '');
-    }, [account, claimableAmount]);
+    }, [networkType, contractAddress, claimableAmount]);
 
     const {
         formDraft,
@@ -142,7 +148,14 @@ export const StakingClaimReviewScreen = () => {
                         <Text variant="body-md-strong">
                             <Translation
                                 id="earn.claimReviewScreen.title"
-                                values={{ displaySymbol }}
+                                values={{
+                                    displaySymbol: (
+                                        <AssetSymbol
+                                            networkSymbol={symbol}
+                                            variant="body-md-strong"
+                                        />
+                                    ),
+                                }}
                             />
                         </Text>
                     }
@@ -153,14 +166,7 @@ export const StakingClaimReviewScreen = () => {
                     <Button
                         onPress={handleReviewAndSign}
                         isDisabled={
-                            isPending ||
-                            !claimFormState ||
-                            !canClaimInstantly ||
-                            !isFeeReady ||
-                            !(
-                                isSupportedEthStakingNetworkSymbol(symbol) ||
-                                isSupportedSolStakingNetworkSymbol(symbol)
-                            )
+                            isPending || !claimFormState || !canClaimInstantly || !isFeeReady
                         }
                     >
                         <Translation id="earn.claimReviewScreen.reviewAndSignButton" />
@@ -176,25 +182,43 @@ export const StakingClaimReviewScreen = () => {
                         label={<Translation id="earn.claimReviewScreen.amountLabel" />}
                         cryptoAmount={claimableAmount}
                     />
-                    <EarnFeeSection
-                        accountKey={accountKey}
-                        fees={{
-                            hasFeeEstimationError,
-                            isComposingFeeLevels,
-                            retryFeeEstimation,
-                            updateFeeLevelThunk,
-                            selectedFee: formDraft?.selectedFee ?? 'normal',
-                            formDraft,
-                            formDraftKey,
-                        }}
-                    />
+                    {hasNoClaimableSolanaStake && (
+                        <BannerInline
+                            intent="info"
+                            title={
+                                <Translation id="transactionManagement.precomposedTransaction.errors.solanaStakingNothingToClaim" />
+                            }
+                        />
+                    )}
+                    {!hasNoClaimableSolanaStake && (
+                        <EarnFeeSection
+                            accountKey={accountKey}
+                            fees={{
+                                hasFeeEstimationError,
+                                isComposingFeeLevels,
+                                retryFeeEstimation,
+                                updateFeeLevelThunk,
+                                selectedFee: formDraft?.selectedFee ?? 'normal',
+                                formDraft,
+                                formDraftKey,
+                            }}
+                        />
+                    )}
                     {canClaimInstantly && isFeeReady && (
                         <BannerInline
                             intent="brand"
                             title={
                                 <Translation
                                     id="earn.claimReviewScreen.instantClaimBanner"
-                                    values={{ displaySymbol }}
+                                    values={{
+                                        displaySymbol: (
+                                            <AssetSymbol
+                                                networkSymbol={symbol}
+                                                variant="body-sm"
+                                                color="contentBrand"
+                                            />
+                                        ),
+                                    }}
                                 />
                             }
                         />
@@ -208,7 +232,13 @@ export const StakingClaimReviewScreen = () => {
                                     values={{
                                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
                                         amount: claimableLimitAmount,
-                                        symbol: displaySymbol,
+                                        symbol: (
+                                            <AssetSymbol
+                                                networkSymbol={symbol}
+                                                variant="body-sm"
+                                                color="contentInfo"
+                                            />
+                                        ),
                                     }}
                                 />
                             }

@@ -1,21 +1,21 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, Text } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type TronFeeValueProps = {
     trxBurned: string | null;
     areFeesLoading: boolean;
-    resourceLabel: string;
+    resourceParts: string[];
     symbol: NetworkSymbol;
 };
 
 export const TronFeeValue = ({
     trxBurned,
     areFeesLoading,
-    resourceLabel,
+    resourceParts,
     symbol,
 }: TronFeeValueProps) => {
-    const hasResourceCoverage = !!resourceLabel;
+    const hasResourceCoverage = resourceParts.length > 0;
     if (trxBurned !== null) {
         return (
             <HStack alignItems="center" spacing="sp4">
@@ -51,9 +51,13 @@ export const TronFeeValue = ({
 
     if (hasResourceCoverage) {
         return (
-            <Text variant="body-sm" color="contentPrimary">
-                {resourceLabel}
-            </Text>
+            <>
+                {resourceParts.map(part => (
+                    <Text key={part} variant="body-sm" color="contentPrimary">
+                        {part}
+                    </Text>
+                ))}
+            </>
         );
     }
 

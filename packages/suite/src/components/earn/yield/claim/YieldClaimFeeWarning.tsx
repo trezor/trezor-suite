@@ -1,10 +1,10 @@
 import { Translation } from '@suite/intl';
 import { type YieldAccountRewards } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Banner } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useYieldClaimFeeWarning } from './hooks';
+import { useYieldClaimFeeWarning } from './hooks/useYieldClaimFeeWarning';
 
 type YieldClaimFeeWarningProps = {
     accountRewards: YieldAccountRewards | undefined;

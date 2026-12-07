@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
 import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
@@ -182,7 +182,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                     'TR_EARN_YIELD_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
-                    `${REDEEM_SHARES_AMOUNT} trSHUSDCp`,
+                    `${REDEEM_SHARES_AMOUNT}.00 trSHUSDCp`,
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${REDEEM_PAYOUT_AMOUNT} USDC`,

@@ -1,51 +1,29 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode } from 'react';
 
-import {
-    selectAllAccountsToList,
-    selectDiscoveryForSelectedDevice,
-} from '@suite-common/wallet-core';
-import { isAccountFailed } from '@suite-common/wallet-utils';
 import { Card, Column } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
 
-import { useSelector } from '#src/hooks/suite';
-import { type DiscoveryStatusType } from '#src/types/wallet';
-
+import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { type HomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
 import { EmptyWallet } from '../dashboard/PortfolioCard/EmptyWallet';
 import { EmptyWalletSkeleton } from '../dashboard/PortfolioCard/EmptyWalletSkeleton';
-import { PortfolioCardException } from '../dashboard/PortfolioCard/PortfolioCardException';
 
 const EMPTY_STATE_MIN_HEIGHT = 329;
-
-type DiscoveryException = Extract<DiscoveryStatusType, { status: 'exception' }>;
 
 type HomeAssetEmptyStateProps = {
     kind: HomeAssetEmptyStateKind;
 };
 
 export const HomeAssetEmptyState = ({ kind }: HomeAssetEmptyStateProps) => {
-    const discovery = useSelector(selectDiscoveryForSelectedDevice);
-    const accounts = useSelector(selectAllAccountsToList);
-    const failedAccounts = useMemo(() => accounts.filter(isAccountFailed), [accounts]);
-
-    const renderException = (type: DiscoveryException['type']) => (
-        <PortfolioCardException
-            exception={{ status: 'exception', type }}
-            discovery={discovery}
-            failed={failedAccounts}
-        />
-    );
-
     const getContent = (): ReactNode => {
         switch (kind) {
             case 'noNetworkEnabled':
-                return renderException('discovery-empty');
+                return <HomeAssetDiscoveryException type="discovery-empty" />;
             case 'discoveryFailed':
             case 'passphraseCancelled':
-                return renderException('discovery-failed');
+                return <HomeAssetDiscoveryException type="discovery-failed" />;
             case 'deviceUnavailable':
-                return renderException('device-unavailable');
+                return <HomeAssetDiscoveryException type="device-unavailable" />;
             case 'loading':
                 return <EmptyWalletSkeleton />;
             case 'emptyWallet':

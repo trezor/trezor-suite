@@ -26,6 +26,7 @@ type GetDisplayMaxLengthParams = {
 const RAW_DECIMAL_SEPARATOR = '.';
 const KEYPAD_DECIMAL_SEPARATORS = [',', '.'];
 const RAW_AMOUNT_REGEX = /^\d*\.?\d*$/;
+const TYPED_AMOUNT_REGEX = /^\d*[.,]?\d*$/;
 
 export const formatRawAmount = (rawAmount: string, locale: string) => {
     const [integerPart = '', fractionalPart] = rawAmount.split(RAW_DECIMAL_SEPARATOR);
@@ -64,10 +65,17 @@ export const parsePastedAmount = (
 const isTypedDecimalSeparator = (text: string, decimalSeparator: string) =>
     text === decimalSeparator || KEYPAD_DECIMAL_SEPARATORS.includes(text);
 
-const parseAppendedText = (appendedText: string, separators: AmountSeparators) =>
-    isTypedDecimalSeparator(appendedText, separators.decimalSeparator)
-        ? RAW_DECIMAL_SEPARATOR
-        : parsePastedAmount(appendedText, separators);
+const parseAppendedText = (appendedText: string, separators: AmountSeparators) => {
+    if (isTypedDecimalSeparator(appendedText, separators.decimalSeparator)) {
+        return RAW_DECIMAL_SEPARATOR;
+    }
+
+    if (TYPED_AMOUNT_REGEX.test(appendedText)) {
+        return appendedText.replace(/[.,]/, RAW_DECIMAL_SEPARATOR);
+    }
+
+    return parsePastedAmount(appendedText, separators);
+};
 
 const normalizeRawAmount = (rawAmount: string) => {
     const rawAmountWithIntegerPart = rawAmount.startsWith(RAW_DECIMAL_SEPARATOR)

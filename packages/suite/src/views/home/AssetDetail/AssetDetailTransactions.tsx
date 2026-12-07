@@ -2,15 +2,15 @@ import { useCallback } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import {
-    selectWalletAssetAccounts,
-    selectWalletAssetContractAddress,
-    selectWalletAssetSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+    selectWalletAssetHistoryAccounts,
 } from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
+import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 
-import { useSelector } from '#src/hooks/suite';
-import { type WalletAccountTransaction } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { MultiAccountTransactionList } from '#src/views/wallet/transactions/TransactionList/MultiAccountTransactionList';
 
 type AssetDetailTransactionsProps = {
@@ -19,9 +19,17 @@ type AssetDetailTransactionsProps = {
 
 export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const symbol = useSelector(state => selectWalletAssetSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const accounts = useSelector(state => selectWalletAssetAccounts(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const accounts = useSelector(state =>
+        networkSymbol === undefined
+            ? undefined
+            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
+    );
     const reportTransactionDetailOpen = useCallback(
         (transaction: WalletAccountTransaction) =>
             analytics.report({
@@ -31,7 +39,7 @@ export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsPro
         [analytics],
     );
 
-    if (symbol === undefined || accounts.length === 0) {
+    if (networkSymbol === undefined || accounts === undefined || accounts.length === 0) {
         return null;
     }
 
@@ -39,7 +47,7 @@ export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsPro
         <MultiAccountTransactionList
             key={[assetKey, ...accounts.map(account => account.key)].join('|')}
             accounts={accounts}
-            symbol={symbol}
+            symbol={networkSymbol}
             contractAddress={contractAddress}
             onTransactionDetailOpen={reportTransactionDetailOpen}
         />

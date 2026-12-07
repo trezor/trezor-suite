@@ -1,20 +1,24 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedLevels,
+    type PrecomposedTransactionError,
+} from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import {
-    AccountDetailStackRoutes,
     AppTabsRoutes,
     AssetsStackRoutes,
     RootStackRoutes,
     TransactionDetailStackRoutes,
 } from '@suite-native/navigation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SendOutputsFormValues } from './sendOutputsFormSchema';
 import {
+    type AmountComposeError,
     constructFormDraft,
+    getAmountComposeError,
     getSendFeeStatus,
-    getSendFlowExitDestination,
     getSendMaxAmount,
     navigateOutOfSendFlowAction,
 } from './utils';
@@ -143,6 +147,72 @@ describe(getSendMaxAmount.name, () => {
     });
 });
 
+describe(getAmountComposeError.name, () => {
+    const missingTrustline: PrecomposedTransactionError = {
+        type: 'error',
+        error: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE',
+        errorMessage: { id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE', values: { symbol: 'USDC' } },
+    };
+    const belowReserve: PrecomposedTransactionError = {
+        type: 'error',
+        error: 'AMOUNT_IS_LESS_THAN_RESERVE',
+        errorMessage: {
+            id: 'AMOUNT_IS_LESS_THAN_RESERVE',
+            values: { reserve: '1', displaySymbol: 'XRP' },
+        },
+    };
+    const notEnoughFunds: PrecomposedTransactionError = {
+        type: 'error',
+        error: 'AMOUNT_IS_NOT_ENOUGH',
+    };
+    const finalLevel: GeneralPrecomposedTransactionFinal = {
+        type: 'final',
+        fee: '100',
+        feePerByte: '100',
+        totalSpent: '1100',
+        bytes: 0,
+        inputs: [],
+        outputs: [],
+        outputsPermutation: [],
+    };
+
+    type GetAmountComposeErrorCase = {
+        description: string;
+        feeLevels: PrecomposedLevels;
+        expected: AmountComposeError | undefined;
+    };
+
+    test.each<GetAmountComposeErrorCase>([
+        {
+            description: 'reports the missing trustline with its token symbol',
+            feeLevels: { normal: missingTrustline, high: missingTrustline },
+            expected: { id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE', symbol: 'USDC' },
+        },
+        {
+            description: 'reports a below-reserve amount with the recipient reserve',
+            feeLevels: { normal: belowReserve },
+            expected: { id: 'AMOUNT_IS_LESS_THAN_RESERVE', reserve: '1' },
+        },
+        {
+            description: 'reports a below-reserve amount whose reserve is unknown',
+            feeLevels: { normal: { type: 'error', error: 'AMOUNT_IS_LESS_THAN_RESERVE' } },
+            expected: { id: 'AMOUNT_IS_LESS_THAN_RESERVE', reserve: undefined },
+        },
+        {
+            description: 'ignores errors the form validates on its own',
+            feeLevels: { normal: notEnoughFunds },
+            expected: undefined,
+        },
+        {
+            description: 'reports nothing for composed levels',
+            feeLevels: { normal: finalLevel },
+            expected: undefined,
+        },
+    ])('$description', ({ feeLevels, expected }) => {
+        expect(getAmountComposeError(feeLevels)).toEqual(expected);
+    });
+});
+
 describe(constructFormDraft.name, () => {
     const formValues = {
         outputs: [{ address: 'address', amount: '1', fiat: '' }],
@@ -171,39 +241,9 @@ const accountKey = mockAccountKey({ symbol: networkSymbol, descriptor: 'eth0' })
 const tokenContract = '0x1234567890123456789012345678901234567890' as TokenAddress;
 const txid = 'mockTxid';
 
-describe(getSendFlowExitDestination.name, () => {
-    test.each([
-        {
-            description: 'exits to the asset detail while the assets-first experiment is active',
-            input: { isAssetsFirstEnabled: true, networkSymbol },
-            expected: { type: 'assetDetail', networkSymbol },
-        },
-        {
-            description: 'exits to the account detail while the experiment is off',
-            input: { isAssetsFirstEnabled: false, networkSymbol },
-            expected: { type: 'accountDetail' },
-        },
-        {
-            description: 'falls back to the account detail when the network symbol is unresolved',
-            input: { isAssetsFirstEnabled: true, networkSymbol: null },
-            expected: { type: 'accountDetail' },
-        },
-    ])('$description', ({ input, expected }) => {
-        expect(getSendFlowExitDestination(input)).toEqual(expected);
-    });
-});
-
 const homeRoute = {
     name: RootStackRoutes.AppTabs,
     params: { screen: AppTabsRoutes.HomeStack },
-};
-
-const accountDetailRoute = {
-    name: RootStackRoutes.AccountDetailStack,
-    params: {
-        screen: AccountDetailStackRoutes.AccountDetail,
-        params: { accountKey, tokenContract, closeActionType: 'back' },
-    },
 };
 
 const assetDetailRoute = {
@@ -225,43 +265,23 @@ const transactionDetailRoute = {
 describe(navigateOutOfSendFlowAction.name, () => {
     test.each([
         {
-            description: 'focuses the account detail when a send is abandoned, home behind it',
-            input: { accountKey, tokenContract, destination: { type: 'accountDetail' } as const },
-            expectedIndex: 1,
-            expectedRoutes: [homeRoute, accountDetailRoute],
-        },
-        {
-            description: 'focuses the transaction detail after a confirmed send',
-            input: {
-                accountKey,
-                tokenContract,
-                txid,
-                destination: { type: 'accountDetail' } as const,
-            },
-            expectedIndex: 1,
-            expectedRoutes: [homeRoute, accountDetailRoute, transactionDetailRoute],
-        },
-        {
-            description: 'focuses the asset detail when a send is abandoned in assets-first',
-            input: {
-                accountKey,
-                tokenContract,
-                destination: { type: 'assetDetail', networkSymbol } as const,
-            },
+            description: 'focuses the asset detail when a send is abandoned, home behind it',
+            input: { accountKey, networkSymbol, tokenContract },
             expectedIndex: 1,
             expectedRoutes: [homeRoute, assetDetailRoute],
         },
         {
             description:
                 'keeps the asset detail behind the transaction detail after a confirmed send',
-            input: {
-                accountKey,
-                tokenContract,
-                txid,
-                destination: { type: 'assetDetail', networkSymbol } as const,
-            },
+            input: { accountKey, networkSymbol, tokenContract, txid },
             expectedIndex: 1,
             expectedRoutes: [homeRoute, assetDetailRoute, transactionDetailRoute],
+        },
+        {
+            description: 'falls back to home when the account no longer exists',
+            input: { accountKey, networkSymbol: undefined, tokenContract, txid },
+            expectedIndex: 0,
+            expectedRoutes: [homeRoute],
         },
     ])('$description', ({ input, expectedIndex, expectedRoutes }) => {
         expect(navigateOutOfSendFlowAction(input)).toEqual({
@@ -274,7 +294,7 @@ describe(navigateOutOfSendFlowAction.name, () => {
         expect(
             navigateOutOfSendFlowAction({
                 accountKey,
-                destination: { type: 'assetDetail', networkSymbol },
+                networkSymbol,
             }),
         ).toEqual({
             type: 'RESET',

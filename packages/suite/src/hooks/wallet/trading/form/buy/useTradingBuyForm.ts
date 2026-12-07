@@ -23,7 +23,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
@@ -31,6 +31,7 @@ import { type TradingBuyFormContextProps } from '#src/types/trading/tradingForm'
 
 import { useBuyQuotes } from './useBuyQuotes';
 import { useTradingBuyFormDefaultValues } from './useTradingBuyFormDefaultValues';
+import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFiatValues } from '../common/useTradingFiatValues';
 import { useTradingFormReset } from '../common/useTradingFormReset';
@@ -50,6 +51,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
 
     const buyInfo = useSelector(selectTradingBuyInfo);
+    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const savedFormValues = useSelector(selectTradingBuyFormValues);
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
@@ -58,7 +60,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     useServerEnvironment();
 
-    const { cryptoId } = useTradingFormAccount(type);
+    const { defaultCryptoId } = useTradingFormAccount(type);
 
     const fiatTradingValuesParams = selectedQuote
         ? {
@@ -73,7 +75,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
           };
     useTradingFiatValues(fiatTradingValuesParams);
 
-    const { defaultValues } = useTradingBuyFormDefaultValues(cryptoId, buyInfo);
+    const { defaultValues } = useTradingBuyFormDefaultValues(defaultCryptoId, buyInfo);
     const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingBuyFormProps>({
         mode: 'onChange',
@@ -138,7 +140,8 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 
     useTradingFormReset({
-        isInfoReady: !!buyInfo,
+        // The default asset is built from the coin info, which can arrive after the buy catalog.
+        isInfoReady: !!buyInfo && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
         getPreservedValues: () => ({ receiveAddress: getValues('receiveAddress') }),

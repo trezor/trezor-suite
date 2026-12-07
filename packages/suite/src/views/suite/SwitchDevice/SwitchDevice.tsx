@@ -9,7 +9,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { TrezorDevicesIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { type ForegroundAppProps } from '#src/types/suite';
 
 import { DeviceItem } from './DeviceItem/DeviceItem';
@@ -20,8 +20,6 @@ export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps
     const bluetoothAdapterStatus = useSelector(selectAdapterStatus);
     const devices = useSelector(selectDevices);
 
-    // exclude selectedDevice from list, because other devices could have a higher priority,
-    // and we want to have selectedDevice on top
     const sortedDevices = deviceUtils.getFirstDeviceInstance(devices, {
         sortingFn: deviceUtils.sortDevicesForDeviceList,
     });

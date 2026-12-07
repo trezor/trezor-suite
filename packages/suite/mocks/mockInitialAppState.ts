@@ -11,6 +11,7 @@ import { type State as ModalState } from '@suite/modal';
 import { type RecoveryState } from '@suite/recovery';
 import { type RouterState } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
+import { suiteLifecycleInitialState } from '@suite/suite-lifecycle';
 import { initialSuiteSyncDesktopState } from '@suite/suite-sync';
 import { type TorState, TorStatus } from '@suite/tor';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
@@ -24,6 +25,7 @@ import { type MetadataState } from '@suite-common/metadata-types';
 import { type NetworksState } from '@suite-common/networks';
 import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
 import { receiveInitialState } from '@suite-common/receive';
+import { referAFriendInitialState } from '@suite-common/refer-a-friend';
 import { type SuiteSyncDataState } from '@suite-common/suite-sync';
 import { quotaManagerInitialState } from '@suite-common/suite-sync-quota-manager';
 import { type ThpState } from '@suite-common/thp';
@@ -31,12 +33,12 @@ import { type NotificationsState } from '@suite-common/toast-notifications';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { type WalletConnectState } from '@suite-common/walletconnect';
 
-import { type DesktopState } from '#src/reducers/desktop';
-import { type OnboardingState } from '#src/reducers/onboarding/onboardingReducer';
-import { type GuideState } from '#src/reducers/suite/guideReducer';
-import { type ProtocolState } from '#src/reducers/suite/protocolReducer';
+import { type DesktopState } from '#src/reducers/desktop/desktopReducer';
+import { type OnboardingState } from '#src/reducers/onboarding/onboardingState';
+import { type GuideState } from '#src/reducers/suite/guideState';
+import { type ProtocolState } from '#src/reducers/suite/protocolState';
 import { suiteInitialState } from '#src/reducers/suite/suiteReducer';
-import { createWalletReducer } from '#src/reducers/wallet';
+import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
 import { type GlobalSendReceiveFiltersState } from '#src/slices/wallet/globalSendReceiveFilters';
 
 import { mockExtraDependenciesForReducers } from './mockExtraDependenciesForReducers';
@@ -50,6 +52,7 @@ const walletReducers = createWalletReducer(mockExtraDependenciesForReducers);
 export const mockInitialAppState = {
     networks: null as NetworksState,
     suite: suiteInitialState,
+    suiteLifecycle: suiteLifecycleInitialState,
     discreetMode: {
         isActive: false,
     },
@@ -74,6 +77,7 @@ export const mockInitialAppState = {
     } as SuiteSyncDataState,
     suiteSync: initialSuiteSyncDesktopState,
     suiteSyncQuotaManager: quotaManagerInitialState,
+    referAFriend: referAFriendInitialState,
     window: {
         isVisible: true,
         isBelowMobile: false,

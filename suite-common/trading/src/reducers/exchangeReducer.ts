@@ -6,11 +6,14 @@ import {
     type ExchangeTradeQuoteRequest,
 } from 'invity-api';
 
-import { type AccountKey } from '@suite-common/wallet-types';
+import { transactionsActions } from '@suite-common/wallet-core';
+import { type AccountKey, type AllowanceStepVariant } from '@suite-common/wallet-types';
 import { cloneObject } from '@trezor/utils';
 
 import { TRADING_EXCHANGE_PREFIX } from '../constants';
 import {
+    type TradingExchangeAllowance,
+    type TradingExchangeAllowanceRead,
     type TradingExchangeAmountLimitProps,
     type TradingExchangeFormProps,
     type TradingExchangeStepType,
@@ -19,6 +22,7 @@ import {
     type ApprovalFlowState,
     type ApprovalFlowStepType,
 } from '../utils/exchange/approvalFlowUtils';
+import { isSameExchangeAllowanceKey } from '../utils/exchange/exchangeAllowanceUtils';
 
 export interface ExchangeInfo {
     providerInfos: Record<string, ExchangeProviderInfo>;
@@ -45,6 +49,7 @@ export interface TradingExchangeState {
     formStep: TradingExchangeStepType;
     transactionId?: string;
     lastErrorMessage?: string;
+    allowance: TradingExchangeAllowance | undefined;
 }
 
 export const exchangeInitialState: TradingExchangeState = {
@@ -64,6 +69,7 @@ export const exchangeInitialState: TradingExchangeState = {
     dexQuoteApprovalPrefetchLoadingQuoteId: undefined,
     amountLimits: undefined,
     formStep: 'RECEIVING_ADDRESS',
+    allowance: undefined,
 };
 
 const tradingExchangeSlice = createSlice({
@@ -149,17 +155,17 @@ const tradingExchangeSlice = createSlice({
             state: TradingExchangeState,
             action: PayloadAction<ApprovalFlowStepType[]>,
         ) {
-            state.approvalFlow = { steps: action.payload, completedSteps: [] };
+            state.approvalFlow = { steps: action.payload, sentTxids: {} };
         },
-        completeApprovalFlowStep(
+        setApprovalFlowStepTxid(
             state: TradingExchangeState,
-            action: PayloadAction<ApprovalFlowStepType>,
+            action: PayloadAction<{ step: AllowanceStepVariant; txid: string }>,
         ) {
-            if (!state.approvalFlow || state.approvalFlow.completedSteps.includes(action.payload)) {
+            if (!state.approvalFlow) {
                 return;
             }
 
-            state.approvalFlow.completedSteps.push(action.payload);
+            state.approvalFlow.sentTxids[action.payload.step] = action.payload.txid;
         },
         clearApprovalFlow(state: TradingExchangeState) {
             state.approvalFlow = undefined;
@@ -199,6 +205,52 @@ const tradingExchangeSlice = createSlice({
         ) {
             state.lastErrorMessage = action.payload;
         },
+        startAllowanceRead(
+            state: TradingExchangeState,
+            action: PayloadAction<TradingExchangeAllowanceRead>,
+        ) {
+            const amount =
+                state.allowance && isSameExchangeAllowanceKey(state.allowance, action.payload)
+                    ? state.allowance.amount
+                    : undefined;
+
+            state.allowance = { ...action.payload, status: 'loading', amount };
+        },
+        setAllowance(
+            state: TradingExchangeState,
+            action: PayloadAction<TradingExchangeAllowanceRead & { amount: string }>,
+        ) {
+            if (state.allowance?.requestId !== action.payload.requestId) {
+                return;
+            }
+
+            state.allowance = { ...action.payload, status: 'loaded' };
+        },
+        setAllowanceError(
+            state: TradingExchangeState,
+            action: PayloadAction<TradingExchangeAllowanceRead & { errorMessage: string }>,
+        ) {
+            if (state.allowance?.requestId !== action.payload.requestId) {
+                return;
+            }
+
+            state.allowance = { ...action.payload, status: 'error', amount: undefined };
+        },
+    },
+    extraReducers: builder => {
+        builder.addCase(transactionsActions.replaceTransaction, (state, { payload }) => {
+            const { approvalFlow } = state;
+
+            if (!approvalFlow) {
+                return;
+            }
+
+            approvalFlow.steps.forEach(step => {
+                if (step !== 'swap' && approvalFlow.sentTxids[step] === payload.txid) {
+                    approvalFlow.sentTxids[step] = payload.tx.txid;
+                }
+            });
+        });
     },
 });
 

@@ -1,6 +1,5 @@
 import type { CryptoId } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { WalletSettings } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { act } from '@suite-native/test-utils-store';
@@ -12,6 +11,7 @@ import {
 } from '@suite-native/trading-fixtures';
 import { useTradingFiatValues } from '@suite-native/trading-quote-utils';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {

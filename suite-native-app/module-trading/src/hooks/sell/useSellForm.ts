@@ -5,6 +5,7 @@ import type { SellFiatTrade } from 'invity-api';
 
 import {
     type TradingAmountLimitProps,
+    selectTradingSellAmountLimits,
     selectTradingSellQuotesRequest,
     selectValidTradingSellQuotes,
 } from '@suite-common/trading';
@@ -17,12 +18,15 @@ import { useTranslate } from '@suite-native/intl';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import { MAX_CRYPTO_DECIMALS, MAX_FIAT_DECIMALS } from '@suite-native/trading-consts';
 import {
-    selectSellAmountLimits,
     selectSellFormDefaultValues,
     selectSellSelectedSendAccount,
     sellActions,
 } from '@suite-native/trading-state';
-import { type SellFormType, type SellFormValues } from '@suite-native/trading-types';
+import {
+    type SellFormType,
+    type SellFormValidatedValues,
+    type SellFormValues,
+} from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -146,7 +150,7 @@ const useValidations = ({
 
 export const useSellForm = (): TradingFormWithMetadata<SellFormType> => {
     const defaultValues = useSelector(selectSellFormDefaultValues);
-    const limits = useSelector(selectSellAmountLimits);
+    const limits = useSelector(selectTradingSellAmountLimits);
     const {
         context,
         setBalance,
@@ -156,7 +160,7 @@ export const useSellForm = (): TradingFormWithMetadata<SellFormType> => {
         setAccountKey,
     } = useContextForTradingForm(limits);
 
-    const form = useForm<SellFormValues>({
+    const form = useForm<SellFormValues, object, SellFormValidatedValues>({
         defaultValues,
         validation: sellFormValidationSchema,
         context,

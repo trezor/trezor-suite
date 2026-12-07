@@ -15,12 +15,12 @@
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "ws": "^8.20.0"
+        "ws": "^8.23.0"
     },
     "devDependencies": {
-        "@evolu/common": "8.10.0",
-        "@evolu/nodejs": "4.0.0",
+        "@evolu/common": "8.30.0",
+        "@evolu/nodejs": "4.6.1",
         "@suite-common/suite-sync-evolu": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*"
+        "@trezor/network-module-types": "workspace:*"
     }
 }

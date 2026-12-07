@@ -1,0 +1,48 @@
+name: "[Build] perf dashboard"
+
+# Deploys the performance trend page. See docs/tests/perf-history.md.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "packages/perf-e2e/dashboard/**"
+      - ".github/workflows/build-perf-dashboard.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy the performance dashboard
+    # A manual run from another branch would replace the shared page with that branch's copy.
+    if: ${{ github.repository == 'trezor/trezor-suite' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # to assume the dev-deploy role
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
+        with:
+          role-to-assume: arn:aws:iam::538326561891:role/gh_actions_trezor_suite_dev_deploy
+          aws-region: eu-central-1
+
+      - name: Upload the dashboard
+        run: |
+          aws s3 cp --no-progress \
+            packages/perf-e2e/dashboard/index.html \
+            "s3://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-cache, max-age=0"

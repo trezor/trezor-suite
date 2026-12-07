@@ -1,23 +1,21 @@
 import { memo } from 'react';
 
+import { AssetItem } from '@suite/assets';
 import { gotoThunk } from '@suite/router';
 import {
+    selectHiddenAssetAmount,
     selectWalletAssetContractAddress,
-    selectWalletAssetDisplaySymbol,
-    selectWalletAssetSymbol,
+    selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { Box, Column, type Padding, Row } from '@trezor/components';
+import { type WalletAssetKey, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
+import { type AccountKey } from '@suite-common/wallet-types';
+import { Box, type Padding, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typographyStylesBase } from '@trezor/theme';
 
-import { PriceTicker, TrendTicker } from '#src/components/suite';
-import { useSelector } from '#src/hooks/suite';
-import { HomeAssetBalance } from '#src/views/home/HomeAssetsTable/HomeAssetBalance';
-import { HomeAssetIdentity } from '#src/views/home/HomeAssetsTable/HomeAssetIdentity';
-import { HOME_ASSET_LINE_GAP } from '#src/views/home/HomeAssetsTable/homeAssetTableLayout';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 export const HIDDEN_TOKEN_ROW_PADDING = { vertical: 12, horizontal: 20 } satisfies Padding;
 
@@ -25,36 +23,38 @@ export const HIDDEN_TOKEN_ROW_PADDING = { vertical: 12, horizontal: 20 } satisfi
 export const HIDDEN_TOKEN_ROW_HEIGHT =
     HIDDEN_TOKEN_ROW_PADDING.vertical * 2 +
     typographyStylesBase['body-md'].lineHeight +
-    HOME_ASSET_LINE_GAP +
     typographyStylesBase['body-sm'].lineHeight;
-
-export const HIDDEN_TOKEN_PRICE_WIDTH = 140;
 
 export const HIDDEN_TOKEN_BALANCE_WIDTH = 180;
 
 type HiddenTokenRowProps = {
     assetKey: WalletAssetKey;
+    accountKey?: AccountKey;
     onSelect: (assetKey: WalletAssetKey) => void;
 };
 
 export const HiddenTokenRow = memo(function HiddenTokenRow({
     assetKey,
+    accountKey,
     onSelect,
 }: HiddenTokenRowProps) {
     const { dispatch } = useServices(injectDispatch);
-    const isAssetDetailEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTable,
-        variant: 'B',
-    });
-    const symbol = useSelector(state => selectWalletAssetSymbol(state, assetKey, true));
+    const isAssetDetailEnabled = useIsAssetFirstHome();
+    const networkSymbol = useSelector(state =>
+        selectWalletAssetNetworkSymbol(state, assetKey, true),
+    );
     const contractAddress = useSelector(state =>
         selectWalletAssetContractAddress(state, assetKey, true),
     );
-    const displaySymbol = useSelector(state =>
-        selectWalletAssetDisplaySymbol(state, assetKey, true),
+    const amount = useSelector(state => selectHiddenAssetAmount(state, assetKey, accountKey));
+
+    const fiatAmount = useSelector(state =>
+        networkSymbol !== undefined && amount !== undefined
+            ? selectFiatFromCryptoValue(state, amount, networkSymbol, contractAddress)
+            : null,
     );
 
-    if (symbol === undefined) {
+    if (networkSymbol === undefined) {
         return null;
     }
 
@@ -65,35 +65,38 @@ export const HiddenTokenRow = memo(function HiddenTokenRow({
             return;
         }
 
-        dispatch(gotoThunk({ routeName: 'suite-asset', params: { symbol, contractAddress } }));
+        dispatch(
+            gotoThunk({
+                routeName: 'suite-asset',
+                params: { symbol: networkSymbol, contractAddress },
+            }),
+        );
     };
 
     return (
         <Box
             onClick={handleClick}
             cursor="pointer"
-            backgroundColorOnInteraction="elementFillGhostHovered"
-            data-testid={`@hidden-tokens/item/${symbol}/${contractAddress ?? 'coin'}`}
+            backgroundColorOnHover="elementFillGhostHovered"
+            data-testid={`@hidden-tokens/item/${networkSymbol}/${contractAddress ?? 'coin'}`}
         >
-            <Row gap={16} padding={HIDDEN_TOKEN_ROW_PADDING}>
-                <Row flex="1" minWidth={0}>
-                    <HomeAssetIdentity
-                        symbol={symbol}
+            <Row gap={16} padding={HIDDEN_TOKEN_ROW_PADDING} justifyContent="space-between">
+                <AssetItem.Identity
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    showNetworkIcon
+                    data-testid="@dashboard/home-asset/name"
+                />
+                {amount !== undefined && (
+                    <AssetItem.Balance
+                        fiatAmountTestId="@asset-table/fiat-balance"
+                        cryptoAmountTestId="@asset-table/crypto-balance"
+                        networkSymbol={networkSymbol}
                         contractAddress={contractAddress}
-                        displaySymbol={displaySymbol}
+                        balance={{ cryptoAmount: amount, fiatAmount }}
+                        width={HIDDEN_TOKEN_BALANCE_WIDTH}
                     />
-                </Row>
-                <Column
-                    width={HIDDEN_TOKEN_PRICE_WIDTH}
-                    alignItems="flex-end"
-                    gap={HOME_ASSET_LINE_GAP}
-                >
-                    <PriceTicker symbol={symbol} contractAddress={contractAddress} />
-                    <TrendTicker symbol={symbol} contractAddress={contractAddress} />
-                </Column>
-                <Column width={HIDDEN_TOKEN_BALANCE_WIDTH} alignItems="flex-end">
-                    <HomeAssetBalance assetKey={assetKey} isHidden />
-                </Column>
+                )}
             </Row>
         </Box>
     );

@@ -2,16 +2,16 @@ import { type Dispatch, type SetStateAction, useCallback, useEffect } from 'reac
 
 import { useTranslation } from '@suite/intl';
 import { hasNetworkPotentialFraudTransactions } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Icon, Input } from '@trezor/components';
 import { Row } from '@trezor/components/src/components/Flex/Flex';
 import { useServices } from '@trezor/dependency-injection';
 import { MagnifyingGlassIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setTransactionHistoryPrefill } from '#src/actions/suite/suiteActions';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectTransactionHistoryPrefill } from '#src/selectors/suite/suiteSelectors';
 
 import { ExportAction } from './ExportAction';

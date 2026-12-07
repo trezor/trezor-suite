@@ -33,13 +33,14 @@
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/icons": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/theme": "workspace:*",
         "react": "19.3.0",
-        "react-redux": "9.3.0",
+        "react-redux": "9.3.1",
         "redux": "^5.0.1",
-        "styled-components": "^6.5.3"
+        "styled-components": "^6.6.0"
     },
     "devDependencies": {
         "@suite-common/networks": "workspace:*",

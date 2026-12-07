@@ -20,6 +20,7 @@
         "@suite-native/clipboard": "workspace:*",
         "@suite-native/icons": "workspace:*",
         "@suite-native/intl": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
         "react-native": "0.88.1",

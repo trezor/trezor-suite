@@ -3,6 +3,10 @@
     "compilerOptions": { "outDir": "./libDev" },
     "include": ["."],
     "references": [
+        { "path": "../app-modal" },
+        { "path": "../apps-embedding-demo" },
+        { "path": "../module-onboarding" },
+        { "path": "../networks" },
         { "path": "../suite-sync" },
         {
             "path": "../../suite-common/analytics-redux"
@@ -57,6 +61,12 @@
         },
         { "path": "../../suite-common/receive" },
         {
+            "path": "../../suite-common/refer-a-friend"
+        },
+        {
+            "path": "../../suite-common/sign-verify"
+        },
+        {
             "path": "../../suite-common/suite-rbf-labels-migrations"
         },
         {
@@ -89,13 +99,13 @@
             "path": "../../suite-common/wallet-core"
         },
         {
+            "path": "../../suite-common/wallet-types"
+        },
+        {
             "path": "../../suite-common/walletconnect"
         },
         { "path": "../../suite/account" },
         { "path": "../../suite/analytics" },
-        {
-            "path": "../../suite/apps-embedding-demo"
-        },
         {
             "path": "../../suite/authenticity-checks"
         },
@@ -126,9 +136,13 @@
         { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
         { "path": "../../suite/settings" },
+        { "path": "../../suite/suite-lifecycle" },
         { "path": "../../suite/suite-sync" },
         { "path": "../../suite/tor" },
         { "path": "../../suite/trading" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {
@@ -137,6 +151,33 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/icons" },
         { "path": "../../packages/logger" },
+        {
+            "path": "../../networks/bitcoin/network-bitcoin-suite"
+        },
+        {
+            "path": "../../networks/cardano/network-cardano-suite"
+        },
+        {
+            "path": "../../networks/ethereum/network-ethereum-suite"
+        },
+        {
+            "path": "../../networks/network-module/suite/suite-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
+            "path": "../../networks/ripple/network-ripple-suite"
+        },
+        {
+            "path": "../../networks/solana/network-solana-suite"
+        },
+        {
+            "path": "../../networks/stellar/network-stellar-suite"
+        },
+        {
+            "path": "../../networks/tron/network-tron-suite"
+        },
         {
             "path": "../../packages/product-components"
         },

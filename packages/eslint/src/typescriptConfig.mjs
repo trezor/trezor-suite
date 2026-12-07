@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 
-import { areExpensiveChecksEnabled } from './expensiveChecks.mjs';
+import { areTypeAwareRulesConfigured, isTypeInformationNeeded } from './ruleSets.mjs';
 import { allRoots } from './workspaceRoots.mjs';
 
 // Deny importing from build artifact directories — consumers should resolve
@@ -19,20 +19,12 @@ const networksPackagePattern = {
     message: 'Import from /constants, /runtime or /types subpath.',
 };
 
-// Network packages are a reusable layer: the apps are built on top of them, never the other way
-// round. Of the workspace scopes only `@trezor/*` is below them, so it is the only one they may
-// depend on. Anything an app owns reaches a network module through dependency injection instead.
+// Network packages build their features from lego (ADR-003), but the apps are built on top of
+// them, never the other way round. Matches networks/forbiddenDeps.config.ts.
 const networksAppScopePattern = {
-    group: [
-        '@suite/**',
-        '@suite-app/**',
-        '@suite-cli/**',
-        '@suite-common/**',
-        '@suite-native/**',
-        '@suite-native-app/**',
-    ],
+    group: ['@suite-app/**', '@suite-cli/**', '@suite-native-app/**'],
     message:
-        'Network packages may only depend on @trezor/* workspace packages. Take anything an app owns as an injected dependency instead.',
+        'Network packages may use lego (@suite/*, @suite-common/*, @suite-native/*), but not app code. Take anything an app owns as an injected dependency instead.',
 };
 
 // Deep-path imports that bypass the public barrels of the connect-tier packages.
@@ -75,6 +67,12 @@ const stakingProductsPattern = {
         'Only an application composition root registers staking products. Import @suite-common/earn-staking and take the product repository as an injected dependency.',
 };
 
+// `@trezor/zod` turns zod's JIT off before any schema is constructed, so zod is imported only through it.
+const zodImportPattern = {
+    regex: '^zod(?:/|$)',
+    message: "Import from '@trezor/zod', which turns zod's JIT off.",
+};
+
 /*
  Currently only relevant in @suite-app/desktop-app-main, but if the ipcMain import is to be used elsewhere,
  the wrapper shall be extracted and this should still be a global rule.
@@ -91,6 +89,7 @@ const commonRestrictedImports = {
         buildArtifactPatterns,
         networksPackagePattern,
         stakingProductsPattern,
+        zodImportPattern,
         ...connectDeepImportPatterns,
     ],
 };
@@ -100,6 +99,7 @@ export const restrictedImportsPatterns = [
     suiteInternalPatterns,
     networksPackagePattern,
     stakingProductsPattern,
+    zodImportPattern,
     ...connectDeepImportPatterns,
 ];
 
@@ -221,6 +221,7 @@ export const typescriptConfig = [
                         buildArtifactPatterns,
                         networksAppScopePattern,
                         networksPackagePattern,
+                        zodImportPattern,
                         ...connectDeepImportPatterns,
                         {
                             regex: '^@trezor/connect(?!-common(?:/|$))',
@@ -291,12 +292,30 @@ export const typescriptConfig = [
             '@typescript-eslint/no-unnecessary-type-assertion': 'off',
         },
     },
-    ...(areExpensiveChecksEnabled
+    ...(isTypeInformationNeeded
         ? []
         : [
               {
-                  ...tseslint.configs.disableTypeChecked,
+                  /**
+                   * The basic rule set needs no type information,
+                   * so skip the TypeScript project service, which would only slow ESLint down.
+                   */
                   files: ['**/src/**/*.{ts,tsx}'],
+                  languageOptions: tseslint.configs.disableTypeChecked.languageOptions,
+              },
+          ]),
+    ...(areTypeAwareRulesConfigured
+        ? []
+        : [
+              {
+                  /**
+                   * Without the runner's rule filter, a type-aware rule configured on would crash
+                   * on the missing program; see `ruleSets.mjs`.
+                   * The runner always sets `ESLINT_RULE_FILTER_ACTIVE`,
+                   * so this only covers running `eslint` directly, e.g. from an IDE integration.
+                   */
+                  files: ['**/src/**/*.{ts,tsx}'],
+                  rules: tseslint.configs.disableTypeChecked.rules,
               },
           ]),
 ];

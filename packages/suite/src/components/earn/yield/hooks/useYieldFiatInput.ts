@@ -4,7 +4,6 @@ import { type UseFormReturn, useWatch } from 'react-hook-form';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldFlowFormValues,
     getTokenFiatRate,
@@ -13,10 +12,11 @@ import {
 } from '@suite-common/wallet-core';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useSelector } from '#src/hooks/suite';
+import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/EarnAmountCard';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { type YieldAmountCardFiatToggleProps } from '../common/YieldAmountCard';
 import {
     getYieldCryptoInputValue,
     getYieldFiatInputValue,
@@ -35,7 +35,7 @@ type UseYieldFiatInputParams = {
 };
 
 export type UseYieldFiatInputResult = {
-    fiatToggle: YieldAmountCardFiatToggleProps | undefined;
+    fiatToggle: EarnAmountCardFiatToggleProps | undefined;
     // Fills the exact crypto max and, in fiat mode, the rounded-down max fiat display, without
     // switching the active unit.
     setMaxAmount: (cryptoMax: string) => void;
@@ -119,7 +119,7 @@ export const useYieldFiatInput = ({
         setCurrency(nextCurrency);
     }, [analytics, currency, symbol, vaultId]);
 
-    const fiatToggle: YieldAmountCardFiatToggleProps | undefined = hasFiatRate
+    const fiatToggle: EarnAmountCardFiatToggleProps | undefined = hasFiatRate
         ? {
               currency,
               fiatSymbol,

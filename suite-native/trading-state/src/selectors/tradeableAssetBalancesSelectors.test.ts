@@ -1,7 +1,6 @@
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FiatRatesRootState,
@@ -21,6 +20,7 @@ import {
     usdcAsset,
 } from '@suite-native/trading-fixtures';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectTradeableAssetBalances } from './tradeableAssetBalancesSelectors';
 

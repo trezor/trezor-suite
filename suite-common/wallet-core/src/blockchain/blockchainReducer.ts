@@ -2,20 +2,17 @@ import { type PayloadAction } from '@reduxjs/toolkit';
 
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
-import {
-    type NetworkSymbol,
-    getNetworkOptional,
-    networksCollection,
-} from '@suite-common/wallet-config';
+import { getNetworkOptional, networksCollection } from '@suite-common/wallet-config';
 import { type Blockchain, type BlockchainNetworks } from '@suite-common/wallet-types';
 import { getCustomBackends } from '@suite-common/wallet-utils';
 import {
+    BLOCKCHAIN,
     type BlockchainBlock,
     type BlockchainError,
     type BlockchainInfo,
     type BlockchainReconnecting,
-    BLOCKCHAIN as TREZOR_CONNECT_BLOCKCHAIN_ACTIONS,
-} from '@trezor/connect';
+} from '@trezor/blockchain-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -81,18 +78,22 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
         writeIdentityConnection(draft, network.symbol, info.identity, {
             connected: true,
             error: undefined,
+            errorCode: undefined,
             reconnectionTime: undefined,
         });
 
         return;
     }
 
+    const prev = draft[network.symbol as LegacyNetworkSymbol];
     draft[network.symbol as LegacyNetworkSymbol] = {
         url: info.url,
         connected: true,
         blockHash: info.blockHash,
         blockHeight: info.blockHeight,
         version: info.version,
+        cardanoProtocolParameters: info.cardanoProtocolParameters ?? prev.cardanoProtocolParameters,
+        consensusBranchId: info.consensusBranchId ?? prev.consensusBranchId,
         backends: draft[network.symbol as LegacyNetworkSymbol].backends,
         identityConnections: draft[network.symbol as LegacyNetworkSymbol].identityConnections,
     };
@@ -101,6 +102,7 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
 const error = (draft: BlockchainState, payload: BlockchainError) => {
     const {
         error,
+        code: errorCode,
         identity,
         coin: { shortcut: symbol },
     } = payload;
@@ -108,12 +110,17 @@ const error = (draft: BlockchainState, payload: BlockchainError) => {
     if (!network) return;
 
     if (identity) {
-        writeIdentityConnection(draft, network.symbol, identity, { connected: false, error });
+        writeIdentityConnection(draft, network.symbol, identity, {
+            connected: false,
+            error,
+            errorCode,
+        });
     } else {
         draft[network.symbol as LegacyNetworkSymbol] = {
             ...draft[network.symbol as LegacyNetworkSymbol],
             connected: false,
             error,
+            errorCode,
         };
         delete draft[network.symbol as LegacyNetworkSymbol].url;
     }
@@ -172,6 +179,13 @@ export const prepareBlockchainReducer = createReducerWithExtraDeps(
                     };
                 }
             })
+            .addCase(blockchainActions.setCardanoProtocolParameters, (state, action) => {
+                const { symbol, cardanoProtocolParameters } = action.payload;
+                if (cardanoProtocolParameters) {
+                    state[symbol as LegacyNetworkSymbol].cardanoProtocolParameters =
+                        cardanoProtocolParameters;
+                }
+            })
             .addCase(blockchainActions.setBackendGapLimit, (state, action) => {
                 const { symbol, gapLimit } = action.payload;
                 if (gapLimit === undefined) {
@@ -182,25 +196,25 @@ export const prepareBlockchainReducer = createReducerWithExtraDeps(
             })
             .addCase(extra.actionTypes.storageLoad, extra.reducers.storageLoadBlockchain)
             .addMatcher(
-                action => action.type === TREZOR_CONNECT_BLOCKCHAIN_ACTIONS.CONNECT,
+                action => action.type === BLOCKCHAIN.CONNECT,
                 (state, { payload }: PayloadAction<BlockchainInfo>) => {
                     connect(state, payload);
                 },
             )
             .addMatcher(
-                action => action.type === TREZOR_CONNECT_BLOCKCHAIN_ACTIONS.ERROR,
+                action => action.type === BLOCKCHAIN.ERROR,
                 (state, { payload }: PayloadAction<BlockchainError>) => {
                     error(state, payload);
                 },
             )
             .addMatcher(
-                action => action.type === TREZOR_CONNECT_BLOCKCHAIN_ACTIONS.RECONNECTING,
+                action => action.type === BLOCKCHAIN.RECONNECTING,
                 (state, { payload }: PayloadAction<BlockchainReconnecting>) => {
                     reconnecting(state, payload);
                 },
             )
             .addMatcher(
-                action => action.type === TREZOR_CONNECT_BLOCKCHAIN_ACTIONS.BLOCK,
+                action => action.type === BLOCKCHAIN.BLOCK,
                 (state, { payload }: PayloadAction<BlockchainBlock>) => {
                     update(state, payload);
                 },
@@ -245,6 +259,14 @@ export const selectIsCustomBackendConfigured = createMemoizedSelector(
 
 export const selectGapLimit = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     state.wallet.blockchain[symbol as LegacyNetworkSymbol]?.backends.gapLimit;
+
+export const selectCardanoProtocolParameters = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+) => selectNetworkBlockchainInfo(state, symbol)?.cardanoProtocolParameters;
+
+export const selectConsensusBranchId = (state: BlockchainRootState, symbol: NetworkSymbol) =>
+    selectNetworkBlockchainInfo(state, symbol)?.consensusBranchId;
 
 const createNetworkMemoizedSelector = createWeakMapSelector.withTypes<
     BlockchainRootState & WalletSettingsRootState & NetworksRootState

@@ -1,5 +1,5 @@
 import { type Run, createOwnerWebSocketTransport, testCreateWebSocket } from '@evolu/common';
-import type { EvoluPlatformDeps } from '@evolu/common/local-first';
+import type { EvoluDeps } from '@evolu/common/local-first';
 
 import {
     type SuiteSyncAccount,
@@ -10,9 +10,9 @@ import {
     asSuiteSyncOwnerId,
     asSuiteSyncOwnerSecretHex,
 } from '@suite-common/suite-sync-storage';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { asWalletDescriptor } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { createEvoluInstanceFactory } from './createEvoluInstance';
@@ -28,7 +28,7 @@ const suiteSyncOwner: SuiteSyncOwner = {
     ),
 };
 
-const createTestStorage = async (run: Run<EvoluPlatformDeps>) => {
+const createTestStorage = async (run: Run<EvoluDeps>) => {
     const evoluInstanceFactory = createEvoluInstanceFactory({ run });
 
     const storageResult = await createEvoluStorageFactory({
@@ -59,13 +59,10 @@ describe(createEvoluStorageFactory.name, () => {
                         ...result.value,
                         send: data => {
                             const sent = result.value.send(data);
-                            // Every subscription change is one message to the relay: [0] the
-                            // first sync request, [1] the unsubscribe forceResync sends when it
-                            // drops that subscription, [2] the resync's own sync request, [3]
-                            // the unsubscribe from dispose. Counting them is how the test waits
-                            // for [0] and [2], the two requests it compares below.
+                            // [0] is the first sync request and [1] the one forceResync requests.
+                            // Counting them is how the test waits for the two it compares below.
                             if (createWebSocket.sentMessages.length === 1) firstSync.resolve();
-                            if (createWebSocket.sentMessages.length === 3) nextSync.resolve();
+                            if (createWebSocket.sentMessages.length === 2) nextSync.resolve();
 
                             return sent;
                         },
@@ -80,8 +77,8 @@ describe(createEvoluStorageFactory.name, () => {
         await storage.forceResync();
         await nextSync.promise;
 
-        // Unsubscribing and subscribing again must send a fresh sync request to the same relay.
-        expect(createWebSocket.sentMessages[2]).toEqual(createWebSocket.sentMessages[0]);
+        // The resync must send a fresh sync request to the same relay.
+        expect(createWebSocket.sentMessages[1]).toEqual(createWebSocket.sentMessages[0]);
         await storage.dispose();
     });
 

@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
 import { toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
-import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeYieldWrapErrorReason,
     type YieldWithdrawFlowType,
     getConvertedOutputTokenBalanceToInputTokenAmount,
 } from '@suite-common/wallet-core';
+import { useMessageSystemWrappedNative, useYieldFlowData } from '@suite-native/earn';
 import {
     type StackNavigationProps,
     type YieldStackParamList,
@@ -16,10 +17,8 @@ import {
 } from '@suite-native/navigation';
 import { BigNumber } from '@trezor/utils';
 
-import { useMessageSystemWrappedNative } from '../../earn/useMessageSystemWrappedNative';
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
 import { useYieldFlowAnalytics } from '../useYieldFlowAnalytics';
-import { useYieldFlowData } from '../useYieldFlowData';
 import { useYieldWrappedNativeStep } from '../useYieldWrappedNativeStep';
 
 type RouteProps = RouteProp<YieldStackParamList, YieldStackRoutes.YieldWithdrawUnwrap>;
@@ -57,7 +56,6 @@ export const useYieldWithdrawUnwrapController = () => {
         [reportInteraction],
     );
 
-    const nativeSymbol = toTokenSymbol(account ? getNetworkDisplaySymbol(account.symbol) : '');
     const wrappedBalance = token?.balance ?? '0';
 
     const handleSkipAnalytics = useCallback(
@@ -190,7 +188,6 @@ export const useYieldWithdrawUnwrapController = () => {
         yieldFlowData,
         tokenContract: route.params.tokenContract,
         accountLabel: resolvedAccount.accountLabel ?? getNetwork(resolvedAccount.symbol).name,
-        nativeSymbol,
         wrappedTokenSymbol: toTokenSymbol(resolvedToken.symbol),
         wrappedTokenContract: toTokenAddress(resolvedToken.contractAddress ?? ''),
         isInteractionBlocked: step.isStepPending,

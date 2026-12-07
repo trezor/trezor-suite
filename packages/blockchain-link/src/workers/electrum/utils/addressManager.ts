@@ -1,5 +1,5 @@
 import type { AccountAddresses, SubscriptionAccountInfo } from '@trezor/blockchain-link-types/src';
-import { arrayDistinct, isNotUndefined, objectPartition } from '@trezor/utils';
+import { isNotUndefined, objectPartition, unique } from '@trezor/utils';
 import type { Network } from '@trezor/utxo-lib';
 
 import { addressToScripthash } from './transform';
@@ -19,16 +19,14 @@ export const createAddressManager = (getNetwork: () => Network | undefined) => {
     let subscribedAccs: AccountMap = {};
 
     const addAddresses = (addresses: string[]) => {
-        const toAdd = addresses.filter(arrayDistinct).filter(addr => !subscribedAddrs[addr]);
+        const toAdd = unique(addresses).filter(addr => !subscribedAddrs[addr]);
         const network = getNetwork();
 
-        subscribedAddrs = toAdd.reduce<AddressMap>(
-            (dic, addr) => ({
-                ...dic,
-                [addr]: addressToScripthash(addr, network),
-            }),
-            subscribedAddrs,
-        );
+        subscribedAddrs = toAdd.reduce<AddressMap>((dic, addr) => {
+            dic[addr] = addressToScripthash(addr, network);
+
+            return dic;
+        }, subscribedAddrs);
 
         return toAdd.map(addr => subscribedAddrs[addr]).filter((addr): addr is string => !!addr);
     };
@@ -46,13 +44,11 @@ export const createAddressManager = (getNetwork: () => Network | undefined) => {
     const addAccounts = (accounts: SubscriptionAccountInfo[]) => {
         const toAdd = accounts.filter(acc => !subscribedAccs[acc.descriptor]);
 
-        subscribedAccs = toAdd.reduce<AccountMap>(
-            (dic, acc) => ({
-                ...dic,
-                [acc.descriptor]: acc.addresses || { change: [], used: [], unused: [] },
-            }),
-            subscribedAccs,
-        );
+        subscribedAccs = toAdd.reduce<AccountMap>((dic, acc) => {
+            dic[acc.descriptor] = acc.addresses || { change: [], used: [], unused: [] };
+
+            return dic;
+        }, subscribedAccs);
 
         const addresses = addressesFromAccounts(toAdd.map(acc => acc.addresses));
 

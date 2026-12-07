@@ -14,6 +14,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:external:native',
+            name: 'External Native Staking',
             networkSymbol: 'ada',
             asset: { kind: 'native' },
             providerId: 'external',
@@ -21,6 +22,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
             operations: ['unstake', 'claim', 'vote'],
             exclusivity: 'account',
             rateKind: 'apy',
+            rewardsKind: 'compounded',
             limits: {
                 minStakeAmount: '0',
                 maxStakeAmount: '0',
@@ -28,6 +30,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
                 feeBufferBalance: '0',
                 minBalanceForStaking: '0',
                 minStakeAmountForDashboard: '0',
+                registrationDeposit: '0',
             },
             options: [],
             consentKey: null,
@@ -40,6 +43,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
                 claim: 'ada.staking.claim',
                 vote: 'ada.staking.vote',
             },
+            minFirmware: {},
             isCountedInAccountTotals: true,
         });
     });

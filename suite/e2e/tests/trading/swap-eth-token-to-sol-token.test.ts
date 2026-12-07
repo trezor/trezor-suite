@@ -1,10 +1,10 @@
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { swapStatusFlow } from '../../fixtures/trading/statusFlow';
-import { formatAddressWithNewlines } from '../../support/common';
+import { formatAddressWithNewlines, toExactAmount } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 import { transformAddress } from '../../support/testExtends/customMatchers';
@@ -18,6 +18,7 @@ const formattedSendAmount = `${localizeNumber(sendAmount)} ${sourceTokenSymbol}`
 const sendAccountLabel = 'Ethereum #3';
 const receiveAccountLabel = 'Solana #4';
 const receiveTokenSymbol = 'USDT';
+const receiveTokenDecimals = 6;
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
@@ -70,9 +71,10 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
             let providerName: string;
 
             await test.step('Confirm the Swap trade', async () => {
+                await tradingPage.quotes.chooseCexOffer();
                 receiveAmount = await tradingPage.inputs.receiveAmount.innerText();
                 await page.expectReduxObjectNotToBeEmpty('wallet.trading.composedTransactionInfo');
-                await tradingPage.swapBestOfferButton.click();
+                await tradingPage.clickSwapBestOfferWithRetry();
             });
 
             await test.step('Open modal and verify recipient on prompt and device', async () => {
@@ -104,7 +106,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                     formattedSendAmount,
                 );
                 // The EVM max fee is live; we just crosscheck modal and device.
-                const reviewFee = (await devicePrompt.cryptoAmountOf('fee').innerText())?.trim();
+                const reviewFee = await devicePrompt.cryptoAmountOf('fee').innerText();
                 if (!reviewFee) {
                     throw new Error(
                         'Review fee amount was not displayed on the confirmation modal',
@@ -158,7 +160,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                     formattedSendAmount,
                 );
                 await expect(tradingPage.confirmation.receiveCryptoAmount).toHaveText(
-                    `${receiveAmount} ${receiveTokenSymbol}`,
+                    `${toExactAmount(receiveAmount, receiveTokenDecimals)} ${receiveTokenSymbol}`,
                 );
                 await expect(tradingPage.confirmation.provider).toHaveText(providerName);
             });

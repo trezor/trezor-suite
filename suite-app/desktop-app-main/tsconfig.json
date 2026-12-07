@@ -1,8 +1,6 @@
 {
     "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "libDev"
-    },
+    "compilerOptions": { "outDir": "libDev" },
     "include": [
         "src",
         "e2e",
@@ -23,8 +21,9 @@
             "path": "../../suite-common/platform-encryption"
         },
         {
-            "path": "../../suite-common/sentry"
+            "path": "../../suite-common/refer-a-friend"
         },
+        { "path": "../../suite-common/sentry" },
         {
             "path": "../../suite-common/suite-constants"
         },
@@ -40,57 +39,34 @@
         {
             "path": "../../suite-common/wallet-utils"
         },
-        {
-            "path": "../../suite/desktop-app-api"
-        },
+        { "path": "../../suite/desktop-app-api" },
         {
             "path": "../../suite/desktop-app-api-electron"
         },
         {
             "path": "../../suite/desktop-app-native-bindings"
         },
+        { "path": "../../suite/sentry" },
+        { "path": "../../suite/tor-types" },
         {
-            "path": "../../suite/sentry"
+            "path": "../../packages/blockchain-core"
         },
-        {
-            "path": "../../suite/tor-types"
-        },
-        {
-            "path": "../../packages/coinjoin"
-        },
-        {
-            "path": "../../packages/connect"
-        },
+        { "path": "../../packages/coinjoin" },
+        { "path": "../../packages/connect" },
         {
             "path": "../../packages/connect-common"
         },
-        {
-            "path": "../../packages/connect-core"
-        },
-        {
-            "path": "../../packages/env-utils"
-        },
-        {
-            "path": "../../packages/eslint"
-        },
-        {
-            "path": "../../packages/ipc-proxy"
-        },
-        {
-            "path": "../../packages/logger"
-        },
-        {
-            "path": "../../packages/node-utils"
-        },
+        { "path": "../../packages/connect-core" },
+        { "path": "../../packages/env-utils" },
+        { "path": "../../packages/eslint" },
+        { "path": "../../packages/ipc-proxy" },
+        { "path": "../../packages/logger" },
+        { "path": "../../packages/node-utils" },
         {
             "path": "../../packages/request-manager"
         },
-        {
-            "path": "../../packages/theme"
-        },
-        {
-            "path": "../../packages/transport"
-        },
+        { "path": "../../packages/theme" },
+        { "path": "../../packages/transport" },
         {
             "path": "../../packages/transport-bluetooth"
         },
@@ -100,17 +76,11 @@
         {
             "path": "../../packages/transport-common"
         },
-        {
-            "path": "../../packages/urls"
-        },
-        {
-            "path": "../../packages/utils"
-        },
+        { "path": "../../packages/urls" },
+        { "path": "../../packages/utils" },
         {
             "path": "../../packages/dependency-injection"
         },
-        {
-            "path": "../../packages/type-utils"
-        }
+        { "path": "../../packages/type-utils" }
     ]
 }

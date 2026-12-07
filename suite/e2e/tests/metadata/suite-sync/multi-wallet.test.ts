@@ -6,10 +6,10 @@ import {
     mnemonic12Fixtures,
 } from '@suite-common/e2e-evolu-client';
 import { asSuiteSyncOwnerSecretHex } from '@suite-common/suite-sync-storage';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { asWalletDescriptor } from '@trezor/device-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -180,6 +180,17 @@ test.describe('Suite Sync - Passphrase wallets', { tag: ['@T3W1', '@T3T1'] }, ()
                 await evoluClient.expectInTable('wallet', [expectedWalletTwoLabel], {
                     softExpect: true,
                 });
+            });
+
+            // Recurring bug: https://github.com/trezor/trezor-suite/issues/25438
+            await test.step('Ejecting a wallet keeps the labels of the other wallets', async () => {
+                await dashboardPage.ejectWallet(walletOne.index);
+                await expect(metadataPage.wallet.walletLabel(0)).toHaveText(
+                    expectedDefaultWalletLabel.label,
+                );
+                await expect(metadataPage.wallet.walletLabel(1)).toHaveText(
+                    expectedWalletTwoLabel.label,
+                );
             });
         },
     );

@@ -1,6 +1,6 @@
 import { type TokenDefinition } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getAccountAnalyticsTokenSymbols, getTokens } from './tokenUtils';
 

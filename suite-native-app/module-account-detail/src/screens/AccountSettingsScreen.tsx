@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { shouldDisplayExportImportBip329Labels } from '@suite-common/bip329';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -12,7 +12,7 @@ import {
     selectIsAccountUtxoBased,
 } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
-import { AccountDetailScreenHeaderContent } from '@suite-native/accounts';
+import { AccountScreenHeaderContent } from '@suite-native/accounts';
 import { Box, Button, Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { Bip329ManageLabelsCard } from '@suite-native/bip329';
 import { TokenIcon } from '@suite-native/icons';
@@ -26,6 +26,7 @@ import {
     ScreenHeader,
     type StackToStackCompositeScreenProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountRenameButton } from '../components/AccountRenameButton';
 import { AccountSettingsRemoveCoinButton } from '../components/AccountSettingsRemoveCoinButton';
@@ -89,13 +90,13 @@ export const AccountSettingsScreen = ({
         account,
         isSuiteSyncEnabled,
     });
-    const isSignAndVerifyAvailable = hasNetworkFeatures(account, 'sign-verify');
+    const isSignVerifyAvailable = hasNetworkFeatures(account, 'sign-verify');
 
     return (
         <Screen
             header={
                 <ScreenHeader
-                    customContent={<AccountDetailScreenHeaderContent account={account} />}
+                    customContent={<AccountScreenHeaderContent account={account} />}
                     rightIcon={<AccountRenameButton accountKey={accountKey} />}
                 />
             }
@@ -148,10 +149,10 @@ export const AccountSettingsScreen = ({
                     {isPortfolioTrackerDevice ? (
                         <AccountSettingsRemoveCoinButton accountKey={account.key} />
                     ) : (
-                        isSignAndVerifyAvailable && (
+                        isSignVerifyAvailable && (
                             <Button
                                 onPress={() =>
-                                    navigation.navigate(RootStackRoutes.SignAndVerify, {
+                                    navigation.navigate(RootStackRoutes.SignVerify, {
                                         accountKey: account.key,
                                     })
                                 }

@@ -1,18 +1,24 @@
+import { useSelector } from 'react-redux';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouterParams } from '@suite/router';
+import { type WalletParams } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
+import { type StakingRootState, selectIsStakingSupportedSymbol } from '@suite-common/earn-staking';
 import { getNetworkOptional } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { hasNetworkFeatures } from '@suite-common/wallet-utils';
+import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { type NavigationItem, SubpageNavigation } from '#src/components/suite/layouts/SuiteLayout';
 import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
-import { useSelector } from '#src/hooks/suite';
-import { type WalletParams } from '#src/types/wallet';
+import {
+    type NavigationItem,
+    SubpageNavigation,
+} from '#src/components/suite/layouts/SuiteLayout/SubpageNavigation';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 type AccountNavigationProps = {
     account?: Account;
@@ -23,6 +29,13 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const routerParams = useSelector(selectRouterParams) as WalletParams;
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const isAssetFirstHome = useIsAssetFirstHome();
+
+    const isStakingSupported = useSelector(
+        (state: StakingRootState) =>
+            account !== undefined && selectIsStakingSupportedSymbol(state, account.symbol),
+    );
+
     const network = getNetworkOptional(routerParams?.symbol);
     const goToWithAnalytics = useGoToWithAnalytics(account);
 
@@ -42,7 +55,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-tokens', preserveParams: true });
             },
             title: <Translation id="TR_NAV_TOKENS" />,
-            isHidden: !hasNetworkFeatures(account, 'tokens'),
+            isHidden: isAssetFirstHome || !hasNetworkFeatures(account, 'tokens'),
             activeRoutes: [
                 'wallet-tokens',
                 'wallet-tokens-hidden',
@@ -57,7 +70,8 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-nfts', preserveParams: true });
             },
             title: <Translation id="TR_NAV_NFTS" />,
-            isHidden: !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
+            isHidden:
+                isAssetFirstHome || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
             activeRoutes: ['wallet-nfts', 'wallet-nfts-hidden'],
             'data-testid': '@wallet/menu/wallet-nfts',
         },
@@ -76,7 +90,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 });
             },
             title: <Translation id="TR_EARN_STAKING" />,
-            isHidden: !hasNetworkFeatures(account, 'staking'),
+            isHidden: !isStakingSupported,
             'data-testid': '@wallet/menu/staking',
         },
         {
@@ -109,7 +123,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                     <Translation id="TR_NAV_TRADE" />
                 </DebugOnlyBadge>
             ),
-            isHidden: !isDebugModeActive,
+            isHidden: !isDebugModeActive || (!!account && isTestnet(account.symbol)),
             'data-testid': '@wallet/menu/wallet-trade',
         },
     ];

@@ -1,5 +1,7 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-import { type BackendType, type NetworkSymbol } from '@suite-common/wallet-config';
+import type { CardanoProtocolParameters } from '@trezor/blockchain-link-types';
+import { type BackendType } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TimerId } from '@trezor/type-utils';
 
 /**
@@ -28,6 +30,7 @@ export type BackendSettings = Partial<{
 export interface ConnectionStatus {
     connected: boolean;
     error?: string;
+    errorCode?: string;
     reconnectionTime?: number; // timestamp when it will be resolved
 }
 
@@ -36,6 +39,8 @@ export interface Blockchain extends ConnectionStatus {
     blockHash: string;
     blockHeight: number;
     version: string;
+    cardanoProtocolParameters?: CardanoProtocolParameters;
+    consensusBranchId?: number;
     syncTimeout?: TimerId;
     backends: BackendSettings;
     identityConnections?: {

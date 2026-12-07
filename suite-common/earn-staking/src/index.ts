@@ -3,8 +3,8 @@ export {
     type StakingCompositionRootDeps,
 } from './createStakingCompositionRoot';
 export {
-    STAKING_DEVICE_ACCESS_CANCEL_REASONS,
     createStakingDeviceAccess,
+    STAKING_DEVICE_ACCESS_CANCEL_REASONS,
     type RunStakingDeviceCall,
     type StakingDeviceAccess,
     type StakingDeviceAccessCancelReason,
@@ -40,16 +40,44 @@ export {
     type SignStakingStepThunkState,
 } from './engine/signStakingStepThunk';
 export {
+    STAKING_ENGINE_REJECTIONS,
+    type StakingEngineRejection,
+} from './engine/stakingEngineRejection';
+export {
     STAKING_CONFIRMATION_TRACKING_TIMEOUT_MS,
     trackStakingStepConfirmationThunk,
     type TrackStakingStepConfirmationThunkDeps,
     type TrackStakingStepConfirmationThunkState,
 } from './engine/trackStakingStepConfirmationThunk';
-export {
-    STAKING_ENGINE_REJECTIONS,
-    type StakingEngineRejection,
-} from './engine/stakingEngineRejection';
 export { toPrecomposedLevels } from './fees/toPrecomposedLevels';
+export { useApproximateInstantUnstakeAmount } from './hooks/useApproximateInstantUnstakeAmount';
+export { useNetworkStakingPeriods } from './hooks/useNetworkStakingPeriods';
+export {
+    useNetworkStakingRate,
+    type UseNetworkStakingRateParams,
+} from './hooks/useNetworkStakingRate';
+export {
+    useRefreshStakingProductInfo,
+    type RefreshStakingProductInfo,
+} from './hooks/useRefreshStakingProductInfo';
+export { useStakingAccess } from './hooks/useStakingAccess';
+export {
+    useStakingAccountPosition,
+    type StakingAccountPosition,
+    type StakingAccountPositionRootState,
+} from './hooks/useStakingAccountPosition';
+export { useStakingDaysUntil } from './hooks/useStakingDaysUntil';
+export { useStakingPeriods, type StakingPeriods } from './hooks/useStakingPeriods';
+export {
+    useStakingProductInfo,
+    type StakingProductInfoResult,
+} from './hooks/useStakingProductInfo';
+export { useStakingProductTargets } from './hooks/useStakingProductTargets';
+export {
+    useStakingRate,
+    type StakingRateResult,
+    type UseStakingRateParams,
+} from './hooks/useStakingRate';
 export {
     createStakingProductRepository,
     injectStakingProductRepository,
@@ -64,9 +92,62 @@ export type {
     StakingServices,
 } from './stakingServices';
 export {
+    selectIsStakingAccountDelegatedOutside,
+    selectIsStakingAccountStakedWithOfferedProvider,
+    selectIsStakingManageableSymbol,
+    selectIsStakingOperationDisabled,
+    selectIsStakingPromotedSymbol,
+    selectStakeableStakingProductDescriptorBySymbol,
+    selectStakeableStakingProductDescriptorsBySymbol,
+    selectStakingAccountProductDescriptor,
+    selectStakingOperationMessageContent,
     selectStakingProductAccess,
+    selectStakingPromoProductDescriptors,
+    STAKING_PROMOTION_SCOPES,
     type ResolvedStakingProductAccess,
+    type StakingAccessRootState,
+    type StakingAccountProductRootState,
+    type StakingDisabledOperationReason,
+    type StakingDisabledOperations,
+    type StakingPromoRootState,
+    type StakingPromotionScope,
 } from './state/stakingAccessSelectors';
+export {
+    getStakingPositionNotice,
+    selectAccountCryptoBalanceWithStaking,
+    selectCountedStakingPositionEntriesByAccount,
+    selectHasStakingAccountWarning,
+    selectIsStakingAccountActive,
+    selectIsStakingOperationPending,
+    selectStakingAccountAmount,
+    selectStakingAccountFiatAmount,
+    selectStakingAccountLockup,
+    selectStakingAccountNotice,
+    selectStakingAccountPositionDetails,
+    selectStakingAccountPositionEntry,
+    selectStakingPositionEntriesByAccount,
+    type StakingAccountFiatRootState,
+    type StakingPositionDetailsOfKind,
+    type StakingPositionEntry,
+    type StakingPositionNotice,
+} from './state/stakingAccountSelectors';
+export {
+    selectDeviceActiveStakingPositionEntries,
+    selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectDeviceStakingEntriesByWarning,
+    selectDeviceStakingEntryByWarning,
+    selectDeviceStakingPositionEntries,
+    selectDeviceStakingPositionEntriesBySymbol,
+    selectDeviceStakingPositionsCount,
+    selectDeviceStakingSymbols,
+    type StakingDeviceRootState,
+} from './state/stakingDeviceSelectors';
+export {
+    selectDeviceStakingFiatPositions,
+    selectDeviceStakingFiatValuations,
+    selectDeviceStakingTotalFiatAmount,
+    type StakingFiatRootState,
+} from './state/stakingFiatSelectors';
 export { prepareStakingMiddleware, type StakingMiddlewareDeps } from './state/stakingMiddleware';
 export {
     mergeAccountPositions,
@@ -87,6 +168,7 @@ export {
     selectIsStakingSupportedSymbol,
     selectStakingAccountAmountOutsideBalance,
     selectStakingAccountTotals,
+    selectStakingAmountsOutsideBalance,
     selectStakingPlatform,
     selectStakingPosition,
     selectStakingPositionsByAccount,
@@ -114,11 +196,16 @@ export {
     type StakingReview,
 } from './state/stakingSessionSelectors';
 export {
+    hasStakingStepWithStatus,
+    type StakingSession,
+    type StakingSessionsState,
+} from './state/stakingSessionsReducer';
+export {
+    getStakingStepTransactions,
+    isStakingReviewStep,
     STAKING_ACTIVE_STEP_STATUSES,
     STAKING_IN_FLIGHT_STEP_STATUSES,
     STAKING_STEP_ERROR_KINDS,
-    isStakingReviewStep,
-    getStakingStepTransactions,
     type StakingAwaitingStep,
     type StakingReviewStep,
     type StakingSessionStep,
@@ -134,14 +221,10 @@ export {
     type StakingStepEventType,
 } from './state/stakingStepTransition';
 export {
-    hasStakingStepWithStatus,
-    type StakingSession,
-    type StakingSessionsState,
-} from './state/stakingSessionsReducer';
-export {
     refreshStakingProductInfoThunk,
     syncAllStakingPositionsThunk,
     syncStakingPositionsThunk,
+    type RefreshStakingProductInfoParams,
     type RefreshStakingProductInfoThunkDeps,
     type RefreshStakingProductInfoThunkState,
     type SyncAllStakingPositionsThunkDeps,
@@ -149,3 +232,35 @@ export {
     type SyncStakingPositionsThunkDeps,
     type SyncStakingPositionsThunkState,
 } from './state/stakingThunks';
+export { formatStakingAmount, type FormatStakingAmountParams } from './utils/formatStakingAmount';
+export {
+    getSolanaStakeAccountsStatus,
+    type SolanaStakeAccountsStatus,
+} from './utils/getSolanaStakeAccountsStatus';
+export {
+    getPotentialStakingRewards,
+    type GetPotentialStakingRewardsParams,
+    type PotentialStakingRewardsAccount,
+} from './utils/getPotentialStakingRewards';
+export { getStakeableBalance, type GetStakeableBalanceParams } from './utils/getStakeableBalance';
+export { getStakingDaysUntil } from './utils/getStakingDaysUntil';
+export {
+    getStakingNextPayoutInDays,
+    type GetStakingNextPayoutInDaysParams,
+} from './utils/getStakingNextPayoutInDays';
+export {
+    getStakingOperationAvailability,
+    STAKING_OPERATION_AVAILABILITIES,
+    type GetStakingOperationAvailabilityParams,
+    type StakingOperationAvailability,
+} from './utils/getStakingOperationAvailability';
+export { isStakeInsideAccountBalance } from './utils/isStakeInsideAccountBalance';
+export {
+    isStakingOperationAvailable,
+    type IsStakingOperationAvailableParams,
+} from './utils/isStakingOperationAvailable';
+export {
+    settleTronUnlocks,
+    TRON_UNLOCKS_REFRESH_INTERVAL_MS,
+    type SettledTronUnlocks,
+} from './utils/settleTronUnlocks';

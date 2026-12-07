@@ -5,9 +5,9 @@ import {
     type EnsureWalletSuiteSyncOnErrors,
     type SuiteSyncDep,
 } from '@suite-common/suite-sync-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import type { StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Result, type Without, exhaustive } from '@trezor/type-utils';
 

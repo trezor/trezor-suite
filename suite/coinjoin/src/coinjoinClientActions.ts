@@ -33,14 +33,15 @@ import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { getOsName } from '@trezor/env-utils';
 import { type Dispatch } from '@trezor/redux-utils';
-import { arrayDistinct, arrayToDictionary, promiseAllSequence } from '@trezor/utils';
+import { arrayToDictionary, promiseAllSequence, unique } from '@trezor/utils';
 
 import * as COINJOIN from './coinjoinConstants';
 import {
     type CoinjoinRootState,
     selectCoinjoinAccounts,
     selectCoinjoinClients,
-    selectCoinjoinDebug,
+    selectCoinjoinConfigOverride,
+    selectCoinjoinServerEnvironment,
     selectRoundsDurationInHours,
     selectRoundsLeftByAccountKey,
     selectRoundsNeededByAccountKey,
@@ -350,10 +351,9 @@ export const onCoinjoinRoundChangedThunk =
         const coinjoinAccounts = selectCoinjoinAccounts(getState());
         const roundsDurationInHours = selectRoundsDurationInHours(getState());
         // collect all account.keys from the round including failed one
-        const accountKeys = round.inputs
-            .concat(round.failed)
-            .map(input => input.accountKey as AccountKey)
-            .filter(arrayDistinct);
+        const accountKeys = unique(
+            round.inputs.concat(round.failed).map(input => input.accountKey as AccountKey),
+        );
 
         const currentTimestamp = Date.now();
 
@@ -732,7 +732,6 @@ export const initCoinjoinServiceThunk =
     (symbol: Account['symbol']) =>
     async (dispatch: Dispatch, getState: () => InitCoinjoinServiceThunkState) => {
         const clients = selectCoinjoinClients(getState());
-        const debug = selectCoinjoinDebug(getState());
         const accounts = selectCoinjoinAccounts(getState());
 
         if (!isCoinjoinSupportedSymbol(symbol)) return;
@@ -762,7 +761,7 @@ export const initCoinjoinServiceThunk =
             return knownService;
         }
 
-        const environment = debug?.coinjoinServerEnvironment?.[symbol];
+        const environment = selectCoinjoinServerEnvironment(getState(), symbol);
 
         // or start new instance
         dispatch(clientEnable(symbol));
@@ -805,7 +804,7 @@ export const initCoinjoinServiceThunk =
             const service = await CoinjoinService.createInstance({
                 symbol,
                 prison,
-                settings: { ...config, ...debug?.coinjoinConfigOverride?.[symbol] },
+                settings: { ...config, ...selectCoinjoinConfigOverride(getState(), symbol) },
             });
             if (isCoinjoinDisabledByFeatureFlag) {
                 dispatch(clientEnableFailed(symbol));

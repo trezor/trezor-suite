@@ -23,7 +23,6 @@ export * from './api/ethereum/common';
 export * from './api/monero/common';
 export * from './api/solana/common';
 export * from './api/stellar/common';
-export * from './api/tezos/common';
 export * from './api/tron/common';
 export * from './api/nostr/common';
 
@@ -85,7 +84,7 @@ export type {
     FiatRatesBySymbol,
     Target as TransactionTarget,
     AccountBalanceHistory as BlockchainAccountBalanceHistory,
-} from '@trezor/blockchain-link';
+} from '@trezor/blockchain-link-types';
 
 // direct targeted import, we need to avoid protocol barrel file (#27772)
 export { ThpPairingMethod } from '@trezor/protocol/src/protocol-thp/messages';

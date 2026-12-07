@@ -41,12 +41,13 @@
     },
     "devDependencies": {
         "@trezor/eslint": "workspace:*",
-        "@types/sharedworker": "^0.0.229"
+        "@types/sharedworker": "^0.0.233"
     },
     "dependencies": {
         "@trezor/transport-common": "workspace:*"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"
-    }
+    },
+    "author": "Trezor <info@trezor.io>"
 }

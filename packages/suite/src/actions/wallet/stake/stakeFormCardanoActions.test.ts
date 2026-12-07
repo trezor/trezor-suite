@@ -1,10 +1,20 @@
+import { mockStakingQueryClient, mockStakingState } from '@suite-common/earn-staking/mocks';
 import { type AdaPools } from '@suite-common/earn-staking-api';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
-import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
+import { type StakingProductInfo } from '@suite-common/earn-staking-common';
+import {
+    mockStakingProductDescriptor,
+    mockStakingProductInfo,
+} from '@suite-common/earn-staking-common/mocks';
+import { getNetwork } from '@suite-common/wallet-config';
+import {
+    CARDANO_EVERSTAKE_DREP,
+    CARDANO_EVERSTAKE_STAKING_POOL,
+} from '@suite-common/wallet-constants';
 import {
     type AccountVotingDelegation,
     type VotingDelegationOption,
     getStakeFormsDefaultValues,
+    poolBech32ToHex,
 } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -14,12 +24,19 @@ import {
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    MOCK_CARDANO_EVERSTAKE_OTHER_POOL,
+    MOCK_CARDANO_EVERSTAKE_POOL,
+    mockWalletAccount,
+} from '@suite-common/wallet-types/mocks';
 import TrezorConnect, { type CardanoCertificate, PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     CardanoComposeError,
+    type ComposeTransactionThunkDeps,
     composeTransactionThunk,
+    getCardanoPoolsFromTargets,
     prepareTxPlan,
 } from './stakeFormCardanoActions';
 
@@ -54,12 +71,14 @@ const CHANGE_ADDRESS = {
 type CreateCardanoAccountProps = {
     drepId: string | null;
     isStakingActive?: boolean;
+    poolId?: string | null;
     rewards?: string;
 };
 
 const createCardanoAccount = ({
     drepId,
     isStakingActive = true,
+    poolId = NON_EVERSTAKE_POOL_ID,
     rewards = '0',
 }: CreateCardanoAccountProps): Account =>
     ({
@@ -79,7 +98,7 @@ const createCardanoAccount = ({
                 address: 'stake-address',
                 rewards,
                 isActive: isStakingActive,
-                poolId: NON_EVERSTAKE_POOL_ID,
+                poolId,
                 drep: drepId === null ? null : { drep_id: drepId },
             },
         },
@@ -303,6 +322,16 @@ describe('prepareTxPlan', () => {
         expect(certificateTypes).toContain(PROTO.CardanoCertificateType.STAKE_DELEGATION);
     });
 
+    it('adds a pool to a registered stake key without replacing its vote', async () => {
+        const account = createCardanoAccount({ drepId: PREDEFINED_DREP_ID, poolId: null });
+
+        const certificateTypes = getCertificateTypes(
+            await migratePool(account, { accountKey: account.key, option: { type: 'current' } }),
+        );
+
+        expect(certificateTypes).toEqual([PROTO.CardanoCertificateType.STAKE_DELEGATION]);
+    });
+
     it('composes a vote delegation certificate for the Everstake option', async () => {
         const account = createCardanoAccount({ drepId: PREDEFINED_DREP_ID });
 
@@ -313,17 +342,22 @@ describe('prepareTxPlan', () => {
         expect(certificateTypes).toContain(PROTO.CardanoCertificateType.VOTE_DELEGATION);
     });
 
-    it('composes a vote delegation certificate for an unregistered account, which has no live delegation to keep', async () => {
+    it('registers the key and delegates the vote when an inactive account reports a stale vote', async () => {
         const account = createCardanoAccount({
             drepId: PREDEFINED_DREP_ID,
             isStakingActive: false,
+            poolId: null,
         });
 
         const certificateTypes = getCertificateTypes(
             await migratePool(account, { accountKey: account.key, option: { type: 'current' } }),
         );
 
-        expect(certificateTypes).toContain(PROTO.CardanoCertificateType.VOTE_DELEGATION);
+        expect(certificateTypes).toEqual([
+            PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+            PROTO.CardanoCertificateType.STAKE_DELEGATION,
+            PROTO.CardanoCertificateType.VOTE_DELEGATION,
+        ]);
     });
 
     it('builds nothing for a vote delegation that keeps the current delegation, leaving nothing to sign', async () => {
@@ -353,6 +387,19 @@ describe('prepareTxPlan', () => {
                 expect(cardanoComposeTransactionMock).not.toHaveBeenCalled();
             },
         );
+
+        it('encodes a confirmed no-confidence option without treating it as a custom DRep', async () => {
+            await prepare(action, {
+                accountKey: STAKE_READY_ACCOUNT_KEY,
+                option: { type: 'no_confidence' },
+            });
+
+            expect(getVoteDelegationCertificate()?.dRep).toEqual({
+                type: PROTO.CardanoDRepType.NO_CONFIDENCE,
+                keyHash: undefined,
+                scriptHash: undefined,
+            });
+        });
 
         it('delegates the vote to the custom DRep when the drepId is valid', async () => {
             await prepare(action, {
@@ -498,6 +545,32 @@ describe('prepareTxPlan', () => {
     });
 });
 
+const ADA_EVERSTAKE_PRODUCT = mockStakingProductDescriptor({
+    networkSymbol: asNetworkSymbol('ada'),
+    type: 'native',
+    operations: ['stake', 'unstake', 'claim', 'vote'],
+    options: [],
+});
+
+const everstakeTarget = (address: string, saturation: number) => ({
+    address,
+    providerId: ADA_EVERSTAKE_PRODUCT.providerId,
+    name: 'Everstake',
+    rate: 2.4,
+    saturation,
+});
+
+describe('getCardanoPoolsFromTargets', () => {
+    it('maps the rated targets to the pool shape and leaves an unrated one out', () => {
+        expect(
+            getCardanoPoolsFromTargets([
+                everstakeTarget(MOCK_CARDANO_EVERSTAKE_POOL, 80),
+                { ...everstakeTarget(MOCK_CARDANO_EVERSTAKE_OTHER_POOL, 40), saturation: null },
+            ]),
+        ).toEqual([{ id: MOCK_CARDANO_EVERSTAKE_POOL, apy: 2.4, saturation: 80 }]);
+    });
+});
+
 describe('composeTransactionThunk', () => {
     type ThunkState = ReturnType<Parameters<ReturnType<typeof composeTransactionThunk>>[1]>;
 
@@ -508,6 +581,7 @@ describe('composeTransactionThunk', () => {
         option: VotingDelegationOption,
         selectedFee: StakeFormState['selectedFee'] = 'normal',
         stakeType: StakeType = 'change-delegate',
+        productInfo?: StakingProductInfo,
     ) => {
         const formValues = {
             ...getStakeFormsDefaultValues({
@@ -535,14 +609,81 @@ describe('composeTransactionThunk', () => {
                     votingDelegation: { accountKey: account.key, option },
                     data: { data: {} },
                 },
+                blockchain: {},
             },
+            earn: { staking: mockStakingState({ descriptors: [ADA_EVERSTAKE_PRODUCT] }) },
         } as unknown as ThunkState;
+        const extra: ComposeTransactionThunkDeps = {
+            services: {
+                queryClient: mockStakingQueryClient({
+                    productInfo:
+                        productInfo === undefined
+                            ? {}
+                            : { [ADA_EVERSTAKE_PRODUCT.id]: productInfo },
+                }),
+            },
+        };
 
-        return composeTransactionThunk(formValues, formState)(jest.fn(), () => state);
+        return composeTransactionThunk(formValues, formState)(jest.fn(), () => state, extra);
+    };
+
+    const getDelegationPool = () => {
+        const [params] = cardanoComposeTransactionMock.mock.calls.at(-1) ?? [];
+
+        return params?.certificates?.find(
+            (certificate: CardanoCertificate) =>
+                certificate.type === PROTO.CardanoCertificateType.STAKE_DELEGATION,
+        )?.pool;
     };
 
     beforeEach(() => {
         cardanoComposeTransactionMock.mockReset();
+    });
+
+    it('delegates a first stake to the least saturated Everstake pool the product info caches', async () => {
+        mockComposeSuccess();
+
+        await compose(
+            createStakeReadyAccount(),
+            { type: 'abstain' },
+            'normal',
+            'stake',
+            mockStakingProductInfo({
+                targets: [
+                    everstakeTarget(MOCK_CARDANO_EVERSTAKE_POOL, 80),
+                    everstakeTarget(MOCK_CARDANO_EVERSTAKE_OTHER_POOL, 40),
+                ],
+            }),
+        );
+
+        expect(getDelegationPool()).toBe(poolBech32ToHex(MOCK_CARDANO_EVERSTAKE_OTHER_POOL));
+    });
+
+    it('moves a delegation on a pool the bundled identities do not list to the least saturated bundled pool', async () => {
+        mockComposeSuccess();
+
+        await compose(
+            createCardanoAccount({ drepId: PREDEFINED_DREP_ID }),
+            { type: 'abstain' },
+            'normal',
+            'stake',
+            mockStakingProductInfo({
+                targets: [
+                    everstakeTarget(MOCK_CARDANO_EVERSTAKE_POOL, 80),
+                    everstakeTarget(MOCK_CARDANO_EVERSTAKE_OTHER_POOL, 40),
+                ],
+            }),
+        );
+
+        expect(getDelegationPool()).toBe(poolBech32ToHex(MOCK_CARDANO_EVERSTAKE_OTHER_POOL));
+    });
+
+    it('delegates a first stake to the default Everstake pool while no product info is cached', async () => {
+        mockComposeSuccess();
+
+        await compose(createStakeReadyAccount(), { type: 'abstain' }, 'normal', 'stake');
+
+        expect(getDelegationPool()).toBe(CARDANO_EVERSTAKE_STAKING_POOL.hex);
     });
 
     it.each([

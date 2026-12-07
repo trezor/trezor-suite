@@ -1,9 +1,10 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
 import { useTxSimulation } from '@suite-common/tx-simulation';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type TxSimulationAction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useDexExchangeTxSimulation } from './useDexExchangeTxSimulation';
 import { initialState } from '../reducers/tradingCommonReducer';

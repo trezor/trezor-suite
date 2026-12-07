@@ -1,5 +1,4 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type SupportedTronNetworkSymbols,
@@ -18,6 +17,7 @@ import {
     type TronVote,
 } from '@trezor/blockchain-link-types';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember, versionUtils } from '@trezor/utils';
 
 import { TRON_STAKING_CONTRACT_TYPES } from './tronStakingConstants';

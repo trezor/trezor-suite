@@ -9,6 +9,8 @@ type Attributes = {
         | 'earn-dashboard'
         | 'account-banner'
         | 'asset-detail-banner'
+        | 'asset-detail-menu'
+        | 'asset-detail'
         | 'account-tokens'
         | 'account-defi-tokens'
         | 'account-tradebox'
@@ -70,7 +72,7 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
         },
         from: {
             description:
-                'Origin of the navigation. On mobile, `deposit-in-a-nutshell-modal` = How yield works screen, `deposit-legal-modal` = consents screen and `claim-select-account-modal` = claim account sheet (named after their desktop counterparts); `choose-account-sheet`, `enable-network-sheet`, `account-detail` and `insufficient-balance-screen` are mobile-only as an origin, `account-defi-tokens` is desktop-only; `account-tokens` = yield badge on the account Tokens tab or the token row actions there, `account-defi-tokens` also covers the yield badge and token row actions on the DeFi tab, `account-tradebox` = yield badge or Earn button in the account trade box, `asset-detail-banner` = ETH or token yield banner on the Home asset detail on desktop, token yield banner on the asset detail on mobile',
+                'Origin of the navigation. On mobile, `deposit-in-a-nutshell-modal` = How yield works screen, `deposit-legal-modal` = consents screen and `claim-select-account-modal` = claim account sheet (named after their desktop counterparts); `choose-account-sheet`, `enable-network-sheet`, `account-detail` and `insufficient-balance-screen` are mobile-only as an origin, `account-defi-tokens` is desktop-only; `account-tokens` = yield badge on the account Tokens tab or the token row actions there, `account-defi-tokens` also covers the yield badge and token row actions on the DeFi tab, `account-tradebox` = yield badge or Earn button in the account trade box, `asset-detail-banner` = ETH or token yield banner on the Home asset detail on desktop, token yield banner on the asset detail on mobile, `asset-detail-menu` = Unwrap in the menu of the wrapped native token on the Home asset detail on desktop, (Un)wrap in the settings sheet of the asset detail on mobile, `asset-detail` = Manage position in the DeFi Yield section of the asset detail on mobile',
             changelog: [
                 { version: '26.5.0', notes: 'added' },
                 {
@@ -93,11 +95,19 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
                     version: '26.11.0',
                     notes: 'Added enable-network-sheet on mobile; claim-select-account-modal is now shared with mobile.',
                 },
+                {
+                    version: '26.11.0',
+                    notes: 'added `asset-detail` value (mobile)',
+                },
+                {
+                    version: '26.12.0',
+                    notes: 'added `asset-detail-menu` value',
+                },
             ],
         },
         to: {
             description:
-                'Navigation destination, including automatic onboarding skips. Mobile network activation uses enable-network-sheet; dismissing an entry sheet returns to earn-dashboard. Deposit, withdrawal and claim exits return to earn-dashboard on both platforms. Standalone wrap/unwrap exits use `account-detail`.',
+                'Navigation destination, including automatic onboarding skips. Mobile network activation uses enable-network-sheet; dismissing an entry sheet returns to earn-dashboard. Deposit, withdrawal and claim exits return to earn-dashboard on both platforms, or to `vault-detail` when the flow was opened from the vault detail. Standalone wrap/unwrap exits use `account-detail`.',
             changelog: [
                 { version: '26.5.0', notes: 'added' },
                 {
@@ -119,6 +129,10 @@ export const yieldNavigateEvent: EventDef<Attributes, EventType.YieldNavigate> =
                 {
                     version: '26.11.0',
                     notes: 'Added enable-network-sheet on mobile; claim-select-account-modal is now shared with mobile.',
+                },
+                {
+                    version: '26.12.0',
+                    notes: '`vault-detail` reported from desktop as well, for deposit and withdrawal exits back to the vault detail.',
                 },
             ],
         },

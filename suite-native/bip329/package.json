@@ -16,7 +16,6 @@
         "@suite-common/bip329": "workspace:*",
         "@suite-common/bip329-types": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite-native/accounts": "workspace:*",
         "@suite-native/atoms": "workspace:*",
@@ -27,12 +26,13 @@
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/jsonl": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "expo-file-system": "~58.0.13",
         "expo-sharing": "~58.0.21",
         "react": "19.3.0",
         "react-native": "0.88.1",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     }
 }

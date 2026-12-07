@@ -1,5 +1,5 @@
 import { testMocks } from '@suite-common/test-utils';
-import { type NetworkFeature, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkFeature } from '@suite-common/wallet-config';
 import {
     type FormState,
     type GeneralPrecomposedTransactionFinal,
@@ -7,6 +7,7 @@ import {
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_BLOCKHASH_VALIDITY_MS } from '@trezor/network-solana/constants';
 
 import * as fixtures from './__fixtures__/transactionUtils';

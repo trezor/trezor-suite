@@ -23,9 +23,10 @@
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/connect-common": "workspace:^",
         "@trezor/network-ethereum-suite-common": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/utils": "workspace:*",
+        "@trezor/zod": "workspace:*",
         "react": "19.3.0",
-        "react-redux": "9.3.0",
-        "zod": "4.6.7"
+        "react-redux": "9.3.1"
     }
 }

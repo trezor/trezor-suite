@@ -1,5 +1,4 @@
 import { type DeviceRootState } from '@suite-common/device';
-import { asNetworkSymbol } from '@suite-common/networks';
 import { testMocks } from '@suite-common/test-utils';
 import {
     type NotificationsRootState,
@@ -18,6 +17,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { transactionsInitialState } from './transactionsReducer';
 import { type TransactionsRootState } from './transactionsReducerTypes';
@@ -26,9 +26,11 @@ import {
     selectAccountStakeTransactions,
     selectAccountStakeTypeTransactions,
     selectAccountYieldVaultTransactions,
+    selectAreAllAccountTransactionsLoaded,
     selectEvmPrivatePendingHint,
     selectHasUnseenNonPhishingTransactionNotifications,
     selectHistoryCoveredSince,
+    selectIsAccountTransactionListShown,
     selectNonPhishingTransactionNotifications,
     selectTransactionsWithMissingRates,
 } from './transactionsSelectors';
@@ -511,5 +513,124 @@ describe('selectHistoryCoveredSince', () => {
         ]);
 
         expect(coveredSince).toBeUndefined();
+    });
+});
+
+describe(selectAreAllAccountTransactionsLoaded.name, () => {
+    const getAreAllLoaded = (historyTotal: number, areAllTransactionsLoaded?: boolean) =>
+        selectAreAllAccountTransactionsLoaded(
+            {
+                wallet: {
+                    transactions: {
+                        transactions: {
+                            [ACCOUNT_KEY]: [testMocks.getWalletTransaction({ txid: 'a' })],
+                        },
+                        fetchStatusDetail:
+                            areAllTransactionsLoaded === undefined
+                                ? {}
+                                : { [ACCOUNT_KEY]: { status: 'idle', areAllTransactionsLoaded } },
+                    },
+                    accounts: [{ ...ethAccount, history: { total: historyTotal } }],
+                },
+            } as unknown as TransactionsRootState & AccountsRootState,
+            ACCOUNT_KEY,
+        );
+
+    it('is true once the stored transactions reach the reported total', () => {
+        expect(getAreAllLoaded(1)).toBe(true);
+    });
+
+    it('is false while a history without a reported total has a page after', () => {
+        expect(getAreAllLoaded(-1)).toBe(false);
+    });
+
+    it('is true once fetching reached the end of a history without a reported total', () => {
+        expect(getAreAllLoaded(-1, true)).toBe(true);
+    });
+});
+
+describe('selectIsAccountTransactionListShown', () => {
+    type HistoryStateParams = {
+        transactions?: WalletAccountTransaction[];
+        isLoading?: boolean;
+        // Only the fields the selector reads; the state is cast as a whole below.
+        account?: Record<string, unknown>;
+    };
+
+    const isTransactionListShown = ({
+        transactions = [],
+        isLoading = false,
+        account,
+    }: HistoryStateParams) =>
+        selectIsAccountTransactionListShown(
+            {
+                wallet: {
+                    transactions: {
+                        transactions: { [ACCOUNT_KEY]: transactions },
+                        fetchStatusDetail: isLoading
+                            ? { [ACCOUNT_KEY]: { status: 'loading' } }
+                            : {},
+                    },
+                    accounts: [
+                        {
+                            ...ethAccount,
+                            networkType: 'ethereum',
+                            backendType: 'blockbook',
+                            empty: false,
+                            history: { total: 0 },
+                            misc: {},
+                            ...account,
+                        },
+                    ],
+                },
+            } as unknown as TransactionsRootState & AccountsRootState,
+            ACCOUNT_KEY,
+        );
+
+    it('has a history once a transaction is stored', () => {
+        expect(isTransactionListShown({ transactions: [testMocks.getWalletTransaction()] })).toBe(
+            true,
+        );
+    });
+
+    it('has a history while the transactions load', () => {
+        expect(isTransactionListShown({ isLoading: true })).toBe(true);
+    });
+
+    it('has none for an account without transactions', () => {
+        expect(isTransactionListShown({})).toBe(false);
+    });
+
+    it('has a history a direct-RPC backend has not scanned yet', () => {
+        expect(
+            isTransactionListShown({ account: { backendType: 'evm-rpc', history: { total: -1 } } }),
+        ).toBe(true);
+    });
+
+    it('has a history a direct-RPC backend can load further back', () => {
+        expect(
+            isTransactionListShown({
+                account: { backendType: 'evm-rpc', misc: { olderHistoryFrom: 1 } },
+            }),
+        ).toBe(true);
+    });
+
+    it('has none for an empty account, even on a direct-RPC backend', () => {
+        expect(
+            isTransactionListShown({
+                account: { backendType: 'evm-rpc', empty: true, history: { total: -1 } },
+            }),
+        ).toBe(false);
+    });
+
+    it('has none for an account it does not know', () => {
+        expect(
+            selectIsAccountTransactionListShown(
+                {
+                    wallet: { transactions: transactionsInitialState, accounts: [] },
+                } as unknown as TransactionsRootState & AccountsRootState,
+                null,
+            ),
+        ).toBe(false);
     });
 });

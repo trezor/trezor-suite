@@ -1,6 +1,6 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type PopupFlowParams } from './CommonPopupFlow';
 import { SelectAccount } from './selectAccount';
@@ -53,6 +53,7 @@ describe('SelectAccount', () => {
                 device: { selectedDevice: mockSuiteDevice() },
                 connectPopup: { activeCall: { state: 'select-account', candidates } },
             }),
+            signal: new AbortController().signal,
         });
 
         await expect(flow['callMethod'](params.payload)).resolves.toEqual({

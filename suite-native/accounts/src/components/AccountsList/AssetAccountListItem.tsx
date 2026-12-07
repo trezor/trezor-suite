@@ -1,13 +1,10 @@
 import { useSelector } from 'react-redux';
 
+import { selectAccountAssetCryptoBalance } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type AccountsRootState,
-    getAccountCryptoBalanceWithStaking,
-    selectFormattedAccountType,
-} from '@suite-common/wallet-core';
+import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { findToken, isAccountFailed } from '@suite-common/wallet-utils';
+import { isAccountFailed } from '@suite-common/wallet-utils';
 import { Badge } from '@suite-native/atoms';
 import {
     CompactCryptoAmountFormatter,
@@ -47,10 +44,9 @@ export const AssetAccountListItem = ({
     const hasAnyKnownTokens = useSelector((state: NativeAccountsRootState) =>
         selectAccountHasAnyKnownTokens(state, account.key),
     );
-    const token = findToken(account.tokens, contractAddress);
-    const cryptoBalance = contractAddress
-        ? (token?.balance ?? '0')
-        : getAccountCryptoBalanceWithStaking(account);
+    const cryptoBalance = useSelector((state: NativeAccountsRootState) =>
+        selectAccountAssetCryptoBalance(state, account.key, contractAddress),
+    );
     const isFailed = isAccountFailed(account);
 
     const fiatValue = contractAddress ? (

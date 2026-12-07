@@ -14,6 +14,9 @@
             "path": "../../suite-common/earn-stablecoin"
         },
         {
+            "path": "../../suite-common/earn-staking"
+        },
+        {
             "path": "../../suite-common/formatters"
         },
         { "path": "../../suite-common/receive" },
@@ -36,6 +39,9 @@
         {
             "path": "../../suite-common/walletconnect"
         },
+        {
+            "path": "../module-stellar-token-management"
+        },
         { "path": "../../suite-native/accounts" },
         { "path": "../../suite-native/alerts" },
         {
@@ -56,18 +62,19 @@
         { "path": "../../suite-native/intl" },
         { "path": "../../suite-native/link" },
         {
-            "path": "../../suite-native/module-earn"
-        },
-        {
             "path": "../../suite-native/navigation"
         },
         {
             "path": "../../suite-native/price-chart"
         },
+        { "path": "../../suite-native/storage" },
         { "path": "../../suite-native/toasts" },
         { "path": "../../suite-native/tokens" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {
@@ -75,8 +82,12 @@
         },
         { "path": "../../packages/type-utils" },
         {
+            "path": "../../suite-common/earn-staking-common"
+        },
+        {
             "path": "../../suite-common/message-system"
         },
+        { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-native/test-utils-store"
         },

@@ -1,6 +1,6 @@
 import type { YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import type { YieldPendingTransactionState } from '../yieldTypes';
 import {
@@ -10,12 +10,15 @@ import {
     buildYieldUnwrapTransactionData,
     buildYieldWithdrawCalldata,
     buildYieldWrapTransactionData,
+    canConvertOutputTokenBalanceToInputTokenAmount,
+    getConvertedOutputTokenBalanceToInputTokenAmount,
     getNextYieldFlowStep,
     getWrapReserveStatus,
     getWrappableNativeBalance,
     getYieldDepositAvailableBalance,
     getYieldDepositableBalance,
     getYieldFlowStepSequence,
+    getYieldVaultByOutputTokenAddress,
     getYieldVaultForOutputToken,
     getYieldVaultsForInputToken,
     hasYieldVaultPosition,
@@ -831,5 +834,128 @@ describe('yieldUtils', () => {
                 ).toBeUndefined();
             });
         });
+
+        describe('getYieldVaultByOutputTokenAddress', () => {
+            it('finds the vault by its receipt token address regardless of letter case', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS.toUpperCase().replace('0X', '0x'),
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault by its input token', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: USDC_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('does not match a vault on another network', () => {
+                const vault = createVaultFixture({
+                    network: 'base',
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('still matches a vault under maintenance, whose position has to stay reachable', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                    underMaintenance: true,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault without a receipt token', () => {
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [createVaultFixture({ tokenAddress: USDC_ADDRESS })],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+        });
+    });
+
+    describe('output token conversion', () => {
+        const token = {
+            address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            symbol: 'USDC',
+            name: 'USD Coin',
+            decimals: 6,
+            network: 'ethereum',
+        } as YieldDtoV2['token'];
+        const outputToken = {
+            address: VAULT_ADDRESS,
+            symbol: 'trUSDC',
+            name: 'Vault USDC',
+            decimals: 18,
+            network: 'ethereum',
+        } as NonNullable<YieldDtoV2['outputToken']>;
+
+        const getParams = (price: string) => ({
+            networkSymbol: ethSymbol,
+            token,
+            outputToken,
+            pricePerShareState: { price, shareToken: outputToken, quoteToken: token },
+        });
+
+        it('converts the output token balance with a valid share price', () => {
+            expect(canConvertOutputTokenBalanceToInputTokenAmount(getParams('1.5'))).toBe(true);
+            expect(
+                getConvertedOutputTokenBalanceToInputTokenAmount({
+                    ...getParams('1.5'),
+                    outputTokenBalance: '2',
+                }),
+            ).toBe('3');
+        });
+
+        it.each(['not-a-price', '', 'Infinity', '0', '-1'])(
+            'treats the share price %p as unavailable',
+            price => {
+                expect(canConvertOutputTokenBalanceToInputTokenAmount(getParams(price))).toBe(
+                    false,
+                );
+                expect(
+                    getConvertedOutputTokenBalanceToInputTokenAmount({
+                        ...getParams(price),
+                        outputTokenBalance: '2',
+                    }),
+                ).toBe('0');
+            },
+        );
     });
 });

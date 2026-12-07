@@ -47,7 +47,12 @@ export type DelegatedIdentityKey = string & Branded<'DelegatedIdentityKey'>; // 
 export const asDelegatedIdentityKey = (privateKey: string): DelegatedIdentityKey =>
     privateKey as DelegatedIdentityKey;
 
+/** Assigned when a `TrezorDevice` entry is created and never changes, unlike `id` or `path`. */
+export type DeviceKey = string & Branded<'DeviceKey'>;
+export const asDeviceKey = (key: string): DeviceKey => key as DeviceKey;
+
 export interface ExtendedDevice {
+    key: DeviceKey;
     useEmptyPassphrase?: boolean;
     remember?: boolean; // device should be remembered
     temporaryRemember?: boolean; // device should be remembered only for fw update or this session
@@ -116,7 +121,7 @@ export type PersistentDeviceData = Pick<AcquiredDevice, PersistedDeviceKey> &
         lastConnectedVia: 'bluetooth' | 'usb' | null;
         lastEntropyCheckResult?: StoredEntropyCheckResult;
         delegatedIdentityKey: EncryptedHex<DelegatedIdentityKey> | null;
-        descriptor?: AcquiredDevice['descriptor'];
+        descriptors: AcquiredDevice['descriptor'][];
         manualCheckResult?: ManualCheckResult;
         authenticityResult?: StoredAuthenticateDeviceResult;
     };
@@ -136,22 +141,3 @@ type ConnectAuthenticateDeviceResultPayload = AuthenticateDeviceResult | { error
  */
 export type StoredAuthenticateDeviceResult =
     (ConnectAuthenticateDeviceResultPayload & { valid: boolean }) | undefined;
-
-/**
- * This whole file is intended as a helper for wrapping connect errors to abstract them for use
- * in the Suite.
- *
- * It would be great if Connect incorporates some of this abstraction so we can get rid of this.
- */
-
-/**
- * Error when user cancels the operation on the Device.
- */
-export type DeviceCancelledErrType = { type: 'DeviceCancelled' };
-
-/**
- * This is (generic) delegated error from the Device (from Firmware/Connect).
- */
-export type DeviceErrorType = { type: 'DeviceError'; message: string };
-
-export type DeviceNotConnectedErrorType = { type: 'DeviceNotConnectedError'; message: string };

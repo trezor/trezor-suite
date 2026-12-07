@@ -1,5 +1,10 @@
-import { type EthOrSolStats } from '@suite-common/earn-staking-api';
+import {
+    type EthOrSolStats,
+    defaultEarnStakingWorkerBaseUrl,
+    earnStakingWorkerBaseUrl,
+} from '@suite-common/earn-staking-api';
 import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { createQueryClient } from '@suite-common/react-query';
 import {
     type CardanoStakingScenario,
     mockCardanoStakingAccount,
@@ -17,8 +22,11 @@ import {
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
 import { everstakeProvider } from './providers/everstake';
 
+const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents: false })) =>
+    createStakingProductsCompositionRoot({ queryClient });
+
 describe('createStakingProductsCompositionRoot', () => {
-    const adapters = createStakingProductsCompositionRoot();
+    const adapters = createAdapters();
 
     it('registers the Ethereum, Solana, Cardano and Tron products for mainnet testnet networks', () => {
         expect(adapters.map(adapter => adapter.descriptor.id)).toEqual([
@@ -50,6 +58,44 @@ describe('createStakingProductsCompositionRoot', () => {
         adapters.forEach(adapter => {
             expect(stakingProductDescriptorSchema.safeParse(adapter.descriptor).success).toBe(true);
         });
+    });
+});
+
+describe('product info requests', () => {
+    const ENDPOINT_RESPONSES: Record<string, unknown> = {
+        '/eth/stats': { symbol: 'eth', apy: 3.08, nextRewardPayout: 0 },
+        '/eth/validators-queue': { activationTime: 86_400 },
+        '/sol/stats': { symbol: 'sol', apy: 6.24 },
+        '/ada/pools?limit=1000': { pools: [{ id: 'pool1', apy: 2.5, saturation: 40 }] },
+        '/trx/stats': [
+            { address: 'TAddress', name: 'LugaNodes', url: 'https://luganodes.com', apr: 4 },
+        ],
+    };
+
+    const getPath = (input: RequestInfo | URL) =>
+        new Request(input).url.replace(defaultEarnStakingWorkerBaseUrl, '');
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('fetches each staking endpoint once while every product refreshes its info', async () => {
+        earnStakingWorkerBaseUrl.set(defaultEarnStakingWorkerBaseUrl);
+        const fetchSpy = jest
+            .spyOn(globalThis, 'fetch')
+            .mockImplementation(input =>
+                Promise.resolve(Response.json(ENDPOINT_RESPONSES[getPath(input)])),
+            );
+
+        await Promise.all(createAdapters().map(adapter => adapter.fetchProductInfo({})));
+
+        expect(fetchSpy.mock.calls.map(([input]) => getPath(input)).toSorted()).toEqual([
+            '/ada/pools?limit=1000',
+            '/eth/stats',
+            '/eth/validators-queue',
+            '/sol/stats',
+            '/trx/stats',
+        ]);
     });
 });
 
@@ -116,7 +162,7 @@ describe('Solana products', () => {
 });
 
 describe('Cardano products', () => {
-    const cardanoProducts = createStakingProductsCompositionRoot().filter(
+    const cardanoProducts = createAdapters().filter(
         product => product.descriptor.networkSymbol === 'ada',
     );
 
@@ -164,5 +210,28 @@ describe('Cardano products', () => {
                 return position === null ? [] : [position.productId];
             }),
         ).toEqual(owner === null ? [] : [owner]);
+    });
+});
+
+describe('mobile platform support', () => {
+    it('manages the Everstake Ethereum and Solana products and shows every other one read-only', () => {
+        const supportByProduct = Object.fromEntries(
+            createAdapters().map(
+                ({ descriptor }) => [descriptor.id, descriptor.platforms.mobile] as const,
+            ),
+        );
+
+        expect(supportByProduct).toEqual({
+            'eth:eth:everstake:pooled': { access: 'manage' },
+            'thod:thod:everstake:pooled': { access: 'manage' },
+            'sol:sol:everstake:native': { access: 'manage' },
+            'dsol:dsol:everstake:native': { access: 'manage' },
+            'sol:sol:external:native': { access: 'read-only' },
+            'dsol:dsol:external:native': { access: 'read-only' },
+            'ada:ada:everstake:native': { access: 'read-only' },
+            'ada:ada:fivebinaries:native': { access: 'read-only' },
+            'ada:ada:external:native': { access: 'read-only' },
+            'trx:trx:curated:native': { access: 'read-only' },
+        });
     });
 });

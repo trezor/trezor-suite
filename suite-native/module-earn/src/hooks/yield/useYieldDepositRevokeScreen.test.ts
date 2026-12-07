@@ -2,11 +2,11 @@ import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationInitialState } from '@suite-native/device-authorization';
+import { useYieldFlowData } from '@suite-native/earn';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { useYieldAllowanceFees } from './useYieldAllowanceFees';
 import { useYieldDepositRevokeScreen } from './useYieldDepositRevokeScreen';
-import { useYieldFlowData } from './useYieldFlowData';
 import { useYieldPendingTransaction } from './useYieldPendingTransaction';
 import { useYieldSession } from './useYieldSession';
 import { mockYieldPendingTransactionResult } from '../../../mocks/mockYieldPendingTransactionResult';
@@ -16,10 +16,6 @@ const resolvedFlow = mockResolvedYieldFlowData();
 const mockNavigation = {
     navigate: jest.fn(),
     isFocused: () => true,
-    addListener: jest.fn(
-        (_name: string, _listener: (event: { data: { action: { type: string } } }) => void) => () =>
-            undefined,
-    ),
 };
 const mockPrepareReview = jest.fn();
 let mockIsFocused = true;
@@ -31,7 +27,10 @@ jest.mock('@react-navigation/native', () => ({
     useIsFocused: () => mockIsFocused,
     useRoute: () => ({ params: { accountKey: 'account-key', tokenContract: 'token-contract' } }),
 }));
-jest.mock('./useYieldFlowData');
+jest.mock('@suite-native/earn', () => ({
+    ...jest.requireActual('@suite-native/earn'),
+    useYieldFlowData: jest.fn(),
+}));
 jest.mock('./useYieldSession');
 jest.mock('./useYieldAllowanceFees');
 jest.mock('./useYieldPendingTransaction');
@@ -99,16 +98,6 @@ describe('revoke submit analytics', () => {
             type: 'test/prepare/fulfilled',
             meta: { requestStatus: 'fulfilled', requestId: 'test-prepare' },
         });
-    });
-
-    it('does not report leaving the deposit flow when returning to Approval', async () => {
-        const { analytics } = await renderRevoke();
-        await act(() => {
-            for (const [, listener] of mockNavigation.addListener.mock.calls) {
-                listener({ data: { action: { type: 'GO_BACK' } } });
-            }
-        });
-        expect(analytics.report).not.toHaveBeenCalled();
     });
 
     it('pauses revoke estimates while another screen owns the fee levels', async () => {

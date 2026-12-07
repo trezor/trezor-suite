@@ -3,11 +3,11 @@ import { decodeFunctionData, encodeErrorResult, parseAbi } from 'viem';
 import { createCallEnsUniversalResolver } from './createCallEnsUniversalResolver';
 import { createResolveNamedAddressViaEnsUniversalResolver } from './createResolveNamedAddressViaEnsUniversalResolver';
 
-const mockBlockchainEvmRpcCall = jest.fn();
+const mockEvmRpcCall = jest.fn();
 
 const resolveNamedAddressOnchain = createResolveNamedAddressViaEnsUniversalResolver({
     callEnsUniversalResolver: createCallEnsUniversalResolver({
-        getTrezorConnect: () => ({ blockchainEvmRpcCall: mockBlockchainEvmRpcCall }),
+        getTrezorBlockchain: () => ({ evmRpcCall: mockEvmRpcCall }),
     }),
 });
 
@@ -40,17 +40,17 @@ const asRevert = (revertData: string) => ({
 });
 
 const revertWith = (revertData: string) => {
-    mockBlockchainEvmRpcCall.mockResolvedValue(asRevert(revertData));
+    mockEvmRpcCall.mockResolvedValue(asRevert(revertData));
 };
 
 const succeedWith = (...responses: string[]) => {
     responses.forEach(data =>
-        mockBlockchainEvmRpcCall.mockResolvedValueOnce({ success: true, payload: { data } }),
+        mockEvmRpcCall.mockResolvedValueOnce({ success: true, payload: { data } }),
     );
 };
 
 const failWith = (message: string) => {
-    mockBlockchainEvmRpcCall.mockResolvedValue({ success: false, error: { message } });
+    mockEvmRpcCall.mockResolvedValue({ success: false, error: { message } });
 };
 
 const RESOLVER_NOT_FOUND = encodeRevert('error ResolverNotFound(bytes name)', 'ResolverNotFound', [
@@ -77,24 +77,24 @@ const OFFCHAIN_LOOKUP = encodeRevert(
 
 describe('resolveNamedAddressOnchain', () => {
     beforeEach(() => {
-        mockBlockchainEvmRpcCall.mockReset();
+        mockEvmRpcCall.mockReset();
     });
 
     it('resolves a name to its address in a single request', async () => {
         succeedWith(ADDRESS_PROFILE);
 
-        await expect(resolveNamedAddressOnchain('vitalik.eth', 'eth')).resolves.toBe(
+        await expect(resolveNamedAddressOnchain('eth', 'vitalik.eth')).resolves.toBe(
             VITALIK_ADDRESS,
         );
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     it('calls the UniversalResolver on the requested network', async () => {
         succeedWith(ADDRESS_PROFILE);
 
-        await resolveNamedAddressOnchain('vitalik.eth', 'tsep');
+        await resolveNamedAddressOnchain('tsep', 'vitalik.eth');
 
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledWith(
+        expect(mockEvmRpcCall).toHaveBeenCalledWith(
             expect.objectContaining({
                 coin: 'tsep',
                 to: '0xeeeeeeee14d718c2b47d9923deab1335e144eeee',
@@ -105,9 +105,9 @@ describe('resolveNamedAddressOnchain', () => {
     it('sends the lookup on the given backend identity', async () => {
         succeedWith(ADDRESS_PROFILE);
 
-        await resolveNamedAddressOnchain('vitalik.eth', 'eth', { identity: 'deviceState' });
+        await resolveNamedAddressOnchain('eth', 'vitalik.eth', { identity: 'deviceState' });
 
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledWith(
+        expect(mockEvmRpcCall).toHaveBeenCalledWith(
             expect.objectContaining({ identity: 'deviceState' }),
         );
     });
@@ -115,11 +115,11 @@ describe('resolveNamedAddressOnchain', () => {
     it('normalizes the name before hashing it', async () => {
         succeedWith(ADDRESS_PROFILE, ADDRESS_PROFILE);
 
-        await resolveNamedAddressOnchain('VITALIK.eth', 'eth');
-        const upperCaseCallData = mockBlockchainEvmRpcCall.mock.calls[0]?.[0].data;
+        await resolveNamedAddressOnchain('eth', 'VITALIK.eth');
+        const upperCaseCallData = mockEvmRpcCall.mock.calls[0]?.[0].data;
 
-        await resolveNamedAddressOnchain('vitalik.eth', 'eth');
-        const lowerCaseCallData = mockBlockchainEvmRpcCall.mock.calls[1]?.[0].data;
+        await resolveNamedAddressOnchain('eth', 'vitalik.eth');
+        const lowerCaseCallData = mockEvmRpcCall.mock.calls[1]?.[0].data;
 
         expect(upperCaseCallData).toBe(lowerCaseCallData);
     });
@@ -127,36 +127,36 @@ describe('resolveNamedAddressOnchain', () => {
     it('returns null when the name has no address record', async () => {
         succeedWith(ADDRESS_PROFILE_ZERO);
 
-        await expect(resolveNamedAddressOnchain('vitalik.eth', 'eth')).resolves.toBeNull();
+        await expect(resolveNamedAddressOnchain('eth', 'vitalik.eth')).resolves.toBeNull();
     });
 
     // A resolver holding the record answers with the zero address instead of reverting, so
-    // every revert below is an answer about the name — not something a second request or the
-    // Blockbook fallback could improve on.
+    // every revert below is an answer about the name — not something a second request could
+    // improve on.
     it.each([
         ['the name has no resolver', RESOLVER_NOT_FOUND],
         ['the resolver does not implement addr', UNSUPPORTED_PROFILE],
     ])('returns null in one request when %s', async (_case, revertData) => {
         revertWith(revertData);
 
-        await expect(resolveNamedAddressOnchain('nope.eth', 'eth')).resolves.toBeNull();
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        await expect(resolveNamedAddressOnchain('eth', 'nope.eth')).resolves.toBeNull();
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     // Both backends strip revert data, so a bare "execution reverted" is the common case
     // rather than the exception. It must still read as an answer instead of a transport
-    // failure that drags in the Blockbook fallback.
+    // failure.
     it('returns null when the revert carries no data', async () => {
         failWith('execution reverted');
 
-        await expect(resolveNamedAddressOnchain('cult.et', 'eth')).resolves.toBeNull();
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        await expect(resolveNamedAddressOnchain('eth', 'cult.et')).resolves.toBeNull();
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     it('returns null for revert data no known resolver error matches', async () => {
         failWith('reverted: 0xdeadbeefdeadbeef');
 
-        await expect(resolveNamedAddressOnchain('nope.eth', 'eth')).resolves.toBeNull();
+        await expect(resolveNamedAddressOnchain('eth', 'nope.eth')).resolves.toBeNull();
     });
 
     // A direct-RPC backend surfaces viem's `call` error, which quotes the resolver address
@@ -175,24 +175,24 @@ describe('resolveNamedAddressOnchain', () => {
             ].join('\n'),
         );
 
-        await expect(resolveNamedAddressOnchain('nope.eth', 'eth')).resolves.toBeNull();
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        await expect(resolveNamedAddressOnchain('eth', 'nope.eth')).resolves.toBeNull();
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     // A call that never reached a resolver says nothing about the name, so it has to reach
-    // the caller for the fallback to run.
+    // the caller as an error rather than as "no record".
     it('throws when the call never reached a resolver', async () => {
         failWith('Backend not connected');
 
-        await expect(resolveNamedAddressOnchain('vitalik.eth', 'eth')).rejects.toThrow(
+        await expect(resolveNamedAddressOnchain('eth', 'vitalik.eth')).rejects.toThrow(
             'Backend not connected',
         );
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     // EIP-3668: the record exists but lives offchain and the gateway hop is not implemented
     // here. Reporting that as "no such name" would tell the user a valid name is wrong, so it
-    // has to reach the caller for the fallback to try.
+    // has to reach the caller as an error.
     it.each([
         ['an OffchainLookup revert', OFFCHAIN_LOOKUP],
         [
@@ -202,17 +202,17 @@ describe('resolveNamedAddressOnchain', () => {
                 'Bad Gateway',
             ]),
         ],
-    ])('throws on %s so the fallback can follow the hop', async (_case, revertData) => {
+    ])('throws on %s rather than reporting no record', async (_case, revertData) => {
         revertWith(revertData);
 
-        await expect(resolveNamedAddressOnchain('offchain.eth', 'eth')).rejects.toThrow();
+        await expect(resolveNamedAddressOnchain('eth', 'offchain.eth')).rejects.toThrow();
     });
 
     // `isNameLike` admits shapes ENSIP-15 normalization rejects. No resolver could
-    // hold them, so spending a request — here or on the Blockbook fallback — buys nothing.
+    // hold them, so spending a request buys nothing.
     it.each([['.eth'], ['foo_bar.eth']])('answers %s without a request', async invalidName => {
-        await expect(resolveNamedAddressOnchain(invalidName, 'eth')).resolves.toBeNull();
-        expect(mockBlockchainEvmRpcCall).not.toHaveBeenCalled();
+        await expect(resolveNamedAddressOnchain('eth', invalidName)).resolves.toBeNull();
+        expect(mockEvmRpcCall).not.toHaveBeenCalled();
     });
 });
 
@@ -243,17 +243,17 @@ const resolveAbi = parseAbi([
 
 describe('universalResolver mainnet vectors', () => {
     beforeEach(() => {
-        mockBlockchainEvmRpcCall.mockReset();
-        mockBlockchainEvmRpcCall.mockResolvedValue({
+        mockEvmRpcCall.mockReset();
+        mockEvmRpcCall.mockResolvedValue({
             success: true,
             payload: { data: RESOLVE_RETURN },
         });
     });
 
     it('sends the DNS-encoded name and addr profile captured from mainnet', async () => {
-        await resolveNamedAddressOnchain('vitalik.eth', 'eth');
+        await resolveNamedAddressOnchain('eth', 'vitalik.eth');
 
-        const sentCalldata = mockBlockchainEvmRpcCall.mock.calls[0]?.[0].data;
+        const sentCalldata = mockEvmRpcCall.mock.calls[0]?.[0].data;
         const { args } = decodeFunctionData({ abi: resolveAbi, data: sentCalldata });
         const [name, data] = args;
 
@@ -262,7 +262,7 @@ describe('universalResolver mainnet vectors', () => {
     });
 
     it('decodes the mainnet response to the expected address', async () => {
-        await expect(resolveNamedAddressOnchain('vitalik.eth', 'eth')).resolves.toBe(
+        await expect(resolveNamedAddressOnchain('eth', 'vitalik.eth')).resolves.toBe(
             VITALIK_ADDRESS,
         );
     });

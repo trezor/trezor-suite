@@ -8,6 +8,7 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type DesktopDeviceState } from '@suite/device';
 import { type RouterState, type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type SuiteLifecycleState } from '@suite/suite-lifecycle';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import {
@@ -32,6 +33,7 @@ import {
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransportInfo } from '@trezor/connect';
+import { mock } from '@trezor/dependency-injection';
 import { isLinux } from '@trezor/env-utils';
 import { type WithServices } from '@trezor/redux-utils';
 import { type SuiteState } from '@trezor/suite';
@@ -107,6 +109,7 @@ const compromisedDevice: AcquiredDevice = {
 
 type GetInitialStateProps = {
     suite?: Partial<SuiteState>;
+    suiteLifecycle?: Partial<SuiteLifecycleState>;
     router?: Partial<RouterState>;
     // I am not happy about `DeepPartial` here, but it would be hell to fix all the fixtures
     device?: DeepPartial<DesktopDeviceState>;
@@ -116,6 +119,7 @@ type GetInitialStateProps = {
 
 const getInitialState = ({
     suite,
+    suiteLifecycle,
     router,
     device,
     analytics,
@@ -129,11 +133,15 @@ const getInitialState = ({
     persistentDeviceData,
     suite: {
         ...mockInitialAppState.suite,
+        transport: { transports: [] },
+        ...suite,
+    },
+    suiteLifecycle: {
+        ...mockInitialAppState.suiteLifecycle,
         lifecycle: {
             status: 'ready',
         },
-        transport: { transports: [] },
-        ...suite,
+        ...suiteLifecycle,
     },
     wallet: {
         ...mockInitialAppState.wallet,
@@ -197,7 +205,7 @@ describe(`${Preloader.name} component`, () => {
     it('Loading: suite is loading', () => {
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
-                suite: {
+                suiteLifecycle: {
                     lifecycle: {
                         status: 'loading',
                     },
@@ -287,7 +295,7 @@ describe(`${Preloader.name} component`, () => {
     });
 
     it('Remembered device is in the reducer', () => {
-        const device = mockSuiteDevice({ firmware: 'required' });
+        const device = mockSuiteDevice({ firmware: 'required', connected: true });
         const transport = createTransportInfo({ type: 'BridgeTransport', initialDeviceCount: 1 });
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
@@ -320,6 +328,44 @@ describe(`${Preloader.name} component`, () => {
         expect(findByTestId('TR_NO_TRANSPORT')).not.toBeNull();
 
         unmount();
+    });
+
+    it('marks suite:interactive once the loading screen made way for the app', () => {
+        const performanceMark = mock<Performance['mark']>();
+        performance.mark = performanceMark;
+        performance.measure = mock<Performance['measure']>();
+
+        const loading = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState({
+                suiteLifecycle: { lifecycle: { status: 'loading' } },
+            }),
+            services: createServices,
+        });
+        const { unmount: unmountLoading } = renderWithProviders(
+            { ...loading.services, networks: { networkIcon } },
+            <Index app={loading.services.store.getState().router.app} />,
+        );
+
+        expect(findByTestId('@suite/loading')).not.toBeNull();
+        expect(performanceMark).not.toHaveBeenCalled();
+
+        unmountLoading();
+
+        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState(),
+            services: createServices,
+        });
+        const { unmount } = renderWithProviders(
+            { ...services, networks: { networkIcon } },
+            <Index app={services.store.getState().router.app} />,
+        );
+
+        expect(screen.queryByTestId('@suite/loading')).toBeNull();
+        expect(performanceMark).toHaveBeenCalledWith('suite:interactive');
+
+        unmount();
+        delete (performance as { mark?: Performance['mark'] }).mark;
+        delete (performance as { measure?: Performance['measure'] }).measure;
     });
 
     it('Bridge transport, no device', () => {
@@ -714,7 +760,9 @@ describe(`${Preloader.name} component`, () => {
                 suite: {
                     transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
                 },
-                device: { selectedDevice: mockSuiteDevice({ firmware: 'required' }) },
+                device: {
+                    selectedDevice: mockSuiteDevice({ firmware: 'required', connected: true }),
+                },
             }),
             services: createServices,
         });

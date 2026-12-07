@@ -3,6 +3,9 @@
     "compilerOptions": { "outDir": "./lib" },
     "include": ["./src"],
     "references": [
+        {
+            "path": "../../../packages/blockchain-core"
+        },
         { "path": "../../../packages/calldata" },
         {
             "path": "../../../packages/connect-common"
@@ -19,9 +22,6 @@
         {
             "path": "../../../packages/type-utils"
         },
-        { "path": "../../../packages/utils" },
-        {
-            "path": "../../../packages/dependency-injection"
-        }
+        { "path": "../../../packages/utils" }
     ]
 }

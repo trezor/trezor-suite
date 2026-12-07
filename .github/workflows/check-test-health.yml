@@ -2,6 +2,7 @@ name: "[Check] Test Health"
 
 permissions:
   contents: read
+  pull-requests: read
 
 # run only if there are changes in suite or related libs paths - equal settings as PR e2e test job
 on:
@@ -61,6 +62,7 @@ jobs:
         env:
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
           E2E_TEST_SLACK_QUARANTINE_BOT_WEBHOOK: ${{ secrets.E2E_TEST_SLACK_QUARANTINE_BOT_WEBHOOK }}
+          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           UNQUARANTINE_FLAG: ${{ (github.event_name == 'schedule' || inputs.unquarantine == true) && '--nightlyUnquarantine' || '' }}
         run: |

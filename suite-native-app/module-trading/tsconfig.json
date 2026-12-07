@@ -147,6 +147,9 @@
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
         {
@@ -185,9 +188,6 @@
         },
         {
             "path": "../../suite-native/trading-fixtures"
-        },
-        {
-            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/requirements" }
     ]

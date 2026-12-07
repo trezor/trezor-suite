@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { selectIsActivateAssetsBannerClosed, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { preserveModal, removePreserveModal } from '@suite/modal';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import {
     changeCoinVisibilityThunk,
     selectEnabledNetworks,
@@ -14,11 +13,13 @@ import {
 import { Banner, Column, Modal, Switch, motionEasing } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { NetworkList } from '#src/components/suite/NetworkList/NetworkList';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
-import { useDiscovery, useSelector } from '#src/hooks/suite';
+import { useDiscovery } from '#src/hooks/suite/useDiscovery';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AdvancedCoinSettingsModal } from './AdvancedCoinSettingsModal/AdvancedCoinSettingsModal';
 

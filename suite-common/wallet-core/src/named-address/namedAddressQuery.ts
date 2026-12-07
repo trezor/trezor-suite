@@ -1,9 +1,6 @@
-import {
-    type GetNamedAddressSupportDep,
-    type NamedAddressSupport,
-    type NetworkSymbol,
-} from '@suite-common/networks';
+import { type GetNamedAddressSupportDep, type NamedAddressSupport } from '@suite-common/networks';
 import { commonQueryKeys } from '@suite-common/react-query';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const STALE_TIME_MS = 10 * 60 * 1000;
 const GC_TIME_MS = 60 * 60 * 1000;
@@ -86,8 +83,8 @@ export const getResolveNamedAddressQueryOptions = ({
             }
 
             return mode === 'forward'
-                ? support.resolver.resolveNamedAddress(trimmedValue, symbol, { identity })
-                : support.resolver.reverseResolveAddress(trimmedValue, symbol, { identity });
+                ? support.resolver.resolveNamedAddress(symbol, trimmedValue, { identity })
+                : support.resolver.reverseResolveAddress(symbol, trimmedValue, { identity });
         },
         staleTime: STALE_TIME_MS,
         gcTime: GC_TIME_MS,

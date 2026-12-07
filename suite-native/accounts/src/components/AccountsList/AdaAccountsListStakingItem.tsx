@@ -1,17 +1,14 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type StakeRootState,
-    selectIsCardanoStakedOutsideEverstake,
-    selectIsCardanoStakedWithFiveBinaries,
-} from '@suite-common/wallet-core';
+import { type StakingRootState, selectStakingAccountNotice } from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
 import { IconCircle } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
 import { AccountsListItemBase } from './AccountsListItemBase';
+import { ExternalPoolBadge } from './ExternalPoolBadge';
 import { ZeroApyBadge } from './ZeroApyBadge';
 
 type AdaAccountsListStakingItemProps = {
@@ -32,23 +29,24 @@ export const AdaAccountsListStakingItem = ({
     badges,
     ...props
 }: AdaAccountsListStakingItemProps) => {
-    const isStakedOutsideEverstake = useSelector((state: StakeRootState) =>
-        selectIsCardanoStakedOutsideEverstake(state, account.key),
-    );
-    const isStakedWithFiveBinaries = useSelector((state: StakeRootState) =>
-        selectIsCardanoStakedWithFiveBinaries(state, account.key),
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, account.key),
     );
 
     const mainValue = useMemo(() => {
-        if (isStakedWithFiveBinaries) {
+        if (notice?.kind === 'outdated-provider') {
             return <ZeroApyBadge />;
         }
-        if (isStakedOutsideEverstake) {
-            return <Icon name="warning" color="contentWarning" />;
+        if (notice?.kind === 'external-provider') {
+            return <ExternalPoolBadge />;
         }
 
-        return <Icon name="check" color="contentBrand" />;
-    }, [isStakedOutsideEverstake, isStakedWithFiveBinaries]);
+        return notice?.kind === 'no-stake-pool' ? (
+            <Icon name="info" color="contentInfo" testID="@accountList/item/stakingNoPool" />
+        ) : (
+            <Icon name="check" color="contentBrand" />
+        );
+    }, [notice]);
 
     return (
         <AccountsListItemBase

@@ -1,11 +1,11 @@
-import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { mockNetworksServices, mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { AssetsStackRoutes, RootStackRoutes } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { WalletAssetListItem } from './WalletAssetListItem';
 
@@ -30,6 +30,17 @@ const bitcoinAccount = mockWalletAccount({
     formattedBalance: '0.10523797',
 });
 
+const failedBitcoinAccount = mockWalletAccount(
+    {
+        symbol: BTC,
+        deviceState: DEVICE_STATE,
+        index: 1,
+        descriptor: asAccountDescriptor('failed:1:btc:normal'),
+    },
+    undefined,
+    { failed: true, error: 'backend down' },
+);
+
 const polygonAccount = mockWalletAccount({
     symbol: POL,
     deviceState: DEVICE_STATE,
@@ -49,19 +60,20 @@ const polygonAccount = mockWalletAccount({
     ],
 });
 
-const bitcoinKey = getWalletAssetKey({ deviceState: DEVICE_STATE, symbol: BTC });
+const bitcoinKey = getWalletAssetKey({ deviceState: DEVICE_STATE, networkSymbol: BTC });
 const usdcOnPolygonKey = getWalletAssetKey({
     deviceState: DEVICE_STATE,
-    symbol: POL,
+    networkSymbol: POL,
     contractAddress: USDC_CONTRACT,
 });
 const namelessOnPolygonKey = getWalletAssetKey({
     deviceState: DEVICE_STATE,
-    symbol: POL,
+    networkSymbol: POL,
     contractAddress: NAMELESS_CONTRACT,
 });
 
 const createPreloadedState = (accounts: Account[]) => ({
+    networks: mockNetworksState([BTC, POL]),
     device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
     wallet: {
         accounts,
@@ -161,5 +173,20 @@ describe('WalletAssetListItem', () => {
             screen: AssetsStackRoutes.AssetDetail,
             params: { networkSymbol: 'btc', tokenContract: undefined },
         });
+    });
+
+    it('shows a warning instead of the values when an account of the network failed to load', async () => {
+        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
+            preloadedState: createPreloadedState([
+                bitcoinAccount,
+                failedBitcoinAccount,
+                polygonAccount,
+            ]),
+            services,
+        });
+
+        expect(screen.getByTestId('@assets/wallet-asset/failed-account-warning')).toBeTruthy();
+        expect(screen.queryByText('$10,523.80')).toBeNull();
+        expect(screen.queryByText(/^0\.\d+ BTC$/)).toBeNull();
     });
 });

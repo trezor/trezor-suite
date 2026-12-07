@@ -6,11 +6,12 @@ import {
     selectCoinjoinClients,
 } from '@suite/coinjoin';
 import { BITCOIN_ONLY_SYMBOLS } from '@suite-common/suite-constants';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { Button } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SectionItem } from '@trezor/product-components';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const CoordinatorVersionContainer = styled.div`
     display: flex;

@@ -3,21 +3,18 @@ import { type ReactNode } from 'react';
 import { Address } from '@suite/address';
 import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import {
-    type NetworkSymbol,
-    type NetworkSymbolExtended,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { type NetworkSymbolExtended, isNetworkSymbol } from '@suite-common/wallet-config';
 import { getExplorerUrl } from '@suite-common/wallet-config/src/getExplorerUrls';
 import { selectExplorer } from '@suite-common/wallet-core';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { type AnonymitySet } from '@trezor/blockchain-link-types';
 import { Column, Icon, Link, Row, Text, Tooltip } from '@trezor/components';
 import { ChangeIcon, WalletIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { UtxoAnonymity } from '#src/components/wallet';
-import { useSelector } from '#src/hooks/suite';
+import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const OP_RETURN_REGEX = /^OP_RETURN \(([^)]+)\)/;
 
@@ -99,7 +96,7 @@ export const IOItem = ({
                                                     ? formatNetworkAmount(amount, symbol)
                                                     : amount
                                             }
-                                            symbol={symbol}
+                                            networkSymbol={networkSymbol}
                                             contractAddress={contractAddress}
                                         />
                                     </Text>

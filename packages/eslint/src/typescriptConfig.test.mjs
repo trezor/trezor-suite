@@ -29,7 +29,7 @@ const lintRestrictedImports = async ({ code, filename = nativeFilename, instance
 test('allows shared Suite services in the CLI app composition root', async () => {
     assert.deepEqual(
         await lintRestrictedImports({
-            code: "import { createNetworkModulesCompositionRoot } from '@suite-common/networks';",
+            code: "import { createNetworksCompositionRoot } from '@suite-common/networks';",
             filename: `${repositoryRoot}suite-cli/app/src/createCliCompositionRoot.ts`,
         }),
         [],
@@ -38,7 +38,7 @@ test('allows shared Suite services in the CLI app composition root', async () =>
 
 test('keeps shared Suite services private outside application packages', async () => {
     const errors = await lintRestrictedImports({
-        code: "import { createNetworkModulesCompositionRoot } from '@suite-common/networks';",
+        code: "import { createNetworksCompositionRoot } from '@suite-common/networks';",
         filename: `${repositoryRoot}packages/example/src/index.ts`,
     });
 
@@ -235,7 +235,7 @@ test('rejects the web application scope in network packages', async () => {
     });
 
     assert.equal(errors.length, 1);
-    assert.match(errors[0].message, /Network packages may only depend on @trezor/);
+    assert.match(errors[0].message, /but not app code/);
 });
 
 for (const filename of [
@@ -248,5 +248,36 @@ for (const filename of [
             filename,
         });
         assert.equal(errors.length, 1);
+    });
+}
+
+for (const filename of [
+    nativeFilename,
+    `${repositoryRoot}networks/bitcoin/network-bitcoin/src/index.ts`,
+    `${repositoryRoot}packages/example/src/index.ts`,
+    `${repositoryRoot}suite-common/example/src/index.ts`,
+    `${repositoryRoot}suite-app/app/src/createSuiteCompositionRoot.ts`,
+]) {
+    for (const code of [
+        "import * as z from 'zod';",
+        "import { z } from 'zod/v4';",
+        "export * from 'zod';",
+    ]) {
+        test(`rejects a direct zod import in ${filename}: ${code}`, async () => {
+            const errors = await lintRestrictedImports({ code, filename });
+
+            assert.equal(errors.length, 1);
+            assert.match(errors[0].message, /@trezor\/zod/);
+        });
+    }
+
+    test(`allows @trezor/zod and zod-named packages in ${filename}`, async () => {
+        assert.deepEqual(
+            await lintRestrictedImports({
+                code: "import { z } from '@trezor/zod';\nimport { fromError } from 'zod-validation-error';",
+                filename,
+            }),
+            [],
+        );
     });
 }

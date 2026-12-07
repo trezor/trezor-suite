@@ -7,6 +7,7 @@ import type { BuyCryptoPaymentMethod, BuyTrade } from 'invity-api';
 import {
     type TradingAmountLimitProps,
     cryptoIdToNetwork,
+    selectTradingBuyAmountLimits,
     selectTradingBuyQuotesRequest,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -19,12 +20,15 @@ import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import { MAX_CRYPTO_DECIMALS, MAX_FIAT_DECIMALS } from '@suite-native/trading-consts';
 import {
     buyActions,
-    selectBuyAmountLimits,
     selectBuyFormDefaultValues,
     selectBuySelectedReceiveAccount,
     selectValidTradingBuyQuotesNative,
 } from '@suite-native/trading-state';
-import { type BuyFormType, type BuyFormValues } from '@suite-native/trading-types';
+import {
+    type BuyFormType,
+    type BuyFormValidatedValues,
+    type BuyFormValues,
+} from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -156,10 +160,10 @@ const useValidations = (
 
 export const useBuyForm = (): BuyFormType => {
     const defaultValues = useSelector(selectBuyFormDefaultValues);
-    const limits = useSelector(selectBuyAmountLimits);
+    const limits = useSelector(selectTradingBuyAmountLimits);
     const { context, setContractAddress, setSendNetworkSymbol } = useContextForTradingForm(limits);
 
-    const form = useForm<BuyFormValues>({
+    const form = useForm<BuyFormValues, object, BuyFormValidatedValues>({
         defaultValues,
         validation: buyFormValidationSchema,
         context,

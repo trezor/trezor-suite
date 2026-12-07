@@ -4,21 +4,31 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
 import type { DeviceRootState } from '@suite-common/device';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import {
+    type StakingRootState,
+    selectStakeableStakingProductDescriptorBySymbol,
+    useNetworkStakingPeriods,
+    useNetworkStakingRate,
+    useStakingAccess,
+} from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
     type EarnOnboardingRootState,
-    type StakeRootState,
     getEarnOpportunityKey,
-    selectApy,
     selectDeviceAccountsByNetworkSymbol,
-    selectEntryPeriodInDaysBySymbol,
     selectIsEarnOnboardingConfirmed,
-    selectUnstakingPeriodInDaysBySymbol,
 } from '@suite-common/wallet-core';
+import { isApyAvailable } from '@suite-common/wallet-utils';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { BannerInline, Button, TimelineDetailsCard, VStack } from '@suite-native/atoms';
-import { useMessageSystemStaking } from '@suite-native/earn';
+import { AssetSymbol } from '@suite-native/assets';
+import {
+    BannerInline,
+    Button,
+    TimelineDetailsCard,
+    VStack,
+    useBottomSheetModal,
+} from '@suite-native/atoms';
+import { useStakingOperationMessage } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import {
     type RootStackParamList,
@@ -34,6 +44,7 @@ import { HowEarnWorksBenefitsSection } from '../../components/earn/HowEarnWorks/
 import { HowEarnWorksHeaderSection } from '../../components/earn/HowEarnWorks/HowEarnWorksHeaderSection';
 import { HowEarnWorksTimelineCard } from '../../components/earn/HowEarnWorks/HowEarnWorksTimelineCard';
 import { useHowStakeWorksPreset } from '../../components/earn/HowEarnWorks/stakePresets';
+import { StakingRateBreakdownBottomSheet } from '../../components/staking/StakingRateBreakdownBottomSheet';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 
 export const HowStakeWorksScreen = () => {
@@ -57,7 +68,14 @@ export const HowStakeWorksScreen = () => {
             getEarnOpportunityKey({ type: 'staking', provider: 'everstake' }),
         ),
     );
-    const { isStakingDisabled, stakingMessageContent } = useMessageSystemStaking(symbol);
+    const stakingProductId = useSelector(
+        (state: StakingRootState) =>
+            selectStakeableStakingProductDescriptorBySymbol(state, symbol)?.id ?? null,
+    );
+    // Stake is withheld by a switch or the firmware, or left out of the platform's operations.
+    const { operations } = useStakingAccess(stakingProductId);
+    const isStakingDisabled = !operations.includes('stake');
+    const stakingMessageContent = useStakingOperationMessage(stakingProductId, 'stake');
 
     const [hasShownOnboarding, setHasShownOnboarding] = useState(false);
     const shouldSkipToEarnForm =
@@ -115,23 +133,18 @@ export const HowStakeWorksScreen = () => {
         navigation.navigate(RootStackRoutes.StakingForm, { accountKey: resolvedAccountKey });
     };
 
-    const unstakingPeriodInDays = useSelector((state: StakeRootState) =>
-        selectUnstakingPeriodInDaysBySymbol(state, symbol),
-    );
+    const { entryPeriodDays, exitPeriodDays } = useNetworkStakingPeriods(symbol);
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: symbol });
 
-    const entryPeriodInDays = useSelector((state: StakeRootState) =>
-        selectEntryPeriodInDaysBySymbol(state, symbol),
-    );
-
-    const apy = useSelector((state: StakeRootState) => selectApy(state, { networkSymbol: symbol }));
-
-    const displaySymbol = getNetworkDisplaySymbol(symbol);
+    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal({ isNestedSheet: true });
+    const hasRateDetails = rate !== null && rateKind !== null && isApyAvailable(rate);
 
     const { benefitItems, timelineSections } = useHowStakeWorksPreset({
         symbol,
-        entryPeriodInDays,
-        unstakingPeriodInDays,
-        apy,
+        entryPeriodInDays: entryPeriodDays,
+        unstakingPeriodInDays: exitPeriodDays,
+        apy: rate,
+        onRatePress: hasRateDetails ? openModal : undefined,
     });
 
     if (shouldSkipToEarnForm) {
@@ -147,13 +160,25 @@ export const HowStakeWorksScreen = () => {
                         title={
                             <Translation
                                 id="earn.howStakeWorksScreen.title"
-                                values={{ displaySymbol }}
+                                values={{
+                                    displaySymbol: (
+                                        <AssetSymbol networkSymbol={symbol} variant="headline-md" />
+                                    ),
+                                }}
                             />
                         }
                         subtitle={
                             <Translation
                                 id="earn.howStakeWorksScreen.subtitle"
-                                values={{ displaySymbol }}
+                                values={{
+                                    displaySymbol: (
+                                        <AssetSymbol
+                                            networkSymbol={symbol}
+                                            variant="body-sm"
+                                            color="contentSecondary"
+                                        />
+                                    ),
+                                }}
                             />
                         }
                     />
@@ -192,6 +217,15 @@ export const HowStakeWorksScreen = () => {
                     />
                 </Button>
             </VStack>
+            {hasRateDetails && (
+                <StakingRateBreakdownBottomSheet
+                    ref={bottomSheetRef}
+                    onClose={closeModal}
+                    networkSymbol={symbol}
+                    rate={rate}
+                    rateKind={rateKind}
+                />
+            )}
         </Screen>
     );
 };

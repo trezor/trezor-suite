@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     AnimatedView,
     Button,
@@ -12,6 +11,7 @@ import {
 } from '@suite-native/atoms';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type SendUtxoScreenFooterProps = {

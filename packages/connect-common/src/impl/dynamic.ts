@@ -1,15 +1,21 @@
-import { getSynchronize, isArrayMember } from '@trezor/utils';
+import { getSynchronize, isArrayMember, typedObjectValues } from '@trezor/utils';
 
 import { connectPublicCallableMethods } from '../callableMethods';
 import { ERRORS } from '../constants';
+import type { SerializedError } from '../constants/errors';
 import { parseManifest, parseVersion } from '../data/connectSettings';
-import { type CallMethodPayload, createErrorMessage } from '../events';
+import { type CallMethodAnyResponse, type CallMethodPayload, createErrorMessage } from '../events';
 import type { ConnectDynamicSettings, ConnectImplSettings, TrezorConnectCore } from '../types';
 import { type CancelParams } from '../utils/cancelParams';
 
 type ImplType = 'core-in-suite-desktop' | 'core-in-suite-web';
 
-export type ConnectImpl = TrezorConnectCore<ConnectImplSettings>;
+export type ConnectImpl = TrezorConnectCore<ConnectImplSettings> & {
+    /**
+     * Called on every implementation when a call fails after the fallback was tried.
+     */
+    onCallFailed?(error: SerializedError): void;
+};
 
 type TrezorConnectDynamicParams = {
     implementations: Record<ImplType, ConnectImpl>;
@@ -25,7 +31,9 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
 
     private coreMode?: ConnectDynamicSettings['coreMode'];
     private implSettings?: ConnectImplSettings;
-    private callPending = 0;
+    // A set instead of a counter, because init() and dispose() empty it while calls may still be
+    // pending, and a counter would go below zero once those calls finish.
+    private readonly pendingCalls = new Set<symbol>();
     private beforeCallSynchronize = getSynchronize();
 
     public constructor({ implementations }: TrezorConnectDynamicParams) {
@@ -50,15 +58,15 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
             throw ERRORS.TypedError('Init_ManifestMissing');
         }
 
-        // Go back to the old target if the new target fails to initialize
-        const oldTargetType = this.getTargetType();
+        // Switch only after the new target is initialized, so that calls made in the meantime,
+        // and the whole switch if init fails, stay on the old target.
         const oldTarget = this.getTarget();
         try {
+            await this.implementations[target].init(this.implSettings);
             this.currentTarget = target;
-            await this.getTarget().init(this.implSettings);
             await oldTarget.dispose();
         } catch {
-            this.currentTarget = oldTargetType;
+            // Stay on the old target.
         }
     }
 
@@ -82,7 +90,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
         };
 
         this.currentTarget = this.getInitTarget();
-        this.callPending = 0;
+        this.pendingCalls.clear();
 
         // Initialize the target
         try {
@@ -109,28 +117,36 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
             );
         }
 
+        let response: Awaited<CallMethodAnyResponse>;
+        // Edge case - if there are simultaneous calls, we only want to call `handleBeforeCall` once
+        const pendingCall = Symbol();
+        const isFirstPendingCall = this.pendingCalls.size === 0;
+        this.pendingCalls.add(pendingCall);
         try {
-            // Edge case - if there are simultaneous calls, we only want to call `handleBeforeCall` once
-            if (this.callPending === 0) {
-                await this.beforeCallSynchronize(async () => {
-                    this.callPending++;
+            // The other calls wait here too, so that they keep their order and none of them
+            // reaches the old target while the first one is switching it.
+            await this.beforeCallSynchronize(async () => {
+                if (isFirstPendingCall) {
                     await this.handleBeforeCall();
-                });
-            }
-            const response = await this.getTarget().call(params);
-            if (!response.success) {
-                if (await this.handleErrorFallback(response.error.code)) {
-                    return await this.getTarget().call(params);
                 }
+            });
+            response = await this.getTarget().call(params);
+            if (!response.success && (await this.handleErrorFallback(response.error.code))) {
+                response = await this.getTarget().call(params);
             }
-
-            return response;
         } catch (error) {
             // Don't throw but return error payload
-            return createErrorMessage(error);
+            response = createErrorMessage(error);
         } finally {
-            this.callPending--;
+            this.pendingCalls.delete(pendingCall);
         }
+
+        if (!response.success) {
+            const { error } = response;
+            typedObjectValues(this.implementations).forEach(impl => impl.onCallFailed?.(error));
+        }
+
+        return response;
     }
 
     public cancel(params?: CancelParams) {
@@ -138,7 +154,7 @@ export class TrezorConnectDynamic implements TrezorConnectCore<ConnectDynamicSet
     }
 
     public dispose() {
-        this.callPending = 0;
+        this.pendingCalls.clear();
 
         return this.getTarget().dispose();
     }

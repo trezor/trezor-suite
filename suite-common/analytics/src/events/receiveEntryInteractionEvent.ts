@@ -1,4 +1,4 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';

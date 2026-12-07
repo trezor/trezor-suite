@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines } from '../../support/common';
@@ -37,7 +37,7 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'User can initiate ethereum sending',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ device, devicePrompt, walletPage, tradingPage }) => {
             await test.step('Fill in a Send form', async () => {
                 await walletPage.openSendFormButton.click();

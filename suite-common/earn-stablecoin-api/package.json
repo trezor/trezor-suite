@@ -22,9 +22,10 @@
         "@suite-common/wallet-utils": "workspace:^",
         "@trezor/blockchain-link-types": "workspace:^",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/react-utils": "workspace:^",
         "@trezor/utils": "workspace:^",
-        "react": "19.3.0",
-        "zod": "4.6.7"
+        "@trezor/zod": "workspace:*",
+        "react": "19.3.0"
     }
 }

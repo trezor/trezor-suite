@@ -1,6 +1,7 @@
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { regtestDiscoveryFinishedStateT3T1 } from '../fixtures/regtestDiscoveryFinishedStateT3T1';
 import { onDeviceManager } from '../pageObjects/deviceManagerActions';
+import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onDeviceSettings } from '../pageObjects/deviceSettingsActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
 
@@ -11,10 +12,11 @@ const preloadedStateT3T1 = preparePreloadedReduxState(
 
 describe('FW update required [@androidOnly @T3T1]', () => {
     beforeEach(async () => {
-        await prepareTrezorEmulator({ version: '2.8.10' });
+        await prepareTrezorEmulator({ version: '2.13.0' });
         await openApp({
             args: { preloadedState: preloadedStateT3T1, isFirmwareUpdateEnabled: true },
         });
+        await onDeviceOnboarding.passInitializedDeviceChecks();
         await onDeviceManager.assertDeviceSwitcherState({ title: 'Connected' });
     });
 

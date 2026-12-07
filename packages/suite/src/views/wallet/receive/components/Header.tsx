@@ -1,10 +1,9 @@
 import styled from 'styled-components';
 
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { type Account } from '@suite-common/wallet-types';
 import { H2, Paragraph } from '@trezor/components';
-
-import { type Account } from '#src/types/wallet';
 
 const Content = styled.div`
     margin: 0 0 24px;
@@ -18,7 +17,7 @@ export const Header = ({ account }: HeaderProps) => {
     const title = (
         <Translation
             id="RECEIVE_TITLE"
-            values={{ networkDisplaySymbol: getNetworkDisplaySymbol(account.symbol) }}
+            values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
         />
     );
     if (account.networkType === 'bitcoin') {

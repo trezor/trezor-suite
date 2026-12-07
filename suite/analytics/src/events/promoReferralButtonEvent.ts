@@ -8,10 +8,13 @@ type Attributes = {
 
 export const promoReferralButtonEvent: EventDef<Attributes, EventType.PromoReferralButton> = {
     name: EventType.PromoReferralButton,
+    description: 'Legacy event retained for older Suite builds.',
     descriptionTrigger:
         'User clicks the referral program promotion banner/button on the dashboard to view earning opportunities',
-    changelog: [{ version: '25.9.0', notes: 'added' }],
-
+    changelog: [
+        { version: '25.9.0', notes: 'added' },
+        { version: '26.12.0', notes: 'legacy; the dashboard referral button was removed' },
+    ],
     attributes: {
         hasAtLeastOneRememberedWallet: {
             description:

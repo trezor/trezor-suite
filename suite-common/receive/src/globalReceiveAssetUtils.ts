@@ -11,12 +11,9 @@ import {
     createAssetNativeTokenOption,
     createAssetTokenOption,
 } from '@suite-common/trading';
-import {
-    type Network,
-    type NetworkSymbol,
-    toNetworkSymbolNonTestnet,
-} from '@suite-common/wallet-config';
+import { type Network, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type BuildGlobalReceiveAssetOptionsParams = {
@@ -58,23 +55,15 @@ export const buildGlobalReceiveAssetOptions = ({
 type BuildGlobalReceiveAssetOptionParams = {
     symbol: NetworkSymbol;
     contractAddress: TokenAddress | undefined;
-    tokenSymbol: string | null;
-    name: string;
 };
 
 export const buildGlobalReceiveAssetOption = ({
     symbol,
     contractAddress,
-    tokenSymbol,
-    name,
 }: BuildGlobalReceiveAssetOptionParams): TradingAssetOption =>
     contractAddress === undefined
         ? createAssetNativeTokenOption(toNetworkSymbolNonTestnet(symbol))
-        : createAssetTokenOption(symbol, {
-              contract: contractAddress,
-              symbol: tokenSymbol ?? name,
-              name,
-          });
+        : createAssetTokenOption(symbol, { contract: contractAddress, symbol: '', name: '' });
 
 export type GlobalReceiveAssetListItem = {
     asset: TradingAssetOption;
@@ -85,14 +74,6 @@ export type GlobalReceiveAssetSections = {
     myAssets: GlobalReceiveAssetListItem[];
     otherAssets: GlobalReceiveAssetListItem[];
     hasMoreOtherAssets: boolean;
-};
-
-export const getGlobalReceiveAssetDescriptionValues = (
-    asset: TradingAssetOption,
-): { assetName: string; networkName?: string } => {
-    const assetName = asset.displaySymbolName ?? asset.name;
-
-    return asset.isNativeToken ? { assetName } : { assetName, networkName: asset.networkName };
 };
 
 type GetGlobalReceiveAssetSectionsParams = {

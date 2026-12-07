@@ -5,8 +5,16 @@ import {
     captureConsoleIntegration,
     elementTimingIntegration,
 } from '@sentry/browser';
-import type { Options } from '@sentry/core';
+import type {
+    DynamicSamplingContext,
+    Event,
+    Options,
+    SpanAttributeValue,
+    SpanJSON,
+    TransactionEvent,
+} from '@sentry/core';
 
+import { SuiteLifecycleMark } from '@suite/suite-lifecycle';
 import {
     COINJOIN_NETWORK_TAG,
     COINJOIN_REPORT_TAG,
@@ -19,13 +27,45 @@ import { isCodesignBuild } from '@trezor/env-utils';
 import { redactUserPathFromString } from '@trezor/utils';
 
 import { getAnalyticsConfirmedAndEnabled } from './consent';
+import { holdPageloadUntilMarkIntegration } from './holdPageloadUntilMark';
 import { ignoreErrors } from './ignoreErrors';
+
+// Returns undefined when the event doesn't survive the JSON round trip (a cycle or a BigInt).
+const redactUserPathFromEvent = <T extends Event>(
+    event: T,
+    redact: (text: string) => string,
+): T | undefined => {
+    try {
+        return JSON.parse(redact(JSON.stringify(event)));
+    } catch (error) {
+        console.warn('Redacting user path failed', error);
+
+        return undefined;
+    }
+};
+
+/**
+ * Desktop loads build/index.html from the app path (`loadIndex` in desktop-app-main). Electron's main process rewrites
+ * that path to app:/// in what the renderer sends, but only while the username is still in it, so the renderer has to
+ * do the same before it redacts the username.
+ */
+const getAppPath = () =>
+    globalThis.location?.protocol === 'file:'
+        ? new URL('..', globalThis.location.href).pathname
+        : undefined;
+
+const replaceAppPath = (text: string, appPath: string | undefined) =>
+    appPath ? text.replaceAll(`file://${appPath}`, 'app:///').replaceAll(appPath, 'app:///') : text;
+
+const redactSentText = (text: string, appPath: string | undefined) =>
+    redactUserPathFromString(replaceAppPath(text, appPath));
 
 /**
  * Full user path could be part of reported error in some cases and we want to actively filter username out.
  * The user path could appear on multiple places in Sentry event (event.message, event.extra.arguments,
  * exception.values[0].value, breadcrumb.message). To filter it on all possible places, Sentry event
  * is stringified first, then username is redacted in the whole string and event is parsed back.
+ * The renderer's app path becomes app:/// first, so its stack frames still match the source maps.
  *
  * In case of any issue during parsing, original error is reported just with extra redactUserPathFailed tag
  * to be able to see in Sentry if there are any issues in this approach.
@@ -34,20 +74,83 @@ import { ignoreErrors } from './ignoreErrors';
  */
 export const redactUserPath: ChainableBeforeSend = event => {
     if (event === null) return null;
-    try {
-        const eventAsString = JSON.stringify(event);
-        const redactedString = redactUserPathFromString(eventAsString);
 
-        return JSON.parse(redactedString);
-    } catch (error) {
-        console.warn('Redacting user path failed', error);
-        event.tags = {
-            redactUserPathFailed: true, // to be able to see in Sentry if there are such an errors
-            ...event.tags,
-        };
+    const appPath = getAppPath();
 
-        return event;
+    return (
+        redactUserPathFromEvent(event, text => redactSentText(text, appPath)) ?? {
+            ...event,
+            tags: { redactUserPathFailed: true, ...event.tags },
+        }
+    );
+};
+
+/**
+ * Suite keeps route params in the URL query and hash, and some of them are confidential
+ * (e.g. trading redirects carry amounts and payment ids, the web protocol handler an address),
+ * so everything from the first `?` or `#` on is replaced.
+ */
+const redactUrlParams = (url: string) => url.replace(/([?#]).*$/s, '$1redacted');
+
+/**
+ * Same for transactions: the name, request URL, trace data and every child span. `sdkProcessingMetadata` holds the
+ * SDK's scopes, which don't serialize, so it stays out. Of it, only the trace data is sent (as the envelope header),
+ * so its transaction name is redacted on its own. The request URL also loses its query and hash, as on errors.
+ */
+export const redactTransactionUserPath = (event: TransactionEvent): TransactionEvent | null => {
+    const appPath = getAppPath();
+    const { sdkProcessingMetadata, ...sentFields } = event;
+    const redacted = redactUserPathFromEvent(sentFields, text => redactSentText(text, appPath));
+
+    // Unlike an error, a transaction is only timing data, so it's dropped rather than sent unredacted.
+    if (!redacted) return null;
+
+    if (redacted.request?.url) {
+        redacted.request.url = redactUrlParams(redacted.request.url);
     }
+
+    const dsc: Partial<DynamicSamplingContext> | undefined =
+        sdkProcessingMetadata?.dynamicSamplingContext;
+
+    return {
+        ...redacted,
+        sdkProcessingMetadata: dsc?.transaction
+            ? {
+                  ...sdkProcessingMetadata,
+                  dynamicSamplingContext: {
+                      ...dsc,
+                      transaction: redactSentText(dsc.transaction, appPath),
+                  },
+              }
+            : sdkProcessingMetadata,
+    };
+};
+
+// Sentry keeps array attributes to one type, so one string means an array of strings.
+const isStringArrayAttribute = (
+    value: SpanAttributeValue | undefined,
+): value is Array<string | null | undefined> =>
+    Array.isArray(value) && value.some(item => typeof item === 'string');
+
+// Covers the description and every string attribute, so no attribute, not even one a future SDK adds, sends a user path.
+export const redactSpanUserPath = (span: SpanJSON): SpanJSON => {
+    const appPath = getAppPath();
+    const redact = (text: string) => redactSentText(text, appPath);
+
+    if (span.description) {
+        span.description = redact(span.description);
+    }
+
+    const { data } = span;
+    Object.entries(data).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+            data[key] = redact(value);
+        } else if (isStringArrayAttribute(value)) {
+            data[key] = value.map(item => item && redact(item));
+        }
+    });
+
+    return span;
 };
 
 // Leaves only what is really necessary on a coinjoin error event
@@ -68,13 +171,6 @@ export const redactCoinjoinData: ChainableBeforeSend = event => {
 
     return event;
 };
-
-/**
- * Suite keeps route params in the URL query and hash, and some of them are confidential
- * (e.g. trading redirects carry amounts and payment ids, the web protocol handler an address),
- * so everything from the first `?` or `#` on is replaced.
- */
-const redactUrlParams = (url: string) => url.replace(/([?#]).*$/s, '$1redacted');
 
 const URL_BREADCRUMB_DATA_KEYS = ['url', 'from', 'to'];
 
@@ -140,6 +236,25 @@ export const beforeBreadcrumb: Options['beforeBreadcrumb'] = breadcrumb => {
     return breadcrumb;
 };
 
+const VERSION = process.env.VERSION || 'undefined';
+
+/**
+ * The `version` tag from `initialScope` reaches only transactions. Their child spans (lifecycle marks and
+ * measures, resources) and standalone spans (the INP `ui.interaction.*` web vitals) go without it, and an INP span
+ * that starts while another span is open isn't even marked as a segment. Span data is stored as span attributes
+ * under the same name as tags, so setting it on every span makes all of them match `version` filters and group-bys.
+ */
+export const addVersionToSpan = (span: SpanJSON): SpanJSON => {
+    if (span.data.version === undefined) {
+        span.data.version = VERSION;
+    }
+
+    return span;
+};
+
+export const beforeSendSpan = (span: SpanJSON): SpanJSON =>
+    redactSpanUserPath(addVersionToSpan(span));
+
 const isProd = isCodesignBuild();
 
 // Common Sentry config for all Suite Desktop & Web envs
@@ -157,9 +272,15 @@ export const SENTRY_CONFIG = {
     ignoreErrors,
     initialScope: {
         tags: {
-            version: process.env.VERSION || 'undefined',
+            version: VERSION,
         },
     },
+} satisfies Options;
+
+// Applied on top for e2e runs: their own environment and no error events (`sampleRate` only samples errors).
+export const SENTRY_E2E_CONFIG = {
+    environment: 'e2e',
+    sampleRate: 0,
 } satisfies Options;
 
 // Common Sentry config for Suite browser-based envs (i.e. Web & Electron Renderer, but not Electron Main)
@@ -168,6 +289,8 @@ export const SENTRY_BROWSER_CONFIG = {
     profileSessionSampleRate: isProd ? 0.1 : 1,
     tracesSampleRate: isProd ? 0.1 : 1,
     profileLifecycle: 'trace',
+    beforeSendSpan,
+    beforeSendTransaction: redactTransactionUserPath,
 } satisfies BrowserOptions;
 
 // Get Sentry integrations common for Suite browser-based envs, that should be added on top of the default ones.
@@ -185,6 +308,8 @@ export const getCommonBrowserIntegrations = () => {
             ? [
                   browserProfilingIntegration(),
                   browserTracingIntegration(),
+                  // Web boots often idle out before suite:ready and suite:interactive.
+                  holdPageloadUntilMarkIntegration({ mark: SuiteLifecycleMark.Interactive }),
                   elementTimingIntegration(),
               ]
             : []),

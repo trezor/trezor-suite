@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import type {
     AccountKey,
     FeeLevelLabel,
@@ -25,6 +25,7 @@ import {
 import { Button } from '@suite-native/atoms';
 import { Form, useFormState, useWatch } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFeeTabContent } from './CustomFee/CustomFeeTabContent';
 import { FeeDescriptionTranslation } from './FeeDescriptionTranslation';

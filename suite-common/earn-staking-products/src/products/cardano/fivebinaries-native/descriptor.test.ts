@@ -16,6 +16,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:fivebinaries:native',
+            name: 'FiveBinaries Native Staking',
             networkSymbol: 'ada',
             asset: { kind: 'native' },
             providerId: 'fivebinaries',
@@ -23,6 +24,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
             operations: ['unstake', 'claim', 'vote'],
             exclusivity: 'account',
             rateKind: 'apy',
+            rewardsKind: 'compounded',
             limits: {
                 minStakeAmount: '0',
                 maxStakeAmount: '0',
@@ -30,6 +32,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
                 feeBufferBalance: '0',
                 minBalanceForStaking: '0',
                 minStakeAmountForDashboard: '0',
+                registrationDeposit: '0',
             },
             options: [],
             consentKey: null,
@@ -42,6 +45,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
                 claim: 'ada.staking.claim',
                 vote: 'ada.staking.vote',
             },
+            minFirmware: {},
             isCountedInAccountTotals: true,
         });
     });

@@ -1,17 +1,29 @@
-import type { getEthereumValidatorsQueue, getStakingStats } from '@suite-common/earn-staking-api';
+import type {
+    EthValidatorsQueue,
+    getEthereumValidatorsQueue,
+    getStakingStats,
+} from '@suite-common/earn-staking-api';
 import {
     type FetchProductInfoParams,
     type StakingProductInfo,
     stakingProductInfoSchema,
 } from '@suite-common/earn-staking-common';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
-const getPeriodDays = (firstSeconds?: number, secondSeconds?: number): number | null => {
-    if (firstSeconds === undefined || secondSeconds === undefined) return null;
+const SECONDS_IN_DAY = 24 * 60 * 60;
 
-    const secondsInDay = 24 * 60 * 60;
+// Exact, so a period end is not rounded twice: here and again where the days left are shown. The
+// entry period needs both of its parts; the exit period needs the withdraw time and adds the exit
+// time when the queue reports it, as the legacy helpers read them.
+const getEntryPeriodDays = (queue: EthValidatorsQueue | null): number | null =>
+    queue?.addingDelay === undefined || queue.activationTime === undefined
+        ? null
+        : (queue.addingDelay + queue.activationTime) / SECONDS_IN_DAY;
 
-    return Math.round((firstSeconds + secondSeconds) / secondsInDay);
-};
+const getExitPeriodDays = (queue: EthValidatorsQueue | null): number | null =>
+    queue?.withdrawTime === undefined
+        ? null
+        : (queue.withdrawTime + (queue.exitTime ?? 0)) / SECONDS_IN_DAY;
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -27,11 +39,15 @@ export type EthereumEverstakePooledProductInfoDeps = {
     getEthereumValidatorsQueue: typeof getEthereumValidatorsQueue;
 };
 
+export type FetchEthereumEverstakePooledProductInfoParams = FetchProductInfoParams & {
+    networkSymbol: NetworkSymbol;
+};
+
 export const fetchEthereumEverstakePooledProductInfo = async (
     deps: EthereumEverstakePooledProductInfoDeps,
-    { abortSignal }: FetchProductInfoParams,
+    { networkSymbol, abortSignal }: FetchEthereumEverstakePooledProductInfoParams,
 ): Promise<StakingProductInfo> => {
-    // The staking API knows mainnet only, so Hoodi reads the same numbers.
+    // The staking API knows mainnet only, so Hoodi reads the same periods.
     const [stats, queue] = await Promise.all([
         deps.getStakingStats({ routeParams: { networkSymbol: 'eth' }, signal: abortSignal }),
         deps.getEthereumValidatorsQueue({ signal: abortSignal }).catch(() => null),
@@ -41,11 +57,12 @@ export const fetchEthereumEverstakePooledProductInfo = async (
         throw new Error(`Expected eth staking stats, received ${stats.symbol}`);
     }
 
-    const rate = stats.apy;
+    // The stats rate the network they name; a product on another network, Hoodi, takes no rate, as
+    // the legacy selectors left it.
+    const rate = networkSymbol === asNetworkSymbol(stats.symbol) ? stats.apy : null;
 
-    const entryDays = getPeriodDays(queue?.addingDelay, queue?.activationTime);
-    const entryPeriodDays = entryDays === null ? null : Math.max(1, entryDays);
-    const exitPeriodDays = getPeriodDays(queue?.withdrawTime, queue?.exitTime);
+    const entryPeriodDays = getEntryPeriodDays(queue);
+    const exitPeriodDays = getExitPeriodDays(queue);
 
     const nextRewardAt =
         stats.nextRewardPayout > 0 ? getNextRewardAt(stats.nextRewardPayout) : null;
@@ -54,6 +71,7 @@ export const fetchEthereumEverstakePooledProductInfo = async (
         rate,
         entryPeriodDays,
         exitPeriodDays,
+        rewardPeriodDays: null,
         nextRewardAt,
         targets: [],
     });

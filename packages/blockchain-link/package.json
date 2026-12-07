@@ -88,9 +88,9 @@
         "@trezor/utils": "workspace:*",
         "@trezor/utxo-lib": "workspace:*",
         "@trezor/websocket-client": "workspace:*",
-        "@types/web": "^0.0.345",
+        "@types/web": "^0.0.360",
         "socks-proxy-agent": "8.0.5",
-        "viem": "^2.57.2"
+        "viem": "^2.57.16"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"

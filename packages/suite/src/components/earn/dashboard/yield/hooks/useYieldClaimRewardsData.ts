@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountWithNetworkType,
     type BaseCurrencyAmount,
     asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
 import { type AmountUnit, asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import { type useMerklRewards } from '#src/components/earn/yield/claim/hooks';
+import { type useMerklRewards } from '#src/components/earn/yield/claim/hooks/useMerklRewards';
 
 interface UseYieldClaimRewardsDataProps {
     rewards: ReturnType<typeof useMerklRewards>['merklRewardsQuery'];

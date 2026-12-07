@@ -13,9 +13,12 @@
     },
     "dependencies": {
         "@suite-common/device": "workspace:*",
+        "@suite-common/earn-staking": "workspace:*",
+        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/feedback": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/token-definitions": "workspace:*",
         "@suite-common/tokens": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
@@ -23,9 +26,10 @@
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@suite-common/suite-types": "workspace:*",

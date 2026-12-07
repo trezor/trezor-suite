@@ -3,6 +3,7 @@ import { expect as detoxExpect } from 'detox';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { onCoinEnabling } from '../pageObjects/coinEnablingActions';
 import { onDeviceConnecting } from '../pageObjects/deviceConnectingActions';
+import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onHome } from '../pageObjects/homeActions';
 import { onSettings } from '../pageObjects/settingsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
@@ -15,6 +16,7 @@ describe('Coin enabling [@androidOnly @T3T1 @T3W1]', () => {
     beforeEach(async () => {
         await prepareTrezorEmulator();
         await openApp({ args: { preloadedState } });
+        await onDeviceOnboarding.passInitializedDeviceChecks();
     });
 
     it('Coin Enabling', async () => {
@@ -27,8 +29,9 @@ describe('Coin enabling [@androidOnly @T3T1 @T3W1]', () => {
 
         await onDeviceConnecting.waitForDeviceConnectingScreen();
         await onHome.waitForScreen();
-        await onHome.scrollScreenToBottom();
-        await waitForVisible(by.text('Bitcoin'));
+        await onHome.waitForDiscoveryComplete();
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Bitcoin #1'));
 
         await onTabBar.navigateToSettings();
         await onSettings.openSection('coin-enabling');
@@ -37,15 +40,17 @@ describe('Coin enabling [@androidOnly @T3T1 @T3W1]', () => {
         await device.pressBack();
         await onTabBar.navigateToHome();
 
-        await onHome.scrollScreenToBottom();
-        await waitForVisible(by.text('Ethereum'));
+        await onHome.waitForDiscoveryComplete();
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Ethereum #1'));
 
         await onTabBar.navigateToSettings();
         await onSettings.openSection('coin-enabling');
         await onCoinEnabling.toggleNetwork('eth');
         await device.pressBack();
         await onTabBar.navigateToHome();
-
-        await detoxExpect(element(by.text('Ethereum'))).not.toExist();
+        await onTabBar.navigateToAccounts();
+        await waitForVisible(by.text('Bitcoin #1'));
+        await detoxExpect(element(by.text('Ethereum #1'))).not.toExist();
     });
 });

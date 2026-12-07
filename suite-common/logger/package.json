@@ -13,11 +13,13 @@
     },
     "dependencies": {
         "@mobily/ts-belt": "^3.13.1",
+        "@noble/hashes": "^2.0.1",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/analytics-redux": "workspace:*",
         "@suite-common/device": "workspace:*",
         "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/persistent-device-data": "workspace:*",
         "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
@@ -25,14 +27,14 @@
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/connect": "workspace:*",
+        "@trezor/device-authenticity": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "react": "19.3.0",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
-    "devDependencies": {
-        "@suite-common/wallet-config": "workspace:^"
-    }
+    "devDependencies": {}
 }

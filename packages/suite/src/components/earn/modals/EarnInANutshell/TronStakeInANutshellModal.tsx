@@ -1,17 +1,17 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { openDeferredModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
-import { useTronStakingStats } from '@suite-common/earn-staking-api';
+import { useNetworkStakingPeriods, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { type EarnModalAction } from '@suite-common/suite-types/src/staking';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type Account, supportedTronNetworkSymbols } from '@suite-common/wallet-types';
 import { Divider, StepList } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckSquareOffsetIcon, LightningIcon, LockSimpleOpenIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 
 import { EarnInANutshellHighlights } from './components/EarnInANutshellHighlights';
 import { EarnInANutshellModalLayout } from './components/EarnInANutshellModalLayout';
@@ -19,10 +19,7 @@ import {
     type EarnInANutshellProcess,
     EarnInANutshellProcesses,
 } from './components/EarnInANutshellProcesses';
-import { EarnInfoRow } from './components/EarnInfoRow';
-
-// TODO: move to constants
-const TRON_UNSTAKING_PERIOD_DAYS = 14;
+import { EarnInfoRow, getEarnInfoRowDaysContent } from './components/EarnInfoRow';
 
 interface TronStakeInANutshellModalProps {
     onCancel: () => void;
@@ -37,8 +34,10 @@ export const TronStakeInANutshellModal = ({
 }: TronStakeInANutshellModalProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { analytics } = useServices(injectDesktopAnalytics);
-    const { maxApr } = useTronStakingStats();
-    const formatApyValue = useFormatApy();
+
+    const networkSymbol = supportedTronNetworkSymbols[0];
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol });
+    const { exitPeriodDays } = useNetworkStakingPeriods(networkSymbol);
 
     const handleCancel = () => {
         onCancel();
@@ -48,7 +47,7 @@ export const TronStakeInANutshellModal = ({
             payload: {
                 action: actionType,
                 step: 'stake-in-a-nutshell-modal',
-                networkSymbol: supportedTronNetworkSymbols[0],
+                networkSymbol,
             },
         });
     };
@@ -95,7 +94,7 @@ export const TronStakeInANutshellModal = ({
         });
     };
 
-    const displaySymbol = getNetworkDisplaySymbol(supportedTronNetworkSymbols[0]);
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
     const networkFeeBadge = { text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true };
 
     const processes: EarnInANutshellProcess[] = [
@@ -121,15 +120,13 @@ export const TronStakeInANutshellModal = ({
                         heading={<Translation id="TR_EARN_TRON_EARN_REWARDS" />}
                         subheading={<Translation id="TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY" />}
                         content={{
-                            text:
-                                maxApr === null ? (
-                                    <Translation id="TR_EARN_APY_N_A" />
-                                ) : (
-                                    <Translation
-                                        id="TR_EARN_APR_APPROX"
-                                        values={{ aprPercent: formatApyValue(maxApr) }}
-                                    />
-                                ),
+                            text: (
+                                <StakingRateTooltip
+                                    networkSymbol={networkSymbol}
+                                    rate={rate}
+                                    rateKind={rateKind}
+                                />
+                            ),
                         }}
                     />
                 </StepList>
@@ -146,14 +143,7 @@ export const TronStakeInANutshellModal = ({
                     />
                     <EarnInfoRow
                         heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
-                        content={{
-                            text: (
-                                <Translation
-                                    id="TR_STAKE_DAYS"
-                                    values={{ count: TRON_UNSTAKING_PERIOD_DAYS }}
-                                />
-                            ),
-                        }}
+                        content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_STAKE_DAYS')}
                     />
                     <EarnInfoRow
                         heading={<Translation id="TR_EARN_SIGN_WITHDRAWAL_TRANSACTION" />}

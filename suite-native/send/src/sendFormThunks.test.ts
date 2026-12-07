@@ -1,11 +1,11 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { sendFormActions } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type UpdateSelectedFeeLevelThunkState,

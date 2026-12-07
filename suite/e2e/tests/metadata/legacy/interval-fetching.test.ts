@@ -1,7 +1,7 @@
 // Hack: direct import to prevent some nasty import cascade resulting in error while importing icons
 import * as METADATA_LABELING from '@suite/metadata/src/metadataLabelingConstants';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../../support/fixtures';
 import { MetadataProvider } from '../../../support/mocks/metadataMock';
@@ -25,7 +25,14 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
         test(
             `${p.provider} - watches files over time`,
             { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-            async ({ page, onboardingPage, metadataPage, metadataMock, settingsPage }) => {
+            async ({
+                page,
+                onboardingPage,
+                dashboardPage,
+                metadataPage,
+                metadataMock,
+                settingsPage,
+            }) => {
                 await page.clock.install();
                 await metadataMock.start(p.provider);
                 await metadataMock.setFileContent(
@@ -37,6 +44,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                 await metadataPage.enableLegacyLabeling(p.provider);
+                await dashboardPage.closeLegacyNotification();
                 await page.getByTestId('@account-menu/btc/normal/0/label').click();
                 await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                     'already existing label',

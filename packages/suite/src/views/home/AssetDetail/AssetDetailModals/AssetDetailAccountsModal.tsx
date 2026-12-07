@@ -1,15 +1,20 @@
+import { type ReactElement } from 'react';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { selectWalletAssetHoldings } from '@suite-common/assets';
+import {
+    selectListedWalletAssetContractAddress,
+    selectWalletAccountKeysByAssetKey,
+} from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { AssetsModal } from '#src/components/suite/asset-picker/components';
-import { useSelector } from '#src/hooks/suite';
+import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountListItem } from './AssetDetailAccountListItem';
 import { AssetDetailAssetDescription } from './AssetDetailAssetDescription';
@@ -17,12 +22,31 @@ import { ASSET_DETAIL_MODAL_MAX_HEIGHT } from './constants';
 
 type AssetDetailAccountsModalProps = {
     assetKey: WalletAssetKey;
+    /** Says what an account is picked for; left out where the modal only lists them. */
+    heading?: ReactElement;
+    /** The accounts to pick from, every account of the asset when left out. */
+    accountKeys?: readonly AccountKey[];
+    /** What picking an account does; it opens the account when left out. */
+    onAccountClick?: (account: Account) => void;
     onClose: () => void;
+    'data-testid'?: string;
 };
 
-export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccountsModalProps) => {
+export const AssetDetailAccountsModal = ({
+    assetKey,
+    heading,
+    accountKeys,
+    onAccountClick,
+    onClose,
+    'data-testid': dataTestId = '@asset-detail/accounts',
+}: AssetDetailAccountsModalProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const assetAccounts = useSelector(state => selectWalletAssetHoldings(state, assetKey));
+    const assetAccountKeys = useSelector(state =>
+        selectWalletAccountKeysByAssetKey(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     const openAccount = (account: Account) => {
         onClose();
@@ -49,19 +73,21 @@ export const AssetDetailAccountsModal = ({ assetKey, onClose }: AssetDetailAccou
 
     return (
         <AssetsModal
-            heading={<Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
+            heading={heading ?? <Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
             description={<AssetDetailAssetDescription assetKey={assetKey} />}
             onClose={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
             padding={16}
-            data-testid="@asset-detail/accounts"
+            data-testid={dataTestId}
         >
             <CardList>
-                {assetAccounts.map(assetAccount => (
+                {(accountKeys ?? assetAccountKeys).map(accountKey => (
                     <AssetDetailAccountListItem
-                        key={assetAccount.assetAccountKey}
-                        assetAccount={assetAccount}
-                        onClick={openAccount}
+                        key={accountKey}
+                        accountKey={accountKey}
+                        contractAddress={contractAddress}
+                        onClick={onAccountClick ?? openAccount}
+                        data-testid={dataTestId}
                     />
                 ))}
             </CardList>

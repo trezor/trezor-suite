@@ -20,7 +20,6 @@ export { FlowStep, type FlowStepProps, type FlowStepState } from './components/F
 export { FlowStepList } from './components/FlowStep/FlowStepList';
 export { InputWithOptions } from './components/InputWithOptions/InputWithOptions';
 export * from './components/JsonlReader/JsonlReader';
-export { LastUpdateTooltip } from './components/LastUpdateTooltip/LastUpdateTooltip';
 export { NetworkIcon, type NetworkIconProps } from './components/NetworkIcon/NetworkIcon';
 export * from './components/NetworkIconSet/NetworkIconSet';
 export { ExchangeInfoNotification } from './components/Notifications/ExchangeInfoNotification';
@@ -28,6 +27,11 @@ export type { TransactionNotificationType } from './components/Notifications/not
 export { TransactionNotification } from './components/Notifications/TransactionNotification';
 export type { TransactionNotificationProps } from './components/Notifications/TransactionNotification';
 export { NumberInput } from './components/NumberInput/NumberInput';
+export { NumberInputField } from './components/NumberInput/NumberInputField';
+export {
+    NumberInputBase,
+    type NumberInputBaseProps,
+} from './components/NumberInput/NumberInputBase';
 export { PasswordStrengthIndicator } from './components/PasswordStrengthIndicator/PasswordStrengthIndicator';
 export {
     PendingTransactionInfo,

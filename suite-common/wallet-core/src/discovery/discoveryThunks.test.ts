@@ -8,7 +8,6 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -17,6 +16,7 @@ import TrezorConnect, {
     UI_EVENTS,
     asDeviceUniquePath,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch, mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { updateDiscoveryMatcher } from './discoveryStateThunks';
@@ -30,11 +30,14 @@ import {
     runAdditionalDiscoveryThunk,
     runDiscoveryThunk,
 } from './discoveryThunks';
+import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '../settings/walletSettingsReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 
 jest.mock('@trezor/connect', () => {
     const actual = jest.requireActual('@trezor/connect');
@@ -157,7 +160,7 @@ describe('applyDeviceStatesThunk', () => {
     );
 });
 
-const existingWalletState: StaticSessionId = 'standard@device-id:1';
+const existingWalletState: StaticSessionId = 'standard@deviceid:1';
 const existingWallet = mockSuiteDevice({
     path: devicePath,
     instance: 1,
@@ -175,6 +178,8 @@ const createState = (
         blockchain: blockchainInitialState,
         discovery: { [devicePath]: discovery },
         settings: initialWalletSettingsState,
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [existingWallet, statelessDevice],
@@ -184,6 +189,7 @@ const createState = (
     persistentDeviceData: persistentDeviceDataInitialState,
     tokenDefinitions: tokenDefinitionsInitialState,
     networks: mockNetworksState([asNetworkSymbol('btc')]),
+    notifications: [],
 });
 
 const createExtra = (): RunDiscoveryThunkDeps => ({
@@ -200,7 +206,7 @@ describe('runDiscoveryThunk duplicates', () => {
         // The device returns the state of the wallet which is already in the list.
         jest.mocked(TrezorConnect.getDeviceState).mockResolvedValue({
             success: true,
-            payload: { state: { staticSessionId: 'standard@device-id:0' } },
+            payload: { state: { staticSessionId: 'standard@deviceid:0' } },
         });
         const state = createState(discovery);
         const { actions, dispatch } = createMockDispatch({
@@ -316,6 +322,74 @@ describe('runAdditionalDiscoveryThunk', () => {
     });
 });
 
+describe('runAdditionalDiscoveryThunk accounts', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    // Rediscovers the existing wallet, in which Connect finds the given account.
+    const discoverAccount = async (
+        account: object,
+        state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet),
+    ) => {
+        let onBundleProgress: ((event: unknown) => void) | undefined;
+        jest.spyOn(TrezorConnect, 'on').mockImplementation(((
+            event: string,
+            listener: (payload: unknown) => void,
+        ) => {
+            if (event === UI_EVENTS.BUNDLE_PROGRESS) onBundleProgress = listener;
+        }) as typeof TrezorConnect.on);
+        jest.mocked(TrezorConnect.getDeviceState).mockResolvedValue({
+            success: true,
+            payload: { state: { staticSessionId: existingWalletState } },
+        });
+        jest.spyOn(TrezorConnect, 'discoverAccounts').mockImplementation(() => {
+            onBundleProgress?.({
+                progress: 1,
+                total: 1,
+                response: { descriptor: 'xpub', history: {}, ...account },
+            });
+
+            return Promise.resolve({
+                success: true,
+                payload: { empty: 0, nonempty: 1, failed: 0 },
+            });
+        });
+        const { actions, dispatch } = createMockDispatch({
+            getState: () => state,
+            extra: createExtra(),
+        });
+
+        await dispatch(
+            runAdditionalDiscoveryThunk({ staticSessionId: existingWalletState, trigger: 'retry' }),
+        );
+
+        return actions.find(accountsActions.createAccount.match)?.payload.account;
+    };
+
+    it('gives a discovered account the type of the custom backend', async () => {
+        const state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet);
+        state.wallet.blockchain = {
+            ...blockchainInitialState,
+            eth: { ...blockchainInitialState.eth, backends: { selected: 'evm-rpc' } },
+        };
+
+        expect(await discoverAccount({ symbol: 'eth' }, state)).toMatchObject({
+            backendType: 'evm-rpc',
+        });
+    });
+
+    it("gives a discovered account the type of the network's default backend", async () => {
+        expect(await discoverAccount({ symbol: 'xrp' })).toMatchObject({ backendType: 'ripple' });
+    });
+
+    it('keeps the error code of an account that failed to load', async () => {
+        expect(
+            await discoverAccount({ symbol: 'btc', failed: true, code: 'blockchain_link/connect' }),
+        ).toMatchObject({ failed: true, errorCode: 'blockchain_link/connect' });
+    });
+});
+
 describe('endUnfinishedDiscoveryThunk', () => {
     const disconnected: Extract<DiscoveryStatus, { status: 'failed' }> = {
         status: 'failed',
@@ -328,7 +402,10 @@ describe('endUnfinishedDiscoveryThunk', () => {
             EndUnfinishedDiscoveryThunkState,
             EndUnfinishedDiscoveryThunkDeps
         >({
-            getState: () => ({ wallet: { discovery: { [devicePath]: discovery } } }),
+            getState: () => ({
+                wallet: { discovery: { [devicePath]: discovery }, accounts: [] },
+                device: { devices: [], buttonRequestsByPath: {} },
+            }),
             extra: { services: { analytics: mockAnalytics<AnalyticsSharedEvents>() } },
         });
 

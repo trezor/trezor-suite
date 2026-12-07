@@ -1,8 +1,11 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, { type MethodInfo, type PermissionRequest } from '@trezor/connect';
 
 import { CommonPopupFlow, type PopupFlowAnswer } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
+import { getPermissionDeferred } from '../connectPopupPromiseManager';
+import { type AppRememberedPermission, type ConnectCallSource } from '../connectPopupTypes';
 
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
@@ -14,25 +17,43 @@ const answer: PopupFlowAnswer = { success: true, payload: [] };
 
 // A flow not backed by a Connect method, which describes and makes the call itself.
 class PopupOnlyFlow extends CommonPopupFlow<'selectAccount'> {
-    constructor(private readonly requiredPermissions: PermissionRequest[]) {
+    readonly callMethod = jest.fn(() => Promise.resolve(answer));
+
+    constructor(
+        private readonly requiredPermissions: PermissionRequest[],
+        appName = 'dapp',
+        // Cancels the call while it is prepared, before the device is asked.
+        private readonly abortController = new AbortController(),
+        source?: ConnectCallSource,
+        permissions: AppRememberedPermission[] = [],
+    ) {
         super(
             {
                 method: 'selectAccount',
                 payload: { coin: 'btc' },
-                source: {
+                source: source ?? {
                     type: 'walletconnect',
                     origin: 'https://dapp.example',
-                    manifest: { appName: 'dapp' },
+                    manifest: { appName },
                 },
             },
             {
                 dispatch: jest.fn(),
                 getState: () => ({
-                    connectPopup: { permissions: [] },
+                    connectPopup: { permissions },
                     device: { selectedDevice: mockSuiteDevice({ connected: true }) },
                 }),
+                signal: abortController.signal,
             },
         );
+    }
+
+    cancelInPreCall = false;
+
+    protected preCall() {
+        if (this.cancelInPreCall) this.abortController.abort();
+
+        return this.payload;
     }
 
     protected getMethodInfo(): Promise<MethodInfo> {
@@ -41,10 +62,6 @@ class PopupOnlyFlow extends CommonPopupFlow<'selectAccount'> {
             requiredPermissions: this.requiredPermissions,
             useUi: true,
         });
-    }
-
-    protected callMethod() {
-        return Promise.resolve(answer);
     }
 }
 
@@ -57,9 +74,69 @@ describe('CommonPopupFlow', () => {
         expect(flow['dispatch']).toHaveBeenCalledWith(connectPopupActions.finishCall());
     });
 
+    // A desktop caller whose Origin is `file://` is processed; a grant for the same origin and
+    // process must not match it, so the consent is requested on every call.
+    it('asks a caller with an unestablished origin instead of matching its grant', async () => {
+        const grant: AppRememberedPermission = {
+            type: 'desktop-ws',
+            origin: 'file://',
+            process: { name: 'App', fullPath: '/usr/bin/app', warning: false },
+            manifest: { appName: 'App' },
+            allowedPermissions: [{ permission: 'read_xpub' }],
+        };
+        const flow = new PopupOnlyFlow(
+            [{ permission: 'read_xpub' }],
+            'App',
+            new AbortController(),
+            grant,
+            [grant],
+        );
+        (flow['dispatch'] as jest.Mock).mockImplementation((action: { type: string }) => {
+            if (action.type === connectPopupActions.requestPermissions.type) {
+                getPermissionDeferred()?.resolve();
+            }
+        });
+
+        await expect(flow.run()).resolves.toBe(answer);
+        expect(flow['dispatch']).toHaveBeenCalledWith(connectPopupActions.requestPermissions());
+    });
+
+    it('names the origin in the success toast of a caller without a name', async () => {
+        const flow = new PopupOnlyFlow([{ permission: 'read_xpub' }], '');
+
+        await flow.run();
+
+        expect(flow['dispatch']).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: notificationsActions.addToast.type,
+                payload: expect.objectContaining({
+                    type: 'connect-popup-success',
+                    appName: 'https://dapp.example',
+                }),
+            }),
+        );
+    });
+
     it('rejects a call requiring a forbidden permission however the flow describes it', async () => {
         const flow = new PopupOnlyFlow([{ permission: 'management' }]);
 
         await expect(flow.run()).rejects.toMatchObject({ code: 'Method_NotAllowed' });
+    });
+
+    it('does not make a call which was cancelled while it was prepared', async () => {
+        const flow = new PopupOnlyFlow([{ permission: 'read_xpub' }]);
+        flow.cancelInPreCall = true;
+
+        await expect(flow.run()).rejects.toMatchObject({ code: 'Method_Cancel' });
+        expect(flow.callMethod).not.toHaveBeenCalled();
+    });
+
+    it('does not open the popup for a call which was cancelled before', async () => {
+        const abortController = new AbortController();
+        abortController.abort();
+        const flow = new PopupOnlyFlow([{ permission: 'read_xpub' }], 'dapp', abortController);
+
+        await expect(flow.run()).rejects.toMatchObject({ code: 'Method_Cancel' });
+        expect(flow['dispatch']).not.toHaveBeenCalled();
     });
 });

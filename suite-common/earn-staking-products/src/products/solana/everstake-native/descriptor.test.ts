@@ -20,6 +20,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toEqual({
             id,
+            name: 'Everstake Native Staking',
             networkSymbol: symbol,
             asset: { kind: 'native' },
             providerId: 'everstake',
@@ -27,6 +28,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
             operations: ['stake', 'unstake', 'withdraw'],
             exclusivity: 'none',
             rateKind: 'apy',
+            rewardsKind: 'expected',
             limits: SOLANA_EVERSTAKE_NATIVE_PRODUCT_LIMITS,
             options: [],
             consentKey: 'staking:everstake',
@@ -35,6 +37,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
                 mobile: { access: 'manage' },
             },
             messageSystemFeatures: {},
+            minFirmware: {},
             isCountedInAccountTotals: true,
         });
     });
@@ -47,6 +50,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
             feeBufferBalance: '5000000',
             minBalanceForStaking: '1020000000',
             minStakeAmountForDashboard: '1000000000',
+            registrationDeposit: '0',
         });
     });
 

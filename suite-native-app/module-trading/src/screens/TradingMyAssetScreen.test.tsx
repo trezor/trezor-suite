@@ -2,7 +2,6 @@ import { type RouteProp } from '@react-navigation/native';
 import type { CryptoId } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import {
     AppTabsRoutes,
@@ -14,6 +13,7 @@ import { fireEvent } from '@suite-native/test-utils-store';
 import { btc1NormalAccount } from '@suite-native/trading-fixtures';
 import { selectAccountsWithTokensToSellSectionListByTradingType } from '@suite-native/trading-state';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { TradingMyAssetScreen, type TradingMyAssetScreenProps } from './TradingMyAssetScreen';

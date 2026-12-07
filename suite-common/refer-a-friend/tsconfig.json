@@ -1,0 +1,30 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "outDir": "libDev" },
+    "include": ["src/**/*.ts"],
+    "references": [
+        { "path": "../analytics" },
+        { "path": "../device" },
+        { "path": "../platform-encryption" },
+        { "path": "../suite-types" },
+        {
+            "path": "../../packages/analytics-uploader"
+        },
+        {
+            "path": "../../packages/blockchain-link-types"
+        },
+        { "path": "../../packages/connect" },
+        {
+            "path": "../../packages/connect-common"
+        },
+        { "path": "../../packages/device-utils" },
+        { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/type-utils" },
+        { "path": "../../packages/urls" },
+        { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" },
+        {
+            "path": "../../packages/dependency-injection"
+        }
+    ]
+}

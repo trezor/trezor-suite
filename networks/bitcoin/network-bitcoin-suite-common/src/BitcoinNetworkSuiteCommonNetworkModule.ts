@@ -8,7 +8,9 @@ import {
 import { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 
-export const createBitcoinSuiteCommonNetworkModule = (): SuiteCommonNetworkModule =>
+export type BitcoinSuiteCommonNetworkModule = SuiteCommonNetworkModule;
+
+export const createBitcoinSuiteCommonNetworkModule = (): BitcoinSuiteCommonNetworkModule =>
     createNetworkModule(supportedBitcoinNetworks, {
         icon: bitcoinAssets,
         addressValidator: bitcoinValidator,

@@ -1,9 +1,9 @@
 import { isRecoveryInProgress } from '@suite/recovery';
 import { type RouterState } from '@suite/router';
 import { isAdditionalShamirBackupInProgress } from '@suite-common/backup';
+import type { TrezorDevice } from '@suite-common/suite-types';
 
 import type { TransportState } from '#src/reducers/suite/suiteReducer';
-import type { TrezorDevice } from '#src/types/suite';
 
 type GetPrerequisiteNameParams = {
     router: RouterState;
@@ -32,6 +32,7 @@ export const prerequisiteTypes = [
     'device-rebooting',
     'device-bootloader-locked',
     'device-hard-locked',
+    'device-pin-locked',
 ] as const;
 
 export type PrerequisiteType = (typeof prerequisiteTypes)[number];
@@ -59,6 +60,8 @@ export const getPrerequisiteName = ({
     if (device.status === 'rebooting') return 'device-rebooting';
     if (device.status === 'bootloader-locked') return 'device-bootloader-locked';
     if (device.status === 'hard-locked') return 'device-hard-locked';
+    // A device with features stays usable: opening a wallet asks for the PIN.
+    if (device.status === 'pin-locked' && !device.features) return 'device-pin-locked';
 
     // Unacquired device with Trezor Host Protocol properties means
     // that the user must perform the Trezor Host Protocol paring
@@ -103,8 +106,10 @@ export const getPrerequisiteName = ({
         return device.features.firmware_present ? 'device-bootloader' : 'firmware-missing';
     }
 
-    // device firmware update required
-    if (device.firmware === 'required') return 'firmware-required';
+    // Connect would refuse device calls for devices with unsupported FW, so the device is gated by a prerequisite,
+    // and Suite allows only FW update. But a disconnected remembered device must be normally accessible,
+    // because FW update is impossible (also gating not needed, no device calls can happen).
+    if (device.firmware === 'required' && device?.connected) return 'firmware-required';
 
     return null;
 };

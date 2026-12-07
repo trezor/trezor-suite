@@ -3,18 +3,18 @@ import { useSelector } from 'react-redux';
 
 import { type NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { selectAccountListSectionsWithZeroBalanceGroup } from '@suite-common/assets';
 import {
     type AccountsRootState,
     type TokensRootState,
     selectAccountDefiTokensCount,
     selectAccountManuallyHiddenTokensCount,
     selectAccountNetworkType,
+    selectAreTokensSupportedByAccount,
 } from '@suite-common/wallet-core';
 import {
     AccountDiscoveryFailedBanner,
     type NativeAccountsRootState,
-    selectAccountListSectionsWithZeroBalanceGroup,
-    selectAreTokensSupportedByAccount,
     selectIsAccountDiscoveryFailed,
     useResolvedAccountKey,
 } from '@suite-native/accounts';
@@ -25,6 +25,7 @@ import { AccountEarnPromoBanner } from '../components/AccountOverview/AccountEar
 import { AccountOverviewScreenHeader } from '../components/AccountOverview/AccountOverviewScreenHeader';
 import { AccountOverviewTabBar } from '../components/AccountOverview/AccountOverviewTabBar';
 import { AccountOverviewTabContent } from '../components/AccountOverview/AccountOverviewTabContent';
+import { AccountOverviewTronResources } from '../components/AccountOverview/AccountOverviewTronResources';
 import { type AccountOverviewTab } from '../components/AccountOverview/types';
 
 type AccountOverviewScreenProps = NativeStackScreenProps<
@@ -102,6 +103,10 @@ export const AccountOverviewScreen = ({
                     flowType={flowType}
                     ListHeaderComponent={
                         <VStack spacing="sp16" marginBottom="sp16">
+                            <AccountOverviewTronResources
+                                accountKey={accountKey}
+                                flowType={flowType}
+                            />
                             <AccountEarnPromoBanner accountKey={accountKey} />
                             {areTokensSupported && (
                                 <AccountOverviewTabBar

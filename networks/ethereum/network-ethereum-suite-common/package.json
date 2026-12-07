@@ -13,6 +13,7 @@
     },
     "dependencies": {
         "@noble/hashes": "^2.0.1",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/calldata": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/network-ethereum": "workspace:*",
@@ -22,9 +23,6 @@
         "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "viem": "^2.57.2"
-    },
-    "devDependencies": {
-        "@trezor/dependency-injection": "workspace:*"
+        "viem": "^2.57.16"
     }
 }

@@ -13,7 +13,6 @@ import { type BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescrip
 import { useFormatters } from '@suite-common/formatters';
 import { TokenMetadataProvider, useTokenMetadataSources } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     BottomSheetModal,
     type BottomSheetModalRef,
@@ -34,6 +33,7 @@ import {
 import { Icon, NetworkIcon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { TokenIcon, TokenSymbol } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { YieldPendingTransactionModalBackdrop } from './YieldPendingTransactionModalBackdrop';

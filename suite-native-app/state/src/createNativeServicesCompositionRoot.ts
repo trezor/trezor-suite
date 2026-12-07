@@ -4,13 +4,19 @@ import RNRestart from 'react-native-restart';
 import * as Device from 'expo-device';
 
 import { createBip329CompositionRoot } from '@suite-common/bip329';
+import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
 import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
-import { createNetworksCompositionRoot } from '@suite-common/networks';
+import {
+    createNetworkModuleRepository,
+    createNetworksCompositionRoot,
+} from '@suite-common/networks';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
+import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
+import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { analytics } from '@suite-native/analytics';
@@ -22,11 +28,24 @@ import { selectTokenDefinitionsEnabledNetworks } from '@suite-native/discovery';
 import { selectSupportedLanguageLocale } from '@suite-native/intl';
 import { reportSecurityCheck } from '@suite-native/sentry';
 import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
-import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-state';
+import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
+import {
+    createGetSignVerify,
+    createSuiteNativeNetworkModuleRepository,
+} from '@suite-native-app/networks';
 import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sync';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ConnectSettings, type GetTrezorConnectPrivilegedDep, initLog } from '@trezor/connect';
 import { asGetter, toGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
+import { createBitcoinSuiteNativeNetworkModule } from '@trezor/network-bitcoin-suite-native';
+import { createCardanoSuiteNativeNetworkModule } from '@trezor/network-cardano-suite-native';
+import { createEthereumSuiteNativeNetworkModule } from '@trezor/network-ethereum-suite-native';
+import type { SuiteNativeNetworkModule } from '@trezor/network-module-suite-native-types';
+import { createRippleSuiteNativeNetworkModule } from '@trezor/network-ripple-suite-native';
+import { createSolanaSuiteNativeNetworkModule } from '@trezor/network-solana-suite-native';
+import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-suite-native';
+import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 import { BridgeTransport } from '@trezor/transport-common';
 import { NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
@@ -84,21 +103,49 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         updateAddressLabel: suiteSync.labeling.updateAddressLabel,
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
     });
-    const networks = createNetworksCompositionRoot({
+    const referAFriend = createReferAFriendCompositionRoot({
+        dispatch: deps.dispatch,
+        getState: deps.getState,
+        getIsTorEnabled: () => false, // Tor is not available on mobile.
+        platformEncryption,
         getTrezorConnect: deps.getTrezorConnect,
+        fetch: globalThis.fetch.bind(globalThis),
+    });
+    const networkModuleDeps = {
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: () => TrezorBlockchain,
+        signVerifyReporter: createSignVerifyReporter({ analytics, dispatch: deps.dispatch }),
+    };
+    const suiteNativeNetworkModules: SuiteNativeNetworkModule[] = [
+        createBitcoinSuiteNativeNetworkModule(networkModuleDeps),
+        createEthereumSuiteNativeNetworkModule(networkModuleDeps),
+        createRippleSuiteNativeNetworkModule(),
+        createCardanoSuiteNativeNetworkModule(networkModuleDeps),
+        createSolanaSuiteNativeNetworkModule(),
+        createStellarSuiteNativeNetworkModule(),
+        createTronSuiteNativeNetworkModule(),
+    ];
+    const networkModuleRepository = createNetworkModuleRepository({
+        networkModules: suiteNativeNetworkModules.map(networkModule => networkModule.getCommon()),
+    });
+    const suiteNativeNetworkModuleRepository = createSuiteNativeNetworkModuleRepository({
+        suiteNativeNetworkModules,
+    });
+    const networks = createNetworksCompositionRoot({
+        networkModuleRepository,
         dispatch: deps.dispatch,
     });
 
+    const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
+
     const staking = createStakingCompositionRoot({
         platform: 'mobile',
-        adapters: createStakingProductsCompositionRoot(),
+        adapters: createStakingProductsCompositionRoot({ queryClient }),
         deviceAccess: createNativeStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,
         }),
         dispatch: deps.dispatch,
     });
-
-    const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
 
     const createLogger: ConnectSettings['createLogger'] = (prefix: string) =>
         initLog(prefix, false);
@@ -107,12 +154,14 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     return {
         networks,
+        getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
         staking,
         queryClient,
         suiteSync,
         bip329,
         ensureDelegatedIdentityKey,
         platformEncryption,
+        referAFriend,
         analytics,
         getMMKVStorage: () => deps.mmkvStorage.getMMKV(),
         reportSecurityCheck,
@@ -176,6 +225,12 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             deps.dispatch(rerunFwAuthenticityChecksThunk());
         },
         lockDevice: () => {},
+        requestPopupCall: createRequestPopupCall({
+            dispatch: deps.dispatch,
+            getState: deps.getState,
+            // The popup screen can be left with nothing said to the call it shows.
+            shouldReplacePendingCalls: true,
+        }),
         getBinFilesBaseUrl: asGetter(() => resolveConnectPath('data')),
 
         // Not implemented. We assume those are NEVER called on Native.

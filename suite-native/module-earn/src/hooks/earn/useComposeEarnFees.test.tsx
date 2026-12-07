@@ -1,8 +1,7 @@
 import { useLayoutEffect } from 'react';
 
-import { combineReducers } from '@reduxjs/toolkit';
+import { type UnknownAction, combineReducers, createAction } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -10,7 +9,7 @@ import {
     type FormState,
     type PrecomposedLevels,
 } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockSolanaStakingAccount, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Button, Text } from '@suite-native/atoms';
@@ -31,6 +30,7 @@ import {
     useFeeSelection,
     useFeesForm,
 } from '@suite-native/transaction-management';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
@@ -108,6 +108,9 @@ const FEES_STATE = {
     },
 } as unknown as FeesState;
 
+const refreshTestAccounts = createAction<Account[]>('test/refreshAccounts');
+const refreshTestFees = createAction<FeesState>('test/refreshFees');
+
 const createTestStore = (account = ACCOUNT, additionalAccounts: Account[] = []) =>
     createLightStore({
         reducer: {
@@ -120,12 +123,16 @@ const createTestStore = (account = ACCOUNT, additionalAccounts: Account[] = []) 
                     bitcoinAmountUnit: 0,
                     addressDisplayType: 'chunked',
                 }),
-                accounts: createStaticReducer([account, ...additionalAccounts]),
-                fees: createStaticReducer({
-                    ...FEES_STATE,
-                    [account.symbol]: FEES_STATE.eth,
-                    sol: FEES_STATE.eth,
-                }),
+                accounts: (state = [account, ...additionalAccounts], action: UnknownAction) =>
+                    refreshTestAccounts.match(action) ? action.payload : state,
+                fees: (
+                    state = {
+                        ...FEES_STATE,
+                        [account.symbol]: FEES_STATE.eth,
+                        sol: FEES_STATE.eth,
+                    },
+                    action: UnknownAction,
+                ) => (refreshTestFees.match(action) ? action.payload : state),
                 formDrafts: formDraftReducer,
                 send: prepareSendFormReducer({
                     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -356,6 +363,7 @@ describe('useComposeEarnFees recovery', () => {
     it.each([
         ['unstake', 'TR_GENERIC_ERROR_TITLE'],
         ['claim', 'TR_STAKE_TX_PREPARATION_FAILED'],
+        ['claim', 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID'],
     ] as const)('offers retry for Solana %s after %s and recovers', async (stakeType, error) => {
         const account = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
         const analytics = mockNativeAnalytics();
@@ -386,6 +394,107 @@ describe('useComposeEarnFees recovery', () => {
                 }),
             ),
         );
+    });
+
+    it('keeps the first Solana claim fee visible through discovery and block-height updates', async () => {
+        const account = mockSolanaStakingAccount('deactivated');
+        const stakes = account.misc?.solStakingAccounts ?? [];
+        expect(stakes).toHaveLength(1);
+        const store = createTestStore(account);
+        const { result } = await renderHookWithStoreProvider(useComposeEarnFees, {
+            services: { store, analytics: mockNativeAnalytics() },
+            initialProps: {
+                accountKey: account.key,
+                formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
+                formDraftPrefix: 'claim',
+            },
+        });
+        expect(result.current.isComposingFeeLevels).toBe(true);
+        await settleDebounce();
+        expect(result.current.isFeeReady).toBe(true);
+
+        const initialFees = store.getState().wallet.fees;
+        const initialSolFees = initialFees.sol!;
+        const updatedFeeData = { ...initialSolFees.data!, blockHeight: 101 };
+
+        await act(() => {
+            store.dispatch(
+                refreshTestAccounts([
+                    {
+                        ...account,
+                        balance: '999999999',
+                        misc: {
+                            ...account.misc,
+                            solStakingAccounts: stakes.map(stake => ({ ...stake })),
+                        },
+                    },
+                ]),
+            );
+        });
+        expect(result.current.isFeeReady).toBe(true);
+
+        await act(() => {
+            store.dispatch(
+                refreshTestFees({
+                    ...initialFees,
+                    sol: { ...initialSolFees, data: updatedFeeData },
+                }),
+            );
+        });
+        expect(result.current.isFeeReady).toBe(true);
+        expect(store.getState().wallet.send.feeLevels).toEqual(FEE_LEVELS);
+        await settleDebounce();
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(1);
+
+        await act(() => {
+            store.dispatch(refreshTestAccounts([{ ...account, availableBalance: '5000' }]));
+        });
+        expect(result.current.isFeeReady).toBe(false);
+        expect(result.current.isComposingFeeLevels).toBe(true);
+        await settleDebounce();
+        expect(result.current.isFeeReady).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(2);
+
+        await act(() => {
+            store.dispatch(
+                refreshTestAccounts([
+                    {
+                        ...account,
+                        availableBalance: '5000',
+                        misc: {
+                            ...account.misc,
+                            solStakingAccounts: stakes.map(stake => ({
+                                ...stake,
+                                stake: '1',
+                            })),
+                        },
+                    },
+                ]),
+            );
+        });
+        expect(result.current.isFeeReady).toBe(false);
+        await settleDebounce();
+        expect(result.current.isFeeReady).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(3);
+
+        await act(() => {
+            store.dispatch(
+                refreshTestFees({
+                    ...initialFees,
+                    sol: {
+                        ...initialSolFees,
+                        data: {
+                            ...updatedFeeData,
+                            levels: [{ label: 'normal', feePerUnit: '20', blocks: 1 }],
+                        },
+                    },
+                }),
+            );
+        });
+        expect(result.current.isFeeReady).toBe(false);
+        await settleDebounce();
+        expect(result.current.isFeeReady).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(4);
     });
 
     it('does not report previous-flow error levels as a new failure at mount', async () => {
@@ -594,6 +703,67 @@ describe('useComposeEarnFees recovery', () => {
             expect(store.getState().wallet.send.feeLevels.custom).toEqual(confirmedLevels.custom);
         },
     );
+
+    it('keeps Custom selected when the staking gas limit is too low', async () => {
+        const { result, rerender, store } = await renderFees();
+        await settleDebounce();
+        const custom = { ...FEE_LEVELS.normal, feePerByte: '5', feeLimit: '22000' };
+        const customDraft = {
+            ...result.current.formDraft!,
+            selectedFee: 'custom' as const,
+            feePerUnit: custom.feePerByte,
+            feeLimit: custom.feeLimit,
+        };
+        mockCompose.mockResolvedValueOnce(fulfilled({ ...FEE_LEVELS, custom }));
+        await act(() => {
+            store.dispatch(
+                formDraftActions.storeDraft({
+                    key: result.current.formDraftKey,
+                    formDraft: customDraft,
+                }),
+            );
+        });
+        await settleDebounce();
+        expect(result.current.isFeeReady).toBe(true);
+
+        const normal = { ...FEE_LEVELS.normal, estimatedFeeLimit: '50000', feeLimit: '50000' };
+        mockCompose.mockResolvedValueOnce(
+            fulfilled({
+                normal,
+                custom: { ...custom, estimatedFeeLimit: normal.estimatedFeeLimit },
+            }),
+        );
+        await rerender({
+            accountKey: ACCOUNT.key,
+            formState: buildEarnComposeFormState(FORM_STATE.outputs[0]!.address, '2', '0x'),
+            formDraftPrefix: 'stake',
+        });
+        await settleDebounce();
+
+        expect(result.current.formDraft).toMatchObject({
+            selectedFee: 'custom',
+            feePerUnit: '5',
+            feeLimit: '22000',
+        });
+        expect(result.current.isFeeReady).toBe(false);
+        expect(store.getState().wallet.send.feeLevels.custom).toEqual({
+            type: 'error',
+            error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+        });
+
+        mockCompose.mockResolvedValueOnce(fulfilled({ normal }));
+        await act(async () => {
+            await updateEarnSelectedFeeLevelThunk({
+                accountKey: ACCOUNT.key,
+                formDraftKey: result.current.formDraftKey,
+                feeLevelLabel: 'normal',
+            })(store.dispatch, store.getState, {});
+        });
+        await settleDebounce();
+
+        expect(result.current.formDraft?.selectedFee).toBe('normal');
+        expect(result.current.isFeeReady).toBe(true);
+    });
 
     it('keeps the Custom preview local and uses the confirmed fee in staking Review', async () => {
         const store = createTestStore();

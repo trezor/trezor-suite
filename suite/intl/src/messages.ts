@@ -328,9 +328,46 @@ export const messages = defineMessages({
         defaultMessage:
             "Floating-rate offers may result in slight changes to the final amount due to market fluctuations, but they're typically higher, so you could receive more crypto.",
     },
-    TR_TRADING_DISABLED_DEFAULT: {
-        defaultMessage: '{type} is currently disabled.',
-        id: 'TR_TRADING_DISABLED_DEFAULT',
+    TR_TRADING_DISABLED_TITLE_BUY: {
+        defaultMessage: 'Buy is temporarily unavailable',
+        id: 'TR_TRADING_DISABLED_TITLE_BUY',
+    },
+    TR_TRADING_DISABLED_TITLE_SELL: {
+        defaultMessage: 'Sell is temporarily unavailable',
+        id: 'TR_TRADING_DISABLED_TITLE_SELL',
+    },
+    TR_TRADING_DISABLED_TITLE_EXCHANGE: {
+        defaultMessage: 'Swap is temporarily unavailable',
+        id: 'TR_TRADING_DISABLED_TITLE_EXCHANGE',
+    },
+    TR_TRADING_DISABLED_TITLE_CONCIERGE: {
+        defaultMessage: 'Concierge is temporarily unavailable',
+        id: 'TR_TRADING_DISABLED_TITLE_CONCIERGE',
+    },
+    TR_TRADING_DISABLED_DESCRIPTION_BUY: {
+        defaultMessage: "We've paused buying for now. Please try again later.",
+        id: 'TR_TRADING_DISABLED_DESCRIPTION_BUY',
+    },
+    TR_TRADING_DISABLED_DESCRIPTION_SELL: {
+        defaultMessage: "We've paused selling for now. Please try again later.",
+        id: 'TR_TRADING_DISABLED_DESCRIPTION_SELL',
+    },
+    TR_TRADING_DISABLED_DESCRIPTION_EXCHANGE: {
+        defaultMessage: "We've paused swapping for now. Please try again later.",
+        id: 'TR_TRADING_DISABLED_DESCRIPTION_EXCHANGE',
+    },
+    TR_TRADING_DISABLED_DESCRIPTION_CONCIERGE: {
+        defaultMessage: "We've paused Concierge for now. Please try again later.",
+        id: 'TR_TRADING_DISABLED_DESCRIPTION_CONCIERGE',
+    },
+    TR_TRADING_ALL_DISABLED_TITLE: {
+        defaultMessage: 'Trading is temporarily unavailable',
+        id: 'TR_TRADING_ALL_DISABLED_TITLE',
+    },
+    TR_TRADING_ALL_DISABLED_DESCRIPTION: {
+        defaultMessage:
+            "We've temporarily paused buying, selling, and swapping. Your funds are safe. Please try again later.",
+        id: 'TR_TRADING_ALL_DISABLED_DESCRIPTION',
     },
     TR_TRADING_RESTRICTED: {
         defaultMessage: 'Trading is not available in your region.',
@@ -550,12 +587,8 @@ export const messages = defineMessages({
         id: 'TR_TRADING_CANNOT_SEND_TRANSACTION',
     },
     TR_TRADING_SIGN_TRANSACTION_FAILED: {
-        defaultMessage: "Your Trezor couldn't sign the transaction",
+        defaultMessage: 'Check your Trezor and try again',
         id: 'TR_TRADING_SIGN_TRANSACTION_FAILED',
-    },
-    TR_TRADING_PUSH_TRANSACTION_FAILED: {
-        defaultMessage: "The transaction couldn't be sent to the network",
-        id: 'TR_TRADING_PUSH_TRANSACTION_FAILED',
     },
     TR_TRADING_INCORRECT_SERIALIZED_DATA: {
         defaultMessage: "Unable to send transaction—the serialized data isn't valid.",
@@ -685,10 +718,6 @@ export const messages = defineMessages({
         defaultMessage: 'Revoke {displaySymbol} spending',
         id: 'TR_APPROVAL_REVOKE_TOKEN_SPENDING',
     },
-    TR_EXCHANGE_APPROVAL_REVOKE_TOKEN_SPENDING_DESCRIPTION: {
-        defaultMessage: 'Revoke provider to spend your {displaySymbol} to swap.',
-        id: 'TR_EXCHANGE_APPROVAL_REVOKE_TOKEN_SPENDING_DESCRIPTION',
-    },
     TR_APPROVAL_LIMIT: {
         defaultMessage: 'Limit',
         id: 'TR_APPROVAL_LIMIT',
@@ -714,6 +743,72 @@ export const messages = defineMessages({
     TR_EXCHANGE_APPROVAL_FORM_REVOKE_BUTTON: {
         defaultMessage: 'Revoke approval',
         id: 'TR_EXCHANGE_APPROVAL_FORM_REVOKE_BUTTON',
+    },
+    TR_EXCHANGE_APPROVAL_FORM_MANAGE_BUTTON: {
+        defaultMessage: 'Manage approval',
+        id: 'TR_EXCHANGE_APPROVAL_FORM_MANAGE_BUTTON',
+    },
+    TR_EXCHANGE_ALLOWANCE_HEADING_UNLIMITED: {
+        defaultMessage: '{provider} can spend any amount of {displaySymbol}',
+        id: 'TR_EXCHANGE_ALLOWANCE_HEADING_UNLIMITED',
+    },
+    TR_EXCHANGE_ALLOWANCE_HEADING_ENOUGH: {
+        defaultMessage: 'Your approval covers this swap',
+        id: 'TR_EXCHANGE_ALLOWANCE_HEADING_ENOUGH',
+    },
+    TR_EXCHANGE_ALLOWANCE_HEADING_NONE: {
+        defaultMessage: 'No approval yet',
+        id: 'TR_EXCHANGE_ALLOWANCE_HEADING_NONE',
+    },
+    TR_EXCHANGE_ALLOWANCE_HEADING_TOO_LOW: {
+        defaultMessage: 'Your approval is too low for this swap',
+        id: 'TR_EXCHANGE_ALLOWANCE_HEADING_TOO_LOW',
+    },
+    TR_EXCHANGE_ALLOWANCE_HEADING_REVOKED: {
+        defaultMessage: 'Approval revoked',
+        id: 'TR_EXCHANGE_ALLOWANCE_HEADING_REVOKED',
+    },
+    TR_EXCHANGE_ALLOWANCE_NEXT_STEP_SWAP: {
+        defaultMessage: 'Continue to swap. No new approval is needed.',
+        id: 'TR_EXCHANGE_ALLOWANCE_NEXT_STEP_SWAP',
+    },
+    TR_EXCHANGE_ALLOWANCE_NEXT_STEP_APPROVE: {
+        defaultMessage: 'Let the provider access your {displaySymbol} to process your swap.',
+        id: 'TR_EXCHANGE_ALLOWANCE_NEXT_STEP_APPROVE',
+    },
+    TR_EXCHANGE_ALLOWANCE_NEXT_STEP_RESET: {
+        defaultMessage:
+            "{displaySymbol} doesn't allow increasing an existing approval. Revoke your current approval, then approve {needed}.",
+        id: 'TR_EXCHANGE_ALLOWANCE_NEXT_STEP_RESET',
+    },
+    TR_EXCHANGE_ALLOWANCE_UNLIMITED_WARNING: {
+        defaultMessage:
+            'If {provider} is compromised, any {displaySymbol} in this account could be moved. Revoke the approval after your swap.',
+        id: 'TR_EXCHANGE_ALLOWANCE_UNLIMITED_WARNING',
+    },
+    TR_EXCHANGE_ALLOWANCE_CONTINUE_SWAP: {
+        defaultMessage: 'Continue swap',
+        id: 'TR_EXCHANGE_ALLOWANCE_CONTINUE_SWAP',
+    },
+    TR_EXCHANGE_ALLOWANCE_APPROVED_AMOUNT: {
+        defaultMessage: 'Approved amount',
+        id: 'TR_EXCHANGE_ALLOWANCE_APPROVED_AMOUNT',
+    },
+    TR_EXCHANGE_ALLOWANCE_SOURCE: {
+        defaultMessage: 'Source: {source}',
+        id: 'TR_EXCHANGE_ALLOWANCE_SOURCE',
+    },
+    TR_EXCHANGE_ALLOWANCE_SOURCE_CHAIN: {
+        defaultMessage: 'Blockchain',
+        id: 'TR_EXCHANGE_ALLOWANCE_SOURCE_CHAIN',
+    },
+    TR_EXCHANGE_ALLOWANCE_SOURCE_PROVIDER: {
+        defaultMessage: 'Provider',
+        id: 'TR_EXCHANGE_ALLOWANCE_SOURCE_PROVIDER',
+    },
+    TR_EXCHANGE_ALLOWANCE_CHAIN_ERROR: {
+        defaultMessage: 'Chain error: {message}',
+        id: 'TR_EXCHANGE_ALLOWANCE_CHAIN_ERROR',
     },
     TR_EXCHANGE_APPROVAL_FORM_REFRESH_BUTTON: {
         defaultMessage: 'Refresh',
@@ -841,6 +936,35 @@ export const messages = defineMessages({
     TR_EXCHANGE_SWAP_SLIPPAGE_NOT_IN_RANGE: {
         defaultMessage: 'Slippage must be between 0.01% and 50%',
         id: 'TR_EXCHANGE_SWAP_SLIPPAGE_NOT_IN_RANGE',
+    },
+    TR_TRADING_BRIDGE_SPEED: {
+        defaultMessage: 'Bridge speed',
+        id: 'TR_TRADING_BRIDGE_SPEED',
+    },
+    TR_TRADING_BRIDGE_SPEED_FAST: {
+        defaultMessage: 'Fast',
+        id: 'TR_TRADING_BRIDGE_SPEED_FAST',
+    },
+    TR_TRADING_BRIDGE_SPEED_FAST_DESC: {
+        defaultMessage: 'Bridge sends {symbol} sooner for a small fee.',
+        id: 'TR_TRADING_BRIDGE_SPEED_FAST_DESC',
+    },
+    TR_TRADING_BRIDGE_SPEED_STANDARD: {
+        defaultMessage: 'Standard',
+        id: 'TR_TRADING_BRIDGE_SPEED_STANDARD',
+    },
+    TR_TRADING_BRIDGE_SPEED_STANDARD_DESC: {
+        defaultMessage: 'Bridge sends {symbol} after a short wait.',
+        id: 'TR_TRADING_BRIDGE_SPEED_STANDARD_DESC',
+    },
+    TR_TRADING_BRIDGE_SPEED_FEE_FREE: {
+        defaultMessage: 'Free',
+        id: 'TR_TRADING_BRIDGE_SPEED_FEE_FREE',
+    },
+    TR_TRADING_BRIDGE_SPEED_FORWARDING_FEE_NOTE: {
+        defaultMessage:
+            "Circle also charges a {fee} forwarding fee, and it's already deducted from the amount you get.",
+        id: 'TR_TRADING_BRIDGE_SPEED_FORWARDING_FEE_NOTE',
     },
     TR_EXCHANGE_SWAP_SLIPPAGE_ERROR: {
         defaultMessage: 'Failed to update slippage. Please try again.',
@@ -1259,7 +1383,7 @@ export const messages = defineMessages({
         id: 'TR_TRADING_REFRESH_TRANSACTION',
     },
     TR_TRADING_REFRESH_TRANSACTION_FAILED: {
-        defaultMessage: 'The transaction could not be refreshed. Go back and get a new quote.',
+        defaultMessage: "The transaction couldn't be refreshed. Go back and get a new quote.",
         id: 'TR_TRADING_REFRESH_TRANSACTION_FAILED',
     },
     TR_TRADING_SIMULATING: {
@@ -1528,7 +1652,7 @@ export const messages = defineMessages({
     TR_TRADING_SELL_CONFIRM_DESCRIPTION: {
         id: 'TR_TRADING_SELL_CONFIRM_DESCRIPTION',
         defaultMessage:
-            'Complete all the steps on the {providerName} website, then come back here to confirm the transaction on your Trezor.',
+            'Complete all the steps on the {providerName} website, then return here to confirm the transaction on your Trezor.',
     },
     TR_TRADING_SELL_SEND_TITLE: {
         id: 'TR_TRADING_SELL_SEND_TITLE',
@@ -1862,7 +1986,7 @@ export const messages = defineMessages({
     },
     TR_HOME_ASSET_EMPTY_DESCRIPTION: {
         defaultMessage:
-            'Your balance is now 0. Receive crypto from another wallet or buy some to fill it up again.',
+            'Your balance is zero. Receive crypto from another wallet or buy more to add funds.',
         id: 'TR_HOME_ASSET_EMPTY_DESCRIPTION',
     },
     TR_HOME_ASSET_GROUPING_DEFAULT: {
@@ -1878,9 +2002,9 @@ export const messages = defineMessages({
             '{collections, plural, one {# collection} other {# collections}}{hidden, plural, =0 {} other { · # hidden}}',
         id: 'TR_HOME_ASSET_NFT_SUMMARY',
     },
-    TR_HOME_ASSET_NFT_VIEW_ONLY: {
-        defaultMessage: 'View-only · Not included in total',
-        id: 'TR_HOME_ASSET_NFT_VIEW_ONLY',
+    TR_HOME_ASSET_NFT_NOT_IN_TOTAL: {
+        id: 'TR_HOME_ASSET_NFT_NOT_IN_TOTAL',
+        defaultMessage: 'Not included in total',
     },
     TR_HOME_ASSET_NFT_ITEMS: {
         defaultMessage: '{count, plural, one {# item} other {# items}}',
@@ -1904,7 +2028,7 @@ export const messages = defineMessages({
         id: 'TR_HOME_ASSET_BANNER_TEXT',
     },
     TR_HOME_ASSET_FEEDBACK_TITLE: {
-        defaultMessage: 'How do you like the new asset table?',
+        defaultMessage: 'What do you think of the new asset table?',
         id: 'TR_HOME_ASSET_FEEDBACK_TITLE',
     },
     TR_ASSET_DETAIL_MARKET_PRICE: {
@@ -1965,7 +2089,7 @@ export const messages = defineMessages({
         id: 'TR_HOME_ASSET_SMALL_BALANCES_SUMMARY',
     },
     TR_HOME_ASSET_ONLY_SMALL_BALANCES: {
-        defaultMessage: 'All your assets are small balances, which are hidden.',
+        defaultMessage: 'All your assets have small balances and are currently hidden.',
         id: 'TR_HOME_ASSET_ONLY_SMALL_BALANCES',
     },
     TR_HOME_ASSET_UNHIDE: {
@@ -1982,8 +2106,16 @@ export const messages = defineMessages({
     },
     TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT: {
         defaultMessage:
-            'This token appears to be suspicious and may be a scam. Unhiding will show it in your asset list again.',
+            'This token looks suspicious and may be a scam. If you unhide it, it will appear in your asset list again.',
         id: 'TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT',
+    },
+    TR_ACCOUNT_ASSETS_BALANCE: {
+        defaultMessage: 'Account balance',
+        id: 'TR_ACCOUNT_ASSETS_BALANCE',
+    },
+    TR_ACCOUNT_ASSETS_COUNT: {
+        defaultMessage: '{count, plural, one {# asset} other {# assets}}',
+        id: 'TR_ACCOUNT_ASSETS_COUNT',
     },
     TR_ASSET: {
         defaultMessage: 'Asset',
@@ -2440,6 +2572,11 @@ export const messages = defineMessages({
         description: 'Device status',
         id: 'TR_CONNECTED',
     },
+    TR_DEVICE_STATUS_LOCKED: {
+        defaultMessage: 'Locked',
+        description: 'Device status of a connected device that waits to be unlocked',
+        id: 'TR_DEVICE_STATUS_LOCKED',
+    },
     TR_CONTACT_SUPPORT: {
         defaultMessage: 'Contact Trezor Support',
         description: 'Button to click to contact support',
@@ -2546,6 +2683,11 @@ export const messages = defineMessages({
     TR_DEVICE_NOT_CONNECTED: {
         defaultMessage: 'Device not connected',
         id: 'TR_DEVICE_NOT_CONNECTED',
+    },
+    TR_DEVICE_WALLET_MISMATCH: {
+        defaultMessage:
+            'This account belongs to a different wallet. Select the correct one to continue.',
+        id: 'TR_DEVICE_WALLET_MISMATCH',
     },
     TR_DEVICE_FW_UNKNOWN: {
         defaultMessage: 'Unknown',
@@ -3907,6 +4049,11 @@ export const messages = defineMessages({
         defaultMessage: 'Generated after signing',
         id: 'TR_SIGNATURE_AFTER_SIGNING_PLACEHOLDER',
     },
+    TR_SIGNATURE_NOT_VALID: {
+        defaultMessage: 'Invalid signature',
+        description: 'Error of the signature field in the Verify form of Sign and Verify',
+        id: 'TR_SIGNATURE_NOT_VALID',
+    },
     TR_SIGNED_MESSAGE_BADGE: {
         defaultMessage: 'Message signed',
         description: 'Badge shown in the Sign and Verify form after a message was signed',
@@ -4262,12 +4409,12 @@ export const messages = defineMessages({
     },
     TR_FACTORY_RESET_DESCRIPTION: {
         defaultMessage:
-            "Performing a factory reset in bootloader mode erases all device data, including your wallet backup, PIN, and firmware. Without a wallet backup, any funds on the device will be irrecoverable. Make sure you have your wallet backup before performing a factory reset, as it's essential for restoring access to your funds. Proceed with caution.",
+            "A factory reset in bootloader mode erases all data on your Trezor, including your private keys, PIN, and firmware. Make sure you have your wallet backup first. Without it, you can't restore access to your funds.",
         id: 'TR_FACTORY_RESET_DESCRIPTION',
     },
     TR_WIPE_DEVICE_DESCRIPTION: {
         defaultMessage:
-            "Permanently erase all stored data on your Trezor, including your wallet backup and PIN. Make sure you have your wallet backup before wiping the device, as it's essential for restoring access to your funds. Proceed with caution.",
+            'Permanently erase all data on your Trezor, including your private keys and PIN. You can only restore access to your funds with your wallet backup, so make sure you have it before you continue.',
         id: 'TR_WIPE_DEVICE_DESCRIPTION',
     },
     TR_WORDS: {
@@ -4738,6 +4885,10 @@ export const messages = defineMessages({
     TOAST_TX_BUTTON: {
         id: 'TOAST_TX_BUTTON',
         defaultMessage: 'View details',
+    },
+    TOAST_BROADCAST_TX_ERROR: {
+        id: 'TOAST_BROADCAST_TX_ERROR',
+        defaultMessage: 'Send transaction failed: {error}',
     },
     TOAST_SIGN_TX_ERROR: {
         id: 'TOAST_SIGN_TX_ERROR',
@@ -5377,7 +5528,7 @@ export const messages = defineMessages({
     },
     TR_FORGET_DEVICE_MODAL_BULLET_NOT_WIPE: {
         id: 'TR_FORGET_DEVICE_MODAL_BULLET_NOT_WIPE',
-        defaultMessage: "Your wallet backup and funds stay intact—they won't be erased.",
+        defaultMessage: "Nothing on your Trezor is erased, and your funds aren't affected.",
     },
     TR_FORGET_DEVICE_MODAL_CONFIRM: {
         id: 'TR_FORGET_DEVICE_MODAL_CONFIRM',
@@ -6213,7 +6364,7 @@ export const messages = defineMessages({
     TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT: {
         id: 'TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT',
         defaultMessage:
-            'I acknowledge the Terms of Service of <p2p>P2P.org</p2p> and <luganodes>Luganodes</luganodes> and consent to freeze my TRX and vote for these representatives.',
+            'I accept the Terms of Service of <p2p>P2P.org</p2p> and <luganodes>Luganodes</luganodes> and agree to freeze my TRX and vote for these representatives.',
     },
     TR_TRON_VOTE_CONSENT_MODAL_HEADING: {
         id: 'TR_TRON_VOTE_CONSENT_MODAL_HEADING',
@@ -6708,10 +6859,6 @@ export const messages = defineMessages({
         id: 'TR_NAV_SIGN_VERIFY',
         defaultMessage: 'Sign & verify messages',
     },
-    TR_NAV_CONCIERGE: {
-        id: 'TR_NAV_CONCIERGE',
-        defaultMessage: 'Concierge',
-    },
     TR_BALANCE: {
         id: 'TR_BALANCE',
         defaultMessage: 'Balance',
@@ -6946,6 +7093,19 @@ export const messages = defineMessages({
         id: 'TR_STAKE_TX_PREPARATION_FAILED',
         defaultMessage:
             'The transaction could not be prepared. Make sure the account is up to date and try again.',
+    },
+    TR_STAKE_SOL_STAKED_BALANCE_CHANGED: {
+        id: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
+        defaultMessage: 'Your staked balance has changed. Check the updated amount and try again.',
+    },
+    TR_STAKE_SOL_FEE_ESTIMATE_INVALID: {
+        id: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
+        defaultMessage: 'The network fee estimate is invalid. Try again.',
+    },
+    TR_STAKE_SOL_NOTHING_TO_CLAIM: {
+        id: 'TR_STAKE_SOL_NOTHING_TO_CLAIM',
+        defaultMessage:
+            'No SOL is currently available to claim. Your staking balance may have changed.',
     },
     OP_RETURN: {
         id: 'OP_RETURN',
@@ -7314,6 +7474,14 @@ export const messages = defineMessages({
         id: 'TR_NEWEST_FIRST',
         defaultMessage: 'Newest first',
     },
+    TR_LOADING_TAKES_LONGER_THAN_EXPECTED: {
+        id: 'TR_LOADING_TAKES_LONGER_THAN_EXPECTED',
+        defaultMessage: 'Loading is taking longer than expected.',
+    },
+    TR_LOADING_WAITING_FOR_BACKENDS: {
+        id: 'TR_LOADING_WAITING_FOR_BACKENDS',
+        defaultMessage: 'Waiting for: {backends}',
+    },
     TR_LOADING_TRANSACTION_DETAILS: {
         id: 'TR_LOADING_TRANSACTION_DETAILS',
         defaultMessage: 'Loading transaction details...',
@@ -7566,6 +7734,14 @@ export const messages = defineMessages({
     TR_BACKENDS: {
         id: 'TR_BACKENDS',
         defaultMessage: 'backend',
+    },
+    TR_CUSTOM_BACKEND_UNREACHABLE: {
+        id: 'TR_CUSTOM_BACKEND_UNREACHABLE',
+        defaultMessage: "Can't connect to your custom server",
+    },
+    TR_CUSTOM_BACKEND_UNREACHABLE_DESCRIPTION: {
+        id: 'TR_CUSTOM_BACKEND_UNREACHABLE_DESCRIPTION',
+        defaultMessage: 'Check the server address, or switch back to the default Trezor servers.',
     },
     TR_CUSTOM_BACKEND_INVALID_URL: {
         id: 'TR_CUSTOM_BACKEND_INVALID_URL',
@@ -8850,8 +9026,7 @@ export const messages = defineMessages({
     },
     TR_ONBOARDING_SECURITY_CHECK_PACKAGE: {
         id: 'TR_ONBOARDING_SECURITY_CHECK_PACKAGE',
-        defaultMessage:
-            'The package was factory sealed and intact, with no signs of tampering before unboxing.',
+        defaultMessage: 'The packaging was intact, with no signs of tampering.',
     },
     TR_ONBOARDING_SECURITY_CHECK_CONFIRM_TOOLTIP: {
         id: 'TR_ONBOARDING_SECURITY_CHECK_CONFIRM_TOOLTIP',
@@ -9406,6 +9581,26 @@ export const messages = defineMessages({
     TR_EARN_POSITIONS_BREAKDOWN: {
         id: 'TR_EARN_POSITIONS_BREAKDOWN',
         defaultMessage: 'Positions breakdown',
+    },
+    TR_EARN_MY_POSITIONS: {
+        id: 'TR_EARN_MY_POSITIONS',
+        defaultMessage: 'My positions',
+    },
+    TR_EARN_MY_POSITIONS_EMPTY_DESCRIPTION: {
+        id: 'TR_EARN_MY_POSITIONS_EMPTY_DESCRIPTION',
+        defaultMessage: 'Stake or deposit into a vault to see your positions here.',
+    },
+    TR_EARN_MY_POSITIONS_GO_TO_EARN: {
+        id: 'TR_EARN_MY_POSITIONS_GO_TO_EARN',
+        defaultMessage: 'Go to Earn',
+    },
+    TR_EARN_MY_POSITIONS_FAILED_TO_LOAD: {
+        id: 'TR_EARN_MY_POSITIONS_FAILED_TO_LOAD',
+        defaultMessage: 'Failed to load positions',
+    },
+    TR_EARN_MY_POSITIONS_FAILED_TO_REFRESH: {
+        id: 'TR_EARN_MY_POSITIONS_FAILED_TO_REFRESH',
+        defaultMessage: "Couldn't refresh positions. The amounts shown may be out of date.",
     },
     TR_EARN_AMOUNT_STAKED_INSTANTLY: {
         id: 'TR_EARN_AMOUNT_STAKED_INSTANTLY',
@@ -9974,9 +10169,60 @@ export const messages = defineMessages({
         id: 'TR_COINJOIN_DISCOVERY_MEMPOOL_PROGRESS',
         defaultMessage: '{current} out of {total} transactions analyzed',
     },
-    TR_LOADING_FUNDS: {
-        id: 'TR_LOADING_FUNDS',
-        defaultMessage: 'Loading assets...',
+    TR_COINJOIN_DISCOVERY_TITLE: {
+        id: 'TR_COINJOIN_DISCOVERY_TITLE',
+        description: 'Heading of the Privacy account discovery loader',
+        defaultMessage: 'Loading your Privacy account',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_BLOCKS_LOCAL: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_BLOCKS_LOCAL',
+        description: 'Discovery loader caption, bold first line, max ~55 characters',
+        defaultMessage: 'Blocks are checked locally on this computer.',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_MEMPOOL_LOCAL: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_MEMPOOL_LOCAL',
+        description: 'Discovery loader caption, bold first line, max ~55 characters',
+        defaultMessage: 'Unconfirmed transactions are checked on this computer.',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_FILTERS_OVER_TOR: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_FILTERS_OVER_TOR',
+        description:
+            'Discovery loader caption, line under both "…checked on this computer." captions, max ~75 characters',
+        defaultMessage: 'Block filters are downloaded over Tor.',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_DISCARD: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_DISCARD',
+        description:
+            'Discovery loader caption, bold first line or a sentence in a paragraph, max ~55 characters',
+        defaultMessage: "Filters that don't match are discarded.",
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_SERVER: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_SERVER',
+        description: 'Discovery loader caption, bold line, max ~55 characters',
+        defaultMessage: 'No addresses are sent during the scan.',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_FETCH: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_FETCH',
+        description:
+            'Discovery loader caption, second line or a sentence in a paragraph, max ~55 characters',
+        defaultMessage: 'Each match is fetched over one of four Tor circuits.',
+    },
+    TR_COINJOIN_DISCOVERY_CAPTION_KEEP: {
+        id: 'TR_COINJOIN_DISCOVERY_CAPTION_KEEP',
+        description:
+            'Discovery loader caption, second line or a sentence in a paragraph, max ~55 characters',
+        defaultMessage: 'Only your transactions are added to your account.',
+    },
+    TR_COINJOIN_DISCOVERY_LABEL_THIS_COMPUTER: {
+        id: 'TR_COINJOIN_DISCOVERY_LABEL_THIS_COMPUTER',
+        description: 'Label in the discovery illustration, max ~25 characters',
+        defaultMessage: 'This computer',
+    },
+    TR_COINJOIN_DISCOVERY_LABEL_TOR_CIRCUIT_NUMBER: {
+        id: 'TR_COINJOIN_DISCOVERY_LABEL_TOR_CIRCUIT_NUMBER',
+        description:
+            'Label beside the laptop in the discovery illustration, max ~16 characters, {number} is 1 to 5',
+        defaultMessage: 'Tor circuit {number}',
     },
     TR_LOADING_ACCOUNTS: {
         id: 'TR_LOADING_ACCOUNTS',
@@ -9989,157 +10235,6 @@ export const messages = defineMessages({
     TR_MIGRATE: {
         defaultMessage: 'Migrate',
         id: 'TR_MIGRATE',
-    },
-    TR_LOADING_FACT_TITLE: {
-        id: 'TR_LOADING_FACT_TITLE',
-        defaultMessage: 'Did you know?',
-    },
-    TR_LOADING_FACT_0: {
-        id: 'TR_LOADING_FACT_0',
-        description: '140 symbols max',
-        defaultMessage:
-            "Your coinjoin account isn't detected automatically. If you haven't enabled view-only mode on this wallet, you'll need to manually re-add the account after reconnecting your Trezor.",
-    },
-    TR_LOADING_FACT_1: {
-        id: 'TR_LOADING_FACT_1',
-        description: '140 symbols max',
-        defaultMessage:
-            "The Trezor Model One was the world's first hardware wallet, released on July 29, 2014. The follow-up Trezor Model T launched in 2018.",
-    },
-    TR_LOADING_FACT_2: {
-        id: 'TR_LOADING_FACT_2',
-        description: '140 symbols max',
-        defaultMessage:
-            "Your coinjoin account isn't detected automatically. If you haven't enabled view-only mode on this wallet, you'll need to manually re-add the account after reconnecting your Trezor.",
-    },
-    TR_LOADING_FACT_3: {
-        id: 'TR_LOADING_FACT_3',
-        defaultMessage:
-            "Trezor Suite won't remember your coinjoin account in order to protect your privacy, unless you explicitly choose to remember the wallet.",
-    },
-    TR_LOADING_FACT_4: {
-        id: 'TR_LOADING_FACT_4',
-        description: '140 symbols max',
-        defaultMessage:
-            'About 20% of Bitcoin is stuck in wallets by users who have lost access to their private keys. This equates to about 3.67M BTC.',
-    },
-    TR_LOADING_FACT_5: {
-        id: 'TR_LOADING_FACT_5',
-        description: '140 symbols max',
-        defaultMessage:
-            'On October 29th 2013 the first Bitcoin ATM was set up in a coffee shop in Vancouver, Canada. There were over 38,000 Bitcoin ATMs across the globe in 2022.',
-    },
-    TR_LOADING_FACT_6: {
-        id: 'TR_LOADING_FACT_6',
-        description: '140 symbols max',
-        defaultMessage:
-            'Bitcoin was created in the aftermath of the 2008 financial crisis by an anonymous person (or even group of people) known only by the pseudonym Satoshi Nakamoto.',
-    },
-    TR_LOADING_FACT_7: {
-        id: 'TR_LOADING_FACT_7',
-        description: '140 symbols max',
-        defaultMessage: 'One bitcoin is equivalent to 100M satoshis (sats).',
-    },
-    TR_LOADING_FACT_8: {
-        id: 'TR_LOADING_FACT_8',
-        description: '140 symbols max',
-        defaultMessage: 'Less than 2% of the population owned Bitcoin in 2022.',
-    },
-    TR_LOADING_FACT_9: {
-        id: 'TR_LOADING_FACT_9',
-        description: '140 symbols max',
-        defaultMessage:
-            '"Privacy is not something that I\'m merely entitled to, it\'s an absolute prerequisite." - Marlon Brando',
-    },
-    TR_LOADING_FACT_11: {
-        id: 'TR_LOADING_FACT_11',
-        description: '140 symbols max',
-        defaultMessage: '"Privacy is not secrecy." - Eric Hughes',
-    },
-    TR_LOADING_FACT_12: {
-        id: 'TR_LOADING_FACT_12',
-        description: '140 symbols max',
-        defaultMessage:
-            "Like cash, you don't keep your entire net worth in your pocket, you keep walking around money for incidental expenses - Satoshi Nakamoto",
-    },
-    TR_LOADING_FACT_13: {
-        id: 'TR_LOADING_FACT_13',
-        description: '140 symbols max',
-        defaultMessage: '"Privacy is not secrecy." - Eric Hughes',
-    },
-    TR_LOADING_FACT_14: {
-        id: 'TR_LOADING_FACT_14',
-        description: '140 symbols max',
-        defaultMessage:
-            '"Privacy is the power to selectively reveal oneself to the world." - Eric Hughes',
-    },
-    TR_LOADING_FACT_15: {
-        id: 'TR_LOADING_FACT_15',
-        description: '140 symbols max',
-        defaultMessage:
-            '"Privacy is the power to selectively reveal oneself to the world." - Eric Hughes',
-    },
-    TR_LOADING_FACT_16: {
-        id: 'TR_LOADING_FACT_16',
-        description: '140 symbols max',
-        defaultMessage: 'Coinjoin accounts use taproot addresses',
-    },
-    TR_LOADING_FACT_17: {
-        id: 'TR_LOADING_FACT_17',
-        description: '140 symbols max',
-        defaultMessage:
-            'El Salvador became the first nation to accept Bitcoin as legal tender in September 2021',
-    },
-    TR_LOADING_FACT_18: {
-        id: 'TR_LOADING_FACT_18',
-        description: '140 symbols max',
-        defaultMessage:
-            'Laszlo Hanyecz made first commercial BTC transaction. He bought 2 pizzas for 10,000 BTC',
-    },
-    TR_LOADING_FACT_19: {
-        id: 'TR_LOADING_FACT_19',
-        description: '140 symbols max',
-        defaultMessage: 'The last Bitcoin should be mined some time around the year 2140',
-    },
-    TR_LOADING_FACT_20: {
-        id: 'TR_LOADING_FACT_20',
-        description: '140 symbols max',
-        defaultMessage:
-            'Mel B, better known as Scary Spice, was the first mainstream musician to accept Bitcoin payments for a single',
-    },
-    TR_LOADING_FACT_21: {
-        id: 'TR_LOADING_FACT_21',
-        description: '140 symbols max',
-        defaultMessage:
-            'Bitcoin transactions are grouped together in blocks. These blocks are organized in a chronological sequence on the blockchain.',
-    },
-    TR_LOADING_FACT_22: {
-        id: 'TR_LOADING_FACT_22',
-        description: '140 symbols max',
-        defaultMessage:
-            'Halving is the mechanism by which the reward for mining BTC is cut in half every four years. In the beginning, mining one block would earn you 50 BTC, whereas in 2020 it earned you 6.25 BTC',
-    },
-    TR_LOADING_FACT_23: {
-        id: 'TR_LOADING_FACT_23',
-        description: '140 symbols max',
-        defaultMessage: 'Bitcoin has a maximum market cap of 21M coins',
-    },
-    TR_LOADING_FACT_24: {
-        id: 'TR_LOADING_FACT_24',
-        description: '140 symbols max',
-        defaultMessage:
-            '"Privacy is not something that I\'m merely entitled to, it\'s an absolute prerequisite." - Marlon Brando',
-    },
-    TR_LOADING_FACT_25: {
-        id: 'TR_LOADING_FACT_25',
-        description: '140 symbols max',
-        defaultMessage: 'Bitcoin first reached parity with the US Dollar in February 2011',
-    },
-    TR_LOADING_FACT_26: {
-        id: 'TR_LOADING_FACT_26',
-        description: '140 symbols max',
-        defaultMessage:
-            'Slush Pool is the oldest Bitcoin mining pool, and also the first to be publicly available. Today it is operated by Braiins Pool',
     },
     TR_TIMER_PAST_DEADLINE: {
         id: 'TR_TIMER_PAST_DEADLINE',
@@ -10485,9 +10580,9 @@ export const messages = defineMessages({
         id: 'TR_REFER_A_FRIEND',
         defaultMessage: 'Refer-A-Friend',
     },
-    TR_DASHBOARD_REFERRAL_BUTTON: {
-        id: 'TR_DASHBOARD_REFERRAL_BUTTON',
-        defaultMessage: 'Earn $20 per referral',
+    TR_REFER_A_FRIEND_NO_WALLET_TOOLTIP: {
+        id: 'TR_REFER_A_FRIEND_NO_WALLET_TOOLTIP',
+        defaultMessage: 'Switch to your standard wallet to see your referral link and rewards.',
     },
     TR_PROMO_BANNER_DASHBOARD_BFH26_TS7_ACCESSORY_PACK_TITLE: {
         id: 'TR_PROMO_BANNER_DASHBOARD_BFH26_TS7_ACCESSORY_PACK_TITLE',
@@ -10545,13 +10640,33 @@ export const messages = defineMessages({
         id: 'TR_PROMO_BANNER_DASHBOARD_BFH26_TS7_UPGRADE_DESCRIPTION',
         defaultMessage: 'Upgrade to Trezor Safe 7. Save 28%.',
     },
-    TR_REFERRAL_SWITCH_TO_STANDARD_WALLET: {
-        id: 'TR_REFERRAL_SWITCH_TO_STANDARD_WALLET',
-        defaultMessage: 'Switch to your standard wallet to see your referral link and rewards.',
+    TR_REFERRAL_DISCOVER_STANDARD_WALLET: {
+        id: 'TR_REFERRAL_DISCOVER_STANDARD_WALLET',
+        defaultMessage: 'Open your standard wallet to use Refer-A-Friend.',
     },
     TR_REFERRAL_UNAVAILABLE: {
         id: 'TR_REFERRAL_UNAVAILABLE',
         defaultMessage: 'Refer-A-Friend is currently unavailable.',
+    },
+    TR_REFERRAL_LOAD_REWARDS: {
+        id: 'TR_REFERRAL_LOAD_REWARDS',
+        defaultMessage: 'Load rewards',
+    },
+    TR_REFERRAL_LOAD_REWARDS_DESCRIPTION: {
+        id: 'TR_REFERRAL_LOAD_REWARDS_DESCRIPTION',
+        defaultMessage: 'Confirm on your Trezor to load your rewards.',
+    },
+    TR_REFERRAL_ERROR_PROGRAM: {
+        id: 'TR_REFERRAL_ERROR_PROGRAM',
+        defaultMessage: 'Refer-A-Friend couldn’t be loaded.',
+    },
+    TR_REFERRAL_ERROR_REWARDS: {
+        id: 'TR_REFERRAL_ERROR_REWARDS',
+        defaultMessage: 'Your rewards couldn’t be loaded.',
+    },
+    TR_REFERRAL_ERROR_GENERIC: {
+        id: 'TR_REFERRAL_ERROR_GENERIC',
+        defaultMessage: 'Something went wrong. Try again later.',
     },
     TR_QUICK_ACTION_DEBUG_EXPERIMENTAL_SETTINGS: {
         id: 'TR_QUICK_ACTION_DEBUG_EXPERIMENTAL_SETTINGS',
@@ -10576,6 +10691,15 @@ export const messages = defineMessages({
     TR_REFERRAL_JOIN_PROGRAM: {
         id: 'TR_REFERRAL_JOIN_PROGRAM',
         defaultMessage: 'Join program',
+    },
+    TR_REFERRAL_OTHER_WALLET_TITLE: {
+        id: 'TR_REFERRAL_OTHER_WALLET_TITLE',
+        defaultMessage: 'This Trezor isn’t part of Refer-A-Friend yet.',
+    },
+    TR_REFERRAL_OTHER_WALLET_DESCRIPTION: {
+        id: 'TR_REFERRAL_OTHER_WALLET_DESCRIPTION',
+        defaultMessage:
+            'This Trezor is setup with a different wallet. Joining here creates a separate link with its own rewards.',
     },
     TR_REFERRAL_CARD_YOU_GET: {
         id: 'TR_REFERRAL_CARD_YOU_GET',
@@ -10637,7 +10761,7 @@ export const messages = defineMessages({
     },
     TR_REFERRAL_FAQ_PROGRAM: {
         id: 'TR_REFERRAL_FAQ_PROGRAM',
-        defaultMessage: 'What is the Refer a Friend program?',
+        defaultMessage: 'What is the Refer-A-Friend program?',
     },
     TR_REFERRAL_FAQ_PROGRAM_ANSWER: {
         id: 'TR_REFERRAL_FAQ_PROGRAM_ANSWER',
@@ -10709,10 +10833,10 @@ export const messages = defineMessages({
         id: 'TR_REFERRAL_CONDITIONS',
         defaultMessage: 'Conditions',
     },
-    TR_REFERRAL_REWARDS_CONDITIONS: {
-        id: 'TR_REFERRAL_REWARDS_CONDITIONS',
+    TR_REFERRAL_VOUCHER_WAITING_PERIODS: {
+        id: 'TR_REFERRAL_VOUCHER_WAITING_PERIODS',
         defaultMessage:
-            "Vouchers are ready within {rewardWaitingPeriodDays} days of your friend's confirmed order",
+            "Vouchers are available within {cardWaitingPeriodDays} days of your friend's confirmed order if they paid by card, or {otherWaitingPeriodDays} days for other payment methods.",
     },
     TR_REFERRAL_TOTAL_EARNED: {
         id: 'TR_REFERRAL_TOTAL_EARNED',
@@ -10777,7 +10901,7 @@ export const messages = defineMessages({
     TR_REFERRAL_FAQ_SHARE_ANSWER: {
         id: 'TR_REFERRAL_FAQ_SHARE_ANSWER',
         defaultMessage:
-            'After joining, share your referral link with friends in a message, an email, or a post. You earn a reward when they use your link to place a qualifying order.',
+            'After joining, share your referral link with friends. You earn a reward when they use your link to place a qualifying order.',
     },
     TR_REFERRAL_FAQ_LIMIT: {
         id: 'TR_REFERRAL_FAQ_LIMIT',
@@ -10787,6 +10911,15 @@ export const messages = defineMessages({
         id: 'TR_REFERRAL_FAQ_LIMIT_ANSWER',
         defaultMessage:
             'You can make up to {annualReferralLimit} referrals and earn up to {annualRewardLimit} in Trezor Shop vouchers within a 12-month period. Every order placed using your link counts, even if it’s later canceled or returned. Once you reach either limit, your friends won’t get {friendDiscountPercentage}% off and you won’t earn rewards until the date shown on this page.',
+    },
+    TR_REFERRAL_FAQ_PENDING: {
+        id: 'TR_REFERRAL_FAQ_PENDING',
+        defaultMessage: 'Why is my reward pending?',
+    },
+    TR_REFERRAL_FAQ_PENDING_ANSWER: {
+        id: 'TR_REFERRAL_FAQ_PENDING_ANSWER',
+        defaultMessage:
+            'Your reward stays pending for {cardWaitingPeriodDays} days after your friend pays by card, or {otherWaitingPeriodDays} days if they use another payment method. This waiting period allows time for returns and cancellations. Once it ends, your voucher becomes available in Trezor Suite.',
     },
     TR_REFERRAL_FAQ_REDEEM: {
         id: 'TR_REFERRAL_FAQ_REDEEM',
@@ -10875,15 +11008,16 @@ export const messages = defineMessages({
     },
     TR_ONBOARDING_FEEDBACK_BANNER_TITLE: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_TITLE',
-        defaultMessage: 'Help us improve',
+        defaultMessage: 'Before you get started',
     },
     TR_ONBOARDING_FEEDBACK_BANNER_DESCRIPTION: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_DESCRIPTION',
-        defaultMessage: 'Share onboarding feedback and get a 50 USD e-shop voucher',
+        defaultMessage:
+            'Tell us how you plan to use your Trezor. The survey closes when you select Get started.',
     },
     TR_ONBOARDING_FEEDBACK_BANNER_BUTTON: {
         id: 'TR_ONBOARDING_FEEDBACK_BANNER_BUTTON',
-        defaultMessage: 'Give feedback',
+        defaultMessage: 'Take the survey',
     },
     TR_NO_DEVICE_ESHOP_BANNER_HEADING: {
         id: 'TR_NO_DEVICE_ESHOP_BANNER_HEADING',
@@ -11083,6 +11217,86 @@ export const messages = defineMessages({
         id: 'TR_EARN_DEFI_YIELD',
         defaultMessage: 'DeFi Yield',
     },
+    TR_EARN_YIELD_VAULT_DETAIL_TOKEN_BALANCE: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_TOKEN_BALANCE',
+        defaultMessage: 'Token balance',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW',
+        defaultMessage: 'Deposit now',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE',
+        defaultMessage: 'Deposit more',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW',
+        defaultMessage: 'Withdraw',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_BUY: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_BUY',
+        defaultMessage: 'Buy',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_APY: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_APY',
+        defaultMessage: 'APY',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS',
+        defaultMessage: 'Estimated yearly rewards',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_REWARD_PAYOUT: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_REWARD_PAYOUT',
+        defaultMessage: 'Reward payout',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EVERY_BLOCK: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EVERY_BLOCK',
+        defaultMessage: 'Every block',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_REPRESENTS: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_REPRESENTS',
+        defaultMessage: 'Represents',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_PROVIDER: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_PROVIDER',
+        defaultMessage: 'Provider',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_VAULT: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_VAULT',
+        defaultMessage: 'Vault',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_TITLE: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_TITLE',
+        defaultMessage: 'Earn more by depositing',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE',
+        defaultMessage: '{amount} available',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR',
+        defaultMessage: '+{amount} a year',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS',
+        defaultMessage: '{rewards} and {bonusRewards}',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO',
+        defaultMessage: '+{amount}',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE',
+        defaultMessage: 'Earn by depositing',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR',
+        defaultMessage: '{amount} a year',
+    },
+    TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO: {
+        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO',
+        defaultMessage: '{amount}',
+    },
     TR_EARN_STAKING: {
         id: 'TR_EARN_STAKING',
         defaultMessage: 'Staking',
@@ -11175,6 +11389,10 @@ export const messages = defineMessages({
         defaultMessage:
             "You can also unwrap {tokenSymbol} anytime in your {networkName} account's token list.",
     },
+    TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION: {
+        id: 'TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION',
+        defaultMessage: 'You can always unwrap {tokenSymbol} later from its asset detail page.',
+    },
     TR_EARN_YIELD_UNWRAP_AMOUNT: {
         id: 'TR_EARN_YIELD_UNWRAP_AMOUNT',
         defaultMessage: 'Amount to unwrap',
@@ -11227,9 +11445,17 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_BADGE_RATE',
         defaultMessage: '{apy}% APY',
     },
+    TR_EARN_YIELD_BADGE_RATE_APR: {
+        id: 'TR_EARN_YIELD_BADGE_RATE_APR',
+        defaultMessage: '{apr}% APR',
+    },
     TR_EARN_YIELD_BADGE_UP_TO_RATE: {
         id: 'TR_EARN_YIELD_BADGE_UP_TO_RATE',
         defaultMessage: 'up to {apy}% APY',
+    },
+    TR_EARN_YIELD_BADGE_UP_TO_RATE_APR: {
+        id: 'TR_EARN_YIELD_BADGE_UP_TO_RATE_APR',
+        defaultMessage: 'up to {apr}% APR',
     },
     TR_EARN_YIELD_APY_SOURCE_LENDING_INTEREST: {
         id: 'TR_EARN_YIELD_APY_SOURCE_LENDING_INTEREST',
@@ -11263,6 +11489,22 @@ export const messages = defineMessages({
     TR_EARN_STAKING_APR_TOOLTIP: {
         id: 'TR_EARN_STAKING_APR_TOOLTIP',
         defaultMessage: 'Annual percentage rate (APR)',
+    },
+    TR_EARN_STAKING_APY_DESCRIPTION: {
+        id: 'TR_EARN_STAKING_APY_DESCRIPTION',
+        defaultMessage: 'Estimates yearly staking rewards with compounding.',
+    },
+    TR_EARN_STAKING_APR_DESCRIPTION: {
+        id: 'TR_EARN_STAKING_APR_DESCRIPTION',
+        defaultMessage: 'Estimates yearly staking rewards without compounding.',
+    },
+    TR_EARN_STAKING_APY_TOOLTIP_FOOTER: {
+        id: 'TR_EARN_STAKING_APY_TOOLTIP_FOOTER',
+        defaultMessage: 'APY may change over time.',
+    },
+    TR_EARN_STAKING_APR_TOOLTIP_FOOTER: {
+        id: 'TR_EARN_STAKING_APR_TOOLTIP_FOOTER',
+        defaultMessage: 'APR may change over time.',
     },
     TR_EARN_YIELD_AMOUNT_TO_WITHDRAW: {
         id: 'TR_EARN_YIELD_AMOUNT_TO_WITHDRAW',
@@ -11320,8 +11562,8 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_DEPOSITED',
         defaultMessage: 'Deposited',
     },
-    TR_EARN_YIELD_BACK_TO_OVERVIEW: {
-        id: 'TR_EARN_YIELD_BACK_TO_OVERVIEW',
+    TR_EARN_BACK_TO_OVERVIEW: {
+        id: 'TR_EARN_BACK_TO_OVERVIEW',
         defaultMessage: 'Back to overview',
     },
     TR_EARN_YIELD_DEPOSIT_DISABLED: {
@@ -11408,10 +11650,6 @@ export const messages = defineMessages({
         defaultMessage:
             "The transaction was signed but couldn't be sent to the network. Try again.",
     },
-    TR_EARN_YIELD_ERROR_PASSPHRASE_INCORRECT: {
-        id: 'TR_EARN_YIELD_ERROR_PASSPHRASE_INCORRECT',
-        defaultMessage: 'Passphrase is incorrect. Try again.',
-    },
     TR_EARN_YIELD_LOAD_ERROR_TITLE: {
         id: 'TR_EARN_YIELD_LOAD_ERROR_TITLE',
         defaultMessage: 'Unable to load yield opportunities',
@@ -11490,6 +11728,10 @@ export const messages = defineMessages({
     TR_STAKING_DIFFERENT_PROVIDER: {
         id: 'TR_STAKING_DIFFERENT_PROVIDER',
         defaultMessage: 'Staked with a different provider',
+    },
+    TR_STAKING_EXTERNAL_POOL: {
+        id: 'TR_STAKING_EXTERNAL_POOL',
+        defaultMessage: 'External pool',
     },
     TR_STAKING_REWARDS_REDUCED: {
         id: 'TR_STAKING_REWARDS_REDUCED',
@@ -11571,13 +11813,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER_NO_APY',
         defaultMessage: 'Switch to Everstake to start earning again',
     },
-    TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES: {
-        id: 'TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES',
-        defaultMessage: 'You only earn ~{apr}% APR on assigned votes. Assign the rest too.',
-    },
-    TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES_NO_APR: {
-        id: 'TR_EARN_STAKING_DASHBOARD_REMAINING_VOTES_NO_APR',
-        defaultMessage: 'You only earn rewards on assigned votes. Assign your remaining votes.',
+    TR_EARN_TRON_VOTES_LEFT_NOTICE: {
+        id: 'TR_EARN_TRON_VOTES_LEFT_NOTICE',
+        defaultMessage:
+            '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
     },
     TR_STAKING_BANNER_DETAIL_TITLE: {
         id: 'TR_STAKING_BANNER_DETAIL_TITLE',
@@ -11638,6 +11877,15 @@ export const messages = defineMessages({
     TR_STAKING_CARD_TITLE_TRON: {
         id: 'TR_STAKING_CARD_TITLE_TRON',
         defaultMessage: 'Earn ~{apr}% APR by staking your {displaySymbol}',
+    },
+    TR_STAKING_NO_POOL_TITLE: {
+        id: 'TR_STAKING_NO_POOL_TITLE',
+        defaultMessage: 'Your {displaySymbol} is not earning rewards',
+    },
+    TR_STAKING_NO_POOL_TEXT: {
+        id: 'TR_STAKING_NO_POOL_TEXT',
+        defaultMessage:
+            'Your {displaySymbol} is not delegated to an active staking pool. Update your provider to earn rewards. Your {displaySymbol} and past rewards remain safe.',
     },
     TR_STAKING_NEW_PROVIDER_TITLE: {
         id: 'TR_STAKING_NEW_PROVIDER_TITLE',
@@ -11731,6 +11979,10 @@ export const messages = defineMessages({
     TR_STAKING_VOTE_LET_EVERSTAKE_VOTE_DESCRIPTION: {
         id: 'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE_DESCRIPTION',
         defaultMessage: 'Your stake pool operator votes on your behalf.',
+    },
+    TR_STAKING_VOTE_NO_CONFIDENCE: {
+        id: 'TR_STAKING_VOTE_NO_CONFIDENCE',
+        defaultMessage: 'No confidence',
     },
     TR_STAKING_VOTE_CHOOSE_OWN_DREP: {
         id: 'TR_STAKING_VOTE_CHOOSE_OWN_DREP',
@@ -11924,6 +12176,14 @@ export const messages = defineMessages({
     TR_EARN_APY_N_A: {
         id: 'TR_EARN_APY_N_A',
         defaultMessage: 'N/A',
+    },
+    TR_EARN_APY_NOT_AVAILABLE: {
+        id: 'TR_EARN_APY_NOT_AVAILABLE',
+        defaultMessage: 'N/A APY',
+    },
+    TR_EARN_APR_NOT_AVAILABLE: {
+        id: 'TR_EARN_APR_NOT_AVAILABLE',
+        defaultMessage: 'N/A APR',
     },
     TR_EARN_APY_REQUIRED: {
         id: 'TR_EARN_APY_REQUIRED',
@@ -12148,9 +12408,21 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_ASSIGNED_VOTES_LABEL',
         defaultMessage: 'Assigned votes',
     },
-    TR_EARN_TRON_VOTES_TO_ALLOCATE: {
-        id: 'TR_EARN_TRON_VOTES_TO_ALLOCATE',
-        defaultMessage: '{count, plural, one {1 unassigned vote} other {# unassigned votes}}',
+    TR_EARN_TRON_VOTES_LEFT_BADGE: {
+        id: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
+        defaultMessage: '{count, plural, one {# vote left} other {# votes left}}',
+    },
+    TR_EARN_READY_TO_WITHDRAW: {
+        id: 'TR_EARN_READY_TO_WITHDRAW',
+        defaultMessage: 'Ready to withdraw',
+    },
+    TR_EARN_TRON_NO_VOTES_BADGE: {
+        id: 'TR_EARN_TRON_NO_VOTES_BADGE',
+        defaultMessage: 'Assign votes to earn rewards',
+    },
+    TR_EARN_TRON_APR_ON_ASSIGNED_VOTES_BADGE: {
+        id: 'TR_EARN_TRON_APR_ON_ASSIGNED_VOTES_BADGE',
+        defaultMessage: '{apr}% APR on assigned votes',
     },
     TR_EARN_TRON_ASSIGN_VOTES_TOOLTIP: {
         id: 'TR_EARN_TRON_ASSIGN_VOTES_TOOLTIP',
@@ -12194,11 +12466,11 @@ export const messages = defineMessages({
     },
     TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL',
-        defaultMessage: '{remaining} / {total} remaining votes',
+        defaultMessage: '{remaining} / {total} votes left',
     },
     TR_EARN_TRON_REMAINING_VOTES_LABEL: {
         id: 'TR_EARN_TRON_REMAINING_VOTES_LABEL',
-        defaultMessage: 'Remaining votes',
+        defaultMessage: 'Votes left',
     },
     TR_EARN_TRON_REASSIGN_VOTES: {
         id: 'TR_EARN_TRON_REASSIGN_VOTES',
@@ -12462,6 +12734,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_REWARDS_EVERY',
         defaultMessage: 'Receive rewards every ~{days, plural, one {# day} other {# days}}',
     },
+    TR_EARN_REWARDS_EVERY_WITHOUT_DAYS: {
+        id: 'TR_EARN_REWARDS_EVERY_WITHOUT_DAYS',
+        defaultMessage: 'Receive rewards regularly',
+    },
     TR_EARN_COOL_DOWN_PERIOD: {
         id: 'TR_EARN_COOL_DOWN_PERIOD',
         defaultMessage: 'Staking deactivation',
@@ -12508,11 +12784,21 @@ export const messages = defineMessages({
         defaultMessage:
             'Unstaking currently takes approximately {count, plural, one {# day} other {# days}}. Once completed, just claim your funds and use them freely.',
     },
+    TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS: {
+        id: 'TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS',
+        defaultMessage:
+            'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
+    },
     TR_EARN_SOL_UNSTAKING_TAKES: {
         id: 'TR_EARN_SOL_UNSTAKING_TAKES',
         defaultMessage:
             'Unstaking takes approximately {count, plural, one {# day} other {# days}}. Once completed, just claim your funds and use them freely.',
         description: 'In comparison with ETH, it always takes 1 epoch',
+    },
+    TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS: {
+        id: 'TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS',
+        defaultMessage:
+            'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
     },
     TR_EARN_STAKE_REWARDS: {
         id: 'TR_EARN_STAKE_REWARDS',
@@ -12551,6 +12837,11 @@ export const messages = defineMessages({
         id: 'TR_TRON_FEE_ACTIVATION_DESC',
         defaultMessage:
             'The fee charged by the Tron network to process your transaction. This also covers a 1 {networkDisplaySymbol} charge to activate an unused receiving address.',
+    },
+    TR_TRON_MAX_FEE_DESC: {
+        id: 'TR_TRON_MAX_FEE_DESC',
+        defaultMessage:
+            "The maximum fee you're willing to pay the Tron network for energy. You'll only pay what the transaction actually uses.",
     },
     TR_STELLAR_LIMIT_HISTORY_TITLE: {
         id: 'TR_STELLAR_LIMIT_HISTORY_TITLE',
@@ -12658,6 +12949,15 @@ export const messages = defineMessages({
         id: 'TR_STAKE_ACTIVATION_COULD_TAKE',
         defaultMessage:
             'Due to network rules, it takes up to {count, plural, one {# day} other {# days}} to stake your {networkDisplaySymbol}.',
+    },
+    TR_STAKE_ENTERING_POOL_MAY_TAKE_WITHOUT_DAYS: {
+        id: 'TR_STAKE_ENTERING_POOL_MAY_TAKE_WITHOUT_DAYS',
+        defaultMessage: 'Due to network rules, staking activation may take a few days.',
+    },
+    TR_STAKE_ACTIVATION_COULD_TAKE_WITHOUT_DAYS: {
+        id: 'TR_STAKE_ACTIVATION_COULD_TAKE_WITHOUT_DAYS',
+        defaultMessage:
+            'Due to network rules, staking your {networkDisplaySymbol} takes a few days.',
     },
     TR_STAKE_ETH_WILL_BE_BLOCKED: {
         id: 'TR_STAKE_ETH_WILL_BE_BLOCKED',
@@ -12767,10 +13067,6 @@ export const messages = defineMessages({
     TR_EARN_APPROXIMATE_DAYS_RANGE: {
         id: 'TR_EARN_APPROXIMATE_DAYS_RANGE',
         defaultMessage: '~{minDays}–{maxDays} days',
-    },
-    TR_STAKE_MAX_REWARD_DAYS: {
-        id: 'TR_STAKE_MAX_REWARD_DAYS',
-        defaultMessage: 'Max {count, plural, one {# day} other {# days}}',
     },
     TR_STAKE_NEXT_PAYOUT: {
         id: 'TR_STAKE_NEXT_PAYOUT',
@@ -12898,6 +13194,11 @@ export const messages = defineMessages({
     TR_STAKE_CLAIM_PENDING: {
         id: 'TR_STAKE_CLAIM_PENDING',
         defaultMessage: 'Claim pending',
+    },
+    TR_STAKE_CLAIM_TRANSACTION_PENDING: {
+        id: 'TR_STAKE_CLAIM_TRANSACTION_PENDING',
+        defaultMessage: 'Transaction pending',
+        description: 'Tooltip of a claim button disabled until a pending transaction confirms',
     },
     TR_STAKE_CLAIMED_AMOUNT_TRANSFERRED: {
         id: 'TR_STAKE_CLAIMED_AMOUNT_TRANSFERRED',
@@ -13144,6 +13445,10 @@ export const messages = defineMessages({
     TR_URL_IN_TOKEN: {
         id: 'TR_URL_IN_TOKEN',
         defaultMessage: "Never visit URLs in token names or symbols; they're usually scams.",
+    },
+    TR_UNKNOWN_TOKEN: {
+        id: 'TR_UNKNOWN_TOKEN',
+        defaultMessage: 'Unknown token',
     },
     TR_PASSPHRASE_WALLET_CONFIRMATION_STEP1_TITLE: {
         id: 'TR_PASSPHRASE_WALLET_CONFIRMATION_STEP1_TITLE',
@@ -13877,7 +14182,7 @@ export const messages = defineMessages({
     TR_SUITE_SYNC_ERROR_LAZY_LOADING: {
         id: 'TR_SUITE_SYNC_ERROR_LAZY_LOADING',
         defaultMessage:
-            'Something went wrong. Try reloading the app, and if it keeps happening, contact Trezor Support.',
+            'Something went wrong. Try reloading the app. If the issue persists, contact Trezor Support.',
     },
     TR_SWITCH_TO_LEGACY_LABELING_MODAL_HEADING: {
         id: 'TR_SWITCH_TO_LEGACY_LABELING_MODAL_HEADING',
@@ -14300,6 +14605,10 @@ export const messages = defineMessages({
     TR_EARN_YIELD_CLAIM_REWARDS: {
         id: 'TR_EARN_YIELD_CLAIM_REWARDS',
         defaultMessage: 'Claim rewards',
+    },
+    TR_EARN_YIELD_CLAIM_REWARDS_HEADER: {
+        id: 'TR_EARN_YIELD_CLAIM_REWARDS_HEADER',
+        defaultMessage: 'Claim Rewards',
     },
     TR_EARN_YIELD_CLAIM_MODAL_TITLE: {
         id: 'TR_EARN_YIELD_CLAIM_MODAL_TITLE',

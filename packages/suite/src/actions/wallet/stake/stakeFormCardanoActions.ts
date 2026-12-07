@@ -6,16 +6,20 @@ import {
     events,
 } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type AdaPools } from '@suite-common/earn-staking-api';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    EVERSTAKE_POOL_NAMES,
-    type NetworkSymbol,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+    type StakingRootState,
+    getCachedStakingProductInfo,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
+import { type AdaPools } from '@suite-common/earn-staking-api';
+import { type StakingProductTarget } from '@suite-common/earn-staking-common';
+import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
+import { notificationsActions } from '@suite-common/toast-notifications';
+import { EVERSTAKE_POOL_NAMES, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     type AccountVotingDelegation,
+    type BlockchainRootState,
     MIN_CARDANO_AMOUNT_FOR_STAKING,
     MIN_CARDANO_BALANCE_FOR_STAKING,
     MIN_CARDANO_FOR_WITHDRAWALS,
@@ -30,7 +34,7 @@ import {
     isCardanoWithdrawalBlockedByMissingDrep,
     isEarnSigningCancelled,
     selectBestCardanoPool,
-    selectCardanoPoolsInfo,
+    selectCardanoProtocolParameters,
     selectStakeVotingDelegation,
 } from '@suite-common/wallet-core';
 import {
@@ -47,22 +51,26 @@ import {
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
-    getAddressParameters,
     getDelegationCertificates,
-    getDerivationType,
-    getNetworkId,
-    getProtocolMagic,
-    getStakingPath,
     getUnusedChangeAddress,
     getVotingCertificates,
     isTestnet,
     networkAmountToSmallestUnit,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
+import type { CardanoProtocolParameters } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type FeeLevel, PROTO } from '@trezor/connect';
 import { type ErrorCode } from '@trezor/connect-common/src/constants/errors';
+import {
+    getAddressParameters,
+    getDerivationType,
+    getNetworkId,
+    getProtocolMagic,
+    getStakingPath,
+} from '@trezor/network-cardano-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import type { EstimatedFee } from '@trezor/network-solana/types'; // TODO should be Cardano instead?
-import { type WithServices } from '@trezor/redux-utils';
+import { type WithServices, weakMapMemoize } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 /**
@@ -81,6 +89,33 @@ export class CardanoComposeError extends Error {
         this.code = code;
     }
 }
+
+// The pool shape the pool choice and the delegation analytics read: a target without a rate or a
+// saturation cannot be ranked and is left out.
+export const getCardanoPoolsFromTargets = weakMapMemoize(
+    (targets: readonly StakingProductTarget[]): AdaPools['pools'] =>
+        targets.flatMap(({ address, rate, saturation }) =>
+            rate === null || saturation === null ? [] : [{ id: address, apy: rate, saturation }],
+        ),
+);
+
+// The pools of the product the network stakes on, as the last refresh cached them; an empty cache
+// leaves the pool choice to its default pool.
+const getCachedCardanoPools = (
+    state: StakingRootState,
+    queryClient: QueryClient,
+    networkSymbol: NetworkSymbol,
+): AdaPools['pools'] => {
+    const productId = selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id;
+
+    if (productId === undefined) {
+        return [];
+    }
+
+    const productInfo = getCachedStakingProductInfo(queryClient, productId);
+
+    return productInfo === null ? [] : getCardanoPoolsFromTargets(productInfo.targets);
+};
 
 const calculateTransaction = (
     availableBalance: string,
@@ -129,6 +164,8 @@ const getConfirmedVoteDrep = (
             return decodeCardanoDrepId(confirmedOption.drepId);
         case 'everstake':
             return { type: PROTO.CardanoDRepType.KEY_HASH, hex: CARDANO_EVERSTAKE_DREP.hex };
+        case 'no_confidence':
+            return { type: PROTO.CardanoDRepType.NO_CONFIDENCE };
         case 'abstain':
         case 'current':
         case undefined:
@@ -141,6 +178,7 @@ type PrepareTxPlanParams = {
     action: CardanoAction;
     cardanoPools: AdaPools['pools'];
     votingDelegation?: AccountVotingDelegation;
+    protocolParameters?: CardanoProtocolParameters;
 };
 
 export const prepareTxPlan = async ({
@@ -148,6 +186,7 @@ export const prepareTxPlan = async ({
     action,
     cardanoPools,
     votingDelegation,
+    protocolParameters,
 }: PrepareTxPlanParams) => {
     if (account?.networkType !== 'cardano') return;
 
@@ -241,6 +280,7 @@ export const prepareTxPlan = async ({
         changeAddress,
         addressParameters,
         testnet: isTestnet(account.symbol),
+        protocolParameters,
     });
 
     if (!response.success) throw new CardanoComposeError(response.error.code);
@@ -250,30 +290,28 @@ export const prepareTxPlan = async ({
 
 const getTransactionData = (
     formValues: StakeFormState,
-    account: Account,
-    cardanoPools: AdaPools['pools'],
-    votingDelegation?: AccountVotingDelegation,
+    params: Omit<PrepareTxPlanParams, 'action'>,
 ) => {
     const { stakeType } = formValues;
 
-    if (account.networkType !== 'cardano') {
+    if (params.account.networkType !== 'cardano') {
         return;
     }
 
     if (stakeType === 'stake') {
-        return prepareTxPlan({ account, action: 'delegate', cardanoPools, votingDelegation });
+        return prepareTxPlan({ ...params, action: 'delegate' });
     }
 
     if (stakeType === 'unstake') {
-        return prepareTxPlan({ account, action: 'deregister', cardanoPools, votingDelegation });
+        return prepareTxPlan({ ...params, action: 'deregister' });
     }
 
     if (stakeType === 'claim') {
-        return prepareTxPlan({ account, action: 'withdrawal', cardanoPools, votingDelegation });
+        return prepareTxPlan({ ...params, action: 'withdrawal' });
     }
 
     if (stakeType === 'change-delegate') {
-        return prepareTxPlan({ account, action: 'voteDelegate', cardanoPools, votingDelegation });
+        return prepareTxPlan({ ...params, action: 'voteDelegate' });
     }
 };
 
@@ -322,21 +360,34 @@ const getComposeErrorLevels = (
     return Object.fromEntries(predefinedLevels.map(level => [level.label, errorLevel]));
 };
 
-type ComposeTransactionThunkState = StakeRootState;
+export type ComposeTransactionThunkState = StakeRootState & BlockchainRootState & StakingRootState;
+
+export type ComposeTransactionThunkDeps = WithServices<QueryClientDep>;
 
 export const composeTransactionThunk =
     (formValues: StakeFormState, formState: ComposeActionContext) =>
-    async (_: Dispatch<UnknownAction>, getState: () => ComposeTransactionThunkState) => {
+    async (
+        _: Dispatch<UnknownAction>,
+        getState: () => ComposeTransactionThunkState,
+        extra: ComposeTransactionThunkDeps,
+    ) => {
         const { account } = formState;
-        const cardanoPools = selectCardanoPoolsInfo(getState());
-        const votingDelegation = selectStakeVotingDelegation(getState());
 
-        const txData = await getTransactionData(
-            formValues,
+        const cardanoPools = getCachedCardanoPools(
+            getState(),
+            extra.services.queryClient,
+            account.symbol,
+        );
+
+        const votingDelegation = selectStakeVotingDelegation(getState());
+        const protocolParameters = selectCardanoProtocolParameters(getState(), account.symbol);
+
+        const txData = await getTransactionData(formValues, {
             account,
             cardanoPools,
             votingDelegation,
-        );
+            protocolParameters,
+        });
         const { txPlan } = txData || {};
 
         const { feeInfo } = formState;
@@ -421,9 +472,12 @@ const getPoolDelegation = (
     };
 };
 
-type SignTransactionThunkState = DeviceRootState & StakeRootState;
+type SignTransactionThunkState = DeviceRootState &
+    StakeRootState &
+    BlockchainRootState &
+    StakingRootState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep>;
+type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep & QueryClientDep>;
 
 type SignTransactionThunkParams = {
     account: Account;
@@ -438,9 +492,6 @@ export const signTransactionThunk =
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
-        const cardanoPools = selectCardanoPoolsInfo(getState());
-        const votingDelegation = selectStakeVotingDelegation(getState());
-
         const device = selectSelectedDevice(getState());
         if (!device || transactionInfo?.type !== 'final') {
             return;
@@ -450,12 +501,21 @@ export const signTransactionThunk =
             return;
         }
 
-        const txData = await getTransactionData(
-            formValues,
+        const cardanoPools = getCachedCardanoPools(
+            getState(),
+            extra.services.queryClient,
+            account.symbol,
+        );
+
+        const votingDelegation = selectStakeVotingDelegation(getState());
+        const protocolParameters = selectCardanoProtocolParameters(getState(), account.symbol);
+
+        const txData = await getTransactionData(formValues, {
             account,
             cardanoPools,
             votingDelegation,
-        );
+            protocolParameters,
+        });
 
         if (!txData) {
             dispatch(

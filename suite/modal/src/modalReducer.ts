@@ -24,6 +24,7 @@ import {
     MODAL_CONTEXT_USER,
 } from './constants';
 import {
+    type CancelOnDisconnect,
     closeModal,
     openModal,
     preserveModal,
@@ -65,6 +66,7 @@ export type ModalState =
     | {
           context: typeof MODAL_CONTEXT_USER;
           payload: UserContextPayload;
+          cancelOnDisconnect?: CancelOnDisconnect;
       };
 
 export type ModalRootState = {
@@ -86,7 +88,9 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
     if (deviceActions.deviceDisconnect.match(action)) {
         if (
             (state.context === MODAL_CONTEXT_DEVICE && action.payload.path === state.device.path) ||
-            (state.context === MODAL_CONTEXT_USER && !isAutoStartBeforeQuitModal(state))
+            (state.context === MODAL_CONTEXT_USER &&
+                !state.cancelOnDisconnect &&
+                !isAutoStartBeforeQuitModal(state))
         ) {
             return initialState;
         }
@@ -163,6 +167,7 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
         return {
             context: MODAL_CONTEXT_USER,
             payload: action.payload,
+            cancelOnDisconnect: action.meta?.cancelOnDisconnect,
             preserve: state.preserve,
         };
     }
@@ -210,14 +215,25 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
     return state;
 };
 
-export const selectHasActiveModal = (state: ModalRootState) =>
-    state.modal.context !== MODAL_CONTEXT_NONE;
-
 export const selectModal = (state: ModalRootState) => state.modal;
 export const selectModalContext = (state: ModalRootState) => state.modal.context;
+export const selectHasActiveModal = (state: ModalRootState) =>
+    selectModalContext(state) !== MODAL_CONTEXT_NONE;
 export const selectIsDeviceInteractionModalActive = (state: ModalRootState) =>
-    state.modal.context === MODAL_CONTEXT_DEVICE ||
-    state.modal.context === MODAL_CONTEXT_DEVICE_CONFIRMATION;
+    selectModalContext(state) === MODAL_CONTEXT_DEVICE ||
+    selectModalContext(state) === MODAL_CONTEXT_DEVICE_CONFIRMATION;
+
+export const selectUserContextModalPayload = (state: ModalRootState) =>
+    state.modal.context === MODAL_CONTEXT_USER ? state.modal.payload : undefined;
+
+export const selectIsTransactionReviewActive = (
+    state: ModalRootState,
+    decision: Promise<boolean>,
+) => {
+    const modal = selectUserContextModalPayload(state);
+
+    return modal?.type === 'review-transaction' && modal.decision.promise === decision;
+};
 
 export const selectModalRequestId = (state: ModalRootState) =>
     state.modal.context === MODAL_CONTEXT_DEVICE ? state.modal.requestId : undefined;

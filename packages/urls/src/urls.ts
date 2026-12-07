@@ -38,7 +38,7 @@ export const TREZOR_SUITE_TOS_URL: Url = 'https://trezor.io/documents/suite_term
 export const TREZOR_TRADING_LEARN_MORE_URL: Url = 'https://trezor.io/trade-features';
 export const TREZOR_TRADING_DEX_SLIPPAGE_URL: Url =
     'https://trezor.io/learn/advanced/defi/what-is-a-dex#fees-and-slippage';
-export const MORPHO_DISCLAIMER_URL: Url = 'https://morpho.org/disclaimers/';
+export const MORPHO_DISCLAIMER_URL: Url = 'https://morpho.org/disclaimers';
 
 // =====================
 // 🆘 SUPPORT
@@ -236,6 +236,9 @@ export const HELP_CENTER_DEVICE_AUTHENTICATION: Url = withPlatformUtm(
 export const HELP_CENTER_DEVICE_AUTHENTICATION_MOBILE: Url = withPlatformUtm(
     'https://trezor.io/learn/security-privacy/how-trezor-keeps-you-safe/trezor-safe-device-authentication-check',
 ); // FIXME: mobile specific
+export const HELP_CENTER_DEFI_YIELD: Url = withPlatformUtm(
+    'https://trezor.io/learn/advanced/defi/how-de-fi-yield-works-with-morpho-vaults',
+);
 export const HELP_CENTER_ETH_STAKING: Url = withPlatformUtm(
     'https://trezor.io/guides/sending-receiving-staking-funds/staking-assets-in-trezor-suite/staking-ethereum-eth-in-trezor-suite',
 );
@@ -344,16 +347,11 @@ export const ESHOP_KEEP_METAL_SINGLE_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-single-share',
 );
 
-export const SUITE_REFERRAL: Url = withPlatformUtm('https://trezor.io/refer-a-friend');
-
 export const DASHBOARD_BANNER_TS7_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-safe-7?utm_source=trezor_suite&utm_campaign=ts7_introduction',
 );
 
 export const DASHBOARD_BANNER_HOLIDAY_DEALS_URL: Url = 'https://trezor.io/holiday-deals';
-
-export const DASHBOARD_ONBOARDING_FEEDBACK_URL: Url =
-    'https://satoshilabs.typeform.com/to/fsiLqgmd';
 
 export const ESHOP_KEEP_METAL_MULTI_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-multi-share',

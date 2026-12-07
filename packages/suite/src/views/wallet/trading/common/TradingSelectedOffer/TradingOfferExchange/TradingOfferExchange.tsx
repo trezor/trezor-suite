@@ -2,7 +2,6 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type TradeExchangeAction, events, injectDesktopAnalytics } from '@suite/analytics';
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
@@ -25,10 +24,11 @@ import {
     useDexExchangeTxSimulation,
     useExchangeIssue,
 } from '@suite-common/trading';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
-import { Button, Card, Column, H2, Row, Text } from '@trezor/components';
+import { Banner, Button, Card, Column, H2, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { ArrowsClockwiseIcon } from '@trezor/icons';
+import { ArrowsClockwiseIcon, WarningCircleIcon } from '@trezor/icons';
 import { useAsyncClickHandler, useIsPastDeadline } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -36,6 +36,7 @@ import { TxValidityCountdownBadge } from '#src/components/suite/TxValidityCountd
 import { TRADING_DEX_SOURCE_ORIGIN } from '#src/constants/wallet/trading/txSimulation';
 import { useTradingExchangeConfirmFees } from '#src/hooks/wallet/trading/useTradingExchangeConfirmFees';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingExchangeProvidersInfoProps } from '#src/types/trading/trading';
 import { tradingGetAmountLabels } from '#src/utils/wallet/trading/tradingUtils';
 
@@ -53,7 +54,6 @@ type TradingOfferExchangeProps = {
 export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) => {
     const { handleClick, disabled } = useAsyncClickHandler();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { device } = useDevice();
     const formStep = useSelector(selectTradingExchangeFormStep);
     const providers = useSelector(selectTradingExchangeProviders);
     const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
@@ -67,8 +67,9 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
         sendTransaction,
         signDataAndConfirm,
     } = useTradingExchangeTradeActions();
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(sendAccount?.deviceState);
 
-    const { feeInfo, composeFormState, applySelectedFee } =
+    const { feeInfo, composeFormState, applySelectedFee, composableFeeLevels } =
         useTradingExchangeConfirmFees(sendAccount);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
@@ -93,7 +94,10 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     } = useDexExchangeTxSimulation(txSimulationParams);
     const { issue, isSimulationEnabled, isSimulation } = useExchangeIssue(txSimulationParams);
 
-    useExchangeIssueAnalytics({ issue, isSimulationLoading, isSimulation });
+    const isSelectedFeeAffordable = !composableFeeLevels;
+    const visibleIssue = isSelectedFeeAffordable ? issue : null;
+
+    useExchangeIssueAnalytics({ issue: visibleIssue, isSimulationLoading, isSimulation });
 
     const selectedTrade = trade?.data ?? selectedQuote;
 
@@ -108,7 +112,6 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
         isLoading ||
         !selectedQuote ||
         !sendAccount ||
-        !device?.connected ||
         isSimulationLoading ||
         isProviderTransactionExpired;
 
@@ -120,21 +123,21 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     const { exchange, signData } = selectedTrade;
     const isSignData = formStep === 'SIGN_DATA' && !!signData;
 
-    const networkFeeEdit = sendAccount
-        ? getTradingNetworkFeeEdit({
-              account: sendAccount,
-              feeInfo,
-              composeFormState,
-              onConfirm: applySelectedFee,
-              isTokenTransfer: !!composed?.token,
-              hasFixedFee: hasFixedPsbtFee(selectedTrade, sendAccount.networkType),
-          })
-        : undefined;
+    const shouldGoBackToTradeForm = !!visibleIssue || !isSelectedFeeAffordable;
 
-    const simulatedReceiveAmount = getSimulatedReceiveAmount(
-        simulationResult,
-        selectedTrade.receive,
-    );
+    const networkFeeEdit =
+        sendAccount && composableFeeLevels?.length !== 0
+            ? getTradingNetworkFeeEdit({
+                  account: sendAccount,
+                  feeInfo,
+                  composeFormState,
+                  onConfirm: applySelectedFee,
+                  isTokenTransfer: !!composed?.token,
+                  hasFixedFee: hasFixedPsbtFee(selectedTrade, sendAccount.networkType),
+              })
+            : undefined;
+
+    const simulatedReceiveAmount = getSimulatedReceiveAmount(simulationResult, selectedTrade);
     const receiveAmount = simulatedReceiveAmount ?? selectedTrade.receiveStringAmount;
 
     const reportConfirmAndSendStep = (action: TradeExchangeAction) => {
@@ -161,6 +164,13 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
 
         reportConfirmAndSendStep(result ? 'continue' : 'cancel');
     };
+
+    const onConfirmAndSendButtonClick = () =>
+        handleClick(async () => {
+            if (await ensureDeviceReady()) {
+                await onConfirmAndSendClick();
+            }
+        });
 
     const onBackToTradeFormClick = () => {
         reportConfirmAndSendStep('cancel');
@@ -208,12 +218,13 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     label={amountLabels.receiveLabel}
                     currency={selectedTrade.receive}
                     amount={receiveAmount}
-                    isAmountLoading={isSimulationLoading}
+                    isAmountLoading={isLoading || isSimulationLoading}
                     receiveAddress={selectedTrade.receiveAddress}
                     isReceive
                 />
                 {sendAccount && (
                     <TradingOfferExchangeDetails
+                        isLoading={isLoading}
                         account={sendAccount}
                         exchangeQuote={selectedTrade}
                         receiveAmount={receiveAmount}
@@ -223,12 +234,33 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     />
                 )}
 
-                {issue && (
+                {!isSelectedFeeAffordable && sendAccount && (
+                    <Banner
+                        icon={WarningCircleIcon}
+                        intent="critical"
+                        title={
+                            <Translation
+                                id="TR_TRADING_NETWORK_FEE_MODAL_NOT_ENOUGH_FUNDS"
+                                values={{
+                                    networkDisplaySymbol: getNetworkDisplaySymbol(
+                                        sendAccount.symbol,
+                                    ),
+                                }}
+                            />
+                        }
+                        description={
+                            <Translation id="TR_TRADING_NETWORK_FEE_MODAL_NOT_ENOUGH_FUNDS_DESC" />
+                        }
+                        data-testid="@trading/offer/not-enough-fee-banner"
+                    />
+                )}
+
+                {visibleIssue && (
                     <TradingOfferExchangeIssueBanner
-                        issue={issue}
+                        issue={visibleIssue}
                         isContinueDisabled={isConfirmDisabled || disabled}
                         isContinueLoading={isLoading || disabled}
-                        onContinueAnywayClick={() => handleClick(() => onConfirmAndSendClick())}
+                        onContinueAnywayClick={onConfirmAndSendButtonClick}
                     />
                 )}
 
@@ -248,7 +280,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     </Button>
                 )}
 
-                {!isProviderTransactionExpired && issue && (
+                {!isProviderTransactionExpired && shouldGoBackToTradeForm && (
                     <Button
                         data-testid="@trading/offer/back-to-trade-form"
                         intent="neutral"
@@ -261,12 +293,12 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     </Button>
                 )}
 
-                {!isProviderTransactionExpired && !issue && (
+                {!isProviderTransactionExpired && !shouldGoBackToTradeForm && (
                     <Button
                         data-testid="@trading/offer/confirm-on-trezor-and-send"
                         isLoading={isLoading || disabled}
                         isDisabled={isConfirmDisabled || disabled}
-                        onClick={() => handleClick(() => onConfirmAndSendClick())}
+                        onClick={onConfirmAndSendButtonClick}
                         size="large"
                         width="100%"
                     >

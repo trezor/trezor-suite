@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { FormState, PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type YieldState,
@@ -81,12 +81,11 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.002', recommended: '0.005' },
+                    gasReserve: { recommended: '0.005' },
                 }),
             );
 
             expect(getSession(frozen, 'deposit')?.gasReserve).toEqual({
-                minimum: '0.002',
                 recommended: '0.005',
             });
 
@@ -95,12 +94,11 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.01', recommended: '0.02' },
+                    gasReserve: { recommended: '0.02' },
                 }),
             );
 
             expect(getSession(refrozen, 'deposit')?.gasReserve).toEqual({
-                minimum: '0.002',
                 recommended: '0.005',
             });
         });
@@ -111,7 +109,7 @@ describe('yieldReducer', () => {
                 yieldActions.freezeGasReserve({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
-                    gasReserve: { minimum: '0.002', recommended: '0.005' },
+                    gasReserve: { recommended: '0.005' },
                 }),
             );
 
@@ -125,7 +123,7 @@ describe('yieldReducer', () => {
                     yieldActions.freezeGasReserve({
                         flowType: 'deposit',
                         flowKey: FLOW_KEY,
-                        gasReserve: { minimum: '0.002', recommended: '0.005' },
+                        gasReserve: { recommended: '0.005' },
                     }),
                 ),
                 yieldActions.resetSession({
@@ -886,7 +884,7 @@ describe('yieldReducer', () => {
         it('records the nonce of the pending transaction', () => {
             const state = yieldReducer(
                 pendingDeposit(),
-                yieldActions.setPendingTxNonce({
+                yieldActions.updatePendingTx({
                     flowType: 'deposit',
                     flowKey: FLOW_KEY,
                     txid: '0xdeposittxid',
@@ -897,25 +895,39 @@ describe('yieldReducer', () => {
             expect(getSession(state, 'deposit')?.action.pendingTransaction?.nonce).toBe(7);
         });
 
-        it('ignores a nonce recorded for another transaction', () => {
+        it('tracks the speed-up and ignores a late update for the original txid', () => {
+            const speedUpTx = { txid: '0xspeedup', fee: '45000' };
+            const update = {
+                flowType: 'deposit',
+                flowKey: FLOW_KEY,
+                txid: '0xdeposittxid',
+                nonce: 7,
+            } as const;
             const state = yieldReducer(
                 pendingDeposit(),
-                yieldActions.setPendingTxNonce({
-                    flowType: 'deposit',
-                    flowKey: FLOW_KEY,
-                    txid: '0xothertxid',
-                    nonce: 7,
-                }),
+                yieldActions.updatePendingTx({ ...update, speedUpTx }),
             );
 
-            expect(getSession(state, 'deposit')?.action.pendingTransaction?.nonce).toBeUndefined();
+            expect(getSession(state, 'deposit')?.action.pendingTransaction).toMatchObject({
+                ...speedUpTx,
+                nonce: 7,
+            });
+            expect(
+                yieldReducer(
+                    state,
+                    yieldActions.updatePendingTx({
+                        ...update,
+                        speedUpTx: { txid: '0xstale', fee: '35000' },
+                    }),
+                ),
+            ).toBe(state);
         });
 
         it('keeps following the recorded nonce when an RBF bump swaps the txid', () => {
             const state = yieldReducer(
                 yieldReducer(
                     pendingDeposit(),
-                    yieldActions.setPendingTxNonce({
+                    yieldActions.updatePendingTx({
                         flowType: 'deposit',
                         flowKey: FLOW_KEY,
                         txid: '0xdeposittxid',

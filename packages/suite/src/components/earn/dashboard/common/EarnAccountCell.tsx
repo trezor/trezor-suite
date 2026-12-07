@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 
 import { type TokenDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnAccountCellDetails } from './EarnAccountCellDetails';
@@ -36,7 +36,7 @@ export const EarnAccountCell = ({
                 {iconToken ? (
                     <TokenIcon
                         placeholder={iconToken.symbol || iconToken.name || ''}
-                        symbol={networkSymbol}
+                        networkSymbol={networkSymbol}
                         contractAddress={iconToken.address ?? null}
                         showNetworkIcon={showAssetNetworkIcon}
                         size={32}
@@ -45,7 +45,7 @@ export const EarnAccountCell = ({
                         wrappedTokenIcon="network"
                     />
                 ) : (
-                    <TokenIcon symbol={networkSymbol} size={32} isTransparent={true} />
+                    <TokenIcon networkSymbol={networkSymbol} size={32} isTransparent={true} />
                 )}
             </Column>
 

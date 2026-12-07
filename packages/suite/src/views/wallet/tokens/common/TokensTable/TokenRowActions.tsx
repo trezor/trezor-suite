@@ -5,9 +5,8 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDeviceCompromised } from '@suite/authenticity-checks';
 import { useDevice } from '@suite/device';
 import { useExternalLink } from '@suite/external-links';
-import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
 import { selectIsCopyAddressModalShown, selectIsUnhideTokenModalShown } from '@suite/flags';
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
@@ -21,6 +20,7 @@ import {
     TokenManagementAction,
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
+import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingType,
     getTradingPrefilledFromAccountData,
@@ -31,9 +31,9 @@ import {
 } from '@suite-common/trading';
 import { type Explorer, type Network } from '@suite-common/wallet-config';
 import {
+    getWrappedNativeTokenEntries,
     getYieldVaultContractAddress,
     getYieldVaultForOutputToken,
-    isWrappedNativeFlowSupported,
     selectExplorer,
     sendFormActions,
 } from '@suite-common/wallet-core';
@@ -70,17 +70,15 @@ import {
     RepeatIcon,
     XIcon,
 } from '@trezor/icons';
-import {
-    isNativeTokenWrappable,
-    isWrappedNativeToken,
-} from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setSendFormPrefill, setTransactionHistoryPrefill } from '#src/actions/suite/suiteActions';
 import { getEarnRouteParams } from '#src/components/earn/utils/getEarnRouteParams';
-import { useLayoutSize, useSelector } from '#src/hooks/suite';
-import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModal';
+import { WrappedNativeFirmwareUpgradeModal } from '#src/components/earn/yield/common/WrappedNativeFirmwareUpgradeModal';
+import { useStartWrappedNativeFlow } from '#src/components/earn/yield/common/useStartWrappedNativeFlow';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { getTokenAddressTranslationId } from '#src/utils/wallet/tokenUtils';
 
 import type { TokensTableType } from './types';
@@ -159,12 +157,22 @@ const TokenRowBasicActions = ({
 
     const { isDisabled: isUnwrapDisabled } = useMessageSystemWrappedNative('unwrap');
 
-    const { translationString } = useTranslation();
-    const isUnwrapFirmwareOutdated = !isWrappedNativeFlowSupported(device);
-    const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
-        useFirmwareUpgradeModal();
+    // This table renders on both the Tokens and the DeFi tab, so the reported origin has to follow
+    // the tab it was rendered for. Unwrap in particular is offered on the Tokens tab.
+    const analyticsFrom = type === 'defi' ? 'account-defi-tokens' : 'account-tokens';
+    const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(analyticsFrom);
 
     if (!unusedAddress || !device) return null;
+
+    const { unwrap: unwrapEntry } = getWrappedNativeTokenEntries({
+        isDebugModeActive: false,
+        isPortfolioTrackerDevice: false,
+        isUnwrapDisabled,
+        isWrapDisabled: false,
+        networkType: account.networkType,
+        symbol: account.symbol,
+        tokenContract: toTokenAddress(token.contract),
+    });
 
     const goToWithAnalytics = (...[payload]: Parameters<typeof gotoThunk>) => {
         if (network.networkType) {
@@ -175,10 +183,6 @@ const TokenRowBasicActions = ({
         }
         dispatch(gotoThunk(payload));
     };
-
-    // This table renders on both the Tokens and the DeFi tab, so the reported origin has to follow
-    // the tab it was rendered for. Unwrap in particular is offered on the Tokens tab.
-    const analyticsFrom = type === 'defi' ? 'account-defi-tokens' : 'account-tokens';
 
     const navigateToYieldDeposit = () => {
         if (!availableVault || !availableVaultAddress) return;
@@ -324,35 +328,6 @@ const TokenRowBasicActions = ({
         });
     };
 
-    const onUnwrapButtonClick = () => {
-        if (isUnwrapFirmwareOutdated) {
-            openFirmwareModal();
-
-            return;
-        }
-
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: analyticsFrom,
-                to: 'unwrap-form',
-                networkSymbol: account.symbol,
-            },
-        });
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-unwrap',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
-    };
-
     const onViewInExplorerButtonClick = () => {
         window.open(explorerUrl, '_blank');
     };
@@ -385,13 +360,7 @@ const TokenRowBasicActions = ({
 
     return (
         <Row gap={8}>
-            {isFirmwareModalOpen && (
-                <FirmwareUpgradeNeededModal
-                    onClose={closeFirmwareModal}
-                    onUpdate={updateFirmware}
-                    featureName={translationString('TR_EARN_DEFI_YIELD')}
-                />
-            )}
+            <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
             <Dropdown
                 data-testid="@trading/tokens/more-button"
                 placement={{ position: 'bottom', alignment: 'start' }}
@@ -479,11 +448,9 @@ const TokenRowBasicActions = ({
                     {
                         label: <Translation id="TR_UNWRAP_NATIVE_TOKEN" />,
                         icon: ArrowUUpLeftIcon,
-                        onClick: onUnwrapButtonClick,
-                        isDisabled: token.balance === '0' || isUnwrapDisabled,
-                        isHidden:
-                            !isWrappedNativeToken(account.symbol, token.contract) ||
-                            !isNativeTokenWrappable(account.symbol),
+                        onClick: () => startWrappedNativeFlow('unwrap', account),
+                        isDisabled: token.balance === '0' || unwrapEntry.isDisabled,
+                        isHidden: !unwrapEntry.isDisplayed,
                     },
                     {
                         label: <Translation id="TR_EARN_YIELD_DEPOSIT_BUTTON" />,

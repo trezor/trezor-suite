@@ -2,18 +2,26 @@ import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
-import { selectEnabledNetworks, selectNetworkBlockchainInfo } from '@suite-common/wallet-core';
+import { getNetwork } from '@suite-common/wallet-config';
+import {
+    selectBlockchainError,
+    selectBlockchainIdentityConnections,
+    selectBlockchainReconnectionTime,
+    selectBlockchainUrlBySymbol,
+    selectEnabledNetworks,
+    selectNetworkBlockchainInfo,
+} from '@suite-common/wallet-core';
 import { type ConnectionStatus } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SectionItem, TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 
-import { StatusLight } from '#src/components/suite';
-import { useBackendReconnection } from '#src/hooks/settings/backends';
-import { useSelector } from '#src/hooks/suite';
+import { StatusLight } from '#src/components/suite/StatusLight';
+import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const CoinSection = styled.div`
     display: flex;
@@ -121,9 +129,13 @@ const BackendItem = ({
 };
 
 const CoinItem = ({ symbol }: CoinItemProps) => {
-    const { url, error, connected, reconnectionTime, identityConnections } = useSelector(state =>
-        selectNetworkBlockchainInfo(state, symbol),
+    const { connected } = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
+    const error = useSelector(state => selectBlockchainError(state, symbol));
+    const reconnectionTime = useSelector(state => selectBlockchainReconnectionTime(state, symbol));
+    const identityConnections = useSelector(state =>
+        selectBlockchainIdentityConnections(state, symbol),
     );
+    const url = useSelector(state => selectBlockchainUrlBySymbol(state, symbol));
 
     const { dispatch } = useServices(injectDispatch);
 
@@ -141,7 +153,7 @@ const CoinItem = ({ symbol }: CoinItemProps) => {
             <CoinSection>
                 <div>
                     <CoinCell>
-                        <TokenIcon symbol={symbol} />
+                        <TokenIcon networkSymbol={symbol} />
                         <Title>{getNetwork(symbol).name}</Title>
                     </CoinCell>
                     <Button size="small" intent="neutral" priority="secondary" onClick={onSettings}>

@@ -1,7 +1,8 @@
+import { AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Column, Paragraph } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnRewardsAmount } from '../common/EarnRewardsAmount';
 
@@ -11,7 +12,6 @@ type EarnStakingPotentialRewardsProps = {
     apy: number | null;
     isCardanoNetworkType: boolean;
     formattedAccountBalance: string;
-    displaySymbol: string;
 };
 
 export const EarnStakingPotentialRewards = ({
@@ -20,7 +20,6 @@ export const EarnStakingPotentialRewards = ({
     apy,
     isCardanoNetworkType,
     formattedAccountBalance,
-    displaySymbol,
 }: EarnStakingPotentialRewardsProps) => (
     <Column gap={4}>
         {apy && <EarnRewardsAmount symbol={symbol} rewards={rewards} apy={apy} intent="brand" />}
@@ -30,7 +29,10 @@ export const EarnStakingPotentialRewards = ({
                 <HiddenPlaceholder>
                     <Translation
                         id="TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD"
-                        values={{ amount: formattedAccountBalance, displaySymbol }}
+                        values={{
+                            amount: formattedAccountBalance,
+                            displaySymbol: <AssetSymbol networkSymbol={symbol} />,
+                        }}
                     />
                 </HiddenPlaceholder>
             </Paragraph>

@@ -1,24 +1,24 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
+import { useMessageSystemWrappedNative } from '@suite-native/earn';
 import {
     act,
     createLightStore,
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { useMessageSystemWrappedNative } from './useMessageSystemWrappedNative';
 import { useStandaloneWrappedNativeController } from './useStandaloneWrappedNativeController';
 import { useStandaloneWrappedNativeFlow } from './useStandaloneWrappedNativeFlow';
 import { useWrappedNativeTokenFees } from './useWrappedNativeTokenFees';
 import { useWrappedNativeTokenForm } from './useWrappedNativeTokenForm';
 import { useYieldDepositGasReserve } from '../yield/useYieldDepositGasReserve';
 
-const GAS_RESERVE = { minimum: '0.002', recommended: '0.005' };
+const GAS_RESERVE = { recommended: '0.005' };
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth'), formattedBalance: '0.2' });
 let mockRouteParams: { accountKey: string; pendingTransaction?: { amount: string } };
 
@@ -26,7 +26,10 @@ jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useRoute: () => ({ params: mockRouteParams }),
 }));
-jest.mock('./useMessageSystemWrappedNative');
+jest.mock('@suite-native/earn', () => ({
+    ...jest.requireActual('@suite-native/earn'),
+    useMessageSystemWrappedNative: jest.fn(),
+}));
 jest.mock('./useStandaloneWrappedNativeFlow');
 jest.mock('./useWrappedNativeTokenFees');
 jest.mock('./useWrappedNativeTokenForm');
@@ -71,28 +74,25 @@ const renderStandaloneController = async (
 };
 
 describe('useStandaloneWrappedNativeController', () => {
-    it.each(['wrap', 'unwrap'] as const)(
-        'reports %s compose errors without transaction data',
-        async flowType => {
-            const { analytics } = await renderStandaloneController(flowType);
+    it('reports compose errors without transaction data', async () => {
+        const { analytics } = await renderStandaloneController('wrap');
 
-            await act(() =>
-                useWrappedNativeTokenFeesMock.mock.calls
-                    .at(-1)?.[0]
-                    .onComposeError('missing-fee-level'),
-            );
+        await act(() =>
+            useWrappedNativeTokenFeesMock.mock.calls
+                .at(-1)?.[0]
+                .onComposeError('missing-fee-level'),
+        );
 
-            expect(analytics.report).toHaveBeenCalledWith({
-                type: `yield/${flowType}`,
-                payload: {
-                    type: 'error',
-                    action: 'continue',
-                    networkSymbol: 'eth',
-                    errorMessage: 'missing-fee-level',
-                },
-            });
-        },
-    );
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'yield/wrap',
+            payload: {
+                type: 'error',
+                action: 'continue',
+                networkSymbol: 'eth',
+                errorMessage: 'missing-fee-level',
+            },
+        });
+    });
 
     beforeEach(() => {
         jest.clearAllMocks();

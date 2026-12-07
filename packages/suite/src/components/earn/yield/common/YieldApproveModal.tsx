@@ -1,7 +1,7 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
 import { useYieldOpportunity } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol, getCoingeckoId } from '@suite-common/wallet-config';
+import { getCoingeckoId } from '@suite-common/wallet-config';
 import {
     type Account,
     type AllowanceLimitType,
@@ -11,11 +11,13 @@ import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { getAssetLogoUrl } from '@trezor/asset-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type AllowanceProvider } from '#src/components/wallet/Allowance/AllowanceProviderInfo';
 import { ApproveModal } from '#src/components/wallet/Allowance/ApproveModal';
 import { RevokeModal } from '#src/components/wallet/Allowance/RevokeModal';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 export type YieldApproveModalProps = {
     amount: string;
@@ -45,7 +47,7 @@ const getVaultTokenLogo = ({
 }: GetVaultTokenLogoParams): AllowanceProvider['logo'] => {
     if (isWrappedNativeToken(networkSymbol, contractAddress)) {
         return {
-            symbol: networkSymbol,
+            networkSymbol,
             size: 20,
             showNetworkIcon: true,
             wrappedTokenIcon: 'network',
@@ -77,6 +79,7 @@ export const YieldApproveModal = ({
     onSuccess,
 }: YieldApproveModalProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
 
     const { data: vaultName } = useYieldOpportunity(vaultId, {
         select: yieldOpportunity => yieldOpportunity.metadata.name,
@@ -159,6 +162,7 @@ export const YieldApproveModal = ({
                     onCancel={handleOnApproveCancel}
                     onConfirm={handleOnApproveConfirm}
                     onSent={onSuccess}
+                    ensureDeviceReady={ensureDeviceReady}
                 />
             );
         case 'revoke':
@@ -177,6 +181,7 @@ export const YieldApproveModal = ({
                     onCancel={handleOnRevokeCancel}
                     onConfirm={handleOnRevokeConfirm}
                     onSent={onSuccess}
+                    ensureDeviceReady={ensureDeviceReady}
                 />
             );
         default:

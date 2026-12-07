@@ -1,9 +1,12 @@
 import { mockGetNamedAddressSupport } from '@suite-common/address/mocks';
 import { type AddressValidator, type SymbolNamedAddressResolver } from '@suite-common/networks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
+import { useForm } from '@suite-native/forms';
+import { act, renderHookWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    type RecipientComposeError,
     type SendFormFormContext,
     type SendOutputsFormValues,
     sendOutputsFormValidationSchema,
@@ -33,7 +36,7 @@ const formValues = {
 } satisfies SendOutputsFormValues;
 
 const addressValidator = {
-    isAddressValid: (address: string) => EVM_ADDRESS_REGEX.test(address),
+    isAddressValid: (_symbol: string, address: string) => EVM_ADDRESS_REGEX.test(address),
     getAddressType: () => 'p2pkh',
 } as unknown as AddressValidator;
 
@@ -238,5 +241,116 @@ describe('sendOutputsFormValidationSchema amount', () => {
                 }),
             ),
         ).rejects.toMatchObject({ type: 'is-higher-than-balance' });
+    });
+});
+
+describe('sendOutputsFormValidationSchema recipient compose error', () => {
+    const composedAddress = 'composed-recipient';
+    const missingTrustline: RecipientComposeError = {
+        address: composedAddress,
+        message: 'The recipient has not added USDC.',
+    };
+    const belowReserve: RecipientComposeError = {
+        address: composedAddress,
+        message: 'Recipient account requires minimum reserve to activate.',
+        minAmount: '0.01',
+    };
+
+    type RecipientComposeErrorCase = {
+        description: string;
+        recipientComposeError: RecipientComposeError;
+        address: string;
+        amount: string;
+        isRejected: boolean;
+    };
+
+    test.each<RecipientComposeErrorCase>([
+        {
+            description: 'rejects any amount to the recipient missing the trustline',
+            recipientComposeError: missingTrustline,
+            address: composedAddress,
+            amount: '0.015',
+            isRejected: true,
+        },
+        {
+            description: 'accepts another recipient than the one missing the trustline',
+            recipientComposeError: missingTrustline,
+            address: 'other-recipient',
+            amount: '0.015',
+            isRejected: false,
+        },
+        {
+            description: 'rejects an amount below the reserve of the composed recipient',
+            recipientComposeError: belowReserve,
+            address: composedAddress,
+            amount: '0.005',
+            isRejected: true,
+        },
+        {
+            description: 'accepts an amount corrected to the reserve',
+            recipientComposeError: belowReserve,
+            address: composedAddress,
+            amount: '0.01',
+            isRejected: false,
+        },
+        {
+            description: 'accepts an amount below the reserve to another recipient',
+            recipientComposeError: belowReserve,
+            address: 'other-recipient',
+            amount: '0.005',
+            isRejected: false,
+        },
+        {
+            description: 'rejects any amount when the reserve is unknown',
+            recipientComposeError: { ...belowReserve, minAmount: undefined },
+            address: composedAddress,
+            amount: '0.015',
+            isRejected: true,
+        },
+    ])('$description', async ({ recipientComposeError, address, amount, isRejected }) => {
+        const validation = sendOutputsFormValidationSchema.validateAt(
+            'outputs[0].amount',
+            { ...formValues, outputs: [{ ...formValues.outputs[0], address, amount }] },
+            {
+                context: createAmountValidationContext({
+                    recipientComposeErrorRef: { current: recipientComposeError },
+                }),
+            },
+        );
+
+        if (isRejected) {
+            await expect(validation).rejects.toMatchObject({
+                message: recipientComposeError.message,
+            });
+        } else {
+            await expect(validation).resolves.toBe(amount);
+        }
+    });
+
+    it('sees an error written right before trigger without a re-render', async () => {
+        const recipientComposeErrorRef: SendFormFormContext['recipientComposeErrorRef'] = {};
+        const { result } = await renderHookWithBasicProvider(() =>
+            useForm<SendOutputsFormValues, SendFormFormContext>({
+                validation: sendOutputsFormValidationSchema,
+                context: createAmountValidationContext({ recipientComposeErrorRef }),
+                defaultValues: {
+                    outputs: [
+                        { ...formValues.outputs[0], address: composedAddress, amount: '0.015' },
+                    ],
+                },
+            }),
+        );
+
+        await act(async () => {
+            await expect(result.current.trigger('outputs.0.amount')).resolves.toBe(true);
+
+            recipientComposeErrorRef.current = missingTrustline;
+
+            await expect(result.current.trigger('outputs.0.amount')).resolves.toBe(false);
+        });
+
+        expect(result.current.getFieldState('outputs.0.amount').error?.message).toBe(
+            missingTrustline.message,
+        );
     });
 });

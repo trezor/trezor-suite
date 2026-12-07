@@ -1,11 +1,7 @@
 import { bech32 } from '@scure/base';
 
 import { type AdaPools } from '@suite-common/earn-staking-api';
-import {
-    EVERSTAKE_POOLS,
-    FIVE_BINARIES_POOLS,
-    type NetworkSymbol,
-} from '@suite-common/wallet-config';
+import { EVERSTAKE_POOLS, FIVE_BINARIES_POOLS } from '@suite-common/wallet-config';
 import {
     CARDANO_EVERSTAKE_DREP,
     CARDANO_EVERSTAKE_STAKING_POOL,
@@ -18,9 +14,13 @@ import {
     supportedCardanoNetworkSymbols,
 } from '@suite-common/wallet-types';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 
-import { CARDANO_ALWAYS_ABSTAIN_DREP_ID } from './cardanoStakingConstants';
+import {
+    CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+} from './cardanoStakingConstants';
 import { type VotingDelegationOption } from './cardanoStakingTypes';
 
 export function isSupportedAdaStakingNetworkSymbol(
@@ -171,6 +171,8 @@ export const getCardanoCurrentVotingOption = (
             return undefined;
         case CARDANO_ALWAYS_ABSTAIN_DREP_ID:
             return { type: 'abstain' };
+        case CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID:
+            return { type: 'no_confidence' };
         case CARDANO_EVERSTAKE_DREP.bech32:
             return { type: 'everstake' };
         default:

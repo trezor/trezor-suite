@@ -25,6 +25,7 @@ import {
 import { type Network } from '@suite-common/wallet-config';
 import {
     type ComposeSendFormTransactionFeeLevelsThunkState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type FormDraftRootState,
     type PushSendFormTransactionThunkDeps,
@@ -69,7 +70,6 @@ import { createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 
 import { createFormStateForSendForm } from './utils';
-import { getTradingFormDraftFeeLimit } from './utils/getTradingFormDraftFeeLimit';
 
 const NATIVE_TRADING_EXCHANGE_THUNK_PREFIX = 'trading/native';
 
@@ -117,10 +117,16 @@ export type ComposeTradingTransactionThunkState = TradingRootState &
     ComposeSendFormTransactionFeeLevelsThunkState &
     EnhancePrecomposedTransactionThunkState;
 
+export type ComposeTradingTransactionThunkDeps = EnhancePrecomposedTransactionThunkDeps;
+
 export const composeTradingTransactionThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,
     ComposeTradingTransactionThunkParams,
-    { rejectValue: string; state: ComposeTradingTransactionThunkState }
+    {
+        rejectValue: string;
+        state: ComposeTradingTransactionThunkState;
+        extra: ComposeTradingTransactionThunkDeps;
+    }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/composeTransaction`,
     async (
@@ -227,12 +233,9 @@ export const composeTradingTransactionThunk = createThunk<
                                 ...formState,
                                 selectedFee: selectedFeeLevel,
                                 feePerUnit: composed.feePerByte,
-                                feeLimit: getTradingFormDraftFeeLimit({
-                                    networkType: account.networkType,
-                                    fee: composed.fee,
-                                    feeLimit: composed.feeLimit,
-                                    estimatedFeeLimit: composed.estimatedFeeLimit,
-                                }),
+                                feeLimit:
+                                    composed.feeLimit ??
+                                    (account.networkType === 'tron' ? composed.fee : ''),
                             },
                         }),
                     );
@@ -482,7 +485,8 @@ export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
     AddTransactionLabelingThunkState;
 
 export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThunkDeps &
-    AddTransactionLabelingThunkDeps;
+    AddTransactionLabelingThunkDeps &
+    EnhancePrecomposedTransactionThunkDeps;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
     Ok<{ txid: string }>,

@@ -1,17 +1,19 @@
 import { useFormState, useWatch } from 'react-hook-form';
 
+import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
-import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { AMOUNT_MAX_LENGTH } from '@suite-common/wallet-core';
 import { toFiatCurrency } from '@suite-common/wallet-utils';
 import { Banner, Button, Column, Row, Text } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
+import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { validateDecimals, validateMin } from '#src/utils/suite/validation';
 
 import { TronCurrencySwitchButton } from '../TronCurrencySwitchButton';
@@ -37,8 +39,6 @@ export const TronUnstakeAmount = () => {
 
     const resourceType = useWatch({ control, name: 'resourceType' });
     const stakedBalance = getStakedBalance(account, resourceType);
-
-    const networkDisplaySymbol = getNetworkDisplaySymbol(account.symbol);
 
     const cryptoInputRules = {
         required: translationString('AMOUNT_IS_NOT_SET'),
@@ -78,39 +78,41 @@ export const TronUnstakeAmount = () => {
     const hasError = !!errors.amount || !!errors.fiatAmount;
     const errorMessage = errors.amount?.message ?? errors.fiatAmount?.message;
 
-    const numberInputProps = {
-        name: currency === 'crypto' ? 'amount' : 'fiatAmount',
-        locale,
-        control,
-        rules: currency === 'crypto' ? cryptoInputRules : fiatInputRules,
-        maxLength: AMOUNT_MAX_LENGTH,
-        isDisabled,
-        hasError,
-        onChange: currency === 'crypto' ? onCryptoAmountChange : onFiatAmountChange,
-        rightContent: (
-            <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                {currency === 'crypto' ? networkDisplaySymbol : baseCurrencyCode.toUpperCase()}
-            </Text>
-        ),
-    } as const;
-
     return (
         <Column gap={8}>
-            <Row justifyContent="space-between" alignItems="center" gap={8}>
-                <Text typographyStyle="body-md">
-                    <Translation id="AMOUNT" />
-                </Text>
-
-                <TronCurrencySwitchButton
-                    rate={currentRate}
-                    currency={currency}
-                    setCurrency={setCurrency}
-                    fiatCurrencySymbol={baseCurrencyCode.toUpperCase()}
-                    cryptoCurrencySymbol={networkDisplaySymbol}
-                />
-            </Row>
-
-            <NumberInput {...numberInputProps} data-testid="@staking/tron-unstake/amount-input" />
+            <EarnAmountInputHeading
+                label={<Translation id="AMOUNT" />}
+                gap={8}
+                currencySwitch={
+                    <TronCurrencySwitchButton
+                        rate={currentRate}
+                        currency={currency}
+                        setCurrency={setCurrency}
+                        fiatCurrencySymbol={baseCurrencyCode.toUpperCase()}
+                        networkSymbol={account.symbol}
+                    />
+                }
+            />
+            <NumberInput
+                name={currency === 'crypto' ? 'amount' : 'fiatAmount'}
+                locale={locale}
+                control={control}
+                rules={currency === 'crypto' ? cryptoInputRules : fiatInputRules}
+                maxLength={AMOUNT_MAX_LENGTH}
+                isDisabled={isDisabled}
+                hasError={hasError}
+                onChange={currency === 'crypto' ? onCryptoAmountChange : onFiatAmountChange}
+                rightContent={
+                    <Text typographyStyle="body-md" intent="neutral" priority="secondary">
+                        {currency === 'crypto' ? (
+                            <AssetSymbol networkSymbol={account.symbol} />
+                        ) : (
+                            baseCurrencyCode.toUpperCase()
+                        )}
+                    </Text>
+                }
+                data-testid="@staking/tron-unstake/amount-input"
+            />
 
             <Row justifyContent="space-between" alignItems="center" gap={8}>
                 <Row alignItems="center" gap={8}>
@@ -123,7 +125,7 @@ export const TronUnstakeAmount = () => {
                         <Translation id="TR_EARN_TRON_STAKED" />{' '}
                         <FormattedCryptoAmount
                             value={stakedBalance}
-                            symbol={account.symbol}
+                            networkSymbol={account.symbol}
                             data-testid="@staking/tron-unstake/staked-balance/amount"
                         />
                     </Text>

@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { type CryptoId } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeFiatDeviation } from './useExchangeFiatDeviation';
 import { type TradingFiatRatesReturn, useTradingFiatValues } from './useTradingFiatValues';
@@ -83,6 +83,30 @@ describe('useExchangeFiatDeviation', () => {
             exceedsThreshold: true,
             exceedsHighThreshold: true,
         });
+    });
+
+    it('reports the whole send value as deviation when nothing is received', () => {
+        mockedUseTradingFiatValues
+            .mockReturnValueOnce(createTradingFiatValuesResult('1000'))
+            .mockReturnValueOnce(createTradingFiatValuesResult('0.00'));
+
+        const { result } = renderUseExchangeFiatDeviation({ receiveAmount: '0' });
+
+        expect(result.current).toEqual({
+            deviation: 1,
+            exceedsThreshold: true,
+            exceedsHighThreshold: true,
+        });
+    });
+
+    it('returns null when the send value is zero', () => {
+        mockedUseTradingFiatValues
+            .mockReturnValueOnce(createTradingFiatValuesResult('0.00'))
+            .mockReturnValueOnce(createTradingFiatValuesResult('980'));
+
+        const { result } = renderUseExchangeFiatDeviation();
+
+        expect(result.current).toBeNull();
     });
 
     it('returns null when fiat values are missing', () => {

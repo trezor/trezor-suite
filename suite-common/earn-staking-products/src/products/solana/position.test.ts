@@ -82,6 +82,7 @@ describe('getSolanaProductPosition', () => {
             status: 'active',
             lockup: 'locked',
             balances: balances({ staked: `5${SOL}`, rewards: '854795' }),
+            activations: [],
             unlocks: [],
             targets: [
                 {
@@ -122,6 +123,7 @@ describe('getSolanaProductPosition', () => {
                 withdrawable: '500000000',
                 rewards: '1025753',
             }),
+            activations: [{ amount: `1${SOL}`, startedAt: null, availableAt: null }],
             unlocks: [{ amount: '2300000000', availableAt: null }],
             operations: ['stake', 'unstake', 'withdraw'],
         });
@@ -137,6 +139,28 @@ describe('getSolanaProductPosition', () => {
             'deactivated',
             'inactive',
         ]);
+    });
+
+    it('keeps locked deactivated stake in the position without enabling withdrawal', () => {
+        const account = mockStakingAccount({
+            symbol: asNetworkSymbol('sol'),
+            misc: {
+                solStakingAccounts: [
+                    {
+                        status: 'deactivated',
+                        stake: `1${SOL}`,
+                        rentExemptReserve: '2282880',
+                        voterPubkey: MOCK_SOLANA_EVERSTAKE_VALIDATOR,
+                        isClaimable: false,
+                    },
+                ],
+            },
+        });
+
+        expect(getEverstakePosition({ account })).toMatchObject({
+            balances: balances({ unstaking: `1${SOL}` }),
+            operations: ['stake'],
+        });
     });
 
     it.each([
@@ -251,6 +275,7 @@ describe('getSolanaProductPosition', () => {
             status: 'active',
             lockup: 'locked',
             balances: balances({ staked: `10${SOL}`, withdrawable: `1${SOL}` }),
+            activations: [],
             unlocks: [],
             targets: [
                 {

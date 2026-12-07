@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { type ExchangeTrade } from 'invity-api';
 
@@ -12,11 +13,10 @@ import {
     type TradingExchangeFormProps,
     type TradingTradeType,
     selectGroupedExchangeQuotes,
+    selectTradingExchangeQuotesRequest,
 } from '@suite-common/trading';
 import { Box, Column, Modal, SubTabs } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
-
-import { useSelector } from '#src/hooks/suite';
 
 import { TradingOffersModalEmpty } from './TradingOffersModalEmpty';
 import { TradingOffersModalGroup } from './TradingOffersModalGroup';
@@ -46,6 +46,7 @@ export const TradingOffersModalExchange = ({ onClose }: TradingOffersModalExchan
     const [activeFilter, setActiveFilter] = useState<ExchangeProviderFilter>('all');
     const { getValues, setValue } = useFormContext<TradingExchangeFormProps>();
     const { fixed, float } = useSelector(selectGroupedExchangeQuotes);
+    const isDexOnly = useSelector(selectTradingExchangeQuotesRequest)?.dex === 'exclusively';
 
     const handleSelect = useCallback(
         (quote: TradingTradeType) => {
@@ -80,29 +81,31 @@ export const TradingOffersModalExchange = ({ onClose }: TradingOffersModalExchan
         >
             <Box padding={{ bottom: 16 }}>
                 <Column gap={24} height="100%">
-                    <SubTabs activeItemId={activeFilter}>
-                        <SubTabs.Item
-                            id="all"
-                            onClick={() => setActiveFilter('all')}
-                            data-testid="@trading/offers/filter/all"
-                        >
-                            <Translation id="TR_TRADING_PROVIDER_FILTER_ALL" />
-                        </SubTabs.Item>
-                        <SubTabs.Item
-                            id="cex"
-                            onClick={() => setActiveFilter('cex')}
-                            data-testid="@trading/offers/filter/cex"
-                        >
-                            <Translation id="TR_TRADING_PROVIDER_FILTER_CENTRALIZED" />
-                        </SubTabs.Item>
-                        <SubTabs.Item
-                            id="dex"
-                            onClick={() => setActiveFilter('dex')}
-                            data-testid="@trading/offers/filter/dex"
-                        >
-                            <Translation id="TR_TRADING_PROVIDER_FILTER_DECENTRALIZED" />
-                        </SubTabs.Item>
-                    </SubTabs>
+                    {!isDexOnly && (
+                        <SubTabs activeItemId={activeFilter}>
+                            <SubTabs.Item
+                                id="all"
+                                onClick={() => setActiveFilter('all')}
+                                data-testid="@trading/offers/filter/all"
+                            >
+                                <Translation id="TR_TRADING_PROVIDER_FILTER_ALL" />
+                            </SubTabs.Item>
+                            <SubTabs.Item
+                                id="cex"
+                                onClick={() => setActiveFilter('cex')}
+                                data-testid="@trading/offers/filter/cex"
+                            >
+                                <Translation id="TR_TRADING_PROVIDER_FILTER_CENTRALIZED" />
+                            </SubTabs.Item>
+                            <SubTabs.Item
+                                id="dex"
+                                onClick={() => setActiveFilter('dex')}
+                                data-testid="@trading/offers/filter/dex"
+                            >
+                                <Translation id="TR_TRADING_PROVIDER_FILTER_DECENTRALIZED" />
+                            </SubTabs.Item>
+                        </SubTabs>
+                    )}
                     {hasNoQuotes ? (
                         <TradingOffersModalEmpty />
                     ) : (

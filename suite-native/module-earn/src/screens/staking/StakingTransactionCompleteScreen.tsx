@@ -3,13 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import {
-    type AccountsRootState,
-    type StakeRootState,
-    selectAccountByKey,
-    selectApy,
-    selectEntryPeriodInDaysBySymbol,
-} from '@suite-common/wallet-core';
+import { useNetworkStakingPeriods, useNetworkStakingRate } from '@suite-common/earn-staking';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
@@ -17,6 +12,7 @@ import { type RootStackParamList, type RootStackRoutes } from '@suite-native/nav
 
 import { ApyValue } from '../../components/earn/ApyValue';
 import { EarnCompleteScreenContent } from '../../components/earn/EarnCompleteScreenContent';
+import { StakingRateDetails } from '../../components/staking/StakingRateDetails';
 import { getTransactionCompleteRows } from '../../components/staking/TransactionCompleteScreenPresets';
 import { type EarnFormDraftPrefix } from '../../types';
 
@@ -36,31 +32,31 @@ type RouteProps = RouteProp<RootStackParamList, RootStackRoutes.StakingTransacti
 
 export const StakingTransactionCompleteScreen = () => {
     const route = useRoute<RouteProps>();
-    const { accountKey, stakeType, amountInBaseUnits } = route.params;
+    const { accountKey, stakeType, amountInBaseUnits, productId } = route.params;
     const navigation = useNavigation();
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
 
-    const entryPeriodInDays = useSelector((state: StakeRootState) =>
-        stakeType === 'stake' ? selectEntryPeriodInDaysBySymbol(state, account?.symbol) : undefined,
-    );
-
-    const apy = useSelector((state: StakeRootState) =>
-        stakeType === 'stake'
-            ? selectApy(state, { accountKey, networkSymbol: account?.symbol })
-            : null,
-    );
+    // Only a stake shows its rate and entry period.
+    const stakedNetworkSymbol = stakeType === 'stake' ? (account?.symbol ?? null) : null;
+    const { entryPeriodDays } = useNetworkStakingPeriods(stakedNetworkSymbol);
+    const { rate, rateKind } = useNetworkStakingRate({
+        networkSymbol: stakedNetworkSymbol,
+        accountKey,
+    });
 
     const rows = useMemo(() => {
         if (!account) return [];
 
         const apyValue =
-            stakeType === 'stake' && isApyAvailable(apy) ? (
-                <Text variant="body-md" color="contentBrand">
-                    <ApyValue apy={apy} />
-                </Text>
+            stakeType === 'stake' && isApyAvailable(rate) ? (
+                <StakingRateDetails networkSymbol={account.symbol} rate={rate} rateKind={rateKind}>
+                    <Text variant="body-md" color="contentBrand">
+                        <ApyValue apy={rate} />
+                    </Text>
+                </StakingRateDetails>
             ) : undefined;
 
         return getTransactionCompleteRows({
@@ -69,22 +65,22 @@ export const StakingTransactionCompleteScreen = () => {
             amountLabel: <Translation id={amountLabelTranslationId[stakeType]} />,
             apyValue,
         });
-    }, [stakeType, account, amountInBaseUnits, apy]);
+    }, [stakeType, account, amountInBaseUnits, rate, rateKind]);
 
     return (
         <EarnCompleteScreenContent
             type={stakeType}
-            feedbackFeature="staking"
+            feedbackContext={{ feature: 'staking', productId }}
             buttonTranslationId="earn.transactionCompleteScreen.doneButton"
             onButtonPress={navigation.goBack}
             rows={rows}
             title={<Translation id={titleTranslationId[stakeType]} />}
             subtitle={
                 stakeType === 'stake' &&
-                entryPeriodInDays && (
+                entryPeriodDays !== null && (
                     <Translation
                         id="earn.transactionCompleteScreen.stakeDescription"
-                        values={{ days: entryPeriodInDays }}
+                        values={{ days: entryPeriodDays }}
                     />
                 )
             }

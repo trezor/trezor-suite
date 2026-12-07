@@ -1,5 +1,5 @@
 import { testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 const { getWalletTransaction } = testMocks;
 

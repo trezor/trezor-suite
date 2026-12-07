@@ -10,7 +10,7 @@ class TabBarActions {
 
         await detoxExpect(element(by.id('@screen/Home'))).toBeVisible();
     }
-    async navigateToMyAssets() {
+    async navigateToAccounts() {
         const AccountsTabBarItem = element(by.id('@tabBar/AccountsStack'));
         await waitForVisible(AccountsTabBarItem);
         await AccountsTabBarItem.tap();

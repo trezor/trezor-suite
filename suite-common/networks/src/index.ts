@@ -11,10 +11,12 @@ export {
 export { type NetworkMetadata } from '../reduxState/NetworkMetadata';
 export {
     selectNativeTokenName,
+    selectIsNativeTokenNetworkNameRedundant,
     selectNetworkCoingeckoId,
     selectNetworkColor,
     selectNetworkConfig,
     selectNetworkConfigs,
+    selectNetworkDisplaySymbol,
     selectNetworkNamesMap,
     selectNetworkSymbolForProtocol,
     selectSupportedNetworkSymbols,
@@ -63,17 +65,11 @@ export {
 } from './createGetNetworkConfig';
 export {
     createNetworkModuleRepository,
-    injectNetworkModuleRepository,
     type NetworkModuleRepository,
     type NetworkModuleRepositoryDep,
     type NetworkModuleRepositoryDeps,
 } from './NetworkModuleRepository';
-export {
-    asNetworkSymbol,
-    type NetworkSymbol,
-    type NetworkModules,
-    type StaticNetworkModulesDep,
-} from './NetworkModules';
+export { type NetworkModules, type StaticNetworkModulesDep } from './NetworkModules';
 
 export {
     createAddressValidator,
@@ -93,10 +89,8 @@ export {
     type SymbolNamedAddressResolver,
 } from './createGetNamedAddressSupport';
 
-export { createNetworkModulesCompositionRoot } from './createNetworkModulesCompositionRoot';
 export type { NetworksServices, NetworksDep } from './NetworksServices';
 
-export type { Network, Networks } from './Network';
 export {
     createNetworkIcon,
     injectNetworkIcon,

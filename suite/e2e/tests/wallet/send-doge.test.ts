@@ -1,6 +1,6 @@
 import { messages } from '@suite/intl';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines, replaceTemplatesInTranslation } from '../../support/common';
@@ -43,7 +43,7 @@ test.describe('Doge Send', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
 
     test(
         'Cannot send amount exceeding MAX_SAFE_INTEGER',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, device, walletPage, tradingPage, devicePrompt }) => {
             await test.step('Open send form for Doge', async () => {
                 await walletPage.openAccount({ symbol: asNetworkSymbol('doge') });

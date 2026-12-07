@@ -1,9 +1,8 @@
-export { type WalletState, createWalletReducer } from './src/reducers/wallet';
-export { default as guideReducer, type GuideState } from './src/reducers/suite/guideReducer';
-export {
-    default as protocolReducer,
-    type ProtocolState,
-} from './src/reducers/suite/protocolReducer';
+export { type WalletState, createWalletReducer } from './src/reducers/wallet/walletReducer';
+export { default as guideReducer } from './src/reducers/suite/guideReducer';
+export { type GuideState } from './src/reducers/suite/guideState';
+export { default as protocolReducer } from './src/reducers/suite/protocolReducer';
+export { type ProtocolState } from './src/reducers/suite/protocolState';
 export { default as suiteReducer, type SuiteState } from './src/reducers/suite/suiteReducer';
 export { default as windowReducer, type WindowState } from './src/reducers/suite/windowReducer';
 export { default as buttonRequestMiddleware } from './src/middlewares/suite/buttonRequestMiddleware';
@@ -27,24 +26,31 @@ export { replaceByFeeErrorMiddleware } from './src/middlewares/wallet/replaceByF
 export { prepareStorageMiddleware } from './src/middlewares/wallet/storageMiddleware';
 export { tradingMiddleware as walletTradingMiddleware } from './src/middlewares/wallet/tradingMiddleware';
 export { default as onboardingMiddleware } from './src/middlewares/onboarding/onboardingMiddleware';
+export { prepareReferAFriendReducer } from './src/actions/referAFriend/referAFriendSlice';
 export { prepareSuiteSyncQuotaManagerReducer } from './src/actions/suiteSyncQuotaManager/suiteSyncQuotaManagerSlice';
 export { toastMiddleware } from './src/middlewares/suite/toastMiddleware';
 export { default as onboardingReducers } from './src/reducers/onboarding/onboardingReducer';
-export { type OnboardingState } from './src/reducers/onboarding/onboardingReducer';
+export { type OnboardingState } from './src/reducers/onboarding/onboardingState';
 export {
     type GlobalSendReceiveFiltersState,
     globalSendReceiveFiltersReducer,
 } from './src/slices/wallet/globalSendReceiveFilters';
-export { type BioAuthState, prepareBioAuthReducer } from './src/reducers/bioAuth';
-export { type DesktopState, desktopReducer } from './src/reducers/desktop';
+export {
+    type BioAuthState,
+    prepareBioAuthReducer,
+    selectIsBioAuthEnabled,
+} from './src/reducers/bioAuth/bioAuthReducer';
+export { type DesktopState, desktopReducer } from './src/reducers/desktop/desktopReducer';
 export { ConnectedThemeProvider } from './src/support/suite/ConnectedThemeProvider';
 export {
     ResponsiveContextProvider,
     useResponsiveContext,
 } from './src/support/suite/ResponsiveContext';
-export { createDb, type DbDep } from './src/storage/createDb';
+export { createDb } from './src/storage/createDb';
+export { type DbDep } from './src/storage/Db';
+export { loadSuiteAutomationTools } from './src/support/automation/loadSuiteAutomationTools';
 export { selectIsWindowVisible } from './src/reducers/suite/windowReducer';
-export { reportSecurityCheck } from './src/utils/suite/sentry';
+export { reportSecurityCheck, reportToSentryThunk } from './src/utils/suite/sentry';
 export { markDeviceAsRecentlyConnectedThunk } from './src/actions/wallet/markDeviceAsRecentlyConnectedThunk';
 export { storageLoadReducers } from './src/support/storageLoadReducers';
 export {
@@ -77,9 +83,7 @@ export {
     selectActiveTransports,
     selectIsTransportInitialized,
     selectPrerequisite,
-    selectSuiteLifecycle,
 } from './src/selectors/suite/suiteSelectors';
-export { Onboarding } from './src/views/onboarding';
 export { ErrorPage } from './src/views/suite/ErrorPage';
 export { ToasterProvider } from './src/components/suite/notifications/Toaster/ToasterProvider';
 export { TrafficLightDraggableWindowHeader } from '@suite/macos';
@@ -118,6 +122,8 @@ export { OnboardingFeedbackBanner } from './src/views/dashboard/OnboardingFeedba
 export { PortfolioCard } from './src/views/dashboard/PortfolioCard/PortfolioCard';
 export { useNotificationForDisconnectedDevice } from './src/views/dashboard/useNotificationForDisconnectedDevice';
 export { HomeAssetDashboard } from './src/views/home/HomeAssetDashboard';
+export { AssetFirstHomeExperiment } from './src/views/home/AssetFirstHomeExperiment';
+export { useIsAssetFirstHome } from './src/views/home/useIsAssetFirstHome';
 export { HiddenTokensList } from './src/views/dashboard/HiddenTokens/HiddenTokensList';
 export { useDiscovery } from './src/hooks/suite/useDiscovery';
 export { AssetDetailBalance } from './src/views/home/AssetDetail/AssetDetailBalance';
@@ -131,6 +137,7 @@ export { AssetDetailYieldBanner } from './src/views/home/AssetDetail/AssetDetail
 export { AssetNotExists } from './src/views/home/AssetDetail/AssetNotExists';
 export { selectRoutedAssetKey } from './src/views/home/AssetDetail/selectRoutedAssetKey';
 export { EarnDashboard } from './src/components/earn/dashboard/EarnDashboard';
+export { EarnPositions } from './src/components/earn/positions/EarnPositions';
 export { TronClaim } from './src/components/earn/staking/tron/TronClaim';
 export { TronStakePageHeader } from './src/components/earn/staking/tron/TronStakePageHeader';
 export { useEarnRouteAccount } from './src/components/earn/utils/useEarnRouteAccount';
@@ -147,6 +154,8 @@ export { useEarnLayout } from './src/views/earn/yield/useEarnLayout';
 export { WrappedNativePageHeader } from './src/components/earn/yield/common/WrappedNativePageHeader';
 export { UnwrapNativeToken } from './src/components/earn/yield/unwrap/UnwrapNativeToken';
 export { YieldWithdraw } from './src/components/earn/yield/withdraw/YieldWithdraw';
+export { YieldVaultDetail } from './src/components/earn/yield/vault/YieldVaultDetail';
+export { YieldVaultDetailPageHeader } from './src/components/earn/yield/vault/YieldVaultDetailPageHeader';
 export { WrapNativeToken } from './src/components/earn/yield/wrap/WrapNativeToken';
 export { type NavigationItem } from './src/components/suite/layouts/SuiteLayout/SubpageNavigation';
 export { SubpageNavigation } from './src/components/suite/layouts/SuiteLayout/SubpageNavigation';
@@ -158,14 +167,14 @@ export { PasswordManager } from './src/views/password-manager/PasswordManager';
 export { useModal } from './src/components/suite/asset-picker/hooks/useModal';
 export { LeaveProgramModal } from './src/views/refer-a-friend/LeaveProgramModal';
 export { ReferralDisconnected } from './src/views/refer-a-friend/ReferralDisconnected';
+export { ReferralError } from './src/views/refer-a-friend/ReferralError';
 export { ReferralInvitation } from './src/views/refer-a-friend/ReferralInvitation';
-export { ReferralLinkCard } from './src/views/refer-a-friend/ReferralLinkCard';
-export { ReferralRewards } from './src/views/refer-a-friend/ReferralRewards';
+export { ReferralJoinedContent } from './src/views/refer-a-friend/ReferralJoinedContent';
+export { ReferralLoading } from './src/views/refer-a-friend/ReferralLoading';
+export { ReferralOtherWalletBanner } from './src/views/refer-a-friend/ReferralOtherWalletBanner';
 export { ReferralUnavailable } from './src/views/refer-a-friend/ReferralUnavailable';
-export { mockReferralProgram } from './src/views/refer-a-friend/mockReferralProgram';
-export { mockReferralScenarios } from './src/views/refer-a-friend/mockReferralProgram';
-export { getReferralRewardsSummary } from './src/views/refer-a-friend/referralRewardsUtils';
-export { selectIsReferralAvailable } from './src/views/refer-a-friend/referralSelectors';
+export { useReferralActions } from './src/views/refer-a-friend/useReferralActions';
+export { selectIsReferAFriendDisabledByMessageSystem } from '#src/views/refer-a-friend/selectIsReferAFriendDisabledByMessageSystem';
 export { SettingsLayout } from './src/components/settings/SettingsLayout';
 export { NetworkList } from './src/components/suite/NetworkList/NetworkList';
 export { NetworkSettingsSearchInput } from './src/components/suite/NetworkList/NetworkSettingsSearchInput';
@@ -198,6 +207,7 @@ export { OAuthApi as DebugOAuthApi } from './src/views/settings/SettingsDebug/OA
 export { PingDevice as DebugPingDevice } from './src/views/settings/SettingsDebug/PingDevice';
 export { PlatformEncryption as DebugPlatformEncryption } from './src/views/settings/SettingsDebug/PlatformEncryption';
 export { QuotaManagerSettings as DebugQuotaManagerSettings } from './src/views/settings/SettingsDebug/QuotaManagerSettings';
+export { ReferAFriendApi as DebugReferAFriendApi } from './src/views/settings/SettingsDebug/ReferAFriendApi';
 export { ResetThpCredentials as DebugResetThpCredentials } from './src/views/settings/SettingsDebug/ResetThpCredentials';
 export { ShowBluetoothDebugInfo as DebugShowBluetoothDebugInfo } from './src/views/settings/SettingsDebug/ShowBluetoothDebugInfo';
 export { ThrowTestingError as DebugThrowTestingError } from './src/views/settings/SettingsDebug/ThrowTestingError';
@@ -211,6 +221,10 @@ export { TriggerToast as DebugTriggerToast } from './src/views/settings/Settings
 export { WipeData as DebugWipeData } from './src/views/settings/SettingsDebug/WipeData';
 export { DeviceBanner } from './src/components/settings/DeviceBanner';
 export { selectHasActiveTransport } from './src/selectors/suite/suiteSelectors';
+export {
+    type NetworkBackend,
+    selectConnectingBackends,
+} from './src/selectors/suite/backendSelectors';
 export { getHowToGetFromBootloaderInstructionsMap } from './src/utils/device/bootloader';
 export { AuthenticateDevice } from './src/views/settings/SettingsDevice/AuthenticateDevice';
 export { AutoLock } from './src/views/settings/SettingsDevice/AutoLock';
@@ -244,17 +258,17 @@ export { useTradingPageHeader } from './src/views/wallet/trading/common/TradingL
 export { TradingOfferBuy } from './src/views/wallet/trading/common/TradingSelectedOffer/TradingOfferBuy/TradingOfferBuy';
 export { TradingDetail } from './src/views/wallet/trading/common/TradingDetail/TradingDetail';
 export { TradingBuyDetailContent } from './src/views/wallet/trading/buy/TradingBuyDetail/TradingBuyDetailContent';
-export { useMessageSystemTrading } from './src/hooks/suite/useMessageSystemTrading';
 export { TradingBuyFormWrapper } from './src/views/wallet/trading/buy/TradingBuyFormWrapper';
 export { TradingContainer } from './src/views/wallet/trading/common/TradingContainer';
 export { TradingLayout } from './src/views/wallet/trading/common/TradingLayout/TradingLayout';
-export { TradingDisabled } from './src/views/wallet/trading/common/TradingDisabled';
+export { TradingAvailabilityGuard } from './src/views/wallet/trading/common/TradingAvailabilityGuard/TradingAvailabilityGuard';
 export { TradingConciergeForm } from './src/views/wallet/trading/concierge/TradingConciergeForm';
 export { ALLOWANCE_STEP_TEXT_ID } from './src/components/wallet/Allowance/AllowanceStepCard';
 export { ApprovalRequiredBadge } from './src/components/wallet/Allowance/ApprovalRequiredBadge';
 export { getTradingExchangeCryptoInfo } from './src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
 export { TradingExchangeApprovalStepCard } from './src/views/wallet/trading/exchange/TradingExchangeApproval/TradingExchangeApprovalStepCard';
 export { useTradingExchangeApprovalFlow } from './src/views/wallet/trading/exchange/TradingExchangeApproval/useTradingExchangeApprovalFlow';
+export { TradingExchangeAllowance } from './src/views/wallet/trading/exchange/TradingExchangeAllowance/TradingExchangeAllowance';
 export { useTradingExchangeConfirm } from './src/hooks/wallet/trading/useTradingExchangeConfirm';
 export { TradingOfferExchange } from './src/views/wallet/trading/common/TradingSelectedOffer/TradingOfferExchange/TradingOfferExchange';
 export { TradingExchangeDetailContent } from './src/views/wallet/trading/exchange/TradingExchangeDetail/TradingExchangeDetailContent';
@@ -298,11 +312,13 @@ export { CoinsTable } from './src/views/wallet/tokens/coins/CoinsTable';
 export { DefiTokensTable } from './src/views/wallet/tokens/defi/DefiTokensTable';
 export { HiddenTokensTable } from './src/views/wallet/tokens/hidden-tokens/HiddenTokensTable';
 export { InactiveTokensTable } from './src/views/wallet/tokens/inactive-tokens/InactiveTokensTable';
+export { AccountInactiveTokens } from './src/views/wallet/tokens/inactive-tokens/AccountInactiveTokens';
 export { TradingFormEmbed } from './src/views/wallet/trading/common/TradingFormEmbed/TradingFormEmbed';
 export { SolanaLimitedHistoryBanner } from './src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 export { isNetworkWithGraphFeature } from './src/utils/wallet/graph/utils';
 export { TradeBox } from './src/views/wallet/transactions/TradeBox/TradeBox';
 export { SingleAccountTransactionList } from './src/views/wallet/transactions/TransactionList/SingleAccountTransactionList';
+export { AccountAssetOverview } from './src/views/wallet/transactions/AccountAssets/AccountAssetOverview';
 export { AccountEmpty } from './src/views/wallet/transactions/components/AccountEmpty';
 export { AccountOverviewBalance } from './src/views/wallet/transactions/components/AccountOverviewBalance';
 export { NoTransactions } from './src/views/wallet/transactions/components/NoTransactions';
@@ -329,17 +345,8 @@ export { DeviceCompromisedContent } from './src/components/suite/SecurityCheck/D
 export { ConnectionGlobalModalManager } from './src/components/connection/ConnectionGlobalModalManager';
 export { ThpGlobalModalManager } from './src/components/connection/thp/ThpGlobalModalManager';
 export { WipedBleDeviceNeedsManualOsRemovalModalManager } from './src/components/suite/bluetooth/WipedBleDeviceNeedsManualOsRemovalModalManager';
-export { ReduxModal } from './src/components/suite/modals/ReduxModal/ReduxModal';
-export { MultiShareBackupModal } from './src/components/suite/modals/ReduxModal/UserContextModal/MultiShareBackupModal/MultiShareBackupModal';
-export { Backup } from './src/views/backup/Backup';
-export { FirmwareCustom } from './src/views/firmware/FirmwareCustom';
-export { FirmwareUpdate } from './src/views/firmware/FirmwareUpdate';
-export { Recovery } from './src/views/recovery';
-export { BridgeUnavailable } from './src/views/suite/bridge';
-export { BridgeDeprecated } from './src/views/suite/bridge-deprecated';
-export { BridgeRequested } from './src/views/suite/bridge-requested';
-export { UdevRules } from './src/views/suite/udev';
-export { Version } from './src/views/suite/version';
+export { getForegroundApp } from './src/components/suite/modals/ModalSwitcher/lazyForegroundApps';
+export * from './src/components/suite/modals/ReduxModal/UserContextModal/lazyUserContextModals';
 export {
     Body,
     Columns,
@@ -359,3 +366,27 @@ export {
     SIDEBAR_MAX_WIDTH,
     SIDEBAR_MIN_WIDTH,
 } from './src/components/suite/layouts/SuiteLayout/Sidebar/consts';
+export { type ReduxModalProps } from './src/components/suite/modals/ReduxModal/ReduxModalProps';
+export { DeviceConfirmationModal } from './src/components/suite/modals/ReduxModal/DeviceConfirmationModal/DeviceConfirmationModal';
+export { DeviceContextModal } from './src/components/suite/modals/ReduxModal/DeviceContextModal/DeviceContextModal';
+export { OnboardingProgressBar } from './src/components/onboarding/OnboardingProgressBar';
+export { MAX_ONBOARDING_WIDTH } from './src/constants/suite/layout';
+export { useFilteredModal } from './src/hooks/suite/useFilteredModal';
+export {
+    OnboardingCancelButtonContext,
+    useOnboardingCancelButtonContext,
+} from './src/components/onboarding/OnboardingCancelButtonContext';
+export { SmallDeviceItem } from './src/views/suite/SwitchDevice/DeviceItem/SmallDeviceItem';
+export { getOnboardingStepIndex } from './src/config/onboarding/steps';
+export { useOnboarding } from './src/hooks/suite/useOnboarding';
+export { UnexpectedState } from './src/views/onboarding/UnexpectedState/UnexpectedState';
+export { BackupTypeStep } from './src/views/onboarding/steps/BackupTypeStep';
+export { CreateOrRecoverStep } from './src/views/onboarding/steps/CreateOrRecoverStep';
+export { DeviceAuthenticityStep } from './src/views/onboarding/steps/DeviceAuthenticityStep';
+export { DeviceTutorialStep } from './src/views/onboarding/steps/DeviceTutorialStep';
+export { FinalStep } from './src/views/onboarding/steps/FinalStep';
+export { FirmwareStep } from './src/views/onboarding/steps/FirmwareStep/FirmwareStep';
+export { PinStep } from './src/views/onboarding/steps/PinStep';
+export { RecoveryStep } from './src/views/onboarding/steps/RecoveryStep/RecoveryStep';
+export { SecurityStep } from './src/views/onboarding/steps/SecurityStep';
+export * as onboardingSteps from './src/constants/onboarding/steps';

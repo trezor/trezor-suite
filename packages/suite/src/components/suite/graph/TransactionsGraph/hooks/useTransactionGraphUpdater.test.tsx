@@ -10,12 +10,12 @@ import {
     testMocks,
     waitFor,
 } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletAccountTransaction,
     asAccountDescriptor,
     createAccountKey,
 } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTransactionGraphUpdater } from './useTransactionGraphUpdater';
 

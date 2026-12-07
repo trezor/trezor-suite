@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldFlowCompleteValue } from '@suite-common/wallet-core';
 import { Divider, Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnYieldApyTooltip } from '#src/components/earn/dashboard/yield/EarnYieldApyTooltip';
 
@@ -28,8 +28,7 @@ export const YieldFlowCompleteDeposit = ({
         type="deposit"
         heading={<Translation id="TR_EARN_YIELD_DEPOSIT_COMPLETE" />}
         description={<Translation id="TR_EARN_YIELD_DEPOSIT_COMPLETE_DESCRIPTION" />}
-        vaultId={vault.id}
-        showFeedback
+        feedbackContext={{ feature: 'yield', vaultId: vault.id }}
     >
         <Row
             justifyContent="space-between"
@@ -53,6 +52,7 @@ export const YieldFlowCompleteDeposit = ({
             outputLabelId="TR_RECEIVED"
             input={input}
             output={output}
+            receiptTokenSide="output"
         />
     </YieldFlowComplete>
 );

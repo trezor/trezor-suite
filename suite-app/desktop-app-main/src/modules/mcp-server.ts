@@ -16,6 +16,8 @@ import {
 } from '@suite-common/connect-popup';
 import { getNetworkOptional } from '@suite-common/wallet-config';
 import { convertAmountUnitsToSubunits, substituteBip43Path } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { sanitizeName } from '@trezor/connect-common';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
 
 import { ipcMain } from '../ipcMain';
@@ -505,7 +507,6 @@ type PopupCallFn = (call: {
     id: string;
     method: string;
     payload: Record<string, unknown>;
-    silent?: boolean;
     origin: string;
     process?: { name: string; fullPath: string; warning: boolean; icon?: string };
     manifest: typeof MCP_MANIFEST;
@@ -522,28 +523,6 @@ const callPopup = async (
         id: nextMessageId(),
         method,
         payload,
-        origin: 'mcp://localhost',
-        manifest: MCP_MANIFEST,
-    });
-
-    return response as PopupResult;
-};
-
-/**
- * Call TrezorConnect directly, bypassing the connect-popup flow.
- * Used for backend-only calls (blockchainEstimateFee) that need neither the device
- * nor user confirmation.
- */
-const callSilent = async (
-    sendPopupCall: PopupCallFn,
-    method: string,
-    payload: Record<string, unknown>,
-): Promise<PopupResult> => {
-    const response = await sendPopupCall({
-        id: nextMessageId(),
-        method,
-        payload,
-        silent: true,
         origin: 'mcp://localhost',
         manifest: MCP_MANIFEST,
     });
@@ -716,29 +695,23 @@ const handleEvmSend = async (
         let maxPriorityFeePerGas = params.maxPriorityFeePerGas as string | undefined;
 
         if (maxFeePerGas === undefined) {
-            // Try estimating fees via the blockchain backend (silent call).
+            // Try estimating fees via the blockchain backend.
             // Uses feeLevels: 'smart' to match Suite's fee estimation approach,
             // which returns economy/normal/high tiers. We pick "normal" by default.
             // On failure, fall back to placeholder values — the Suite pre-hook
             // for ethereumSignTransaction allows fee adjustment in the UI.
-            try {
-                const feeResult = await callSilent(sendPopupCall, 'blockchainEstimateFee', {
-                    coin,
-                    request: { blocks: [2], feeLevels: 'smart' },
-                });
-                const levels = feeResult.success ? feeResult.payload?.levels : undefined;
-                const level =
-                    levels?.find((l: { label?: string }) => l.label === 'normal') ?? levels?.[0];
-                if (level?.maxFeePerGas) {
-                    maxFeePerGas = level.maxFeePerGas;
-                    maxPriorityFeePerGas =
-                        maxPriorityFeePerGas ?? level.maxPriorityFeePerGas ?? '0';
-                } else if (level?.feePerUnit) {
-                    // Network doesn't support EIP-1559 — use legacy
-                    transaction.gasPrice = toHex(level.feePerUnit);
-                }
-            } catch {
-                // Fee estimation failed — will use defaults below
+            const feeResult = await TrezorBlockchain.estimateFeeLevels({
+                coin,
+                request: { blocks: [2], feeLevels: 'smart' },
+            });
+            const levels = feeResult.success ? feeResult.payload.levels : undefined;
+            const level = levels?.find(l => l.label === 'normal') ?? levels?.[0];
+            if (level?.maxFeePerGas) {
+                maxFeePerGas = level.maxFeePerGas;
+                maxPriorityFeePerGas = maxPriorityFeePerGas ?? level.maxPriorityFeePerGas ?? '0';
+            } else if (level?.feePerUnit) {
+                // Network doesn't support EIP-1559 — use legacy
+                transaction.gasPrice = toHex(level.feePerUnit);
             }
         }
 
@@ -799,17 +772,8 @@ const handleXrpSend = async (
     }
 
     // Auto-fill fee (default 12 drops if estimation fails)
-    let fee = '12';
-    try {
-        const feeResult = await callSilent(sendPopupCall, 'blockchainEstimateFee', {
-            coin,
-        });
-        if (feeResult.success && feeResult.payload?.levels?.[0]?.feePerUnit) {
-            fee = feeResult.payload.levels[0].feePerUnit;
-        }
-    } catch {
-        // Fee estimation failed — use default 12 drops
-    }
+    const feeResult = await TrezorBlockchain.estimateFee({ coin });
+    const fee = (feeResult.success && feeResult.payload.levels[0]?.feePerUnit) || '12';
 
     const signResult = await callPopup(sendPopupCall, 'rippleSignTransaction', {
         path,
@@ -1102,17 +1066,8 @@ const readJsonBody = (req: http.IncomingMessage): Promise<unknown> =>
         req.on('error', reject);
     });
 
-const MAX_CLIENT_NAME_LENGTH = 100;
-
-/**
- * The name a client declares in `initialize`, which is unvalidated JSON from a local caller. Suite
- * renders it in the consent prompt and carries it in the session manifest, so anything but a string
- * is dropped instead of reaching the renderer. Control characters and lone surrogates are reduced to
- * spaces so the name stays the single line of text the prompt expects, invisible format characters
- * (bidi overrides, joiners) are removed so they can neither reorder the text around the name nor
- * split a word, and the length is bounded to what a badge can show, counted in code points so that
- * the cut never leaves half of a surrogate pair.
- */
+// Sanitized here and not only at the connect-popup choke point, because the name is also logged
+// and kept in the session manifest.
 const readDeclaredClientName = (params?: Record<string, unknown>) => {
     const clientInfo = params?.clientInfo;
     const name =
@@ -1120,20 +1075,7 @@ const readDeclaredClientName = (params?: Record<string, unknown>) => {
             ? (clientInfo as { name?: unknown }).name
             : undefined;
 
-    if (typeof name !== 'string') return undefined;
-
-    const singleLineName = name
-        .replace(/\p{Cf}/gu, '')
-        .replace(/[\p{Cc}\p{Cs}]/gu, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const declaredName = Array.from(singleLineName)
-        .slice(0, MAX_CLIENT_NAME_LENGTH)
-        .join('')
-        // The cut can land on a space, which would be shown as a trailing one.
-        .trim();
-
-    return declaredName || undefined;
+    return sanitizeName(name);
 };
 
 export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
@@ -1153,7 +1095,6 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             id: string;
             method: string;
             payload: Record<string, unknown>;
-            silent?: boolean;
             origin: string;
             process?: {
                 name: string;
@@ -1179,7 +1120,6 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
                 id: call.id,
                 method: call.method,
                 payload: call.payload,
-                silent: call.silent,
                 sourceType: CALL_SOURCE_MCP,
                 origin: call.origin,
                 // Without a process the prompt shows no badge at all, so a caller Suite knows

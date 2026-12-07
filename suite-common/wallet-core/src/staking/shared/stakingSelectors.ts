@@ -1,12 +1,14 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getCardanoAccountPoolId, selectBestCardanoPool } from '../cardano/cardanoStakingUtils';
 import { type StakeSliceRootState } from '../stakingReducerTypes';
 
 export const selectStake = (state: StakeSliceRootState) => state.wallet.stake;
 
-export const selectStakeData = (state: StakeSliceRootState) => selectStake(state).data.data;
+export const selectStakeDataState = (state: StakeSliceRootState) => selectStake(state).data;
+
+export const selectStakeData = (state: StakeSliceRootState) => selectStakeDataState(state).data;
 
 export const selectStakeAccountKey = (state: StakeSliceRootState) => selectStake(state).accountKey;
 

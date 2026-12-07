@@ -9,14 +9,8 @@ import {
     selectIsDeviceInViewOnlyMode,
     selectSelectedDevice,
 } from '@suite-common/device';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
-import {
-    type AccountType,
-    NORMAL_ACCOUNT_TYPE,
-    type NetworkSymbol,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type AccountType, NORMAL_ACCOUNT_TYPE, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     accountsActions,
@@ -36,16 +30,15 @@ import {
     selectDeviceEnabledDiscoveryNetworkSymbols,
     selectDiscoveryNetworkSymbols,
 } from '@suite-native/discovery';
-import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import {
-    navigateByAccountState,
     navigateByYieldAccountState,
+    useNavigateByAccountState,
     useStablecoinYieldFirmwareUpdateAlert,
     useStakingNavigateAnalytics,
     useYieldEntryNavigationAnalytics,
-} from '@suite-native/module-earn';
+} from '@suite-native/earn';
+import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
     type AddCoinAccountStackParamList,
     AddCoinAccountStackRoutes,
     type AddCoinEarnFlowParams,
@@ -57,6 +50,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';
@@ -106,6 +100,7 @@ const LIMIT = 10; // Maximum number of manually added accounts per non-EVM netwo
 export const useAddCoinAccount = (networksSearchQuery?: string) => {
     const reportYieldEntryNavigation = useYieldEntryNavigationAnalytics();
     const reportStakingNavigate = useStakingNavigateAnalytics();
+    const navigateByAccountState = useNavigateByAccountState();
     const allNetworkSymbols = useSelector(selectSupportedNetworkSymbols);
 
     const { dispatch } = useServices(injectDispatch);
@@ -124,10 +119,6 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
     const enabledDiscoveryNetworkSymbols = useSelector(selectDeviceEnabledDiscoveryNetworkSymbols);
 
     const navigation = useNavigation<AddCoinAccountNavigationProps>();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
 
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const {
@@ -255,24 +246,12 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
                 });
                 break;
             case 'accounts':
-                if (isAssetsFirstEnabled) {
-                    navigation.replace(RootStackRoutes.AccountOverview, {
-                        accountKey,
-                        networkSymbol: symbol,
-                        accountType,
-                        accountIndex,
-                    });
-                } else {
-                    navigation.replace(RootStackRoutes.AccountDetailStack, {
-                        screen: AccountDetailStackRoutes.AccountDetail,
-                        params: {
-                            networkSymbol: symbol,
-                            accountType,
-                            accountIndex,
-                            closeActionType: 'close',
-                        },
-                    });
-                }
+                navigation.replace(RootStackRoutes.AccountOverview, {
+                    accountKey,
+                    networkSymbol: symbol,
+                    accountType,
+                    accountIndex,
+                });
                 break;
             case 'receive':
                 navigation.navigate(RootStackRoutes.ReceiveStack, {

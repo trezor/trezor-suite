@@ -2,10 +2,10 @@ import { type CSSProperties } from 'react';
 
 import { type DesktopAppUpdateState } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type FormStateTradingExchange } from '@suite-common/wallet-types';
 import { type DEVICE, type TokenInfo } from '@trezor/connect';
 import type { Protocol } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type UnknownTranslationKey = string;
 
@@ -146,6 +146,7 @@ export type ErrorToastPayload = {
         | 'sign-message-error'
         | 'verify-message-error'
         | 'sign-tx-error'
+        | 'broadcast-tx-error'
         | 'metadata-auth-error'
         | 'metadata-not-found-error'
         | 'metadata-unexpected-error'

@@ -1,11 +1,9 @@
 import { type AnalyticsDep } from '@suite-common/analytics';
 import { type DeviceRootState, selectDevices } from '@suite-common/device';
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type GetAccountSyncIntervalDep, type NetworksRootState } from '@suite-common/networks';
 import { type GetIsWindowVisibleDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    type NetworkSymbol,
     getNetworkOptional,
     isNetworkSymbol,
     isNetworkUsingExternalBackend,
@@ -24,24 +22,29 @@ import {
     shouldUseIdentities,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
-import TrezorConnect, {
+import {
+    BLOCKCHAIN_EVENT,
     type BlockchainBlock,
     type BlockchainError,
     type BlockchainNotification,
-} from '@trezor/connect';
+    TrezorBlockchain,
+} from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type Getter } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import type { TimerId } from '@trezor/type-utils';
-import { BigNumber, arrayDistinct, arrayToDictionary } from '@trezor/utils';
+import { BigNumber, arrayToDictionary, unique } from '@trezor/utils';
 
 import { BLOCKCHAIN_MODULE_PREFIX, blockchainActions } from './blockchainActions';
 import {
     type BlockchainRootState,
-    selectBlockchainState,
+    selectCardanoProtocolParameters,
     selectCustomBackends,
     selectIsCustomBackendConfigured,
     selectNetworkBlockchainInfo,
 } from './blockchainReducer';
+import { selectBlockchainSyncTimeout } from './blockchainSelectors';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccounts } from '../accounts/accountsSelectors';
 import {
@@ -68,7 +71,7 @@ type ReconnectBlockchainThunkParams = {
 export const reconnectBlockchainThunk = createThunk<unknown, ReconnectBlockchainThunkParams, void>(
     `${BLOCKCHAIN_MODULE_PREFIX}/reconnectBlockchainThunk`,
     payload =>
-        TrezorConnect.blockchainUnsubscribeFiatRates({
+        TrezorBlockchain.unsubscribeFiatRates({
             coin: asCoinSymbol(payload.symbol),
             identity: payload.identity,
         }),
@@ -77,7 +80,7 @@ export const reconnectBlockchainThunk = createThunk<unknown, ReconnectBlockchain
 const setBackendsToConnect = (backends: CustomBackend[]) =>
     Promise.all(
         backends.map(({ symbol, type, urls }) =>
-            TrezorConnect.blockchainSetCustomBackend({
+            TrezorBlockchain.setCustomBackend({
                 coin: asCoinSymbol(symbol),
                 blockchainLink: {
                     type,
@@ -94,9 +97,8 @@ export const setCustomBackendThunk = createThunk<
     NetworkSymbol,
     { state: SetCustomBackendThunkState }
 >(`${BLOCKCHAIN_MODULE_PREFIX}/setCustomBackendThunk`, async (symbol, { dispatch, getState }) => {
-    const blockchain = selectBlockchainState(getState());
     const backends = [
-        getBackendFromSettings(symbol, blockchain[symbol as LegacyNetworkSymbol].backends),
+        getBackendFromSettings(symbol, selectNetworkBlockchainInfo(getState(), symbol).backends),
     ];
     const result = await setBackendsToConnect(backends);
 
@@ -113,13 +115,21 @@ export type InitBlockchainThunkState = AccountsRootState &
     WalletSettingsRootState &
     NetworksRootState;
 
-export type InitBlockchainThunkDeps = WithServices<AnalyticsDep>;
+export type InitBlockchainThunkDeps = WithServices<
+    AnalyticsDep & { getDebugSettings: Getter<[], { showConnectLogs?: boolean }> }
+>;
 
 export const initBlockchainThunk = createThunk<
     void,
     void,
     { state: InitBlockchainThunkState; extra: InitBlockchainThunkDeps }
->(`${BLOCKCHAIN_MODULE_PREFIX}/initBlockchainThunk`, async (_, { dispatch, getState }) => {
+>(`${BLOCKCHAIN_MODULE_PREFIX}/initBlockchainThunk`, async (_, { dispatch, getState, extra }) => {
+    // The backends log along with Connect.
+    await TrezorBlockchain.updateSettings({
+        debug: extra.services.getDebugSettings().showConnectLogs,
+    });
+    TrezorBlockchain.on(BLOCKCHAIN_EVENT, ({ event: _event, ...action }) => dispatch(action));
+
     await dispatch(preloadFeeInfoThunk());
 
     // Load custom blockbook backend
@@ -171,7 +181,7 @@ export const subscribeBlockchainThunk = createThunk<
         const blocks = shouldSubscribeBlocks(symbol);
 
         if (onConnect && useIdentities) {
-            await TrezorConnect.blockchainSubscribe({ coin: asCoinSymbol(symbol), blocks });
+            await TrezorBlockchain.subscribe({ coin: asCoinSymbol(symbol), blocks });
         }
 
         // do NOT subscribe if there are no accounts
@@ -193,7 +203,7 @@ export const subscribeBlockchainThunk = createThunk<
               )
             : [{ accounts: accountsToSubscribe, coin: asCoinSymbol(symbol), blocks }];
 
-        return Promise.all(paramsArray.map(params => TrezorConnect.blockchainSubscribe(params)));
+        return Promise.all(paramsArray.map(params => TrezorBlockchain.subscribe(params)));
     },
 );
 
@@ -206,7 +216,7 @@ export const unsubscribeBlockchainThunk = createThunk<
     { state: UnsubscribeBlockchainThunkState }
 >(`${BLOCKCHAIN_MODULE_PREFIX}/unsubscribeBlockchainThunk`, (removedAccounts, { getState }) => {
     // collect unique symbols
-    const symbols = removedAccounts.map(({ symbol }) => symbol).filter(arrayDistinct);
+    const symbols = unique(removedAccounts.map(({ symbol }) => symbol));
     const allAccounts = selectAccounts(getState());
     const paramsArray = symbols.flatMap<{
         symbol: NetworkSymbol;
@@ -225,16 +235,14 @@ export const unsubscribeBlockchainThunk = createThunk<
                 true,
             );
 
-            const transformedRemovedAccounts = removedAccounts
-                .filter(acc => acc.symbol === symbol)
-                .map(getAccountIdentity)
-                .filter(arrayDistinct)
-                .map(identity => ({
-                    symbol,
-                    identity,
-                    blocks: false,
-                    accounts: accountIdentities[identity] ?? [],
-                }));
+            const transformedRemovedAccounts = unique(
+                removedAccounts.filter(acc => acc.symbol === symbol).map(getAccountIdentity),
+            ).map(identity => ({
+                symbol,
+                identity,
+                blocks: false,
+                accounts: accountIdentities[identity] ?? [],
+            }));
 
             return [...transformedRemovedAccounts, { symbol, blocks: true, accounts: [] }];
         } else {
@@ -252,9 +260,9 @@ export const unsubscribeBlockchainThunk = createThunk<
 
             return accounts.length
                 ? // there are some accounts left, update subscription
-                  TrezorConnect.blockchainSubscribe({ ...params, accounts })
+                  TrezorBlockchain.subscribe({ ...params, accounts })
                 : // there are no accounts left for this coin, disconnect backend
-                  TrezorConnect.blockchainDisconnect(params);
+                  TrezorBlockchain.disconnect(params);
         }),
     );
 });
@@ -283,7 +291,6 @@ export const syncAccountsWithBlockchainThunk = createThunk<
     `${BLOCKCHAIN_MODULE_PREFIX}/syncAccountsThunk`,
     async (symbol, { getState, dispatch, extra }) => {
         const accounts = selectAccounts(getState());
-        const blockchain = selectBlockchainState(getState());
         const {
             services: {
                 getIsWindowVisible,
@@ -293,7 +300,7 @@ export const syncAccountsWithBlockchainThunk = createThunk<
         const isWindowVisible = getIsWindowVisible();
 
         // First clear, to cancel last planned sync
-        tryClearTimeout(blockchain[symbol as LegacyNetworkSymbol].syncTimeout);
+        tryClearTimeout(selectBlockchainSyncTimeout(getState(), symbol));
 
         // Sync only when the app window is active
         const shouldSync = isWindowVisible;
@@ -310,9 +317,8 @@ export const syncAccountsWithBlockchainThunk = createThunk<
             );
         }
 
-        const blockchainInfo = selectNetworkBlockchainInfo(getState(), symbol);
         // Second clear, just to be sure that no other sync was planned while executing this one
-        tryClearTimeout(blockchainInfo.syncTimeout);
+        tryClearTimeout(selectBlockchainSyncTimeout(getState(), symbol));
 
         const timeout = setTimeout(
             () => dispatch(syncAccountsWithBlockchainThunk(symbol)),
@@ -378,6 +384,37 @@ export const onBlockMinedThunk = createThunk<
 
     return dispatch(syncAccountsWithBlockchainThunk(symbol));
 });
+
+type UpdateCardanoProtocolParametersThunkState = BlockchainRootState;
+
+// Cardano protocol parameters can change only at an epoch boundary, so they're read again for
+// a block of another epoch. Other blocks dispatch no actions, as this runs for every block.
+export const updateCardanoProtocolParametersThunk = createThunk<
+    void,
+    BlockchainBlock,
+    { state: UpdateCardanoProtocolParametersThunkState }
+>(
+    `${BLOCKCHAIN_MODULE_PREFIX}/updateCardanoProtocolParametersThunk`,
+    async (block, { dispatch }) => {
+        const symbol = asNetworkSymbol(block.coin.shortcut.toLowerCase());
+        const response = await TrezorBlockchain.getInfo({ coin: asCoinSymbol(symbol) });
+
+        if (!response.success) return;
+
+        dispatch(blockchainActions.setCardanoProtocolParameters({ ...response.payload, symbol }));
+    },
+    {
+        condition: ({ coin, epoch }, { getState }) => {
+            const symbol = coin.shortcut.toLowerCase();
+
+            return (
+                epoch !== undefined &&
+                isNetworkSymbol(symbol) &&
+                epoch !== selectCardanoProtocolParameters(getState(), symbol)?.epoch
+            );
+        },
+    },
+);
 
 type OnBlockchainNotificationThunkState = DeviceRootState &
     SyncAccountsWithBlockchainThunkState &
@@ -479,7 +516,7 @@ export const onBlockchainDisconnectThunk = createThunk<
         if (!network) return;
 
         const { symbol } = network;
-        const blockchain = selectBlockchainState(getState())[symbol as LegacyNetworkSymbol];
+        const blockchain = selectNetworkBlockchainInfo(getState(), symbol);
         const hasAccounts = findAccountsByNetwork(symbol, selectAccounts(getState())).length > 0;
 
         /**

@@ -1,9 +1,13 @@
 import { deviceInitialState } from '@suite-common/device';
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { fiatRatesInitialState, transactionsInitialState } from '@suite-common/wallet-core';
+import {
+    fiatRatesInitialState,
+    getWalletAssetKey,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type WalletAccountTransaction,
@@ -11,12 +15,15 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type AssetDetailState,
+    selectWalletAccountKeysByAssetKey,
     selectWalletAssetAccountKeys,
     selectWalletAssetCandidateAccountKeys,
 } from './assetDetailAccountKeysSelectors';
+import { type AssetTableState } from './homeAssetTableSelectors';
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const BOB = 'bobWallet@device:1' as StaticSessionId;
@@ -105,6 +112,7 @@ const createState = ({
     transactions = {},
     txsMarkedAsNotScam = {},
 }: CreateStateParams): AssetDetailState => ({
+    earn: { staking: mockStakingState() },
     device: {
         ...deviceInitialState,
         selectedDevice: mockSuiteDevice({ state: { staticSessionId: ALICE } }),
@@ -144,20 +152,42 @@ describe('selectWalletAssetAccountKeys', () => {
         expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([holder.key]);
     });
 
-    it('takes an emptied token account once it has a loaded transfer of the token that is not phishing', () => {
+    it('takes an emptied account of a recognized token even without loaded transfers', () => {
         const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
-        const withoutTransfers = mockAccount({
-            index: 1,
-            tokens: [{ contract: USDC, balance: '0' }],
-        });
+        const state = createState({ accounts: [emptied, mockAccount({ index: 1 })] });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+    });
+
+    it('takes an emptied account of a recognized token with a genuine transfer loaded', () => {
+        const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
         const state = createState({
-            accounts: [emptied, withoutTransfers],
+            accounts: [emptied],
             transactions: {
                 [emptied.key]: [mockTokenTransfer({ txid: 'a', contract: USDC, amount: '5' })],
             },
         });
 
         expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+    });
+
+    it('leaves out an emptied account of an unrecognized token without a genuine transfer', () => {
+        const airdropped = mockAccount({ tokens: [{ contract: SPAM_TOKEN, balance: '0' }] });
+        const state = createState({ accounts: [airdropped] });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN)).toEqual([]);
+    });
+
+    it('leaves out an emptied account of a recognized token whose loaded transfers are all phishing', () => {
+        const poisoned = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
+        const state = createState({
+            accounts: [poisoned],
+            transactions: {
+                [poisoned.key]: [mockTokenTransfer({ txid: 'zero', contract: USDC, amount: '0' })],
+            },
+        });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([]);
     });
 
     it('leaves out an emptied token account whose only transfers are phishing', () => {
@@ -217,5 +247,48 @@ describe('selectWalletAssetCandidateAccountKeys', () => {
         });
 
         expect(selectWalletAssetCandidateAccountKeys(state, ETH)).toEqual([mockAccount().key]);
+    });
+});
+
+const createAssetTableState = (accounts: Account[]) => {
+    const state = createState({ accounts });
+
+    return {
+        ...state,
+        networks: { [ETH]: { symbol: ETH, name: 'Ethereum' } },
+        wallet: {
+            ...state.wallet,
+            settings: {
+                enabledNetworks: [ETH],
+                localCurrency: 'usd',
+                areHomeAssetSmallBalancesShown: true,
+                homeAssetsTableGrouping: 'default',
+            },
+        },
+    } as unknown as AssetDetailState & AssetTableState;
+};
+
+describe('selectWalletAccountKeysByAssetKey', () => {
+    it('takes the emptied accounts of a recognized token no account holds anymore', () => {
+        const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
+        const state = createAssetTableState([emptied, mockAccount({ index: 1 })]);
+        const usdcKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC,
+        });
+
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([emptied.key]);
+    });
+
+    it('takes no accounts for an asset the wallet does not have', () => {
+        const state = createAssetTableState([mockAccount()]);
+        const usdcKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC,
+        });
+
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([]);
     });
 });

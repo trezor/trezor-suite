@@ -1,9 +1,9 @@
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { Row, Skeleton } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 export function BalancePlaceholder() {
     const shouldAnimate = useSelector(selectShouldAnimateLoadingSkeleton);

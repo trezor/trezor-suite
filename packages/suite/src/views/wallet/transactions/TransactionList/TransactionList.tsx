@@ -1,19 +1,19 @@
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Translation, useTranslation } from '@suite/intl';
 import { findAnchorTransactionPage, selectRouterAnchor } from '@suite/router';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { fetchAllTransactionsForAccountThunk } from '@suite-common/wallet-core';
+import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { DashboardSection } from '#src/components/dashboard';
-import { Pagination } from '#src/components/wallet';
-import { useSelector } from '#src/hooks/suite';
-import { type Account, type WalletAccountTransaction } from '#src/types/wallet';
+import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { Pagination } from '#src/components/wallet/Pagination';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { LoadOlderHistory } from './LoadOlderHistory';
 import { TransactionListActions } from './TransactionListActions/TransactionListActions';
@@ -32,6 +32,7 @@ interface TransactionListProps {
     customHeading?: ReactElement;
     isExportable?: boolean;
     isTxFilteringEnabled?: boolean;
+    customNoTransactions?: ReactNode;
 }
 
 export const TransactionList = ({
@@ -45,6 +46,7 @@ export const TransactionList = ({
     customTotalItems,
     isExportable = true,
     isTxFilteringEnabled = true,
+    customNoTransactions,
 }: TransactionListProps) => {
     const anchor = useSelector(selectRouterAnchor);
     const { dispatch } = useServices(injectDispatch);
@@ -184,6 +186,7 @@ export const TransactionList = ({
                     confirmedTxs={confirmedTxs}
                     accounts={accounts}
                     symbol={symbol}
+                    customNoTransactions={customNoTransactions}
                 />
 
                 <LoadOlderHistory accounts={accounts} />

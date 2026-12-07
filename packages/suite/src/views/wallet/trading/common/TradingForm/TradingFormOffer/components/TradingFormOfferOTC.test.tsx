@@ -8,10 +8,10 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { messages } from '@suite/intl';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TradingOTC } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type CurrentRate } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

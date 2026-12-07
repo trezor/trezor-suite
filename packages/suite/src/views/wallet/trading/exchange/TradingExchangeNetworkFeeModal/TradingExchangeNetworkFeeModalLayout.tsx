@@ -1,12 +1,16 @@
+import { type ReactNode } from 'react';
+import { useFormContext } from 'react-hook-form';
+
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { Banner, Column, Modal } from '@trezor/components';
 import { WarningCircleIcon } from '@trezor/icons';
 
 import { FeeLevels } from '#src/components/wallet/Fees/CollapsibleFees/FeeLevels/FeeLevels';
 import { useFeeLevels } from '#src/components/wallet/Fees/CollapsibleFees/FeeLevels/useFeeLevels';
 import { FeesContext, type FeesContextType } from '#src/components/wallet/Fees/context/FeesContext';
+import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
 
 import { TradingExchangeNetworkFeeModalTotal } from './TradingExchangeNetworkFeeModalTotal';
 
@@ -16,6 +20,7 @@ type TradingExchangeNetworkFeeModalLayoutProps = {
     isConfirmDisabled: boolean;
     onConfirm: () => void;
     onClose: () => void;
+    feeLevels?: ReactNode;
 };
 
 export const TradingExchangeNetworkFeeModalLayout = ({
@@ -24,9 +29,23 @@ export const TradingExchangeNetworkFeeModalLayout = ({
     isConfirmDisabled,
     onConfirm,
     onClose,
+    feeLevels,
 }: TradingExchangeNetworkFeeModalLayoutProps) => {
-    const { isTrc20Transfer, txMaxFee } = useFeeLevels(fees);
+    const { txMaxFee } = useFeeLevels(fees);
+    const form = useFormContext<FormState>();
+    const { hasCustomFeeErrors, validateCustomFee } = useCustomFeeValidation(form, {
+        feeInfo: fees.feeInfo,
+        networkType: fees.networkType,
+    });
     const composedLevel = fees.composedLevels?.[fees.selectedFee];
+
+    const onConfirmClick = async () => {
+        if (fees.networkType === 'ethereum' && !(await validateCustomFee())) {
+            return;
+        }
+
+        onConfirm();
+    };
 
     return (
         <Modal
@@ -37,8 +56,8 @@ export const TradingExchangeNetworkFeeModalLayout = ({
             bottomContent={
                 <>
                     <Modal.Button
-                        isDisabled={isConfirmDisabled}
-                        onClick={onConfirm}
+                        isDisabled={isConfirmDisabled || hasCustomFeeErrors}
+                        onClick={onConfirmClick}
                         data-testid="@trading/network-fee-modal/confirm"
                     >
                         <Translation id="TR_CONFIRM" />
@@ -56,14 +75,14 @@ export const TradingExchangeNetworkFeeModalLayout = ({
         >
             <FeesContext.Provider value={fees}>
                 <Column gap={16} overflow="unset">
-                    <FeeLevels
-                        showCurrentFee
-                        feeCardAppearance={{ minWidth: '100%', cardType: 'raised' }}
-                    />
-
-                    {!isTrc20Transfer && (
-                        <TradingExchangeNetworkFeeModalTotal txMaxFee={txMaxFee} />
+                    {feeLevels ?? (
+                        <FeeLevels
+                            showCurrentFee
+                            feeCardAppearance={{ minWidth: '100%', cardType: 'raised' }}
+                        />
                     )}
+
+                    <TradingExchangeNetworkFeeModalTotal txMaxFee={txMaxFee} />
 
                     {composedLevel?.type === 'error' && (
                         <Banner
@@ -73,8 +92,8 @@ export const TradingExchangeNetworkFeeModalLayout = ({
                                 <Translation
                                     id="TR_TRADING_NETWORK_FEE_MODAL_NOT_ENOUGH_FUNDS"
                                     values={{
-                                        networkDisplaySymbol: getNetworkDisplaySymbol(
-                                            account.symbol,
+                                        networkDisplaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
                                         ),
                                     }}
                                 />

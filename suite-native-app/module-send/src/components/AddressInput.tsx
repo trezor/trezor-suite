@@ -12,7 +12,6 @@ import {
 } from '@suite-common/networks';
 import { toTokenAddress } from '@suite-common/tokens';
 import { parseTransferUri } from '@suite-common/transfer-uri';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     ADDRESS_MAX_LENGTH,
     type AccountsRootState,
@@ -35,6 +34,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectGetState } from '@trezor/redux-utils';
 import { HELP_CENTER_EVM_ADDRESS_CHECKSUM, HELP_CENTER_SOLANA_HELP_URL } from '@trezor/urls';
 
@@ -229,7 +229,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         onQrNetworkMismatch?.(null);
         const corrected = correctAddress(qrCodeData);
         setValue(addressFieldName, corrected, { shouldValidate: true });
-        if (symbol && addressValidator.isAddressValid(corrected, symbol)) {
+        if (symbol && addressValidator.isAddressValid(symbol, corrected)) {
             analytics.report({
                 type: events.sendAddressFilledEvent.name,
                 payload: { method: 'qr' },
@@ -243,7 +243,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         if (corrected !== newValue) {
             setValue(addressFieldName, corrected, { shouldValidate: true });
         }
-        if (symbol && addressValidator.isAddressValid(corrected, symbol)) {
+        if (symbol && addressValidator.isAddressValid(symbol, corrected)) {
             analytics.report({
                 type: events.sendAddressFilledEvent.name,
                 payload: { method: 'manual' },

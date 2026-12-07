@@ -1,5 +1,5 @@
 import { type AnalyticsRootState, selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
-import { type Category, type Message } from '@suite-common/suite-types';
+import { type Category, type Message, type TradingType } from '@suite-common/suite-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { getActiveExperimentGroup } from './experimentUtils';
@@ -9,6 +9,7 @@ import {
     type ContextDomain,
     type ExperimentId,
     type ExperimentsItemType,
+    Feature,
     type FeatureDomain,
     type MessageSystemRootState,
 } from './messageSystemTypes';
@@ -34,6 +35,9 @@ export const selectMessageSystemCurrentSequence = (state: MessageSystemRootState
 
 export const selectMessageSystemConfigSource = (state: MessageSystemRootState) =>
     state.messageSystem.configSource;
+
+export const selectDismissedMessages = (state: MessageSystemRootState) =>
+    selectMessageSystem(state).dismissedMessages;
 
 const comparePriority = (a: Message, b: Message) => b.priority - a.priority;
 
@@ -210,6 +214,36 @@ export const selectIsFeatureDisabled = (
     return featureFlag !== undefined ? !featureFlag : (defaultValue ?? false);
 };
 
+type TradingFormType = Exclude<TradingType, 'concierge'>;
+
+const TRADING_FORM_FEATURES = Object.values({
+    exchange: Feature.trading.exchange,
+    buy: Feature.trading.buy,
+    sell: Feature.trading.sell,
+} satisfies Record<TradingFormType, FeatureDomain>);
+
+export const selectIsAllTradingDisabled = (state: MessageSystemRootState) =>
+    TRADING_FORM_FEATURES.every(domain => selectIsFeatureDisabled(state, domain));
+
+export const selectAllTradingDisabledMessageContent = (
+    state: MessageSystemRootState,
+    language: string,
+) => {
+    if (!selectIsAllTradingDisabled(state)) {
+        return undefined;
+    }
+
+    const [firstMessage, ...otherMessages] = TRADING_FORM_FEATURES.map(domain =>
+        selectFeatureMessage(state, domain),
+    );
+
+    if (!firstMessage || otherMessages.some(message => message?.id !== firstMessage.id)) {
+        return undefined;
+    }
+
+    return resolveMessageContent(firstMessage.content, language);
+};
+
 export const selectActiveKillswitchMessage = createMemoizedSelector(
     [selectActiveFeatureMessages],
     messages =>
@@ -225,10 +259,9 @@ export const selectAllManuallyAddedExperimentIds = (state: MessageSystemRootStat
 const selectValidMessages = (state: MessageSystemRootState) => state.messageSystem.validMessages;
 const selectValidExperiments = (state: MessageSystemRootState) =>
     state.messageSystem.validExperiments;
-const selectConfig = (state: MessageSystemRootState) => state.messageSystem.config;
 
 export const selectAllValidMessages = createMemoizedSelector(
-    [selectValidMessages, selectConfig],
+    [selectValidMessages, selectMessageSystemConfig],
     (validMessages, config) => {
         const allValidMessages = [
             ...validMessages.banner,
@@ -244,7 +277,7 @@ export const selectAllValidMessages = createMemoizedSelector(
 );
 
 export const selectAllValidExperiments = createMemoizedSelector(
-    [selectConfig, selectValidExperiments],
+    [selectMessageSystemConfig, selectValidExperiments],
     (config, validExperiments) => {
         if (!config?.experiments) return [];
 
@@ -258,8 +291,9 @@ export const selectAllValidExperiments = createMemoizedSelector(
     },
 );
 
-export const selectAllConfigExperiments = createMemoizedSelector([selectConfig], config =>
-    returnStableArrayIfEmpty(config?.experiments),
+export const selectAllConfigExperiments = createMemoizedSelector(
+    [selectMessageSystemConfig],
+    config => returnStableArrayIfEmpty(config?.experiments),
 );
 
 export const selectAllValidConfigExperiments = createMemoizedSelector(

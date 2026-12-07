@@ -1,27 +1,37 @@
-import { selectWalletAssetTokenDecimals, selectWalletAssetTokenSymbol } from '@suite-common/assets';
-import { type AssetAccount, selectAccountByKey } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
-import { CardList, Column, Text } from '@trezor/components';
+import { AssetItem } from '@suite/assets';
+import { selectAccountAssetCryptoBalance } from '@suite-common/assets';
+import { type TokenAddress } from '@suite-common/tokens';
+import { selectAccountByKey, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { CardList } from '@trezor/components';
 
-import { BaseCurrencyValue, FormattedCryptoAmount } from '#src/components/suite';
-import { useSelector } from '#src/hooks/suite';
-import { HOME_ASSET_LINE_GAP } from '#src/views/home/HomeAssetsTable/homeAssetTableLayout';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountIdentity } from './AssetDetailAccountIdentity';
 
 type AssetDetailAccountListItemProps = {
-    assetAccount: AssetAccount;
+    accountKey: AccountKey;
+    contractAddress: TokenAddress | undefined;
     onClick: (account: Account) => void;
+    'data-testid': string;
 };
 
 export const AssetDetailAccountListItem = ({
-    assetAccount,
+    accountKey,
+    contractAddress,
     onClick,
+    'data-testid': dataTestId,
 }: AssetDetailAccountListItemProps) => {
-    const { accountKey, assetKey, symbol, contractAddress, cryptoBalance } = assetAccount;
     const account = useSelector(state => selectAccountByKey(state, accountKey));
-    const tokenSymbol = useSelector(state => selectWalletAssetTokenSymbol(state, assetKey));
-    const tokenDecimals = useSelector(state => selectWalletAssetTokenDecimals(state, assetKey));
+    const cryptoBalance = useSelector(state =>
+        selectAccountAssetCryptoBalance(state, accountKey, contractAddress),
+    );
+
+    const fiatAmount = useSelector(state =>
+        account === null
+            ? null
+            : selectFiatFromCryptoValue(state, cryptoBalance, account.symbol, contractAddress),
+    );
 
     if (account === null) {
         return null;
@@ -31,24 +41,13 @@ export const AssetDetailAccountListItem = ({
         <CardList.Item onClick={() => onClick(account)}>
             <AssetDetailAccountIdentity
                 account={account}
-                data-testid={`@asset-detail/accounts/${account.accountType}/${account.index}`}
+                data-testid={`${dataTestId}/${account.accountType}/${account.index}`}
             />
-            <Column alignItems="flex-end" gap={HOME_ASSET_LINE_GAP}>
-                <BaseCurrencyValue
-                    amount={cryptoBalance}
-                    symbol={symbol}
-                    tokenAddress={contractAddress}
-                />
-                <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
-                    <FormattedCryptoAmount
-                        value={cryptoBalance}
-                        symbol={tokenSymbol ?? symbol}
-                        contractAddress={contractAddress}
-                        tokenDecimals={tokenDecimals}
-                        isCompact
-                    />
-                </Text>
-            </Column>
+            <AssetItem.Balance
+                networkSymbol={account.symbol}
+                contractAddress={contractAddress}
+                balance={{ cryptoAmount: cryptoBalance, fiatAmount }}
+            />
         </CardList.Item>
     );
 };

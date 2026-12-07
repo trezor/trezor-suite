@@ -15,7 +15,7 @@ import {
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingCryptoAssetChange } from '#src/hooks/wallet/trading/form/common/useTradingCryptoAssetChange';
 import { useTradingFiatCryptoAmount } from '#src/hooks/wallet/trading/form/common/useTradingFiatCryptoAmount';
 import { useTradingSendAssetBalance } from '#src/hooks/wallet/trading/form/common/useTradingSendAssetBalance';
@@ -101,8 +101,6 @@ export const useSellFormInputs = ({
             return;
         }
 
-        clearErrors([TRADING_FORM_OUTPUT_FIAT, TRADING_FORM_OUTPUT_AMOUNT]);
-
         const { cryptoInputValue, cryptoAmountWithReserve } = calcRatioAmount({
             divisor,
             balance: tokenData ? tokenData.balance || '0' : account.formattedBalance,
@@ -116,6 +114,17 @@ export const useSellFormInputs = ({
             fee: feeInUnits?.toString(),
         });
 
+        const isSameAmountApplied =
+            getValues(TRADING_FORM_AMOUNT_IN_CRYPTO) &&
+            getValues(TRADING_FORM_OUTPUT_AMOUNT) === cryptoAmountWithReserve;
+
+        if (isSameAmountApplied) {
+            setFractionButton(divisor);
+
+            return;
+        }
+
+        clearErrors([TRADING_FORM_OUTPUT_FIAT, TRADING_FORM_OUTPUT_AMOUNT]);
         setShowReserveBanner(cryptoAmountWithReserve !== cryptoInputValue);
 
         setValue(TRADING_FORM_OUTPUT_AMOUNT, cryptoAmountWithReserve, { shouldDirty: true });
@@ -127,6 +136,9 @@ export const useSellFormInputs = ({
         if (!account) {
             return;
         }
+
+        const isMaxApplied =
+            getValues(TRADING_FORM_AMOUNT_IN_CRYPTO) && getValues(TRADING_FORM_OUTPUT_MAX) === 0;
 
         if (tokenData) {
             const cryptoInputValue = calcMaxTokenAmount({
@@ -140,10 +152,12 @@ export const useSellFormInputs = ({
         }
 
         setValue(TRADING_FORM_OUTPUT_MAX, 0, { shouldDirty: true });
-        clearErrors([TRADING_FORM_OUTPUT_FIAT, TRADING_FORM_OUTPUT_AMOUNT]);
 
         setFractionButton(1);
-        switchToCryptoAmount();
+        if (!isMaxApplied) {
+            clearErrors([TRADING_FORM_OUTPUT_FIAT, TRADING_FORM_OUTPUT_AMOUNT]);
+            switchToCryptoAmount();
+        }
 
         composeRequest(TRADING_FORM_OUTPUT_AMOUNT);
     };

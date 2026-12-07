@@ -65,6 +65,11 @@ export const routes = [
         app: 'earn',
     },
     {
+        name: 'earn-positions',
+        pattern: '/earn/positions',
+        app: 'earn',
+    },
+    {
         name: 'suite-refer-a-friend',
         pattern: '/refer-a-friend',
         app: 'refer-a-friend',
@@ -96,6 +101,12 @@ export const routes = [
     {
         name: 'earn-yield-wrap',
         pattern: '/earn/yield/wrap',
+        app: 'earn-yield',
+        params: earnParams,
+    },
+    {
+        name: 'earn-yield-vault',
+        pattern: '/earn/yield/vault',
         app: 'earn-yield',
         params: earnParams,
     },
@@ -358,6 +369,11 @@ export const routes = [
     {
         name: 'wallet-trading-exchange-approval',
         pattern: '/accounts/coinmarket/exchange/approval',
+        app: 'wallet',
+    },
+    {
+        name: 'wallet-trading-exchange-allowance',
+        pattern: '/accounts/coinmarket/exchange/allowance',
         app: 'wallet',
     },
     {

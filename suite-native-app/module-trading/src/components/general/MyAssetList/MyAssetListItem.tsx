@@ -1,4 +1,6 @@
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { useSelector } from 'react-redux';
+
+import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
 import { AnimatedPressable, Box, VStack } from '@suite-native/atoms';
 import {
     BaseCurrencyAmountFormatter,
@@ -27,7 +29,12 @@ export type MyAssetListItemProps = {
 export const MyAssetListItem = ({ asset, onPress }: MyAssetListItemProps) => {
     const { applyStyle } = useNativeStyles();
     const { animatedStyle, handlePressIn, handlePressOut } = useTradingAssetPressStyle();
-    const { symbol, name, balance, fiatBalance, tokenSymbol, contract, isEnabled } = asset;
+    const { symbol, name, balance, fiatBalance, contract, isEnabled } = asset;
+
+    const nativeTokenName = useSelector((state: NetworksRootState) =>
+        selectNativeTokenName(state, symbol),
+    );
+    const assetName = contract ? name : (nativeTokenName ?? name);
 
     const hasFiatBalance = fiatBalance !== null;
 
@@ -61,14 +68,12 @@ export const MyAssetListItem = ({ asset, onPress }: MyAssetListItemProps) => {
             accessible
             accessibilityRole="button"
             accessibilityState={{ disabled: !isEnabled }}
-            accessibilityLabel={name}
+            accessibilityLabel={assetName}
             style={[animatedStyle, applyStyle(containerStyle, { isDisabled: !isEnabled })]}
         >
             <Box paddingHorizontal="sp8" paddingVertical="sp12">
                 <TradingAsset
                     assetType="crypto"
-                    name={name}
-                    symbol={tokenSymbol ?? getNetworkDisplaySymbol(symbol)}
                     contractAddress={contract}
                     networkSymbol={symbol}
                     rightContent={

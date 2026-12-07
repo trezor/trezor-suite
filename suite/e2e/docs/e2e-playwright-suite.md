@@ -11,6 +11,20 @@ _Note: All paths below are relative to the root of trezor-suite repository, if n
 - [Docker](https://docs.docker.com/desktop/mac/install/)
 - [Trezor user env](https://github.com/trezor/trezor-user-env)
 - No other instance of `Suite` or `trezord` service is running
+- [Foundry](https://getfoundry.sh/) (`anvil`), only for tests that use the `anvil` fixture
+
+### EVM network forks (Anvil)
+
+Tests that use the `anvil` fixture (e.g. `wallet/send-eth-anvil.test.ts`, `yield/deposit-anvil.test.ts`) start a fresh `anvil` fork of an EVM network for each test and connect Suite to it as a custom `evm-rpc` backend, so signed transactions are executed on the fork. How to write and debug them is in the [Forked Chain skill](../skills/forked-chain/SKILL.md).
+
+Tests that use the `anvilBlockbook` fixture also start a Blockbook in Docker that indexes the fork, and connect Suite to it as a custom `blockbook` backend, so Suite gets transaction history from the fork. They need Docker with host networking, i.e. Linux or CI, and the Blockbook image built once with `docker build --tag anvil-blockbook docker/anvil-blockbook` (compiles RocksDB, takes a while).
+
+Optional environment variables:
+
+- `ANVIL_BIN` – path to the `anvil` binary, defaults to `anvil` in `PATH`
+- `ANVIL_FORK_URL_<SYMBOL>` (e.g. `ANVIL_FORK_URL_ETH`) – upstream RPC to fork from, defaults to the network's public endpoint in `support/anvilNetworks.ts`
+- `ANVIL_FORK_BLOCK_NUMBER_<SYMBOL>` – pins the fork to a block, defaults to the latest block
+- `BLOCKBOOK_IMAGE` – Docker image with the Blockbook for `anvilBlockbook`, defaults to `anvil-blockbook`
 
 ### Common steps
 
@@ -57,7 +71,9 @@ _Note: All paths below are relative to the root of trezor-suite repository, if n
 
 1. **To check for flakiness** you can specify test/suite and how many time it should run: `--repeat-each=10`
 
-1. **To check for flakiness on CI** you can edit in `packages/suite/package.json` script `"test:orchestrated:e2e:desktop": "NODE_OPTIONS='--no-warnings=DEP0040' yarn xvfb-maybe -- pwc-p --config=./playwright-config/playwright-desktop-nightly.config.ts --repeat-each=30 --grep=<test-file-name>",`, commit, push and run this CI against your branch. This will run this one test 30 times. Please, always specify limited number of tests, never run full suite 30 times.
+1. **To check for flakiness on CI** make these two temporary changes, commit, push and run this CI against your branch. This will run this one test 30 times. Please, always specify limited number of tests, never run full suite 30 times.
+    - Append `--grep=<test-file-name> --pass-with-no-tests` to the `test:orchestrated:discover` script in `suite/e2e/package.json`
+    - Add `repeatEach: 30` to `baseConfig` in `suite/e2e/playwright-config/playwright-base.config.ts`
 
 1. **To debug test** add `await page.pause();` to place where you want test to stop. Debugger window will open. This works only in `--headed` run.
 

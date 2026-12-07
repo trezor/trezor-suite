@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldClaimAccountItem } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -8,6 +7,7 @@ import { getTranslation } from '@suite-native/intl';
 import { fireEvent } from '@suite-native/test-utils';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldClaimRewardsSummaryCard } from './YieldClaimRewardsSummaryCard';
 
@@ -51,6 +51,10 @@ jest.mock('@suite-common/wallet-core', () => ({
 jest.mock('@suite-native/earn', () => ({
     ...jest.requireActual('@suite-native/earn'),
     useMessageSystemYield: () => ({ isDisabled: false }),
+    useStablecoinYieldFirmwareUpdateAlert: () => ({
+        isFirmwareSupported: () => mockFirmwareSupported,
+        showFirmwareUpdateAlert: jest.fn(),
+    }),
 }));
 jest.mock('@suite-native/icons', () => ({
     ...jest.requireActual('@suite-native/icons'),
@@ -59,12 +63,6 @@ jest.mock('@suite-native/icons', () => ({
 jest.mock('@suite-native/formatters', () => ({
     ...jest.requireActual('@suite-native/formatters'),
     BaseCurrencyAmountFormatter: () => null,
-}));
-jest.mock('../../hooks/yield/useStablecoinYieldFirmwareUpdateAlert', () => ({
-    useStablecoinYieldFirmwareUpdateAlert: () => ({
-        isFirmwareSupported: () => mockFirmwareSupported,
-        showFirmwareUpdateAlert: jest.fn(),
-    }),
 }));
 jest.mock('@suite-native/atoms', () => ({
     ...jest.requireActual('@suite-native/atoms'),

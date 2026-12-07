@@ -9,8 +9,9 @@ describe.skip('Manual', () => {
             testCase: 'Check an account',
             prerequisites: ['an app with an account BTC already imported'],
             steps: [
-                'Navigate to My assets and click on any Bitcoin account to open Account detail page',
-                'Verify graph and Transactions history cards are displayed',
+                'Navigate to Accounts and select a Bitcoin account to open its account overview',
+                'Verify the account label, balance and settings action are displayed',
+                'Select the Bitcoin row to open the asset detail and verify the transaction history is displayed',
                 'Click on any transaction to open tx detail page',
                 'Verify tx detail info is displayed and check buttons: Parameters, Compare values, Inputs & Outputs',
             ],

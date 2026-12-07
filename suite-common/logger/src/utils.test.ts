@@ -1,5 +1,6 @@
-import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { deviceActions } from '@suite-common/device';
+import { type PersistentDeviceData } from '@suite-common/suite-types';
+import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { accountsActions } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -8,13 +9,16 @@ import {
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     REDACTED_REPLACEMENT,
     redactAccount,
     redactAction,
     redactDevice,
+    redactDeviceId,
     redactDiscovery,
+    redactPersistentDeviceData,
 } from './utils';
 
 describe('logsUtils', () => {
@@ -25,7 +29,20 @@ describe('logsUtils', () => {
         ),
         symbol: asNetworkSymbol('btc'),
     });
-    const device = mockSuiteDevice();
+    const device = mockSuiteDevice({
+        thp: {
+            credentials: [
+                {
+                    trezor_static_public_key: 'trezor-static-public-key',
+                    credential: 'credential',
+                    host_static_key: 'host-static-key',
+                    autoconnect: false,
+                },
+            ],
+            channel: 'f20f',
+        },
+        passwords: { 1: { fileName: 'file', aesKey: 'aes-key', key: 'key' } },
+    });
 
     describe('redactAccount', () => {
         it('should redact sensitive fields on account', () => {
@@ -45,21 +62,113 @@ describe('logsUtils', () => {
         });
     });
 
+    describe(redactDeviceId.name, () => {
+        it('replaces the device id with a short token', () => {
+            expect(redactDeviceId('device-id')).toMatch(/^\[redacted-[0-9a-f]{8}\]$/);
+        });
+
+        it('returns the same token for the same device id', () => {
+            expect(redactDeviceId('device-id')).toBe(redactDeviceId('device-id'));
+        });
+
+        it('returns different tokens for different device ids', () => {
+            expect(redactDeviceId('device-id')).not.toBe(redactDeviceId('other-device-id'));
+        });
+
+        it('falls back to the plain placeholder without a device id', () => {
+            expect(redactDeviceId(undefined)).toBe(REDACTED_REPLACEMENT);
+            expect(redactDeviceId(null)).toBe(REDACTED_REPLACEMENT);
+        });
+    });
+
     describe('redactDevice', () => {
         it('should redact sensitive fields on device', () => {
             expect(redactDevice(device)).toEqual({
                 ...device,
-                id: REDACTED_REPLACEMENT,
+                id: redactDeviceId(device.id),
                 label: REDACTED_REPLACEMENT,
                 firmwareReleaseConfigInfo: REDACTED_REPLACEMENT,
                 state: REDACTED_REPLACEMENT,
                 metadata: REDACTED_REPLACEMENT,
+                passwords: REDACTED_REPLACEMENT,
+                key: REDACTED_REPLACEMENT,
+                descriptor: { ...device.descriptor, id: REDACTED_REPLACEMENT },
+                thp: { ...device.thp, credentials: REDACTED_REPLACEMENT },
                 features: {
                     ...device.features,
-                    device_id: REDACTED_REPLACEMENT,
+                    device_id: redactDeviceId(device.features?.device_id),
                     session_id: REDACTED_REPLACEMENT,
                     label: REDACTED_REPLACEMENT,
                 },
+            });
+        });
+    });
+
+    describe(redactPersistentDeviceData.name, () => {
+        const persistentDeviceData: PersistentDeviceData = {
+            ...defaultDevicePersistentData,
+            label: 'My Trezor',
+            descriptors: [{ apiType: 'usb', id: 'usb-serial' }],
+            thp: { credentials: [], channel: 'f20f' },
+            authenticityResult: {
+                valid: true,
+                optigaResult: { valid: true, rootPubKey: 'root', serialNumber: 'optiga-serial' },
+                tropicResult: { valid: true, rootPubKey: 'root', serialNumber: 'tropic-serial' },
+                mcuResult: {
+                    valid: false,
+                    error: 'SERIAL_NUMBER_MISMATCH',
+                    serialNumber: 'mcu-serial',
+                },
+            },
+            lastEntropyCheckResult: {
+                success: true,
+                xpubHashes: { "m/84'/0'/0'": 'xpub-hash' },
+                discoveryCheckFailedPaths: [],
+            },
+        };
+
+        it('redacts sensitive data when requested', () => {
+            expect(redactPersistentDeviceData(persistentDeviceData, true)).toMatchObject({
+                device_id: redactDeviceId(persistentDeviceData.device_id),
+                label: REDACTED_REPLACEMENT,
+                authenticityResult: {
+                    valid: true,
+                    optigaResult: {
+                        valid: true,
+                        rootPubKey: 'root',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                    tropicResult: {
+                        valid: true,
+                        rootPubKey: 'root',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                    mcuResult: {
+                        valid: false,
+                        error: 'SERIAL_NUMBER_MISMATCH',
+                        serialNumber: REDACTED_REPLACEMENT,
+                    },
+                },
+                lastEntropyCheckResult: {
+                    success: true,
+                    xpubHashes: REDACTED_REPLACEMENT,
+                    discoveryCheckFailedPaths: [],
+                },
+            });
+        });
+
+        it('keeps absent identifiers and authenticity results absent', () => {
+            const withoutIdentifiers: PersistentDeviceData = {
+                ...persistentDeviceData,
+                device_id: null,
+                label: null,
+                authenticityResult: { valid: false, error: 'connect error' },
+            };
+
+            expect(redactPersistentDeviceData(withoutIdentifiers, true)).toMatchObject({
+                device_id: null,
+                label: null,
+                authenticityResult: { valid: false, error: 'connect error' },
             });
         });
     });
@@ -77,6 +186,31 @@ describe('logsUtils', () => {
             expect(redactedAccount.descriptor).toBe(REDACTED_REPLACEMENT);
             expect(redactedAccount.deviceState).toBe(REDACTED_REPLACEMENT);
         });
+
+        it.each([deviceActions.connectDevice.type, deviceActions.setRememberDevice.type])(
+            'redacts the nested device of a %s log entry',
+            type => {
+                const entry = {
+                    datetime: 'Thu, 01 Jan 1970 00:00:00 GMT',
+                    type,
+                    payload: { device, remember: true },
+                };
+
+                expect(redactAction(entry).payload).toEqual({
+                    device: redactDevice(device),
+                    remember: true,
+                });
+            },
+        );
+
+        it.each([deviceActions.updateSelectedDevice.type, deviceActions.deviceDisconnect.type])(
+            'redacts the device payload of a %s log entry',
+            type => {
+                const entry = { datetime: 'Thu, 01 Jan 1970 00:00:00 GMT', type, payload: device };
+
+                expect(redactAction(entry).payload).toEqual(redactDevice(device));
+            },
+        );
     });
 
     describe(redactDiscovery.name, () => {

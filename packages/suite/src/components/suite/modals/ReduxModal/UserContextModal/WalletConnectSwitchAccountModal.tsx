@@ -8,15 +8,16 @@ import { type Account } from '@suite-common/wallet-types';
 import { sortByCoin } from '@suite-common/wallet-utils';
 import {
     getSessionNetworks,
+    isWalletConnectSupportedAccount,
     selectSessions,
     switchSelectedAccountThunk,
     walletConnectActions,
 } from '@suite-common/walletconnect';
-import { Column, Modal, type Option, Select } from '@trezor/components';
+import { Column, Modal, Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { WalletConnectAccountOption } from './WalletConnectAccountOption';
 
@@ -40,7 +41,11 @@ export const WalletConnectSwitchAccountModal = ({
                       getSessionNetworks(session)
                           .filter(network => network.status === 'active')
                           .flatMap(network =>
-                              accounts.filter(account => account.symbol === network.symbol),
+                              accounts.filter(
+                                  account =>
+                                      account.symbol === network.symbol &&
+                                      isWalletConnectSupportedAccount(account),
+                              ),
                           ),
                       supportedNetworks,
                   )
@@ -48,7 +53,9 @@ export const WalletConnectSwitchAccountModal = ({
         [accounts, session, supportedNetworks],
     );
     const [selectedDefaultAccount, setSelectedDefaultAccount] = useState<Account | null>(
-        session?.lastAccount || selectableAccounts[0] || null,
+        selectableAccounts.find(account => account.key === session?.lastAccount?.key) ??
+            selectableAccounts[0] ??
+            null,
     );
 
     const handleSwitch = () => {
@@ -87,10 +94,8 @@ export const WalletConnectSwitchAccountModal = ({
                     isMenuFullWidth
                     value={selectedDefaultAccount}
                     options={selectableAccounts}
-                    formatOptionLabel={(account: Account) => (
-                        <WalletConnectAccountOption account={account} />
-                    )}
-                    onChange={(option: Option) => setSelectedDefaultAccount(option)}
+                    formatOptionLabel={account => <WalletConnectAccountOption account={account} />}
+                    onChange={setSelectedDefaultAccount}
                 />
             </Column>
         </Modal>

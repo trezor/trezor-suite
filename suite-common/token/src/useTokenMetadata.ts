@@ -6,6 +6,7 @@ import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type TokenMetadata, TokenMetadataContext } from './TokenMetadataContext';
+import { getTokenMetadataKey } from './tokenMetadataKey';
 import { selectTokenByNetworkAndContract } from './tokenMetadataSelectors';
 
 /**
@@ -14,18 +15,23 @@ import { selectTokenByNetworkAndContract } from './tokenMetadataSelectors';
  * Native-coin inputs have no contract and therefore no token metadata.
  */
 export const useTokenMetadata = (
-    networkSymbol: NetworkSymbol,
+    networkSymbol: NetworkSymbol | undefined,
     contractAddress: TokenAddress | undefined,
 ): TokenMetadata | null => {
     const { tokensByNetwork } = useContext(TokenMetadataContext);
+
     const accountToken = useSelector((state: AccountsRootState) =>
-        contractAddress
+        networkSymbol && contractAddress
             ? selectTokenByNetworkAndContract(state, networkSymbol, contractAddress)
             : null,
     );
-    const contextToken = contractAddress
-        ? tokensByNetwork.get(networkSymbol)?.get(contractAddress)
-        : undefined;
+
+    const contextToken =
+        networkSymbol && contractAddress
+            ? tokensByNetwork
+                  .get(networkSymbol)
+                  ?.get(getTokenMetadataKey(networkSymbol, contractAddress))
+            : undefined;
 
     if (!accountToken || !contextToken) {
         return accountToken ?? contextToken ?? null;
@@ -38,5 +44,6 @@ export const useTokenMetadata = (
         symbol: accountToken.symbol || contextToken.symbol,
         decimals: accountToken.decimals ?? contextToken.decimals,
         standard: accountToken.standard ?? contextToken.standard,
+        ...(contextToken.isRecognized && { isRecognized: true }),
     };
 };

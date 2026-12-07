@@ -19,6 +19,9 @@
             "path": "../../suite-common/persistent-device-data"
         },
         {
+            "path": "../../suite-common/refer-a-friend"
+        },
+        {
             "path": "../../suite-common/suite-sync"
         },
         {
@@ -53,7 +56,7 @@
         { "path": "../../suite-native/storage" },
         { "path": "../../suite-native/toasts" },
         {
-            "path": "../../suite-native/trading-state"
+            "path": "../../suite-native/trading-shared"
         },
         {
             "path": "../../packages/connect-common"

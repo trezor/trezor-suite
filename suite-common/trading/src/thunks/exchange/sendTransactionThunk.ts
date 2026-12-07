@@ -5,7 +5,9 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { tradingThunks } from '../common';
 import {
+    type SendDexTransactionThunkDeps,
     type SendDexTransactionThunkProps,
+    type SendDexTransactionThunkState,
     sendDexTransactionThunk,
 } from './sendDexTransactionThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
@@ -22,6 +24,7 @@ import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
+import { type RecomposeAndSignTxThunkState } from '../common/recomposeAndSignTxThunk';
 
 export type SendTransactionThunkProps = {
     trade: ExchangeTrade | undefined;
@@ -30,7 +33,11 @@ export type SendTransactionThunkProps = {
     isSlip24Active?: boolean;
 } & SendDexTransactionThunkProps;
 
-export type SendTransactionThunkState = TradingRootState;
+export type SendTransactionThunkState = TradingRootState &
+    SendDexTransactionThunkState &
+    RecomposeAndSignTxThunkState;
+
+export type SendTransactionThunkDeps = SendDexTransactionThunkDeps;
 
 export const sendTransactionThunk = createThunk<
     undefined,
@@ -38,6 +45,7 @@ export const sendTransactionThunk = createThunk<
     {
         rejectValue: TradingError;
         state: SendTransactionThunkState;
+        extra: SendTransactionThunkDeps;
     }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/sendTransaction`,

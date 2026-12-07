@@ -1,7 +1,7 @@
-import { useDevice } from '@suite/device';
+import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
+import { toTokenAddress } from '@suite-common/tokens';
 import { type Account, type AllowanceLimitType } from '@suite-common/wallet-types';
 import { Banner, CardList, Column, Modal } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
@@ -31,6 +31,7 @@ type ApproveModalProps = {
     onSent: (txid: string) => void;
     onSendFailed?: () => void;
     onCancel?: () => void;
+    ensureDeviceReady: () => Promise<boolean>;
 };
 
 export const ApproveModal = ({
@@ -49,8 +50,8 @@ export const ApproveModal = ({
     onSent,
     onSendFailed,
     onCancel,
+    ensureDeviceReady,
 }: ApproveModalProps) => {
-    const { device } = useDevice();
     const { handleClick, disabled: isConfirmInProgress } = useAsyncClickHandler();
 
     const {
@@ -87,12 +88,22 @@ export const ApproveModal = ({
     // when the signing fails, so the user can retry or cancel.
     if (!token?.symbol || isSending) return null;
 
-    const displaySymbol = getDisplaySymbol(token.symbol, token.contract);
+    const tokenContract = toTokenAddress(token.contract);
+    const displaySymbol = (
+        <AssetSymbol networkSymbol={account.symbol} contractAddress={tokenContract} isTruncated />
+    );
     const currentLimit =
         preapprovedAmount && preapprovedAmount !== '0' ? preapprovedAmount : undefined;
     const hasCurrentLimit = currentLimit !== undefined;
 
     const { formState } = methods;
+
+    const onContinue = () =>
+        handleClick(async () => {
+            if (await ensureDeviceReady()) {
+                await confirmAndSend();
+            }
+        });
 
     return (
         <Form form={methods} formState={formState}>
@@ -107,8 +118,8 @@ export const ApproveModal = ({
                         <Modal.Button
                             data-testid="@modal/approve/continue-button"
                             isLoading={isComposing || isConfirmInProgress}
-                            isDisabled={!device?.connected || !canSubmit || isConfirmInProgress}
-                            onClick={() => handleClick(confirmAndSend)}
+                            isDisabled={!canSubmit || isConfirmInProgress}
+                            onClick={onContinue}
                         >
                             <Translation id="TR_CONTINUE" />
                         </Modal.Button>
@@ -140,9 +151,7 @@ export const ApproveModal = ({
                             <AllowanceCurrentLimitRow
                                 label="TR_APPROVAL_CURRENT_LIMIT"
                                 networkSymbol={account.symbol}
-                                contractAddress={token.contract}
-                                symbol={displaySymbol}
-                                decimals={token.decimals}
+                                contractAddress={tokenContract}
                                 amount={currentLimit}
                             />
                         )}
@@ -152,7 +161,7 @@ export const ApproveModal = ({
                             networkSymbol={account.symbol}
                             onSelect={selectLimitType}
                             provider={provider}
-                            token={token}
+                            contractAddress={tokenContract}
                             displayAmount={inputAmount}
                             hasPreapprovedAmount={hasCurrentLimit}
                         />

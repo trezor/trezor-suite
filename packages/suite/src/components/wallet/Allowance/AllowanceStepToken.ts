@@ -1,8 +1,7 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type TokenAddress } from '@suite-common/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type AllowanceStepToken = {
     networkSymbol: NetworkSymbol;
-    contractAddress: string;
-    symbol: string;
-    decimals: number;
+    contractAddress: TokenAddress;
 };

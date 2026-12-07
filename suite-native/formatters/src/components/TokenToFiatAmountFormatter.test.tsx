@@ -1,7 +1,7 @@
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TokenToFiatAmountFormatter } from './TokenToFiatAmountFormatter';
 

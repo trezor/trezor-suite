@@ -1,6 +1,6 @@
 import { type AddressValidatorDep } from '@suite-common/networks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { isAddressDeprecated } from './isAddressDeprecated';
 
@@ -26,7 +26,7 @@ describe('isAddressDeprecated', () => {
         });
 
         expect(isAddressDeprecated({ ...deps, address, symbol })).toBe(expected);
-        expect(deps.addressValidator.isAddressValid).toHaveBeenCalledWith(address, 'btc');
+        expect(deps.addressValidator.isAddressValid).toHaveBeenCalledWith('btc', address);
     });
 
     it.each([

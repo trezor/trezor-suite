@@ -12,7 +12,7 @@ import {
     type TradingTradeSellExchangeType,
     deriveBitcoinSwapFromAddresses,
 } from '@suite-common/trading';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type PrecomposedLevels,
@@ -20,6 +20,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';
 
@@ -39,6 +40,7 @@ jest.mock('@suite/intl', () => ({
 }));
 
 let mockComposedLevels: PrecomposedLevels | undefined;
+let mockSelectedFee = 'normal';
 
 jest.mock('#src/hooks/wallet/form/useCompose', () => ({
     useCompose: () => ({
@@ -51,7 +53,7 @@ jest.mock('#src/hooks/wallet/form/useCompose', () => ({
 }));
 
 jest.mock('#src/hooks/wallet/form/useFees', () => ({
-    useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: 'normal' }),
+    useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: mockSelectedFee }),
 }));
 
 jest.mock('#src/utils/wallet/trading/tradingUtils', () => ({
@@ -173,6 +175,22 @@ const FEE_ERROR_LEVELS: PrecomposedLevels = {
     },
 };
 
+const getComposedLevel = (max: string): PrecomposedLevels[string] => ({
+    type: 'nonfinal',
+    max,
+    totalSpent: '100000',
+    fee: '1025',
+    feePerByte: '9.15',
+    bytes: 112,
+    inputs: [],
+});
+
+const MAX_LEVELS: PrecomposedLevels = {
+    high: getComposedLevel('0.7'),
+    normal: getComposedLevel('0.8'),
+    low: getComposedLevel('0.9'),
+};
+
 describe('useTradingComposeTransaction', () => {
     beforeEach(() => {
         mockGetComposeAddressPlaceholder.mockImplementation((account: Account) =>
@@ -183,6 +201,7 @@ describe('useTradingComposeTransaction', () => {
     afterEach(() => {
         jest.clearAllMocks();
         mockComposedLevels = undefined;
+        mockSelectedFee = 'normal';
     });
 
     it('shows the short fee error without the fee amount', async () => {
@@ -194,6 +213,73 @@ describe('useTradingComposeTransaction', () => {
             expect(
                 result.current.methods.getFieldState(TRADING_FORM_OUTPUT_AMOUNT).error?.message,
             ).toBe('AMOUNT_NOT_ENOUGH_CURRENCY_FEE'),
+        );
+    });
+
+    it('computes swap max at the high fee level', async () => {
+        mockComposedLevels = MAX_LEVELS;
+
+        const { result } = renderComposeTransaction({
+            type: 'exchange',
+            defaultValues: { setMaxOutputId: 0 },
+        });
+
+        await waitFor(() =>
+            expect(result.current.methods.getValues(TRADING_FORM_OUTPUT_AMOUNT)).toBe('0.7'),
+        );
+    });
+
+    it('computes swap max at the highest fee level that composes', async () => {
+        mockComposedLevels = {
+            ...MAX_LEVELS,
+            high: {
+                type: 'error',
+                error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+                errorMessage: { id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+            },
+        };
+
+        const { result } = renderComposeTransaction({
+            type: 'exchange',
+            defaultValues: { setMaxOutputId: 0 },
+        });
+
+        await waitFor(() =>
+            expect(result.current.methods.getValues(TRADING_FORM_OUTPUT_AMOUNT)).toBe('0.8'),
+        );
+    });
+
+    it('computes swap max at the custom fee level when no predefined level composes', async () => {
+        const feeError: PrecomposedLevels[string] = {
+            type: 'error',
+            error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+            errorMessage: { id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+        };
+        mockComposedLevels = {
+            high: feeError,
+            normal: feeError,
+            low: feeError,
+            custom: getComposedLevel('0.6'),
+        };
+        mockSelectedFee = 'custom';
+
+        const { result } = renderComposeTransaction({
+            type: 'exchange',
+            defaultValues: { setMaxOutputId: 0 },
+        });
+
+        await waitFor(() =>
+            expect(result.current.methods.getValues(TRADING_FORM_OUTPUT_AMOUNT)).toBe('0.6'),
+        );
+    });
+
+    it('computes sell max at the selected fee level', async () => {
+        mockComposedLevels = MAX_LEVELS;
+
+        const { result } = renderComposeTransaction({ defaultValues: { setMaxOutputId: 0 } });
+
+        await waitFor(() =>
+            expect(result.current.methods.getValues(TRADING_FORM_OUTPUT_AMOUNT)).toBe('0.8'),
         );
     });
 

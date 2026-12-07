@@ -1,7 +1,8 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol, getNetworkByYieldXyzId } from '@suite-common/wallet-config';
+import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
 import { isYieldVaultOperational } from '@suite-common/wallet-core';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type WrappedNativeVaultFields = Pick<YieldDtoV2, 'metadata' | 'network' | 'status' | 'token'>;
 

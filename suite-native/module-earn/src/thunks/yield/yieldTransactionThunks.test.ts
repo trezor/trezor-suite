@@ -4,7 +4,6 @@ import { selectSelectedDevice } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldFlowResolvedData,
     type YieldFlowToken,
@@ -24,9 +23,11 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type PushYieldActionReviewThunkDeps,
@@ -39,6 +40,10 @@ jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     default: {
         ethereumSignTransaction: jest.fn(),
+    },
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    TrezorBlockchain: {
         pushTransaction: jest.fn().mockResolvedValue({
             success: true,
             payload: { txid: '0xpushedtxid' },
@@ -131,7 +136,7 @@ const services = (): PushYieldActionReviewThunkDeps['services'] => ({
     },
 });
 
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const ethereumSignTransactionMock = TrezorConnect.ethereumSignTransaction as jest.Mock;
 const synchronizeSentTransactionThunkMock = synchronizeSentTransactionThunk as unknown as jest.Mock;
 const selectSelectedDeviceMock = selectSelectedDevice as jest.Mock;
@@ -266,9 +271,10 @@ describe('pushYieldActionReviewThunk', () => {
 
         expect(result).toEqual({ ok: true, txid: '0xpushedtxid' });
         expect(pushTransactionMock).toHaveBeenCalledWith({
-            tx: { hex: '0xsignedtx', disableAlternativeRPC: true },
+            tx: '0xsignedtx',
             coin: account.symbol,
             identity: account.deviceState,
+            disableAlternativeRPC: true,
         });
         expect(synchronizeSentTransactionThunkMock).toHaveBeenCalledWith({
             selectedAccount: account,

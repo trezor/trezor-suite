@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { blockchainActions, selectGapLimit } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const DEFAULT_GAP_LIMIT = 20;
 

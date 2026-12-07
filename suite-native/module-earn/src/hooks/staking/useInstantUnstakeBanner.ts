@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { useNetworkStakingPeriods } from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
-    type StakeRootState,
     type TransactionsRootState,
     getChangedInternalTx,
     getInstantStakeType,
     isSupportedEthStakingNetworkSymbol,
     selectAccountByKey,
     selectAccountTransactions,
-    selectUnstakingPeriodInDaysBySymbol,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type InstantUnstakeBannerData = {
     amount: string;
-    displaySymbol: string;
-    unstakingPeriodInDays: number | undefined;
+    symbol: NetworkSymbol;
+    unstakingPeriodInDays: number | null;
     dismiss: () => void;
 };
 
@@ -35,9 +34,7 @@ export const useInstantUnstakeBanner = (
     const descriptor = account?.descriptor;
     const symbol = account?.symbol;
 
-    const unstakingPeriodInDays = useSelector((state: StakeRootState) =>
-        selectUnstakingPeriodInDaysBySymbol(state, symbol ?? undefined),
-    );
+    const { exitPeriodDays: unstakingPeriodInDays } = useNetworkStakingPeriods(symbol ?? null);
 
     const [amount, setAmount] = useState<string | null>(null);
     const [isVisible, setIsVisible] = useState(false);
@@ -66,7 +63,7 @@ export const useInstantUnstakeBanner = (
 
     return {
         amount,
-        displaySymbol: getNetworkDisplaySymbol(symbol),
+        symbol,
         unstakingPeriodInDays,
         dismiss,
     };

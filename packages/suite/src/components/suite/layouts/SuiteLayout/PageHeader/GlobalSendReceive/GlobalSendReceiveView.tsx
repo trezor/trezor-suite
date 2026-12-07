@@ -26,6 +26,7 @@ type GlobalSendReceiveViewProps = {
     onClose: () => void;
     asset?: TradingAssetOption;
     sendTargets?: readonly GlobalSendTarget[];
+    isSendDisabled?: boolean;
 };
 
 export const GlobalSendReceiveView = ({
@@ -34,6 +35,7 @@ export const GlobalSendReceiveView = ({
     onClose,
     asset,
     sendTargets,
+    isSendDisabled,
 }: GlobalSendReceiveViewProps) => {
     const accounts = useSelector(selectAllAccountsToList);
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
@@ -89,6 +91,7 @@ export const GlobalSendReceiveView = ({
                 onOpen={handleOpen}
                 intent={buttonIntent}
                 priority={buttonPriority}
+                isSendDisabled={isSendDisabled}
             />
             {activeModal === 'send' && (
                 <GlobalSendModal

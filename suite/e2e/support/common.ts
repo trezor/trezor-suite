@@ -3,7 +3,11 @@ import { IntlMessageFormat } from 'intl-messageformat';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { formatCompactCryptoAmount, isMoneyLikeToken } from '@suite-common/formatters';
+import {
+    formatCompactCryptoAmount,
+    isMoneyLikeToken,
+    truncateCryptoAmount,
+} from '@suite-common/formatters';
 import { validJws } from '@suite-common/message-system/src/__fixtures__/messageSystemActions';
 import { getAccountDecimals } from '@suite-common/wallet-utils';
 import { BigNumber, localizeNumber, splitStringEveryNCharacters } from '@trezor/utils';
@@ -37,7 +41,14 @@ export function step(stepName?: string) {
             if (result instanceof Promise) {
                 const name =
                     stepName || `${this.constructor.name + '.' + (context.name as string)}`;
-                const params = args.map((arg: any) => JSON.stringify(arg)).join(', '); // Serialize arguments
+                // JSON.stringify throws on bigint, which on-chain amounts are.
+                const params = args
+                    .map((arg: any) =>
+                        JSON.stringify(arg, (_key, value) =>
+                            typeof value === 'bigint' ? `${value}n` : value,
+                        ),
+                    )
+                    .join(', ');
 
                 return test.step(`${name}(${params})`, async () => await result);
             }
@@ -127,6 +138,14 @@ export const toCompactAmount = (value: string, { tokenDecimals }: CompactAmountO
         locale: 'en-US',
         isMoneyLike: isMoneyLikeToken(tokenDecimals),
     });
+};
+
+export const toExactAmount = (value: string, decimals: number) => {
+    const amount = new BigNumber(value.replace(/,/g, ''));
+    const truncatedAmount = truncateCryptoAmount(amount, decimals);
+    const formattedAmount = localizeNumber(truncatedAmount, 'en-US', 0, decimals);
+
+    return amount.isEqualTo(truncatedAmount) ? formattedAmount : `${formattedAmount}…`;
 };
 
 /**

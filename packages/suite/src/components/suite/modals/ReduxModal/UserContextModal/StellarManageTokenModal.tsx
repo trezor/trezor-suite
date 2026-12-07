@@ -11,7 +11,7 @@ import {
     TokenManagementAction,
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     activateStellarTokenThunk,
     deactivateStellarTokenThunk,
@@ -23,12 +23,13 @@ import { formatNetworkAmount, getConvertedOrDefaultFeeInfo } from '@suite-common
 import { Banner, Button, Column, Modal, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SpinnerIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { Fees } from '#src/components/wallet/Fees/Fees';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useComposedLevelsPlaceholder } from '#src/hooks/wallet/form/useComposedLevelsPlaceholder';
 import { useFees } from '#src/hooks/wallet/form/useFees';
 
@@ -46,6 +47,7 @@ type StellarManageTokenModalProps =
           contractAddress: string;
           account?: Account;
           tokenBalance: string;
+          onSuccess?: () => void;
           onCancel: () => void;
       };
 
@@ -53,6 +55,7 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { mode, symbol, contractAddress, onCancel } = props;
     const tokenBalance = mode === 'deactivate' ? props.tokenBalance : undefined;
+    const onSuccess = mode === 'deactivate' ? props.onSuccess : undefined;
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = props.account ?? selectedAccount;
     const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
@@ -213,6 +216,8 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
                             type: 'deactivate-token-success',
                         }),
                     );
+
+                    onSuccess?.();
                 }
 
                 onCancel();

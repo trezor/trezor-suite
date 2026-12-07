@@ -1,6 +1,6 @@
-import type { Network } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type { FeeLevel } from '@trezor/connect';
+import type { Network } from '@trezor/network-module-suite-common-types';
 import { type BigNumber } from '@trezor/utils';
 
 import { type Account } from './account';

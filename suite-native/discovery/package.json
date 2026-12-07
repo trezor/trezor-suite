@@ -15,7 +15,9 @@
         "@mobily/ts-belt": "^3.13.1",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/device": "workspace:*",
+        "@suite-common/device-authenticity": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/persistent-device-data": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@suite-common/token-definitions": "workspace:*",
@@ -33,12 +35,12 @@
         "@suite-native/tokens": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/theme": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@suite-native/test-utils-store": "workspace:*"

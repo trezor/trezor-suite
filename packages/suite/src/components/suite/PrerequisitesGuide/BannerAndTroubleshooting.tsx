@@ -32,6 +32,7 @@ const getComponent = (prerequisite: PrerequisiteType | null) => {
         case 'device-disconnected':
             return <DeviceConnect />;
         case 'device-unacquired':
+        case 'device-pin-locked':
             return <DeviceAcquire />;
         case 'device-thp-locked':
             return <DeviceTrezorHostProtocolPair />;

@@ -35,11 +35,12 @@
         "@trezor/connect-common": "workspace:*",
         "@trezor/env-utils": "workspace:*",
         "@trezor/ipc-proxy": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "date-fns": "^4.1.0",
-        "immer": "11.1.18",
+        "immer": "11.2.9",
         "redux": "^5.0.1"
     },
     "devDependencies": {

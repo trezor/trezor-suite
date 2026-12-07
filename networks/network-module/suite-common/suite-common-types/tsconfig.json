@@ -1,29 +1,27 @@
 {
     "extends": "../../../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "libDev"
-    },
+    "compilerOptions": { "outDir": "libDev" },
     "references": [
+        {
+            "path": "../../../../suite-common/earn-stablecoin-defs"
+        },
+        {
+            "path": "../../../../packages/blockchain-core"
+        },
         {
             "path": "../../../../packages/connect-common"
         },
         {
             "path": "../../../../packages/crypto-utils"
         },
+        { "path": "../../../../packages/device" },
         {
             "path": "../../../../packages/device-utils"
         },
-        {
-            "path": "../../network-assets-types"
-        },
-        {
-            "path": "../../network-module-types"
-        },
+        { "path": "../../network-assets-types" },
+        { "path": "../../network-module-types" },
         {
             "path": "../../../../packages/type-utils"
-        },
-        {
-            "path": "../../../../packages/utils"
         }
     ]
 }

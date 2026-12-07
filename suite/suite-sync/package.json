@@ -11,7 +11,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@hookform/resolvers": "^5.4.0",
+        "@hookform/resolvers": "^5.9.2",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/device": "workspace:*",
         "@suite-common/message-system": "workspace:*",
@@ -31,14 +31,15 @@
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
+        "@trezor/lazy-loading": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/theme": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
-        "react-hook-form": "^7.77.0",
-        "react-redux": "9.3.0"
+        "react-hook-form": "^7.91.0",
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

@@ -4,7 +4,7 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { prepareFlagsReducer } from '@suite/flags';
 import { lockDevice, lockRouter, locksInitialState, locksReducer } from '@suite/locks';
 import { metadataReducer } from '@suite/metadata';
-import { modalReducer } from '@suite/modal';
+import { modalReducer, openModal } from '@suite/modal';
 import type { GotoThunkDeps, PathString } from '@suite/router';
 import {
     createSuiteRouterHistory,
@@ -16,13 +16,21 @@ import {
     routerLocationChange,
     routerMiddleware,
     routerReducer,
+    selectRouteName,
 } from '@suite/router';
 import {
     prepareSuiteSettingsReducer,
     suiteSettingsActions,
     suiteSettingsInitialState,
 } from '@suite/settings';
-import { onSuiteInit, onSuiteReady } from '@suite/suite-lifecycle';
+import {
+    SuiteLifecycleMark,
+    onSuiteInit,
+    onSuiteReady,
+    setConnectInitError,
+    suiteLifecycleInitialState,
+    suiteLifecycleReducer,
+} from '@suite/suite-lifecycle';
 import { type ConnectInitThunkDeps, connectInitThunk } from '@suite-common/connect-init';
 import {
     mockConnectInitDeviceEventHooks,
@@ -32,7 +40,6 @@ import {
     mockGetDebugSettings,
     mockGetThpSettings,
 } from '@suite-common/connect-init/mocks';
-import { connectPopupInitialState } from '@suite-common/connect-popup';
 import { prepareDeviceReducer } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import {
@@ -60,33 +67,32 @@ import {
     fetchFiatRatesThunk,
     initBlockchainThunk,
     initDevicesThunk,
-    initStakeDataThunk,
-    periodicCheckStakeDataThunk,
     periodicFetchFiatRatesThunk,
     preloadFeeInfoThunk,
-    stakeDataActions,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     type WalletConnectInitThunkDeps,
     walletConnectInitThunk,
     walletConnectInitialState,
 } from '@suite-common/walletconnect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
-import { asGetter, mock } from '@trezor/dependency-injection';
+import { asGetter, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { SUITE } from '#src/actions/suite/constants';
 import {
     type InitThunkDesktopApiDep,
     type InitThunkState,
     initThunk,
 } from '#src/actions/suite/initAction';
+import { BACKENDS_INIT_TIMEOUT_MS, BACKENDS_POLL_INTERVAL_MS } from '#src/constants/suite/backends';
 import { prepareSuiteMiddleware } from '#src/middlewares/suite/suiteMiddleware';
-import suiteReducer from '#src/reducers/suite/suiteReducer';
-import { createWalletReducer } from '#src/reducers/wallet';
+import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
 
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
 
@@ -127,7 +133,7 @@ const EMPTY_ACTION = { type: 'foo' } as any;
 
 const getInitialState = (): InitThunkState => ({
     networks: mockNetworksState(mockGetSupportedNetworks()),
-    suite: suiteReducer(undefined, EMPTY_ACTION),
+    suiteLifecycle: suiteLifecycleInitialState,
     suiteSettings: suiteSettingsInitialState,
     flags: flagsReducer(undefined, EMPTY_ACTION),
     locks: locksInitialState,
@@ -136,7 +142,6 @@ const getInitialState = (): InitThunkState => ({
     wallet: walletReducers(undefined, EMPTY_ACTION),
     messageSystem: messageSystemReducer(undefined, EMPTY_ACTION),
     tokenDefinitions: tokenDefinitionsInitialState,
-    connectPopup: connectPopupInitialState,
     walletConnect: walletConnectInitialState,
     device: deviceReducer(undefined, EMPTY_ACTION),
     metadata: metadataReducer(undefined, EMPTY_ACTION),
@@ -146,6 +151,7 @@ const getInitialState = (): InitThunkState => ({
 type Fixture = {
     description: string;
     actions: string[];
+    marks: SuiteLifecycleMark[];
     options: {
         initialPath?: string;
         expectedApp?: InitThunkState['router']['app'];
@@ -156,6 +162,7 @@ type Fixture = {
 const fixtures: Fixture[] = [
     {
         description: 'Successful normal run',
+        marks: [SuiteLifecycleMark.Init, SuiteLifecycleMark.Ready],
         options: {
             initialPath: '/accounts',
             expectedApp: 'wallet',
@@ -197,15 +204,13 @@ const fixtures: Fixture[] = [
             onLocationChangeThunk.pending.type,
             routerLocationChange.type,
             routerAppChanged.type,
-            periodicCheckStakeDataThunk.pending.type,
-            initStakeDataThunk.pending.type,
-            stakeDataActions.fetchStakeDataRequest.type,
             walletConnectInitThunk.pending.type,
             onSuiteReady.type,
         ],
     },
     {
         description: 'Successful non-existent path',
+        marks: [SuiteLifecycleMark.Init, SuiteLifecycleMark.Ready],
         options: {
             initialPath: '/foo-bar',
             expectedApp: 'unknown',
@@ -246,15 +251,13 @@ const fixtures: Fixture[] = [
             routerInitThunk.pending.type,
             onLocationChangeThunk.pending.type,
             routerLocationChange.type,
-            periodicCheckStakeDataThunk.pending.type,
-            initStakeDataThunk.pending.type,
-            stakeDataActions.fetchStakeDataRequest.type,
             walletConnectInitThunk.pending.type,
             onSuiteReady.type,
         ],
     },
     {
         description: 'TrezorConnect.init throws',
+        marks: [SuiteLifecycleMark.Init],
         options: {
             trezorConnectError: 'is broken',
             initialPath: '/version',
@@ -281,7 +284,7 @@ const fixtures: Fixture[] = [
             gotoThunk.fulfilled.type,
             initialRedirectionThunk.fulfilled.type,
             connectInitThunk.rejected.type,
-            SUITE.ERROR,
+            setConnectInitError.type,
         ],
     },
 ];
@@ -311,6 +314,7 @@ const initStore = (state: InitThunkState) => {
         services: store => ({
             ...createDesktopApiDep(),
             analytics: mockDesktopAnalytics(),
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),
             connectInitUIEventHooks: mockConnectInitUIEventHooks(),
@@ -328,6 +332,7 @@ const initStore = (state: InitThunkState) => {
             lockDevice: (isLocked: boolean): void => {
                 store.dispatch(lockDevice(isLocked));
             },
+            requestPopupCall: mockNotExpected('requestPopupCall'),
         }),
         middleware: [
             prepareSuiteMiddleware(() => ({ services: { suiteSync: mockSuiteSync() } })),
@@ -335,7 +340,7 @@ const initStore = (state: InitThunkState) => {
         ],
         reducer: (currentState = state, action) => ({
             ...currentState,
-            suite: suiteReducer(currentState.suite, action),
+            suiteLifecycle: suiteLifecycleReducer(currentState.suiteLifecycle, action),
             suiteSettings: suiteSettingsReducer(currentState.suiteSettings, action),
             router: routerReducer(currentState.router, action),
             locks: locksReducer(currentState.locks, action),
@@ -350,7 +355,19 @@ const initStore = (state: InitThunkState) => {
 };
 
 describe('Suite init thunk', () => {
-    fixtures.forEach(({ description, options, actions }) => {
+    // jsdom has no User Timing.
+    const performanceMark = mock<Performance['mark']>();
+
+    beforeAll(() => {
+        performance.mark = performanceMark;
+        performance.measure = mock<Performance['measure']>();
+    });
+
+    beforeEach(() => {
+        performanceMark.mockClear();
+    });
+
+    fixtures.forEach(({ description, options, actions, marks }) => {
         it(description, async () => {
             const { store, suiteRouterHistory } = initStore(getInitialState());
 
@@ -373,10 +390,216 @@ describe('Suite init thunk', () => {
             }
 
             expect(store.getActions().map(({ type }) => type)).toEqual(actions);
+            expect(performanceMark.mock.calls.map(([name]) => name)).toEqual(marks);
 
             if (options?.expectedApp) {
                 expect(store.getState().router.app).toEqual(options.expectedApp);
             }
         });
+    });
+});
+
+describe('Suite init thunk with a custom backend', () => {
+    type Backends = InitThunkState['wallet']['blockchain']['btc']['backends'];
+
+    const btc = asNetworkSymbol('btc');
+    const ltc = asNetworkSymbol('ltc');
+    const customBackend: Backends = {
+        selected: 'electrum',
+        urls: { electrum: ['unreachable.example:50001:t'] },
+    };
+
+    const getStateWithBtcAccount = ({
+        backends,
+        isConnected = false,
+        error,
+    }: {
+        backends: Backends;
+        isConnected?: boolean;
+        // what the BLOCKCHAIN.ERROR event of a failed connection leaves in the state
+        error?: string;
+    }): InitThunkState => {
+        const state = getInitialState();
+
+        return {
+            ...state,
+            wallet: {
+                ...state.wallet,
+                accounts: [mockWalletAccount({ symbol: btc })],
+                settings: { ...state.wallet.settings, enabledNetworks: [btc] },
+                blockchain: {
+                    ...state.wallet.blockchain,
+                    btc: {
+                        ...state.wallet.blockchain.btc,
+                        backends,
+                        connected: isConnected,
+                        error,
+                    },
+                },
+            },
+        };
+    };
+
+    const withConnectedLtcAccount = (state: InitThunkState): InitThunkState => ({
+        ...state,
+        wallet: {
+            ...state.wallet,
+            accounts: [...state.wallet.accounts, mockWalletAccount({ symbol: ltc })],
+            settings: {
+                ...state.wallet.settings,
+                enabledNetworks: [...state.wallet.settings.enabledNetworks, ltc],
+            },
+            blockchain: {
+                ...state.wallet.blockchain,
+                ltc: { ...state.wallet.blockchain.ltc, connected: true },
+            },
+        },
+    });
+
+    const dispatchInit = async (
+        state: InitThunkState,
+        reconnectResult: ReturnType<typeof TrezorBlockchain.unsubscribeFiatRates>,
+        elapsedMs = BACKENDS_INIT_TIMEOUT_MS,
+    ) => {
+        jest.spyOn(TrezorBlockchain, 'unsubscribeFiatRates').mockReturnValue(reconnectResult);
+
+        const { store, suiteRouterHistory } = initStore(state);
+        suiteRouterHistory.navigate({ pathname: '/accounts' });
+
+        const init = store.dispatch(initThunk());
+        await jest.advanceTimersByTimeAsync(elapsedMs);
+        await init;
+
+        return store;
+    };
+
+    const hangingReconnect = () => new Promise<never>(() => {});
+    const failedReconnect = () =>
+        Promise.resolve({
+            success: false,
+            error: { message: 'connect failed', code: 'Backend_Error' },
+        } as const);
+    const successfulReconnect = () =>
+        Promise.resolve({ success: true, payload: { subscribed: false } } as const);
+
+    const getOpenedModalPayloads = (store: Awaited<ReturnType<typeof dispatchInit>>) =>
+        store
+            .getActions()
+            .filter(openModal.match)
+            .map(({ payload }) => payload);
+
+    beforeEach(() => {
+        jest.restoreAllMocks();
+        jest.useFakeTimers({ legacyFakeTimers: false });
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('stops waiting for a custom backend that is still connecting, without opening settings', async () => {
+        const store = await dispatchInit(
+            getStateWithBtcAccount({ backends: customBackend }),
+            hangingReconnect(),
+        );
+
+        expect(store.getActions().map(({ type }) => type)).toContain(onSuiteReady.type);
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+
+    it('does not fetch rates before the custom backends are set in Connect', async () => {
+        jest.spyOn(TrezorBlockchain, 'setCustomBackend').mockReturnValue(hangingReconnect());
+
+        const store = await dispatchInit(
+            getStateWithBtcAccount({ backends: customBackend }),
+            successfulReconnect(),
+        );
+
+        const actionTypes = store.getActions().map(({ type }) => type);
+        expect(actionTypes).toContain(onSuiteReady.type);
+        expect(actionTypes).not.toContain(periodicCheckTokenDefinitionsThunk.pending.type);
+    });
+
+    it('opens the settings of a custom backend that failed to connect', async () => {
+        const store = await dispatchInit(
+            getStateWithBtcAccount({ backends: customBackend, error: 'connect failed' }),
+            failedReconnect(),
+        );
+
+        expect(selectRouteName(store.getState())).toBe('settings-coins');
+        expect(getOpenedModalPayloads(store)).toEqual([
+            { type: 'advanced-coin-settings', symbol: btc },
+        ]);
+    });
+
+    it('does not open settings when more than one custom backend failed to connect', async () => {
+        const state = getStateWithBtcAccount({ backends: customBackend, error: 'connect failed' });
+        const store = await dispatchInit(
+            {
+                ...state,
+                wallet: {
+                    ...state.wallet,
+                    accounts: [...state.wallet.accounts, mockWalletAccount({ symbol: ltc })],
+                    settings: { ...state.wallet.settings, enabledNetworks: [btc, ltc] },
+                    blockchain: {
+                        ...state.wallet.blockchain,
+                        ltc: {
+                            ...state.wallet.blockchain.ltc,
+                            backends: customBackend,
+                            error: 'connect failed',
+                        },
+                    },
+                },
+            },
+            failedReconnect(),
+        );
+
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+
+    it('stays on the requested route when the custom backend is connected', async () => {
+        const store = await dispatchInit(
+            getStateWithBtcAccount({ backends: customBackend, isConnected: true }),
+            successfulReconnect(),
+        );
+
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+
+    it('does not open settings while offline', async () => {
+        const state = getStateWithBtcAccount({ backends: customBackend, error: 'connect failed' });
+        const store = await dispatchInit(
+            { ...state, suiteLifecycle: { ...state.suiteLifecycle, online: false } },
+            failedReconnect(),
+        );
+
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+
+    it('leaves loading once another network connects, without opening settings', async () => {
+        const store = await dispatchInit(
+            withConnectedLtcAccount(getStateWithBtcAccount({ backends: customBackend })),
+            hangingReconnect(),
+            BACKENDS_POLL_INTERVAL_MS,
+        );
+
+        expect(store.getActions().map(({ type }) => type)).toContain(onSuiteReady.type);
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+
+    it('stays on the requested route when only default backends are used', async () => {
+        const store = await dispatchInit(
+            getStateWithBtcAccount({ backends: {} }),
+            hangingReconnect(),
+        );
+
+        expect(store.getActions().map(({ type }) => type)).toContain(onSuiteReady.type);
+        expect(selectRouteName(store.getState())).toBe('wallet-index');
+        expect(getOpenedModalPayloads(store)).toEqual([]);
     });
 });

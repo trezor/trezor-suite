@@ -9,13 +9,14 @@ import { useFormatters } from '@suite-common/formatters';
 import { selectIsSpecificCoinDefinitionKnown } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '@suite-common/trading';
+import { selectBaseCurrency, selectFiatRateByAsset } from '@suite-common/wallet-core';
 import { type RateTypeWithoutHistoric, asBaseCurrencyAmount } from '@suite-common/wallet-types';
+import { type AmountUnit, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
-import type { UseFiatFromCryptoValueParams } from '#src/hooks/suite/useFiatFromCryptoValue';
-import { useFiatFromCryptoValue } from '#src/hooks/suite/useFiatFromCryptoValue';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 // Do NOT use any prop from <HiddenPlaceholderProps>, its here just to fix types
 const SameWidthNums = styled.span<HiddenPlaceholderProps>`
@@ -28,7 +29,12 @@ interface Params {
     timestamp: number | null;
 }
 
-export type BaseCurrencyValueProps = UseFiatFromCryptoValueParams & {
+export type BaseCurrencyValueProps = {
+    amount: string | AmountUnit; // Todo: remove `string` only for back compatibility
+    symbol: NetworkSymbol;
+    tokenAddress?: TokenAddress;
+    historicRate?: number;
+    useHistoricRate?: boolean;
     children?: (props: Params) => ReactElement | null;
     showApproximationIndicator?: boolean;
     disableHiddenPlaceholder?: boolean;
@@ -37,6 +43,7 @@ export type BaseCurrencyValueProps = UseFiatFromCryptoValueParams & {
     shouldConvert?: boolean;
     showLoadingSkeleton?: boolean;
     className?: string;
+    'data-testid'?: string;
     isLoading?: boolean;
     rateType?: RateTypeWithoutHistoric;
 };
@@ -59,6 +66,7 @@ export const BaseCurrencyValue = ({
     children,
     amount, // expects a value in full units (BTC not sats)
     className,
+    'data-testid': dataTestId,
     symbol,
     tokenAddress,
     historicRate,
@@ -74,20 +82,39 @@ export const BaseCurrencyValue = ({
 }: BaseCurrencyValueProps) => {
     const shouldAnimate = useSelector(selectShouldAnimateLoadingSkeleton);
     const isNativeToken = !tokenAddress || tokenAddress === CONTRACT_ADDRESS_FOR_NATIVE_TOKEN;
-    const { baseCurrencyCode, fiatAmount, rate, currentRate } = useFiatFromCryptoValue({
-        amount,
-        symbol,
-        tokenAddress: isNativeToken ? undefined : tokenAddress,
-        historicRate,
-        useHistoricRate,
-        rateType,
-    });
+    const resolvedTokenAddress = isNativeToken ? undefined : tokenAddress;
+    const baseCurrencyCode = useSelector(selectBaseCurrency);
+    // A number stays equal across fetches with the same price; historic values skip the current rate.
+    const rate = useSelector(state =>
+        useHistoricRate
+            ? historicRate
+            : selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.rate,
+    );
+    // Read the fetch status only where it is shown, so other fetches don't re-render this.
+    const isRateLoading = useSelector(
+        state =>
+            !!showLoadingSkeleton &&
+            !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.isLoading,
+    );
+    const hasRateError = useSelector(
+        state =>
+            !!showLoadingSkeleton &&
+            !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.error,
+    );
+    const lastTickerTimestamp = useSelector(state =>
+        children && !historicRate
+            ? selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)
+                  ?.lastTickerTimestamp
+            : undefined,
+    );
 
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
     // In case `shouldConvert === true` the `amount` is the Crypto-Value and will be converted.
     // However, in case `shouldConvert === false`, the `amount` is already converted BaseCurrency (Fiat) value.
-    const value = shouldConvert ? fiatAmount : asBaseCurrencyAmount(new BigNumber(amount));
+    const value = shouldConvert
+        ? toFiatCurrency({ amount, rate })
+        : asBaseCurrencyAmount(new BigNumber(amount));
 
     const WrapperComponent = disableHiddenPlaceholder ? SameWidthNums : HiddenPlaceholder;
 
@@ -101,8 +128,8 @@ export const BaseCurrencyValue = ({
         showLoadingSkeleton &&
         isTokenKnown &&
         !isZeroAmount &&
-        !currentRate?.error &&
-        (currentRate?.isLoading || isLoading);
+        !hasRateError &&
+        (isRateLoading || isLoading);
 
     if (isLoadingSkeletonVisible) {
         return <Skeleton animate={shouldAnimate} />;
@@ -110,7 +137,7 @@ export const BaseCurrencyValue = ({
 
     if (value) {
         const fiatValueComponent = (
-            <WrapperComponent className={className}>
+            <WrapperComponent className={className} data-testid={dataTestId}>
                 {showApproximationIndicator && <>≈&nbsp;</>}
                 <BaseCurrencyAmountFormatter
                     currency={baseCurrencyCode.toUpperCase()}
@@ -134,7 +161,7 @@ export const BaseCurrencyValue = ({
         return children({
             value: fiatValueComponent,
             rate: fiatRateComponent,
-            timestamp: historicRate ? null : (currentRate?.lastTickerTimestamp ?? null),
+            timestamp: lastTickerTimestamp ?? null,
         });
     }
     if (!children) return null;

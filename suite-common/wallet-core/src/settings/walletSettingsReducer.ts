@@ -1,7 +1,7 @@
 import { A } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     AddressDisplayOptions,
     type SuspiciousTransactionsFilter,
@@ -9,6 +9,7 @@ import {
 } from '@suite-common/wallet-types';
 import { isBaseCurrencyWithSats } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -156,6 +157,8 @@ export const prepareWalletSettingsReducer = createReducerWithExtraDeps(
 export const selectWalletSettings = (state: WalletSettingsRootState) => state.wallet.settings;
 export const selectEnabledNetworks = (state: WalletSettingsRootState) =>
     returnStableArrayIfEmpty(state.wallet.settings.enabledNetworks);
+export const selectIsNetworkEnabled = (state: WalletSettingsRootState, symbol: NetworkSymbol) =>
+    selectEnabledNetworks(state).includes(symbol);
 export const selectBaseCurrency = (state: WalletSettingsRootState) =>
     state.wallet.settings.localCurrency;
 export const selectSuspiciousTransactionsFilter = (

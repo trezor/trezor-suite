@@ -19,8 +19,8 @@ import {
     useDexExchangeTxSimulation,
     useExchangeIssue,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -40,6 +40,9 @@ const mockBtcAccount = mockWalletAccount({
 });
 let mockSendAccount = mockEthAccount;
 
+jest.mock('#src/hooks/wallet/useDeviceReadyGuardWithToast', () => ({
+    useDeviceReadyGuardWithToast: () => () => Promise.resolve(true),
+}));
 jest.mock('@suite/device', () => ({
     ...jest.requireActual('@suite/device'),
     useDevice: () => ({ device: { connected: true } }),
@@ -211,7 +214,7 @@ describe('TradingOfferExchange', () => {
         renderOfferExchange();
 
         expect(screen.getByTestId('info-item-receive')).toHaveTextContent('1100');
-        expect(mockGetSimulatedReceiveAmount).toHaveBeenCalledWith(undefined, TETHER_CRYPTO_ID);
+        expect(mockGetSimulatedReceiveAmount).toHaveBeenCalledWith(undefined, SELECTED_QUOTE);
     });
 
     it('prefers the simulated receive amount over the quote one', () => {
@@ -234,6 +237,21 @@ describe('TradingOfferExchange', () => {
         expect(mockUseDexExchangeTxSimulation).toHaveBeenCalledWith(
             expect.objectContaining({ isEnabled: true }),
         );
+    });
+
+    it('hides the Blockaid subtitle for an EIP-712 order, but keeps simulating', () => {
+        renderOfferExchange({ selectedQuote: SIGN_DATA_QUOTE });
+
+        expect(screen.queryByTestId('@trading/offer/simulation-subtitle')).not.toBeInTheDocument();
+        expect(mockUseDexExchangeTxSimulation).toHaveBeenCalledWith(
+            expect.objectContaining({ isEnabled: true }),
+        );
+    });
+
+    it('shows the Blockaid subtitle for a same-chain swap', () => {
+        renderOfferExchange();
+
+        expect(screen.getByTestId('@trading/offer/simulation-subtitle')).toBeInTheDocument();
     });
 
     it('renders neither the banner nor the Blockaid subtitle when the simulation is off', () => {

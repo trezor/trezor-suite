@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { FiatAmountHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
     AssetPriceChart,
@@ -9,7 +10,6 @@ import {
 } from '@suite/price-chart';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
@@ -18,12 +18,16 @@ import {
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { Card, Column, Row, Skeleton, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
-import { FiatAmountHeadline } from '#src/views/home/HomeBalance/FiatAmountHeadline';
+import { NoRatesTooltip } from '#src/components/suite/Ticker/NoRatesTooltip';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailPriceChange } from './AssetDetailPriceChange';
+
+/** The line height of the price headline, so its placeholders keep the card from jumping. */
+const PRICE_HEIGHT = 56;
 
 type AssetDetailMarketPriceProps = {
     symbol: NetworkSymbol;
@@ -112,7 +116,16 @@ export const AssetDetailMarketPrice = ({
                         )}
                         {isRateLoading && (
                             <Row data-testid="@asset-detail/market-price/skeleton">
-                                <Skeleton width={180} height={56} animate={shouldAnimateSkeleton} />
+                                <Skeleton
+                                    width={180}
+                                    height={PRICE_HEIGHT}
+                                    animate={shouldAnimateSkeleton}
+                                />
+                            </Row>
+                        )}
+                        {isRateMissing && (
+                            <Row height={PRICE_HEIGHT} alignItems="flex-start">
+                                <NoRatesTooltip />
                             </Row>
                         )}
                         {weekChange !== undefined && (

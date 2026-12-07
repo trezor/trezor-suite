@@ -12,6 +12,7 @@ type YieldFlowTransferRowProps = {
     outputLabelId: TranslationId;
     input: YieldFlowCompleteValue;
     output: YieldFlowCompleteValue;
+    receiptTokenSide?: 'input' | 'output';
 };
 
 export const YieldFlowTransferRow = ({
@@ -19,6 +20,7 @@ export const YieldFlowTransferRow = ({
     outputLabelId,
     input,
     output,
+    receiptTokenSide,
 }: YieldFlowTransferRowProps) => {
     const { isBelowTablet } = useLayoutSize();
 
@@ -33,6 +35,7 @@ export const YieldFlowTransferRow = ({
                     contractAddress: input.token.contractAddress ?? null,
                 }}
                 amount={input.amount}
+                isCompact={receiptTokenSide === 'input'}
                 data-testid="@yield/flow-complete/transfer/input"
             />
         </Column>
@@ -49,6 +52,7 @@ export const YieldFlowTransferRow = ({
                     contractAddress: output.token.contractAddress ?? null,
                 }}
                 amount={output.amount}
+                isCompact={receiptTokenSide === 'output'}
                 data-testid="@yield/flow-complete/transfer/output"
             />
         </Column>

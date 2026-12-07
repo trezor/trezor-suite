@@ -10,7 +10,6 @@ import {
     mockNetworksState,
 } from '@suite-common/networks/mocks';
 import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -45,6 +44,7 @@ import {
     tradingSlice,
 } from '@suite-native/trading-state';
 import { type ExchangeFormType, type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { BigNumber } from '@trezor/utils';
 

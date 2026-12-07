@@ -18,6 +18,10 @@
         { "path": "../navigation" },
         {
             "path": "../../packages/blockchain-link-types"
-        }
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        { "path": "../../packages/requirements" }
     ]
 }

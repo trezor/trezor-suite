@@ -12,13 +12,14 @@
         "test:unit": "yarn g:jest"
     },
     "dependencies": {
-        "@blockaid/client": "1.8.0",
+        "@blockaid/client": "1.9.0",
         "@scure/base": "^2.0.0",
         "@suite-common/react-query": "workspace:^",
         "@suite-common/wallet-config": "workspace:^",
         "@suite-common/wallet-constants": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana-types": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/network-stellar-types": "workspace:*",

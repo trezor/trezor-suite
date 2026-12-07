@@ -13,6 +13,7 @@ import {
     isTestnet,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import stellar from '@trezor/network-stellar/runtime';
@@ -22,7 +23,11 @@ import { createThunk } from '@trezor/redux-utils';
 import { stellarContractTokensActions } from './stellarContractTokensSlice';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccountByKey } from '../accounts/accountsSelectors';
-import { fetchAndUpdateAccountThunk } from '../accounts/accountsThunks';
+import {
+    type FetchAndUpdateAccountThunkDeps,
+    type FetchAndUpdateAccountThunkState,
+    fetchAndUpdateAccountThunk,
+} from '../accounts/accountsThunks';
 import { type FeesRootState, selectRawNetworkFeeInfo } from '../fees/feesReducer';
 
 export interface TokenThunkPayload {
@@ -123,7 +128,7 @@ const manageTrustline = async (
     const serializedTx = transaction.toEnvelope().toXdr('hex');
 
     // Submit transaction to the network
-    const pushResponse = await TrezorConnect.pushTransaction({
+    const pushResponse = await TrezorBlockchain.pushTransaction({
         tx: serializedTx,
         coin: asCoinSymbol(account.symbol),
         identity: tryGetAccountIdentity(account),
@@ -169,13 +174,15 @@ export const deactivateStellarTokenThunk = createThunk<
 
 type StellarContractTokenThunkPayload = { accountKey: AccountKey; contract: string };
 
-type AddStellarContractTokenThunkState = AccountsRootState;
+type AddStellarContractTokenThunkState = AccountsRootState & FetchAndUpdateAccountThunkState;
+
+type AddStellarContractTokenThunkDeps = FetchAndUpdateAccountThunkDeps;
 
 // A contract token has no trustline: the account reads whatever is on its watch list.
 export const addStellarContractTokenThunk = createThunk<
     void,
     StellarContractTokenThunkPayload,
-    { state: AddStellarContractTokenThunkState }
+    { state: AddStellarContractTokenThunkState; extra: AddStellarContractTokenThunkDeps }
 >(
     `${STELLAR_TOKEN_MODULE_PREFIX}/addStellarContractTokenThunk`,
     ({ accountKey, contract }, { dispatch, getState }) => {
@@ -196,10 +203,14 @@ export const addStellarContractTokenThunk = createThunk<
     },
 );
 
+type RemoveStellarContractTokenThunkState = FetchAndUpdateAccountThunkState;
+
+type RemoveStellarContractTokenThunkDeps = FetchAndUpdateAccountThunkDeps;
+
 export const removeStellarContractTokenThunk = createThunk<
     void,
     StellarContractTokenThunkPayload,
-    void
+    { state: RemoveStellarContractTokenThunkState; extra: RemoveStellarContractTokenThunkDeps }
 >(
     `${STELLAR_TOKEN_MODULE_PREFIX}/removeStellarContractTokenThunk`,
     ({ accountKey, contract }, { dispatch }) => {

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import ETH_BASE_TX from '../../../fixtures/staking/eth-base-tx.json';
 import ETH_UNSTAKE_CONFIRMED_TX from '../../../fixtures/staking/eth-unstake-confirmed-tx.json';
@@ -21,17 +21,24 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
         jsExceptionWatcher: skipFixture,
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
-        await settingsPage.navigateTo('coins');
-        await blockbookMock.start('eth');
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            earnStakingApiMock: _earnStakingApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
+            await settingsPage.navigateTo('coins');
+            await blockbookMock.start('eth');
 
-        await settingsPage.changeNetworks({
-            enableNetworks: [
-                { symbol: ethSymbol, backend: { type: 'blockbook', url: blockbookMock.url } },
-            ],
-        });
-    });
+            await settingsPage.changeNetworks({
+                enableNetworks: [
+                    { symbol: ethSymbol, backend: { type: 'blockbook', url: blockbookMock.url } },
+                ],
+            });
+        },
+    );
 
     test(
         'unstake and claim on ETH account',

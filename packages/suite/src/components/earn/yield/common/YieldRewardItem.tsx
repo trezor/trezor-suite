@@ -1,6 +1,6 @@
 import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 type YieldRewardItemProps = {
@@ -26,7 +26,7 @@ export const YieldRewardItem = ({
     >
         <Row gap={12} alignItems="center" flex="1" overflow="hidden">
             <TokenIcon
-                symbol={networkSymbol}
+                networkSymbol={networkSymbol}
                 contractAddress={tokenAddress}
                 placeholder={tokenSymbol}
                 size={24}

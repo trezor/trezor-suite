@@ -1,7 +1,10 @@
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { accountsActions, transactionsActions } from '@suite-common/wallet-core';
+import {
+    accountsActions,
+    synchronizeSentTransactionThunk,
+    transactionsActions,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type FormState,
@@ -9,9 +12,10 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
 import { getWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type PushWrappedNativeTokenThunkDeps,
@@ -23,7 +27,10 @@ import {
 jest.mock('@trezor/connect', () => ({
     __esModule: true,
     ...jest.requireActual('@trezor/connect'),
-    default: {
+    default: {},
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    TrezorBlockchain: {
         pushTransaction: jest.fn(),
     },
 }));
@@ -44,6 +51,7 @@ const account = mockWalletAccount({ symbol: ethSymbol }) as Account;
 
 const signedTransaction: SignedWrappedNativeTokenTransaction = {
     serializedTx: '0xsignedtx',
+    nonce: 7,
     precomposedTransaction: {
         type: 'final',
         fee: '0',
@@ -52,7 +60,7 @@ const signedTransaction: SignedWrappedNativeTokenTransaction = {
     formState: { selectedFee: 'custom', options: ['transactionData'] } as unknown as FormState,
 };
 
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const buildStore = (storeAccount: Account) =>
     createTestCompositionRoot<PushWrappedNativeTokenThunkDeps, PushWrappedNativeTokenThunkState>({
         preloadedState: {
@@ -119,6 +127,9 @@ describe('pushWrappedNativeTokenThunk', () => {
             .unwrap();
 
         expect(getTrackedTokenUpdates(store)).toHaveLength(1);
+        expect(synchronizeSentTransactionThunk).toHaveBeenCalledWith(
+            expect.objectContaining({ txid: '0xpushedtxid', ethereumNonce: '7' }),
+        );
     });
 
     it('does not track anything for an unwrap', async () => {

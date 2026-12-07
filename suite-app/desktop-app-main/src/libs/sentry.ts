@@ -6,7 +6,7 @@ import {
 } from '@sentry/electron/main';
 import { session } from 'electron';
 
-import { SENTRY_CONFIG } from '@suite/sentry';
+import { SENTRY_CONFIG, SENTRY_E2E_CONFIG } from '@suite/sentry';
 import { TorStatus } from '@suite/tor-types';
 
 import type { Store } from './store';
@@ -47,6 +47,8 @@ const ELECTRON_MAIN_SENTRY_CONFIG = {
     },
     // Force turn off Sentry in offline mode, because prevent noise from Sentry (blocked domains).
     enabled: SENTRY_CONFIG.enabled && !hasSwitch('offline-mode'),
+    // Main applies the e2e environment and error sampling to renderer events and spans too.
+    ...(process.env.PLAYWRIGHT_RUN ? SENTRY_E2E_CONFIG : {}),
     // Important: must be a function to keep default Sentry integrations; an array would mean ONLY those specific integrations.
     integrations: defaults => [
         ...defaults.filter(i => i.name !== 'MainProcessSession'),

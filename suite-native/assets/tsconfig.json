@@ -36,17 +36,18 @@
         },
         { "path": "../accounts" },
         { "path": "../atoms" },
-        { "path": "../discovery" },
         { "path": "../earn" },
         { "path": "../formatters" },
         { "path": "../icons" },
         { "path": "../intl" },
-        { "path": "../module-earn" },
         { "path": "../navigation" },
         { "path": "../tokens" },
         { "path": "../transactions" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

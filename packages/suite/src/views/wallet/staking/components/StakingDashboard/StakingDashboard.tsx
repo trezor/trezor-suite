@@ -1,7 +1,8 @@
+import { useRefreshStakingProductInfo } from '@suite-common/earn-staking';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type SelectedAccountStatus } from '@suite-common/wallet-types';
 
-import { WalletLayout } from '#src/components/wallet';
+import { WalletLayout } from '#src/components/wallet/WalletLayout/WalletLayout';
 
 import { StakingFooter } from './components/StakingFooter';
 
@@ -11,6 +12,8 @@ interface StakingDashboardProps {
 }
 
 export const StakingDashboard = ({ selectedAccount, dashboard }: StakingDashboardProps) => {
+    useRefreshStakingProductInfo();
+
     if (selectedAccount.status !== 'loaded') return null;
 
     return (

@@ -2,6 +2,8 @@ export { CURRENTS_API_BASE, DEVELOP_BRANCH, TEST_RESULTS_PAGE_SIZE } from '../cu
 
 export const EXPLORER_LOOKBACK_DAYS = 2; // window used by Tests Explorer to discover active tests
 
+export const GITHUB_REPOSITORY = { owner: 'trezor', repo: 'trezor-suite' };
+
 export const AUTO_QUARANTINE_PREFIX = '[auto-quarantine]';
 
 export const QUARANTINE_EXPIRATION_DAYS = 7; // auto-quarantine actions expire after this many days

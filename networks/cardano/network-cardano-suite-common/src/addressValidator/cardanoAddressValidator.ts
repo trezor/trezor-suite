@@ -1,8 +1,8 @@
 import { base58, bech32 } from '@scure/base';
-import * as cbor from 'cbor';
+import type { decode } from 'cbor';
 import crc32 from 'crc/calculators/crc32';
 
-import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
+import type { CardanoAddress, CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import { type AddressValidator, addressType } from '@trezor/network-module-suite-common-types';
 
 type NetworkEnvironment = 'prod' | 'testnet' | 'regtest' | 'stake';
@@ -20,11 +20,44 @@ const getNetworkEnvironment = (address: string): NetworkEnvironment => {
     return 'prod';
 };
 
+/**
+ * `cbor` only decodes legacy (Byron) addresses and is too heavy for the initial bundle,
+ * so it loads in the background while validation stays synchronous:
+ * until it arrives, a legacy address does not validate.
+ */
+let cborDecode: typeof decode | undefined;
+let cborDecodeLoading: Promise<void> | undefined;
+
+const loadCborDecode = async () => {
+    try {
+        // cbor is CommonJS, so native Node ESM exposes `decode` only on the default export.
+        const { default: cbor } = await import('cbor');
+        cborDecode = cbor.decode;
+    } catch {
+        // Not cached on failure, so the next legacy address downloads it again.
+        cborDecodeLoading = undefined;
+    }
+};
+
+/**
+ * Loads the legacy address decoder ahead of the first validation, which cannot wait for it.
+ */
+export const preloadCborDecode = () => {
+    cborDecodeLoading ??= loadCborDecode();
+
+    return cborDecodeLoading;
+};
+
 function getDecoded(address: string): any {
     try {
         const decoded = base58.decode(address);
+        if (!cborDecode) {
+            preloadCborDecode();
 
-        return cbor.decode(new Uint8Array(decoded).buffer);
+            return null;
+        }
+
+        return cborDecode(new Uint8Array(decoded).buffer);
     } catch {
         return null;
     }
@@ -77,21 +110,32 @@ function isValidBech32Address(address: string, network: NetworkEnvironment): boo
     return true;
 }
 
-export const isAddressValid = (address: string, _symbol: CardanoNetworkSymbol): boolean => {
+export const isAddressValid = (
+    _symbol: CardanoNetworkSymbol,
+    address: string,
+): address is CardanoAddress => {
     const resolvedNetwork = getNetworkEnvironment(address);
 
     return isValidLegacyAddress(address) || isValidBech32Address(address, resolvedNetwork);
 };
 
-export const getAddressType = (address: string, symbol: CardanoNetworkSymbol) => {
-    if (isAddressValid(address, symbol)) {
+export const getAddressType = (symbol: CardanoNetworkSymbol, address: string) => {
+    if (isAddressValid(symbol, address)) {
         return addressType.ADDRESS;
     }
 
     return undefined;
 };
 
-export const adaValidator: AddressValidator<CardanoNetworkSymbol> = {
+/** The shared validator contract, with the address check narrowing to a Cardano address. */
+type CardanoAddressValidator = AddressValidator<CardanoNetworkSymbol> & {
+    isAddressValid: (
+        networkSymbol: CardanoNetworkSymbol,
+        address: string,
+    ) => address is CardanoAddress;
+};
+
+export const adaValidator: CardanoAddressValidator = {
     isAddressValid,
     getAddressType,
 };

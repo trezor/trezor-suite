@@ -1,12 +1,8 @@
-import {
-    type AccountType,
-    type NetworkSymbol,
-    getNetwork,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { type AccountType, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import { getAvailableAccountTypes } from '@suite-common/wallet-utils';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type SelectionType } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     CommonPopupFlow,
@@ -110,7 +106,7 @@ export const buildOptions = (payload: PopupFlowPayload<'selectAccount'>): Select
 // Shows the account picker, either fresh or as it was left, and resolves to its state once the user
 // has confirmed the selection. A cancel rejects instead, which the call flow maps to Method_Cancel.
 export const pickAccounts = async (
-    { dispatch, getState }: PopupFlowThunkApi,
+    { dispatch, getState }: Pick<PopupFlowThunkApi, 'dispatch' | 'getState'>,
     options: SelectAccountOptions,
     previousPicker?: ConnectPopupCallWithState<'select-account'>,
 ) => {

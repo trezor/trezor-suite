@@ -15,16 +15,16 @@
     },
     "dependencies": {
         "@gorhom/bottom-sheet": "5.2.9",
-        "@lottiefiles/dotlottie-react": "0.20.0",
+        "@lottiefiles/dotlottie-react": "0.22.3",
         "@react-native-community/datetimepicker": "9.2.1",
         "@react-native-community/slider": "5.2.1",
         "@react-navigation/native": "7.1.31",
         "@react-navigation/native-stack": "7.12.0",
         "@shopify/react-native-skia": "2.14.0",
-        "@storybook/addon-ondevice-controls": "^10.6.2",
-        "@storybook/react": "^10.6.2",
-        "@storybook/react-native": "^10.6.2",
-        "@storybook/react-native-web-vite": "^10.6.2",
+        "@storybook/addon-ondevice-controls": "^10.7.2",
+        "@storybook/react": "^10.6.7",
+        "@storybook/react-native": "^10.7.2",
+        "@storybook/react-native-web-vite": "^10.6.7",
         "@suite-native/alerts": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@trezor/eslint": "workspace:*",
@@ -36,8 +36,8 @@
         "react-native-mmkv": "~4.3.2",
         "react-native-safe-area-context": "~5.10.1",
         "react-native-web": "^0.21.0",
-        "storybook": "^10.6.2",
-        "vite": "^8.3.3",
+        "storybook": "^10.6.7",
+        "vite": "^8.3.8",
         "vite-plugin-node-polyfills": "^0.28.0"
     }
 }

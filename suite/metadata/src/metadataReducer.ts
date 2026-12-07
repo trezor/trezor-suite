@@ -2,6 +2,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { produce } from 'immer';
 
 import { type SuiteSettingsRootState } from '@suite/settings';
+import { type SuiteLifecycleRootState, selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import {
     type DeviceReducerState,
     type DeviceRootState,
@@ -59,10 +60,6 @@ export const initialMetadataState: MetadataState = {
     error: {},
 };
 
-export type SuiteRootStateSliceForMetadata = {
-    online: boolean;
-};
-
 /** @deprecated Legacy labeling */
 type MetadataSliceRootState = {
     metadata: MetadataState;
@@ -72,7 +69,8 @@ type MetadataSliceRootState = {
 export type MetadataRootState = MetadataSliceRootState &
     AccountsRootState &
     DeviceRootState &
-    SuiteSettingsRootState & { suite: SuiteRootStateSliceForMetadata };
+    SuiteSettingsRootState &
+    SuiteLifecycleRootState;
 
 type StorageLoadMetadataAction = {
     type: '@storage/load';
@@ -174,10 +172,10 @@ export const selectMetadataEditing = (state: MetadataSliceRootState) => state.me
  * @deprecated Legacy Labeling
  */
 export const selectIsMetadataEnabled = (state: MetadataRootState) =>
-    state.metadata.enabled && !state.metadata.initiating;
+    selectMetadataEnabled(state) && !selectMetadataInitiating(state);
 
 export const selectIsMetadataProviderConnected = (state: MetadataRootState) =>
-    state.metadata.enabled && !!state.metadata.providers[0];
+    selectMetadataEnabled(state) && !!state.metadata.providers[0];
 
 /**
  * Select currently selected provider for metadata of type 'labels'
@@ -320,7 +318,8 @@ export const selectLabelableEntities = (state: MetadataRootState, deviceState: S
  * Is everything ready to add label?
  */
 export const selectIsLabelingAvailable = (state: MetadataRootState) => {
-    const { enabled, error } = selectMetadata(state);
+    const enabled = selectMetadataEnabled(state);
+    const error = selectMetadataError(state);
     const provider = selectSelectedProviderForLabels(state);
     const device = selectSelectedDevice(state);
 
@@ -346,7 +345,7 @@ export const selectIsLabelingInitPossible = (state: MetadataRootState): boolean 
         (device?.metadata?.[METADATA_LABELING.ENCRYPTION_VERSION] ||
             (device?.connected && device.state)) &&
         // storage provider is connected or we are at least able to connect to it
-        (selectSelectedProviderForLabels(state) || state.suite.online),
+        (selectSelectedProviderForLabels(state) || selectIsSuiteOnline(state)),
     );
 };
 
@@ -402,11 +401,6 @@ export const selectPasswordManagerState = (
     return (provider.data[fileName] ||
         METADATA_PASSWORDS.DEFAULT_PASSWORD_MANAGER_STATE) as PasswordManagerState;
 };
-
-/**
- * @deprecated Legacy Labeling
- */
-export const selectLabelingValueBeingEdited = ({ metadata }: MetadataRootState) => metadata.editing;
 
 /**
  * @deprecated Legacy Labeling

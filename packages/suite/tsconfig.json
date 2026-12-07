@@ -40,6 +40,7 @@
         {
             "path": "../../suite-common/discreet-mode"
         },
+        { "path": "../../suite-common/earn" },
         {
             "path": "../../suite-common/earn-stablecoin"
         },
@@ -51,6 +52,9 @@
         },
         {
             "path": "../../suite-common/earn-staking-api"
+        },
+        {
+            "path": "../../suite-common/earn-staking-common"
         },
         { "path": "../../suite-common/feedback" },
         {
@@ -90,6 +94,9 @@
             "path": "../../suite-common/react-query"
         },
         { "path": "../../suite-common/receive" },
+        {
+            "path": "../../suite-common/refer-a-friend"
+        },
         { "path": "../../suite-common/sentry" },
         {
             "path": "../../suite-common/suite-config"
@@ -129,6 +136,7 @@
         {
             "path": "../../suite-common/toast-notifications"
         },
+        { "path": "../../suite-common/token" },
         {
             "path": "../../suite-common/token-definitions"
         },
@@ -168,6 +176,9 @@
         { "path": "../../suite/assets" },
         {
             "path": "../../suite/authenticity-checks"
+        },
+        {
+            "path": "../../suite/automation-tools"
         },
         { "path": "../../suite/backup" },
         { "path": "../../suite/bluetooth" },
@@ -230,6 +241,7 @@
         { "path": "../../suite/wallet" },
         { "path": "../analytics-uploader" },
         { "path": "../asset-utils" },
+        { "path": "../blockchain-core" },
         { "path": "../blockchain-link-types" },
         { "path": "../blockchain-link-utils" },
         { "path": "../coinjoin" },
@@ -243,7 +255,11 @@
         { "path": "../dom-utils" },
         { "path": "../env-utils" },
         { "path": "../icons" },
+        { "path": "../lazy-loading" },
         { "path": "../logger" },
+        {
+            "path": "../../networks/cardano/network-cardano-suite-common"
+        },
         {
             "path": "../../networks/ethereum/network-ethereum"
         },
@@ -252,6 +268,9 @@
         },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         {
             "path": "../../networks/ripple/network-ripple"

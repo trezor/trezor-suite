@@ -20,6 +20,7 @@ export const createCardanoEverstakeNativeProductDescriptor = ({
     messageSystemFeatures,
 }: CreateCardanoEverstakeNativeProductDescriptorParams): StakingProductDescriptor => {
     const product = {
+        name: 'Everstake Native Staking',
         networkSymbol,
         asset: { kind: 'native' },
         providerId: provider.id,
@@ -32,6 +33,7 @@ export const createCardanoEverstakeNativeProductDescriptor = ({
         operations: ['stake', 'unstake', 'claim', 'vote'],
         exclusivity: 'account',
         rateKind: 'apy',
+        rewardsKind: 'compounded',
         limits: CARDANO_EVERSTAKE_NATIVE_PRODUCT_LIMITS,
         options: [],
         consentKey: `staking:${provider.id}`,
@@ -40,6 +42,7 @@ export const createCardanoEverstakeNativeProductDescriptor = ({
             mobile: { access: 'read-only' },
         },
         messageSystemFeatures,
+        minFirmware: {},
         isCountedInAccountTotals: true,
     });
 };

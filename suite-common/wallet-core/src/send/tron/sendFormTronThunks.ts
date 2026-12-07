@@ -10,8 +10,10 @@ import {
     subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 import * as tronUtils from '@trezor/network-tron/utils';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -32,6 +34,7 @@ import { calculate } from './calculate';
 import { estimateContractCallFeeLevel } from './feeLevel';
 import { isNewTronAccount } from './isNewTronAccount';
 import { resolveCalldata } from './resolveCalldata';
+import { type EstimateFeeLevel } from './types';
 
 type ComposeTronTransactionFeeLevelsThunkState = void;
 
@@ -124,6 +127,7 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
             contract,
             blockHash: DUMMY_BLOCK_HASH,
             blockHeight: DUMMY_BLOCK_HEIGHT,
+            fee_limit: calldata.data !== null ? TRON_MAX_FEE_LIMIT_SUN : undefined,
             data: noteHex || undefined,
         });
 
@@ -177,17 +181,21 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
             });
         }
 
-        const tx = calculate(
-            account.availableBalance,
-            output,
-            feeLevel,
-            account.symbol,
-            bytes,
-            noteHex !== undefined,
-            token,
-            isNewAccount,
-            userCallDataHex,
-        );
+        const calculateWithFeeLevel = (level: EstimateFeeLevel) =>
+            calculate(
+                account.availableBalance,
+                output,
+                level,
+                account.symbol,
+                bytes,
+                noteHex !== undefined,
+                token,
+                isNewAccount,
+                userCallDataHex,
+                account.misc?.tronResources,
+            );
+
+        const tx = calculateWithFeeLevel(feeLevel);
 
         if (tx.type !== 'error' && tx.max !== undefined) {
             tx.max = subunitsToUnits({
@@ -200,7 +208,33 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
             tx.estimatedFeeLimit = tx.fee;
         }
 
-        return { normal: tx };
+        const levels: PrecomposedLevels = { normal: tx };
+
+        if (formState.selectedFee !== 'custom') {
+            return levels;
+        }
+
+        if (calldata.data === null || tx.type === 'error') {
+            return { ...levels, custom: tx };
+        }
+
+        const custom = calculateWithFeeLevel({
+            ...feeLevel,
+            feePerTx: formState.feeLimit || tx.fee,
+        });
+
+        return {
+            ...levels,
+            custom:
+                custom.type === 'error'
+                    ? custom
+                    : {
+                          ...custom,
+                          max: tx.max,
+                          energyConsumed: tx.energyConsumed,
+                          estimatedFeeLimit: tx.fee,
+                      },
+        };
     },
 );
 
@@ -223,7 +257,7 @@ export const signTronSendFormTransactionThunk = createThunk<
             });
         }
 
-        const blockchainInfo = await TrezorConnect.blockchainGetInfo({
+        const blockchainInfo = await TrezorBlockchain.getInfo({
             coin: asCoinSymbol(selectedAccount.symbol),
             identity: getAccountIdentity(selectedAccount),
         });

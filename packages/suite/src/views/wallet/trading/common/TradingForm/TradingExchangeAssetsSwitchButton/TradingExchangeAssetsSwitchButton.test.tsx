@@ -14,8 +14,8 @@ import {
     type TradingExchangeFormProps,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     BTC_ACCOUNT,

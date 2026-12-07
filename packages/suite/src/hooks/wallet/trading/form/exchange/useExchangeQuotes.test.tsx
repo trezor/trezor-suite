@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { type Resolver, useForm } from 'react-hook-form';
 
 import { act, waitFor } from '@testing-library/react';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
@@ -15,14 +15,12 @@ import {
     type TradingAssetSellOption,
     type TradingExchangeFormProps,
 } from '@suite-common/trading';
-import {
-    type Network,
-    type NetworkSymbol,
-    getNetwork,
-    toNetworkSymbolNonTestnet,
-} from '@suite-common/wallet-config';
+import { type Network, getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
+
+import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
 
 import { useExchangeQuotes } from './useExchangeQuotes';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -182,6 +180,8 @@ const renderExchangeQuotes = (
         receiveAccountKey?: ReturnType<typeof mockAccountKey>;
         receiveAccountSymbol?: NetworkSymbol;
         quotes?: ExchangeTrade[];
+        resolver?: Resolver<TradingExchangeFormProps>;
+        isDexOnly?: boolean;
     } = {},
 ) => {
     const {
@@ -190,6 +190,8 @@ const renderExchangeQuotes = (
         receiveAccountKey,
         receiveAccountSymbol,
         quotes = [],
+        resolver,
+        isDexOnly,
     } = options;
     const network = 'network' in options ? options.network : getNetwork(btcSymbol);
     const report = jest.fn();
@@ -216,6 +218,7 @@ const renderExchangeQuotes = (
             const methods = useForm<TradingExchangeFormProps>({
                 mode: 'onChange',
                 defaultValues,
+                resolver,
             });
 
             const quotes = useExchangeQuotes({
@@ -227,6 +230,7 @@ const renderExchangeQuotes = (
                 receiveAccountKey: currentReceiveAccountKey,
                 receiveAccountSymbol,
                 composeRequestCallback: jest.fn(),
+                isDexOnly,
             });
 
             return { methods, quotes };
@@ -266,6 +270,26 @@ describe('useExchangeQuotes', () => {
                 shouldSendInSats: false,
             }),
         );
+    });
+
+    it('fetches while the amount has only an amount limit error', async () => {
+        const limitResolver: Resolver<TradingExchangeFormProps> = () => ({
+            values: {},
+            errors: {
+                outputs: [{ amount: { type: TRADING_CRYPTO_LIMITS_RULE, message: 'minimum' } }],
+            },
+        });
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            resolver: limitResolver,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+        expect(result.current.methods.getFieldState('outputs.0.amount').invalid).toBe(true);
     });
 
     it('sends the account sender address even when the form has none', async () => {
@@ -435,14 +459,14 @@ describe('useExchangeQuotes', () => {
         await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
     });
 
-    it('switches a DEX selection to CEX when only CEX quotes are available for an ERC-20 send asset', () => {
+    it('switches a DEX selection with a provider to CEX when only CEX quotes are available', () => {
         const { result } = renderExchangeQuotes(
             {
                 ...VALID_DEFAULTS,
-                sendCryptoSelect: USDT_SEND_CRYPTO_SELECT,
+                provider: DEX_QUOTE.exchange,
                 exchangeType: TRADING_EXCHANGE_FORM_DEX,
             },
-            { network: getNetwork(ethSymbol), quotes: [CEX_QUOTE] },
+            { quotes: [CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
@@ -474,13 +498,13 @@ describe('useExchangeQuotes', () => {
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 
-    it('keeps CEX for an ERC-20 send asset when the first quote is DEX', () => {
+    it('preselects DEX when the first quote is DEX for an ERC-20 send asset', () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: USDT_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
-        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 
     it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', () => {
@@ -490,5 +514,31 @@ describe('useExchangeQuotes', () => {
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+    });
+
+    it('passes the DEX-only preset to the quotes request', async () => {
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            isDexOnly: true,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+
+        expect(mockHandleRequest).toHaveBeenCalledWith(
+            expect.objectContaining({ isDexOnly: true }),
+        );
+    });
+
+    it('keeps DEX without falling back to CEX when DEX-only finds no quotes', () => {
+        const { result } = renderExchangeQuotes(
+            { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
+            { isDexOnly: true },
+        );
+
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
     });
 });

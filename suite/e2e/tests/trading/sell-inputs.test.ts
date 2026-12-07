@@ -1,8 +1,8 @@
 import type { SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { messages } from '@suite/intl';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { tradeEndpoint } from '../../fixtures/trading';

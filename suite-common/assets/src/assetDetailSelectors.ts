@@ -1,30 +1,24 @@
 import { shallowEqual } from 'react-redux';
 
-import {
-    type TransactionsRootState,
-    type WalletAssetKey,
-    isAccountStakingActiveByHistory,
-    selectAccounts,
-    selectDeviceAssetAccounts,
-    selectTransactions,
-} from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
+import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { hasAccountOrTokenSpendableBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import {
-    type HomeAssetTableState,
-    selectWalletAssetContractAddress,
-} from './homeAssetTableSelectors';
+import { selectDeviceAssetAccounts } from './assetAccountsSelectors';
+import { type AssetTableState, selectWalletAssetContractAddress } from './homeAssetTableSelectors';
 
-const createMemoizedSelector = createWeakMapSelector.withTypes<HomeAssetTableState>();
+const createMemoizedSelector = createWeakMapSelector.withTypes<AssetTableState>();
+
+const selectState = (state: AssetTableState) => state;
 
 export const selectWalletAssetAccounts = createMemoizedSelector(
     [
         selectDeviceAssetAccounts,
         selectAccounts,
-        (_state: HomeAssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
+        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
     ],
     (assetAccounts, accounts, assetKey): readonly Account[] => {
         const accountKeys = new Set(
@@ -38,6 +32,13 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
+export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
+    [selectWalletAssetAccounts],
+    (accounts): readonly AccountKey[] =>
+        returnStableArrayIfEmpty(accounts.map(account => account.key)),
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
 export const selectWalletAssetHasSpendableBalance = createMemoizedSelector(
     [selectWalletAssetAccounts, selectWalletAssetContractAddress],
     (accounts, contractAddress): boolean =>
@@ -46,19 +47,12 @@ export const selectWalletAssetHasSpendableBalance = createMemoizedSelector(
         ),
 );
 
-const createStakingMemoizedSelector = createWeakMapSelector.withTypes<
-    HomeAssetTableState & TransactionsRootState
->();
-
-export const selectWalletAssetUnstakedAccounts = createStakingMemoizedSelector(
-    [selectWalletAssetAccounts, selectTransactions],
-    (accounts, transactions): readonly Account[] =>
+export const selectWalletAssetUnstakedAccounts = createMemoizedSelector(
+    [selectState, selectWalletAssetAccounts],
+    (state, accounts): readonly Account[] =>
         returnStableArrayIfEmpty(
             accounts
-                .filter(
-                    account =>
-                        !isAccountStakingActiveByHistory(account, transactions[account.key] ?? []),
-                )
+                .filter(account => !selectIsStakingAccountActive(state, account.key))
                 .sort(
                     (left, right) =>
                         new BigNumber(right.formattedBalance).comparedTo(left.formattedBalance) ??

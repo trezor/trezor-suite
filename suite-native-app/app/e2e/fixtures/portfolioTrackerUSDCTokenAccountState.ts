@@ -1,10 +1,10 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountWithNetworkType,
     asAccountDescriptor,
     createAccountKey,
 } from '@suite-common/wallet-types';
 import { type PreloadedState } from '@suite-native-app/state';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     tokenReceiveAccountInfoUSDC,

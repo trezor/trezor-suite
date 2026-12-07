@@ -12,17 +12,17 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@evolu/common": "8.10.0",
+        "@evolu/common": "8.30.0",
         "@suite-common/suite-sync-storage": "workspace:*",
         "@suite-common/suite-sync-types": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*"
     },
     "devDependencies": {
-        "@evolu/nodejs": "4.0.0",
+        "@evolu/nodejs": "4.6.1",
         "@trezor/eslint": "workspace:*",
         "@trezor/requirements": "workspace:*"
     }

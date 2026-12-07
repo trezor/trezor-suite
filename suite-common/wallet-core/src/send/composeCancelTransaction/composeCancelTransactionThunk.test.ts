@@ -1,7 +1,7 @@
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type { WalletAccountTransaction } from '@suite-common/wallet-types';
 import TrezorConnect, { type PrecomposeResultFinal } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { chainedTxsFixture } from './__fixtures__/chainedTransactions.fixture';
 import {

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { sellStatusFlow } from '../../fixtures/trading/statusFlow';
@@ -224,9 +224,7 @@ test.describe('Trading - Sell Solana', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Pick an offer other than the best one', async () => {
                 await tradingPage.quotes.chooseDifferentOfferIfAvailable();
-                comparedProviderName = (
-                    await tradingPage.quotes.selectedProviderName.innerText()
-                ).trim();
+                comparedProviderName = await tradingPage.quotes.selectedProviderName.innerText();
             });
 
             await test.step('Verify the trade is created with the picked provider', async () => {

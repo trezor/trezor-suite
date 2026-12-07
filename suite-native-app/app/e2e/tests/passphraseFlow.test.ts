@@ -1,4 +1,3 @@
-import { expect as jestExpect } from '@jest/globals';
 import { expect as detoxExpect } from 'detox';
 
 import { joinAmountWithSymbol } from '@suite-common/formatters';
@@ -8,9 +7,11 @@ import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { regtestDiscoveryFinishedStateT3T1 } from '../fixtures/regtestDiscoveryFinishedStateT3T1';
 import { regtestDiscoveryFinishedStateT3W1 } from '../fixtures/regtestDiscoveryFinishedStateT3W1';
 import { onDeviceManager } from '../pageObjects/deviceManagerActions';
+import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
+import { onHome } from '../pageObjects/homeActions';
 import { onPassphrase } from '../pageObjects/passphraseModule';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
-import { getModelFromEnv, wait } from '../support/utils';
+import { getModelFromEnv, wait, waitForVisible } from '../support/utils';
 
 const INITIAL_ACCOUNT_BALANCE = 3.14;
 
@@ -35,20 +36,19 @@ const emptyPassphraseFlow = async (passphrase: string) => {
 
 const expectEmptyWallet = async () => {
     await onPassphrase.expectSwitcherSubheader('Passphrase wallet #1');
-
-    await detoxExpect(element(by.id('@assets/cryptoAmount/regtest'))).toHaveText(
-        joinAmountWithSymbol('0', 'BTC REGTEST'),
-    );
+    await onHome.assertEmptyPortfolio();
 };
 
 const expectNonEmptyWallet = async () => {
     await onPassphrase.expectSwitcherSubheader('Passphrase wallet #1');
-
-    const amountEl = element(by.id('@assets/cryptoAmount/regtest'));
-    const { text } = (await amountEl.getAttributes()) as { text: string };
-
-    jestExpect(text).not.toBe(joinAmountWithSymbol('0', 'BTC REGTEST'));
-    jestExpect(text).toMatch(new RegExp(joinAmountWithSymbol('[0-9.]+', 'BTC REGTEST')));
+    await onHome.assertPortfolioVisible();
+    const asset = by.id('@assets/wallet-asset/regtest/coin');
+    await waitForVisible(
+        by.text(new RegExp(joinAmountWithSymbol('[0-9.]+', 'BTC REGTEST'))).withAncestor(asset),
+    );
+    await detoxExpect(
+        element(by.text(joinAmountWithSymbol('0', 'BTC REGTEST')).withAncestor(asset)),
+    ).not.toExist();
 };
 
 const preloadedState = preparePreloadedReduxState(
@@ -77,6 +77,7 @@ describe('passphrase flow [@androidOnly @T3T1 @T3W1]', () => {
         beforeEach(async () => {
             await prepareTrezorEmulator({ passphrase_protection: true });
             await openApp({ args: { preloadedState } });
+            await onDeviceOnboarding.passInitializedDeviceChecks();
             await onDeviceManager.assertDeviceSwitcherState({ title: 'Connected' });
         });
 
@@ -107,6 +108,7 @@ describe('passphrase flow [@androidOnly @T3T1 @T3W1]', () => {
         beforeEach(async () => {
             await prepareTrezorEmulator({ passphrase_protection: true });
             await openApp({ args: { preloadedState } });
+            await onDeviceOnboarding.passInitializedDeviceChecks();
             await onDeviceManager.assertDeviceSwitcherState({ title: 'Connected' });
         });
 

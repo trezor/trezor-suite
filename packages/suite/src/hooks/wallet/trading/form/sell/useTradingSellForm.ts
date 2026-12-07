@@ -20,7 +20,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSolanaSubscribeBlocks } from '#src/hooks/wallet/form/useSolanaSubscribeBlocks';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
@@ -31,6 +31,7 @@ import { type TradingSellFormContextProps } from '#src/types/trading/tradingForm
 import { useSellFormInputs } from './useSellFormInputs';
 import { useSellQuotes } from './useSellQuotes';
 import { useTradingSellFormDefaultValues } from './useTradingSellFormDefaultValues';
+import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
@@ -49,11 +50,12 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
     const sellInfo = useSelector(selectTradingSellInfo);
+    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
 
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector(state => selectTradingSendAccount(state, type));
 
@@ -66,7 +68,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const { defaultValues } = useTradingSellFormDefaultValues(
         accountKey,
-        cryptoId,
+        defaultCryptoId,
         sellInfo?.country,
         sellInfo?.countrySubdivision,
     );
@@ -163,7 +165,8 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 
     useTradingFormReset({
-        isInfoReady: !!sellInfo,
+        // The default asset is built from the coin info, which can arrive after the sell catalog.
+        isInfoReady: !!sellInfo && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
     });

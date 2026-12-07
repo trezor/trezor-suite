@@ -1,4 +1,8 @@
-export { createEthereumSuiteCommonNetworkModule } from './createEthereumSuiteCommonNetworkModule';
+export {
+    type EthereumSuiteCommonNetworkModule,
+    type EthereumSuiteCommonNetworkModuleDeps,
+    createEthereumSuiteCommonNetworkModule,
+} from './createEthereumSuiteCommonNetworkModule';
 
 // These exports are temporary migration aids. Once network modularization is complete,
 // wrapped-native token configuration shall remain private to the Ethereum network module.
@@ -28,3 +32,23 @@ export {
     type DecodedClearSignedSwap,
     type ClearSignedSwapLeg,
 } from './calldata/clearSigningSwap';
+
+export {
+    createEthereumSign,
+    type EthereumSign,
+    type EthereumSignContext,
+    type EthereumSignDep,
+    type EthereumSignDeps,
+    type EthereumSignParams,
+    type EthereumSignResult,
+} from './signVerify/createEthereumSign';
+export {
+    createEthereumVerify,
+    type EthereumVerify,
+    type EthereumVerifyContext,
+    type EthereumVerifyDep,
+    type EthereumVerifyDeps,
+    type EthereumVerifyParams,
+    type EthereumVerifyResult,
+} from './signVerify/createEthereumVerify';
+export { ethereumValidator } from './addressValidator/ethereumAddressValidator';

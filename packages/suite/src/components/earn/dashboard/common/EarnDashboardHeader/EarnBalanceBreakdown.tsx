@@ -1,19 +1,18 @@
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import {
     selectEarnTotalFiatAmount,
     selectIsEarnFiatTotalIncomplete,
     selectIsEarnFiatTotalUnavailable,
-    selectStakingTotalFiatAmount,
-    selectYieldTotalFiatAmount,
     useEarnMissingRateTickersQuery,
-    useYieldOpportunities,
-} from '@suite-common/wallet-core';
+} from '@suite-common/earn';
+import { selectDeviceStakingTotalFiatAmount } from '@suite-common/earn-staking';
+import { selectYieldTotalFiatAmount, useYieldOpportunities } from '@suite-common/wallet-core';
 import { Card, Column, SegmentedBar, Text } from '@trezor/components';
 import { type Color } from '@trezor/theme';
 import { BigNumber } from '@trezor/utils';
 
-import { HiddenPlaceholder } from '#src/components/suite';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnBalanceBreakdownRow } from './EarnBalanceBreakdownRow';
 
@@ -24,7 +23,7 @@ export const EarnBalanceBreakdown = () => {
     const { yieldOpportunities } = useYieldOpportunities();
     const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
 
-    const totalStakingFiatAmount = useSelector(selectStakingTotalFiatAmount);
+    const totalStakingFiatAmount = useSelector(selectDeviceStakingTotalFiatAmount);
 
     const totalYieldFiatAmount = useSelector(state =>
         selectYieldTotalFiatAmount(state, yieldOpportunities),

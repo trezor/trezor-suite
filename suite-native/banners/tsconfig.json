@@ -10,6 +10,9 @@
             "path": "../../suite-common/earn-stablecoin"
         },
         {
+            "path": "../../suite-common/earn-staking"
+        },
+        {
             "path": "../../suite-common/message-system"
         },
         {
@@ -28,15 +31,16 @@
         { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../link" },
-        { "path": "../module-earn" },
         { "path": "../navigation" },
-        { "path": "../trading-state" },
-        { "path": "../trading-types" },
+        { "path": "../trading-shared" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"

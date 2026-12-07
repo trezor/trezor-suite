@@ -1,5 +1,5 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, HStack, SearchInput } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { NetworkPicker, type NetworkPickerProps } from './NetworkPicker/NetworkPicker';
 

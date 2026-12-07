@@ -3,10 +3,12 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { getUnixTime } from 'date-fns';
 import styled from 'styled-components';
 
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import { calcTicks, calcTicksFromData } from '@suite-common/suite-utils';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import { BASE_CURRENCY_ZERO } from '@suite-common/wallet-utils';
 import { Box, Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -15,13 +17,17 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 
 import { updateGraphDataThunk } from '#src/actions/wallet/graphActions';
-import { HiddenPlaceholder } from '#src/components/suite';
 import { TransactionsGraphLoader } from '#src/components/suite/graph/TransactionsGraph/TransactionsGraphLoader';
-import { useSelector } from '#src/hooks/suite';
-import { selectGraph } from '#src/reducers/wallet/graphReducer';
-import { type Account } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import {
+    selectGraph,
+    selectGraphError,
+    selectGraphSelectedRange,
+    selectIsGraphLoading,
+} from '#src/selectors/wallet/graphSelectors';
 import { type AggregatedDashboardHistory } from '#src/types/wallet/graph';
-import { getMinMaxValueFromData, prepareGraphDataAsync } from '#src/utils/wallet/graph';
+import { getMinMaxValueFromData } from '#src/utils/wallet/graph/utils';
+import { prepareGraphDataAsync } from '#src/utils/wallet/graph/utilsWorker';
 
 const Wrapper = styled.div`
     display: flex;
@@ -53,6 +59,9 @@ type DashboardGraphProps = {
 
 export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
     const graph = useSelector(selectGraph);
+    const selectedRange = useSelector(selectGraphSelectedRange);
+    const graphError = useSelector(selectGraphError);
+    const isGraphLoading = useSelector(selectIsGraphLoading);
     const selectedDevice = useSelector(selectSelectedDevice);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const { dispatch } = useServices(injectDispatch);
@@ -62,7 +71,7 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
     const [xTicks, setXticks] = useState<number[]>([]);
 
     const selectedDeviceState = selectedDevice?.state?.staticSessionId;
-    const failedAccounts = graph.error?.filter(a => a.deviceState === selectedDeviceState);
+    const failedAccounts = graphError?.filter(a => a.deviceState === selectedDeviceState);
     const allFailed =
         failedAccounts !== undefined &&
         accounts.every(a => failedAccounts.some(fa => fa.descriptor === a.descriptor));
@@ -96,18 +105,17 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
     );
 
     useEffect(() => {
-        if (!graph.isLoading) {
+        if (!isGraphLoading) {
             setIsProcessing(true);
 
             prepareGraphDataAsync({ graph, deviceState: selectedDeviceState }).then(
                 aggregatedData => {
                     const graphTicks =
-                        graph.selectedRange.label === 'all'
+                        selectedRange.label === 'all'
                             ? calcTicksFromData(aggregatedData).map(getUnixTime)
-                            : calcTicks(
-                                  graph.selectedRange.startDate,
-                                  graph.selectedRange.endDate,
-                              ).map(getUnixTime);
+                            : calcTicks(selectedRange.startDate, selectedRange.endDate).map(
+                                  getUnixTime,
+                              );
 
                     setData(aggregatedData);
                     setXticks(graphTicks);
@@ -115,7 +123,7 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
                 },
             );
         }
-    }, [graph, selectedDeviceState]);
+    }, [graph, isGraphLoading, selectedRange, selectedDeviceState]);
 
     return (
         <Wrapper data-testid="@dashboard/graph">
@@ -137,12 +145,12 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
                         <TransactionsGraphLoader
                             variant="all-assets"
                             onRefresh={onRefresh}
-                            isLoading={graph.isLoading || isProcessing}
+                            isLoading={isGraphLoading || isProcessing}
                             localCurrency={baseCurrencyCode}
                             xTicks={xTicks}
                             minMaxValues={[minMaxValues[0].toNumber(), minMaxValues[1].toNumber()]}
                             data={data}
-                            selectedRange={graph.selectedRange}
+                            selectedRange={selectedRange}
                             receivedValueFn={receivedValueFn}
                             sentValueFn={sentValueFn}
                             balanceValueFn={balanceValueFn}

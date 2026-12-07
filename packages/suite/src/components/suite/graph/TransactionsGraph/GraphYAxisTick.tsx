@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'styled-components';
 
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
@@ -55,7 +55,11 @@ export const GraphYAxisTick = ({
                 )}
 
                 {symbol && (
-                    <FormattedCryptoAmount value={payload.value} symbol={symbol} isRawString />
+                    <FormattedCryptoAmount
+                        value={payload.value}
+                        networkSymbol={symbol}
+                        isRawString
+                    />
                 )}
             </text>
         </g>

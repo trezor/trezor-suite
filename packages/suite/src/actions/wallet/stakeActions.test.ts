@@ -1,17 +1,19 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { modalReducer, openModal } from '@suite/modal';
 import { deviceInitialState } from '@suite-common/device';
+import { mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     getStakeFormsDefaultValues,
     initialWalletSettingsState,
     prepareStakeReducer,
     selectStake,
     selectStakeAccountKey,
+    sendFormActions,
     stakeActions,
     stakeInitialState,
     transactionsInitialState,
@@ -23,8 +25,9 @@ import {
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -32,6 +35,7 @@ import {
     type SignTransactionThunkState,
     signTransactionThunk,
 } from './stakeActions';
+import { cancelSigningModalOnDisconnectThunk } from '../suite/cancelSigningModalOnDisconnectThunk';
 
 const mockCardanoSignTransactionThunk = jest.fn();
 const mockNotifyEarnTransactionBroadcastThunk = jest.fn();
@@ -45,6 +49,10 @@ jest.mock('@suite-common/wallet-core', () => ({
     addFakePendingCardanoTxThunk: (params: unknown) => mockAddFakePendingCardanoTxThunk(params),
     syncAccountsWithBlockchainThunk: (symbol: unknown) =>
         mockSyncAccountsWithBlockchainThunk(symbol),
+}));
+
+jest.mock('./stake/stakeFormEthereumActions', () => ({
+    signTransactionThunk: () => () => Promise.resolve('signed-eth-tx'),
 }));
 
 jest.mock('./stake/stakeFormCardanoActions', () => ({
@@ -64,7 +72,7 @@ jest.mock('@trezor/connect', () => {
     };
 });
 
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 
 const SIGNED_TX = 'signed-cardano-tx';
 const TXID = 'pushed-txid';
@@ -92,7 +100,7 @@ const transactionInfo: PrecomposedTransactionFinal = {
     outputsPermutation: [],
 };
 
-const createStakeFlow = () => {
+const createStakeFlow = (stakeAccount = account) => {
     const stakeReducer = prepareStakeReducer(undefined);
     let actions: unknown[] = [];
 
@@ -103,7 +111,7 @@ const createStakeFlow = () => {
             device: { ...deviceInitialState, selectedDevice: mockSuiteDevice() },
             messageSystem: messageSystemInitialState,
             wallet: {
-                accounts: [account],
+                accounts: [stakeAccount],
                 settings: initialWalletSettingsState,
                 stake: (actions as UnknownAction[]).reduce(stakeReducer, stakeInitialState),
                 transactions: transactionsInitialState,
@@ -113,6 +121,7 @@ const createStakeFlow = () => {
     const extra: SignTransactionThunkDeps = {
         services: {
             analytics: mockDesktopAnalytics(),
+            queryClient: mockStakingQueryClient(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
             getTradedAccountKeys: asGetter(() => []),
@@ -125,10 +134,10 @@ const createStakeFlow = () => {
     return { ...mockDispatch, getState, extra };
 };
 
-const signStakeTransaction = async () => {
+const signStakeTransaction = async (stakeForm = formValues) => {
     const flow = createStakeFlow();
 
-    await signTransactionThunk({ accountKey: account.key, formValues, transactionInfo })(
+    await signTransactionThunk({ accountKey: account.key, formValues: stakeForm, transactionInfo })(
         flow.dispatch,
         flow.getState,
         flow.extra,
@@ -147,6 +156,34 @@ describe('signTransactionThunk', () => {
         mockAddFakePendingCardanoTxThunk.mockReturnValue({ type: 'mock/addFakePendingTx' });
         mockSyncAccountsWithBlockchainThunk.mockReturnValue({ type: 'mock/sync' });
         pushTransactionMock.mockResolvedValue({ success: true, payload: { txid: TXID } });
+    });
+
+    it('clears only the staking review when its device disconnects before push', async () => {
+        const ethAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+        const { dispatch, getState, extra, onDispatch, actions } = createStakeFlow(ethAccount);
+        const opened = onDispatch((action, resolve) => {
+            if (openModal.match(action) && action.payload.type === 'review-transaction') resolve();
+        });
+        const signing = signTransactionThunk({
+            accountKey: ethAccount.key,
+            formValues,
+            transactionInfo,
+        })(dispatch, getState, extra);
+        await opened;
+        expect(selectStake(getState()).serializedTx?.tx).toBe('signed-eth-tx');
+
+        cancelSigningModalOnDisconnectThunk(mockSuiteDevice().path)(dispatch, () => ({
+            modal: (actions as UnknownAction[]).reduce(
+                modalReducer,
+                modalReducer(undefined, { type: 'init' }),
+            ),
+        }));
+        await signing;
+
+        expect(selectStake(getState()).serializedTx).toBeUndefined();
+        expect(selectStakeAccountKey(getState())).toBeUndefined();
+        expect(actions).not.toContainEqual(sendFormActions.discardTransaction());
+        expect(pushTransactionMock).not.toHaveBeenCalled();
     });
 
     it('stores the account the transaction is reviewed for', async () => {
@@ -171,6 +208,7 @@ describe('signTransactionThunk', () => {
             tx: SIGNED_TX,
             coin: 'ada',
             identity: undefined,
+            disableAlternativeRPC: false,
         });
         expect(mockNotifyEarnTransactionBroadcastThunk).toHaveBeenCalledWith(
             expect.objectContaining({ account, txid: TXID, flow: 'stake' }),
@@ -184,6 +222,18 @@ describe('signTransactionThunk', () => {
         expect(selectStake(getState()).precomposedTx).toBeUndefined();
     });
 
+    it('forgets the review account when signing is cancelled on the device', async () => {
+        mockCardanoSignTransactionThunk.mockReturnValue(() =>
+            Promise.resolve({ success: false, error: { message: 'Failure_ActionCancelled' } }),
+        );
+
+        const { getState } = await signStakeTransaction();
+
+        expect(pushTransactionMock).not.toHaveBeenCalled();
+        expect(selectStakeAccountKey(getState())).toBeUndefined();
+        expect(selectStake(getState()).precomposedTx).toBeUndefined();
+    });
+
     it('keeps the review account for a retry when signing times out', async () => {
         mockCardanoSignTransactionThunk.mockReturnValue(() =>
             Promise.resolve({ success: false, error: { message: 'tx-timeout' } }),
@@ -193,5 +243,23 @@ describe('signTransactionThunk', () => {
 
         expect(pushTransactionMock).not.toHaveBeenCalled();
         expect(selectStakeAccountKey(getState())).toBe(account.key);
+    });
+
+    it('reopens unstake for the same account after signing is cancelled', async () => {
+        mockCardanoSignTransactionThunk.mockReturnValue(() =>
+            Promise.resolve({ success: false, error: { message: 'Failure_ActionCancelled' } }),
+        );
+
+        const { actions } = await signStakeTransaction({ ...formValues, stakeType: 'unstake' });
+
+        expect(actions).toContainEqual(openModal({ type: 'unstake', accountKey: account.key }));
+    });
+
+    it('reopens unstake for the same account after a broadcast failure', async () => {
+        pushTransactionMock.mockResolvedValue({ success: false, error: { message: 'Rejected' } });
+
+        const { actions } = await signStakeTransaction({ ...formValues, stakeType: 'unstake' });
+
+        expect(actions).toContainEqual(openModal({ type: 'unstake', accountKey: account.key }));
     });
 });

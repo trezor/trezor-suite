@@ -51,12 +51,12 @@ export type FlagsState = {
     showCopyAddressModal: boolean;
     enableAutoupdateOnNextRun: boolean;
     showBluetoothDebugInfo: boolean;
-    isReferAFriendEnabled: boolean;
     stellarLimitedHistoryBannerClosed: boolean;
     solanaLimitedHistoryBannerClosed: boolean;
     hasSeenDisconnectTooltip: boolean;
     showNoDeviceEshopSidebarBanner: boolean;
     areNoDeviceEshopBannersDisabled: boolean;
+    isEarnPositionsFeedbackClosed: boolean;
     seenNewContentIndicators: Partial<Record<NewContentIndicatorId, true>>;
 };
 
@@ -105,12 +105,12 @@ export const flagsInitialState: FlagsState = {
     showUnhideTokenModal: true,
     enableAutoupdateOnNextRun: false,
     showBluetoothDebugInfo: false,
-    isReferAFriendEnabled: false,
     stellarLimitedHistoryBannerClosed: false,
     solanaLimitedHistoryBannerClosed: false,
     hasSeenDisconnectTooltip: false,
     showNoDeviceEshopSidebarBanner: true,
     areNoDeviceEshopBannersDisabled: false,
+    isEarnPositionsFeedbackClosed: false,
     // In a fresh Suite, all content is new, so we don't need to distinguish individual features as "new" → mark all as seen.
     // See the unit test, which specifies this behavior.
     seenNewContentIndicators: typedObjectFromEntries(
@@ -177,12 +177,11 @@ export const flagsActions = flagsSlice.actions;
 export const prepareFlagsReducer = flagsSlice.prepareReducer;
 
 export const selectFlags = (state: FlagsRootState) => state.flags;
+export const selectFlag = (state: FlagsRootState, key: BooleanFlagKey) => selectFlags(state)[key];
 export const selectIsTokenYieldBannerClosed = (state: FlagsRootState, bannerKey: string) =>
     state.flags.closedTokenYieldBanners[bannerKey] === true;
 export const selectAssetPriceChartRange = (state: FlagsRootState) =>
     state.flags.assetPriceChartRange;
-export const selectIsReferAFriendEnabled = (state: FlagsRootState) =>
-    state.flags.isReferAFriendEnabled;
 export const selectIsTEXDashboardPromoBannerShown = (state: FlagsRootState) =>
     state.flags.showTEXDashboardPromoBanner;
 export const selectIsTS7DashboardPromoBannerShown = (state: FlagsRootState) =>
@@ -211,6 +210,8 @@ export const selectAreNoDeviceEshopBannersDisabled = (state: FlagsRootState) =>
     state.flags.areNoDeviceEshopBannersDisabled;
 export const selectHasSeenDisconnectTooltip = (state: FlagsRootState) =>
     state.flags.hasSeenDisconnectTooltip;
+export const selectIsEarnPositionsFeedbackClosed = (state: FlagsRootState) =>
+    state.flags.isEarnPositionsFeedbackClosed;
 export const selectIsNewContentIndicatorVisible =
     (indicatorId: NewContentIndicatorId) => (state: FlagsRootState) =>
         state.flags.seenNewContentIndicators[indicatorId] !== true;

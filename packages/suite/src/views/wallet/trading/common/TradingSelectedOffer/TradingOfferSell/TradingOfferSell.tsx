@@ -1,11 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import {
     type TradingRootState,
     selectTradingComposedTransactionInfo,
+    selectTradingDisplayComposedFee,
     selectTradingProviderCompanyName,
     selectTradingSellActiveTrade,
     selectTradingSellFormStep,
@@ -27,6 +27,7 @@ import { useTradingSellBankAccountSelection } from '#src/hooks/wallet/trading/us
 import { useTradingSellConfirmFees } from '#src/hooks/wallet/trading/useTradingSellConfirmFees';
 import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTradingSellTradeActions';
 import { useTradingWatchTrade } from '#src/hooks/wallet/trading/useTradingWatchTrade';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
 import { type TradingOfferSellProps } from '#src/types/trading/tradingForm';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
@@ -46,8 +47,8 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const { handleClick: handleRequestClick, disabled: isRequesting } = useAsyncClickHandler();
     const { handleClick: handleSendClick, disabled: isSending } = useAsyncClickHandler();
     const { cryptoIdToSymbolAndContractAddress } = useTradingUtils();
-    const { device } = useDevice();
     const { account, confirmTrade, addBankAccount, sendTransaction } = useTradingSellTradeActions();
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(account?.deviceState);
     const formStep = useSelector(selectTradingSellFormStep);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const trade = useSelector(selectTradingSellActiveTrade);
@@ -56,6 +57,9 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const isLoading = useSelector(selectTradingSellIsLoading);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const { composed } = useSelector(selectTradingComposedTransactionInfo);
+    const networkFee = useSelector((state: TradingRootState) =>
+        selectTradingDisplayComposedFee(state, undefined),
+    );
     const { feeInfo, composeFormState, applySelectedFee, assumeNewAccount } =
         useTradingSellConfirmFees(account);
 
@@ -82,7 +86,8 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const isBankAccountStep = formStep === 'BANK_ACCOUNT';
     const isSendStep = formStep === 'SEND_TRANSACTION';
     const isPartnerReadyToReceive = sellUtils.isReadyToSendCrypto(selectedTrade);
-    const isSendDisabled = isLoading || !device?.connected || isDiscoveryRunning || isSending;
+    const isProviderLoaded = !!selectedTrade.exchange && !!providers?.[selectedTrade.exchange];
+    const isSendDisabled = isLoading || !isProviderLoaded || isDiscoveryRunning || isSending;
 
     const { coinSymbol, contractAddress } = cryptoIdToSymbolAndContractAddress(
         selectedTrade.cryptoCurrency,
@@ -133,6 +138,13 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
         }
     };
 
+    const sendWithDevice = (send: () => Promise<void>) =>
+        handleSendClick(async () => {
+            if (await ensureDeviceReady()) {
+                await send();
+            }
+        });
+
     return (
         <Column width="100%" alignItems="center">
             <Card width="100%" maxWidth="440px" data-testid="@trading/selected-offer">
@@ -171,7 +183,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                         networkFee={
                             <TradingComposedNetworkFeeInfoItem
                                 account={account}
-                                fee={composed?.fee}
+                                fee={networkFee}
                                 edit={networkFeeEdit}
                             />
                         }
@@ -213,7 +225,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                         <TradingOfferSellSendButton
                             isLoading={isLoading || isSending}
                             isDisabled={isSendDisabled || !selectedBankAccount}
-                            onClick={() => handleSendClick(onConfirmBankAccountClick)}
+                            onClick={() => sendWithDevice(onConfirmBankAccountClick)}
                         />
                     )}
 
@@ -228,7 +240,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                         <TradingOfferSellSendButton
                             isLoading={isLoading || isSending}
                             isDisabled={isSendDisabled}
-                            onClick={() => handleSendClick(onConfirmAndSendClick)}
+                            onClick={() => sendWithDevice(onConfirmAndSendClick)}
                         />
                     )}
                 </Column>

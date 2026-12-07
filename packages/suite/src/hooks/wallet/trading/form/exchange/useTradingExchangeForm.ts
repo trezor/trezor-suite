@@ -46,12 +46,19 @@ import { useExchangeApproval } from './useExchangeApproval';
 import { useExchangeDexQuote } from './useExchangeDexQuote';
 import { useExchangeFormInputs } from './useExchangeFormInputs';
 import { useExchangeQuotes } from './useExchangeQuotes';
+import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
-export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
+type UseTradingExchangeFormProps = {
+    isDexOnly?: boolean;
+};
+
+export const useTradingExchangeForm = ({
+    isDexOnly,
+}: UseTradingExchangeFormProps = {}): TradingExchangeFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed. A swap amount above the balance would keep the
@@ -68,8 +75,9 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
     const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector((state: TradingFormAccountRootState) =>
         selectTradingSendAccount(state, type),
@@ -85,7 +93,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(symbol);
     const network = symbol ? getNetwork(symbol) : undefined;
 
-    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, cryptoId);
+    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, defaultCryptoId);
     const initialValues = savedFormValues ?? defaultValues;
 
     const methods = useForm<TradingExchangeFormProps>({
@@ -182,6 +190,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
         composeRequestCallback: () => {
             composeRequest(TRADING_FORM_OUTPUT_AMOUNT);
         },
+        isDexOnly,
     });
 
     const isFormLoading = isFormLoadingBase || isScheduledQuotesRefresh;
@@ -223,7 +232,8 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 
     useTradingFormReset({
-        isInfoReady: !!exchangeProviders,
+        // The default assets are built from the coin info, which can arrive after the swap catalog.
+        isInfoReady: !!exchangeProviders && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
     });

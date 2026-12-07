@@ -20,7 +20,6 @@ import type {
 } from 'invity-api';
 
 import { type CountryCode } from '@suite-common/geolocation';
-import { type Network } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type SendFormError } from '@suite-common/wallet-core';
 import {
@@ -33,7 +32,10 @@ import {
 } from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
 import { type ERRORS } from '@trezor/connect-common';
-import { type SuiteCommonNetworkConfig } from '@trezor/network-module-suite-common-types';
+import {
+    type Network,
+    type SuiteCommonNetworkConfig,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Err, type Ok } from '@trezor/type-utils';
 
@@ -321,6 +323,7 @@ export type TradingError = {
         type: TType;
         code: TradingErrorCode;
         cause?: TradingErrorCause;
+        composableFeeLevels?: string[];
     };
 }[TradingErrorType];
 
@@ -376,6 +379,7 @@ export type HandleExchangeRequestThunkProps = {
     shouldSendInSats: boolean | undefined;
     composeRequestCallback: () => void;
     resolveFromAddress?: () => Promise<string | undefined>;
+    isDexOnly?: boolean;
 };
 
 export type HandleSellRequestThunkProps = {
@@ -404,3 +408,33 @@ export type TradingSignAndPushError = SendFormError | PushApprovalRejectedError;
  * `undefined` means the flow stopped and the user was already informed, so nothing is left to report.
  */
 export type TradingFulfillValue = Ok<{ txid: string }> | Err<TradingSignAndPushError> | undefined;
+
+export type TradingExchangeAllowanceKey = {
+    accountKey: AccountKey;
+    tokenContractAddress: string;
+    spender: string;
+};
+
+export type TradingExchangeAllowanceRead = TradingExchangeAllowanceKey & {
+    requestId: string;
+    confirmedTxCount: number;
+};
+
+export type TradingExchangeAllowance = TradingExchangeAllowanceRead & {
+    status: 'loading' | 'loaded' | 'error';
+    amount: string | undefined;
+    errorMessage?: string;
+};
+
+export type TradingBridgeSpeed = (typeof constants.TRADING_BRIDGE_SPEEDS)[number];
+
+export type TradingBridgeSpeedOption = {
+    speed: TradingBridgeSpeed;
+    feePercent: number;
+    forwardFee: string;
+};
+
+export type TradingBridgeSpeedFields = {
+    bridgeSpeed?: TradingBridgeSpeed;
+    bridgeSpeeds?: TradingBridgeSpeedOption[];
+};

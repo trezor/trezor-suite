@@ -1,8 +1,9 @@
 import { D, pipe } from '@mobily/ts-belt';
 
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { type GeneralPrecomposedLevels } from '@suite-common/wallet-types';
 import { VStack } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FeeOption } from './FeeOption';
 import { getReferenceFeeLevel } from '../../../hooks/fees/referenceFeeLevel';

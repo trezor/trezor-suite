@@ -1,9 +1,9 @@
 import { TokenMetadataProvider } from '@suite-common/token';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetAccountListItem } from './AssetAccountListItem';
 
@@ -57,5 +57,21 @@ describe('AssetAccountListItem', () => {
         const { getByText } = await renderAssetAccountListItem(account);
 
         expect(getByText('0 USDC')).toBeOnTheScreen();
+    });
+
+    it('keeps the reserve in the balance of a Ripple account', async () => {
+        const account = mockWalletAccount({
+            symbol: asNetworkSymbol('xrp'),
+            balance: '3110000',
+            availableBalance: '1910000',
+            formattedBalance: '3.11',
+        });
+
+        const { getByText } = await renderWithStoreProvider(
+            <AssetAccountListItem account={account} onPress={jest.fn()} />,
+            { preloadedState: { wallet: { accounts: [account] }, tokenDefinitions: {} } },
+        );
+
+        expect(getByText('3.11 XRP')).toBeOnTheScreen();
     });
 });

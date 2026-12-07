@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
     type TradingType,
@@ -14,7 +14,7 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const useTradingFormAccount = (tradingType: TradingType) => {
     const { dispatch } = useServices(injectDispatch);
@@ -23,6 +23,11 @@ export const useTradingFormAccount = (tradingType: TradingType) => {
     const cryptoId = useSelector(state => selectTradingFormCryptoId(state, tradingType));
     const accountKey = useSelector(state => selectTradingAccountKeyByTradeType(state, tradingType));
     const prefilled = useSelector(selectTradingPrefilledFromAccount);
+    const [defaultCryptoId, setDefaultCryptoId] = useState(cryptoId);
+
+    if (!defaultCryptoId && cryptoId) {
+        setDefaultCryptoId(cryptoId);
+    }
 
     // TODO(#29479): these two chained effects sync the resolved account into redux and then
     // clear the prefill; they will be removed once the account key is set directly from the
@@ -57,6 +62,6 @@ export const useTradingFormAccount = (tradingType: TradingType) => {
     return {
         tradingAccountKey: account?.key,
         account,
-        cryptoId,
+        defaultCryptoId,
     };
 };

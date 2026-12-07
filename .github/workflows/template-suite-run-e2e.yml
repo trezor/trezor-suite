@@ -59,6 +59,11 @@ on:
         required: false
         default: "false"
         type: string
+      lighthouse:
+        description: "Record Lighthouse timespans around the measured interactions. Tracing inflates the numbers and disables the budget alarm, so keep it to uninstrumented builds outside pull requests."
+        required: false
+        default: "false"
+        type: string
       enable-coverage:
         description: "Enable code coverage collection with Currents and upload the coverage map. Only works for web and requires instrumentation of the code."
         required: false
@@ -109,7 +114,7 @@ jobs:
       - name: Generate GitHub App token
         if: inputs.run-reporter == 'true'
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           app-id: ${{ secrets.trezor-bot-app-id }}
           private-key: ${{ secrets.trezor-bot-private-key }}
@@ -139,7 +144,7 @@ jobs:
           echo "branch=${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" >> $GITHUB_ENV
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
 
@@ -170,7 +175,7 @@ jobs:
       - name: Download build artifact
         id: download-build
         if: inputs.download-artifact-name != ''
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ inputs.download-artifact-name }}
           path: ${{ github.workspace }}/artifact-download
@@ -193,11 +198,12 @@ jobs:
           mv ${{ github.workspace }}/artifact-download ${{ github.workspace }}/packages/connect-explorer/build-webextension
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@961499c36c98afbafec10a257ff27fb464073c86 # v0.30.0
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true
         with:
           version: v0.32.0
           config-file: .github/pmg-config.yml
+          enforce: "false"
       - name: Install PW Dependencies
         shell: bash
         run: |
@@ -221,6 +227,42 @@ jobs:
         shell: bash
         run: |
           yarn workspace @trezor/suite-e2e exec playwright install-deps
+
+      # Provides `anvil` for the tests that run Suite against a local Ethereum mainnet fork.
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
+        with:
+          version: v1.5.1
+          # The fork follows the latest mainnet block, so cached RPC responses are never reused.
+          cache: false
+
+      # Blockbook indexing the Anvil fork. Building it compiles RocksDB, so the image is cached and
+      # rebuilt only when its Dockerfile changes.
+      - name: Restore Anvil Blockbook image
+        id: anvil-blockbook-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
+        with:
+          path: ${{ runner.temp }}/anvil-blockbook.tar
+          key: anvil-blockbook-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/anvil-blockbook/Dockerfile') }}
+
+      - name: Build Anvil Blockbook image
+        if: steps.anvil-blockbook-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          docker build --tag anvil-blockbook docker/anvil-blockbook
+          docker save anvil-blockbook --output ${{ runner.temp }}/anvil-blockbook.tar
+
+      - name: Save Anvil Blockbook image
+        if: steps.anvil-blockbook-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
+        with:
+          path: ${{ runner.temp }}/anvil-blockbook.tar
+          key: ${{ steps.anvil-blockbook-cache.outputs.cache-primary-key }}
+
+      - name: Load Anvil Blockbook image
+        if: steps.anvil-blockbook-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: docker load --input ${{ runner.temp }}/anvil-blockbook.tar
 
       - name: Build Message System Config
         shell: bash
@@ -249,11 +291,14 @@ jobs:
           RUN_GITHUB_REPORTER: ${{ inputs.run-reporter }} # Read by playwright-base.config.ts to enable the GitHub reporter
           E2E_EDITED_SPECS: ${{ inputs.edited-specs }}
           ELECTRON_DISABLE_SANDBOX: 1
-          # Keep these two apart. The label keys this job's section of the shared pull request
-          # comment and must stay stable across runs, or a re-run adds a section instead of
-          # replacing one. The job name is only the title rendered inside it.
+          # Performance reporting and history; see docs/tests/perf-history.md.
+          # The label keys this job's section of the PR comment, so it must stay stable across runs.
           PERF_REPORT_LABEL: "${{ inputs.target }} / group ${{ inputs.test-group }}"
           PERF_REPORT_JOB: "${{ inputs.caller-job-id && format('{0} ({1})', inputs.caller-job-id, inputs.test-group) || '' }}"
+          PERF_PLATFORM: "${{ inputs.target }}"
+          # Outside test-results, which Playwright cleans.
+          PERF_HISTORY_DIR: "${{ github.workspace }}/perf-history"
+          LIGHTHOUSE: ${{ inputs.lighthouse == 'true' && '1' || '' }}
           COLLECT_COVERAGE_MAP: ${{ inputs.enable-coverage == 'true' && 'true' || '' }}
           COVERAGE_MAP_DIR: ${{ github.workspace }}/coverage-map
           BASE_URL_INPUT: ${{ inputs.base-url }}
@@ -328,25 +373,19 @@ jobs:
           # Currents orchestration is a two-step process since @currents/playwright v2:
           #   1. discover: list/select the tests (all test-selection flags live here)
           #   2. run: orchestrate the selected tests across machines (execution flags + CURRENTS_* env)
-          DISCOVERY_FILE="$(mktemp)"
-
-          yarn workspace @trezor/suite-e2e test:orchestrated:e2e discover \
-            --pwc-discovery-file "$DISCOVERY_FILE" \
+          yarn workspace @trezor/suite-e2e test:orchestrated:discover \
             --config=$PW_CONFIG \
             $PASS_WITH_NO_TESTS \
             $SPEC_ARGS
 
-          if grep -qE "Total: 0 tests" "$DISCOVERY_FILE"; then
+          if grep -qE "Total: 0 tests" suite/e2e/pwc-discovery.txt; then
             echo "Discovery selected 0 tests for the focused spec list - skipping orchestration run."
             exit 0
           fi
 
-          yarn workspace @trezor/suite-e2e test:orchestrated:e2e run \
-            --pwc-discovery-file "$DISCOVERY_FILE" \
+          yarn workspace @trezor/suite-e2e test:orchestrated:run \
             --config=$PW_CONFIG \
             --pwc-cancel-after-failures "$FAIL_FAST" \
-            --pwc-disable-test-tags \
-            --pwc-skip-reporter-injection \
             $COVERAGE_OPT
 
       - name: Extract and Attach Logs to Currents
@@ -362,9 +401,20 @@ jobs:
           destination: currents
           currents-workspace: "@trezor/suite-e2e"
 
+      - name: Upload perf history
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perf-history-${{ inputs.target }}-${{ inputs.test-group }}
+          path: perf-history/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+
       - name: Upload per-test coverage map
         if: inputs.enable-coverage == 'true' && !cancelled()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-map-group-${{ inputs.test-group }}
           path: coverage-map/

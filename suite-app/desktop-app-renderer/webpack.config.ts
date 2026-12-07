@@ -46,16 +46,22 @@ const messageSystemMockFile = path.join(
 /**
  * A browserslist target specific to Suite Desktop, specifying  that Chromium version which is included in the current
  * version of Electron.
- * Note that this *has* to be a separate file. Specifying it via string (e.g.`browserslist:Chrome >= 152`) should be
+ * Note that this *has* to be a separate file. Specifying it via string (e.g.`browserslist:Chrome >= 156`) should be
  * possible, but due to a bug in Webpack, it gets overriden by any browserslist file.
  *
- * Electron 44 runs on Chromium 152 https://www.electronjs.org/blog/electron-44-0
+ * Electron 45 runs on Chromium 156 https://www.electronjs.org/blog/electron-45-0
  */
 const browserslistConfigPath = path.resolve(rendererDir, 'browserslist');
 
 const rendererConfig: webpack.Configuration = {
     target: `browserslist:${browserslistConfigPath}`,
-    entry: { main: [path.join(rendererDir, 'src', 'index.tsx')] },
+    entry: {
+        main: [
+            // Must run before react-dom; a no-op unless the automation tools' gate is on.
+            path.join(repoRoot, 'suite/automation-tools/src/earlyPerfHook.ts'),
+            path.join(rendererDir, 'src', 'index.tsx'),
+        ],
+    },
     output: {
         path: buildDir,
         publicPath: 'auto',
@@ -63,6 +69,7 @@ const rendererConfig: webpack.Configuration = {
     resolve: {
         alias: {
             '@trezor/connect$': '@trezor/connect-electron',
+            '@trezor/blockchain-core$': '@trezor/blockchain-core/src/index.electron',
             // conditionally mocks message-system config that is being used during build
             ...(isTestBuild ? { [messageSystemFile]: messageSystemMockFile } : {}),
         },

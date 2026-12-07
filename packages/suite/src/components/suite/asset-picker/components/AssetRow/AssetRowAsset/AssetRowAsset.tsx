@@ -3,7 +3,7 @@ import { type TradeableAssetBalance, type TradingAssetOption } from '@suite-comm
 import { Row } from '@trezor/components';
 import { selectShouldShowNetworkIcon } from '@trezor/product-components';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetails } from '../AssetDetails';
 import { AssetAmount } from '../AssetRowToken/AssetAmount';
@@ -44,19 +44,14 @@ export function AssetRowAsset({
                     contractAddress={tokenContract}
                     showNetworkIcon={!tokenContract || showNetworkIcon}
                 />
-                <AssetDetails
-                    name={asset.displaySymbolName ?? asset.name}
-                    displaySymbol={asset.displaySymbol}
-                    networkSymbol={asset.networkSymbol}
-                    tokenContract={tokenContract}
-                />
+                <AssetDetails networkSymbol={asset.networkSymbol} contractAddress={tokenContract} />
             </Row>
             {balance && (
                 <Row flex="0 0 auto">
                     <AssetAmount
-                        symbol={asset.displaySymbol}
+                        networkSymbol={asset.networkSymbol}
+                        contractAddress={tokenContract}
                         amount={balance.cryptoAmount}
-                        contractAddress={asset.contractAddress}
                         fiatAmount={balance.fiatAmount ?? undefined}
                         isFiatPrimary
                     />

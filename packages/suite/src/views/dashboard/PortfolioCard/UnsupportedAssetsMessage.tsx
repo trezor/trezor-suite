@@ -1,11 +1,12 @@
 import { Translation } from '@suite/intl';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type NetworkSymbol, getNetwork, getNetworkFeatures } from '@suite-common/wallet-config';
+import { getNetwork, getNetworkFeatures } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { unique } from '@trezor/utils';
 
-import { isNetworkWithGraphFeature } from '#src/utils/wallet/graph';
+import { isNetworkWithGraphFeature } from '#src/utils/wallet/graph/utils';
 
 const hasAnyAccountWithTokens = (accounts: Account[]): boolean =>
     accounts.some(account => getNetworkFeatures(account.symbol).includes('tokens'));

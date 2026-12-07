@@ -2,7 +2,6 @@ import { createAction, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type PushSendFormTransactionThunkDeps,
     pushSendFormTransactionThunk,
@@ -16,8 +15,10 @@ import {
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    type SignAndPushEvmCancelTransactionThunkDeps,
     type SignAndPushEvmCancelTransactionThunkState,
     signAndPushEvmCancelTransactionThunk,
 } from './cancelTransactionThunks';
@@ -77,7 +78,7 @@ const mevEnabledMock = selectIsMevProtectionEnabled as unknown as jest.Mock;
 const mevFeatureMock = selectIsMevProtectionFeatureEnabled as unknown as jest.Mock;
 const dispatchCancel = () => {
     const { store } = createTestCompositionRoot<
-        PushSendFormTransactionThunkDeps,
+        SignAndPushEvmCancelTransactionThunkDeps,
         SignAndPushEvmCancelTransactionThunkState
     >({
         extra: {
@@ -88,6 +89,7 @@ const dispatchCancel = () => {
             networks: createMockDeps<PushSendFormTransactionThunkDeps['services']['networks']>({
                 getAccountSyncInterval: null,
             }),
+            getDebugSettings: asGetter(() => ({})),
             getIsWindowVisible: asGetter(() => true),
             getTradedAccountKeys: asGetter(() => []),
         }),

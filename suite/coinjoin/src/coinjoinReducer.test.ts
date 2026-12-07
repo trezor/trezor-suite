@@ -21,7 +21,6 @@ describe('Coinjoin reducer selectors', () => {
     selectorFixtures.forEach(f => {
         it(`${f.selector}: ${f.description}`, () => {
             const state = {
-                suite: {},
                 wallet: {
                     accounts: [],
                     selectedAccount: {},

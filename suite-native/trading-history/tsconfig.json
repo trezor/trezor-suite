@@ -44,6 +44,9 @@
         {
             "path": "../../packages/dependency-injection"
         },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
@@ -60,6 +63,7 @@
         { "path": "../feature-flags" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },
-        { "path": "../trading-fixtures" }
+        { "path": "../trading-fixtures" },
+        { "path": "../../packages/requirements" }
     ]
 }

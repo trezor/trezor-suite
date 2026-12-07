@@ -1,5 +1,4 @@
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldAllowanceStatus,
     type YieldFlowDisplayToken,
@@ -16,6 +15,7 @@ import {
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import type { StepListItemState } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 

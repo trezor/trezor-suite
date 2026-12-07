@@ -1,13 +1,13 @@
 import { Translation } from '@suite/intl';
 import { selectRouteName } from '@suite/router';
 import { getNetwork } from '@suite-common/wallet-config';
+import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { closeEvmExplanationBanner } from '#src/actions/suite/suiteActions';
-import { useSelector } from '#src/hooks/suite';
-import { selectEvmSettings } from '#src/selectors/suite/suiteSelectors';
-import { type Account } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectIsEvmExplanationBannerClosed } from '#src/selectors/suite/suiteSelectors';
 
 import { BannerPoints } from './BannerPoints';
 import { CloseableBanner } from './CloseableBanner';
@@ -17,7 +17,9 @@ interface EvmExplanationBannerProps {
 }
 
 export const EvmExplanationBanner = ({ account }: EvmExplanationBannerProps) => {
-    const { explanationBannerClosed } = useSelector(selectEvmSettings);
+    const isExplanationBannerClosed = useSelector(
+        state => account !== undefined && selectIsEvmExplanationBannerClosed(state, account.symbol),
+    );
     const routeName = useSelector(selectRouteName);
     const { dispatch } = useServices(injectDispatch);
 
@@ -25,7 +27,7 @@ export const EvmExplanationBanner = ({ account }: EvmExplanationBannerProps) => 
 
     const isVisible =
         account &&
-        !explanationBannerClosed[account.symbol] &&
+        !isExplanationBannerClosed &&
         account.symbol !== 'eth' &&
         getNetwork(account.symbol).networkType === 'ethereum' &&
         !isReceiveRoute;

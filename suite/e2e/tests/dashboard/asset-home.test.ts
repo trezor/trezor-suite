@@ -1,6 +1,6 @@
-import { HOME_ASSET_ROW_LIMIT } from '@suite-common/assets';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { ASSET_TABLE_ROW_LIMIT } from '@suite-common/assets';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import dump from '../../fixtures/remembered-wallet-db-lite.json';
 import { expect, test } from '../../support/fixtures';
@@ -33,20 +33,20 @@ test.describe('Asset home', { tag: ['@noDevice'] }, () => {
 
             await test.step('Expand and collapse the asset table', async () => {
                 await expect(homeAssetsSection.expandButton).toHaveTranslation('TR_SHOW_MORE');
-                await expect(homeAssetsSection.assetRows).toHaveCount(HOME_ASSET_ROW_LIMIT);
+                await expect(homeAssetsSection.assetRows).toHaveCount(ASSET_TABLE_ROW_LIMIT);
                 await homeAssetsSection.expandButton.click();
                 await expect(homeAssetsSection.expandButton).toHaveTranslation('TR_SHOW_LESS');
                 await expect
                     .poll(() => homeAssetsSection.assetRows.count())
-                    .toBeGreaterThan(HOME_ASSET_ROW_LIMIT);
+                    .toBeGreaterThan(ASSET_TABLE_ROW_LIMIT);
                 await homeAssetsSection.expandButton.click();
                 await expect(homeAssetsSection.expandButton).toHaveTranslation('TR_SHOW_MORE');
-                await expect(homeAssetsSection.assetRows).toHaveCount(HOME_ASSET_ROW_LIMIT);
+                await expect(homeAssetsSection.assetRows).toHaveCount(ASSET_TABLE_ROW_LIMIT);
                 await homeAssetsSection.expandButton.click();
                 await expect(homeAssetsSection.expandButton).toHaveTranslation('TR_SHOW_LESS');
                 await expect
                     .poll(() => homeAssetsSection.assetRows.count())
-                    .toBeGreaterThan(HOME_ASSET_ROW_LIMIT);
+                    .toBeGreaterThan(ASSET_TABLE_ROW_LIMIT);
             });
 
             await test.step('Check the asset home overview', async () => {
@@ -95,10 +95,10 @@ test.describe('Asset home', { tag: ['@noDevice'] }, () => {
                 await expect(homeAssetsSection.networkGroup(arbSymbol)).toBeHidden();
                 await expect
                     .poll(() => homeAssetsSection.networkAssetNames(ethSymbol).allInnerTexts())
-                    .toEqual(expect.arrayContaining(['ETH', 'USDC', 'USDT']));
+                    .toEqual(expect.arrayContaining(['Ethereum', 'USD Coin', 'Tether USD']));
                 await expect
                     .poll(() => homeAssetsSection.networkAssetNames(solSymbol).allInnerTexts())
-                    .toEqual(expect.arrayContaining(['SOL', 'USDT']));
+                    .toEqual(expect.arrayContaining(['Solana', 'Tether']));
             });
 
             await test.step('View unrecognized tokens', async () => {

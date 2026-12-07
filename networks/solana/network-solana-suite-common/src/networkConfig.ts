@@ -35,7 +35,7 @@ export const networkConfigBySymbol = {
         bip43Path: "m/44'/501'/i'/0'", // phantom - bip44Change
         decimals: 9,
         testnet: false,
-        features: ['tokens', 'coin-definitions', 'staking'],
+        features: ['tokens', 'coin-definitions', 'staking', 'mev-protection'],
         explorer: getExplorerUrls('https://solscan.io'),
         support: {
             [DeviceModelInternal.T2T1]: '2.6.4',

@@ -1,6 +1,7 @@
 import { events } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
+    type EthereumGetCurrentNonceThunkState,
     type PrepareEthereumStakingContextState,
     WALLET_SDK_SOURCE_MOBILE,
     buildEthereumStakingSignTransaction,
@@ -26,9 +27,13 @@ import { type SignStakeTransactionRejectValue } from '../../types';
 const LOG_PREFIX = 'signEthereumStakingTransactionThunk';
 
 export type SignEthereumStakingTransactionThunkState = PrepareEthereumStakingContextState &
-    DeviceRootState;
+    DeviceRootState &
+    // The nonce thunk is dispatched inside the requestPrioritizedDeviceAccess callback,
+    // which the rule does not follow.
+    // eslint-disable-next-line local-rules/no-unused-intersection-members
+    EthereumGetCurrentNonceThunkState;
 
-type SignEthereumStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
+export type SignEthereumStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
 
 export const signEthereumStakingTransactionThunk = createThunk<
     void,

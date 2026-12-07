@@ -12,30 +12,21 @@ import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { sortByCoin } from '@suite-common/wallet-utils';
 import {
+    isWalletConnectSupportedAccount,
     selectPendingProposal,
     sessionProposalApproveThunk,
     sessionProposalRejectThunk,
 } from '@suite-common/walletconnect';
 import { type PendingConnectionProposalNetwork } from '@suite-common/walletconnect/src/walletConnectTypes';
-import {
-    Badge,
-    Banner,
-    Card,
-    Column,
-    Modal,
-    type Option,
-    Row,
-    Select,
-    Text,
-    Tooltip,
-} from '@trezor/components';
+import { Badge, Banner, Card, Column, Modal, Row, Select, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ShieldCheckFilledIcon, ShieldWarningFilledIcon } from '@trezor/icons';
 import { NetworkIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectAppIcon } from '#src/components/suite/ConnectAppIcon';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { ConnectAppName } from '#src/views/settings/SettingsConnectedApps/ConnectAppName';
 
 import { WalletConnectAccountOption } from './WalletConnectAccountOption';
 
@@ -69,7 +60,11 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
                 pendingProposal?.networks
                     .filter(network => network.status === 'active')
                     .flatMap(network =>
-                        accounts.filter(account => account.symbol === network.symbol),
+                        accounts.filter(
+                            account =>
+                                account.symbol === network.symbol &&
+                                isWalletConnectSupportedAccount(account),
+                        ),
                     ) ?? [],
                 supportedNetworks,
             ),
@@ -176,12 +171,12 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
                             type="walletConnect"
                         />
 
-                        <Column gap={4}>
-                            <Row gap={12}>
-                                <Text>{pendingProposal.params.proposer.metadata.name}</Text>
-                                <Text intent="neutral" priority="secondary">
-                                    {pendingProposal.params.proposer.metadata.url}
-                                </Text>
+                        <Column gap={4} flex="1" minWidth={0}>
+                            <Row columnGap={12} rowGap={2} flexWrap="wrap">
+                                <ConnectAppName
+                                    appName={pendingProposal.params.proposer.metadata.name}
+                                    origin={pendingProposal.params.proposer.metadata.url}
+                                />
                             </Row>
                             <Row gap={12}>
                                 {!pendingProposal.isScam &&
@@ -242,10 +237,10 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
                         isMenuFullWidth
                         value={selectedDefaultAccount}
                         options={selectableAccounts}
-                        formatOptionLabel={(account: Account) => (
+                        formatOptionLabel={account => (
                             <WalletConnectAccountOption account={account} />
                         )}
-                        onChange={(option: Option) => setSelectedDefaultAccount(option)}
+                        onChange={setSelectedDefaultAccount}
                         closeMenuOnScroll={false}
                     />
                 )}

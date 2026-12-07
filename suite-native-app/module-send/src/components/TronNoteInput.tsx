@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { AssetSymbol } from '@suite-native/assets';
 import {
     BottomSheetModal,
     Button,
@@ -16,7 +16,9 @@ import {
 import { useFormContext } from '@suite-native/forms';
 import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TRON_NOTE_MAX_BYTES } from '@trezor/network-tron/constants';
+import { countBytesInString } from '@trezor/utils';
 
 import { type SendOutputsFormValues } from '../sendOutputsFormSchema';
 
@@ -30,10 +32,8 @@ export const TronNoteInput = ({ symbol }: TronNoteInputProps) => {
     const { translate } = useTranslate();
     const [localNote, setLocalNote] = useState('');
 
-    const networkDisplaySymbol = getNetworkDisplaySymbol(symbol);
-
     const value = useWatch({ control, name: 'destinationTag' }) ?? '';
-    const hexByteSize = Buffer.from(localNote || '', 'utf8').length;
+    const hexByteSize = countBytesInString(localNote);
     const isHexTooLong = hexByteSize > TRON_NOTE_MAX_BYTES;
 
     useEffect(() => {
@@ -85,7 +85,11 @@ export const TronNoteInput = ({ symbol }: TronNoteInputProps) => {
                             <Text variant="body-sm">
                                 <Translation
                                     id="moduleSend.tron.note.info"
-                                    values={{ networkDisplaySymbol }}
+                                    values={{
+                                        networkDisplaySymbol: (
+                                            <AssetSymbol networkSymbol={symbol} variant="body-sm" />
+                                        ),
+                                    }}
                                 />
                             </Text>
                         </HStack>
@@ -114,7 +118,11 @@ export const TronNoteInput = ({ symbol }: TronNoteInputProps) => {
                         <Text variant="body-sm">
                             <Translation
                                 id="moduleSend.tron.note.info"
-                                values={{ networkDisplaySymbol }}
+                                values={{
+                                    networkDisplaySymbol: (
+                                        <AssetSymbol networkSymbol={symbol} variant="body-sm" />
+                                    ),
+                                }}
                             />
                         </Text>
                     </HStack>

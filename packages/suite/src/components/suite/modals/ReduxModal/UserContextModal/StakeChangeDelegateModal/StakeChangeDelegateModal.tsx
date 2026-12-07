@@ -2,12 +2,13 @@ import { useLayoutEffect, useMemo } from 'react';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
     areCardanoDrepIdsEqual,
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
@@ -21,11 +22,14 @@ import { Banner, Card, Column, Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { BASE_VOTING_PREFERENCE_OPTIONS, VotingPreferenceCard } from '#src/components/earn';
+import {
+    BASE_VOTING_PREFERENCE_OPTIONS,
+    VotingPreferenceCard,
+} from '#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard';
 import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
-import { useSelector } from '#src/hooks/suite';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     ChangeDelegateFormContext,
     useChangeDelegateForm,
@@ -138,6 +142,13 @@ export const StakeChangeDelegateModalLoaded = ({
 
                 break;
             }
+            case 'no_confidence': {
+                if (currentDrepId === CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID) {
+                    return { isDisabled: true, errorType: 'current_delegate' as const };
+                }
+
+                break;
+            }
             case 'another_drep': {
                 const { drepId } = selectedVotingDelegation;
 
@@ -218,7 +229,9 @@ export const StakeChangeDelegateModalLoaded = ({
                                 <Translation
                                     id="TR_STAKING_NEW_PREFERENCE_DESCRIPTION"
                                     values={{
-                                        displaySymbol: getNetworkDisplaySymbol(account.symbol),
+                                        displaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
+                                        ),
                                     }}
                                 />
                             }

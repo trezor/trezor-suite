@@ -1,39 +1,41 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useFormatters } from '@suite-common/formatters';
-import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import {
-    type AccountsRootState,
-    type StakeRootState,
-    type StakingListItem,
-    selectAccountByKey,
-    selectIsCardanoStakedOutsideEverstake,
-    selectIsCardanoStakedWithFiveBinaries,
-    selectTronAvailableVotingPowerByAccountKey,
-} from '@suite-common/wallet-core';
+    type StakingPositionEntry,
+    formatStakingAmount,
+    getStakingPositionNotice,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
+import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
+import { useFormatters } from '@suite-common/formatters';
+import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { ZeroApyBadge } from '@suite-native/accounts';
 import { Text } from '@suite-native/atoms';
-import { getStakingRateLabelType, useStakingRate } from '@suite-native/earn';
+import { useStakingDetailNavigation, useStakingNavigateAnalytics } from '@suite-native/earn';
 import { CompactCryptoAmountFormatter } from '@suite-native/formatters';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
-import { useStakingDetailNavigation } from '../../hooks/staking/useStakingDetailNavigation';
-import { useStakingNavigateAnalytics } from '../../hooks/staking/useStakingNavigateAnalytics';
 import { ApyValue } from '../earn/ApyValue';
 import { EarnAccountCardLayout } from '../earn/EarnAccountCardLayout';
 import { EarnTronVotingAlert } from '../earn/EarnTronVotingAlert';
 
 type StakingPositionCardProps = {
-    item: StakingListItem;
+    entry: StakingPositionEntry;
     onClose: () => void;
 };
 
-export const StakingPositionCard = ({ item, onClose }: StakingPositionCardProps) => {
+export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps) => {
     const { PercentageFormatter } = useFormatters();
-    const { symbol, accountKey, balance } = item;
+    const { accountKey, position, descriptor } = entry;
+    const { networkSymbol: symbol } = descriptor;
+
+    const nativeTokenName = useSelector((state: NetworksRootState) =>
+        selectNativeTokenName(state, symbol),
+    );
 
     const reportStakingNavigate = useStakingNavigateAnalytics();
     const { navigateToStakingDetail } = useStakingDetailNavigation();
@@ -42,21 +44,33 @@ export const StakingPositionCard = ({ item, onClose }: StakingPositionCardProps)
         selectAccountByKey(state, accountKey),
     );
 
-    const { rate: apy } = useStakingRate({ symbol, accountKey });
+    const { rate, rateKind, isPending } = useNetworkStakingRate({
+        networkSymbol: symbol,
+        accountKey,
+    });
 
-    const availableTronVotingPower = useSelector((state: AccountsRootState) =>
-        selectTronAvailableVotingPowerByAccountKey(state, item.accountKey),
-    );
+    const notice = getStakingPositionNotice(entry);
+    const hasOutdatedProvider = notice?.kind === 'outdated-provider';
+    const hasNoPool = notice?.kind === 'no-stake-pool';
+    const isDelegatedOutside = notice?.kind === 'external-provider';
 
-    const isAdaStakedOutsideEverstake = useSelector((state: StakeRootState) =>
-        selectIsCardanoStakedOutsideEverstake(state, item.accountKey),
-    );
+    const amount = formatStakingAmount({
+        amount: getStakingPositionAmount(position),
+        networkSymbol: symbol,
+    });
 
-    const isStakedWithFiveBinaries = useSelector((state: StakeRootState) =>
-        selectIsCardanoStakedWithFiveBinaries(state, item.accountKey),
-    );
+    const isRateShown = hasOutdatedProvider || hasNoPool || isDelegatedOutside || !isPending;
+    const isRateAvailable = !isDelegatedOutside && isApyAvailable(rate);
 
-    const showTronVotingAlert = symbol === 'trx' && availableTronVotingPower !== '0';
+    const rateLabel =
+        isRateAvailable && rate !== null ? (
+            <Translation
+                id={rateKind === 'apr' ? 'earn.aprPercentage' : 'earn.apyPercentage'}
+                values={{ apy: PercentageFormatter.format(rate) }}
+            />
+        ) : (
+            <ApyValue apy={null} withLabel rateType={rateKind ?? 'apy'} />
+        );
 
     const onPress = useCallback(() => {
         if (!account) return;
@@ -79,7 +93,7 @@ export const StakingPositionCard = ({ item, onClose }: StakingPositionCardProps)
                     wrappedTokenIcon="token"
                 />
             }
-            title={getNetworkDisplaySymbolName(symbol)}
+            title={nativeTokenName}
             description={
                 account?.accountLabel ? (
                     <Text variant="body-sm" color="contentSecondary">
@@ -89,7 +103,7 @@ export const StakingPositionCard = ({ item, onClose }: StakingPositionCardProps)
             }
             value={
                 <CompactCryptoAmountFormatter
-                    value={balance}
+                    value={amount}
                     symbol={symbol}
                     isBalance={true}
                     numberOfLines={1}
@@ -99,29 +113,18 @@ export const StakingPositionCard = ({ item, onClose }: StakingPositionCardProps)
                 />
             }
             valueDescription={
-                (isAdaStakedOutsideEverstake || apy != null) &&
-                (isStakedWithFiveBinaries ? (
+                isRateShown &&
+                (hasOutdatedProvider ? (
                     <ZeroApyBadge />
                 ) : (
                     <Text variant="body-sm" color="contentSecondary">
-                        {isAdaStakedOutsideEverstake || apy == null || !isApyAvailable(apy) ? (
-                            <ApyValue apy={null} withLabel />
-                        ) : (
-                            <Translation
-                                id={
-                                    getStakingRateLabelType(symbol) === 'apr'
-                                        ? 'earn.aprPercentage'
-                                        : 'earn.apyPercentage'
-                                }
-                                values={{ apy: PercentageFormatter.format(apy) }}
-                            />
-                        )}
+                        {hasNoPool ? <Translation id="earn.zeroApyBadge" /> : rateLabel}
                     </Text>
                 ))
             }
             alerts={
-                showTronVotingAlert && (
-                    <EarnTronVotingAlert votesRemaining={availableTronVotingPower} />
+                notice?.kind === 'votes-left' && (
+                    <EarnTronVotingAlert votesRemaining={notice.count} />
                 )
             }
             onPress={onPress}

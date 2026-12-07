@@ -1,25 +1,18 @@
 {
     "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "libDev"
-    },
+    "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../../suite-common/token" },
         {
             "path": "../../suite-common/token-definitions"
         },
         { "path": "../../suite-common/tokens" },
+        { "path": "../intl" },
+        { "path": "../../packages/components" },
         {
-            "path": "../../suite-common/wallet-config"
+            "path": "../../networks/network-module/network-module-types"
         },
-        {
-            "path": "../intl"
-        },
-        {
-            "path": "../../packages/components"
-        },
-        {
-            "path": "../../packages/type-utils"
-        }
+        { "path": "../../packages/type-utils" },
+        { "path": "../../packages/utils" }
     ]
 }

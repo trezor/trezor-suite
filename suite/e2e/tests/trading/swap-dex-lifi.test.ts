@@ -1,16 +1,18 @@
 import { decodeFunctionData, formatUnits, isHex, parseAbi, slice, toFunctionSelector } from 'viem';
 
 import { formatSlippagePercent, getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { fromGwei } from '@suite-common/wallet-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { dexSwapStatusFlow } from '../../fixtures/trading/statusFlow';
 import { expect, test } from '../../support/fixtures';
+import { getAddressProviderName } from '../../support/helpers/ethereumDefinitions';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const ethSymbol = asNetworkSymbol('eth');
+const ethereumChainId = 1;
 
 const sendAmount = '0.08';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ETH`;
@@ -125,7 +127,7 @@ test.describe('Trading - DEX swap (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
             let slippagePercent: string;
 
             await test.step('Verify DEX details on the Confirm & send screen', async () => {
-                const { receiveStringAmount, swapSlippage, receive, dexTx } =
+                const { receiveStringAmount, swapSlippage, send, receive, dexTx } =
                     await tradingResponses.swap.trade();
                 receiveAmount = localizeNumber(receiveStringAmount);
                 formattedReceiveAmount = `${receiveAmount} USDC`;
@@ -174,7 +176,7 @@ test.describe('Trading - DEX swap (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
                 // rendered value is compared against the last captured scan on each attempt.
                 await expect(async () => {
                     await expect(tradingPage.confirmation.receiveCryptoAmount).toHaveText(
-                        `${localizeNumber(tradingMock.simulatedReceiveAmount(receive))} USDC`,
+                        `${localizeNumber(tradingMock.simulatedReceiveAmount({ send, receive }))} USDC`,
                         { timeout: 2_000 },
                     );
                 }).toPass({ timeout: 15_000 });
@@ -188,7 +190,22 @@ test.describe('Trading - DEX swap (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
             });
 
             await test.step('Confirm the DEX transaction on device', async () => {
-                const { receiveAddress } = await tradingResponses.swap.trade();
+                const { receiveAddress, dexTx } = await tradingResponses.swap.trade();
+                if (!dexTx?.to) {
+                    throw new Error('The LI.FI trade has no router address');
+                }
+
+                const { major_version, minor_version, patch_version } = await page.getReduxObject(
+                    'device.selectedDevice.features',
+                );
+                const contractProviderName = await getAddressProviderName({
+                    chainId: ethereumChainId,
+                    address: dexTx.to,
+                    firmwareVersion: [major_version, minor_version, patch_version],
+                });
+                if (!contractProviderName) {
+                    throw new Error(`data.trezor.io has no provider name for ${dexTx.to}`);
+                }
 
                 await devicePrompt.confirmOnDevicePromptIsShown();
 
@@ -196,7 +213,7 @@ test.describe('Trading - DEX swap (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: deviceReview.contractAddressTitle },
-                        body: [[dexProvider]],
+                        body: [[contractProviderName]],
                         actions: { right_button: deviceReview.confirmButton },
                     },
                 });

@@ -1,9 +1,17 @@
 import { type MODAL_CONTEXT_DEVICE_CONFIRMATION } from '@suite/modal';
 import { UI_REQUESTS } from '@trezor/connect';
+import { lazyComponentByName } from '@trezor/lazy-loading';
 
-import { NoBackupModal } from './NoBackupModal';
-import { SelectFeeModal } from './SelectFeeModal';
 import type { ReduxModalProps } from '../ReduxModalProps';
+
+const { LazyComponent: NoBackupModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './NoBackupModal'),
+    'NoBackupModal',
+);
+const { LazyComponent: SelectFeeModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './SelectFeeModal'),
+    'SelectFeeModal',
+);
 
 /** Modals requested from `trezor-connect` */
 export const DeviceConfirmationModal = ({

@@ -1,6 +1,7 @@
-import { type NetworkSymbol, injectGetNamedAddressSupport } from '@suite-common/networks';
+import { injectGetNamedAddressSupport } from '@suite-common/networks';
 import { useQuery } from '@suite-common/react-query';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebouncedValue } from '@trezor/react-utils';
 
 import { getResolveMode, getResolveNamedAddressQueryOptions } from './namedAddressQuery';

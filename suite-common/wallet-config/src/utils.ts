@@ -1,4 +1,5 @@
 import { type TokenDtoV2 } from '@suite-common/earn-stablecoin-defs';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { typedObjectValues } from '@trezor/utils';
 
@@ -7,7 +8,6 @@ import {
     type AccountType,
     type Network,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
 } from './networkTypes';
@@ -47,11 +47,11 @@ export const getNetworks = () => networks;
  */
 // Accepts both a branded NetworkSymbol and a plain literal: the symbol is open, while the legacy
 // config is still keyed by literals, and a literal caller keeps that config's precise type.
-export const getNetwork = <TSymbol extends string>(
-    symbol: TSymbol,
-): Network & (typeof networks)[TSymbol & keyof typeof networks] =>
+export const getNetwork = <TNetworkSymbol extends string>(
+    symbol: TNetworkSymbol,
+): Network & (typeof networks)[TNetworkSymbol & keyof typeof networks] =>
     networks[symbol as keyof typeof networks] as Network &
-        (typeof networks)[TSymbol & keyof typeof networks];
+        (typeof networks)[TNetworkSymbol & keyof typeof networks];
 
 interface GetMainnetsProps {
     debug?: boolean;
@@ -142,6 +142,9 @@ export const isAccountBasedNetwork = (symbol: NetworkSymbol) => {
 export const getNetworkFeatures = (symbol: NetworkSymbol): NetworkFeature[] =>
     getNetwork(symbol)?.features;
 
+export const isNetworkWithTokens = (symbol: NetworkSymbol) =>
+    getNetworkFeatures(symbol).includes('tokens');
+
 export const getCoingeckoId = (symbol: NetworkSymbol): string | undefined =>
     getNetwork(symbol).coingeckoId;
 
@@ -184,9 +187,6 @@ export const getNetworkDisplaySymbol = (symbol: NetworkSymbol): string =>
     getNetwork(symbol).displaySymbol;
 
 export const getDisplaySymbol = (coinSymbol: string, contractAddress?: string | null) => {
-    const MAX_SYMBOL_LENGTH = 10;
-    const isTokenSymbolLong = coinSymbol.length > MAX_SYMBOL_LENGTH;
-
     const symbol = coinSymbol.toLowerCase();
 
     // TODO: L2 networks - Base, Arbitrum, Optimism native tokens
@@ -194,30 +194,13 @@ export const getDisplaySymbol = (coinSymbol: string, contractAddress?: string | 
         return getNetworkDisplaySymbol(symbol);
     }
 
-    return isTokenSymbolLong ? `${coinSymbol.slice(0, MAX_SYMBOL_LENGTH)}...` : coinSymbol;
+    return coinSymbol;
 };
 
 export const getNetworkDisplaySymbolName = (symbol: NetworkSymbol): string => {
     const network = getNetwork(symbol);
 
     return network.displaySymbolName || network.name;
-};
-
-interface GetAssetNameProps {
-    symbol: NetworkSymbol;
-    tokenName?: string;
-    tokenSymbol?: string;
-}
-
-export const getAssetName = ({ symbol, tokenName, tokenSymbol }: GetAssetNameProps): string => {
-    if (tokenName !== undefined || tokenSymbol !== undefined) {
-        return tokenName ?? tokenSymbol ?? '';
-    }
-
-    // `arb`'s coin is Ethereum's ETH, so the asset is named after the issuing network.
-    const issuingNetwork = getNetworkOptional(getNetworkDisplaySymbol(symbol).toLowerCase());
-
-    return issuingNetwork?.name ?? getNetworkDisplaySymbolName(symbol);
 };
 
 export const getNetworkDecimals = (symbol: NetworkSymbolExtended): number | undefined => {

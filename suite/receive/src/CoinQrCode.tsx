@@ -1,4 +1,4 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { QrCode, TokenIcon } from '@trezor/product-components';
 
 // Kept small so the badge stays well within QR level H's ~30% error-correction budget and never
@@ -13,7 +13,7 @@ type CoinQrCodeProps = {
 export const CoinQrCode = ({ value, symbol }: CoinQrCodeProps) => (
     <QrCode
         value={value}
-        centerIcon={<TokenIcon symbol={symbol} size={COIN_LOGO_SIZE} />}
+        centerIcon={<TokenIcon networkSymbol={symbol} size={COIN_LOGO_SIZE} />}
         data-testid="@wallet/receive/qr-code"
     />
 );

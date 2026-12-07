@@ -24,6 +24,9 @@
         { "path": "../tokens" },
         { "path": "../transaction-management" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/theme" },

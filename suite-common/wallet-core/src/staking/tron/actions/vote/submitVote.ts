@@ -3,13 +3,16 @@ import { captureException, withScope } from '@sentry/core';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getAccountIdentity } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { type VoteThunkArguments, composeTronVoteFeeLevelsThunk } from './composeVote';
 import { buildVoteContract, buildVoteReviewForm } from './voteContract';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -30,7 +33,8 @@ interface SubmitVoteThunkArguments extends VoteThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronVoteThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronVoteThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronVoteThunkDeps = WithServices<AnalyticsDep>;
 
@@ -188,7 +192,7 @@ export const submitTronVoteThunk = createThunk<
                 return;
             }
 
-            const pushResult = await TrezorConnect.pushTransaction({
+            const pushResult = await TrezorBlockchain.pushTransaction({
                 tx: signResult.serializedTx,
                 coin: asCoinSymbol(account.symbol),
                 identity: getAccountIdentity(account),

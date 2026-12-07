@@ -1,14 +1,17 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { asAmountUnit, getAccountIdentity, unitsToSubunits } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type WithdrawThunkArguments, composeTronWithdrawFeeLevelsThunk } from './composeWithdraw';
 import { buildWithdrawContract, buildWithdrawReviewForm } from './withdrawContract';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -27,7 +30,8 @@ interface SubmitWithdrawThunkArguments extends WithdrawThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronWithdrawThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronWithdrawThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronWithdrawThunkDeps = WithServices<AnalyticsDep>;
 
@@ -149,7 +153,7 @@ export const submitTronWithdrawThunk = createThunk<
                 return;
             }
 
-            const pushResult = await TrezorConnect.pushTransaction({
+            const pushResult = await TrezorBlockchain.pushTransaction({
                 tx: signResult.serializedTx,
                 coin: asCoinSymbol(account.symbol),
                 identity: getAccountIdentity(account),

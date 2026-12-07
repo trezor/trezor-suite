@@ -5,13 +5,15 @@ import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { routerLocationChange, routerReducer } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
+import { suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { torReducer } from '@suite/tor';
+import { stakingInitialState } from '@suite-common/earn-staking';
 import { networksReducer } from '@suite-common/networks';
 import { type SuiteSyncDataState, type SuiteSyncState } from '@suite-common/suite-sync';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type Network, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type Network, getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import {
     accountsActions,
@@ -28,6 +30,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { type DeepPartial } from '@trezor/type-utils';
 
@@ -285,13 +288,13 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
         networks: networksReducer,
         suite: createReducer(
             {
-                online: true,
                 evmSettings: { confirmExplanationModalClosed: {}, explanationBannerClosed: {} },
                 prefillFields: { sendForm: '', transactionHistory: '' },
                 countryCode: null,
             },
             () => ({}),
         ),
+        suiteLifecycle: suiteLifecycleReducer,
         suiteSettings: createReducer(suiteSettingsInitialState, state => state),
         debug: createReducer(debugInitialState, state => state),
         discreetMode: createReducer({ isActive: false }, () => {}),
@@ -303,6 +306,7 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
         ),
         device: createReducer({ selectedDevice: DEVICE, devices: [DEVICE] }, () => {}),
         tokenDefinitions: createReducer({}, () => ({})),
+        earn: combineReducers({ staking: createReducer(stakingInitialState, () => ({})) }),
         wallet: combineReducers({
             send: sendFormReducer,
             stablecoinYield: yieldReducer,
@@ -334,10 +338,13 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
             ),
             blockchain: createReducer(
                 {
-                    btc: {},
-                    eth: {},
-                    xrp: {},
-                    sol: { blockHash: 'BuKJXfBwb5BUXK7wACFCBpTHKyzcSfnAXG2NpyHJQhcX' },
+                    btc: { backends: {} },
+                    eth: { backends: {} },
+                    xrp: { backends: {} },
+                    sol: {
+                        blockHash: 'BuKJXfBwb5BUXK7wACFCBpTHKyzcSfnAXG2NpyHJQhcX',
+                        backends: {},
+                    },
                 },
                 () => ({}),
             ),
@@ -1329,7 +1336,7 @@ export const setMax: any[] = [
             selectedAccount: ETH_ACCOUNT,
         },
         finalResult: {
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1361,7 +1368,7 @@ export const setMax: any[] = [
             selectedAccount: ETH_ACCOUNT,
         },
         finalResult: {
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1443,7 +1450,7 @@ export const setMax: any[] = [
         ],
         finalResult: {
             solanaComposeTransactionCalls: 1,
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1810,6 +1817,7 @@ export const signAndPush: SignAndPush[] = [
         connect: [
             undefined, // updateFeeInfoThunk
             getComposeResponse(),
+            { success: true, payload: [] }, // getRawTransactions
             {
                 success: true,
                 payload: {
@@ -1830,7 +1838,7 @@ export const signAndPush: SignAndPush[] = [
             actions: [
                 {
                     type: notificationsActions.addToast.type,
-                    payload: { type: 'sign-tx-error' },
+                    payload: { type: 'broadcast-tx-error', error: 'pushTx error' },
                 },
             ],
         },

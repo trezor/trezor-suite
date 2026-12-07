@@ -3,11 +3,11 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetAmount,
     selectWalletAssetContractAddress,
     selectWalletAssetFiatValue,
-    selectWalletAssetSymbol,
+    selectWalletAssetNetworkSymbol,
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
@@ -15,6 +15,10 @@ import { useFormatters } from '@suite-common/formatters';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type WalletAssetKey, selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
 import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
+import {
+    type NativeAccountsRootState,
+    selectHasDeviceAnyFailedAccountForNetworkSymbol,
+} from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { AssetYieldRateBadge } from '@suite-native/earn';
 import {
@@ -23,6 +27,7 @@ import {
     CompactTokenAmountFormatter,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
+import { Icon } from '@suite-native/icons';
 import {
     AssetsStackRoutes,
     type RootStackParamList,
@@ -47,31 +52,37 @@ type WalletAssetListItemProps = {
 };
 
 export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
-    const symbol = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetSymbol(state, assetKey),
+    const networkSymbol = useSelector((state: AssetTableState) =>
+        selectWalletAssetNetworkSymbol(state, assetKey),
     );
-    const contractAddress = useSelector((state: HomeAssetTableState) =>
+    const contractAddress = useSelector((state: AssetTableState) =>
         selectWalletAssetContractAddress(state, assetKey),
     );
 
-    const tokenSymbol = useSelector((state: HomeAssetTableState) =>
+    const tokenSymbol = useSelector((state: AssetTableState) =>
         selectWalletAssetTokenSymbol(state, assetKey),
     );
-    const tokenDecimals = useSelector((state: HomeAssetTableState) =>
+    const tokenDecimals = useSelector((state: AssetTableState) =>
         selectWalletAssetTokenDecimals(state, assetKey),
     );
-    const amount = useSelector((state: HomeAssetTableState) =>
+    const amount = useSelector((state: AssetTableState) =>
         selectWalletAssetAmount(state, assetKey),
     );
     // Compared by value: one selector serves every row, so it can't keep each amount referentially stable.
     const fiatValue = useSelector(
-        (state: HomeAssetTableState) => selectWalletAssetFiatValue(state, assetKey),
+        (state: AssetTableState) => selectWalletAssetFiatValue(state, assetKey),
         areBaseCurrencyAmountsEqual,
     );
 
     const isFiatRateDisallowed = useSelector(
         (state: TokenDefinitionsRootState) =>
-            symbol !== undefined && selectIsTokenFiatRateDisallowed(state, symbol, contractAddress),
+            networkSymbol !== undefined &&
+            selectIsTokenFiatRateDisallowed(state, networkSymbol, contractAddress),
+    );
+    const hasAnyFailedAccount = useSelector(
+        (state: NativeAccountsRootState) =>
+            networkSymbol !== undefined &&
+            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
     );
 
     const { applyStyle } = useNativeStyles();
@@ -79,24 +90,24 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
 
-    if (symbol === undefined || amount === undefined) {
+    if (networkSymbol === undefined || amount === undefined) {
         return null;
     }
 
     const handlePress = () =>
         navigation.navigate(RootStackRoutes.AssetsStack, {
             screen: AssetsStackRoutes.AssetDetail,
-            params: { networkSymbol: symbol, tokenContract: contractAddress },
+            params: { networkSymbol, tokenContract: contractAddress },
         });
 
     return (
         <PressableOpacity
             onPress={handlePress}
             style={applyStyle(rowStyle)}
-            testID={`@assets/wallet-asset/${symbol}/${contractAddress ?? 'coin'}`}
+            testID={`@assets/wallet-asset/${networkSymbol}/${contractAddress ?? 'coin'}`}
         >
             <TokenIcon
-                networkSymbol={symbol}
+                networkSymbol={networkSymbol}
                 contractAddress={contractAddress}
                 size="medium"
                 showNetworkIcon
@@ -107,23 +118,23 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                         <Box flexShrink={1}>
                             <AssetSymbol
                                 isTruncated
-                                networkSymbol={symbol}
+                                networkSymbol={networkSymbol}
                                 contractAddress={contractAddress}
                                 variant="body-sm"
                                 numberOfLines={1}
                             />
                         </Box>
                         <AssetYieldRateBadge
-                            networkSymbol={symbol}
+                            networkSymbol={networkSymbol}
                             contractAddress={contractAddress}
                             tokenSymbol={tokenSymbol}
                             tokenDecimals={tokenDecimals}
                         />
                     </HStack>
-                    {!isFiatRateDisallowed && (
+                    {!hasAnyFailedAccount && !isFiatRateDisallowed && (
                         <BaseCurrencyAmountFormatter
                             value={fiatValue ?? null}
-                            symbol={symbol}
+                            symbol={networkSymbol}
                             variant="body-sm"
                         />
                     )}
@@ -131,27 +142,36 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                 <HStack alignItems="center" justifyContent="space-between" spacing="sp8">
                     <Box flex={1}>
                         <Text variant="body-xs" color="contentSecondary" numberOfLines={1}>
-                            <NetworkNameFormatter value={symbol} />
+                            <NetworkNameFormatter value={networkSymbol} />
                         </Text>
                     </Box>
-                    {contractAddress ? (
-                        <CompactTokenAmountFormatter
-                            value={asDecimalTokenAmount(amount)}
-                            networkSymbol={symbol}
-                            contractAddress={contractAddress}
-                            variant="body-xs"
-                            color="contentTertiary"
-                        />
-                    ) : (
-                        <CompactCryptoAmountFormatter
-                            value={amount}
-                            symbol={symbol}
-                            variant="body-xs"
-                            color="contentTertiary"
-                        />
-                    )}
+                    {!hasAnyFailedAccount &&
+                        (contractAddress ? (
+                            <CompactTokenAmountFormatter
+                                value={asDecimalTokenAmount(amount)}
+                                networkSymbol={networkSymbol}
+                                contractAddress={contractAddress}
+                                variant="body-xs"
+                                color="contentTertiary"
+                            />
+                        ) : (
+                            <CompactCryptoAmountFormatter
+                                value={amount}
+                                symbol={networkSymbol}
+                                variant="body-xs"
+                                color="contentTertiary"
+                            />
+                        ))}
                 </HStack>
             </VStack>
+            {hasAnyFailedAccount && (
+                <Icon
+                    name="warning"
+                    color="contentWarning"
+                    size="medium"
+                    testID="@assets/wallet-asset/failed-account-warning"
+                />
+            )}
         </PressableOpacity>
     );
 };

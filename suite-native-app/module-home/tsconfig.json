@@ -7,6 +7,9 @@
         },
         { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/device" },
+        {
+            "path": "../../suite-common/device-authenticity"
+        },
         { "path": "../../suite-common/feedback" },
         {
             "path": "../../suite-common/message-system"
@@ -21,9 +24,6 @@
             "path": "../../suite-common/suite-sync-types"
         },
         { "path": "../../suite-common/tokens" },
-        {
-            "path": "../../suite-common/wallet-config"
-        },
         {
             "path": "../../suite-common/wallet-core"
         },
@@ -41,9 +41,6 @@
         { "path": "../../suite-native/assets" },
         { "path": "../../suite-native/atoms" },
         { "path": "../../suite-native/banners" },
-        {
-            "path": "../../suite-native/blockchain"
-        },
         {
             "path": "../../suite-native/bluetooth"
         },
@@ -70,7 +67,6 @@
         {
             "path": "../../suite-native/formatters"
         },
-        { "path": "../../suite-native/graph" },
         { "path": "../../suite-native/icons" },
         { "path": "../../suite-native/intl" },
         { "path": "../../suite-native/link" },
@@ -80,18 +76,25 @@
         {
             "path": "../../suite-native/performance-metrics"
         },
+        {
+            "path": "../../suite-native/refer-a-friend"
+        },
         { "path": "../../suite-native/settings" },
         {
             "path": "../../suite-native/suite-sync"
         },
         { "path": "../../suite-native/toasts" },
         {
-            "path": "../../suite-native/trading-state"
+            "path": "../../suite-native/trading-shared"
         },
         {
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device-utils" },
+        { "path": "../../packages/env-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
@@ -99,6 +102,9 @@
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/earn-staking"
+        },
         { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-native/test-utils-store"

@@ -8,12 +8,7 @@ import {
 } from 'react-hook-form';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import {
-    type Network,
-    type NetworkSymbol,
-    type NetworkType,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type Network, type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import {
     COMPOSE_ERROR_TYPES,
     DEFAULT_PAYMENT,
@@ -51,6 +46,7 @@ import {
     type PROTO,
     type TokenInfo,
 } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
 import {
@@ -140,7 +136,7 @@ const getSerializedErc20Transfer = (token: TokenInfo, to: string, amount: string
     return `0x${ERC20_TRANSFER}${erc20recipient}${erc20amount}`;
 };
 
-// TrezorConnect.blockchainEstimateFee for ETH
+// TrezorBlockchain.estimateFee for ETH
 export const getEthereumEstimateFeeParams = (
     to: string,
     amount: string,
@@ -720,18 +716,6 @@ export const getAmountValidationResult = ({
 export const isAmountTooHigh = (params: GetAmountValidationResultParams): boolean =>
     getAmountValidationResult(params).type !== 'ok';
 
-export const getMevProtectedTxData = (
-    symbol: NetworkSymbol,
-    hex: string,
-    isMevProtectionEnabled: boolean,
-) => {
-    if (!isMevProtectionEnabled) return { hex, disableAlternativeRPC: true };
-    const isMevSupported = getNetwork(symbol).features.includes('mev-protection');
-    if (!isMevSupported) return hex;
-
-    return hex;
-};
-
 export const isExchangeTradingForm = (
     form: FormStateTrading | undefined,
 ): form is FormStateTradingExchange =>
@@ -842,7 +826,7 @@ interface IsAmountWithinNetworkReserveProps {
     reserve?: string;
     balance?: string;
     fee?: string;
-    amount: string;
+    amount?: string;
 }
 
 /**

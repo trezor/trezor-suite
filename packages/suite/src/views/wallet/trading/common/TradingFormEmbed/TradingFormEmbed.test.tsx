@@ -21,10 +21,10 @@ import {
     selectTradingSellTransactionId,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useMessageSystemTrading } from '#src/hooks/suite/useMessageSystemTrading';
@@ -95,14 +95,27 @@ const previousAccountKey = mockAccountKey({ descriptor: 'previousaccount' });
 type RenderEmbedParams = {
     type: TradingType;
     onTypeChange?: (type: TradingType) => void;
+    isExchangeDexOnly?: boolean;
     isRegionRestricted?: boolean;
+    disabledTypes?: TradingType[];
 };
 
-const renderEmbed = ({ type, onTypeChange, isRegionRestricted = false }: RenderEmbedParams) => {
+const renderEmbed = ({
+    type,
+    onTypeChange,
+    isExchangeDexOnly,
+    isRegionRestricted = false,
+    disabledTypes = [],
+}: RenderEmbedParams) => {
     const preloadedState = {
         ...mockInitialAppState,
         messageSystem: mockMessageSystemStateWithFeatureFlags(
-            { [Feature.regions.presenceRestriction]: isRegionRestricted },
+            {
+                [Feature.regions.presenceRestriction]: isRegionRestricted,
+                ...Object.fromEntries(
+                    disabledTypes.map(disabledType => [Feature.trading[disabledType], false]),
+                ),
+            },
             { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
         ),
         wallet: {
@@ -139,7 +152,12 @@ const renderEmbed = ({ type, onTypeChange, isRegionRestricted = false }: RenderE
 
     renderWithProviders(
         services,
-        <TradingFormEmbed type={type} account={HOST_ACCOUNT} onTypeChange={onTypeChange} />,
+        <TradingFormEmbed
+            type={type}
+            account={HOST_ACCOUNT}
+            onTypeChange={onTypeChange}
+            isExchangeDexOnly={isExchangeDexOnly}
+        />,
     );
 
     return services.store;
@@ -171,17 +189,14 @@ describe('TradingFormEmbed', () => {
         },
     );
 
-    it('renders nothing and leaves the trading state untouched while trading is disabled', () => {
-        jest.mocked(useMessageSystemTrading).mockReturnValue({
-            isDisabled: true,
-            content: undefined,
-        });
+    it('shows the disabled card with the type tabs and leaves the trading state untouched while the type is disabled', () => {
         const onTypeChange = mock<(type: TradingType) => void>();
 
-        const store = renderEmbed({ type: 'sell', onTypeChange });
+        const store = renderEmbed({ type: 'sell', onTypeChange, disabledTypes: ['sell'] });
 
         expect(screen.queryByTestId('trading-form-wrapper/sell')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('@trading/menu/wallet-trading-sell')).not.toBeInTheDocument();
+        expect(screen.getByTestId('@trading/type-disabled')).toBeInTheDocument();
+        expect(screen.getByTestId('@trading/menu/wallet-trading-buy')).toBeInTheDocument();
         expect(store.getState().wallet.trading.sell.tradingAccountKey).toBe(previousAccountKey);
         expect(store.getState().wallet.trading.sell.transactionId).toBe('stale-order');
     });
@@ -209,4 +224,15 @@ describe('TradingFormEmbed', () => {
 
         expect(onTypeChange).toHaveBeenCalledWith('sell');
     });
+
+    it.each([true, undefined])(
+        'passes the DEX-only preset %s to the swap form',
+        isExchangeDexOnly => {
+            renderEmbed({ type: 'exchange', isExchangeDexOnly });
+
+            expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
+                isDexOnly: isExchangeDexOnly,
+            });
+        },
+    );
 });

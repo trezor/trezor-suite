@@ -1,11 +1,11 @@
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon, type TokenIconProps } from '@trezor/product-components';
 
 type AssetIconProps = Omit<
     TokenIconProps,
-    'symbol' | 'contractAddress' | 'placeholder' | 'placeholderWithTooltip'
+    'networkSymbol' | 'contractAddress' | 'placeholder' | 'placeholderWithTooltip'
 > & {
     networkSymbol: NetworkSymbol;
     contractAddress?: TokenAddress;
@@ -18,7 +18,7 @@ export const AssetIcon = ({ networkSymbol, contractAddress, ...props }: AssetIco
     return (
         <TokenIcon
             {...props}
-            symbol={networkSymbol}
+            networkSymbol={networkSymbol}
             contractAddress={contractAddress}
             // Only the first letter, and no tooltip: the whole symbol could carry a URL unmasked.
             placeholder={token?.symbol?.charAt(0)}

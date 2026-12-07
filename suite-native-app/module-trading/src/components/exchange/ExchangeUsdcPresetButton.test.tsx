@@ -1,11 +1,11 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { fireEvent, screen } from '@suite-native/test-utils-store';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ExchangeUsdcPresetButton } from './ExchangeUsdcPresetButton';
 import {

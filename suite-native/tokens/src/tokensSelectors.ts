@@ -1,12 +1,9 @@
 import { A } from '@mobily/ts-belt';
 
 import type { DeviceRootState } from '@suite-common/device';
-import {
-    type TokenDefinitionsRootState,
-    selectIsSpecificCoinDefinitionKnown,
-} from '@suite-common/token-definitions';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenInfoBranded, type TokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { isNetworkWithTokens } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -15,18 +12,17 @@ import {
     selectAccountTransactions,
     selectAccountYieldVaultTransactions,
     selectAccounts,
-    selectVisibleDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
 import {
     type AccountKey,
     type WalletAccountTransaction as CommonWalletAccountTransaction,
 } from '@suite-common/wallet-types';
-import { isNftToken, shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
+import { shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type WalletAccountTransaction } from './types';
-import { isNetworkWithTokens } from './utils';
 
 export type TokensRootState = AccountsRootState &
     DeviceRootState &
@@ -100,18 +96,6 @@ export const selectAccountTokenDecimals = createMemoizedSelector(
     },
 );
 
-export const selectIsUnrecognizedToken = (
-    state: TokenDefinitionsRootState & AccountsRootState,
-    accountKey: AccountKey,
-    tokenContract?: TokenAddress,
-): boolean => {
-    if (!tokenContract) return false;
-    const account = selectAccountByKey(state, accountKey);
-    if (!account) return false;
-
-    return !selectIsSpecificCoinDefinitionKnown(state, account.symbol, tokenContract);
-};
-
 // Only the token transfer types are narrowed, so the stored transactions are returned as they are.
 const asTransactionsWithTypedTokenTransfers = (transactions: CommonWalletAccountTransaction[]) =>
     transactions as WalletAccountTransaction[];
@@ -134,19 +118,6 @@ export const selectAccountYieldVaultTransactionsWithTokenTransfers = (
     asTransactionsWithTypedTokenTransfers(
         selectAccountYieldVaultTransactions(state, accountKey, vaultContract),
     );
-
-export const selectHasDeviceAnyTokensForNetwork = (
-    state: TokensRootState,
-    symbol: NetworkSymbol,
-) => {
-    if (!isNetworkWithTokens(symbol)) {
-        return false;
-    }
-
-    const accounts = selectVisibleDeviceAccountsByNetworkSymbol(state, symbol);
-
-    return A.any(accounts, account => (account.tokens ?? []).some(token => !isNftToken(token)));
-};
 
 export const selectNetworkSymbolsOfAccountsWithTokensAllowed = createMemoizedSelector(
     [selectAccounts],

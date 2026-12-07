@@ -1,5 +1,5 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
@@ -14,18 +14,20 @@ type YieldTokenValueToken = {
 type YieldTokenValueProps = {
     token: YieldTokenValueToken;
     amount: string;
+    isCompact: boolean;
     'data-testid'?: string;
 };
 
 export const YieldTokenValue = ({
     token,
     amount,
+    isCompact,
     'data-testid': dataTestId,
 }: YieldTokenValueProps) => (
     <Row alignItems="center" gap={8}>
         <TokenIcon
             size={24}
-            symbol={token.networkSymbol}
+            networkSymbol={token.networkSymbol}
             contractAddress={token.contractAddress}
             placeholder={token.symbol}
             showNetworkIcon
@@ -34,8 +36,9 @@ export const YieldTokenValue = ({
         <Text typographyStyle="body-md-strong">
             <FormattedCryptoAmount
                 value={amount}
-                symbol={token.symbol}
+                networkSymbol={token.symbol}
                 tokenDecimals={token.decimals}
+                isCompact={isCompact}
                 data-testid={dataTestId}
             />
         </Text>

@@ -1,9 +1,8 @@
-import { Translation } from '@suite/intl';
-import { Card, Column, Icon, Row, Text } from '@trezor/components';
-import { CheckCircleFilledIcon } from '@trezor/icons';
+import { Card, Column } from '@trezor/components';
+
+import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 import { useTronStakeContext } from '../TronStakeContext';
-import { TronStakeInfoRow } from '../TronStakeInfoRow';
 import { parseVoteCount } from '../utils/voteUtils';
 import { TronVoteAllocationTable } from '../vote/TronVoteAllocationTable';
 
@@ -21,20 +20,7 @@ export const TronVoteSummaryCard = () => {
 
     return (
         <Column gap={16} alignItems="stretch">
-            <Card
-                type="contrast"
-                paddingType="none"
-                data-testid="@staking/tron-complete/summary-card"
-            >
-                <TronStakeInfoRow label={<Translation id="TR_EARN_YIELD_STATUS" />}>
-                    <Row alignItems="center" gap={8}>
-                        <Icon as={CheckCircleFilledIcon} intent="brand" />
-                        <Text typographyStyle="body-md" intent="brand">
-                            <Translation id="TR_EARN_YIELD_COMPLETED" />
-                        </Text>
-                    </Row>
-                </TronStakeInfoRow>
-            </Card>
+            <EarnFlowStatusCard data-testid="@staking/tron-complete/summary-card" />
 
             <Card paddingType="none" data-testid="@staking/tron-complete/vote-allocations">
                 <TronVoteAllocationTable

@@ -6,26 +6,20 @@ import {
     selectDeviceStaticSessionId,
     selectIsPortfolioTrackerDevice,
 } from '@suite-common/device';
+import { type StakingRootState } from '@suite-common/earn-staking';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
     selectSuiteSyncAccountLabel,
 } from '@suite-common/suite-sync';
-import {
-    type TokenDefinition,
-    type TokenDefinitionsRootState,
-    selectTokenDefinitions,
-} from '@suite-common/token-definitions';
-import { type TokenAddress, type TokenInfoBranded } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
+import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type FiatRatesRootState,
     type TransactionsRootState,
     type WalletSettingsRootState,
-    getTokens,
-    isCardanoStakingActive,
     selectAccountByKey,
     selectAccountTokens,
     selectBaseCurrency,
@@ -38,36 +32,30 @@ import {
     type Account,
     type AccountDescriptor,
     type AccountKey,
-    type RatesByKey,
     areBaseCurrencyAmountsEqual,
-    asBaseCurrencyAmount,
     createAccountKey,
 } from '@suite-common/wallet-types';
 import {
     BASE_CURRENCY_ZERO,
-    getAccountFiatBalance,
-    getAccountTotalStakingBalance,
     getFiatRateKey,
     isAccountFailed,
-    isErc4626,
-    isStakingSymbol,
-    sortTokensByName,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { selectDiscoverySupportedNetworks } from '@suite-native/discovery';
 import type { FeatureFlagsRootState } from '@suite-native/feature-flags';
 import { type CombinedLabelingState, selectIsLabellingAllowed } from '@suite-native/labeling';
 import type { SettingsSliceRootState } from '@suite-native/settings';
-import { isNetworkWithTokens, selectAccountTokenInfo } from '@suite-native/tokens';
+import { selectAccountTokenInfo } from '@suite-native/tokens';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
     weakMapMemoize,
 } from '@trezor/redux-utils';
 
-import { type AccountListSection, type NetworkFilterType } from './types';
+import { type NetworkFilterType } from './types';
 import {
     filterAccountsByLabelAndNetworkNames,
     filterAccountsByNetworkSymbols,
@@ -81,7 +69,8 @@ export type NativeAccountsRootState = AccountsRootState &
     DeviceRootState &
     SuiteSyncDataRootState &
     TokenDefinitionsRootState &
-    TransactionsRootState;
+    TransactionsRootState &
+    StakingRootState;
 
 export type NativeAccountsWithNetworksRootState = NativeAccountsRootState &
     NetworksRootState &
@@ -250,52 +239,6 @@ export const selectIsAccountsListNetworkFilterVisible = createNetworkMemoizedSel
     networkFilterOptions => networkFilterOptions.length > 1,
 );
 
-export const selectAccountFiatBalance = createMemoizedSelector(
-    [
-        selectCurrentFiatRates,
-        selectAccountByKey,
-        selectAccountTokens,
-        selectBaseCurrency,
-        (_, _accountKey: AccountKey, shouldIncludeStaking?: boolean) =>
-            shouldIncludeStaking ?? true,
-        (
-            _,
-            _accountKey: AccountKey,
-            _shouldIncludeStaking?: boolean,
-            shouldIncludeTokens?: boolean,
-        ) => shouldIncludeTokens ?? true,
-    ],
-    (
-        fiatRates,
-        account,
-        tokenCategories,
-        localCurrency,
-        shouldIncludeStaking,
-        shouldIncludeTokens,
-    ) => {
-        if (!account) {
-            return BASE_CURRENCY_ZERO;
-        }
-
-        const totalBalance = getAccountFiatBalance({
-            account: { ...account, tokens: tokenCategories?.shownWithBalance ?? [] },
-            rates: fiatRates,
-            baseCurrencyCode: localCurrency,
-            shouldIncludeStaking,
-            shouldIncludeTokens,
-        });
-
-        return totalBalance ? asBaseCurrencyAmount(totalBalance) : BASE_CURRENCY_ZERO;
-    },
-    {
-        memoizeOptions: {
-            // Accounts and fiat rates churn on every sync; keep the previous BigNumber reference
-            // when the amount is unchanged so useSelector consumers don't rerender.
-            resultEqualityCheck: areBaseCurrencyAmountsEqual,
-        },
-    },
-);
-
 export const selectAccountTokenFiatBalance = createMemoizedSelector(
     [selectCurrentFiatRates, selectBaseCurrency, selectAccountByKey, selectAccountTokenInfo],
     (fiatRates, localCurrency, account, tokenInfo) => {
@@ -314,106 +257,6 @@ export const selectAccountTokenFiatBalance = createMemoizedSelector(
             // when the amount is unchanged so useSelector consumers don't rerender.
             resultEqualityCheck: areBaseCurrencyAmountsEqual,
         },
-    },
-);
-
-export const getAccountListSections = (
-    account: Account,
-    tokenDefinitions: TokenDefinition | undefined,
-    groupZeroBalance = false,
-    fiatRates?: RatesByKey,
-    localCurrency?: ReturnType<typeof selectBaseCurrency>,
-) => {
-    const sections: AccountListSection[] = [];
-    const isNetworkSupportingTokens = isNetworkWithTokens(account.symbol);
-
-    const { shownWithBalance: tokensWithBalance, shownWithoutBalance } = getTokens({
-        tokens: account.tokens,
-        symbol: account.symbol,
-        tokenDefinitions,
-    });
-
-    const zeroBalanceTokens: TokenInfoBranded[] = groupZeroBalance
-        ? (shownWithoutBalance.filter(token => !isErc4626(token)) as TokenInfoBranded[])
-        : [];
-
-    const hasAnyKnownTokens =
-        isNetworkSupportingTokens && !!(tokensWithBalance.length + zeroBalanceTokens.length);
-
-    const stakingBalance = getAccountTotalStakingBalance(account) ?? '0';
-
-    const hasStakingBalance = stakingBalance !== '0' || isCardanoStakingActive(account);
-    const hasStaking = isStakingSymbol(account.symbol) && hasStakingBalance;
-
-    sections.push({
-        type: 'account',
-        account,
-        isLast: !hasAnyKnownTokens && !hasStaking,
-        isFirst: true,
-        hasAnyKnownTokens,
-    });
-
-    if (hasStaking) {
-        sections.push({
-            type: 'staking',
-            account,
-            stakingCryptoBalance: stakingBalance,
-            isLast: !hasAnyKnownTokens,
-        });
-    }
-
-    if (hasAnyKnownTokens) {
-        const getTokenFiatValue = (token: { contract: string; balance?: string }): number => {
-            if (!fiatRates || !localCurrency) return 0;
-            const fiatRateKey = getFiatRateKey(
-                account.symbol,
-                localCurrency,
-                token.contract as TokenAddress,
-            );
-            const rate = fiatRates[fiatRateKey]?.rate;
-            if (!rate || !token.balance) return 0;
-
-            return toFiatCurrency({ amount: token.balance, rate })?.toNumber() ?? 0;
-        };
-
-        const tokensToShow = tokensWithBalance
-            .filter(token => !isErc4626(token))
-            .sort((a, b) => getTokenFiatValue(b) - getTokenFiatValue(a));
-        tokensToShow.forEach((token, index) => {
-            sections.push({
-                type: 'token',
-                account,
-                token: token as TokenInfoBranded,
-                isLast: index === tokensToShow.length - 1 && zeroBalanceTokens.length === 0,
-            });
-        });
-
-        if (zeroBalanceTokens.length > 0) {
-            sections.push({
-                type: 'zeroBalance',
-                account,
-                tokens: [...zeroBalanceTokens].sort(sortTokensByName),
-            });
-        }
-    }
-
-    return sections;
-};
-
-const EMPTY_ARRAY: AccountListSection[] = [];
-
-export const selectAccountListSectionsWithZeroBalanceGroup = createMemoizedSelector(
-    [selectAccountByKey, selectTokenDefinitions, selectCurrentFiatRates, selectBaseCurrency],
-    (account, tokenDefinitions, fiatRates, localCurrency) => {
-        if (!account) return EMPTY_ARRAY;
-
-        return getAccountListSections(
-            account,
-            tokenDefinitions[account.symbol]?.coin,
-            true,
-            fiatRates,
-            localCurrency,
-        );
     },
 );
 
@@ -436,11 +279,6 @@ export const selectFreshAccountAddress = createMemoizedSelector(
 export const selectIsAccountDiscoveryFailed = createMemoizedSelector(
     [selectAccountByKey],
     account => !!account && isAccountFailed(account),
-);
-
-export const selectAreTokensSupportedByAccount = createMemoizedSelector(
-    [selectAccountByKey],
-    account => !!account && isNetworkWithTokens(account.symbol),
 );
 
 export const selectHasDeviceAnyFailedAccountForNetworkSymbol = createMemoizedSelector(

@@ -6,12 +6,16 @@ import {
 
 import {
     findEverstakePoolByAccount,
+    getEverstakeLatestTxBlockTimeByOperation,
     getEverstakePendingTransactions,
     getEverstakePoolBalances,
+    getPeriodEnd,
+    getPositionActivations,
     getPositionOperations,
     getPositionStatus,
     getPositionTargets,
     getPositionUnlocks,
+    isEverstakeStakeQueued,
     isStakingOperationPending,
 } from './utils';
 
@@ -24,6 +28,7 @@ export const getEthereumEverstakePooledProductPosition = ({
     productId,
     poolAddress,
     account,
+    productInfo,
     transactions,
 }: GetEthereumEverstakePooledPositionParams): StakingPosition | null => {
     const pool = findEverstakePoolByAccount(account);
@@ -39,7 +44,33 @@ export const getEthereumEverstakePooledProductPosition = ({
     const status = getPositionStatus({ balances, isStakePending });
 
     const operations = getPositionOperations({ balances, pendingTransactions });
-    const unlocks = getPositionUnlocks({ balances });
+
+    // Each period starts at the confirmed mined transaction of its operation, as legacy estimated.
+    const stakeStartedAt = getEverstakeLatestTxBlockTimeByOperation({
+        operation: 'stake',
+        transactions,
+    });
+
+    const activations = getPositionActivations({
+        balances,
+        startedAt: pool !== undefined && isEverstakeStakeQueued(pool) ? stakeStartedAt : null,
+        availableAt: getPeriodEnd({
+            startedAt: stakeStartedAt,
+            periodDays: productInfo?.entryPeriodDays ?? null,
+        }),
+    });
+
+    const unlocks = getPositionUnlocks({
+        balances,
+        availableAt: getPeriodEnd({
+            startedAt: getEverstakeLatestTxBlockTimeByOperation({
+                operation: 'unstake',
+                transactions,
+            }),
+            periodDays: productInfo?.exitPeriodDays ?? null,
+        }),
+    });
+
     const targets = getPositionTargets({ pool, poolAddress, balances });
 
     return {
@@ -47,6 +78,7 @@ export const getEthereumEverstakePooledProductPosition = ({
         status,
         lockup: 'locked',
         balances,
+        activations,
         unlocks,
         targets,
         operations,

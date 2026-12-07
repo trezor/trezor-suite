@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { AccountKey, FormState } from '@suite-common/wallet-types';
 import { Form } from '@suite-native/forms';
 import { getTranslation } from '@suite-native/intl';
@@ -8,6 +7,7 @@ import {
     renderWithStoreProvider,
     userEvent,
 } from '@suite-native/test-utils-store';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFee } from './CustomFee';
 import { createFeeLevel } from '../../../__fixtures__/feeLevels';

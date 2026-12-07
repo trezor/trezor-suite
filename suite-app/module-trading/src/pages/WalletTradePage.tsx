@@ -8,6 +8,8 @@ import {
     getTradingPrefilledFromAccountData,
     tradingActions,
 } from '@suite-common/trading';
+import { type AccountsRootState, selectIsTestnetAccount } from '@suite-common/wallet-core';
+import { Column, Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { TradingFormEmbed, WalletLayout } from '@trezor/suite';
@@ -18,7 +20,12 @@ export const WalletTradePage = () => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const [type, setType] = useState<TradingType>('exchange');
-    const account = selectedAccount.status === 'loaded' ? selectedAccount.account : undefined;
+    const [isExchangeDexOnly, setIsExchangeDexOnly] = useState(false);
+    const loadedAccount = selectedAccount.status === 'loaded' ? selectedAccount.account : undefined;
+    const isTestnetAccount = useSelector((state: AccountsRootState) =>
+        selectIsTestnetAccount(state, loadedAccount?.key),
+    );
+    const account = isTestnetAccount ? undefined : loadedAccount;
 
     useEffect(() => {
         if (!isDebugModeActive || !account) {
@@ -38,7 +45,21 @@ export const WalletTradePage = () => {
 
     return (
         <WalletLayout title="TR_NAV_TRADE" account={selectedAccount}>
-            <TradingFormEmbed type={type} account={account} onTypeChange={setType} />
+            <Column gap={16}>
+                {/* TEMPORARY: lets QA test the DEX-only swap preset */}
+                <Switch
+                    label="DEX-only swap"
+                    isChecked={isExchangeDexOnly}
+                    onChange={setIsExchangeDexOnly}
+                />
+                <TradingFormEmbed
+                    key={String(isExchangeDexOnly)}
+                    type={type}
+                    account={account}
+                    onTypeChange={setType}
+                    isExchangeDexOnly={isExchangeDexOnly}
+                />
+            </Column>
         </WalletLayout>
     );
 };

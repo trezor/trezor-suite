@@ -1,4 +1,4 @@
-import { type AccountType, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type AccountType, getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey, type TxSimulationAction } from '@suite-common/wallet-types';
 import {
     type CallMethodKeys,
@@ -8,6 +8,7 @@ import {
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type AddressSelection } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 // UTXO coins have accounts with many addresses (mirrors `isUtxoBased` in
 // wallet-utils/accountUtils, which operates on an already-loaded `Account` instead of a symbol) —
@@ -85,6 +86,12 @@ export type ConnectCallSource = {
           manifest: ManifestPartial;
       }
 );
+
+/**
+ * The caller's app name, or its origin when the name is empty. `??` would keep the empty name.
+ */
+export const getCallSourceName = (source: ConnectCallSource): string =>
+    source.manifest?.appName || source.origin;
 
 type SelectedFee =
     | {
@@ -181,6 +188,9 @@ type ConnectPopupCallLoaded = {
     };
     source: ConnectCallSource;
     selectedFee?: SelectedFee;
+    // Id of the popup call in its queue (see connectPopupCallQueue), which finds the caller to
+    // answer. A retry of the call keeps it.
+    callId?: string;
 } & (
     | {
           method: CallMethodKeys;

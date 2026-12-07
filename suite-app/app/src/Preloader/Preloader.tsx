@@ -10,6 +10,12 @@ import {
     selectRouterApp,
     selectRouterLoaded,
 } from '@suite/router';
+import {
+    SuiteLifecycleMark,
+    markSuiteLifecycle,
+    selectSuiteLifecycle,
+} from '@suite/suite-lifecycle';
+import { Onboarding } from '@suite-app/module-onboarding';
 import { selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
 import {
     useReportDeviceCompromised,
@@ -22,12 +28,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 import {
     ErrorPage,
     InteractiveDeviceChecksFlow,
-    Onboarding,
     PrerequisitesGuide,
     analyticsActions,
     initThunk,
     selectPrerequisite,
-    selectSuiteLifecycle,
     useAppShortcuts,
     useDeviceCompromisedNotification,
     useGuideDesktopMenu,
@@ -74,6 +78,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     const isAnalyticsConsentConfirmed = useSelector(selectIsAnalyticsConfirmed);
 
     const waitForTransport = useWaitForTransport();
+    // Connect has not emitted "TRANSPORT" or the initial devices yet, which can take a while.
+    const isInitialLoading = lifecycle.status !== 'ready' || !isRouterLoaded || waitForTransport;
 
     const { device } = useDevice();
     useReportDeviceCompromised({ device });
@@ -94,6 +100,13 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
             dispatch(initThunk());
         }
     }, [dispatch, isAnalyticsConsentConfirmed]);
+
+    useEffect(() => {
+        // The loading screen is gone: mark it for readers without store access.
+        if (!isInitialLoading) {
+            markSuiteLifecycle(SuiteLifecycleMark.Interactive);
+        }
+    }, [isInitialLoading]);
 
     // Register keyboard handlers for opening/closing Guide using keyboard
     useGuideKeyboard();
@@ -124,7 +137,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <AnalyticsConsentScreen />;
     }
 
-    if (lifecycle.status === 'error') {
+    if (lifecycle.status === 'connect-init-error') {
         throw new Error(lifecycle.error);
     }
 
@@ -132,9 +145,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <KillswitchMessageScreen />;
     }
 
-    // @trezor/connect was initialized, but didn't emit "TRANSPORT" event or initially connected
-    // devices yet (it could take a while), display Loader as full page view
-    if (lifecycle.status !== 'ready' || !isRouterLoaded || waitForTransport) {
+    if (isInitialLoading) {
         // TODO: multiplied by 5, temporarily. Now initActions incorrectly awaits altcoin specific logic which can trigger this timeout easily for bigger accounts
         return <InitialLoading timeout={90 * 5} />;
     }

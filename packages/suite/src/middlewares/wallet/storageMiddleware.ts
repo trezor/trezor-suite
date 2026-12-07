@@ -33,6 +33,7 @@ import { firmwareActions } from '@suite-common/firmware';
 import { messageSystemActions } from '@suite-common/message-system';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import { receiveActions } from '@suite-common/receive';
+import { referAFriendActions } from '@suite-common/refer-a-friend';
 import {
     setSuiteSyncOwner,
     setSuiteSyncRelayUrl,
@@ -94,9 +95,9 @@ import {
 } from '#src/actions/suite/suiteActions';
 import { accountGraphFail, accountGraphSuccess } from '#src/actions/wallet/graphActions';
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
-import { selectGraph } from '#src/reducers/wallet/graphReducer';
-import { type GraphState } from '#src/reducers/wallet/graphReducer';
-import { type DbDep } from '#src/storage/createDb';
+import { selectGraph } from '#src/selectors/wallet/graphSelectors';
+import { type DbDep } from '#src/storage/Db';
+import { type GraphState } from '#src/types/wallet/graph';
 
 type StorageMiddlewareDeps = WithServices<DbDep>;
 
@@ -463,6 +464,17 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         )(action)
     ) {
         api.dispatch(storageActions.saveSuiteSyncQuotaManagerThunk());
+    }
+
+    if (
+        isAnyOf(
+            referAFriendActions.setReferAFriendApiBaseUrl,
+            referAFriendActions.setEncryptedReferralKey,
+            referAFriendActions.setReferralLink,
+            referAFriendActions.removeReferralWallet,
+        )(action)
+    ) {
+        api.dispatch(storageActions.saveReferAFriendThunk());
     }
 
     if (deviceActions.setRememberDevice.match(action)) {

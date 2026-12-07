@@ -13,6 +13,10 @@
             "path": "../../suite-common/device-authenticity"
         },
         {
+            "path": "../../suite-common/earn-staking"
+        },
+        { "path": "../../suite-common/firmware" },
+        {
             "path": "../../suite-common/firmware-authenticity"
         },
         {
@@ -34,9 +38,6 @@
             "path": "../../suite-common/test-utils"
         },
         { "path": "../../suite-common/thp" },
-        {
-            "path": "../../suite-common/wallet-config"
-        },
         {
             "path": "../../suite-common/wallet-core"
         },
@@ -65,9 +66,6 @@
         {
             "path": "../../packages/analytics-uploader"
         },
-        {
-            "path": "../../packages/blockchain-link-types"
-        },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/connect-common"
@@ -76,6 +74,9 @@
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"

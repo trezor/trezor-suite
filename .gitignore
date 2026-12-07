@@ -34,7 +34,7 @@ nx-cloud.env
 __docker-snapshots__
 __pycache__/
 .cache/
-.eslintcache
+.eslintcache*
 .stylelintcache
 *.tsbuildinfo
 .nx
@@ -46,6 +46,7 @@ __pycache__/
 screenshots
 test-results
 playwright-report
+suite/e2e/pwc-discovery.txt
 packages/e2e-utils/src/llmTestFixer/reports/
 packages/e2e-utils/src/llmExploratoryTester/reports/
 suite-native-app/app/.metadata/

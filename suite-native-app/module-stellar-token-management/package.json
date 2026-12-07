@@ -36,6 +36,7 @@
         "@suite-native/transaction-management": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
@@ -44,7 +45,7 @@
         "react": "19.3.0",
         "react-native": "0.88.1",
         "react-native-reanimated": "4.7.1",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@suite-native/test-utils-store": "workspace:*",

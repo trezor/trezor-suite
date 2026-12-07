@@ -1,16 +1,19 @@
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { isSellableAccount } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type RatesByKey } from '@suite-common/wallet-types';
 import { filterAccountsByNetworkSymbol, isStellarContractToken } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {
     type AccountWithOptionalLabel,
     type AssetRowOption,
 } from '#src/components/suite/asset-picker/types';
-import { createAccountOption, createTokenOption } from '#src/components/suite/asset-picker/utils';
+import {
+    createAccountOption,
+    createTokenOption,
+} from '#src/components/suite/asset-picker/utils/assetOptions';
 import {
     enhanceTokensWithRates,
     getTokens,

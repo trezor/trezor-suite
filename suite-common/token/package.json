@@ -15,13 +15,15 @@
     "dependencies": {
         "@suite-common/tokens": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
+        "@suite-common/wallet-types": "workspace:*",
+        "@suite-common/wallet-utils": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
+        "@trezor/utils": "workspace:*",
         "react": "19.3.0",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
-        "@suite-common/test-utils": "workspace:*",
-        "@suite-common/wallet-types": "workspace:*"
+        "@suite-common/test-utils": "workspace:*"
     }
 }

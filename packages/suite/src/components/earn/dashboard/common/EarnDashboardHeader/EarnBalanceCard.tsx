@@ -1,52 +1,28 @@
-import { type ReactNode } from 'react';
-
+import { TotalBalanceCard, TotalBalanceHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { gotoThunk } from '@suite/router';
 import {
-    selectEarnPositionsCount,
     selectEarnTotalFiatAmount,
     selectIsEarnFiatTotalIncomplete,
     selectIsEarnFiatTotalUnavailable,
     useEarnMissingRateTickersQuery,
-    useYieldOpportunities,
-} from '@suite-common/wallet-core';
-import { Card, Column, Skeleton, Text } from '@trezor/components';
+} from '@suite-common/earn';
+import { useYieldOpportunities } from '@suite-common/wallet-core';
+import { Button, Text } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
+import { CaretRightIcon } from '@trezor/icons';
+import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useDiscovery, useSelector } from '#src/hooks/suite';
+import { useDiscovery } from '#src/hooks/suite/useDiscovery';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { EarnTotalBalance } from './EarnTotalBalance';
-
-type EarnBalanceCardWrapperProps = {
-    children?: ReactNode;
-    positionsCount?: number;
+type EarnBalanceCardProps = {
+    positionsCount: number;
 };
 
-const EarnBalanceCardWrapper = ({ children, positionsCount }: EarnBalanceCardWrapperProps) => (
-    <Card>
-        <Column alignItems="flex-start" gap={8}>
-            <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                <Translation id="TR_EARN_EARNING_BALANCE" />
-            </Text>
-
-            {children}
-
-            {positionsCount !== undefined && (
-                <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                    <Translation
-                        id={
-                            positionsCount === 0
-                                ? 'TR_EARN_NO_POSITIONS'
-                                : 'TR_EARN_ACTIVE_POSITIONS'
-                        }
-                        values={{ count: positionsCount }}
-                    />
-                </Text>
-            )}
-        </Column>
-    </Card>
-);
-
-export const EarnBalanceCard = () => {
+export const EarnBalanceCard = ({ positionsCount }: EarnBalanceCardProps) => {
+    const { dispatch } = useServices(injectDispatch);
     const { isDiscoveryRunning } = useDiscovery();
     const { yieldOpportunities } = useYieldOpportunities();
     const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
@@ -63,25 +39,32 @@ export const EarnBalanceCard = () => {
         selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading),
     );
 
-    const earnPositionsCount = useSelector(state =>
-        selectEarnPositionsCount(state, yieldOpportunities),
-    );
+    const onMyPositionsClick = () => dispatch(gotoThunk({ routeName: 'earn-positions' }));
 
     const isLoading = isDiscoveryRunning || isFiatRatesLoading;
-
-    if (isLoading) {
-        return (
-            <EarnBalanceCardWrapper>
-                <Skeleton width={180} height={56} />
-            </EarnBalanceCardWrapper>
-        );
-    }
-
     const fiatValue = isFiatTotalUnavailable ? undefined : new BigNumber(totalEarnFiatAmount);
 
+    const actions = (
+        <Button intent="neutral" iconRight={CaretRightIcon} onClick={onMyPositionsClick}>
+            <Translation id="TR_EARN_MY_POSITIONS" />
+        </Button>
+    );
+
     return (
-        <EarnBalanceCardWrapper positionsCount={earnPositionsCount}>
-            <EarnTotalBalance fiatValue={fiatValue} isIncomplete={isFiatTotalIncomplete} />
-        </EarnBalanceCardWrapper>
+        <TotalBalanceCard
+            label={<Translation id="TR_EARN_EARNING_BALANCE" />}
+            isLoading={isLoading}
+            actions={actions}
+        >
+            <TotalBalanceHeadline
+                fiatValue={fiatValue}
+                isApproximate={isFiatTotalIncomplete}
+                fallback={<Translation id="TR_EARN_N_A" />}
+                data-testid="@earn/dashboard/total-balance"
+            />
+            <Text typographyStyle="body-md" intent="neutral" priority="secondary">
+                <Translation id="TR_EARN_ACTIVE_POSITIONS" values={{ count: positionsCount }} />
+            </Text>
+        </TotalBalanceCard>
     );
 };

@@ -42,7 +42,9 @@
         },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
+        { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" },
         { "path": "../test-utils" }
     ],
     "include": [".", "**/*.json"]

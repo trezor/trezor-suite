@@ -1,17 +1,13 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type HomeAssetTableState,
-    selectWalletAssetAccountCount,
-    selectWalletAssetKey,
-} from '@suite-common/assets';
+import { type AssetDetailState, selectWalletAssetAccountKeysCount } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { HStack, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 
@@ -26,11 +22,8 @@ export const AssetSettingsAccountsAction = ({
     tokenContract,
     onOpenAccounts,
 }: AssetSettingsAccountsActionProps) => {
-    const assetKey = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetKey(state, networkSymbol, tokenContract),
-    );
-    const accountsCount = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetAccountCount(state, assetKey),
+    const accountsCount = useSelector((state: AssetDetailState) =>
+        selectWalletAssetAccountKeysCount(state, networkSymbol, tokenContract),
     );
     const { analytics } = useServices(injectNativeAnalytics);
 

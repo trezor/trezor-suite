@@ -5,13 +5,12 @@ import { PushTransaction as PushTransactionSchema } from '@trezor/connect-common
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { Assert } from '@trezor/schema-utils';
 
-import { assertBackendSupported, initBlockchain } from '../backend/BlockchainLink';
-import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
+import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getCoinInfoOrThrow } from '../data/coinInfo';
 
 type Params = {
-    tx: PushTransactionSchema['tx'];
+    tx: { hex: string; disableAlternativeRPC?: boolean };
     coinInfo: CoinInfo;
     identity?: string;
 };
@@ -24,18 +23,13 @@ export default class PushTransaction extends AbstractMethod<'pushTransaction', P
         Assert(PushTransactionSchema, payload);
 
         const coinInfo = getCoinInfoOrThrow(payload.coin);
-        // validate backend
-        assertBackendSupported(coinInfo);
 
-        if (
-            coinInfo.type === 'bitcoin' &&
-            (typeof payload.tx !== 'string' || !/^[0-9A-Fa-f]*$/.test(payload.tx))
-        ) {
+        if (coinInfo.type === 'bitcoin' && !/^[0-9A-Fa-f]*$/.test(payload.tx)) {
             throw ERRORS.TypedError('Method_InvalidParameter', 'Transaction must be hexadecimal');
         }
 
         const params = {
-            tx: payload.tx,
+            tx: { hex: payload.tx, disableAlternativeRPC: payload.disableAlternativeRPC },
             coinInfo,
             identity: payload.identity,
         };
@@ -43,20 +37,18 @@ export default class PushTransaction extends AbstractMethod<'pushTransaction', P
         super(message, params);
         this.useDevice = false;
     }
+
     get requiredPermissions(): PermissionRequest[] {
         return [this.coinPerm('push_tx', this.params.coinInfo)];
     }
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const backend = await initBlockchain(
-            this.params.coinInfo,
-            sendCoreMessage,
-            this.params.identity,
+    // Broadcast by Trezor Suite's backends instead, see its pushTransaction popup flow.
+    run() {
+        return Promise.reject(
+            ERRORS.TypedError(
+                'Method_NotAllowed',
+                'pushTransaction is available only through Trezor Suite',
+            ),
         );
-        const txid = await backend.pushTransaction(this.params.tx);
-
-        return {
-            txid,
-        };
     }
 }

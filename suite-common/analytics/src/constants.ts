@@ -39,10 +39,11 @@ export enum EventType {
     AccountsBalance = 'accounts/balance',
     AccountsDiscoveryResult = 'accounts/discovery-result',
     OnboardingStepViewed = 'onboarding/step-viewed',
-    OnboardingFeedbackBannerClicked = 'onboarding/feedback-banner',
     OnboardingRecoveryWarningCreateNewWallet = 'onboarding/recovery-warning/create-new-wallet',
+    OnboardingSurveyBanner = 'onboarding/survey-banner',
     PromoNoDeviceEshopCta = 'promo/no-device-eshop-cta',
     PromoDashboardBanner = 'promo/dashboard-banner',
+    PromoReferAFriend = 'promo/refer-a-friend',
     GuideSupportChatOpened = 'guide/support-chat-opened',
     ReceiveEntryInteraction = 'receive/entry-interaction',
     StakingStake = 'staking/stake',
@@ -69,4 +70,5 @@ export enum EventType {
     DashboardAssetListMenu = 'dashboard/asset-list-menu',
     DashboardNfts = 'dashboard/nfts',
     DashboardAssetTable = 'dashboard/asset-table',
+    TradingAmountLimitFill = 'trading/amount-limit-fill',
 }

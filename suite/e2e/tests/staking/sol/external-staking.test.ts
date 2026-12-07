@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     solStakingAccountExternal,
@@ -20,7 +20,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ solanaStakingMock }) => {
+    test.beforeEach(async ({ solanaStakingMock, earnStakingApiMock: _earnStakingApiMock }) => {
         await solanaStakingMock.setEpoch(solStakingAccountExternal.activationEpoch + 1);
     });
 

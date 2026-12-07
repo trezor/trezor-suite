@@ -1,30 +1,32 @@
 import { useEffect } from 'react';
 
-import { CARDANO_EPOCH_DAYS } from '@suite-common/wallet-constants';
+import {
+    selectIsStakingAccountActive,
+    selectIsStakingAccountStakedWithOfferedProvider,
+    selectIsStakingOperationPending,
+    selectStakingAccountNotice,
+    useNetworkStakingRate,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
 import {
     fetchAllTransactionsForAccountThunk,
-    hasPendingStakeTypeTransaction,
-    isCardanoStakedWithEverstake,
-    selectAccountIsStakingActive,
-    selectCardanoPoolsInfo,
     selectHasRunningDiscovery,
-    selectPoolStatsApy,
 } from '@suite-common/wallet-core';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { Column, Flex } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { DashboardSection } from '#src/components/dashboard';
-import { useSelector } from '#src/hooks/suite';
+import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { CardanoNewProviderCard } from './CardanoNewProviderCard';
 import { StakingDashboard } from '../StakingDashboard/StakingDashboard';
-import { ApyCard } from '../StakingDashboard/components/ApyCard';
 import { DebugOnlyCardanoStakingCard } from '../StakingDashboard/components/DebugOnlyCardanoStakingCard';
 import { DiscoveryWarning } from '../StakingDashboard/components/DiscoveryWarning';
 import { EmptyStakingCard } from '../StakingDashboard/components/EmptyStakingCard/EmptyStakingCard';
 import { PayoutCardFrequencyRewards } from '../StakingDashboard/components/PayoutCardFrequencyRewards';
+import { RateCard } from '../StakingDashboard/components/RateCard';
 import { StakingCard } from '../StakingDashboard/components/StakingCard';
 import { Transactions } from '../StakingDashboard/components/Transactions';
 
@@ -34,7 +36,7 @@ interface AdaStakingDashboardProps {
 
 export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProps) => {
     const { account } = selectedAccount;
-    const accountKey = account?.key ?? '';
+    const accountKey = account.key;
 
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
@@ -51,15 +53,25 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
         }
     }, [accountKey, dispatch]);
 
-    const apy = useSelector(state => selectPoolStatsApy(state, { account }));
+    const { productId } = useStakingAccountPosition(accountKey);
+    const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: account.symbol, accountKey });
 
-    const isStakingActive = useSelector(state => selectAccountIsStakingActive(state, account.key));
-    const hasPendingTx = useSelector(state => hasPendingStakeTypeTransaction(state, account.key));
-    const cardanoStakingPools = useSelector(selectCardanoPoolsInfo);
-    const isStakedWithEverstake =
-        isCardanoStakedWithEverstake(account, cardanoStakingPools) || hasPendingTx;
+    const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, accountKey));
 
-    const shouldShowStakingDashboard = isStakingActive || hasPendingTx;
+    const isStakedWithProvider = useSelector(state =>
+        selectIsStakingAccountStakedWithOfferedProvider(state, accountKey),
+    );
+    const notice = useSelector(state => selectStakingAccountNotice(state, accountKey));
+    const isNotEarning = notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool';
+    const hasPendingOperation = useSelector(state =>
+        selectIsStakingOperationPending(state, accountKey),
+    );
+
+    // The rate belongs to a delegation Suite offers; a registered key without a pool has none to
+    // show until a transaction that may delegate it is pending.
+    const shownRate = isStakedWithProvider || hasPendingOperation ? rate : null;
+
+    const shouldShowStakingDashboard = isStakingActive || hasPendingOperation;
 
     return (
         <StakingDashboard
@@ -74,15 +86,17 @@ export const AdaStakingDashboard = ({ selectedAccount }: AdaStakingDashboardProp
                                 <CardanoNewProviderCard account={account} />
 
                                 <Flex gap={12}>
-                                    <ApyCard apy={isStakedWithEverstake ? apy : undefined} />
-                                    <PayoutCardFrequencyRewards
-                                        rewardFrequency={CARDANO_EPOCH_DAYS}
+                                    <RateCard
+                                        rateKind={rateKind}
+                                        networkSymbol={account.symbol}
+                                        rate={shownRate}
+                                        isNotEarning={isNotEarning}
                                     />
+
+                                    <PayoutCardFrequencyRewards productId={productId} />
                                 </Flex>
-                                <StakingCard
-                                    account={account}
-                                    isValidatorsQueueLoading={undefined}
-                                />
+
+                                <StakingCard account={account} />
                                 <DebugOnlyCardanoStakingCard account={account} />
                             </Column>
                         </DashboardSection>

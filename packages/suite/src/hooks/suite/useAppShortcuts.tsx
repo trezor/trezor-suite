@@ -17,7 +17,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
 import { toggleViewThunk as toggleGuideView } from '#src/actions/suite/guideActions';
-import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth';
+import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth/bioAuthReducer';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { useSelector } from './useSelector';
@@ -87,6 +87,9 @@ export const useAppShortcuts = () => {
         if (altOnly && e.code === KEYBOARD_CODE.KEY_P && selectedDevice?.connected) {
             e.preventDefault();
             dispatch(closeModalAppThunk());
+            // This bypasses all discovery blockers, and forces a discovery regardless. But intentionally firing it at
+            // the wrong time is an edge case not worth fixing now → defer to discovery refactoring:
+            // TODO when discovery is consolidated into a service, all discovery triggers shall respect all blockers.
             dispatch(
                 startDiscoveryThunk({
                     device: selectedDevice,

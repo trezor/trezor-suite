@@ -10,7 +10,7 @@ import {
     selectFilterKnownTokens,
 } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAccountsByNetworkAndDeviceState,
@@ -29,6 +29,7 @@ import {
 } from '@suite-native/navigation';
 import { type AccountInfo, type TokenInfo } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { importAccountThunk } from '../accountsImportThunks';

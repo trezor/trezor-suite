@@ -20,7 +20,7 @@ import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { TransactionReviewOutputStatus } from '#src/components/suite/modals/ReduxModal/TransactionReviewModal/TransactionReviewOutputList/TransactionReviewOutputStatus';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 export type TransactionReviewOutputAssetsProps = {
     title: ReactNode;
@@ -66,7 +66,7 @@ const TransactionReviewOutputAssetsCryptoCurrency = ({
             return (
                 <TokenIcon
                     size={24}
-                    symbol={symbol}
+                    networkSymbol={symbol}
                     contractAddress={contractAddress}
                     placeholder={displaySymbol ?? ''}
                     showNetworkIcon={showNetworkIcon}
@@ -74,7 +74,7 @@ const TransactionReviewOutputAssetsCryptoCurrency = ({
             );
         }
 
-        return <TokenIcon size={24} symbol={symbol} showNetworkIcon />;
+        return <TokenIcon size={24} networkSymbol={symbol} showNetworkIcon />;
     };
 
     return (

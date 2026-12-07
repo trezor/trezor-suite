@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { type HomeAssetTableState, selectWalletAssetStakingRatio } from '@suite-common/assets';
+import {
+    type AssetTableState,
+    selectWalletAssetStakingRatio,
+    selectWalletAssetUnstakingRatio,
+} from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Box, HStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -26,11 +30,14 @@ export const AssetDetailEarnBalanceBar = ({
     assetKey,
     unstakedType,
 }: AssetDetailEarnBalanceBarProps) => {
-    const stakingRatio = useSelector((state: HomeAssetTableState) =>
+    const stakingRatio = useSelector((state: AssetTableState) =>
         selectWalletAssetStakingRatio(state, assetKey),
     );
+    const unstakingRatio = useSelector((state: AssetTableState) =>
+        selectWalletAssetUnstakingRatio(state, assetKey),
+    );
     const { applyStyle } = useNativeStyles();
-    const availableRatio = 1 - (stakingRatio ?? 0);
+    const availableRatio = 1 - (stakingRatio ?? 0) - (unstakingRatio ?? 0);
 
     return (
         <HStack spacing="sp4">
@@ -44,6 +51,12 @@ export const AssetDetailEarnBalanceBar = ({
                 <Box
                     flex={stakingRatio}
                     style={applyStyle(balanceBarSegmentStyle, { type: 'staked' })}
+                />
+            )}
+            {unstakingRatio !== undefined && (
+                <Box
+                    flex={unstakingRatio}
+                    style={applyStyle(balanceBarSegmentStyle, { type: 'unstaking' })}
                 />
             )}
         </HStack>

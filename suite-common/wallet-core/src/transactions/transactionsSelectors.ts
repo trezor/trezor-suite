@@ -14,7 +14,6 @@ import {
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import type { TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type {
     Account,
     AccountKey,
@@ -27,6 +26,8 @@ import {
     getEvmPrivatePendingHint,
     getFiatRateKey,
     getHistoryCoveredSince,
+    getOlderHistoryFrom,
+    isDirectRpcHistoryUnscanned,
     isNftTokenTransfer,
     isPending,
     isStakeTypeTx,
@@ -34,6 +35,7 @@ import {
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined, typedObjectKeys, typedObjectValues } from '@trezor/utils';
 
@@ -161,6 +163,17 @@ export const selectTransactionByAccountKeyAndTxid = createMemoizedSelector(
 
         return transaction ?? null;
     },
+);
+
+export const selectAccountTransactionByNonce = createMemoizedSelector(
+    [
+        selectAccountTransactions,
+        (_state, _accountKey: AccountKey | null, nonce: number | undefined) => nonce,
+    ],
+    (transactions, nonce) =>
+        nonce === undefined
+            ? null
+            : (transactions.find(tx => tx.ethereumSpecific?.nonce === nonce) ?? null),
 );
 
 export const selectTransactionBlockTimeById = createMemoizedSelector(
@@ -334,6 +347,8 @@ export const selectAreAllAccountTransactionsLoaded: (
     (transactions, accountTotalTransactions, fetchStatusDetail) => {
         const areAllTransactionsLoaded = !!fetchStatusDetail?.areAllTransactionsLoaded;
         if (areAllTransactionsLoaded) return true;
+        // XRP, Stellar and unscanned evm-rpc report -1; only a fetch that reached the end can tell.
+        if (accountTotalTransactions < 0) return false;
 
         return transactions.length >= accountTotalTransactions;
     },
@@ -354,20 +369,6 @@ export const selectIsPageAlreadyFetched = createMemoizedSelector(
     },
 );
 
-export const selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp = createMemoizedSelector(
-    [
-        selectAreAllAccountTransactionsLoaded,
-        selectAccountTransactions,
-        (_state, _accountKey: AccountKey, timestamp: number) => timestamp,
-    ],
-    (areAllTransactionsLoaded, transactions, timestamp) => {
-        if (areAllTransactionsLoaded) return true;
-        const lastTransaction = transactions[transactions.length - 1];
-
-        return lastTransaction?.blockTime && lastTransaction.blockTime < timestamp;
-    },
-);
-
 export const selectHistoryCoveredSince = createMemoizedSelector(
     [selectAccountByKey, selectAccountTransactions],
     (account, transactions) => {
@@ -382,13 +383,31 @@ export const selectHistoryCoveredSince = createMemoizedSelector(
     },
 );
 
-export const selectAccountTransactionsFromNowUntilTimestamp = createMemoizedSelector(
-    [selectAccountTransactions, (_state, _accountKey: AccountKey, timestamp: number) => timestamp],
-    (transactions, timestamp) =>
-        returnStableArrayIfEmpty(
-            transactions.filter(tx => tx.blockTime && tx.blockTime >= timestamp),
-        ),
-);
+/**
+ * Whether the account's overview shows its transaction list: there are transactions, or they are
+ * loading, or there is history still to scan. A direct-RPC backend has only scanned a
+ * recent window, or nothing yet, so an empty list is not proof that history is unavailable: the
+ * list shows the progress and the way further back.
+ */
+export const selectIsAccountTransactionListShown = (
+    state: TransactionsRootState & AccountsRootState,
+    accountKey: AccountKey | null,
+) => {
+    if (
+        selectAccountTransactionsWithNulls(state, accountKey).length > 0 ||
+        selectIsLoadingAccountTransactions(state, accountKey)
+    ) {
+        return true;
+    }
+
+    const account = selectAccountByKey(state, accountKey);
+
+    return (
+        account !== null &&
+        !account.empty &&
+        (isDirectRpcHistoryUnscanned(account) || getOlderHistoryFrom(account) !== undefined)
+    );
+};
 
 export const selectTransactionsWithMissingRates = (
     state: FiatRatesRootState & TransactionsRootState & AccountsRootState,

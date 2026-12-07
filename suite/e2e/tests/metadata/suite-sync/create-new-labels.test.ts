@@ -1,8 +1,8 @@
 import fs from 'fs';
 
 import { mnemonic12Fixtures } from '@suite-common/e2e-evolu-client';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -78,6 +78,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect
                     .soft(metadataPage.address.label(expectedAddress.address))
                     .toHaveText(expectedAddress.label);
+                await metadataPage.closeSuiteSyncNotification();
             });
 
             await test.step('Change output label', async () => {
@@ -165,6 +166,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(metadataPage.address.label(expectedAddress.address)).toHaveText(
                     'Changed address label',
                 );
+                await metadataPage.closeSuiteSyncNotification();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: expectedOutput.txId,

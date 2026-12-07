@@ -1,13 +1,24 @@
 import {
+    DEFAULT_RPC_CONFIG,
     createDefaultRpcTransport,
-    createSolanaRpcFromTransport,
+    createRpc,
+    createSolanaRpcApi,
     createSolanaRpcSubscriptions,
+    isJsonRpcPayload,
     mainnet,
 } from '@solana/kit';
+import type { RpcFromTransport, RpcTransport, SolanaRpcApiFromTransport } from '@solana/kit';
 
 import type { TimerId } from '@trezor/type-utils';
+import { removeTrailingSlashes } from '@trezor/utils';
 
-import type { ClusterUrl, RpcTransportFromClusterUrl, RpcTransportMainnet } from '../types';
+import { RPC_COMMITMENT } from '../constants';
+import type {
+    ClusterUrl,
+    RpcTransportFromClusterUrl,
+    RpcTransportMainnet,
+    SolanaAPI,
+} from '../types';
 
 const DEFAULT_MAX_RPS = 4; // Default maximum requests per second
 const DEFAULT_INTERVAL = 1000; // Default interval in milliseconds (1 second)
@@ -144,28 +155,69 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
     return throttledTransport as RpcTransportFromClusterUrl<TClusterUrl>;
 };
 
-export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST_TIMEOUT) => {
-    const clusterUrl = mainnet(url);
-    const transport = createDefaultRpcTransport({
-        url: clusterUrl,
+// kit's createSolanaRpcFromTransport defaults every call without an explicit commitment to `confirmed`
+export const createRpcFromTransport = <TTransport extends RpcTransport>(transport: TTransport) =>
+    createRpc({
+        api: createSolanaRpcApi<SolanaRpcApiFromTransport<TTransport>>({
+            ...DEFAULT_RPC_CONFIG,
+            defaultCommitment: RPC_COMMITMENT,
+        }),
+        transport,
+    }) as RpcFromTransport<SolanaRpcApiFromTransport<TTransport>, TTransport>;
+
+// Blink Labs' MEV-protected relay on the same backend host; it accepts only `sendTransaction`.
+const MEV_RELAY_PATH = '/send/mev';
+
+const createTransport = (url: string, userAgent: string) =>
+    createDefaultRpcTransport({
+        url: mainnet(url),
         headers: { 'User-Agent': userAgent },
     });
 
+const createThrottledRpcFromTransport = (transport: RpcTransportMainnet, timeout: number) => {
     const throttledTransport = getThrottledTransport(transport, {
         ...THROTTLE_OPTIONS,
         timeout,
     }) as RpcTransportMainnet;
-    const throttledRpc = createSolanaRpcFromTransport(throttledTransport);
+
+    return createRpcFromTransport(throttledTransport);
+};
+
+const createThrottledRpc = (url: string, userAgent: string, timeout: number) =>
+    createThrottledRpcFromTransport(createTransport(url, userAgent), timeout);
+
+export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST_TIMEOUT) => {
+    const clusterUrl = mainnet(url);
 
     const api = {
         clusterUrl,
-        rpc: throttledRpc,
+        rpc: createThrottledRpc(url, userAgent, timeout),
         rpcSubscriptions: createSolanaRpcSubscriptions(mainnet(url.replace('http', 'ws')), {
             intervalMs: 60 * 60 * 1000,
         }),
     };
 
     return api;
+};
+
+export const getMevRelayUrl = (clusterUrl: string) =>
+    `${removeTrailingSlashes(clusterUrl)}${MEV_RELAY_PATH}`;
+
+// `sendAndConfirmTransaction` also polls `getEpochInfo` and `getSignatureStatuses` through this
+// RPC, so only the broadcast is routed to the relay and everything else stays on the backend.
+export const getMevRelayApi = (
+    api: SolanaAPI,
+    userAgent: string,
+    timeout = DEFAULT_REQUEST_TIMEOUT,
+): SolanaAPI => {
+    const backendTransport = createTransport(api.clusterUrl, userAgent);
+    const relayTransport = createTransport(getMevRelayUrl(api.clusterUrl), userAgent);
+    const routedTransport = (<TResponse>(config: Parameters<RpcTransport>[0]) =>
+        isJsonRpcPayload(config.payload) && config.payload.method === 'sendTransaction'
+            ? relayTransport<TResponse>(config)
+            : backendTransport<TResponse>(config)) as RpcTransportMainnet;
+
+    return { ...api, rpc: createThrottledRpcFromTransport(routedTransport, timeout) };
 };
 
 export const selectSolanaConnection = (url?: string, userAgent?: string) => {
@@ -177,7 +229,7 @@ export const selectSolanaConnection = (url?: string, userAgent?: string) => {
             headers: { 'User-Agent': userAgent || '' },
         });
 
-        return createSolanaRpcFromTransport(transport);
+        return createRpcFromTransport(transport);
     } catch {
         throw new Error('Connection failed. Check your RPC URL and try again.');
     }

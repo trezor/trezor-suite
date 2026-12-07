@@ -1,8 +1,10 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { deviceActions, deviceInitialState } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { asNetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeYieldWrapTransactionThunkState,
     type YieldFlowDisplayToken,
@@ -13,27 +15,35 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import { ERRORS } from '@trezor/connect-common';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
+import { createDeferred } from '@trezor/utils';
 
 import {
     PUSH_TRANSACTION_FAILED_CAUSE,
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
-} from './stablecoin-yield/signingHelpers';
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+} from './earnTransaction';
 import { submitWrapNativeTokenThunk } from './wrapNativeTokenThunks';
 
 const ethSymbol = asNetworkSymbol('eth');
 
 const mockComposeYieldWrapTransactionThunk = jest.fn();
 const mockOpenDeferredModal = jest.fn();
-const mockSendYieldTransaction = jest.fn();
+const mockSendEarnTransaction = jest.fn();
 
-const mockSentResult = (txid: string) => ({ status: 'sent' as const, txid, fee: '31500000000' });
+const mockSentResult = (txid: string) => ({
+    status: 'sent' as const,
+    txid,
+    fee: '31500000000',
+    nonce: 7,
+});
 const mockCancelledResult = { status: 'cancelled' as const, stage: 'signing' as const };
 
-type WrapNativeTokenThunkDeps = SendYieldTransactionDeps & WithServices<AnalyticsDep>;
-type WrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState & SendYieldTransactionState;
+type WrapNativeTokenThunkDeps = SendEarnTransactionDeps & WithServices<AnalyticsDep>;
+type WrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState & SendEarnTransactionState;
 type WrapNativeTokenTestStore = TestCompositionStore<
     WrapNativeTokenThunkState,
     WrapNativeTokenThunkDeps
@@ -49,9 +59,13 @@ jest.mock('@suite/modal', () => ({
     openDeferredModal: (payload: unknown) => mockOpenDeferredModal(payload),
 }));
 
+jest.mock('./earnTransaction', () => ({
+    ...jest.requireActual('./earnTransaction'),
+    sendEarnTransaction: (payload: unknown) => mockSendEarnTransaction(payload),
+}));
+
 jest.mock('./stablecoin-yield/signingHelpers', () => ({
     ...jest.requireActual('./stablecoin-yield/signingHelpers'),
-    sendYieldTransaction: (payload: unknown) => mockSendYieldTransaction(payload),
     getYieldSubmitErrorAnalyticsMessage: jest.fn(() => 'submit-failed'),
 }));
 
@@ -64,9 +78,19 @@ const token: YieldFlowDisplayToken & { contractAddress: string } = {
     contractAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
 };
 
+const owner = mockSuiteDevice({
+    connected: true,
+    available: true,
+    path: 'owner',
+    instance: 0,
+    state: { staticSessionId: account.deviceState },
+});
+
+const DEVICE_DISCONNECTED = ERRORS.ERROR_CODES.Device_Disconnected;
+
 const buildStore = (report: jest.Mock) =>
     createTestCompositionRoot<WrapNativeTokenThunkDeps, WrapNativeTokenThunkState>({
-        preloadedState: {},
+        preloadedState: { device: { ...deviceInitialState, selectedDevice: owner } },
         services: () => ({
             analytics: mockAnalytics(report),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
@@ -101,6 +125,75 @@ describe('submitWrapNativeTokenThunk', () => {
         expect(JSON.stringify(report.mock.calls)).not.toContain('private-compose-details');
     });
 
+    it.each([
+        ['no original owner', undefined, owner, DEVICE_DISCONNECTED],
+        ['disconnected', owner, undefined, DEVICE_DISCONNECTED],
+        ['unavailable', owner, { ...owner, available: false }, DEVICE_DISCONNECTED],
+        [
+            'reconnected on a new path',
+            owner,
+            mockSuiteDevice({
+                connected: true,
+                available: true,
+                path: 'new-path',
+                instance: 0,
+                state: owner.state,
+            }),
+            DEVICE_DISCONNECTED,
+        ],
+        [
+            'replaced by another wallet',
+            owner,
+            mockSuiteDevice({ connected: true, available: true, path: 'new-path' }),
+            'Wallet_Mismatch',
+        ],
+        ['switched wallet instance', owner, { ...owner, instance: 1 }, DEVICE_DISCONNECTED],
+    ] as const)(
+        'reports a device error instead of a cancelled simulation if the owner is %s during composition',
+        async (_, initial, current, expectedError) => {
+            const report = jest.fn();
+            const store = buildStore(report);
+            const initialState = store.getState();
+            store.replaceReducer((state = initialState, action) =>
+                deviceActions.selectDevice.match(action)
+                    ? { ...state, device: { ...state.device, selectedDevice: action.payload } }
+                    : state,
+            );
+            store.dispatch(deviceActions.selectDevice(initial));
+            const composition = createDeferred<{
+                type: 'action-ready';
+                unsignedTransaction: string;
+            }>();
+            mockComposeYieldWrapTransactionThunk.mockReturnValue(() => ({
+                unwrap: () => composition.promise,
+            }));
+
+            const submit = store.dispatch(
+                submitWrapNativeTokenThunk({ account, token, wrapAmount: '1' }),
+            );
+            store.dispatch(deviceActions.selectDevice(current));
+            composition.resolve({ type: 'action-ready', unsignedTransaction: '{}' });
+            await submit.unwrap();
+
+            expect(mockOpenDeferredModal).not.toHaveBeenCalled();
+            expect(mockSendEarnTransaction).not.toHaveBeenCalled();
+            expect(report).not.toHaveBeenCalledWith(
+                expect.objectContaining({
+                    payload: expect.objectContaining({ type: 'tx-simulation-modal' }),
+                }),
+            );
+            expect(store.getActions()).toContainEqual(
+                expect.objectContaining({
+                    type: notificationsActions.addToast.type,
+                    payload: expect.objectContaining({
+                        type: 'sign-tx-error',
+                        error: expectedError,
+                    }),
+                }),
+            );
+        },
+    );
+
     it('passes the selected fee level from simulation to signing', async () => {
         mockOpenDeferredModal.mockImplementation(
             () => () =>
@@ -114,14 +207,17 @@ describe('submitWrapNativeTokenThunk', () => {
 
         await dispatchWrap(jest.fn());
 
-        expect(mockSendYieldTransaction).toHaveBeenCalledWith(
-            expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
+        expect(mockSendEarnTransaction).toHaveBeenCalledWith(
+            expect.objectContaining({
+                txType: 'yield',
+                simulation: expect.objectContaining({ selectedFee: null, selectedFeeLevel: 'low' }),
+            }),
         );
     });
 
     it.each(['signing', 'review'] as const)('reports a cancellation at %s', async stage => {
         const report = jest.fn();
-        mockSendYieldTransaction.mockResolvedValue({ status: 'cancelled', stage });
+        mockSendEarnTransaction.mockResolvedValue({ status: 'cancelled', stage });
         mockOpenDeferredModal.mockImplementation(
             () => () =>
                 Promise.resolve({
@@ -159,7 +255,7 @@ describe('submitWrapNativeTokenThunk', () => {
                 }),
         }));
         mockOpenDeferredModal.mockImplementation(() => () => Promise.resolve({ value: false }));
-        mockSendYieldTransaction.mockResolvedValue(mockCancelledResult);
+        mockSendEarnTransaction.mockResolvedValue(mockCancelledResult);
     });
 
     it('uses the shared wrap composition from wallet-core', async () => {
@@ -172,37 +268,8 @@ describe('submitWrapNativeTokenThunk', () => {
         });
         expect(mockOpenDeferredModal).toHaveBeenCalledWith(
             expect.objectContaining({
-                type: 'earn-yield-tx-simulation',
+                type: 'earn-tx-simulation',
                 data: expect.objectContaining({ flow: 'wrap' }),
-            }),
-        );
-    });
-
-    it('uses the parent yield flow identity when provided', async () => {
-        const store = buildStore(jest.fn());
-        mockOpenDeferredModal.mockImplementation(
-            () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
-        );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xwrap'));
-
-        await store
-            .dispatch(
-                submitWrapNativeTokenThunk({
-                    account,
-                    token,
-                    wrapAmount: '1',
-                    yieldFlow: {
-                        flowKey: 'yield-flow',
-                        flowType: 'deposit',
-                    },
-                }),
-            )
-            .unwrap();
-
-        expect(mockSendYieldTransaction).toHaveBeenCalledWith(
-            expect.objectContaining({
-                flowKey: 'yield-flow',
-                flowType: 'deposit',
             }),
         );
     });
@@ -222,8 +289,19 @@ describe('submitWrapNativeTokenThunk', () => {
         mockOpenDeferredModal.mockImplementation(
             () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xwrap'));
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xwrap'));
     };
+
+    it('returns the txid, fee and signed nonce of the broadcast transaction', async () => {
+        acceptModalAndSucceed();
+        const store = buildStore(jest.fn());
+
+        await expect(
+            store
+                .dispatch(submitWrapNativeTokenThunk({ account, token, wrapAmount: '1.5' }))
+                .unwrap(),
+        ).resolves.toEqual({ txid: '0xwrap', fee: '31500000000', nonce: 7 });
+    });
 
     it('shows a wrap toast displaying both the native and wrapped assets', async () => {
         acceptModalAndSucceed();
@@ -302,7 +380,7 @@ describe('submitWrapNativeTokenThunk', () => {
         mockOpenDeferredModal.mockImplementation(
             () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockCancelledResult);
+        mockSendEarnTransaction.mockResolvedValue(mockCancelledResult);
         const store = buildStore(jest.fn());
 
         await store
@@ -319,7 +397,7 @@ describe('submitWrapNativeTokenThunk', () => {
             mockOpenDeferredModal.mockImplementation(
                 () => () => Promise.resolve({ value: true, resolve: jest.fn() }),
             );
-            mockSendYieldTransaction.mockRejectedValue(error);
+            mockSendEarnTransaction.mockRejectedValue(error);
         };
 
         const getFlowErrors = (store: WrapNativeTokenTestStore) =>
@@ -341,6 +419,14 @@ describe('submitWrapNativeTokenThunk', () => {
                 ...yieldFlow,
                 error: 'TR_EARN_YIELD_ERROR_PUSH_FAILED',
             });
+            expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
+                expect.objectContaining({
+                    payload: expect.objectContaining({
+                        type: 'broadcast-tx-error',
+                        error: 'push failed',
+                    }),
+                }),
+            ]);
         });
 
         it('falls back to the generic error for an unrecognised failure', async () => {
@@ -404,7 +490,7 @@ describe('submitWrapNativeTokenThunk', () => {
         });
     });
 
-    it('does not report standalone wrap analytics for the in-flow deposit step', async () => {
+    it('omits standalone wrap analytics during deposit', async () => {
         const report = jest.fn();
         acceptModalAndSucceed();
 
@@ -476,7 +562,7 @@ describe('submitWrapNativeTokenThunk', () => {
                         selectedFeeLevel: 'normal',
                     }),
             );
-            mockSendYieldTransaction.mockResolvedValue(mockCancelledResult);
+            mockSendEarnTransaction.mockResolvedValue(mockCancelledResult);
 
             await dispatchInFlowWrap(report);
 
@@ -500,7 +586,7 @@ describe('submitWrapNativeTokenThunk', () => {
                         selectedFeeLevel: 'normal',
                     }),
             );
-            mockSendYieldTransaction.mockRejectedValue(new Error('boom'));
+            mockSendEarnTransaction.mockRejectedValue(new Error('boom'));
 
             await dispatchInFlowWrap(report);
 
@@ -542,7 +628,7 @@ describe('submitWrapNativeTokenThunk', () => {
 
         await dispatchWrap(report);
 
-        expect(mockSendYieldTransaction).not.toHaveBeenCalled();
+        expect(mockSendEarnTransaction).not.toHaveBeenCalled();
         expect(report).not.toHaveBeenCalled();
     });
 
@@ -610,7 +696,7 @@ describe('submitWrapNativeTokenThunk', () => {
                     selectedFeeLevel: 'normal',
                 }),
         );
-        mockSendYieldTransaction.mockResolvedValue(mockSentResult('0xabc'));
+        mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xabc'));
 
         const store = await dispatchWrap(report);
         expect(

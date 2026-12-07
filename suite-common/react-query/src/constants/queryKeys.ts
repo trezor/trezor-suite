@@ -22,8 +22,22 @@ export const commonQueryKeys = {
         value,
     ],
     solanaRewards: (...args: any[]) => ['solana-rewards', ...args],
-    solanaRewardsTotal: (address: string) => ['solana-rewards-total', address],
+    solanaRewardsTotal: (symbol: string, address: string) => [
+        'solana-rewards-total',
+        symbol,
+        address,
+    ],
     tronStakingStats: () => ['tron-staking-stats'],
+    stakingStats: (networkSymbol: string) => ['staking-stats', networkSymbol],
+    stakingValidatorsQueue: (params?: { timestamp?: number | null }) => [
+        'staking-validators-queue',
+        params?.timestamp ?? null,
+    ],
+    stakingCardanoPools: (params?: { limit?: number; offset?: number | null }) => [
+        'staking-cardano-pools',
+        params?.limit ?? null,
+        params?.offset ?? null,
+    ],
     stakingProductInfo: (productId: string) => ['staking-product-info', productId],
     yieldOpportunity: (vaultId: string | undefined) => ['yield-opportunities', 'single', vaultId],
     yieldOpportunitiesList: (params: { limit: number }) => ['yield-opportunities', 'list', params],
@@ -90,4 +104,11 @@ export const desktopQueryKeys = {
 
 export const tradingQueryKeys = {
     otcData: () => ['trading', 'otc-data'],
+    catalogs: () => ['trading', 'catalog'],
+    // Keyed by server, so switching the trade API server never serves another server's catalog.
+    catalog: (serverUrl: string, catalog: string): string[] => [
+        ...tradingQueryKeys.catalogs(),
+        serverUrl,
+        catalog,
+    ],
 } as const satisfies Record<string, AllowedQueryKey>;

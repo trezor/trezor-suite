@@ -1,8 +1,8 @@
 import React from 'react';
 
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { InfoItem, Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
@@ -18,7 +18,7 @@ export const EarnAvailableBalance = ({ formattedBalance, symbol }: EarnAvailable
             <FormattedCryptoAmount
                 data-testid="@staking/available-balance"
                 value={formattedBalance}
-                symbol={symbol}
+                networkSymbol={symbol}
             />{' '}
             <BaseCurrencyValue
                 data-testid="@staking/base-currency-value"

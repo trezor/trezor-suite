@@ -7,8 +7,8 @@ import { events } from '@suite-common/analytics';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot, fireEvent, screen } from '@suite-common/test-utils';
 import { type NotificationEntry } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { PiggyBankIcon } from '@trezor/icons';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 

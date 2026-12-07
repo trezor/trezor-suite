@@ -1,8 +1,8 @@
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type SuiteSyncAccount, createSuiteSyncAccountId } from '@suite-common/suite-sync-storage';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
@@ -10,6 +10,7 @@ import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { appSettingsInitialState } from '@suite-native/settings';
 import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type NativeAccountsWithNetworksRootState,
@@ -125,6 +126,7 @@ const createSuiteSyncAccountsRecord = (accounts: SuiteSyncAccount[]) =>
     }, {});
 
 const createState = (accounts: Account[]): NativeAccountsWithNetworksRootState => ({
+    earn: { staking: mockStakingState() },
     networks: mockNetworksState(supportedNetworks),
     device: {
         devices: [selectedDevice],

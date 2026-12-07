@@ -1,7 +1,7 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, HStack } from '@suite-native/atoms';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { NetworkIcon } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const roundNetworkIconStyle = prepareNativeStyle(utils => ({

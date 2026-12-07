@@ -46,6 +46,7 @@ const initWorker = async (settings: BlockchainSettings) => {
     };
 
     worker.onerror = (error: any) => {
+        error?.preventDefault?.();
         clearTimeout(timeout);
         worker.onmessage = null;
         worker.onerror = null;
@@ -230,13 +231,6 @@ export class BlockchainLink extends TypedEmitter<Events> {
         });
     }
 
-    /** Get current Cardano protocol parameters (fees, deposits, size limits). Blockfrost backend only. */
-    getCardanoProtocolParameters(): Promise<ResponseTypes.GetCardanoProtocolParameters['payload']> {
-        return this.sendMessage({
-            type: MESSAGES.GET_CARDANO_PROTOCOL_PARAMETERS,
-        });
-    }
-
     rpcCall(payload: MessageTypes.RpcCall['payload']): Promise<ResponseTypes.RpcCall['payload']> {
         return this.sendMessage({
             type: MESSAGES.RPC_CALL,
@@ -342,7 +336,13 @@ export class BlockchainLink extends TypedEmitter<Events> {
         }
     };
 
-    onError: (error: { message?: string; lineno: number; filename: string }) => void = error => {
+    onError: (error: {
+        message?: string;
+        lineno: number;
+        filename: string;
+        preventDefault?: () => void;
+    }) => void = error => {
+        error.preventDefault?.();
         const message = error.message
             ? `Worker runtime error: Line ${error.lineno} in ${error.filename}: ${error.message}`
             : 'Worker handshake error';

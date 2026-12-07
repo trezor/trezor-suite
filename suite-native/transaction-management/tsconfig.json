@@ -36,9 +36,15 @@
         { "path": "../link" },
         { "path": "../navigation" },
         { "path": "../tokens" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },

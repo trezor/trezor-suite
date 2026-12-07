@@ -9,15 +9,17 @@ import { persistentDeviceDataInitialState } from '@suite-common/persistent-devic
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type StartDiscoveryThunkDeps,
     accountsInitialState,
     blockchainInitialState,
     discoveryInitialState,
     initialWalletSettingsState,
+    stellarContractTokensInitialState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { asGetter } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import {
@@ -46,7 +48,10 @@ const getInitialState = (): GoToSuiteThunkState => {
             blockchain: blockchainInitialState,
             settings: { ...initialWalletSettingsState, enabledNetworks: [asNetworkSymbol('btc')] },
             discovery: discoveryInitialState,
+            stellarContractTokens: stellarContractTokensInitialState,
+            transactions: transactionsInitialState,
         },
+        notifications: [],
         onboarding: {
             ...onboardingReducer(undefined, action),
             path: ['create'],
@@ -69,9 +74,11 @@ const setup = () => {
         services: () => ({
             analytics: mockDesktopAnalytics(report),
             getTradedAccountKeys: asGetter(() => []),
+            reportSecurityCheck: jest.fn(),
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),
+                back: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
         }),

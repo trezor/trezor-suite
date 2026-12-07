@@ -1,21 +1,24 @@
-import { arrayDistinct } from '@trezor/utils';
+import { unique } from '@trezor/utils';
 import {
     type Network,
     address as btcAddress,
     deriveAddresses as deriveNewAddresses,
 } from '@trezor/utxo-lib';
 
-import type { PrederivedAddress, VinVout } from '../types/backend';
+import type { FetchIdentityIndex, PrederivedAddress, VinVout } from '../types/backend';
+
+// Block and transaction fetches are spread over four Tor identities, each an isolated circuit.
+export const getBlockIdentityIndex = (height: number) => (height & 0x3) as FetchIdentityIndex;
+
+export const getTxIdentityIndex = (txid: string) =>
+    (txid.charCodeAt(txid.length - 1) & 0x3) as FetchIdentityIndex;
 
 export const isTxConfirmed = ({ blockHeight = -1 }: { blockHeight?: number }) => blockHeight > 0;
 
 type VinVoutAddressTx = { vin: Pick<VinVout, 'addresses'>[]; vout: Pick<VinVout, 'addresses'>[] };
 
 export const getAllTxAddresses = ({ vin, vout }: VinVoutAddressTx) =>
-    vin
-        .concat(vout)
-        .flatMap(({ addresses = [] }) => addresses)
-        .filter(arrayDistinct);
+    unique(vin.concat(vout).flatMap(({ addresses = [] }) => addresses));
 
 const doesAnyAddressFulfill = (
     { vin, vout }: VinVoutAddressTx,

@@ -1,17 +1,18 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectTradingInfo } from '../selectors/tradingSelectors';
+import { selectTradingCoins, selectTradingPlatforms } from '../selectors/tradingSelectors';
 
 export function useCoinsAndPlatforms() {
-    const info = useSelector(selectTradingInfo);
+    const tradingCoins = useSelector(selectTradingCoins);
+    const tradingPlatforms = useSelector(selectTradingPlatforms);
 
     const getCoinsAndPlatforms = useCallback(() => {
-        const coins = info.coins ?? {};
-        const platforms = info.platforms ?? {};
+        const coins = tradingCoins ?? {};
+        const platforms = tradingPlatforms ?? {};
 
         return { coins, platforms };
-    }, [info]);
+    }, [tradingCoins, tradingPlatforms]);
 
     return getCoinsAndPlatforms;
 }

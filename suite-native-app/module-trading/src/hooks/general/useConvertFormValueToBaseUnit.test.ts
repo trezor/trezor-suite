@@ -1,6 +1,6 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useConvertFormValueToBaseUnit } from './useConvertFormValueToBaseUnit';
 

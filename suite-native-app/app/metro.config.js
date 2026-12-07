@@ -76,6 +76,18 @@ const cardanoSerializationLibPath = path.resolve(
     '../../networks/cardano/network-cardano/generated/csl-asmjs/cardano_serialization_lib.js',
 );
 
+// Matched by path without resolving it, because `sign-config` generates the file only during the
+// lib build.
+const messageSystemLocalConfigPath = path.resolve(
+    __dirname,
+    '../../suite-common/message-system/files/config.v1',
+);
+
+const isMessageSystemLocalConfig = (context, moduleName) =>
+    moduleName.startsWith('.') &&
+    path.resolve(path.dirname(context.originModulePath), moduleName) ===
+        messageSystemLocalConfigPath;
+
 // Transforming the multi-megabyte Cardano Serialization Lib asm.js file exceeds the default worker
 // heap (4.5 GB). Worker threads created after this call inherit the cap; memory is allocated only
 // as needed, not reserved up front.
@@ -159,9 +171,19 @@ const config = {
                 return { filePath: cardanoSerializationLibPath, type: 'sourceFile' };
             }
 
-            if (process.env.EXPO_PUBLIC_IS_DETOX_BUILD && moduleName === '@trezor/connect') {
-                // Mock some Trezor Connect methods to avoid network flakiness during e2e tests.
-                return getSourceFile('./e2e/mocks/trezor-connect.js');
+            if (
+                process.env.EXPO_PUBLIC_IS_DETOX_BUILD &&
+                moduleName === '@trezor/blockchain-core'
+            ) {
+                // Mock some TrezorBlockchain methods to avoid network flakiness during e2e tests.
+                return getSourceFile('./e2e/mocks/trezor-blockchain-core.js');
+            }
+
+            if (
+                process.env.EXPO_PUBLIC_IS_DETOX_BUILD === 'true' &&
+                isMessageSystemLocalConfig(context, moduleName)
+            ) {
+                return getSourceFile('./e2e/mocks/messageSystemLocalConfig.ts');
             }
 
             // Optionally, chain to the standard Metro resolver.

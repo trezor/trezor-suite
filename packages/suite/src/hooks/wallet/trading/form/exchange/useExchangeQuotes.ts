@@ -15,20 +15,20 @@ import {
     type TradingExchangeFormProps,
     exchangeThunks,
     isReceiveAddressCoherent,
-    requiresErc20Approval,
     selectTradingExchangeCexQuotes,
     selectTradingExchangeDexQuotes,
     selectTradingExchangeQuotes,
     tradingActions,
     tradingExchangeActions,
 } from '@suite-common/trading';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDidUpdate } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     getExchangeActiveAmount,
     getExchangeActiveAmountField,
@@ -46,6 +46,7 @@ type UseExchangeQuotesProps = {
     receiveAccountKey?: AccountKey;
     receiveAccountSymbol?: NetworkSymbol;
     composeRequestCallback: () => void;
+    isDexOnly?: boolean;
 };
 
 const EXCHANGE_IMMEDIATE_FIELDS = [] as const;
@@ -61,6 +62,7 @@ export const useExchangeQuotes = ({
     receiveAccountKey,
     receiveAccountSymbol,
     composeRequestCallback,
+    isDexOnly,
 }: UseExchangeQuotesProps) => {
     const { addressValidator, analytics, dispatch } = useServices(
         injectAddressValidator,
@@ -108,6 +110,7 @@ export const useExchangeQuotes = ({
                     network: network!,
                     shouldSendInSats,
                     composeRequestCallback,
+                    isDexOnly,
                 }),
             ),
         stopScheduler: () => dispatch(tradingActions.stopRefetchQuotes()),
@@ -165,14 +168,11 @@ export const useExchangeQuotes = ({
 
     const exchangeType = useWatch({ control: methods.control, name: TRADING_EXCHANGE_FORM });
     const provider = useWatch({ control: methods.control, name: TRADING_FORM_PROVIDER_SELECT });
-    const sendCryptoId = sendCryptoSelect?.id;
 
     useEffect(() => {
         const [bestQuote] = quotes;
-        const canPreselectAnyQuoteType =
-            !!bestQuote && !provider && !requiresErc20Approval(sendCryptoId);
 
-        if (canPreselectAnyQuoteType) {
+        if (bestQuote && !provider) {
             const bestQuoteExchangeType = bestQuote.isDex
                 ? TRADING_EXCHANGE_FORM_DEX
                 : TRADING_EXCHANGE_FORM_CEX;
@@ -189,7 +189,10 @@ export const useExchangeQuotes = ({
         const isSelectedCexButFoundOnlyDex =
             exchangeType === TRADING_EXCHANGE_FORM_CEX && dexQuotes.length && !cexQuotes.length;
         const isSelectedDexButNotFoundAny =
-            exchangeType === TRADING_EXCHANGE_FORM_DEX && !dexQuotes.length && !cexQuotes.length;
+            !isDexOnly &&
+            exchangeType === TRADING_EXCHANGE_FORM_DEX &&
+            !dexQuotes.length &&
+            !cexQuotes.length;
 
         if (isSelectedDexButFoundOnlyCex) {
             methods.setValue(TRADING_EXCHANGE_FORM, TRADING_EXCHANGE_FORM_CEX);
@@ -198,7 +201,7 @@ export const useExchangeQuotes = ({
         } else if (isSelectedDexButNotFoundAny) {
             methods.setValue(TRADING_EXCHANGE_FORM, TRADING_EXCHANGE_FORM_CEX);
         }
-    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, sendCryptoId, methods]);
+    }, [quotes, dexQuotes, cexQuotes, exchangeType, provider, methods, isDexOnly]);
 
     return {
         cexQuotes,

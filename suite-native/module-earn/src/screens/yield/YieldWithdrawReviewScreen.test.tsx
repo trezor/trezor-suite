@@ -5,7 +5,6 @@ import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
 import { selectSelectedDevice } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     feesActions,
     feesReducer,
@@ -26,6 +25,7 @@ import {
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
@@ -84,7 +84,10 @@ jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     default: { ethereumSignTransaction: jest.fn() },
 }));
-jest.mock('../../hooks/yield/useYieldFlowData', () => ({ useYieldFlowData: () => mockData }));
+jest.mock('@suite-native/earn', () => ({
+    ...jest.requireActual('@suite-native/earn'),
+    useYieldFlowData: () => mockData,
+}));
 jest.mock('../../components/earn/EarnDeviceConnectionGuard', () => ({
     EarnDeviceConnectionGuard: ({ children }: PropsWithChildren) => children,
 }));

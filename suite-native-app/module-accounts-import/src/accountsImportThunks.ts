@@ -10,7 +10,7 @@ import {
     selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type AccountType, type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { type AccountType, getNetworkType, isNetworkWithTokens } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type BlockchainRootState,
@@ -26,11 +26,12 @@ import {
     getBackendFromSettings,
     shouldUseIdentities,
 } from '@suite-common/wallet-utils';
-import { isNetworkWithTokens } from '@suite-native/tokens';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import TrezorConnect, { type AccountInfo } from '@trezor/connect';
+import { type AccountInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { convertTaprootXpub } from '@trezor/utils';
 import { getXpubOrDescriptorInfo } from '@trezor/utxo-lib';
@@ -141,7 +142,7 @@ export const getAccountInfoThunk = createThunk<
 
         try {
             const [fetchedAccountInfo] = await Promise.all([
-                TrezorConnect.getAccountInfo({
+                TrezorBlockchain.getAccountInfo({
                     coin: asCoinSymbol(symbol),
                     identity: shouldUseIdentities(symbol)
                         ? getAccountIdentity({

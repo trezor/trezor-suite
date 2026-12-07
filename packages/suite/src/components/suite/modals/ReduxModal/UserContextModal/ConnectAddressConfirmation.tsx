@@ -5,6 +5,7 @@ import { Translation } from '@suite/intl';
 import {
     connectPopupActions,
     connectPopupVerifyAddressThunk,
+    getCallSourceName,
     getPermissionDeferred,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
@@ -20,7 +21,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { WalletLabeling } from '#src/components/suite/labeling/WalletLabeling';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const ConnectAddressConfirmation = () => {
     const { device } = useDevice();
@@ -123,12 +124,7 @@ export const ConnectAddressConfirmation = () => {
                                     : 'TR_CONNECT_EXPORT_ACCOUNTS_DESCRIPTION'
                             }
                             values={{
-                                thirdParty: (
-                                    <b>
-                                        {popupCall.source.manifest?.appName ??
-                                            popupCall.source.origin}
-                                    </b>
-                                ),
+                                thirdParty: <b>{getCallSourceName(popupCall.source)}</b>,
                                 passphraseWalletLabel: device && (
                                     <b>
                                         <WalletLabeling device={device} />

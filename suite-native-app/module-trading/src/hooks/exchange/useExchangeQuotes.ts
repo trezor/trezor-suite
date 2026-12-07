@@ -8,6 +8,7 @@ import {
     exchangeThunks,
     selectTradingBtcSwapComposeTemplate,
     selectTradingExchangeIsLoading,
+    selectTradingExchangeQuotes,
 } from '@suite-common/trading';
 import {
     type FeesRootState,
@@ -18,7 +19,7 @@ import {
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useFormState, useWatch } from '@suite-native/forms';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
-import { exchangeActions, selectExchangeQuotes } from '@suite-native/trading-state';
+import { exchangeActions } from '@suite-native/trading-state';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -27,6 +28,7 @@ import { noop } from '@trezor/utils';
 import { getBitcoinExchangeFromAddress } from '../../utils/exchange/bitcoinExchangeUtils';
 import { tradingExchangeFormToTradingExchangeFormProps } from '../../utils/exchange/quotesUtils';
 import { getReceiveAccountAddressText } from '../../utils/general/receiveAccountUtils';
+import { isAmountLimitError } from '../../utils/general/validationSchemes';
 import { getQuotesRequestKey, useQuotesRequest } from '../general/useQuotesRequest';
 
 export const useExchangeQuotes = ({ getValues, control }: ExchangeFormType) => {
@@ -36,15 +38,20 @@ export const useExchangeQuotes = ({ getValues, control }: ExchangeFormType) => {
         control,
         name: ['sendAsset', 'receiveAsset', 'sendCryptoAmount', 'sendAccount', 'receiveAccount'],
     });
-    const { isValid } = useFormState({ control });
+    const { isValid, errors } = useFormState({ control });
     const shouldSendInSats = useSelector((state: WalletSettingsRootState) =>
         selectIsAmountInSats(state, getSymbolFromTradeableAsset(sendAsset)),
     );
-    const quotes = useSelector(selectExchangeQuotes);
+    const quotes = useSelector(selectTradingExchangeQuotes);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
 
+    const errorEntries = Object.values(errors);
+    const hasOnlyAmountLimitErrors =
+        errorEntries.length > 0 && errorEntries.every(error => isAmountLimitError(error?.type));
+    const isFormValidForQuotes = isValid || hasOnlyAmountLimitErrors;
+
     const isFetchAllowed =
-        isValid &&
+        isFormValidForQuotes &&
         !!sendAsset &&
         !!receiveAsset &&
         !!sendCryptoAmount &&

@@ -3,11 +3,9 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetAccounts,
     selectWalletAssetKey,
-    selectWalletAssetName,
-    selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { buildGlobalReceiveAssetOption } from '@suite-common/receive';
@@ -38,16 +36,10 @@ export const AssetDetailActions = () => {
     const navigation = useNavigation<NavigationProps>();
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const assetName = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetName(state, assetKey),
-    );
-    const tokenSymbol = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetTokenSymbol(state, assetKey),
-    );
-    const assetAccounts = useSelector((state: HomeAssetTableState) =>
+    const assetAccounts = useSelector((state: AssetTableState) =>
         selectWalletAssetAccounts(state, assetKey),
     );
     const sendableAccountRows = useSelector((state: NativeAccountsWithNetworksRootState) =>
@@ -63,7 +55,7 @@ export const AssetDetailActions = () => {
         sendableAccountRows.length === 1 ? sendableAccountRows[0]?.accountKey : undefined;
 
     const handleReceivePress = () => {
-        if (assetName === undefined) {
+        if (assetKey === undefined) {
             return;
         }
 
@@ -86,8 +78,6 @@ export const AssetDetailActions = () => {
                 asset: buildGlobalReceiveAssetOption({
                     symbol: networkSymbol,
                     contractAddress: tokenContract,
-                    tokenSymbol,
-                    name: assetName,
                 }),
                 closeActionType: 'back',
             },

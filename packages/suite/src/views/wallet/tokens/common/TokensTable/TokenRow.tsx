@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { AssetIcon } from '@suite/assets';
 import { TokenName } from '@suite/token';
 import { selectSelectedDevice } from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
@@ -18,19 +19,16 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
-import {
-    BaseCurrencyValue,
-    FormattedCryptoAmount,
-    PriceTicker,
-    TrendTicker,
-} from '#src/components/suite';
 import { AssetDetailLink } from '#src/components/suite/AssetDetailLink/AssetDetailLink';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
+import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
 import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TokenRowActions } from './TokenRowActions';
 import { useTokenYieldBadge } from './hooks/useTokenYieldBadge';
@@ -112,10 +110,9 @@ export const TokenRow = ({
                             contractAddress={toTokenAddress(token.contract)}
                             gap={8}
                         >
-                            <TokenIcon
-                                placeholder={token.name || token.symbol || 'token'}
-                                symbol={account.symbol}
-                                contractAddress={token.contract}
+                            <AssetIcon
+                                networkSymbol={account.symbol}
+                                contractAddress={toTokenAddress(token.contract)}
                                 size={24}
                                 shouldTryToFetch={isTokenKnown}
                             />
@@ -126,7 +123,8 @@ export const TokenRow = ({
                         </AssetDetailLink>
                         {yieldBadge && (
                             <YieldBadge
-                                apy={yieldBadge.apy}
+                                rate={yieldBadge.apy}
+                                rateKind="apy"
                                 variant={yieldBadge.hasVaultPosition ? 'active' : 'inactive'}
                                 account={account}
                                 vaultId={yieldBadge.vaultId}
@@ -153,10 +151,9 @@ export const TokenRow = ({
                             <FormattedCryptoAmount
                                 data-testid={`@token-row/${token.name}/crypto-amount`}
                                 value={token.balance}
-                                symbol={token.symbol}
-                                contractAddress={token.contract}
+                                networkSymbol={account.symbol}
+                                contractAddress={toTokenAddress(token.contract)}
                                 isCompact
-                                tokenDecimals={token.decimals}
                             />
                         </Text>
                     </Column>
@@ -168,7 +165,6 @@ export const TokenRow = ({
                             <PriceTicker
                                 symbol={network.symbol}
                                 contractAddress={token.contract as TokenAddress}
-                                noEmptyStateTooltip
                             />
                         </Table.Cell>
                         {type !== 'defi' && (

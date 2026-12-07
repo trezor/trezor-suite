@@ -2,13 +2,13 @@ import { useSelector } from 'react-redux';
 
 import { convertCryptoToFiatAmount } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FiatRatesRootState,
-    selectBaseCurrency,
-    selectFiatRatesByFiatRateKey,
+    type WalletSettingsRootState,
+    selectFiatRateByAsset,
 } from '@suite-common/wallet-core';
-import { getFiatRateKey, isTestnet, toFiatCurrency } from '@suite-common/wallet-utils';
+import { isTestnet, toFiatCurrency } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { convertTokenValueToDecimal } from '../utils';
@@ -32,13 +32,14 @@ export const useFiatFromCryptoValue = ({
     isBalance = false,
     tokenDecimals = 0,
 }: useFiatFromCryptoValueParams) => {
-    const fiatCurrencyCode = useSelector(selectBaseCurrency);
-    const fiatRateKey = getFiatRateKey(symbol, fiatCurrencyCode, tokenAddress);
-    const currentRate = useSelector((state: FiatRatesRootState) =>
-        selectFiatRatesByFiatRateKey(state, fiatRateKey),
-    );
+    // A number stays equal across fetches with the same price, unlike the rate entry, whose
+    // loading state and timestamps change on every fetch.
+    const rate = useSelector((state: FiatRatesRootState & WalletSettingsRootState) => {
+        const currentRate = selectFiatRateByAsset(state, symbol, tokenAddress);
+        if (currentRate?.error) return undefined;
 
-    const rate = useHistoricRate ? historicRate : currentRate?.rate;
+        return useHistoricRate ? historicRate : currentRate?.rate;
+    });
 
     const isTestnetCoin = isTestnet(symbol);
 
@@ -49,12 +50,12 @@ export const useFiatFromCryptoValue = ({
 
         // Zero balance always yields zero fiat regardless of rate — rate: 1 is a dummy (0 × n = 0).
         if (new BigNumber(decimalValue).isZero()) return toFiatCurrency({ amount: '0', rate: 1 });
-        if (!rate || currentRate?.error) return null;
+        if (!rate) return null;
 
         return toFiatCurrency({ amount: decimalValue, rate });
     }
 
-    if (!rate || currentRate?.error) return null;
+    if (!rate) return null;
 
     return convertCryptoToFiatAmount({
         amount: cryptoValue,

@@ -2,7 +2,6 @@ import {
     selectDeviceButtonRequestsCodes,
     selectIsDeviceConnectedAndAuthorized,
 } from '@suite-common/device';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAccountByKey,
     selectIsTransactionPending,
@@ -12,6 +11,7 @@ import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type EvmNonceInfo } from '@suite-common/wallet-utils';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useCancelEvmTransaction } from './useCancelEvmTransaction';
 

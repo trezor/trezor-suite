@@ -30,6 +30,9 @@
         },
         { "path": "../../packages/device-utils" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/theme" },

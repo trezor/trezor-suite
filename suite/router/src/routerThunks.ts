@@ -20,6 +20,7 @@ import {
     selectRouter,
     selectRouterApp,
     selectRouterHash,
+    selectRouterLoaded,
 } from './routerReducer';
 import { type RouteParams } from './routes';
 import { type SuiteRouterHistoryDep } from './suiteRouterHistory';
@@ -41,7 +42,7 @@ export const onLocationChangeThunk = createThunk<
 >('@router/onLocationChange', (location, { dispatch, getState }) => {
     const unlocked = selectCanNavigate(getState());
     const router = selectRouter(getState());
-    if (!unlocked && router.loaded) return;
+    if (!unlocked && selectRouterLoaded(getState())) return;
 
     if (isEqualLocation(router, location) && router.app !== 'unknown') {
         return null;
@@ -73,7 +74,7 @@ export const routerInitThunk = createThunk<
     }
 });
 
-type GotoPayload = {
+export type GotoPayload = {
     routeName: Route['name'];
     params?: RouteParams;
     preserveParams?: boolean;
@@ -138,6 +139,32 @@ export const gotoThunk = createThunk<
         });
     },
 );
+
+type GoBackPayload = {
+    fallback: GotoPayload;
+};
+
+type GoBackThunkState = GotoThunkState;
+
+type GoBackThunkDeps = GotoThunkDeps;
+
+/**
+ * Goes one entry back in the navigation history, so the previous page is restored exactly
+ * as the user left it; the router picks the new location up through RouterHandler.
+ * An entry opened directly (a bookmark, an external link) has no Suite page behind it, so the
+ * fallback route is opened instead.
+ */
+export const goBackThunk = createThunk<
+    void,
+    GoBackPayload,
+    { state: GoBackThunkState; extra: GoBackThunkDeps }
+>('@router/goBack', ({ fallback }, { dispatch, getState, extra }) => {
+    if (!selectCanNavigate(getState())) return;
+
+    if (!extra.services.suiteRouterHistory.back()) {
+        dispatch(gotoThunk(fallback));
+    }
+});
 
 /**
  * Used only in application modal.

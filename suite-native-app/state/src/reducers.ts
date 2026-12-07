@@ -17,13 +17,13 @@ import {
 import { networksReducer } from '@suite-common/networks';
 import { preparePersistentDeviceDataReducer } from '@suite-common/persistent-device-data';
 import { prepareReceiveReducer } from '@suite-common/receive';
+import { referAFriendPersistedKeys, referAFriendReducer } from '@suite-common/refer-a-friend';
 import { suiteSyncDataReducer, suiteSyncReducer } from '@suite-common/suite-sync';
 import { suiteSyncQuotaManagerReducer } from '@suite-common/suite-sync-quota-manager';
 import type { PersistentDeviceData } from '@suite-common/suite-types';
 import { prepareThpReducer } from '@suite-common/thp';
 import { createNotificationsReducer } from '@suite-common/toast-notifications';
 import { prepareTokenDefinitionsReducer } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     accountsRefreshTimeReducer,
     earnTransactionsReducer,
@@ -53,12 +53,12 @@ import { pendingCoinVisibilitySlice } from '@suite-native/discovery';
 import { featureFeedbackReducer } from '@suite-native/feature-feedback';
 import { featureFlagsPersistedKeys, featureFlagsReducer } from '@suite-native/feature-flags';
 import { nativeFirmwareReducer } from '@suite-native/firmware';
-import { graphPersistTransform, graphReducer } from '@suite-native/graph';
 import { type TxKeyPath, localePersistWhitelist, localeReducer } from '@suite-native/intl';
 import { appSettingsPersistWhitelist, appSettingsReducer } from '@suite-native/settings';
 import {
     type MMKVStorageDep,
     backfillDeviceAuthenticityChecks,
+    backfillDeviceKeys,
     backfillManualCheckResult,
     backfillPortfolioTrackerUnavailableCapabilities,
     blockchainPersistTransform,
@@ -77,6 +77,7 @@ import {
     migrateTransactionsBnbToBsc,
     migrateTransactionsDeprecateNetworks,
     preparePersistReducer,
+    replaceDescriptorWithDescriptors,
     sortAccountsByCoin,
     tokenDefinitionsPersistTransform,
     walletPersistTransform,
@@ -86,8 +87,9 @@ import {
     migrateTradingAddTradeApiInstallSalt,
     tradingInitialState,
     tradingSlice,
-} from '@suite-native/trading-state';
+} from '@suite-native/trading-shared';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { appReducer } from './appSlice';
 import { extraDependencies } from './createNativeExtraDependencies';
@@ -373,7 +375,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             'persistentDeviceData' as any,
         ],
         key: 'devices',
-        version: 5,
+        version: 6,
         transforms: [devicePersistTransform],
         migrations: {
             2: (oldState: any /* FIXME */) => {
@@ -401,6 +403,12 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             },
             // v5 was deleted – it modified state.device.persistentDeviceData, which was migrated (data not explicitely deleted here).
             // Migration 1 of the `persistentDeviceData` persist key also includes does the job of the former v5 here.
+            6: (oldState: any /* FIXME */) => {
+                if (!oldState?.devices) return oldState;
+                const migratedDevices = backfillDeviceKeys(oldState.devices);
+
+                return { ...oldState, devices: migratedDevices };
+            },
         },
         storage: deps.mmkvStorage,
     });
@@ -409,7 +417,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         reducer: persistentDeviceDataReducer,
         persistedKeys: ['devices'],
         key: 'persistentDeviceData',
-        version: 1,
+        version: 2,
         migrations: {
             1: async (oldState: any /* FIXME */) => {
                 // persistentDeviceData used to be persisted as part of the `devices` persist key
@@ -428,6 +436,14 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
                 const devices = backfillManualCheckResult(rawPersistentDeviceData);
 
                 return { ...(oldState ?? {}), devices };
+            },
+            2: (oldState: any /* FIXME */) => {
+                if (!oldState?.devices) return oldState;
+
+                return {
+                    ...oldState,
+                    devices: replaceDescriptorWithDescriptors(oldState.devices),
+                };
             },
         },
         storage: deps.mmkvStorage,
@@ -526,6 +542,14 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         storage: deps.mmkvStorage,
     });
 
+    const referAFriendPersistedReducer = preparePersistReducer({
+        reducer: referAFriendReducer,
+        persistedKeys: referAFriendPersistedKeys,
+        key: 'referAFriend',
+        version: 1,
+        storage: deps.mmkvStorage,
+    });
+
     const rootReducer = preparePersistReducer({
         reducer: combineReducers({
             networks: networksReducer,
@@ -544,7 +568,6 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             featureFlags: featureFlagsPersistedReducer,
             firmware: firmwarePersistedReducer,
             geolocation: geolocationReducer,
-            graph: graphReducer,
             locale: localePersistedReducer,
             logs: logsSlice.reducer,
             messageSystem: messageSystemPersistedReducer,
@@ -553,6 +576,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             pendingCoinVisibility: pendingCoinVisibilitySlice.reducer,
             persistentDeviceData: persistentDeviceDataPersistedReducer,
             receive: receivePersistedReducer,
+            referAFriend: referAFriendPersistedReducer,
             suiteSync: suiteSyncPersistedReducer,
             suiteSyncData: suiteSyncDataReducer,
             thp: thpPersistedReducer,
@@ -564,14 +588,10 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         } as const),
         // Try to avoid listing reducers as persisted keys of the root reducer, rather encapsulate them as persisted reducers with their own version and migration.
         // Note that it's impossible with a reducer of Array type, because redux-persist works only with object type reducer.
-        // 'wallet' and 'graph' need to be persisted at the top level to ensure device state is accessible for transformation.
+        // 'wallet' needs to be persisted at the top level to ensure device state is accessible for transformation.
         // TODO maybe tokenDefinitions could be refactored?
-        persistedKeys: ['wallet', 'graph', 'tokenDefinitions'],
-        transforms: [
-            walletPersistTransform,
-            graphPersistTransform,
-            tokenDefinitionsPersistTransform,
-        ],
+        persistedKeys: ['wallet', 'tokenDefinitions'],
+        transforms: [walletPersistTransform, tokenDefinitionsPersistTransform],
         mergeLevel: 2,
         key: 'root',
         version: 5,

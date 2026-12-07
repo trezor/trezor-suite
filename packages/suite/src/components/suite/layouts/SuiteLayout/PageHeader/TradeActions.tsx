@@ -3,15 +3,15 @@ import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk, selectIsAccountTabPage, selectRouteName } from '@suite/router';
 import { type TradingPrefilledFromAccount, tradingActions } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { ButtonGroup, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { MinusIcon, PlusIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AppNavigationTooltip } from '#src/components/suite/AppNavigation/AppNavigationTooltip';
 import { HeaderActionButton } from '#src/components/suite/layouts/SuiteLayout/PageHeader/HeaderActionButton';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TradeActionsSource = {
     from: TradeNavigateEventFrom;

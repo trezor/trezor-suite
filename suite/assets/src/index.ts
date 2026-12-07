@@ -1,4 +1,11 @@
 export { AssetIcon } from './AssetIcon';
-export { AssetName } from './AssetName';
+export { AssetItem, type AssetItemProps } from './AssetItem/AssetItem';
+export { ASSET_ITEM_HEIGHT } from './AssetItem/assetItemConstants';
+export { AssetName, selectAssetNameText } from './AssetName';
 export { AssetSymbol } from './AssetSymbol';
 export { AssetValue } from './AssetValue';
+export { AssetTableExpandRow } from './AssetTableExpandRow';
+export { AssetTableFrame } from './AssetTableFrame';
+export { FiatAmountHeadline } from './FiatAmountHeadline';
+export { TotalBalanceCard } from './TotalBalanceCard';
+export { TotalBalanceHeadline } from './TotalBalanceHeadline';

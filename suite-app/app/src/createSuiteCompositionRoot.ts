@@ -5,12 +5,15 @@ import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
 import { rerunFwAuthenticityChecksThunk } from '@suite/device';
 import { lockDevice } from '@suite/locks';
 import { selectLabelingDataForAccount } from '@suite/metadata';
 import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migration';
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
+import { selectIsTorEnabled } from '@suite/tor';
+import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import {
@@ -18,6 +21,7 @@ import {
     type CreateTransports,
     type GetTransportsFactoriesDep,
 } from '@suite-common/connect-init';
+import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
 import { selectDeviceByStaticSessionId } from '@suite-common/device';
 import {
@@ -26,9 +30,14 @@ import {
 } from '@suite-common/earn-staking';
 import { createStakingProductsCompositionRoot } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
-import { createNetworksCompositionRoot } from '@suite-common/networks';
+import {
+    createNetworkModuleRepository,
+    createNetworksCompositionRoot,
+} from '@suite-common/networks';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { createQueryClient } from '@suite-common/react-query';
+import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
+import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import {
     createSuiteSyncWriteLabels,
@@ -37,7 +46,7 @@ import {
     selectSuiteSyncWalletLabel,
 } from '@suite-common/suite-sync';
 import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/suite-types';
-import { type ThpHostNameDep } from '@suite-common/thp';
+import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
 import { selectTradedAccountKeys } from '@suite-common/trading';
 import {
     createTransactionRetriever,
@@ -47,11 +56,21 @@ import {
     selectAccountTransactionsFetchStatus,
     selectAccountsByDeviceState,
     selectAccountsTransactions,
+    selectWalletSettings,
 } from '@suite-common/wallet-core';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import type { CreateLoggerDep } from '@trezor/logger';
+import { createBitcoinSuiteNetworkModule } from '@trezor/network-bitcoin-suite';
+import { createCardanoSuiteNetworkModule } from '@trezor/network-cardano-suite';
+import { createEthereumSuiteNetworkModule } from '@trezor/network-ethereum-suite';
+import type { SuiteNetworkModule } from '@trezor/network-module-suite-types';
+import { createRippleSuiteNetworkModule } from '@trezor/network-ripple-suite';
+import { createSolanaSuiteNetworkModule } from '@trezor/network-solana-suite';
+import { createStellarSuiteNetworkModule } from '@trezor/network-stellar-suite';
+import { createTronSuiteNetworkModule } from '@trezor/network-tron-suite';
 import { type DbDep, reportSecurityCheck, selectIsWindowVisible } from '@trezor/suite';
 
 import { createConnectInitDeviceEventHooks } from './createConnectInitDeviceEventHooks';
@@ -98,6 +117,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         dispatch: deps.dispatch,
         getState: deps.getState,
         desktopApi: deps.desktopApi,
+        getTrezorConnect: deps.getTrezorConnect,
     });
 
     const getCurrentAccountLabels = toGetter(deps.getState, selectAllLabelsForAccount);
@@ -137,22 +157,51 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
     });
 
-    const networks = createNetworksCompositionRoot({
+    const referAFriend = createReferAFriendCompositionRoot({
+        dispatch: deps.dispatch,
+        getState: deps.getState,
+        getIsTorEnabled: toGetter(deps.getState, selectIsTorEnabled),
+        platformEncryption: deps.platformEncryption,
         getTrezorConnect: deps.getTrezorConnect,
+        fetch: globalThis.fetch.bind(globalThis),
+    });
+
+    const networkModuleDeps = {
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: () => TrezorBlockchain,
+        signVerifyReporter: createSignVerifyReporter({ analytics, dispatch: deps.dispatch }),
+    };
+    const suiteNetworkModules: SuiteNetworkModule[] = [
+        createBitcoinSuiteNetworkModule(networkModuleDeps),
+        createEthereumSuiteNetworkModule(networkModuleDeps),
+        createRippleSuiteNetworkModule(),
+        createCardanoSuiteNetworkModule(networkModuleDeps),
+        createSolanaSuiteNetworkModule(),
+        createStellarSuiteNetworkModule(),
+        createTronSuiteNetworkModule(),
+    ];
+    const networkModuleRepository = createNetworkModuleRepository({
+        networkModules: suiteNetworkModules.map(networkModule => networkModule.getCommon()),
+    });
+    const suiteNetworkModuleRepository = createSuiteNetworkModuleRepository({
+        suiteNetworkModules,
+    });
+    const networks = createNetworksCompositionRoot({
+        networkModuleRepository,
         dispatch: deps.dispatch,
     });
 
+    const queryClient = createQueryClient({ shouldRefetchOnEvents: true });
+
     const staking = createStakingCompositionRoot({
         platform: 'desktop',
-        adapters: createStakingProductsCompositionRoot(),
+        adapters: createStakingProductsCompositionRoot({ queryClient }),
         deviceAccess: createStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,
             runStakingDeviceCall: callback => callback(),
         }),
         dispatch: deps.dispatch,
     });
-
-    const queryClient = createQueryClient({ shouldRefetchOnEvents: true });
 
     const createTransports: CreateTransports = transports => {
         const factories = deps.getTransportsFactories();
@@ -171,6 +220,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         db: deps.db,
         desktopApi: deps.desktopApi,
         networks,
+        getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
         staking,
         queryClient,
         suiteSync,
@@ -178,6 +228,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,
         platformEncryption: deps.platformEncryption,
+        referAFriend,
         analytics,
         bluetooth,
         suiteRouterHistory: createSuiteRouterHistory({
@@ -212,7 +263,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         createTransports,
         getTokenDefinitionsEnabledNetworks: toGetter(
             deps.getState,
-            (state: AppState) => state.wallet.settings.enabledNetworks,
+            (state: AppState) => selectWalletSettings(state).enabledNetworks,
         ),
         // TODO: Coinjoin has not been moved to @suite-common yet, so its debug settings type is not available here.
         getDebugSettings: toGetter(deps.getState, selectDebugSettings),
@@ -225,12 +276,9 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getThpSettings: toGetter(deps.getState, (state: AppState) => ({
             appName: 'Trezor Suite', // NOTE: this is displayed on Trezor. not the same as manifest.appName
             pairingMethods: ['CodeEntry'],
-            knownCredentials: state.thp?.credentials,
+            knownCredentials: selectThpCredentials(state),
         })),
-        getAllowPrerelease: toGetter(
-            deps.getState,
-            (state: AppState) => state.desktopUpdate?.allowPrerelease ?? false,
-        ),
+        getAllowPrerelease: toGetter(deps.getState, selectDesktopUpdateAllowPrerelease),
         shouldRetryFirmwareRevisionCheckError: toGetter(
             deps.getState,
             selectShouldRetryFirmwareRevisionCheckError,
@@ -241,6 +289,11 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         lockDevice: isLocked => {
             deps.dispatch(lockDevice(isLocked));
         },
+        requestPopupCall: createRequestPopupCall({
+            dispatch: deps.dispatch,
+            getState: deps.getState,
+            shouldReplacePendingCalls: false,
+        }),
         migrateSuiteSyncLabelsForRbfTransaction:
             createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot({
                 dispatch: deps.dispatch,

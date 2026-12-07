@@ -88,10 +88,7 @@ type State = {
 
 const getInitialState = ({ trading, selectedAccount, router }: Args = {}): State => ({
     wallet: {
-        trading: trading ?? {
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-        },
+        trading: trading ?? {},
         selectedAccount:
             selectedAccount ??
             ({
@@ -323,7 +320,7 @@ describe('tradingMiddleware', () => {
         expect(store.getState().wallet.trading.exchange.tradingAccountKey).toBe(boundAccountKey);
     });
 
-    const approvalFlow: ApprovalFlowState = { steps: ['approve', 'swap'], completedSteps: [] };
+    const approvalFlow: ApprovalFlowState = { steps: ['approve', 'swap'], sentTxids: {} };
 
     it.each([
         ['clears', 'the form', tradingMiddlewareFixtures.TRADING_EXCHANGE_ROUTE, undefined],

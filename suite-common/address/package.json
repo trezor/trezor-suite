@@ -13,12 +13,12 @@
     },
     "dependencies": {
         "@suite-common/networks": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
-        "viem": "^2.57.2"
+        "@trezor/network-module-types": "workspace:*",
+        "viem": "^2.57.16"
     },
     "devDependencies": {
         "@trezor/dependency-injection": "workspace:*"

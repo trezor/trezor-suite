@@ -4,11 +4,12 @@ import { Translation } from '@suite/intl';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import {
     cryptoIdToNetwork,
+    getTradeBridgeSpeed,
+    getTradeBridgeSpeedOptions,
     selectTradingDisplayComposedFee,
     selectTradingExchangeFormStep,
     selectTradingExchangeInfo,
     selectTradingExchangeReceiveAccountKey,
-    useTradingUtils,
 } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
 import { selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
@@ -17,13 +18,14 @@ import { Card, Column, InfoItem, Text, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
 import { BannerPoints } from '#src/components/wallet/WalletLayout/AccountBanners/BannerPoints';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { type TradingExchangeProvidersInfoProps } from '#src/types/trading/trading';
 import { formatCryptoAmountAsAmount } from '#src/views/wallet/trading/common/formatCryptoAmountAsAmount';
 
 import { TradingUtilsProviderKyc } from '../../TradingUtils/TradingUtilsProviderKyc';
 import { TradingComposedNetworkFeeInfoItem } from '../TradingInfo/TradingComposedNetworkFeeInfoItem';
+import { TradingExchangeBridgeSpeedInfoItem } from '../TradingInfo/TradingExchangeBridgeSpeedInfoItem';
 import { TradingExchangeMevProtectionInfoItem } from '../TradingInfo/TradingExchangeMevProtectionInfoItem';
 import { TradingExchangeMinimumReceivedInfoItem } from '../TradingInfo/TradingExchangeMinimumReceivedInfoItem';
 import { TradingExchangeRateInfoItem } from '../TradingInfo/TradingExchangeRateInfoItem';
@@ -32,6 +34,7 @@ import { type TradingNetworkFeeInfoItemProps } from '../TradingInfo/TradingNetwo
 import { TradingProviderInfoItem } from '../TradingInfo/TradingProviderInfoItem';
 
 type TradingOfferExchangeDetailsProps = {
+    isLoading?: boolean;
     account: Account;
     exchangeQuote: ExchangeTrade;
     receiveAmount: string | undefined;
@@ -41,6 +44,7 @@ type TradingOfferExchangeDetailsProps = {
 };
 
 export const TradingOfferExchangeDetails = ({
+    isLoading = false,
     account,
     exchangeQuote,
     receiveAmount,
@@ -53,7 +57,6 @@ export const TradingOfferExchangeDetails = ({
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const networkFee = useSelector(state => selectTradingDisplayComposedFee(state, exchangeQuote));
-    const { cryptoIdToSymbolAndContractAddress } = useTradingUtils();
 
     const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
     const { getAssetDecimals } = useTradingAssetDecimals();
@@ -68,9 +71,6 @@ export const TradingOfferExchangeDetails = ({
     const sendNetwork = exchangeQuote.send ? cryptoIdToNetwork(exchangeQuote.send) : undefined;
     const isMevProtectionSupported = sendNetwork?.features.includes('mev-protection') ?? false;
 
-    const { coinSymbol: receiveCoinSymbol, contractAddress: receiveContractAddress } =
-        cryptoIdToSymbolAndContractAddress(exchangeQuote.receive);
-
     const provider =
         providers && exchangeQuote.exchange ? providers[exchangeQuote.exchange] : undefined;
     const providerName = exchange
@@ -78,6 +78,7 @@ export const TradingOfferExchangeDetails = ({
         : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
     const dexSlippage = exchangeQuote.isDex ? exchangeQuote.swapSlippage : undefined;
+    const bridgeSpeed = getTradeBridgeSpeed(exchangeQuote);
 
     const quoteReceiveAmount = new BigNumber(exchangeQuote.receiveStringAmount ?? '');
     const minimumYouGetAmount = formatCryptoAmountAsAmount(
@@ -101,15 +102,26 @@ export const TradingOfferExchangeDetails = ({
                         />
                         <TradingExchangeMinimumReceivedInfoItem
                             minimumYouGetAmount={minimumYouGetAmount}
-                            symbol={receiveCoinSymbol}
-                            contractAddress={receiveContractAddress}
+                            cryptoId={exchangeQuote.receive}
                         />
                     </>
                 )}
 
                 {!exchangeQuote.isDex && <TradingExchangeRateInfoItem rateType={rateType} />}
 
+                {bridgeSpeed !== undefined && (
+                    <TradingExchangeBridgeSpeedInfoItem
+                        isEditable
+                        isLoading={isLoading}
+                        bridgeSpeed={bridgeSpeed}
+                        bridgeSpeedOptions={getTradeBridgeSpeedOptions(exchangeQuote)}
+                        sendCryptoId={exchangeQuote.send}
+                        receiveCryptoId={exchangeQuote.receive}
+                    />
+                )}
+
                 <TradingComposedNetworkFeeInfoItem
+                    isLoading={isLoading}
                     account={account}
                     fee={networkFee}
                     edit={networkFeeEdit}

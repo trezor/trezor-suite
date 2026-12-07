@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type SolanaStakingLimit,
     estimateSolanaStakingLimit,
@@ -15,7 +15,7 @@ import { Banner } from '@trezor/components';
 import { getSuiteVersion } from '@trezor/env-utils';
 import { MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT } from '@trezor/network-solana/constants';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface SolanaStakingLimitBannerProps {
     account: Account;
@@ -83,7 +83,7 @@ export const SolanaStakingLimitBanner = ({
                     values={{
                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
                         amount: formatNetworkAmount(limit.estimatedAmount, account.symbol),
-                        symbol: getDisplaySymbol(account.symbol),
+                        symbol: <AssetSymbol networkSymbol={account.symbol} />,
                     }}
                 />
             }

@@ -7,25 +7,25 @@ import {
     selectBaseCurrency,
     selectIsElectrumBackendSelected,
 } from '@suite-common/wallet-core';
-import { type AccountKey, createAccountKey } from '@suite-common/wallet-types';
+import { type Account, type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { createThunk } from '@trezor/redux-utils';
 
-import { type GraphState } from '#src/reducers/wallet/graphReducer';
-import { type Account } from '#src/types/wallet';
+import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import {
     type AccountHistoryWithBalance,
     type GraphData,
     type GraphRange,
+    type GraphState,
 } from '#src/types/wallet/graph';
 import {
     enhanceBlockchainAccountHistory,
     ensureHistoryRates,
     isNetworkWithGraphFeature,
     mergeAccountBalanceHistory,
-} from '#src/utils/wallet/graph';
+} from '#src/utils/wallet/graph/utils';
 
 import {
     ACCOUNT_GRAPH_FAIL,
@@ -47,7 +47,6 @@ const selectAccountGraphData = (state: GraphRootState, account: Account) =>
             d.account.descriptor === account.descriptor &&
             d.account.symbol === account.symbol,
     )?.data;
-const selectGraph = (state: GraphRootState) => state.wallet.graph;
 
 export const accountGraphSuccess = createAction<GraphData>(ACCOUNT_GRAPH_SUCCESS);
 export const accountGraphFail = createAction<Omit<GraphData, 'data'>>(ACCOUNT_GRAPH_FAIL);
@@ -90,7 +89,7 @@ const fetchAccountGraphDataThunk =
         // recomputed, regardless of how backend bucket boundaries align with the local timezone
         const lastCachedPoint = cachedData && cachedData.length > 2 ? cachedData.at(-1) : undefined;
 
-        const response = await TrezorConnect.blockchainGetAccountBalanceHistory({
+        const response = await TrezorBlockchain.getAccountBalanceHistory({
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             descriptor: account.descriptor,

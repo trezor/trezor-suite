@@ -1,7 +1,7 @@
 import { type CryptoId } from 'invity-api';
 
 import { type AddressValidator } from '@suite-common/networks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { isReceiveAddressCoherent, isReceiveAddressValid } from './receiveAddressCoherence';
 
@@ -14,7 +14,7 @@ const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
 
 const isAddressValid = jest.fn(
-    (address: string, symbol: string) => address === VALID_ETH_ADDRESS && symbol === 'eth',
+    (symbol: string, address: string) => address === VALID_ETH_ADDRESS && symbol === 'eth',
 );
 const addressValidator: AddressValidator = {
     isAddressValid,

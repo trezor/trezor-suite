@@ -3,19 +3,21 @@ import { combineReducers, createReducer } from '@reduxjs/toolkit';
 import { prepareDeviceReducer } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import {
+    type Account,
     type FeesState,
     type PrecomposedLevels,
     type PrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
@@ -143,7 +145,9 @@ const getStore = (tradingState?: Partial<TradingState>) =>
     createTestCompositionRoot<void, ComposeSellTradeFeeLevelsThunkState>({
         reducer: combineReducers({
             wallet: combineReducers({
+                accounts: (): Account[] => [],
                 blockchain: () => blockchainInitialState,
+                transactions: () => transactionsInitialState,
                 fees: feesReducer,
                 settings: () => initialWalletSettingsState,
                 trading: tradingReducer,

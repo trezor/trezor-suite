@@ -5,7 +5,7 @@ import { Labeling } from '@suite/labeling';
 import {
     selectIsLegacyLabelingVisible,
     selectLabelingDataForAccount,
-    selectLabelingValueBeingEdited,
+    selectMetadataEditing,
 } from '@suite/metadata';
 import { selectIsSuiteSyncEnabled, selectSuiteSyncOutputLabels } from '@suite-common/suite-sync';
 import { type SuiteSyncOutput } from '@suite-common/suite-sync-storage';
@@ -17,7 +17,11 @@ import {
     selectIsSuspiciousTransactionsBlurringEnabled,
     useDisplayBaseCurrency,
 } from '@suite-common/wallet-core';
-import { type AccountKey, type Timestamp } from '@suite-common/wallet-types';
+import {
+    type AccountKey,
+    type Timestamp,
+    type WalletAccountTransaction,
+} from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatNetworkAmount,
@@ -31,10 +35,11 @@ import { TagFilledIcon } from '@trezor/icons';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
-import { BaseCurrencyValue, FormattedCryptoAmount, Sign } from '#src/components/suite';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { Sign } from '#src/components/suite/Sign';
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
-import { useSelector } from '#src/hooks/suite';
-import { type WalletAccountTransaction } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TargetAddressLabel } from './TargetAddressLabel';
 import { TokenTransferAddressLabel } from './TokenTransferAddressLabel';
@@ -76,7 +81,7 @@ export const TransactionTarget = ({
     const historicRate = useSelector(state =>
         selectHistoricFiatRatesByTimestamp(state, fiatRateKey, transaction.blockTime as Timestamp),
     );
-    const labelingValueBeingEdited = useSelector(selectLabelingValueBeingEdited);
+    const labelingValueBeingEdited = useSelector(selectMetadataEditing);
     const isBlurringEnabled = useSelector(state =>
         selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
     );
@@ -114,7 +119,7 @@ export const TransactionTarget = ({
                 return amount && transaction.type !== 'self' ? (
                     <FormattedCryptoAmount
                         value={amount}
-                        symbol={transaction.symbol}
+                        networkSymbol={transaction.symbol}
                         signValue={operation}
                     />
                 ) : undefined;
@@ -125,7 +130,7 @@ export const TransactionTarget = ({
                         networkSymbol={transaction.symbol}
                         withLink={false}
                         withSign
-                        alignMultitoken="flex-end"
+                        alignNft="flex-end"
                     />
                 );
             default:

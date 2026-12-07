@@ -1,7 +1,7 @@
 import type { AddressValidator as NetworkAddressValidator } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import type { NetworkModuleRepositoryDep } from './NetworkModuleRepository';
-import type { NetworkSymbol } from './NetworkModules';
 
 export type AddressValidator = NetworkAddressValidator<NetworkSymbol>;
 
@@ -16,9 +16,9 @@ export const injectAddressValidator = (services: any): AddressValidatorDep => ({
 });
 
 export const createAddressValidator = (deps: AddressValidatorDeps): AddressValidator => ({
-    isAddressValid: (address: string, symbol: NetworkSymbol) =>
-        deps.networkModuleRepository.get(symbol).addressValidator.isAddressValid(address, symbol),
+    isAddressValid: (symbol: NetworkSymbol, address: string) =>
+        deps.networkModuleRepository.get(symbol).addressValidator.isAddressValid(symbol, address),
 
-    getAddressType: (address: string, symbol: NetworkSymbol) =>
-        deps.networkModuleRepository.get(symbol).addressValidator.getAddressType(address, symbol),
+    getAddressType: (symbol: NetworkSymbol, address: string) =>
+        deps.networkModuleRepository.get(symbol).addressValidator.getAddressType(symbol, address),
 });

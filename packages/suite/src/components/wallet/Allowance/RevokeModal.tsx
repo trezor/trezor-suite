@@ -1,7 +1,7 @@
-import { useDevice } from '@suite/device';
+import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
+import { toTokenAddress } from '@suite-common/tokens';
 import { REVOKE_ALLOWANCE_AMOUNT } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { shouldShowRevokeAllowanceBanner } from '@suite-common/wallet-utils';
@@ -32,6 +32,7 @@ type RevokeModalProps = {
     onSent: (txid: string) => void;
     onSendFailed?: () => void;
     onCancel?: () => void;
+    ensureDeviceReady: () => Promise<boolean>;
 };
 
 export const RevokeModal = ({
@@ -50,8 +51,8 @@ export const RevokeModal = ({
     onSent,
     onSendFailed,
     onCancel,
+    ensureDeviceReady,
 }: RevokeModalProps) => {
-    const { device } = useDevice();
     const { handleClick, disabled: isConfirmInProgress } = useAsyncClickHandler();
 
     const {
@@ -84,7 +85,10 @@ export const RevokeModal = ({
     // when the signing fails, so the user can retry or cancel.
     if (!token?.symbol || isSending) return null;
 
-    const displaySymbol = getDisplaySymbol(token.symbol, token.contract);
+    const tokenContract = toTokenAddress(token.contract);
+    const displaySymbol = (
+        <AssetSymbol networkSymbol={account.symbol} contractAddress={tokenContract} isTruncated />
+    );
     const currentLimit =
         preapprovedAmount && preapprovedAmount !== '0' ? preapprovedAmount : undefined;
 
@@ -96,6 +100,13 @@ export const RevokeModal = ({
     });
 
     const { formState } = methods;
+
+    const onContinue = () =>
+        handleClick(async () => {
+            if (await ensureDeviceReady()) {
+                await confirmAndSend();
+            }
+        });
 
     return (
         <Form form={methods} formState={formState}>
@@ -111,8 +122,8 @@ export const RevokeModal = ({
                     <>
                         <Modal.Button
                             isLoading={isComposing || isConfirmInProgress}
-                            isDisabled={!device?.connected || !canSubmit || isConfirmInProgress}
-                            onClick={() => handleClick(confirmAndSend)}
+                            isDisabled={!canSubmit || isConfirmInProgress}
+                            onClick={onContinue}
                         >
                             <Translation id="TR_CONTINUE" />
                         </Modal.Button>
@@ -148,9 +159,7 @@ export const RevokeModal = ({
                             <AllowanceCurrentLimitRow
                                 label="TR_APPROVAL_LIMIT"
                                 networkSymbol={account.symbol}
-                                contractAddress={token.contract}
-                                symbol={displaySymbol}
-                                decimals={token.decimals}
+                                contractAddress={tokenContract}
                                 amount={currentLimit}
                                 isRevoked
                             />

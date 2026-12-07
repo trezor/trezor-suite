@@ -1,9 +1,13 @@
 import { Translation } from '@suite/intl';
-import { isCrossChainTrade, selectTradingExchangeSelectedQuote } from '@suite-common/trading';
+import {
+    hasEip712SignDataType,
+    isCrossChainTrade,
+    selectTradingExchangeSelectedQuote,
+} from '@suite-common/trading';
 import { Icon, Row, Spinner, Text } from '@trezor/components';
 import { ShieldCheckIcon } from '@trezor/icons';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const ICON_SIZE = 16;
 const SIMULATION_PROVIDER = 'Blockaid';
@@ -21,11 +25,10 @@ export const TradingOfferExchangeSimulationSubtitle = ({
 }: TradingOfferExchangeSimulationSubtitleProps) => {
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
 
-    // A cross-chain swap is simulated on the source chain only, so the result says nothing
-    // about what arrives — we still run it, but do not credit Blockaid for it.
     const isCrossChain = isCrossChainTrade(selectedQuote?.send, selectedQuote?.receive);
+    const isEip712Order = hasEip712SignDataType(selectedQuote);
 
-    if (!isSimulationEnabled || hasSimulationError || isCrossChain) {
+    if (!isSimulationEnabled || hasSimulationError || isCrossChain || isEip712Order) {
         return null;
     }
 

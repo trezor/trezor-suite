@@ -20,6 +20,7 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
     messageSystemFeatures,
 }: CreateCardanoFivebinariesNativeProductDescriptorParams): StakingProductDescriptor => {
     const product = {
+        name: 'FiveBinaries Native Staking',
         networkSymbol,
         asset: { kind: 'native' },
         providerId: provider.id,
@@ -32,6 +33,7 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
         operations: ['unstake', 'claim', 'vote'],
         exclusivity: 'account',
         rateKind: 'apy',
+        rewardsKind: 'compounded',
         limits: CARDANO_FIVEBINARIES_NATIVE_PRODUCT_LIMITS,
         options: [],
         consentKey: null,
@@ -40,6 +42,7 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
             mobile: { access: 'read-only' },
         },
         messageSystemFeatures,
+        minFirmware: {},
         isCountedInAccountTotals: true,
     });
 };

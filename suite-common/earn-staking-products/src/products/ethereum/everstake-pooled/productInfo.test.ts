@@ -1,5 +1,6 @@
 import type { EthOrSolStats, EthValidatorsQueue } from '@suite-common/earn-staking-api';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type EthereumEverstakePooledProductInfoDeps,
@@ -8,6 +9,9 @@ import {
 
 const SECONDS_IN_DAY = 24 * 60 * 60;
 const NOW = 1_800_000_000_000;
+
+const eth = asNetworkSymbol('eth');
+const thod = asNetworkSymbol('thod');
 
 const ethStats: EthOrSolStats = { symbol: 'eth', apy: 3.08, nextRewardPayout: 5 * SECONDS_IN_DAY };
 
@@ -35,10 +39,13 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
     });
 
     it('maps the stats and the validators queue onto the product info', async () => {
-        await expect(fetchEthereumEverstakePooledProductInfo(createDeps(), {})).resolves.toEqual({
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(createDeps(), { networkSymbol: eth }),
+        ).resolves.toEqual({
             rate: 3.08,
             entryPeriodDays: 4,
             exitPeriodDays: 3,
+            rewardPeriodDays: null,
             nextRewardAt: NOW + 5 * SECONDS_IN_DAY * 1000,
             targets: [],
         });
@@ -48,7 +55,7 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
         const deps = createDeps();
         const abortSignal = new AbortController().signal;
 
-        await fetchEthereumEverstakePooledProductInfo(deps, { abortSignal });
+        await fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth, abortSignal });
 
         expect(deps.getStakingStats).toHaveBeenCalledWith({
             routeParams: { networkSymbol: 'eth' },
@@ -57,10 +64,34 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
         expect(deps.getEthereumValidatorsQueue).toHaveBeenCalledWith({ signal: abortSignal });
     });
 
-    it('leaves a period unknown when the queue lacks one of its parts', async () => {
+    it('leaves a period unknown when the queue lacks a part it needs', async () => {
         const deps = createDeps(ethStats, { activationTime: 3 * SECONDS_IN_DAY, exitTime: 0 });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).resolves.toMatchObject({
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
+            entryPeriodDays: null,
+            exitPeriodDays: null,
+        });
+    });
+
+    it('keeps the exit countdown on the withdraw time alone', async () => {
+        const deps = createDeps(ethStats, { withdrawTime: 3 * SECONDS_IN_DAY });
+
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
+            entryPeriodDays: null,
+            exitPeriodDays: 3,
+        });
+    });
+
+    it('leaves both periods unknown when the queue reports none of their parts', async () => {
+        const deps = createDeps(ethStats, {});
+
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
             entryPeriodDays: null,
             exitPeriodDays: null,
         });
@@ -69,29 +100,28 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
     it.each([
         { name: 'shorter than half a day', seconds: 60 },
         { name: 'of zero seconds', seconds: 0 },
-    ])(
-        'reports at least one entry day but zero exit days for a queue $name',
-        async ({ seconds }) => {
-            const deps = createDeps(ethStats, {
-                activationTime: seconds,
-                addingDelay: seconds,
-                withdrawTime: seconds,
-                exitTime: seconds,
-            });
+    ])('keeps the exact fraction of a day for a queue $name', async ({ seconds }) => {
+        const deps = createDeps(ethStats, {
+            activationTime: seconds,
+            addingDelay: seconds,
+            withdrawTime: seconds,
+            exitTime: seconds,
+        });
 
-            await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).resolves.toMatchObject({
-                entryPeriodDays: 1,
-                exitPeriodDays: 0,
-            });
-        },
-    );
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
+            entryPeriodDays: (2 * seconds) / SECONDS_IN_DAY,
+            exitPeriodDays: (2 * seconds) / SECONDS_IN_DAY,
+        });
+    });
 
     it('rounds the next reward time to the hour so that a refetch yields equal info', async () => {
         const deps = createDeps();
-        const first = await fetchEthereumEverstakePooledProductInfo(deps, {});
+        const first = await fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth });
 
         jest.setSystemTime(NOW + 10 * 60 * 1000);
-        const second = await fetchEthereumEverstakePooledProductInfo(deps, {});
+        const second = await fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth });
         jest.setSystemTime(NOW);
 
         expect(second).toEqual(first);
@@ -101,7 +131,9 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
     it('rounds a next reward time between hours to the nearest hour', async () => {
         const deps = createDeps({ ...ethStats, nextRewardPayout: 5 * SECONDS_IN_DAY + 40 * 60 });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).resolves.toMatchObject({
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
             nextRewardAt: NOW + (5 * SECONDS_IN_DAY + 60 * 60) * 1000,
         });
     });
@@ -109,18 +141,26 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
     it('has no next reward time when the stats report no payout', async () => {
         const deps = createDeps({ ...ethStats, nextRewardPayout: 0 });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).resolves.toMatchObject({
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toMatchObject({
             rate: 3.08,
             nextRewardAt: null,
         });
     });
 
+    it('takes no rate for a product on another network than the stats name', async () => {
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(createDeps(), { networkSymbol: thod }),
+        ).resolves.toMatchObject({ rate: null, entryPeriodDays: 4, exitPeriodDays: 3 });
+    });
+
     it('rejects stats of another network instead of taking their rate', async () => {
         const deps = createDeps({ symbol: 'sol', apy: 6.24 });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).rejects.toThrow(
-            'Expected eth staking stats, received sol',
-        );
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).rejects.toThrow('Expected eth staking stats, received sol');
     });
 
     it('keeps the rate and leaves the periods unknown when the queue request rejects', async () => {
@@ -129,10 +169,13 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
             getEthereumValidatorsQueue: () => Promise.reject(new Error('queue unavailable')),
         });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).resolves.toEqual({
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).resolves.toEqual({
             rate: 3.08,
             entryPeriodDays: null,
             exitPeriodDays: null,
+            rewardPeriodDays: null,
             nextRewardAt: NOW + 5 * SECONDS_IN_DAY * 1000,
             targets: [],
         });
@@ -144,8 +187,8 @@ describe('fetchEthereumEverstakePooledProductInfo', () => {
             getEthereumValidatorsQueue: () => Promise.resolve(validatorsQueue),
         });
 
-        await expect(fetchEthereumEverstakePooledProductInfo(deps, {})).rejects.toThrow(
-            'stats unavailable',
-        );
+        await expect(
+            fetchEthereumEverstakePooledProductInfo(deps, { networkSymbol: eth }),
+        ).rejects.toThrow('stats unavailable');
     });
 });

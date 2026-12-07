@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -15,7 +15,10 @@ import { createTestAnnotation } from '../../support/reporters/annotations';
  * already perform is what that run buys.
  */
 test.describe('Performance', { tag: ['@T3W1', '@T3T1', '@perf'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_all' } });
+    test.use({
+        deviceSetup: { mnemonic: 'mnemonic_all' },
+        electronConf: { measurePerf: true },
+    });
 
     test.beforeEach(async ({ onboardingPage, settingsPage }) => {
         await onboardingPage.completeOnboarding();
@@ -30,7 +33,7 @@ test.describe('Performance', { tag: ['@T3W1', '@T3T1', '@perf'] }, () => {
 
     test(
         'multi-account discovery stays within its performance limits',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ dashboardPage, walletPage, perf }) => {
             await dashboardPage.openDeviceSwitcher();
             await dashboardPage.ejectWallet();

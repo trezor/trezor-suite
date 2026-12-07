@@ -1,15 +1,21 @@
-import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
+import { type UnknownAction } from '@reduxjs/toolkit';
+import { type ThunkDispatch } from 'redux-thunk';
 
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type BlockchainRootState,
+    type FetchAndUpdateAccountThunkDeps,
+    type FetchAndUpdateAccountThunkState,
     type WalletSettingsRootState,
     applySolanaStakingSignature,
     composeSolanaStakingTransaction,
+    fetchAndUpdateAccountThunk,
     getSolanaStakingUserAgent,
+    hasSolanaStakingBalanceChangedError,
     isEarnSigningCancelled,
+    isSolanaStakingBalanceChangedErrorCode,
     isSupportedSolStakingNetworkSymbol,
     prepareSolanaStakeTxData,
     selectAddressDisplayType,
@@ -23,30 +29,50 @@ import {
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
-import { type WithServices } from '@trezor/redux-utils';
+import { type Dispatch as AppDispatch, type WithServices } from '@trezor/redux-utils';
 
-type ComposeTransactionThunkState = BlockchainRootState;
+export type ComposeTransactionThunkState = BlockchainRootState & FetchAndUpdateAccountThunkState;
+
+export type ComposeTransactionThunkDeps = FetchAndUpdateAccountThunkDeps;
 
 export const composeTransactionThunk =
     (formValues: StakeFormState, formState: ComposeActionContext) =>
-    async (_: Dispatch<UnknownAction>, getState: () => ComposeTransactionThunkState) => {
+    async (
+        dispatch: ThunkDispatch<
+            ComposeTransactionThunkState,
+            ComposeTransactionThunkDeps,
+            UnknownAction
+        >,
+        getState: () => ComposeTransactionThunkState,
+    ) => {
         const { account } = formState;
         if (account.networkType !== 'solana') return;
 
         const blockchainUrl = selectBlockchainUrlBySymbol(getState(), account.symbol);
         if (!blockchainUrl) return;
 
-        return await composeSolanaStakingTransaction({
+        const composedLevels = await composeSolanaStakingTransaction({
             formValues,
             composeContext: formState,
             blockchainUrl,
             userAgent: getSolanaStakingUserAgent(),
         });
+
+        if (hasSolanaStakingBalanceChangedError(composedLevels)) {
+            await dispatch(
+                fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+            );
+        }
+
+        return composedLevels;
     };
 
-type SignTransactionThunkState = BlockchainRootState & DeviceRootState & WalletSettingsRootState;
+type SignTransactionThunkState = BlockchainRootState &
+    DeviceRootState &
+    WalletSettingsRootState &
+    FetchAndUpdateAccountThunkState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep>;
+type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep> & FetchAndUpdateAccountThunkDeps;
 
 type SignTransactionThunkParams = {
     account: Account;
@@ -57,7 +83,7 @@ type SignTransactionThunkParams = {
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
     async (
-        dispatch: Dispatch<UnknownAction>,
+        dispatch: AppDispatch,
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
@@ -113,6 +139,12 @@ export const signTransactionThunk =
         }
 
         if (!txData.success) {
+            if (isSolanaStakingBalanceChangedErrorCode(txData.errorCode)) {
+                await dispatch(
+                    fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+                );
+            }
+
             dispatch(
                 notificationsActions.addToast({
                     type: 'sign-tx-error',

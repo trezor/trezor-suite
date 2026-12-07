@@ -2,8 +2,8 @@ import { type ReactNode } from 'react';
 
 import styled from 'styled-components';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { typography } from '@trezor/theme';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
@@ -55,7 +55,11 @@ export const CryptoAmountWithHeader = ({
             {headerIcon && headerIcon} {header}
         </Header>
 
-        <CryptoAmount value={formatNetworkAmount(value, symbol)} symbol={symbol} $color={color} />
+        <CryptoAmount
+            value={formatNetworkAmount(value, symbol)}
+            networkSymbol={symbol}
+            $color={color}
+        />
         <BaseCurrencyValue
             amount={formatNetworkAmount(value, symbol)}
             symbol={symbol}

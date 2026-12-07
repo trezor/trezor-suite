@@ -2,7 +2,6 @@ import type { FiatCurrencyCode } from 'invity-api';
 
 import {
     type TradingPaymentMethodProps,
-    bestSellQuotePerPaymentMethodProjection,
     getCurrencyLabel,
     getDefaultCountrySubdivision,
     getTradingQuotesByPaymentMethod,
@@ -10,6 +9,7 @@ import {
     selectTradingCoins,
     selectTradingSellAccountKey,
     selectTradingSellInfo,
+    selectTradingSellState,
     selectValidTradingSellQuotes,
 } from '@suite-common/trading';
 import {
@@ -32,11 +32,9 @@ import {
     createMemoizedSelectorWithWalletSettings,
 } from '../reducers';
 
-export const selectTradingSell = (state: TradingRootState) => state.wallet.trading.sell;
-
 export const selectSellSupportedFiatCurrencies = (state: TradingRootState) =>
     returnStableArrayIfEmpty(
-        selectTradingSell(state).sellInfo?.supportedFiatCurrencies as FiatCurrencyCode[],
+        selectTradingSellState(state).sellInfo?.supportedFiatCurrencies as FiatCurrencyCode[],
     );
 
 export const selectSellSupportedFiatCurrenciesList = createMemoizedSelector(
@@ -48,9 +46,6 @@ export const selectSellSupportedFiatCurrenciesList = createMemoizedSelector(
             label: getCurrencyLabel(code),
         })),
 );
-
-export const selectSellAmountLimits = (state: TradingRootState) =>
-    selectTradingSell(state).amountLimits;
 
 export const selectSellFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
@@ -72,6 +67,7 @@ export const selectSellFormDefaultValues = createMemoizedSelectorWithWalletSetti
         const fiatCurrency = getDefaultFiatCurrency({
             baseCurrency,
             supportedFiatCurrencies: sellInfo.supportedFiatCurrencies,
+            suggestedFiatCurrency: sellInfo.suggestedFiatCurrency,
         });
         const countryDefaultValue =
             nonSanctionedRegional.getCountryOptionWithWorldwideFallback(country);
@@ -95,11 +91,6 @@ export const selectSellSelectedSendAccount = (state: TradingRootState & Accounts
 
     return selectAccountByKey(state, tradingAccountKey) ?? undefined;
 };
-
-export const selectSellBestQuotesForAvailablePaymentMethods = createMemoizedSelector(
-    [selectValidTradingSellQuotes],
-    bestSellQuotePerPaymentMethodProjection,
-);
 
 export const selectSellQuotesByPaymentMethod = createMemoizedSelector(
     [

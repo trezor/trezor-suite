@@ -2,10 +2,10 @@ import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { gotoThunk, parseDashboardParams, selectRouterParams } from '@suite/router';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import {

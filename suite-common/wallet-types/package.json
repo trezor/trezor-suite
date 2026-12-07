@@ -14,18 +14,19 @@
         "@suite-common/legacy-network-config": "workspace:*",
         "@suite-common/metadata-types": "workspace:*",
         "@suite-common/tokens": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-constants": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana-types": "workspace:*",
         "@trezor/network-stellar-types": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:^",
-        "@types/invity-api": "^1.1.23",
+        "@types/invity-api": "^1.1.24",
         "react": "19.3.0"
     }
 }

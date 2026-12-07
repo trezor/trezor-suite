@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
 
@@ -38,7 +38,7 @@ describe('getHomeAssetEmptyStateKind', () => {
         ).toBe('noNetworkEnabled');
     });
 
-    it('shows the table to a wallet holding something, whatever discovery says', () => {
+    it('keeps the table visible when discovery fails for a wallet with holdings', () => {
         expect(
             getHomeAssetEmptyStateKind({
                 accounts: [heldAccount, emptyAccount],

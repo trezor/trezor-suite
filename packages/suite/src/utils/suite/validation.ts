@@ -26,7 +26,7 @@ interface ValidateDecimalsOptions {
 
 export const validateDecimals =
     (translationString: TranslationFunction, { decimals, except }: ValidateDecimalsOptions) =>
-    (value: string) => {
+    (value?: string) => {
         if (!except && value) {
             if (!isDecimalsValid(value, decimals)) {
                 return translationString('AMOUNT_IS_NOT_IN_RANGE_DECIMALS', {
@@ -42,7 +42,7 @@ interface ValidateIntegerOptions {
 
 export const validateInteger =
     (translationString: TranslationFunction, { except }: ValidateIntegerOptions) =>
-    (value: string) => {
+    (value?: string) => {
         if (!except && value && !isInteger(value)) {
             return translationString('AMOUNT_IS_NOT_INTEGER');
         }
@@ -70,7 +70,7 @@ export const validateCryptoLimits =
         translationString: TranslationFunction,
         { amountLimits, areSatsUsed, formatter }: ValidateCryptoLimitsOptions,
     ) =>
-    (value: string) => {
+    (value?: string) => {
         if (value && amountLimits) {
             const currency = amountLimits.currency.toLowerCase();
             let minCrypto = new BigNumber(0);
@@ -141,7 +141,7 @@ interface ValidateSolanaUnstakeAmountOptions {
 
 export const validateSolanaUnstakeAmount =
     (translationString: TranslationFunction, { account }: ValidateSolanaUnstakeAmountOptions) =>
-    (value: string) => {
+    (value?: string) => {
         if (!value) return;
 
         const bounds = getSolanaUnstakeAmountBounds(account, value);
@@ -176,7 +176,7 @@ export const validateSolanaUnstakeFiatAmount =
         translationString: TranslationFunction,
         { account, decimals, rate }: ValidateSolanaUnstakeFiatAmountOptions,
     ) =>
-    (value: string, formValues?: { outputs?: { amount?: string }[] }) => {
+    (value?: string, formValues?: { outputs?: { amount?: string }[] }) => {
         if (!value) return;
 
         const cryptoAmount = fromBaseCurrencyToCryptoUnit({ fiatAmount: value, rate })?.toFixed(
@@ -216,7 +216,7 @@ export const validateFiatLimits =
             rate,
         }: ValidateFiatLimitsOptions,
     ) =>
-    (value: string, formValues?: { setMaxOutputId?: number }) => {
+    (value?: string, formValues?: { setMaxOutputId?: number }) => {
         if (value && amountLimits) {
             const currency = amountLimits.currency.toLowerCase();
             const cryptoAmount = fromBaseCurrencyToCryptoUnit({ fiatAmount: value, rate })?.toFixed(
@@ -290,7 +290,7 @@ interface ValidateMinOptions {
 }
 
 export const validateMin =
-    (translationString: TranslationFunction, options?: ValidateMinOptions) => (value: string) => {
+    (translationString: TranslationFunction, options?: ValidateMinOptions) => (value?: string) => {
         if (!options?.except && value && Number(value) <= 0) {
             return translationString('AMOUNT_IS_TOO_LOW');
         }
@@ -307,7 +307,7 @@ export const validateReserveOrBalance =
         translationString: TranslationFunction,
         { account, areSatsUsed, contractAddress }: ValidateReserveOrBalanceOptions,
     ) =>
-    (value: string) => {
+    (value?: string) => {
         const result = getAmountValidationResult({
             amount: value,
             account,
@@ -340,7 +340,7 @@ export const validateNetworkReserve =
         translationString: TranslationFunction,
         { reserve, balance, fee = '0' }: ValidateNetworkReserveOptions,
     ) =>
-    (value: string) => {
+    (value?: string) => {
         if (!isAmountWithinNetworkReserve({ reserve, balance, fee, amount: value })) {
             return translationString('AMOUNT_EXCEEDS_NETWORK_RESERVE');
         }

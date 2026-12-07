@@ -67,10 +67,10 @@ export const isOffchainError = (error: unknown) => {
 /**
  * Both backends strip revert data — Blockbook answers a bare "execution reverted" — so a
  * decodable custom error is a bonus, never something to rely on. Treat a revert as a real
- * answer from the contract rather than a transport failure worth retrying elsewhere.
+ * answer from the contract rather than a transport failure.
  *
  * The offchain-hop reverts are the exception: they leave the question open, so the name may well
- * resolve through the fallback. When no data survived we cannot tell such a revert apart from a
+ * resolve offchain. When no data survived we cannot tell such a revert apart from a
  * definitive one, and the definitive reading is the common case.
  */
 export const isRevertError = (error: unknown) => {

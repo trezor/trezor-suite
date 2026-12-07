@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import solSimulateClaimTransaction from '../../../fixtures/staking/sol-simulate-claim-transaction.json';
 import solSimulateUnstakeTransaction from '../../../fixtures/staking/sol-simulate-unstake-transaction.json';
@@ -24,19 +24,26 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, solanaStakingMock }) => {
-        await solanaStakingMock.setupStakedAccount();
-        solanaStakingMock.setSimulatedTransaction(solSimulateUnstakeTransaction);
-        await onboardingPage.completeOnboarding();
-        await settingsPage.changeNetworks({
-            enableNetworks: [
-                {
-                    symbol: asNetworkSymbol('sol'),
-                    backend: { type: 'solana', url: solanaStakingMock.url },
-                },
-            ],
-        });
-    });
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            solanaStakingMock,
+            earnStakingApiMock: _earnStakingApiMock,
+        }) => {
+            await solanaStakingMock.setupStakedAccount();
+            solanaStakingMock.setSimulatedTransaction(solSimulateUnstakeTransaction);
+            await onboardingPage.completeOnboarding();
+            await settingsPage.changeNetworks({
+                enableNetworks: [
+                    {
+                        symbol: asNetworkSymbol('sol'),
+                        backend: { type: 'solana', url: solanaStakingMock.url },
+                    },
+                ],
+            });
+        },
+    );
 
     test(
         'unstake and claim on SOL account',

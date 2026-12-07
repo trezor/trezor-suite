@@ -12,10 +12,8 @@ import {
 } from 'invity-api';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Network,
-    type NetworkSymbol,
     getCoingeckoId,
     getNetwork,
     getNetworkByCoingeckoId,
@@ -24,6 +22,7 @@ import {
 import type { Account, AccountKey, FormStateTrading } from '@suite-common/wallet-types';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN, CRYPTO_PLATFORM_SEPARATOR } from './constants';
@@ -158,15 +157,15 @@ export const cryptoIdToNetworkSymbol = (
 export const cryptoIdToNetworkSymbolAndContractAddress = (cryptoId: CryptoId | undefined) => {
     const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(cryptoId);
     if (!network || !cryptoId) {
-        return { symbol: undefined, contractAddress: undefined };
+        return { networkSymbol: undefined, contractAddress: undefined };
     }
-    const { symbol } = network;
+    const networkSymbol = network.symbol;
 
     if (isCryptoIdForNativeToken(cryptoId)) {
-        return { symbol, contractAddress: undefined };
+        return { networkSymbol, contractAddress: undefined };
     }
 
-    return { symbol, contractAddress };
+    return { networkSymbol, contractAddress };
 };
 
 export const toTokenCryptoId = (symbol: NetworkSymbol, contractAddress: string): CryptoId =>

@@ -1,10 +1,8 @@
-import React, { type Ref, useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
-import { selectIsDiscoveredDeviceAccountless } from '@suite-common/wallet-core';
 import {
     selectIsBluetoothDeviceOsUnpairingRequired,
     useBluetoothAlerts,
@@ -17,49 +15,35 @@ import { exhaustive } from '@trezor/type-utils';
 import { DiscoveryNotFinished } from './components/DiscoveryNotFinished';
 import { EmptyPortfolioCrossroads } from './components/EmptyPortfolioCrossroads';
 import { EmptyPortfolioTrackerState } from './components/EmptyPortfolioTrackerState';
-import { NoNetworksConfigured as LegacyNoNetworksConfigured } from './components/NoNetworksConfigured';
+import { FirmwareUpdateRequiredDeviceState } from './components/FirmwareUpdateRequiredDeviceState';
 import { PortfolioAssetsContent } from './components/PortfolioAssets/PortfolioAssetsContent';
 import { PortfolioAssetsNoNetworksConfigured } from './components/PortfolioAssets/PortfolioAssetsNoNetworksConfigured';
-import { PortfolioContent as LegacyPortfolioContent } from './components/PortfolioContent';
-import { type PortfolioGraphRef } from './components/PortfolioGraph';
 import { UninitializedConnectedDeviceState } from './components/UninitializedConnectedDeviceState';
 import { selectHomeScreenState } from './homescreenSelectors';
 import { type HomeScreenState } from './homescreenTypes';
-import { useHomeRefreshControl } from './useHomeRefreshControl';
 import { useShowAutoEjectAlert } from './useShowAutoEjectAlert';
 
 type HomeScreenContentProps = {
     homeScreenState: HomeScreenState;
-    portfolioGraphRef: Ref<PortfolioGraphRef | null>;
-    isAssetsFirstHomeScreenEnabled: boolean;
 };
 
-const HomeScreenContent = ({
-    homeScreenState,
-    portfolioGraphRef,
-    isAssetsFirstHomeScreenEnabled,
-}: HomeScreenContentProps) => {
+const HomeScreenContent = ({ homeScreenState }: HomeScreenContentProps) => {
     switch (homeScreenState) {
         case 'emptyPortfolioCrossroads':
             return <EmptyPortfolioCrossroads />;
         case 'emptyPortfolioTracker':
             return <EmptyPortfolioTrackerState />;
         case 'uninitializedDevice':
+        case 'deviceChecksRequired':
             return <UninitializedConnectedDeviceState />;
+        case 'firmwareUpdateRequired':
+            return <FirmwareUpdateRequiredDeviceState />;
         case 'noNetworkConfigured':
-            return isAssetsFirstHomeScreenEnabled ? (
-                <PortfolioAssetsNoNetworksConfigured />
-            ) : (
-                <LegacyNoNetworksConfigured />
-            );
+            return <PortfolioAssetsNoNetworksConfigured />;
         case 'discoveryNotFinished':
             return <DiscoveryNotFinished />;
         case 'portfolioContent':
-            return isAssetsFirstHomeScreenEnabled ? (
-                <PortfolioAssetsContent />
-            ) : (
-                <LegacyPortfolioContent ref={portfolioGraphRef} />
-            );
+            return <PortfolioAssetsContent />;
         default:
             return exhaustive(homeScreenState);
     }
@@ -67,25 +51,13 @@ const HomeScreenContent = ({
 
 export const HomeScreen = () => {
     const { showSystemUnpairingAlert } = useBluetoothAlerts();
-    const isAssetsFirstHomeScreenEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
-    const portfolioGraphRef = useRef<PortfolioGraphRef>(null);
     const isScreenReady = useIsHomeScreenReady();
 
     const homeScreenState = useSelector(selectHomeScreenState);
-    const isDiscoveredDeviceAccountless = useSelector(selectIsDiscoveredDeviceAccountless);
     const isBluetoothDeviceOsUnpairingRequired = useSelector(
         selectIsBluetoothDeviceOsUnpairingRequired,
     );
-    const isAssetsFirstHomeScreenVisible =
-        homeScreenState === 'portfolioContent' && isAssetsFirstHomeScreenEnabled;
-
-    const refreshControl = useHomeRefreshControl({
-        isDiscoveredDeviceAccountless,
-        portfolioGraphRef,
-    });
+    const isPortfolioContentVisible = homeScreenState === 'portfolioContent';
 
     useFocusEffect(
         useCallback(() => {
@@ -98,22 +70,16 @@ export const HomeScreen = () => {
     useShowAutoEjectAlert();
 
     const doesHomeContentHandleHorizontalPadding =
-        homeScreenState === 'portfolioContent' ||
-        (homeScreenState === 'noNetworkConfigured' && isAssetsFirstHomeScreenEnabled);
+        isPortfolioContentVisible || homeScreenState === 'noNetworkConfigured';
 
     return (
         <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
             <Screen
                 header={<DeviceManagerScreenHeader />}
-                refreshControl={isAssetsFirstHomeScreenVisible ? undefined : refreshControl}
-                isScrollable={!isAssetsFirstHomeScreenVisible}
+                isScrollable={!isPortfolioContentVisible}
                 noHorizontalPadding={doesHomeContentHandleHorizontalPadding}
             >
-                <HomeScreenContent
-                    homeScreenState={homeScreenState}
-                    portfolioGraphRef={portfolioGraphRef}
-                    isAssetsFirstHomeScreenEnabled={isAssetsFirstHomeScreenEnabled}
-                />
+                <HomeScreenContent homeScreenState={homeScreenState} />
             </Screen>
         </ScreenPerformanceRoot>
     );

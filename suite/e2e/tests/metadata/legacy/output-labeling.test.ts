@@ -1,7 +1,7 @@
 import fs from 'fs';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { OutputLabelId } from '../../../support/enums/outputLabelId';
 import { expect, test } from '../../../support/fixtures';

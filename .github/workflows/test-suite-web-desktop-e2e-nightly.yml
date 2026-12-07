@@ -43,6 +43,9 @@ jobs:
       currents-project-id: "4ytF0E"
       currents-ci-build-id: "nightly-desktop-run-${{ github.run_id }}-${{ github.run_attempt }}"
       download-artifact-name: "desktop-app-build-e2e"
+      # Desktop only: the nightly web build is coverage-instrumented, which Lighthouse would measure.
+      # On unless the repository variable E2E_NIGHTLY_LIGHTHOUSE is set to "false".
+      lighthouse: ${{ vars.E2E_NIGHTLY_LIGHTHOUSE != 'false' && 'true' || 'false' }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
       e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
@@ -120,7 +123,7 @@ jobs:
           aws-region: "eu-central-1"
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
 
@@ -128,7 +131,7 @@ jobs:
         uses: ./.github/actions/restore-yarn-cache
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@961499c36c98afbafec10a257ff27fb464073c86 # v0.30.0
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true
         with:
           version: v0.32.0
@@ -138,7 +141,7 @@ jobs:
         run: yarn workspaces focus @trezor/e2e-utils
 
       - name: Download per-test coverage map artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: coverage-map-group-*
           merge-multiple: true
@@ -166,3 +169,23 @@ jobs:
         run: |
           jq -n --arg text "Nightly e2e coverage map build failed: <$GITHUB_RUN_URL|Github run>" '{text: $text}' \
             | curl -X POST -H 'Content-type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
+  # See docs/tests/perf-history.md. Runs on the base branch, so it seals the baseline.
+  publish_performance_history:
+    # Not when both test jobs were skipped: there is nothing to publish.
+    if: ${{ !cancelled() && github.repository == 'trezor/trezor-suite' && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure')) }}
+    needs:
+      - run-e2e-suite-desktop-tests
+      - run-e2e-suite-web-tests
+    permissions:
+      id-token: write # to assume the dev-deploy role
+      contents: read
+    concurrency:
+      group: publish-performance-history-web-${{ github.ref }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/template-publish-performance-history.yml
+    with:
+      workspace: "@trezor/suite-e2e"
+      artifact-pattern: perf-history-*
+      publish-command: yarn workspace @trezor/suite-e2e perf:publish
+      timeout-minutes: 15

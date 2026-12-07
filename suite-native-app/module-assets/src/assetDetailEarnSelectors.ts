@@ -1,41 +1,38 @@
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetAmount,
     selectWalletAssetContractAddress,
-    selectWalletAssetSymbol,
+    selectWalletAssetNetworkSymbol,
     selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
 import {
-    type TransactionsRootState,
-    type WalletAssetKey,
-    getStakingLimitsByNetworkSymbol,
-    isSupportedStakingNetworkSymbol,
-} from '@suite-common/wallet-core';
+    selectIsStakingSupportedSymbol,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
+import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { type BannerFlagsSliceRootState, selectIsEarnBannerClosed } from '@suite-native/banners';
 
-export type AssetDetailStakingBannerState = HomeAssetTableState &
-    TransactionsRootState &
-    BannerFlagsSliceRootState;
+export type AssetDetailStakingBannerState = AssetTableState & BannerFlagsSliceRootState;
 
 const NO_ACCOUNTS: readonly Account[] = [];
 
 const selectIsWalletAssetStakingSupported = (
-    state: HomeAssetTableState,
+    state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
 ): boolean => {
-    const networkSymbol = selectWalletAssetSymbol(state, assetKey);
+    const networkSymbol = selectWalletAssetNetworkSymbol(state, assetKey);
 
     return (
         networkSymbol !== undefined &&
         selectWalletAssetContractAddress(state, assetKey) === undefined &&
-        isSupportedStakingNetworkSymbol(networkSymbol)
+        selectIsStakingSupportedSymbol(state, networkSymbol)
     );
 };
 
 export const selectShouldShowWalletAssetEarnSection = (
-    state: HomeAssetTableState,
+    state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
 ): boolean => {
     const amount = selectWalletAssetAmount(state, assetKey);
@@ -47,16 +44,17 @@ export const selectShouldShowWalletAssetEarnSection = (
     );
 };
 
+// The banner promotes a product the platform shows.
 export const selectWalletAssetStakingBannerAccounts = (
     state: AssetDetailStakingBannerState,
     assetKey: WalletAssetKey | undefined,
 ): readonly Account[] => {
-    const networkSymbol = selectWalletAssetSymbol(state, assetKey);
+    const networkSymbol = selectWalletAssetNetworkSymbol(state, assetKey);
 
     if (
         networkSymbol === undefined ||
         !selectIsWalletAssetStakingSupported(state, assetKey) ||
-        getStakingLimitsByNetworkSymbol(networkSymbol) === null ||
+        selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) === null ||
         selectIsEarnBannerClosed(state, networkSymbol)
     ) {
         return NO_ACCOUNTS;

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { useMutation } from '@tanstack/react-query';
 
+import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -23,15 +25,14 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { submitUnwrapNativeTokenThunk } from '#src/actions/wallet/unwrapNativeTokenThunks';
-import { useSelector } from '#src/hooks/suite';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import { WrappedNativeFlowComplete } from '../common/WrappedNativeFlowComplete';
 import { YieldActionStepWarning } from '../common/YieldActionStepWarning';
 import { YieldDisabledBanner } from '../common/YieldDisabledBanner';
 import { YieldFlowTransferRow } from '../common/YieldFlowTransferRow';
 import { YieldUnwrapStep } from '../common/YieldUnwrapStep';
-import { useWrappedNativeDeviceGuard } from '../common/useWrappedNativeDeviceGuard';
 import { useWrappedNativeFlowAnalytics } from '../common/useWrappedNativeFlowAnalytics';
 import { useYieldFiatInput } from '../hooks/useYieldFiatInput';
 
@@ -48,6 +49,7 @@ type UnwrapNativeTokenProps = {
 type BroadcastUnwrap = {
     txid: string;
     amount: string;
+    nonce: number;
 };
 
 export const UnwrapNativeToken = ({
@@ -59,7 +61,7 @@ export const UnwrapNativeToken = ({
     onFlowCompleteChange,
 }: UnwrapNativeTokenProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const ensureDeviceReady = useWrappedNativeDeviceGuard();
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
     const {
         isDisabled,
         content: disabledContent,
@@ -80,10 +82,11 @@ export const UnwrapNativeToken = ({
         decimals: tokenDecimals,
     });
 
-    const { status: pendingTxStatus } = useEvmPendingTxStatus(
+    const { status: pendingTxStatus, speedUpTx } = useEvmPendingTxStatus(
         account,
         broadcast?.txid ?? null,
         'unwrap',
+        broadcast?.nonce,
     );
     const isFlowComplete = !!broadcast && pendingTxStatus === 'confirmed';
 
@@ -105,8 +108,6 @@ export const UnwrapNativeToken = ({
 
     const shouldCheckUnwrapAmount = !broadcast;
 
-    const nativeSymbol = getNetworkDisplaySymbol(account.symbol);
-
     const baseCurrency = useSelector(selectBaseCurrency);
     // The wrapped-native token (WETH) is not held as a balance, so its fiat rate is not fetched by
     // the balance-driven path. Force-fetch it so the approximate fiat value can render.
@@ -124,7 +125,7 @@ export const UnwrapNativeToken = ({
     };
     const nativeToken: YieldFlowDisplayToken = {
         networkSymbol: account.symbol,
-        symbol: nativeSymbol,
+        symbol: getNetworkDisplaySymbol(account.symbol),
         decimals: tokenDecimals,
     };
 
@@ -135,7 +136,7 @@ export const UnwrapNativeToken = ({
 
         dispatch(
             notificationsActions.addToast({
-                type: 'sign-tx-error',
+                type: 'error',
                 error: 'Unwrap transaction failed.',
             }),
         );
@@ -150,7 +151,7 @@ export const UnwrapNativeToken = ({
             ).unwrap(),
         onSuccess: (result, unwrapAmount) => {
             if (result) {
-                setBroadcast({ txid: result.txid, amount: unwrapAmount });
+                setBroadcast({ txid: result.txid, amount: unwrapAmount, nonce: result.nonce });
             }
         },
     });
@@ -200,11 +201,15 @@ export const UnwrapNativeToken = ({
                 <WrappedNativeFlowComplete
                     account={account}
                     flow="unwrap"
+                    tokenSymbol={wrappedToken.symbol}
                     heading={<Translation id="TR_UNWRAP_COMPLETE_HEADING" />}
                     description={
                         <Translation
                             id="TR_UNWRAP_COMPLETE_DESCRIPTION"
-                            values={{ tokenSymbol, nativeSymbol }}
+                            values={{
+                                tokenSymbol,
+                                nativeSymbol: <AssetSymbol networkSymbol={account.symbol} />,
+                            }}
                         />
                     }
                 >
@@ -234,7 +239,10 @@ export const UnwrapNativeToken = ({
                 <Text typographyStyle="headline-md">
                     <Translation
                         id="TR_EARN_YIELD_UNWRAP_TITLE"
-                        values={{ tokenSymbol, nativeSymbol }}
+                        values={{
+                            tokenSymbol,
+                            nativeSymbol: <AssetSymbol networkSymbol={account.symbol} />,
+                        }}
                     />
                 </Text>
 
@@ -253,7 +261,11 @@ export const UnwrapNativeToken = ({
                         }
                         pendingTransaction={
                             broadcast
-                                ? { type: 'unwrap', txid: broadcast.txid, amount: broadcast.amount }
+                                ? {
+                                      type: 'unwrap',
+                                      txid: speedUpTx?.txid ?? broadcast.txid,
+                                      amount: broadcast.amount,
+                                  }
                                 : undefined
                         }
                         fiatToggle={fiatToggle}

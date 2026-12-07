@@ -9,11 +9,11 @@ import { type CryptoId } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TradingAssetOption, type TradingBuyFormProps } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Rate, asTimestamp } from '@suite-common/wallet-types';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { intermediaryTheme } from '@trezor/components';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 

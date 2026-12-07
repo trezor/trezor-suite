@@ -1,6 +1,5 @@
 import { type SelectedAccountState } from '@suite/account';
 import { type RouterState } from '@suite/router';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     WALLET_SETTINGS,
     accountsActions,
@@ -16,6 +15,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 export const blockchainSubscription: Array<{
     description: string;

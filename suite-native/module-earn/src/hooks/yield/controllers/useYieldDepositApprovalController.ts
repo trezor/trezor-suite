@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Keyboard } from 'react-native';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
@@ -17,7 +18,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { getYieldApprovalAnalyticsType } from '../../../utils/yield/yieldAnalyticsUtils';
 import { isYieldApprovalAllowanceUnlimited } from '../../../utils/yield/yieldApprovalUtils';
-import { getYieldFeeReserveAlert } from '../../../utils/yield/yieldFeeReserveUtils';
 import { useRefreshYieldDepositAllowanceOnIdle } from '../useRefreshYieldDepositAllowanceOnIdle';
 import { useReturnToYieldDepositWrapStep } from '../useReturnToYieldDepositWrapStep';
 import { useYieldApprovalFees } from '../useYieldApprovalFees';
@@ -160,8 +160,7 @@ export const useYieldDepositApprovalController = () => {
         approvalFees.isAllowanceFeeReady &&
         isApprovalSessionReady &&
         !isApprovalPending &&
-        !isCheckingApproval &&
-        nativeFeeStatus !== 'insufficient';
+        !isCheckingApproval;
     const isSubmitDisabled = !canSubmitApproval || messageSystem.isDisabled;
 
     useRefreshYieldDepositAllowanceOnIdle({
@@ -194,6 +193,7 @@ export const useYieldDepositApprovalController = () => {
             return;
         }
 
+        Keyboard.dismiss();
         reportDeposit({ action: 'skip', type: 'approve' });
 
         dispatch(
@@ -219,6 +219,8 @@ export const useYieldDepositApprovalController = () => {
         if (!flowKey || isApprovalPending) {
             return;
         }
+
+        Keyboard.dismiss();
 
         const amount =
             amountValue !== undefined && isPositiveBalance(amountValue) ? amountValue : undefined;
@@ -253,6 +255,8 @@ export const useYieldDepositApprovalController = () => {
         if (isSubmitDisabled) {
             return;
         }
+
+        Keyboard.dismiss();
 
         if (footerApprovalAction === 'continue') {
             reportDeposit({ action: 'skip', type: 'approve' });
@@ -305,7 +309,8 @@ export const useYieldDepositApprovalController = () => {
             onApprovalLimitPress: openApprovalLimitBottomSheet,
         },
         isRevokeRequired: footerApprovalAction === 'revoke',
-        feeReserveAlert: getYieldFeeReserveAlert({ nativeFeeStatus, gasReserve }),
+        feeReserveTopUpAmount:
+            nativeFeeStatus === 'below-recommended' ? gasReserve.recommended : null,
         feeSection: {
             isVisible: isValid && !!amountValue,
             hasFeeEstimationError: approvalFees.hasFeeEstimationError,

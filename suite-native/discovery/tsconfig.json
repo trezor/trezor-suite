@@ -3,7 +3,13 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../../suite-common/device" },
+        {
+            "path": "../../suite-common/device-authenticity"
+        },
         { "path": "../../suite-common/networks" },
+        {
+            "path": "../../suite-common/persistent-device-data"
+        },
         {
             "path": "../../suite-common/suite-types"
         },
@@ -33,9 +39,11 @@
         { "path": "../tokens" },
         { "path": "../../packages/connect" },
         { "path": "../../packages/device-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/theme" },
-        { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
         { "path": "../test-utils-store" }
     ]

@@ -9,7 +9,7 @@ import { getDefaultBackendType } from '@suite-common/wallet-utils';
 import { Select } from '@trezor/components';
 import { isDesktop } from '@trezor/env-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const Capitalize = styled.span`
     text-transform: capitalize;
@@ -40,7 +40,12 @@ const useBackendOptions = (network: Network, isDebugModeActive: boolean) => {
 
     return useMemo(
         () =>
-            ['default', ...network.backendOptions.map(option => option.type)]
+            (
+                [
+                    'default',
+                    ...network.backendOptions.map(option => option.type),
+                ] satisfies ServerType[]
+            )
                 .filter(backend => {
                     switch (backend) {
                         case 'default':

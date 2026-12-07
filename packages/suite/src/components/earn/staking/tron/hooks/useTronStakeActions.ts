@@ -1,7 +1,19 @@
+import { useState } from 'react';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { closeModal, openDeferredModal, preserveModal } from '@suite/modal';
+import {
+    formatStakingAmount,
+    settleTronUnlocks,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
 import { useTronStakingStats } from '@suite-common/earn-staking-api';
+import {
+    type StakingAmount,
+    type StakingProductId,
+    ZERO_STAKING_AMOUNT,
+} from '@suite-common/earn-staking-common';
 import {
     TRON_REPRESENTATIVE_TERMS_OF_SERVICE_URLS,
     type TronFlow,
@@ -10,8 +22,6 @@ import {
     type TronStakeStepId,
     type TronStakeSubmittedAmount,
     getCurrentVoteAllocations,
-    getTronStakingRewards,
-    getTronWithdrawableBalance,
     selectTronStakeSession,
     submitTronClaimThunk,
     submitTronFreezeThunk,
@@ -25,8 +35,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
-import { useSelector } from '#src/hooks/suite';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type useTronStakeForm } from './useTronStakeForm';
 import { getVotingDelegationAnalyticsValue, parseVoteAllocations } from '../utils/voteUtils';
@@ -46,6 +56,7 @@ export interface TronStakeActions {
     pendingTxid: string | null;
     freeze: TronStakeFreezeResult | null;
     submitted: TronStakeSubmittedAmount | null;
+    productId: StakingProductId | null;
 }
 
 export const useTronStakeActions = ({
@@ -59,6 +70,17 @@ export const useTronStakeActions = ({
     const { step, isSubmitting, error, pendingTxid, freeze, submitted } = useSelector(state =>
         selectTronStakeSession(state, account.key, flow),
     );
+    const {
+        productId: accountProductId,
+        position,
+        totals,
+    } = useStakingAccountPosition(account.key);
+    // The product the complete step reports, as the account had it before the submit.
+    const [productId, setProductId] = useState(accountProductId);
+
+    // The amounts the complete step shows, as the pages showed them before the submit.
+    const formatAmount = (amount: StakingAmount) =>
+        formatStakingAmount({ amount, networkSymbol: account.symbol });
 
     const {
         isStakingDisabled,
@@ -87,6 +109,16 @@ export const useTronStakeActions = ({
             return;
         }
 
+        setProductId(accountProductId);
+
+        const requestPushApproval = () =>
+            dispatch(
+                openDeferredModal(
+                    { type: 'review-transaction' },
+                    { devicePath: device.path, cancelWith: false },
+                ),
+            );
+
         switch (step) {
             case 'freeze': {
                 if (isStakingDisabled) break;
@@ -98,10 +130,7 @@ export const useTronStakeActions = ({
                         device,
                         amount,
                         resourceType,
-                        requestPushApproval: async () =>
-                            Boolean(
-                                await dispatch(openDeferredModal({ type: 'review-transaction' })),
-                            ),
+                        requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
                     }),
@@ -134,10 +163,13 @@ export const useTronStakeActions = ({
                         ? async () => {
                               const isConsentGiven = Boolean(
                                   await dispatch(
-                                      openDeferredModal({
-                                          type: 'tron-vote-consent',
-                                          representatives: newRepresentatives,
-                                      }),
+                                      openDeferredModal(
+                                          {
+                                              type: 'tron-vote-consent',
+                                              representatives: newRepresentatives,
+                                          },
+                                          { devicePath: device.path, cancelWith: false },
+                                      ),
                                   ),
                               );
 
@@ -164,10 +196,7 @@ export const useTronStakeActions = ({
                         flow,
                         allocations,
                         requestVoteConsent,
-                        requestPushApproval: async () =>
-                            Boolean(
-                                await dispatch(openDeferredModal({ type: 'review-transaction' })),
-                            ),
+                        requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
                     }),
@@ -184,10 +213,7 @@ export const useTronStakeActions = ({
                         device,
                         amount,
                         resourceType,
-                        requestPushApproval: async () =>
-                            Boolean(
-                                await dispatch(openDeferredModal({ type: 'review-transaction' })),
-                            ),
+                        requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
                     }),
@@ -197,15 +223,19 @@ export const useTronStakeActions = ({
             case 'withdraw':
                 if (isWithdrawingDisabled) break;
 
-                form.methods.setValue('amount', getTronWithdrawableBalance(account));
+                form.methods.setValue(
+                    'amount',
+                    formatAmount(
+                        position === null
+                            ? ZERO_STAKING_AMOUNT
+                            : settleTronUnlocks({ position, nowMs: Date.now() }).withdrawable,
+                    ),
+                );
                 dispatch(
                     submitTronWithdrawThunk({
                         account,
                         device,
-                        requestPushApproval: async () =>
-                            Boolean(
-                                await dispatch(openDeferredModal({ type: 'review-transaction' })),
-                            ),
+                        requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
                     }),
@@ -214,15 +244,12 @@ export const useTronStakeActions = ({
             case 'claim':
                 if (isClaimingDisabled) break;
 
-                form.methods.setValue('amount', getTronStakingRewards(account));
+                form.methods.setValue('amount', formatAmount(totals.rewards));
                 dispatch(
                     submitTronClaimThunk({
                         account,
                         device,
-                        requestPushApproval: async () =>
-                            Boolean(
-                                await dispatch(openDeferredModal({ type: 'review-transaction' })),
-                            ),
+                        requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
                     }),
@@ -244,5 +271,6 @@ export const useTronStakeActions = ({
         pendingTxid,
         freeze,
         submitted,
+        productId,
     };
 };

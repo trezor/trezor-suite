@@ -1,9 +1,9 @@
 import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountDescriptor, createAccountKey } from '@suite-common/wallet-types';
 import { Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { Address } from './Address';

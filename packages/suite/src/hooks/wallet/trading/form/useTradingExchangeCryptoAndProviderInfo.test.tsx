@@ -8,8 +8,8 @@ import {
     type TradingExchangeFormProps,
     initialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingExchangeCryptoAndProviderInfo } from './useTradingExchangeCryptoAndProviderInfo';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';

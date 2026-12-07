@@ -19,7 +19,6 @@ import {
     tokenDefinitionsInitialState,
 } from '@suite-common/token-definitions';
 import { type TradingRootState, prepareTradingReducer } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type AccountsRootState,
@@ -27,6 +26,7 @@ import {
     type BlockchainRootState,
     type BlockchainState,
     type FeesRootState,
+    type InitBlockchainThunkDeps,
     type StellarContractTokensRootState,
     type SyncAccountsWithBlockchainThunkDeps,
     type TransactionsRootState,
@@ -34,6 +34,7 @@ import {
     type WalletSettingsRootState,
     blockchainActions,
     feesReducer,
+    fetchAndUpdateAccountThunk,
     initBlockchainThunk,
     initialWalletSettingsState,
     onBlockMinedThunk,
@@ -48,10 +49,13 @@ import {
     stellarContractTokensInitialState,
 } from '@suite-common/wallet-core';
 import { type FeesState } from '@suite-common/wallet-types';
+import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import { BLOCKCHAIN, BLOCKCHAIN_EVENT, TrezorBlockchain } from '@trezor/blockchain-core';
 import { PROTO } from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import { DEFAULT_ACCOUNT_SYNC_INTERVAL } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectKeys } from '@trezor/utils';
 
 import * as fixtures from './__fixtures__/blockchainActions';
@@ -139,34 +143,59 @@ const getInitialState = (
 });
 
 const mockStore = (preloadedState: State) =>
-    createTestCompositionRoot<SyncAccountsWithBlockchainThunkDeps, State>({
-        reducer: (currentState = preloadedState, action) => {
-            const state = currentState as State;
+    createTestCompositionRoot<SyncAccountsWithBlockchainThunkDeps & InitBlockchainThunkDeps, State>(
+        {
+            reducer: (currentState = preloadedState, action) => {
+                const state = currentState as State;
 
-            return {
-                ...state,
-                wallet: {
-                    ...state.wallet,
-                    accounts: accountsReducer(state.wallet.accounts, action),
-                    transactions: transactionsReducer(state.wallet.transactions, action),
-                    blockchain: blockchainReducer(state.wallet.blockchain, action),
-                    fees: feesReducer(state.wallet.fees, action),
-                },
-                notifications: notificationsReducer(state.notifications, action),
-            };
+                return {
+                    ...state,
+                    wallet: {
+                        ...state.wallet,
+                        accounts: accountsReducer(state.wallet.accounts, action),
+                        transactions: transactionsReducer(state.wallet.transactions, action),
+                        blockchain: blockchainReducer(state.wallet.blockchain, action),
+                        fees: feesReducer(state.wallet.fees, action),
+                    },
+                    notifications: notificationsReducer(state.notifications, action),
+                };
+            },
+            preloadedState,
+            services: () => ({
+                analytics: mockAnalytics<AnalyticsSharedEvents>(),
+                networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
+                getIsWindowVisible: asGetter(() => true),
+                getTradedAccountKeys: asGetter(() => []),
+                getDebugSettings: asGetter(() => ({ showConnectLogs: false })),
+            }),
         },
-        preloadedState,
-        services: () => ({
-            analytics: mockAnalytics<AnalyticsSharedEvents>(),
-            networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
-            getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
-        }),
-    }).services.store;
+    ).services.store;
 
 describe('Blockchain Actions', () => {
     afterEach(() => {
         jest.clearAllMocks();
+    });
+
+    it('refreshes Solana staking accounts even when the epoch and wallet history have not changed', async () => {
+        const account = mockSolanaStakingAccount('deactivated');
+        const store = mockStore(getInitialState({ accounts: [account] }));
+        testMocks.setTrezorConnectFixtures({
+            success: true,
+            payload: { ...account, misc: { ...account.misc, solStakingAccounts: [] } },
+        });
+
+        await store.dispatch(
+            fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+        );
+
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledTimes(1);
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledWith(
+            expect.objectContaining({ details: 'txs' }),
+        );
+        expect(store.getState().wallet.accounts[0]).toMatchObject({
+            networkType: 'solana',
+            misc: { solStakingAccounts: [] },
+        });
     });
 
     fixtures.init.forEach(f => {
@@ -174,10 +203,18 @@ describe('Blockchain Actions', () => {
             const store = mockStore(getInitialState(f.initialState as Args));
             await store.dispatch(initBlockchainThunk());
             expect(filterThunkActionTypes(store.getActions())).toMatchObject(f.actions);
-            expect(TrezorConnect.blockchainSetCustomBackend).toHaveBeenCalledTimes(
+            expect(TrezorBlockchain.setCustomBackend).toHaveBeenCalledTimes(
                 f.blockchainSetCustomBackend,
             );
         });
+    });
+
+    it('init: dispatches the events of the backends', async () => {
+        const store = mockStore(getInitialState());
+        await store.dispatch(initBlockchainThunk());
+
+        TrezorConnect.emitTestEvent(BLOCKCHAIN_EVENT, { type: BLOCKCHAIN.CONNECT });
+        expect(store.getActions().at(-1)).toEqual({ type: BLOCKCHAIN.CONNECT });
     });
 
     fixtures.onConnect.forEach(f => {
@@ -186,10 +223,10 @@ describe('Blockchain Actions', () => {
             const store = mockStore(getInitialState(f.initialState as Args));
             await store.dispatch(onBlockchainConnectThunk(f.symbol));
             expect(filterThunkActionTypes(store.getActions())).toMatchObject(f.actions);
-            expect(TrezorConnect.blockchainEstimateFee).toHaveBeenCalledTimes(
+            expect(TrezorBlockchain.estimateFeeLevels).toHaveBeenCalledTimes(
                 f.blockchainEstimateFee,
             );
-            expect(TrezorConnect.blockchainSubscribe).toHaveBeenCalledTimes(f.blockchainSubscribe);
+            expect(TrezorBlockchain.subscribe).toHaveBeenCalledTimes(f.blockchainSubscribe);
         });
     });
 
@@ -247,7 +284,7 @@ describe('Blockchain Actions', () => {
             const store = mockStore(getInitialState(f.initialState as Args));
             await store.dispatch(onBlockchainNotificationThunk(f.params as any));
             expect(filterThunkActionTypes(store.getActions())).toMatchObject(f.actions);
-            expect(TrezorConnect.getAccountInfo).toHaveBeenCalledTimes(f.getAccountInfo);
+            expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledTimes(f.getAccountInfo);
         });
     });
 
@@ -302,7 +339,7 @@ describe('Blockchain Actions', () => {
         it(`customBackend: ${f.description}`, async () => {
             const store = mockStore(getInitialState(f.initialState as any));
             await store.dispatch(setCustomBackendThunk(asNetworkSymbol(f.symbol)));
-            expect(TrezorConnect.blockchainSetCustomBackend).toHaveBeenCalledTimes(
+            expect(TrezorBlockchain.setCustomBackend).toHaveBeenCalledTimes(
                 f.blockchainSetCustomBackend,
             );
         });

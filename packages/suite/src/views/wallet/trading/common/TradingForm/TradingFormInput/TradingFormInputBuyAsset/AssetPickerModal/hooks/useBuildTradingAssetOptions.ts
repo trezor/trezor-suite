@@ -12,11 +12,11 @@ import {
     usePreferredCurrencyUsdThreshold,
     useTradingAssets,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { useAssetsContext } from '../../../TradingFormInputAssetPicker';
+import { useAssetsContext } from '../../../TradingFormInputAssetPicker/AssetOptionsContext';
 
 export type TradingAssetListItem = {
     asset: TradingAssetOption;

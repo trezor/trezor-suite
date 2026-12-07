@@ -1,4 +1,6 @@
-import { type NetworkModuleRepository, type NetworkSymbol } from '../src';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { type NetworkModuleRepository } from '../src';
 
 export const mockNetworkModuleRepository = (
     overrides: Partial<NetworkModuleRepository> = {},

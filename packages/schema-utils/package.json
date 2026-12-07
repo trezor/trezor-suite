@@ -37,11 +37,15 @@
         "tsx": "^4.21.0"
     },
     "dependencies": {
-        "@sinclair/typebox": "^0.34.49",
+        "@sinclair/typebox": "^0.34.52",
         "@trezor/utils": "workspace:*",
         "ts-mixer": "^6.0.4"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"
-    }
+    },
+    "bugs": {
+        "url": "https://github.com/trezor/trezor-suite/issues"
+    },
+    "author": "Trezor <info@trezor.io>"
 }

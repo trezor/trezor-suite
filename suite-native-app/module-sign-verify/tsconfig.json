@@ -3,19 +3,10 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
-            "path": "../../suite-common/formatters"
-        },
-        {
             "path": "../../suite-common/sign-verify"
         },
         {
             "path": "../../suite-common/wallet-core"
-        },
-        {
-            "path": "../../suite-common/wallet-types"
-        },
-        {
-            "path": "../../suite-common/wallet-utils"
         },
         { "path": "../../suite-native/accounts" },
         { "path": "../../suite-native/atoms" },
@@ -23,7 +14,6 @@
         {
             "path": "../../suite-native/device-authorization"
         },
-        { "path": "../../suite-native/forms" },
         { "path": "../../suite-native/intl" },
         {
             "path": "../../suite-native/navigation"
@@ -31,11 +21,10 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        { "path": "../../packages/redux-utils" },
         {
-            "path": "../../packages/styles-native"
+            "path": "../../networks/network-module/suite-native/suite-native-types"
         },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/styles-native" }
     ],
     "include": [".", "**/*.json"]
 }

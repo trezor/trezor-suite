@@ -1,13 +1,17 @@
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { type BlockchainState, selectBlockchainState } from '@suite-common/wallet-core';
+import {
+    type BlockchainState,
+    selectBlockchainState,
+    selectEnabledNetworks,
+} from '@suite-common/wallet-core';
 import { Box, Column, DotIndicator, Note, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
-import type { CustomBackend } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import type { CustomBackend } from '#src/types/wallet/backend';
 
 type BackendRowProps = {
     backend: CustomBackend;
@@ -25,7 +29,7 @@ const BackendRow = ({ backend: { symbol, type }, blockchain }: BackendRowProps) 
             width={260}
         >
             <Row gap={12}>
-                <TokenIcon symbol={symbol} />
+                <TokenIcon networkSymbol={symbol} />
                 <Column flex="1" overflow="hidden">
                     <Text typographyStyle="body-sm" ellipsisLineCount={1}>
                         {chain?.url ?? <Translation id="TR_BACKEND_DISCONNECTED" />}
@@ -51,6 +55,8 @@ type NavBackendsProps = {
 
 export const NavBackends = ({ customBackends }: NavBackendsProps) => {
     const blockchain = useSelector(selectBlockchainState);
+    const enabledNetworks = useSelector(selectEnabledNetworks);
+    const hasNetworksOnDefaultBackend = enabledNetworks.length > customBackends.length;
 
     return (
         <Column gap={16} padding={4}>
@@ -59,9 +65,11 @@ export const NavBackends = ({ customBackends }: NavBackendsProps) => {
                     <BackendRow key={backend.symbol} backend={backend} blockchain={blockchain} />
                 ))}
             </Column>
-            <Note>
-                <Translation id="TR_OTHER_COINS_USE_DEFAULT_BACKEND" />
-            </Note>
+            {hasNetworksOnDefaultBackend && (
+                <Note>
+                    <Translation id="TR_OTHER_COINS_USE_DEFAULT_BACKEND" />
+                </Note>
+            )}
         </Column>
     );
 };

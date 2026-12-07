@@ -8,6 +8,7 @@ import {
     selectYieldSessionByFlowKey,
     yieldActions,
 } from '@suite-common/wallet-core';
+import { useYieldFlowData } from '@suite-native/earn';
 import {
     type StackNavigationProps,
     type YieldStackParamList,
@@ -19,7 +20,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { WrappedNativeTokenReviewContent } from '../../components/earn/WrappedNativeTokenReviewContent';
 import { useWrappedNativeReviewPreview } from '../../hooks/earn/useWrappedNativeReviewPreview';
 import { useYieldFlowAnalytics } from '../../hooks/yield/useYieldFlowAnalytics';
-import { useYieldFlowData } from '../../hooks/yield/useYieldFlowData';
 import { type YieldBroadcastTransaction } from '../../types';
 
 type RouteProps = RouteProp<YieldStackParamList, YieldStackRoutes.YieldDepositWrapReview>;
@@ -74,7 +74,7 @@ export const YieldDepositWrapReviewScreen = () => {
     }, [navigation, resolutionStatus, review, route.params, session?.step]);
 
     const handleBroadcast = useCallback(
-        ({ txid, fee }: YieldBroadcastTransaction) => {
+        ({ txid, fee, nonce }: YieldBroadcastTransaction) => {
             if (!flowKey || !review) {
                 return;
             }
@@ -88,6 +88,7 @@ export const YieldDepositWrapReviewScreen = () => {
                         txid,
                         amount: review.amount,
                         fee,
+                        nonce,
                         submittedAt: Date.now(),
                     },
                 }),

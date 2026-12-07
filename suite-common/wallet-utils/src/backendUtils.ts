@@ -1,7 +1,6 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import {
     type BackendType,
-    type NetworkSymbol,
     TREZOR_CONNECT_BACKENDS,
     getNetworkType,
 } from '@suite-common/wallet-config';
@@ -12,6 +11,7 @@ import type {
     BlockchainNetworks,
     CustomBackend,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { parseElectrumUrl } from '@trezor/utils';
 
 export const isDirectRpcBackendType = (backendType?: BackendType) => backendType === 'evm-rpc';

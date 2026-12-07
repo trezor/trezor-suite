@@ -5,11 +5,11 @@ import { type NetworksRootState } from '@suite-common/networks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type Network,
-    type NetworkSymbol,
     filterNetworksByName,
     getMainnets,
     getNetwork,
     getTestnets,
+    isNetworkWithTokens,
     networksCollection,
 } from '@suite-common/wallet-config';
 import {
@@ -25,11 +25,9 @@ import {
     selectIsFeatureFlagEnabled,
 } from '@suite-native/feature-flags';
 import { type SettingsSliceRootState, selectAreTestnetsEnabled } from '@suite-native/settings';
-import {
-    isNetworkWithTokens,
-    selectNetworkSymbolsOfAccountsWithTokensAllowed,
-} from '@suite-native/tokens';
+import { selectNetworkSymbolsOfAccountsWithTokensAllowed } from '@suite-native/tokens';
 import { getFirmwareVersion } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { arrayPartition, versionUtils } from '@trezor/utils';
 

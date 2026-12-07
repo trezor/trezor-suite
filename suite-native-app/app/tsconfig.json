@@ -15,6 +15,9 @@
         {
             "path": "../../suite-common/formatters"
         },
+        {
+            "path": "../../suite-common/message-system"
+        },
         { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/react-query"
@@ -38,6 +41,7 @@
             "path": "../../suite-common/wallet-types"
         },
         { "path": "../app-init" },
+        { "path": "../apps-embedding-demo" },
         { "path": "../module-account-detail" },
         { "path": "../module-accounts" },
         { "path": "../module-accounts-import" },
@@ -59,6 +63,7 @@
         { "path": "../module-onboarding" },
         { "path": "../module-passphrase" },
         { "path": "../module-receive" },
+        { "path": "../module-refer-a-friend" },
         { "path": "../module-send" },
         { "path": "../module-settings" },
         { "path": "../module-sign-verify" },
@@ -71,9 +76,6 @@
         { "path": "../../suite-native/alerts" },
         {
             "path": "../../suite-native/analytics"
-        },
-        {
-            "path": "../../suite-native/apps-embedding-demo"
         },
         { "path": "../../suite-native/atoms" },
         {
@@ -125,7 +127,7 @@
             "path": "../../suite-native/trading-residence"
         },
         {
-            "path": "../../suite-native/trading-state"
+            "path": "../../suite-native/trading-shared"
         },
         {
             "path": "../../packages/blockchain-link-types"
@@ -139,6 +141,9 @@
         },
         { "path": "../../packages/e2e-utils" },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/react-native-usb"
         },
         {
@@ -151,9 +156,6 @@
         { "path": "../../packages/utils" },
         {
             "path": "../../suite-common/e2e-evolu-client"
-        },
-        {
-            "path": "../../suite-common/message-system"
         },
         { "path": "../storybook" },
         {

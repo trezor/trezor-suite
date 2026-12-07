@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import type {
     YieldFlowDisplayToken,
@@ -8,15 +9,17 @@ import type {
 import { Box, Button, Card, Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
+import {
+    EarnAmountCard,
+    type EarnAmountCardFiatToggleProps,
+} from '#src/components/earn/common/EarnAmountCard';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { TruncatedAmount } from './TruncatedAmount';
-import { YieldAmountCard, type YieldAmountCardFiatToggleProps } from './YieldAmountCard';
 import { YieldPendingTransaction } from './YieldPendingTransaction';
 
 type YieldWrapStepProps = {
     token: YieldFlowDisplayToken;
-    nativeSymbol: string;
     availableAmount: string;
     onMaxClick: () => void;
     onSubmit: () => void;
@@ -27,13 +30,12 @@ type YieldWrapStepProps = {
     isSubmitDisabled?: boolean;
     warning?: ReactNode;
     pendingTransaction?: YieldPendingTransactionState;
-    fiatToggle?: YieldAmountCardFiatToggleProps;
+    fiatToggle?: EarnAmountCardFiatToggleProps;
     onPendingTxClick?: (txid: string) => void;
 };
 
 export const YieldWrapStep = ({
     token,
-    nativeSymbol,
     availableAmount,
     onMaxClick,
     onSubmit,
@@ -48,8 +50,9 @@ export const YieldWrapStep = ({
     onPendingTxClick,
 }: YieldWrapStepProps) => (
     <Column gap={16}>
-        <YieldAmountCard
-            tokenSymbol={nativeSymbol}
+        <EarnAmountCard
+            testIdPrefix="@yield/form"
+            tokenSymbol={<AssetSymbol networkSymbol={token.networkSymbol} />}
             decimals={token.decimals}
             isDisabled={!!pendingTransaction}
             // The wrap amount is the native coin, so no token contract address.
@@ -62,7 +65,7 @@ export const YieldWrapStep = ({
                 value: (
                     <FormattedCryptoAmount
                         value={availableAmount}
-                        symbol={nativeSymbol}
+                        networkSymbol={token.networkSymbol}
                         tokenDecimals={token.decimals}
                     />
                 ),
@@ -81,7 +84,7 @@ export const YieldWrapStep = ({
                     <Row alignItems="center" gap={8} minWidth={0}>
                         <TokenIcon
                             size={20}
-                            symbol={token.networkSymbol}
+                            networkSymbol={token.networkSymbol}
                             contractAddress={token.contractAddress ?? null}
                             placeholder={token.symbol}
                             showNetworkIcon
@@ -95,7 +98,7 @@ export const YieldWrapStep = ({
                                 <Text typographyStyle="body-md" ellipsisLineCount={1}>
                                     <FormattedCryptoAmount
                                         value={receivingAmount}
-                                        symbol={token.symbol}
+                                        networkSymbol={token.symbol}
                                     />
                                 </Text>
                             </TruncatedAmount>
@@ -114,7 +117,10 @@ export const YieldWrapStep = ({
                 isDisabled={isSubmitDisabled || !!pendingTransaction}
                 data-testid="@yield/form/wrap-button"
             >
-                <Translation id="TR_EARN_YIELD_WRAP_SUBMIT" values={{ nativeSymbol }} />
+                <Translation
+                    id="TR_EARN_YIELD_WRAP_SUBMIT"
+                    values={{ nativeSymbol: <AssetSymbol networkSymbol={token.networkSymbol} /> }}
+                />
             </Button>
             {onSkip && (
                 <Button

@@ -3,12 +3,13 @@ import { arrayShuffle, getWeakRandomId, getWeakRandomInt } from '@trezor/utils';
 import { SessionPhase, WabiSabiProtocolErrorCode } from '../../enums';
 import type { AccountAddress } from '../../types/account';
 import type { AliceShape } from '../../types/alice';
-import * as coordinator from '../coordinator';
-import * as middleware from '../middleware';
-import { type Bob, outputDecomposition } from './outputDecomposition';
 import type { CoinjoinRoundOptions, CoinjoinRoundShape } from '../../types/round';
 import { scheduleDelay } from '../../utils/roundUtils';
 import type { Account } from '../Account';
+import * as coordinator from '../coordinator';
+import * as middleware from '../middleware';
+import { assertRoundInputs } from './assertRoundInputs';
+import { type Bob, outputDecomposition } from './outputDecomposition';
 
 /**
  * RoundPhase: 2, OutputRegistration
@@ -147,6 +148,8 @@ export const outputRegistration = async (
     // - decide if there is only 1 account registered should i abaddon this round and blame it on some "youngest" input?
     // - maybe if there is only 1 account inputs are so "far away" from each other that it is wort to mix anyway?
     try {
+        assertRoundInputs(round, options);
+
         round.setSessionPhase(SessionPhase.RegisteringOutputs);
         // decompose output amounts for all registered inputs grouped by Account
         const decomposedGroup = await outputDecomposition(round, accounts, options);

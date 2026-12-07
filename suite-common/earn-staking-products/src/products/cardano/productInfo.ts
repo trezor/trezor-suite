@@ -7,6 +7,7 @@ import {
     type StakingProductInfo,
     type StakingProvider,
     stakingProductInfoSchema,
+    stakingProductTargetSchema,
 } from '@suite-common/earn-staking-common';
 
 import { CARDANO_EPOCH_DAYS } from './constants';
@@ -15,6 +16,7 @@ export const CARDANO_UNMANAGED_PRODUCT_INFO = stakingProductInfoSchema.parse({
     rate: null,
     entryPeriodDays: null,
     exitPeriodDays: CARDANO_EPOCH_DAYS,
+    rewardPeriodDays: CARDANO_EPOCH_DAYS,
     nextRewardAt: null,
     targets: [],
 });
@@ -39,17 +41,24 @@ export const fetchCardanoProductInfo = async (
         params: { limit: stakingCardanoPoolsQueryLimitMax },
     });
 
+    // Only the bundled pools are targets: the position owns those alone, so the pool
+    // a delegation is composed to is one the read model reads as the provider's.
     const targets = pools
         .map(pool => ({ ...pool, id: pool.id.toLowerCase() }))
         .filter(({ id }) => poolIds.includes(id))
         .filter(({ id }, index, ownPools) => ownPools.findIndex(pool => pool.id === id) === index)
-        .map(({ id, apy, saturation }) => ({
-            address: id,
-            providerId: provider.id,
-            name: provider.name,
-            rate: apy,
-            saturation,
-        }));
+        .flatMap(({ id, apy, saturation }) => {
+            const target = {
+                address: id,
+                providerId: provider.id,
+                name: provider.name,
+                rate: apy,
+                saturation,
+            };
+
+            // One pool the schema rejects, a negative rate or saturation, leaves the others listed.
+            return stakingProductTargetSchema.safeParse(target).success ? [target] : [];
+        });
 
     // New stake goes to the least saturated pool, so its APY is the one Suite promotes.
     const [leastSaturatedTarget] = targets.toSorted((a, b) => a.saturation - b.saturation);
@@ -58,6 +67,7 @@ export const fetchCardanoProductInfo = async (
         rate: leastSaturatedTarget?.rate ?? null,
         entryPeriodDays: null,
         exitPeriodDays: CARDANO_EPOCH_DAYS,
+        rewardPeriodDays: CARDANO_EPOCH_DAYS,
         nextRewardAt: null,
         targets,
     });

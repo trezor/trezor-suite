@@ -97,7 +97,7 @@ export const TronVoteAllocationSection = () => {
                             data-testid="@staking/tron-vote/votes-to-allocate-banner"
                             description={
                                 <Translation
-                                    id="TR_EARN_TRON_VOTES_TO_ALLOCATE"
+                                    id="TR_EARN_TRON_VOTES_LEFT_BADGE"
                                     values={{ count: remainingVotes }}
                                 />
                             }

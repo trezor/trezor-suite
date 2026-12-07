@@ -4,7 +4,6 @@ import {
     type AccountType,
     type NetworkAccount,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
     type TrezorConnectBackendType,
@@ -25,11 +24,12 @@ import {
     asBaseCurrencyAmount,
     createAccountKey,
 } from '@suite-common/wallet-types';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
     type BaseCurrencyCode,
     NON_DELEGATED_CARDANO_STAKING_INFO,
 } from '@trezor/blockchain-link-types';
-import TrezorConnect, {
+import {
     type AccountAddress,
     type AccountAddresses,
     type AccountInfo,
@@ -42,25 +42,25 @@ import TrezorConnect, {
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path, Bip43PathTemplate } from '@trezor/crypto-utils';
+import { getDerivationType } from '@trezor/network-cardano-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SYSTEM_PROGRAM_PUBLIC_KEY } from '@trezor/network-solana/constants';
 import { exhaustive } from '@trezor/type-utils';
 import { HELP_CENTER_ADDRESSES_URL, HELP_CENTER_TAPROOT_URL } from '@trezor/urls';
 import {
     BigNumber,
     type FirmwareDescriptor,
-    arrayDistinct,
     bufferUtils,
     toFirmwareDescriptor,
     typedObjectKeys,
+    unique,
 } from '@trezor/utils';
 
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
 import { isDirectRpcBackendType } from './backendUtils';
-import { getDerivationType } from './cardanoUtils';
 import { getDescriptorForNetworkType } from './deviceAddressUtils';
 import { toFiatCurrency } from './fiatConverterUtils';
 import { getFiatRateKey } from './fiatRatesUtils';
-import { getAccountTotalStakingBalance } from './stakingUtils';
 import { shouldUppercaseTokenSymbol } from './tokenUtils';
 import { isRbfBumpFeeTransaction } from './transactionUtils';
 
@@ -424,13 +424,16 @@ export const enhanceTokens = (tokens: Account['tokens']) => {
 const countAddressTransfers = (transactions: AccountTransaction[]) =>
     transactions
         .flatMap(tx =>
-            tx.details.vin
-                .concat(tx.details.vout)
-                .flatMap(({ addresses }) => addresses ?? [])
-                .filter(arrayDistinct),
+            unique(
+                tx.details.vin.concat(tx.details.vout).flatMap(({ addresses }) => addresses ?? []),
+            ),
         )
         .reduce(
-            (transfers, address) => ({ ...transfers, [address]: (transfers[address] ?? 0) + 1 }),
+            (transfers, address) => {
+                transfers[address] = (transfers[address] ?? 0) + 1;
+
+                return transfers;
+            },
             {} as { [address: string]: number },
         );
 
@@ -590,18 +593,13 @@ export const getAccountTokensFiatBalance = (
         }, new BigNumber(0)),
     );
 
-const getStakingFiatBalance = (account: Account, rate: number | undefined) => {
-    const balance = getAccountTotalStakingBalance(account) ?? '0';
-
-    return toFiatCurrency({ amount: balance, rate });
-};
-
 type GetAccountFiatBalanceParams = {
     account: Account;
     baseCurrencyCode: BaseCurrencyCode;
     rates?: RatesByKey;
     shouldIncludeTokens?: boolean;
-    shouldIncludeStaking?: boolean;
+    /** What the account holds in staking outside its balance, in the token's smallest unit. */
+    stakingBalance?: string;
 };
 
 export const getAccountFiatBalance = ({
@@ -609,7 +607,7 @@ export const getAccountFiatBalance = ({
     baseCurrencyCode,
     rates,
     shouldIncludeTokens = true,
-    shouldIncludeStaking = true,
+    stakingBalance,
 }: GetAccountFiatBalanceParams) => {
     const coinFiatRateKey = getFiatRateKey(account.symbol, baseCurrencyCode);
     const coinFiatRate = rates?.[coinFiatRateKey];
@@ -636,21 +634,45 @@ export const getAccountFiatBalance = ({
         totalBalance = totalBalance.plus(tokensBalance ?? 0);
     }
 
-    // account staking balance, Cardano staking should never be included as it would double the total
-    if (shouldIncludeStaking && account.networkType !== 'cardano') {
-        const stakingBalance = getStakingFiatBalance(account, coinFiatRate.rate);
-        totalBalance = totalBalance.plus(stakingBalance ?? 0);
+    if (stakingBalance !== undefined) {
+        const stakingFiatBalance = toFiatCurrency({
+            amount: formatNetworkAmount(stakingBalance, account.symbol),
+            rate: coinFiatRate.rate,
+        });
+
+        totalBalance = totalBalance.plus(stakingFiatBalance ?? 0);
     }
 
     return asBaseCurrencyAmount(totalBalance);
 };
 
+type GetAccountBalanceWithStakingParams = {
+    account: Pick<Account, 'symbol' | 'formattedBalance'>;
+    /** In the token's smallest unit. */
+    stakingBalance: string;
+};
+
+// The formatted balance keeps the Ripple and Stellar reserve the available balance leaves out.
+export const getAccountBalanceWithStaking = ({
+    account,
+    stakingBalance,
+}: GetAccountBalanceWithStakingParams): string => {
+    if (new BigNumber(stakingBalance).isZero()) {
+        return account.formattedBalance;
+    }
+
+    return new BigNumber(account.formattedBalance)
+        .plus(formatNetworkAmount(stakingBalance, account.symbol))
+        .toFixed();
+};
+
 type GetTotalFiatBalanceParams = {
-    deviceAccounts: Account[];
+    deviceAccounts: readonly Account[];
     baseCurrencyCode: BaseCurrencyCode;
     rates?: RatesByKey;
     shouldIncludeTokens?: boolean;
-    shouldIncludeStaking?: boolean;
+    /** By account key, in the token's smallest unit. */
+    stakingBalances?: Partial<Record<AccountKey, string>>;
 };
 
 export const getTotalFiatBalance = ({
@@ -658,7 +680,7 @@ export const getTotalFiatBalance = ({
     baseCurrencyCode,
     rates,
     shouldIncludeTokens = true,
-    shouldIncludeStaking = true,
+    stakingBalances,
 }: GetTotalFiatBalanceParams) => {
     let instanceBalance = new BigNumber(0);
 
@@ -669,7 +691,7 @@ export const getTotalFiatBalance = ({
                 baseCurrencyCode,
                 rates,
                 shouldIncludeTokens,
-                shouldIncludeStaking,
+                stakingBalance: stakingBalances?.[account.key],
             }) ?? '0';
         instanceBalance = instanceBalance.plus(accountFiatBalance);
     });
@@ -741,6 +763,43 @@ export const getDirectRpcHistoryState = (account: Account): DirectRpcHistoryStat
     }
 
     return undefined;
+};
+
+type SolanaStakingAccounts = NonNullable<AccountInfo['misc']>['solStakingAccounts'];
+
+const getSolanaStakeSnapshotKey = (account: NonNullable<SolanaStakingAccounts>[number]) =>
+    JSON.stringify([
+        account.status,
+        account.stake,
+        account.rentExemptReserve,
+        account.voterPubkey,
+        account.activationEpoch,
+        account.isClaimable,
+    ]);
+
+export const haveSolanaStakingAccountsChanged = (
+    storedAccounts: SolanaStakingAccounts,
+    freshAccounts: SolanaStakingAccounts,
+) => {
+    if (!freshAccounts || freshAccounts === storedAccounts) return false;
+    const previousAccounts = storedAccounts ?? [];
+    if (previousAccounts.length !== freshAccounts.length) return true;
+
+    // RPC responses can contain the same accounts in a different order.
+    const counts = new Map<string, number>();
+    for (const account of previousAccounts) {
+        const key = getSolanaStakeSnapshotKey(account);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    for (const account of freshAccounts) {
+        const key = getSolanaStakeSnapshotKey(account);
+        const count = counts.get(key) ?? 0;
+        if (count === 0) return true;
+        counts.set(key, count - 1);
+    }
+
+    return false;
 };
 
 export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
@@ -818,6 +877,15 @@ export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
                 freshInfo.history.txids?.[0] !== account.history.txids?.[0] ||
                 // compare last epoch
                 freshInfo.misc?.solEpoch !== account.misc?.solEpoch ||
+                // Stake accounts can be withdrawn without changing the main account's history.
+                haveSolanaStakingAccountsChanged(
+                    account.misc?.solStakingAccounts,
+                    freshInfo.misc?.solStakingAccounts,
+                ) ||
+                haveSolanaStakingAccountsChanged(
+                    account.misc?.solExternalStakingAccounts,
+                    freshInfo.misc?.solExternalStakingAccounts,
+                ) ||
                 // compare token count (detect added/removed tokens)
                 freshInfo.tokens?.length !== account.tokens?.length
             );
@@ -1304,6 +1372,8 @@ type PrepareNewAccountPayloadParams = {
     selectedAccount?: NetworkAccount;
     accountTypes?: NetworkAccount[];
     device: TrezorDevice;
+    // Names the call for `TrezorConnect.cancel`, which then ends this work on the device as well.
+    callId?: string;
 };
 
 export const prepareNewAccountPayload = async ({
@@ -1314,6 +1384,7 @@ export const prepareNewAccountPayload = async ({
     selectedAccount,
     accountTypes,
     device,
+    callId,
 }: PrepareNewAccountPayloadParams) => {
     const network = getNetwork(networkSymbol);
     const networkAccount =
@@ -1337,12 +1408,13 @@ export const prepareNewAccountPayload = async ({
             state: device.state,
             useEmptyPassphrase: device.useEmptyPassphrase,
         },
+        callId,
     });
 
     if (!descriptorResult.success) return new Error(descriptorResult.error.message);
 
     const { descriptor, ...deviceAccountDetails } = descriptorResult.payload;
-    const res = await TrezorConnect.getAccountInfo({
+    const res = await TrezorBlockchain.getAccountInfo({
         descriptor,
         coin: asCoinSymbol(networkSymbol),
         details: 'txs',

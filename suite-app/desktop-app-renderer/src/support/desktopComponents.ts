@@ -11,6 +11,7 @@ import {
     EarnClaimPage,
     EarnDepositPage,
     EarnPage,
+    EarnPositionsPage,
     EarnTronClaimPage,
     EarnTronRedirectPage,
     EarnTronStakePage,
@@ -20,6 +21,7 @@ import {
     EarnUnwrapPage,
     EarnWithdrawPage,
     EarnWrapPage,
+    EarnYieldVaultPage,
     WalletStakingPage,
 } from '@suite-app/module-earn';
 import { DashboardPage, HiddenTokensPage } from '@suite-app/module-home';
@@ -40,6 +42,7 @@ import {
     TradingBuyDetailPage,
     TradingBuyFormPage,
     TradingConciergeDetailPage,
+    TradingExchangeAllowancePage,
     TradingExchangeApprovalPage,
     TradingExchangeConfirmPage,
     TradingExchangeDetailPage,
@@ -51,7 +54,7 @@ import {
     TradingTransactionsPage,
     WalletTradePage,
 } from '@suite-app/module-trading';
-import { TransactionsPage } from '@suite-app/module-transactions';
+import { AccountOverviewPage } from '@suite-app/module-transactions';
 
 /*
  Note 1: Currently, this list contains the same components as webComponents.ts, but there could be Desktop-specific
@@ -74,12 +77,14 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-hidden-tokens': HiddenTokensPage,
     'suite-asset': AssetDetailPage,
     'suite-earn': EarnPage,
+    'earn-positions': EarnPositionsPage,
     'suite-refer-a-friend': ReferAFriendPage,
     'earn-yield-deposit': EarnDepositPage,
     'earn-yield-withdraw': EarnWithdrawPage,
     'earn-yield-claim': EarnClaimPage,
     'earn-yield-unwrap': EarnUnwrapPage,
     'earn-yield-wrap': EarnWrapPage,
+    'earn-yield-vault': EarnYieldVaultPage,
     'earn-tron': EarnTronRedirectPage,
     'earn-tron-stake': EarnTronStakePage,
     'earn-tron-vote': EarnTronVotePage,
@@ -90,7 +95,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-connect-popup': ConnectPopupPage,
     'notifications-index': NotificationPage,
 
-    'wallet-index': TransactionsPage,
+    'wallet-index': AccountOverviewPage,
     'wallet-receive': ReceivePage,
     'wallet-details': WalletDetailsPage,
     // Debug only: trading form embed preview
@@ -112,6 +117,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'wallet-trading-exchange-detail': TradingExchangeDetailPage,
     'wallet-trading-exchange-confirm': TradingExchangeConfirmPage,
     'wallet-trading-exchange-approval': TradingExchangeApprovalPage,
+    'wallet-trading-exchange-allowance': TradingExchangeAllowancePage,
     'wallet-trading-concierge': TradingConciergeDetailPage,
     'wallet-trading-redirect': TradingRedirectPage,
     'wallet-trading-transactions': TradingTransactionsPage,

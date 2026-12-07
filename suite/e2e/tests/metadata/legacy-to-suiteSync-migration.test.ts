@@ -1,6 +1,6 @@
 import { mnemonic12Fixtures } from '@suite-common/e2e-evolu-client';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../support/enums/accountLabelId';
 import { expect, test } from '../../support/fixtures';
@@ -24,12 +24,13 @@ const expectedAddress = mnemonic12Fixtures.buildExpectedAddress({
 test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] }, () => {
     test.use({ wipeEvoluRelay: true });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, metadataPage }) => {
+    test.beforeEach(async ({ onboardingPage, settingsPage, metadataPage, dashboardPage }) => {
         await onboardingPage.completeOnboarding();
         await settingsPage.navigateTo('application');
         await settingsPage.toggleDebugModeInSettings();
         await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
         await metadataPage.enableLegacyLabeling(MetadataProvider.LOCAL);
+        await dashboardPage.closeLegacyNotification();
     });
 
     test(

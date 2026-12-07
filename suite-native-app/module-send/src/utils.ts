@@ -1,17 +1,16 @@
 import { CommonActions } from '@react-navigation/native';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type FormOptions,
     type FormState,
+    type GeneralPrecomposedLevels,
     type GeneralPrecomposedTransaction,
     isFinalPrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import {
-    AccountDetailStackRoutes,
     AppTabsRoutes,
     AssetsStackRoutes,
     RootStackRoutes,
@@ -19,6 +18,7 @@ import {
 } from '@suite-native/navigation';
 import { type Utxo } from '@trezor/blockchain-link-types';
 import { type FeeLevel } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type SendOutputFieldName, type SendOutputsFormValues } from './sendOutputsFormSchema';
@@ -60,6 +60,37 @@ export const getSendFeeStatus = ({
         isFeeReady: new BigNumber(feeLevel.max ?? amount).lte(maxAmountForReserve),
         maxAmountForReserve,
     };
+};
+
+export type AmountComposeError =
+    | { id: 'AMOUNT_IS_LESS_THAN_RESERVE'; reserve?: string }
+    | { id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE'; symbol: string };
+
+export const getAmountComposeError = (
+    feeLevels: GeneralPrecomposedLevels,
+): AmountComposeError | undefined => {
+    // Object.values of a union of records falls back to any[].
+    const levels: GeneralPrecomposedTransaction[] = Object.values(feeLevels);
+
+    for (const level of levels) {
+        if (level.type !== 'error') continue;
+
+        if (level.error === 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE') {
+            return {
+                id: 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE',
+                symbol: level.errorMessage?.values?.symbol ?? '',
+            };
+        }
+
+        if (level.error === 'AMOUNT_IS_LESS_THAN_RESERVE') {
+            return {
+                id: 'AMOUNT_IS_LESS_THAN_RESERVE',
+                reserve: level.errorMessage?.values?.reserve,
+            };
+        }
+    }
+
+    return undefined;
 };
 
 type GetSendMaxAmountParams = {
@@ -121,71 +152,40 @@ export const constructFormDraft = ({
 export const isSameUtxo = (utxo1: Utxo, utxo2: Utxo): boolean =>
     utxo1.txid === utxo2.txid && utxo1.vout === utxo2.vout;
 
-export type SendFlowExitDestination =
-    { type: 'assetDetail'; networkSymbol: NetworkSymbol } | { type: 'accountDetail' };
-
-type GetSendFlowExitDestinationParams = {
-    isAssetsFirstEnabled: boolean;
-    networkSymbol: NetworkSymbol | null | undefined;
-};
-
-/**
- * The assets-first experiment exits the send flow to the asset detail, every other case exits to
- * the account detail. Without a resolved network symbol there is no asset detail to open.
- */
-export const getSendFlowExitDestination = ({
-    isAssetsFirstEnabled,
-    networkSymbol,
-}: GetSendFlowExitDestinationParams): SendFlowExitDestination =>
-    isAssetsFirstEnabled && networkSymbol
-        ? { type: 'assetDetail', networkSymbol }
-        : { type: 'accountDetail' };
-
 type NavigateOutOfSendFlowActionParams = {
     accountKey: AccountKey;
-    destination: SendFlowExitDestination;
+    networkSymbol: NetworkSymbol | undefined;
     tokenContract?: TokenAddress;
     txid?: string;
 };
 
 export const navigateOutOfSendFlowAction = ({
     accountKey,
-    destination,
+    networkSymbol,
     tokenContract,
     txid,
 }: NavigateOutOfSendFlowActionParams) => {
-    const detailRoute =
-        destination.type === 'assetDetail'
-            ? {
-                  name: RootStackRoutes.AssetsStack,
-                  params: {
-                      screen: AssetsStackRoutes.AssetDetail,
-                      params: {
-                          networkSymbol: destination.networkSymbol,
-                          tokenContract,
-                      },
-                  },
-              }
-            : {
-                  name: RootStackRoutes.AccountDetailStack,
-                  params: {
-                      screen: AccountDetailStackRoutes.AccountDetail,
-                      params: {
-                          accountKey,
-                          tokenContract,
-                          closeActionType: 'back',
-                      },
-                  },
-              };
+    const homeRoute = {
+        name: RootStackRoutes.AppTabs,
+        params: {
+            screen: AppTabsRoutes.HomeStack,
+        },
+    };
+
+    // The account is gone, so there is no asset or transaction detail left to open.
+    if (!networkSymbol) {
+        return CommonActions.reset({ index: 0, routes: [homeRoute] });
+    }
 
     const routes: any[] = [
+        homeRoute,
         {
-            name: RootStackRoutes.AppTabs,
+            name: RootStackRoutes.AssetsStack,
             params: {
-                screen: AppTabsRoutes.HomeStack,
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol, tokenContract },
             },
         },
-        detailRoute,
     ];
 
     if (txid) {

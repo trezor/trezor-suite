@@ -1,39 +1,58 @@
+import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import {
+    type StakingPosition,
+    type StakingPositionBalances,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
+import {
+    mockStakingPosition,
+    mockStakingProductDescriptor,
+} from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
-import { type Account, type HomeAssetsTableGrouping } from '@suite-common/wallet-types';
+import {
+    type Account,
+    type AccountKey,
+    type HomeAssetsTableGrouping,
+} from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { FirmwareType, type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {
-    type HomeAssetTableState,
-    selectAreHomeAssetSmallBalancesDisplayed,
+    type AssetTableState,
+    selectAreAssetTableSmallBalancesDisplayed,
     selectDisplayedNetworkSymbols,
     selectDisplayedWalletAssetKeys,
     selectDisplayedWalletAssetKeysOfNetwork,
+    selectHiddenAssetAmount,
+    selectHiddenAssetKeys,
     selectHiddenWalletAssetCount,
-    selectHiddenWalletAssetKeys,
     selectHomeAssetGrouping,
     selectHomeAssetTotals,
     selectIsHomeAssetTableFoldable,
     selectIsHomeAssetTableMenuAvailable,
+    selectListedWalletAssetAmount,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectNetworkFiatValue,
     selectShownWalletAssetKeys,
     selectSmallBalanceSummary,
-    selectWalletAssetAccountCount,
     selectWalletAssetAmount,
     selectWalletAssetAvailableAmount,
     selectWalletAssetContractAddress,
     selectWalletAssetFiatValue,
     selectWalletAssetHiddenReason,
-    selectWalletAssetHoldings,
+    selectWalletAssetNetworkSymbol,
     selectWalletAssetSignVerifyAccounts,
     selectWalletAssetStakingAmount,
     selectWalletAssetStakingRatio,
-    selectWalletAssetSymbol,
     selectWalletAssetTokenSymbol,
+    selectWalletAssetUnstakingAmount,
+    selectWalletAssetUnstakingRatio,
 } from './homeAssetTableSelectors';
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
@@ -44,6 +63,7 @@ const ETH = asNetworkSymbol('eth');
 const POL = asNetworkSymbol('pol');
 const DSOL = asNetworkSymbol('dsol');
 const ADA = asNetworkSymbol('ada');
+const TRX = asNetworkSymbol('trx');
 
 /** What the desktop table folds at; the selectors take whatever a platform passes. */
 const ROW_LIMIT = 8;
@@ -51,6 +71,30 @@ const ROW_LIMIT = 8;
 const USDC_ON_ETH = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 const USDC_ON_POL = '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359' as TokenAddress;
 const UNKNOWN_TOKEN = '0x0000000000000000000000000000000000000bad' as TokenAddress;
+
+const ETH_STAKING_PRODUCT = mockStakingProductDescriptor();
+const ADA_STAKING_PRODUCT = mockStakingProductDescriptor({
+    networkSymbol: ADA,
+    type: 'native',
+    operations: ['stake', 'unstake', 'claim', 'vote'],
+    rewardsKind: 'claimable',
+});
+const TRX_STAKING_PRODUCT = mockStakingProductDescriptor({
+    networkSymbol: TRX,
+    type: 'native',
+    rewardsKind: 'claimable',
+});
+
+const amount = (value: string) => stakingAmountSchema.parse(value);
+
+const balances = (overrides: Partial<StakingPositionBalances>): StakingPositionBalances => ({
+    staked: amount('0'),
+    pending: amount('0'),
+    unstaking: amount('0'),
+    withdrawable: amount('0'),
+    rewards: amount('0'),
+    ...overrides,
+});
 
 type MockAccountParams = {
     deviceState?: StaticSessionId;
@@ -95,6 +139,7 @@ type MockStateParams = {
     accounts: Account[];
     enabledNetworks?: Account['symbol'][];
     hasBitcoinOnlyFirmware?: boolean;
+    isPortfolioTracker?: boolean;
     rates?: Record<string, { rate: number; usdRate?: number }>;
     knownTokens?: TokenAddress[];
     hiddenTokens?: TokenAddress[];
@@ -102,12 +147,14 @@ type MockStateParams = {
     grouping?: HomeAssetsTableGrouping;
     shownTokens?: TokenAddress[];
     localCurrency?: BaseCurrencyCode;
+    stakingPositions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
 };
 
 const createState = ({
     accounts,
     enabledNetworks = [BTC, ETH, POL],
     hasBitcoinOnlyFirmware = false,
+    isPortfolioTracker = false,
     rates = {},
     knownTokens = [USDC_ON_ETH, USDC_ON_POL],
     hiddenTokens = [],
@@ -115,14 +162,22 @@ const createState = ({
     grouping = 'default',
     shownTokens = [],
     localCurrency = 'usd',
-}: MockStateParams): HomeAssetTableState => {
+    stakingPositions = {},
+}: MockStateParams): AssetTableState => {
     const definitions = {
         coin: { data: knownTokens, hide: hiddenTokens, show: shownTokens },
     };
 
     return {
+        earn: {
+            staking: mockStakingState({
+                descriptors: [ETH_STAKING_PRODUCT, ADA_STAKING_PRODUCT, TRX_STAKING_PRODUCT],
+                positions: stakingPositions,
+            }),
+        },
         device: {
             selectedDevice: {
+                id: isPortfolioTracker ? PORTFOLIO_TRACKER_DEVICE_ID : undefined,
                 state: { staticSessionId: ALICE },
                 firmwareType: hasBitcoinOnlyFirmware
                     ? FirmwareType.BitcoinOnly
@@ -146,11 +201,12 @@ const createState = ({
             [POL]: { symbol: POL, name: 'Polygon PoS' },
             [DSOL]: { symbol: DSOL, name: 'Solana Devnet' },
             [ADA]: { symbol: ADA, name: 'Cardano' },
+            [TRX]: { symbol: TRX, name: 'Tron' },
         },
-    } as unknown as HomeAssetTableState;
+    } as unknown as AssetTableState;
 };
 
-const selectHomeAssetRowKeys = (state: HomeAssetTableState) => selectShownWalletAssetKeys(state);
+const selectHomeAssetRowKeys = (state: AssetTableState) => selectShownWalletAssetKeys(state);
 
 describe('the rows the table is given', () => {
     it('lists one key per asset and network', () => {
@@ -275,6 +331,33 @@ describe('the rows the table is given', () => {
         expect(selectHomeAssetRowKeys(state)).toEqual([]);
     });
 
+    it('keeps a network the user has not enabled in the Portfolio Tracker', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({ symbol: BTC }),
+                mockAccount({
+                    symbol: ETH,
+                    balance: '0',
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '10' }],
+                }),
+            ],
+            enabledNetworks: [],
+            hiddenTokens: [USDC_ON_ETH],
+            isPortfolioTracker: true,
+        });
+
+        expect(selectHomeAssetRowKeys(state)).toEqual([
+            getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
+        ]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
+            getWalletAssetKey({
+                deviceState: ALICE,
+                networkSymbol: ETH,
+                contractAddress: USDC_ON_ETH,
+            }),
+        ]);
+    });
+
     it('leaves out a network the device cannot use, enabled or not', () => {
         const state = createState({
             accounts: [
@@ -289,9 +372,9 @@ describe('the rows the table is given', () => {
         });
 
         expect(selectHomeAssetRowKeys(state)).toEqual([
-            getWalletAssetKey({ deviceState: ALICE, symbol: BTC }),
+            getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
         ]);
-        expect(selectHiddenWalletAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
     });
 
     it('leaves out a token nothing vouches for', () => {
@@ -362,8 +445,8 @@ describe('the rows the table is given', () => {
 
     const bitcoin = mockAccount({ symbol: BTC, index: 0, balance: '1' });
     const ethereum = mockAccount({ symbol: ETH, index: 1, balance: '1' });
-    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, symbol: BTC });
-    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, symbol: ETH });
+    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC });
+    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH });
     // Bitcoin outranks Ethereum until Ethereum's balance is written up.
     const twoAssetRates = { ...mockRate(BTC, 100000), ...mockRate(ETH, 3000) };
 
@@ -448,7 +531,7 @@ describe('the work a rate write costs', () => {
                     },
                 },
             },
-        } as unknown as HomeAssetTableState;
+        } as unknown as AssetTableState;
         const times = jest.spyOn(BigNumber.prototype, 'times');
 
         selectDisplayedWalletAssetKeys(touched);
@@ -468,9 +551,9 @@ describe('the total over the wallet', () => {
         ],
         rates: { ...mockRate(ETH, 3000), ...mockRate(BTC, 100000) },
     });
-    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, symbol: ETH });
-    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, symbol: BTC });
-    const cardanoKey = getWalletAssetKey({ deviceState: ALICE, symbol: ADA });
+    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH });
+    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC });
+    const cardanoKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: ADA });
 
     it('adds up every asset of the wallet', () => {
         expect(selectHomeAssetTotals(state).fiatValue?.toFixed()).toBe('56000');
@@ -481,69 +564,13 @@ describe('the total over the wallet', () => {
         expect(selectWalletAssetFiatValue(state, bitcoinKey)?.toFixed()).toBe('50000');
     });
 
-    it('counts only the accounts that hold the selected asset', () => {
-        const tokenKey = getWalletAssetKey({
-            deviceState: ALICE,
-            symbol: ETH,
-            contractAddress: USDC_ON_ETH,
-        });
-        const stateWithThreeEthereumAccounts = createState({
-            accounts: [
-                mockAccount({
-                    symbol: ETH,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '1', symbol: 'USDC' }],
-                }),
-                mockAccount({ symbol: ETH, index: 1 }),
-                mockAccount({ symbol: ETH, index: 2 }),
-            ],
-        });
-
-        expect(selectWalletAssetAccountCount(stateWithThreeEthereumAccounts, tokenKey)).toBe(1);
-        expect(selectWalletAssetAccountCount(stateWithThreeEthereumAccounts, ethereumKey)).toBe(3);
-    });
-
-    it('lists the accounts that hold the selected asset, each with what it holds of it', () => {
-        const tokenKey = getWalletAssetKey({
-            deviceState: ALICE,
-            symbol: ETH,
-            contractAddress: USDC_ON_ETH,
-        });
-        const stateWithTwoHolders = createState({
-            accounts: [
-                mockAccount({
-                    symbol: ETH,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '1', symbol: 'USDC' }],
-                }),
-                mockAccount({
-                    symbol: ETH,
-                    index: 1,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '0', symbol: 'USDC' }],
-                }),
-                mockAccount({
-                    symbol: ETH,
-                    index: 2,
-                    tokens: [{ contract: USDC_ON_ETH, balance: '5', symbol: 'USDC' }],
-                }),
-            ],
-        });
-
-        expect(
-            selectWalletAssetHoldings(stateWithTwoHolders, tokenKey).map(
-                ({ cryptoBalance }) => cryptoBalance,
-            ),
-        ).toEqual(['1', '5']);
-        expect(selectWalletAssetHoldings(stateWithTwoHolders, tokenKey)).toHaveLength(
-            selectWalletAssetAccountCount(stateWithTwoHolders, tokenKey),
-        );
-    });
-
     it('lists the accounts of the asset network that can sign and verify messages', () => {
         const tokenKey = getWalletAssetKey({
             deviceState: ALICE,
-            symbol: ETH,
+            networkSymbol: ETH,
             contractAddress: USDC_ON_ETH,
         });
-        const solanaKey = getWalletAssetKey({ deviceState: ALICE, symbol: DSOL });
+        const solanaKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: DSOL });
         const stateWithSigners = createState({
             accounts: [
                 mockAccount({
@@ -565,96 +592,93 @@ describe('the total over the wallet', () => {
         expect(selectWalletAssetSignVerifyAccounts(stateWithSigners, solanaKey)).toEqual([]);
     });
 
-    it('separates available from staked, pending, and withdrawing balances', () => {
+    it('separates available, earning and unstaking balances', () => {
+        const visible = mockAccount({ symbol: ETH, balance: '1' });
+        const hidden = mockAccount({ symbol: ETH, index: 1, balance: '10', isVisible: false });
         const staked = createState({
-            accounts: [
-                {
-                    ...mockAccount({ symbol: ETH, balance: '1' }),
-                    networkType: 'ethereum',
-                    misc: {
-                        stakingPools: [
-                            {
-                                name: 'Everstake',
-                                autocompoundBalance: '1000000000000000000',
-                                pendingBalance: '500000000000000000',
-                                pendingDepositedBalance: '250000000000000000',
-                                withdrawTotalAmount: '250000000000000000',
-                                claimableAmount: '0',
-                                depositedBalance: '0',
-                                restakedReward: '0',
-                            },
-                        ],
-                    },
-                } as Account,
-                {
-                    ...mockAccount({ symbol: ETH, index: 1, balance: '10', isVisible: false }),
-                    networkType: 'ethereum',
-                    misc: {
-                        stakingPools: [
-                            {
-                                name: 'Everstake',
-                                autocompoundBalance: '10000000000000000000',
-                                pendingBalance: '0',
-                                pendingDepositedBalance: '0',
-                                withdrawTotalAmount: '0',
-                                claimableAmount: '0',
-                                depositedBalance: '0',
-                                restakedReward: '0',
-                            },
-                        ],
-                    },
-                } as Account,
-            ],
+            accounts: [visible, hidden],
+            stakingPositions: {
+                [visible.key]: [
+                    mockStakingPosition({
+                        balances: balances({
+                            staked: amount('1000000000000000000'),
+                            pending: amount('750000000000000000'),
+                            unstaking: amount('250000000000000000'),
+                        }),
+                    }),
+                ],
+                [hidden.key]: [
+                    mockStakingPosition({
+                        balances: balances({ staked: amount('10000000000000000000') }),
+                    }),
+                ],
+            },
             rates: mockRate(ETH, 3000),
         });
 
         expect(selectWalletAssetAmount(staked, ethereumKey)).toBe('3');
         expect(selectWalletAssetAvailableAmount(staked, ethereumKey)).toBe('1');
-        expect(selectWalletAssetStakingAmount(staked, ethereumKey)).toBe('2');
-        expect(selectWalletAssetStakingRatio(staked, ethereumKey)).toBeCloseTo(2 / 3);
+        expect(selectWalletAssetStakingAmount(staked, ethereumKey)).toBe('1.75');
+        expect(selectWalletAssetStakingRatio(staked, ethereumKey)).toBeCloseTo(1.75 / 3);
+        expect(selectWalletAssetUnstakingAmount(staked, ethereumKey)).toBe('0.25');
+        expect(selectWalletAssetUnstakingRatio(staked, ethereumKey)).toBeCloseTo(0.25 / 3);
         expect(selectWalletAssetFiatValue(staked, ethereumKey)?.toFixed()).toBe('9000');
     });
 
-    it('counts a delegating Cardano account whole as staked', () => {
-        const delegating = createState({
-            accounts: [
-                {
-                    ...mockAccount({ symbol: ADA, balance: '3' }),
-                    networkType: 'cardano',
-                    balance: '3000000',
-                    misc: { staking: { isActive: true } },
-                } as Account,
-                {
-                    ...mockAccount({ symbol: ADA, index: 1, balance: '1' }),
-                    networkType: 'cardano',
-                    balance: '1000000',
-                    misc: { staking: { isActive: false } },
-                } as Account,
-            ],
-            enabledNetworks: [ADA],
+    it('counts unstaking and withdrawable TRX as unstaking', () => {
+        const account = mockAccount({ symbol: TRX, balance: '10' });
+        const unstaking = createState({
+            accounts: [account],
+            enabledNetworks: [TRX],
+            rates: mockRate(TRX, 1),
+            stakingPositions: {
+                [account.key]: [
+                    mockStakingPosition({
+                        productId: TRX_STAKING_PRODUCT.id,
+                        balances: balances({
+                            staked: amount('60000000'),
+                            unstaking: amount('25000000'),
+                            withdrawable: amount('15000000'),
+                            rewards: amount('2000000'),
+                        }),
+                    }),
+                ],
+            },
         });
+        const tronKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: TRX });
 
-        expect(selectWalletAssetAvailableAmount(delegating, cardanoKey)).toBe('1');
-        expect(selectWalletAssetStakingAmount(delegating, cardanoKey)).toBe('3');
-        expect(selectWalletAssetStakingRatio(delegating, cardanoKey)).toBeCloseTo(3 / 4);
+        expect(selectWalletAssetAmount(unstaking, tronKey)).toBe('110');
+        expect(selectWalletAssetFiatValue(unstaking, tronKey)?.toFixed()).toBe('110');
+        expect(selectWalletAssetStakingAmount(unstaking, tronKey)).toBe('60');
+        expect(selectWalletAssetAvailableAmount(unstaking, tronKey)).toBe('10');
+        expect(selectWalletAssetStakingRatio(unstaking, tronKey)).toBeCloseTo(60 / 110);
+        expect(selectWalletAssetUnstakingAmount(unstaking, tronKey)).toBe('40');
+        expect(selectWalletAssetUnstakingRatio(unstaking, tronKey)).toBeCloseTo(40 / 110);
     });
 
-    it('leaves a pending send out of what a delegating Cardano account stakes', () => {
-        const sending = createState({
-            accounts: [
-                {
-                    ...mockAccount({ symbol: ADA, balance: '2.5' }),
-                    networkType: 'cardano',
-                    balance: '3000000',
-                    misc: { staking: { isActive: true } },
-                } as Account,
-            ],
+    it('counts a liquid Cardano stake in the balance the account already holds', () => {
+        const delegating = mockAccount({ symbol: ADA, balance: '3' });
+        const idle = mockAccount({ symbol: ADA, index: 1, balance: '1' });
+        const delegated = createState({
+            accounts: [delegating, idle],
+            stakingPositions: {
+                [delegating.key]: [
+                    mockStakingPosition({
+                        productId: ADA_STAKING_PRODUCT.id,
+                        lockup: 'liquid',
+                        balances: balances({ staked: amount('3000000') }),
+                        unlocks: [],
+                        operations: ['unstake', 'claim', 'vote'],
+                    }),
+                ],
+            },
             enabledNetworks: [ADA],
         });
 
-        expect(selectWalletAssetStakingAmount(sending, cardanoKey)).toBe('2.5');
-        expect(selectWalletAssetAvailableAmount(sending, cardanoKey)).toBe('0');
-        expect(selectWalletAssetStakingRatio(sending, cardanoKey)).toBe(1);
+        expect(selectWalletAssetAmount(delegated, cardanoKey)).toBe('4');
+        expect(selectWalletAssetAvailableAmount(delegated, cardanoKey)).toBe('1');
+        expect(selectWalletAssetStakingAmount(delegated, cardanoKey)).toBe('3');
+        expect(selectWalletAssetStakingRatio(delegated, cardanoKey)).toBeCloseTo(3 / 4);
     });
 
     it('says nothing at all while no asset of the wallet can be priced', () => {
@@ -696,7 +720,7 @@ describe('the ticker of an asset', () => {
         shownTokens: [UNKNOWN_TOKEN],
     });
     const tokenKey = (contractAddress: TokenAddress) =>
-        getWalletAssetKey({ deviceState: ALICE, symbol: ETH, contractAddress });
+        getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH, contractAddress });
 
     it('is the token’s own ticker', () => {
         expect(selectWalletAssetTokenSymbol(state, tokenKey(USDC_ON_ETH))).toBe('USDC');
@@ -707,7 +731,7 @@ describe('the ticker of an asset', () => {
         expect(
             selectWalletAssetTokenSymbol(
                 state,
-                getWalletAssetKey({ deviceState: ALICE, symbol: ETH }),
+                getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH }),
             ),
         ).toBeNull();
     });
@@ -716,8 +740,8 @@ describe('the ticker of an asset', () => {
 describe('the networks the table can be grouped by', () => {
     const bitcoin = mockAccount({ symbol: BTC, index: 0, balance: '1' });
     const ethereum = mockAccount({ symbol: ETH, index: 1, balance: '1' });
-    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, symbol: BTC });
-    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, symbol: ETH });
+    const bitcoinKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC });
+    const ethereumKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH });
     // Bitcoin outranks Ethereum until Ethereum's balance is written up.
     const rates = { ...mockRate(BTC, 100000), ...mockRate(ETH, 3000) };
 
@@ -810,12 +834,38 @@ describe('the tokens the table leaves out', () => {
     it('tells apart what the user hid from what nothing vouches for', () => {
         const state = stateWithBitcoinBalance('1');
 
-        expect(selectHiddenWalletAssetKeys(state, 'hiddenByUser')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
             `${ALICE}/eth/${USDC_ON_ETH}`,
         ]);
-        expect(selectHiddenWalletAssetKeys(state, 'unrecognized')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'unrecognized')).toEqual([
             `${ALICE}/eth/${UNKNOWN_TOKEN}`,
         ]);
+    });
+
+    it("lists one account's hidden tokens with what that account holds of them", () => {
+        const first = mockAccount({
+            symbol: ETH,
+            tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '10' }],
+        });
+        const second = mockAccount({
+            symbol: ETH,
+            index: 1,
+            tokens: [
+                { symbol: 'usdc', contract: USDC_ON_ETH, balance: '5' },
+                { symbol: 'bad', contract: UNKNOWN_TOKEN, balance: '5' },
+            ],
+        });
+        const state = createState({ accounts: [first, second], hiddenTokens: [USDC_ON_ETH] });
+        const usdc = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC_ON_ETH,
+        });
+
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', first.key)).toEqual([usdc]);
+        expect(selectHiddenAssetKeys(state, 'unrecognized', first.key)).toEqual([]);
+        expect(selectHiddenAssetAmount(state, usdc, first.key)).toBe('10');
+        expect(selectWalletAssetAmount(state, usdc, true)).toBe('15');
     });
 
     it('hands back the same lists when a balance elsewhere changes', () => {
@@ -824,11 +874,11 @@ describe('the tokens the table leaves out', () => {
 
         // Both groups ask, as the page does: reselect keeps one previous result per selector,
         // not one per argument, so asking for a single reason would hide a cross-argument miss.
-        const byUserBefore = selectHiddenWalletAssetKeys(before, 'hiddenByUser');
-        const unrecognizedBefore = selectHiddenWalletAssetKeys(before, 'unrecognized');
+        const byUserBefore = selectHiddenAssetKeys(before, 'hiddenByUser');
+        const unrecognizedBefore = selectHiddenAssetKeys(before, 'unrecognized');
 
-        expect(selectHiddenWalletAssetKeys(after, 'hiddenByUser')).toBe(byUserBefore);
-        expect(selectHiddenWalletAssetKeys(after, 'unrecognized')).toBe(unrecognizedBefore);
+        expect(selectHiddenAssetKeys(after, 'hiddenByUser')).toBe(byUserBefore);
+        expect(selectHiddenAssetKeys(after, 'unrecognized')).toBe(unrecognizedBefore);
     });
 
     it('puts the most valuable hidden token first, and settles a tie on what is held', () => {
@@ -852,7 +902,7 @@ describe('the tokens the table leaves out', () => {
         });
 
         // Only the Ethereum one can be priced, so it leads; the other falls back to its balance.
-        expect(selectHiddenWalletAssetKeys(state, 'hiddenByUser')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
             `${ALICE}/eth/${USDC_ON_ETH}`,
             `${ALICE}/pol/${USDC_ON_POL}`,
         ]);
@@ -871,19 +921,81 @@ describe('the tokens the table leaves out', () => {
         });
         const assetKey = getWalletAssetKey({
             deviceState: ALICE,
-            symbol: ETH,
+            networkSymbol: ETH,
             contractAddress: USDC_ON_ETH,
         });
 
-        expect(selectWalletAssetSymbol(state, assetKey)).toBe(ETH);
+        expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
         expect(selectWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
         expect(selectWalletAssetFiatValue(state, assetKey)?.toFixed()).toBe('10');
+    });
+
+    it('describes a token held at zero for its own screen, but lists it nowhere', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '0' }],
+                }),
+            ],
+            rates: mockRate(ETH, 1, USDC_ON_ETH),
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC_ON_ETH,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
+        expect(selectListedWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
+        expect(selectListedWalletAssetAmount(state, assetKey)).toBe('0');
+        expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+        expect(selectHomeAssetRowKeys(state)).not.toContain(assetKey);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'unrecognized')).toEqual([]);
+    });
+
+    it('has no screen for a token at zero that nothing vouches for', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'scam', contract: UNKNOWN_TOKEN, balance: '0' }],
+                }),
+            ],
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: UNKNOWN_TOKEN,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+    });
+
+    it('has no screen for a token at zero that the user hid', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '0' }],
+                }),
+            ],
+            hiddenTokens: [USDC_ON_ETH],
+        });
+        const assetKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: USDC_ON_ETH,
+        });
+
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
     });
 
     it('says why a token is hidden, and nothing for one that is shown', () => {
         const state = stateWithBitcoinBalance('1');
         const getTokenKey = (contractAddress: TokenAddress) =>
-            getWalletAssetKey({ deviceState: ALICE, symbol: ETH, contractAddress });
+            getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH, contractAddress });
 
         expect(selectWalletAssetHiddenReason(state, getTokenKey(USDC_ON_ETH))).toBe('hiddenByUser');
         expect(selectWalletAssetHiddenReason(state, getTokenKey(UNKNOWN_TOKEN))).toBe(
@@ -892,7 +1004,7 @@ describe('the tokens the table leaves out', () => {
         expect(
             selectWalletAssetHiddenReason(
                 state,
-                getWalletAssetKey({ deviceState: ALICE, symbol: BTC }),
+                getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
             ),
         ).toBeUndefined();
     });
@@ -909,7 +1021,7 @@ describe('the tokens the table leaves out', () => {
             hiddenTokens: [USDC_ON_POL],
         });
 
-        expect(selectHiddenWalletAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
     });
 });
 
@@ -1254,7 +1366,7 @@ describe('the menu over the table', () => {
 
         expect(selectIsHomeAssetTableMenuAvailable(state)).toBe(true);
         expect(selectHomeAssetGrouping(state)).toBe('networks');
-        expect(selectAreHomeAssetSmallBalancesDisplayed(state)).toBe(false);
+        expect(selectAreAssetTableSmallBalancesDisplayed(state)).toBe(false);
         expect(selectDisplayedWalletAssetKeys(state)).toEqual([]);
     });
 
@@ -1263,7 +1375,7 @@ describe('the menu over the table', () => {
 
         expect(selectIsHomeAssetTableMenuAvailable(state)).toBe(false);
         expect(selectHomeAssetGrouping(state)).toBe('default');
-        expect(selectAreHomeAssetSmallBalancesDisplayed(state)).toBe(true);
+        expect(selectAreAssetTableSmallBalancesDisplayed(state)).toBe(true);
         expect(selectDisplayedWalletAssetKeys(state)).toEqual([`${ALICE}/btc/`]);
     });
 });

@@ -4,11 +4,7 @@ import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type DeviceRootState, selectDeviceButtonRequests } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkByEvmChainId,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAddressByNetworkAndPath,
@@ -17,11 +13,12 @@ import {
 import { findAccountsByAddress } from '@suite-common/wallet-utils';
 import { Card, Column, DotIndicator, H4, Modal, Row } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const MessageText = styled.pre`
     font-family: monospace;
@@ -104,7 +101,7 @@ export const SignMessageModal = ({
                     <Row columnGap={16} rowGap={4} flexWrap="wrap" margin={{ top: 8 }}>
                         {network && (
                             <Row gap={4}>
-                                <TokenIcon size={16} symbol={network.symbol} />
+                                <TokenIcon size={16} networkSymbol={network.symbol} />
                                 {account ? (
                                     <AccountLabel
                                         account={account}

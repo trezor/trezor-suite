@@ -2,9 +2,9 @@ import { type TooltipProps } from 'recharts';
 
 import { type Formatters, useFormatters } from '@suite-common/formatters';
 import { type SignOperator } from '@suite-common/suite-types';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Row } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import type { CryptoGraphProps } from '#src/components/suite/graph/types';
@@ -28,7 +28,7 @@ const formatAmount = (
                 <Row margin={{ right: 4 }}>
                     <FormattedCryptoAmount
                         value={amount}
-                        symbol={symbol}
+                        networkSymbol={symbol}
                         signValue={sign}
                         disableHiddenPlaceholder
                     />
@@ -110,7 +110,11 @@ export const GraphTooltipAccount = ({
                 formatters,
             )}
             balance={
-                <FormattedCryptoAmount disableHiddenPlaceholder value={balance} symbol={symbol} />
+                <FormattedCryptoAmount
+                    disableHiddenPlaceholder
+                    value={balance}
+                    networkSymbol={symbol}
+                />
             }
         />
     );

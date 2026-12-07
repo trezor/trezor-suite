@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import type { TokenAddress } from '@suite-common/tokens';
@@ -16,6 +16,7 @@ import type {
     PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import { calculateTronFeeBreakdown, getTronResources } from '@suite-common/wallet-utils';
 import { type UseFormReturn, useForm } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 
@@ -33,24 +34,38 @@ export const getDefaultFeeLimit = (
     return referenceFee?.feeLimit;
 };
 
+const CUSTOM_FEE_FIELDS = [
+    'customFeePerUnit',
+    'customFeeLimit',
+    'customMaxFeePerGas',
+    'customMaxPriorityFeePerGas',
+] as const satisfies ReadonlyArray<keyof FeesFormValues>;
+
+type CustomFeeField = (typeof CUSTOM_FEE_FIELDS)[number];
+
 const syncCustomFeeDefaults = (
     networkType: NetworkType | undefined,
     form: UseFormReturn<FeesFormValues>,
     feePerUnit: string | undefined,
     referenceFee: PrecomposedTransactionFinal | undefined,
+    fieldsThatHeldValue: ReadonlySet<CustomFeeField>,
 ) => {
     const values = form.getValues();
+    const wasCleared = (name: CustomFeeField) => !values[name] && fieldsThatHeldValue.has(name);
+    const shouldFillDefault = (name: CustomFeeField) => !values[name] && !wasCleared(name);
 
-    if (!values.customFeePerUnit && feePerUnit) {
+    if (shouldFillDefault('customFeePerUnit') && feePerUnit) {
         form.setValue('customFeePerUnit', feePerUnit);
     }
     const defaultFeeLimit = getDefaultFeeLimit(networkType, referenceFee);
     const shouldUpdateFeeLimit =
-        networkType === 'tron' ? !!defaultFeeLimit : !values.customFeeLimit && !!defaultFeeLimit;
-    if (!values.customMaxFeePerGas && referenceFee?.maxFeePerGas) {
+        networkType === 'tron'
+            ? !wasCleared('customFeeLimit') && !!defaultFeeLimit
+            : shouldFillDefault('customFeeLimit') && !!defaultFeeLimit;
+    if (shouldFillDefault('customMaxFeePerGas') && referenceFee?.maxFeePerGas) {
         form.setValue('customMaxFeePerGas', referenceFee.maxFeePerGas);
     }
-    if (!values.customMaxPriorityFeePerGas && referenceFee?.maxPriorityFeePerGas) {
+    if (shouldFillDefault('customMaxPriorityFeePerGas') && referenceFee?.maxPriorityFeePerGas) {
         form.setValue('customMaxPriorityFeePerGas', referenceFee.maxPriorityFeePerGas);
     }
     if (shouldUpdateFeeLimit) {
@@ -103,6 +118,11 @@ export const useFeesForm = ({
         referenceFee?.estimatedFeeLimit ??
         (networkType === 'ethereum' ? (referenceFee?.feeLimit ?? customEstimate) : undefined);
 
+    const getTronBurnedFeeSun = (feeLimit: string) =>
+        account &&
+        calculateTronFeeBreakdown(referenceFee, getTronResources(account), account.symbol, feeLimit)
+            ?.burnedFeeSun;
+
     const form = useForm<FeesFormValues>({
         validation: feesFormValidationSchema,
         defaultValues: {
@@ -116,14 +136,39 @@ export const useFeesForm = ({
             networkFeeInfo,
             symbol: account?.symbol,
             minimalFeeLimit,
+            availableBalance: account?.availableBalance,
+            getTronBurnedFeeSun,
             translate,
             isEip1559Fee,
             isTrc20: networkType === 'tron' && !!tokenContract,
         },
     });
 
+    // Form dirtiness cannot tell a cleared field from a mounted one that never had a value.
+    const fieldsThatHeldValueRef = useRef(new Set<CustomFeeField>());
+
     useEffect(() => {
-        syncCustomFeeDefaults(networkType, form, trimmedFeePerUnit, referenceFee);
+        const rememberFieldsWithValue = (values: Partial<FeesFormValues>) => {
+            CUSTOM_FEE_FIELDS.forEach(name => {
+                if (values[name]) fieldsThatHeldValueRef.current.add(name);
+            });
+        };
+        rememberFieldsWithValue(form.getValues());
+
+        return form.subscribe({
+            formState: { values: true },
+            callback: ({ values }) => rememberFieldsWithValue(values),
+        });
+    }, [form]);
+
+    useEffect(() => {
+        syncCustomFeeDefaults(
+            networkType,
+            form,
+            trimmedFeePerUnit,
+            referenceFee,
+            fieldsThatHeldValueRef.current,
+        );
     }, [networkType, trimmedFeePerUnit, referenceFee, form]);
 
     return form;

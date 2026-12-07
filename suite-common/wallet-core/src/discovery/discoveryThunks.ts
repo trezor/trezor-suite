@@ -26,7 +26,7 @@ import {
 } from '@suite-common/suite-types';
 import { getNewInstanceNumber } from '@suite-common/suite-utils';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
-import { type TrezorConnectBackendType, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type BackendType, type TrezorConnectBackendType } from '@suite-common/wallet-config';
 import {
     type DiscoveryOutcome,
     type DiscoveryStatus,
@@ -46,6 +46,7 @@ import TrezorConnect, {
 } from '@trezor/connect';
 import { type DiscoverAccountsProgress } from '@trezor/connect-common/src/types/api/account/discoverAccounts';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type SuiteCompatibleThunk, type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { createAccountInfoRequestListener } from './accountInfoRequestListener';
@@ -60,10 +61,12 @@ import { getErrorCode, hasDiscoveryEnded, shouldFetchAssetsAfterDiscovery } from
 import { type CreateAccountActionProps, accountsActions } from '../accounts/accountsActions';
 import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
 import {
+    type FetchAndUpdateAccountThunkState,
     fetchAndUpdateAccountThunk,
     reportAccountInfoThunk,
     reportWalletBalanceThunk,
 } from '../accounts/accountsThunks';
+import { selectEffectiveBackendType } from '../blockchain/blockchainSelectors';
 import {
     type WalletCoreCompoundRootState,
     selectAccountsToBeForgotten,
@@ -80,7 +83,8 @@ const DEVICE_CANCELLATION_CODES = ['Method_Cancel', 'Failure_ActionCancelled'];
 type DiscoveryReportingThunkState = TokenDefinitionsRootState &
     WalletCoreCompoundRootState &
     NetworksRootState &
-    PersistentDeviceDataRootState;
+    PersistentDeviceDataRootState &
+    FetchAndUpdateAccountThunkState;
 type DiscoveryReportingDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
 
 type ProgressEvent = UiEventBundleProgress<DiscoverAccountsProgress>['payload'];
@@ -215,8 +219,9 @@ const transformProgressEventData = (
     { response, progress, total }: ProgressEvent,
     deviceState: StaticSessionId,
     discovery: DiscoveryStatus,
+    backendType: BackendType | undefined,
 ) => {
-    const { index, symbol, type: accountType, path, backendType } = response;
+    const { index, symbol, type: accountType, path } = response;
 
     const accountInfo: AccountInfo = !response.failed
         ? response
@@ -241,7 +246,9 @@ const transformProgressEventData = (
             !response.empty ||
             !response.last || // empty account is visible if not the last one
             (response.type === 'normal' && response.index === 0), // first normal account is always visible on web & desktop
-        ...(!response.failed ? { failed: undefined } : { failed: true, error: response.error }),
+        ...(!response.failed
+            ? { failed: undefined }
+            : { failed: true, error: response.error, errorCode: response.code }),
     };
 
     const discoveryPayload: DiscoveryStatus = {
@@ -307,7 +314,13 @@ const completeDiscovery = (
     deviceState: TrezorDeviceWithState['state'],
     { dispatch, fetchAndSaveMetadata, getState }: CompleteDiscoveryParams,
 ) => {
-    dispatch(updateDiscoveryThunk({ status: { status: 'complete' }, path: devicePath }));
+    dispatch(
+        updateDiscoveryThunk({
+            status: { status: 'complete' },
+            path: devicePath,
+            staticSessionId: deviceState.staticSessionId,
+        }),
+    );
     dispatch(fetchAndSaveMetadata(deviceState.staticSessionId));
     dispatch(deviceActions.setDiscovered(deviceState.staticSessionId, true));
 
@@ -347,9 +360,9 @@ export const cancelDiscoveryThunk = createThunk<
     cancelDiscovery({ device, isSilent: false }, dispatch),
 );
 
-type CancelDiscoveryForRestartThunkState = UpdateDiscoveryThunkState;
+export type CancelDiscoveryForRestartThunkState = UpdateDiscoveryThunkState;
 
-type CancelDiscoveryForRestartThunkDeps = UpdateDiscoveryThunkDeps;
+export type CancelDiscoveryForRestartThunkDeps = UpdateDiscoveryThunkDeps;
 
 export const cancelDiscoveryForRestartThunk = createThunk<
     void,
@@ -539,6 +552,7 @@ export const runDiscoveryThunk = createThunk<
                     event,
                     deviceState.staticSessionId,
                     currentDiscovery,
+                    selectEffectiveBackendType(getState(), asNetworkSymbol(event.response.symbol)),
                 );
 
                 // no non-empty account encountered and not the last event, enqueue account for postponed creation
@@ -764,9 +778,7 @@ type StartDiscoveryThunkParams = {
 
 export type StartDiscoveryThunkState = RunDiscoveryThunkState;
 
-export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
-    thunks: FetchAndSaveMetadataDep;
-};
+export type StartDiscoveryThunkDeps = RunDiscoveryThunkDeps;
 
 export const startDiscoveryThunk = createThunk<
     void,
@@ -894,6 +906,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
                 event,
                 device.state.staticSessionId,
                 discovery,
+                selectEffectiveBackendType(getState(), asNetworkSymbol(event.response.symbol)),
             );
 
             dispatch(
@@ -958,6 +971,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
                           errorCode: result.error.code,
                       },
                 path: updatedDevice.path,
+                staticSessionId,
             }),
         );
         dispatch(deviceActions.setDiscovered(staticSessionId, result.success));
@@ -1044,9 +1058,7 @@ type StartOrRestartDiscoveryThunkParams = {
 
 type StartOrRestartDiscoveryThunkState = RunDiscoveryThunkState;
 
-type StartOrRestartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
-    thunks: FetchAndSaveMetadataDep;
-};
+type StartOrRestartDiscoveryThunkDeps = RunAdditionalDiscoveryThunkDeps & StartDiscoveryThunkDeps;
 
 /**
  * Helper to restart discovery for currently selected device

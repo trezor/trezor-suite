@@ -1,7 +1,7 @@
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAreSatsAmountUnit,
     selectBaseCurrency,
@@ -10,10 +10,11 @@ import {
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { valuablesBaseCurrencyCodes } from '@trezor/blockchain-link-types';
 import { Skeleton, TOOLTIP_DELAY_LONG, TruncateWithTooltip } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
-import { BaseCurrencyValue, HiddenPlaceholder } from '#src/components/suite';
-import { useSelector } from '#src/hooks/suite';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type BaseCurrencyProps = {
     isLoading?: boolean;

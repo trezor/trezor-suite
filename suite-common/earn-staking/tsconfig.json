@@ -6,7 +6,9 @@
         { "path": "../device" },
         { "path": "../earn-staking-common" },
         { "path": "../message-system" },
+        { "path": "../networks" },
         { "path": "../react-query" },
+        { "path": "../wallet-config" },
         { "path": "../wallet-core" },
         { "path": "../wallet-types" },
         { "path": "../wallet-utils" },
@@ -19,8 +21,10 @@
         {
             "path": "../../networks/network-module/network-module-types"
         },
+        { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" },
         { "path": "../suite-types" },
         { "path": "../test-utils" },
         {

@@ -1,4 +1,5 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
@@ -100,7 +101,6 @@ export const YieldDepositForm = () => {
     const wrapPendingTransaction =
         pendingTransaction?.type === 'wrap' ? pendingTransaction : undefined;
 
-    const nativeSymbol = getNetworkDisplaySymbol(account.symbol);
     // Approximate fiat value shown under the amount input, from the token's own rate.
     const approxFiat = {
         symbol: token.networkSymbol,
@@ -128,18 +128,13 @@ export const YieldDepositForm = () => {
             isBalance: true,
             withSymbol: false,
         });
-    // The wrap step blocks unless the balance exceeds the recommended reserve, the later steps
-    // only below the minimum one, so each quotes the threshold that blocks it.
-    const blockingReserve =
-        flow.currentStep === 'wrap' ? gasReserve.recommended : gasReserve.minimum;
-
     const insufficientFeeReserve = isNativeFeeInsufficient
-        ? { amount: formatReserve(blockingReserve), nativeSymbol }
+        ? { amount: formatReserve(gasReserve.recommended), networkSymbol: account.symbol }
         : undefined;
 
     const feeReserveTopUpRecommendation =
         nativeFeeStatus === 'below-recommended'
-            ? { amount: formatReserve(gasReserve.recommended), nativeSymbol }
+            ? { amount: formatReserve(gasReserve.recommended), networkSymbol: account.symbol }
             : undefined;
 
     // Max keeps the recommended reserve aside and says so; wrapping into it manually stays
@@ -155,7 +150,10 @@ export const YieldDepositForm = () => {
               })
             : 'none';
 
-    const wrapReserveNotice = { amount: formatReserve(gasReserve.recommended), nativeSymbol };
+    const wrapReserveNotice = {
+        amount: formatReserve(gasReserve.recommended),
+        networkSymbol: account.symbol,
+    };
 
     const renderWrapWarning = () => {
         if (!wrapPendingTransaction && insufficientFeeReserve) {
@@ -180,10 +178,6 @@ export const YieldDepositForm = () => {
     const renderApproveWarning = () => {
         if (approvalPendingTransaction) {
             return undefined;
-        }
-
-        if (insufficientFeeReserve) {
-            return <YieldActionStepWarning insufficientFeeReserve={insufficientFeeReserve} />;
         }
 
         if (shouldCheckApproveAmount && isAmountTooHigh) {
@@ -392,13 +386,22 @@ export const YieldDepositForm = () => {
                                 title: (
                                     <Translation
                                         id="TR_EARN_YIELD_WRAP_TITLE"
-                                        values={{ nativeSymbol, tokenSymbol: token.symbol }}
+                                        values={{
+                                            nativeSymbol: (
+                                                <AssetSymbol networkSymbol={account.symbol} />
+                                            ),
+                                            tokenSymbol: token.symbol,
+                                        }}
                                     />
                                 ),
                                 description: (
                                     <Translation
                                         id="TR_EARN_YIELD_WRAP_DESCRIPTION"
-                                        values={{ nativeSymbol }}
+                                        values={{
+                                            nativeSymbol: (
+                                                <AssetSymbol networkSymbol={account.symbol} />
+                                            ),
+                                        }}
                                     />
                                 ),
                                 onEdit: isDisabled ? undefined : returnToWrapStep,
@@ -415,7 +418,6 @@ export const YieldDepositForm = () => {
                                         )}
                                         <YieldWrapStep
                                             token={token}
-                                            nativeSymbol={nativeSymbol}
                                             availableAmount={account.formattedBalance}
                                             receivingAmount={liveAmount || '0'}
                                             isSubmitting={isSubmittingAction}
@@ -461,7 +463,7 @@ export const YieldDepositForm = () => {
                                         summaryValue={
                                             <FormattedCryptoAmount
                                                 value={maxAmount}
-                                                symbol={token.symbol}
+                                                networkSymbol={token.symbol}
                                             />
                                         }
                                         approvedAmount={allowanceAmount || undefined}
@@ -474,7 +476,6 @@ export const YieldDepositForm = () => {
                                             isDisabled ||
                                             isAmountEmpty ||
                                             isAmountInvalidDecimals ||
-                                            isNativeFeeInsufficient ||
                                             isSubmittingApprove ||
                                             !!approvalPendingTransaction
                                         }
@@ -514,7 +515,7 @@ export const YieldDepositForm = () => {
                                         summaryValue={
                                             <FormattedCryptoAmount
                                                 value={maxAmount}
-                                                symbol={token.symbol}
+                                                networkSymbol={token.symbol}
                                             />
                                         }
                                         warning={
@@ -522,7 +523,6 @@ export const YieldDepositForm = () => {
                                                 <YieldActionStepWarning
                                                     isInsufficientFunds={isAmountTooHigh}
                                                     isApprovalInsufficient={isApprovalInsufficient}
-                                                    insufficientFeeReserve={insufficientFeeReserve}
                                                     feeReserveTopUpRecommendation={
                                                         feeReserveTopUpRecommendation
                                                     }
@@ -536,7 +536,6 @@ export const YieldDepositForm = () => {
                                             isDisabled ||
                                             hasBlockingAmountIssue ||
                                             isApprovalInsufficient ||
-                                            isNativeFeeInsufficient ||
                                             isSubmittingAction ||
                                             !!depositPendingTransaction
                                         }
@@ -564,7 +563,9 @@ export const YieldDepositForm = () => {
                                                 wrappedAmount !== null
                                                     ? {
                                                           networkSymbol: account.symbol,
-                                                          symbol: nativeSymbol,
+                                                          symbol: getNetworkDisplaySymbol(
+                                                              account.symbol,
+                                                          ),
                                                           decimals: token.decimals,
                                                       }
                                                     : token,

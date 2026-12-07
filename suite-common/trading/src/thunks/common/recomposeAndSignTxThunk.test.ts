@@ -4,19 +4,25 @@ import { type DeviceReducerState, prepareDeviceReducer } from '@suite-common/dev
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
-import { type Account, type FeesState } from '@suite-common/wallet-types';
+import {
+    type Account,
+    type FeesState,
+    type FormStateTradingExchange,
+} from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { type RecomposeAndSignTxThunkState } from './recomposeAndSignTxThunk';
 import { accountBtc } from '../../__fixtures__/utils';
+import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '../../constants';
 import { type TradingState, initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 import { type TradingError, type TradingErrorCode, type TradingFulfillValue } from '../../types';
@@ -58,6 +64,7 @@ const tradingReducer = prepareTradingReducer({
 const trxSymbol = asNetworkSymbol('trx');
 const ethSymbol = asNetworkSymbol('eth');
 const solSymbol = asNetworkSymbol('sol');
+const polSymbol = asNetworkSymbol('pol');
 const btcFeeData = {
     blockHeight: 890366,
     blockTime: 10,
@@ -93,6 +100,10 @@ const fees: FeesState = {
         data: btcFeeData,
     },
     [solSymbol]: {
+        status: 'loaded',
+        data: btcFeeData,
+    },
+    [polSymbol]: {
         status: 'loaded',
         data: btcFeeData,
     },
@@ -159,6 +170,7 @@ describe('recomposeAndSignTxThunk', () => {
                 wallet: combineReducers({
                     accounts: () => [account],
                     blockchain: () => blockchainInitialState,
+                    transactions: () => transactionsInitialState,
                     fees: mockedSuiteReducer,
                     settings: () => initialWalletSettingsState,
                     trading: tradingReducer,
@@ -255,17 +267,21 @@ describe('recomposeAndSignTxThunk', () => {
     const missingFeeLevel: TradingError = { type: 'sign-tx-error', code: 'missing-fee-level' };
 
     it.each<[string, unknown, TradingError]>([
-        ['when levels were not found', undefined, missingFeeLevel],
-        ['when levels do not contain a normal object', {}, missingFeeLevel],
+        ['when levels were not found', undefined, { ...missingFeeLevel, composableFeeLevels: [] }],
+        [
+            'when levels do not contain a normal object',
+            {},
+            { ...missingFeeLevel, composableFeeLevels: [] },
+        ],
         [
             'when levels contain normal object with type not final',
             { normal: { type: 'nonfinal', feeLimit: '10' } },
-            missingFeeLevel,
+            { ...missingFeeLevel, composableFeeLevels: ['normal'] },
         ],
         [
             'when levels contain normal object without feeLimit',
             { normal: { type: 'final' } },
-            missingFeeLevel,
+            { ...missingFeeLevel, composableFeeLevels: ['normal'] },
         ],
         [
             'when levels contain normal object with error message',
@@ -273,6 +289,7 @@ describe('recomposeAndSignTxThunk', () => {
             {
                 ...missingFeeLevel,
                 cause: { source: 'precompose', errorMessage: { id: 'AMOUNT_IS_NOT_ENOUGH' } },
+                composableFeeLevels: [],
             },
         ],
     ])('should return error for custom fees %s', async (_, levels, expectedPayload) => {
@@ -485,6 +502,7 @@ describe('recomposeAndSignTxThunk', () => {
         expect(response.payload).toEqual({
             type: 'sign-tx-error',
             code: 'cannot-create-transaction',
+            composableFeeLevels: [],
         });
 
         expect(mockSignAndPushSendFormTransaction).toHaveBeenCalledTimes(0);
@@ -517,6 +535,7 @@ describe('recomposeAndSignTxThunk', () => {
         expect(response.payload).toEqual({
             type: 'sign-tx-error',
             code: 'cannot-create-transaction',
+            composableFeeLevels: [],
         });
 
         expect(mockSignAndPushSendFormTransaction).toHaveBeenCalledTimes(0);
@@ -561,6 +580,7 @@ describe('recomposeAndSignTxThunk', () => {
                 source: 'precompose',
                 errorMessage: { id: 'AMOUNT_IS_NOT_ENOUGH', values: { error: 'error' } },
             },
+            composableFeeLevels: [],
         });
 
         expect(mockSignAndPushSendFormTransaction).toHaveBeenCalledTimes(0);
@@ -845,6 +865,116 @@ describe('recomposeAndSignTxThunk', () => {
         },
     );
 
+    describe('when the composed asset is checked against the traded asset', () => {
+        const usdtToken = { contract: '0xC2132D05D31c914a87C6611C10748AEb04B58e8F' } as TokenInfo;
+
+        const tokenTradeFormState: FormStateTradingExchange = {
+            activeSection: 'exchange',
+            isSlip24Active: false,
+            recipientName: 'Provider',
+            send: {
+                cryptoId: undefined,
+                accountKey: undefined,
+                symbol: polSymbol,
+                contractAddress: '0xc2132d05d31c914a87c6611c10748aeb04b58e8f',
+                amount: '12',
+            },
+            receive: {
+                cryptoId: undefined,
+                accountKey: undefined,
+                symbol: ethSymbol,
+                amount: '0.006',
+            },
+        };
+
+        const dispatchWithComposedToken = (
+            composedToken: TokenInfo | undefined,
+            tradingFormState: FormStateTradingExchange = tokenTradeFormState,
+        ) => {
+            const { store } = getMocks({
+                composedTransactionInfo: {
+                    ...mockComposedTransactionInfo,
+                    composed: { ...mockComposedTransactionInfo.composed, token: usdtToken },
+                },
+            });
+            const account = {
+                ...accountBtc,
+                symbol: polSymbol,
+                networkType: 'ethereum',
+            } as Account;
+            const signAndPushSendFormTransaction = jest
+                .fn<Promise<TradingFulfillValue>, []>()
+                .mockResolvedValueOnce({ success: true, payload: { txid: 'txid' } });
+
+            (
+                composeSendFormTransactionFeeLevelsThunk as unknown as jest.Mock
+            ).mockImplementationOnce(
+                createThunk(
+                    composeSendFormTransactionFeeLevelsThunk.typePrefix,
+                    (_, { fulfillWithValue }) =>
+                        fulfillWithValue({
+                            normal: {
+                                type: 'final',
+                                token: composedToken,
+                                outputs: [{ address: 'address', amount: '12000000' }],
+                            },
+                        }),
+                ),
+            );
+
+            const response = store.dispatch(
+                tradingThunks.recomposeAndSignTxThunk({
+                    account,
+                    address: 'address',
+                    amount: '12',
+                    tradingFormState,
+                    signAndPushSendFormTransaction,
+                }),
+            );
+
+            return { response, signAndPushSendFormTransaction };
+        };
+
+        it('should refuse to sign a native transfer for a token trade', async () => {
+            const { response, signAndPushSendFormTransaction } =
+                dispatchWithComposedToken(undefined);
+            const result = await response;
+
+            expect(result.meta.requestStatus).toBe('rejected');
+            expect(result.payload).toEqual({
+                type: 'sign-tx-error',
+                code: 'cannot-create-transaction',
+            });
+            expect(signAndPushSendFormTransaction).not.toHaveBeenCalled();
+        });
+
+        it('should sign when the composed token is the traded token', async () => {
+            const { response, signAndPushSendFormTransaction } =
+                dispatchWithComposedToken(usdtToken);
+            const result = await response;
+
+            expect(result.meta.requestStatus).toBe('fulfilled');
+            expect(signAndPushSendFormTransaction).toHaveBeenCalledTimes(1);
+        });
+
+        it('should sign a native transfer when the traded native coin has the zero contract address', async () => {
+            const { response, signAndPushSendFormTransaction } = dispatchWithComposedToken(
+                undefined,
+                {
+                    ...tokenTradeFormState,
+                    send: {
+                        ...tokenTradeFormState.send,
+                        contractAddress: CONTRACT_ADDRESS_FOR_NATIVE_TOKEN,
+                    },
+                },
+            );
+            const result = await response;
+
+            expect(result.meta.requestStatus).toBe('fulfilled');
+            expect(signAndPushSendFormTransaction).toHaveBeenCalledTimes(1);
+        });
+    });
+
     it('should return successful recomposed and signed transaction using custom fees', async () => {
         const { store, account, tradingFormState } = getMocks({
             composedTransactionInfo: {
@@ -1018,8 +1148,8 @@ describe('recomposeAndSignTxThunk', () => {
                 composed: {
                     feePerByte: '100',
                     // offers-page estimate against a placeholder (warm) recipient
-                    estimatedFeeLimit: '6428500', // SUN
-                    feeLimit: '64285', // energy units
+                    estimatedFeeLimit: '6428500',
+                    feeLimit: '6428500',
                     token: { contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' } as TokenInfo,
                     fee: '6428500',
                 },
@@ -1041,7 +1171,7 @@ describe('recomposeAndSignTxThunk', () => {
                         normal: {
                             type: 'final',
                             // recompose against the real (cold) recipient — higher energy
-                            feeLimit: '120000',
+                            feeLimit: '12000000',
                             estimatedFeeLimit: '12000000',
                             fee: '12000000',
                             outputs: [{ amount: '10000000' }],
@@ -1064,6 +1194,66 @@ describe('recomposeAndSignTxThunk', () => {
         expect(mockSignAndPushSendFormTransaction).toHaveBeenCalledTimes(1);
         expect(mockSignAndPushSendFormTransaction.mock.calls[0][0].formState.feeLimit).toBe(
             '12000000',
+        );
+    });
+
+    it('should sign the edited Tron fee limit of the custom level', async () => {
+        const { store, tradingFormState } = getMocks({
+            composedTransactionInfo: {
+                selectedFee: 'custom',
+                composed: {
+                    feePerByte: '100',
+                    estimatedFeeLimit: '6428500',
+                    feeLimit: '9000000',
+                    token: { contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' } as TokenInfo,
+                    fee: '9000000',
+                },
+            },
+        });
+
+        const account = { ...accountBtc, symbol: trxSymbol, networkType: 'tron' } as Account;
+
+        const mockSignAndPushSendFormTransaction = jest.fn().mockResolvedValueOnce({
+            success: true,
+            payload: { txid: 'txid' },
+        });
+
+        (composeSendFormTransactionFeeLevelsThunk as unknown as jest.Mock).mockImplementationOnce(
+            createThunk(
+                composeSendFormTransactionFeeLevelsThunk.typePrefix,
+                (_, { fulfillWithValue }) =>
+                    fulfillWithValue({
+                        normal: {
+                            type: 'final',
+                            feeLimit: '6428500',
+                            estimatedFeeLimit: '6428500',
+                            fee: '6428500',
+                            outputs: [{ amount: '10000000' }],
+                        },
+                        custom: {
+                            type: 'final',
+                            feeLimit: '9000000',
+                            estimatedFeeLimit: '6428500',
+                            fee: '9000000',
+                            outputs: [{ amount: '10000000' }],
+                        },
+                    }),
+            ),
+        );
+
+        const response = await store.dispatch(
+            tradingThunks.recomposeAndSignTxThunk({
+                account,
+                address: 'address',
+                amount: '0.1',
+                tradingFormState,
+                signAndPushSendFormTransaction: mockSignAndPushSendFormTransaction,
+            }),
+        );
+
+        expect(response.meta.requestStatus).toBe('fulfilled');
+        expect(mockSignAndPushSendFormTransaction.mock.calls[0][0].formState.feeLimit).toBe(
+            '9000000',
         );
     });
 

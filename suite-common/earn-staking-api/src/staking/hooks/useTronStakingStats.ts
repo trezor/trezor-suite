@@ -12,7 +12,9 @@ export function useTronStakingStats(
         staleTime: 5 * 60 * 1000, // 5 minutes
         ...queryOptions,
         queryKey: commonQueryKeys.tronStakingStats(),
-        queryFn: getTronStakingStats,
+        // The staking product info shares this key, so leaving the signal unread keeps an unmount
+        // from cancelling its request.
+        queryFn: () => getTronStakingStats(),
     });
 
     const maxApr = stats.data?.length ? Math.max(...stats.data.map(({ apr }) => apr)) : null;

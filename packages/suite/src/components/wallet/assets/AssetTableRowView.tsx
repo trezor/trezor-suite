@@ -1,0 +1,69 @@
+import { type ReactNode } from 'react';
+
+import { AssetItem } from '@suite/assets';
+import { type TokenAddress } from '@suite-common/tokens';
+import { type AssetBalance } from '@suite-common/wallet-types';
+import { Column, Table } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
+import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
+
+type AssetTableRowViewProps = {
+    networkSymbol: NetworkSymbol;
+    contractAddress?: TokenAddress;
+    isStaking?: boolean;
+    badge?: ReactNode;
+    identity?: ReactNode;
+    balance: AssetBalance | null;
+    onOpen: () => void;
+    hasBorderTop?: boolean;
+    assetNameTestId?: string;
+    'data-testid': string;
+};
+
+export const AssetTableRowView = ({
+    networkSymbol,
+    contractAddress,
+    isStaking,
+    badge,
+    identity,
+    balance,
+    onOpen,
+    hasBorderTop,
+    assetNameTestId,
+    'data-testid': testId,
+}: AssetTableRowViewProps) => (
+    <Table.Row hasBorderTop={hasBorderTop} onClick={onOpen} data-testid={testId}>
+        <Table.Cell data-testid={assetNameTestId}>
+            {identity ?? (
+                <AssetItem.Identity
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    showNetworkIcon
+                    badge={badge}
+                    data-testid="@dashboard/home-asset/name"
+                />
+            )}
+        </Table.Cell>
+        <Table.Cell align="end">
+            {!isStaking && (
+                <Column alignItems="flex-end">
+                    <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                    <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                </Column>
+            )}
+        </Table.Cell>
+        <Table.Cell align="end">
+            {balance !== null && (
+                <AssetItem.Balance
+                    fiatAmountTestId="@asset-table/fiat-balance"
+                    cryptoAmountTestId="@asset-table/crypto-balance"
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    balance={balance}
+                />
+            )}
+        </Table.Cell>
+    </Table.Row>
+);

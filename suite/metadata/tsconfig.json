@@ -39,9 +39,6 @@
             "path": "../../suite-common/transaction-search"
         },
         {
-            "path": "../../suite-common/wallet-config"
-        },
-        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -52,6 +49,7 @@
         { "path": "../device" },
         { "path": "../intl" },
         { "path": "../settings" },
+        { "path": "../suite-lifecycle" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {
@@ -61,9 +59,13 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/eslint" },
         { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" },
         { "path": "../../packages/requirements" }
     ]
 }

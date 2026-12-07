@@ -41,6 +41,7 @@ jobs:
       CURRENTS_CI_BUILD_ID: ${{ inputs.currents-ci-build-id }}
       CURRENTS_MACHINE_ID: windows-${{ matrix.runner }}
       COMPOSE_FILE: ./docker/docker-compose.suite-ci-e2e.yml
+      DOCKER_HOST: tcp://127.0.0.1:2375
       UBUNTU_WSL_IMAGE_URL: https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl
       UBUNTU_WSL_IMAGE_SHA256: bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e
     steps:
@@ -48,14 +49,27 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
 
+      - name: Start test environment in Docker inside WSL
+        id: start-test-env
+        env:
+          CONTAINERS: ${{ inputs.containers }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ubuntu-wsl.wsl" "$UBUNTU_WSL_IMAGE_URL"
+          echo "$UBUNTU_WSL_IMAGE_SHA256  $RUNNER_TEMP/ubuntu-wsl.wsl" | sha256sum -c -
+          node suite/e2e/scripts/windows/start-test-env.ts "$(cygpath -w "$RUNNER_TEMP/ubuntu-wsl.wsl")" $CONTAINERS
+        background: true
+
       - name: Install e2e workspace
+        uses: ./.github/actions/minimal-yarn-install
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-        run: yarn workspaces focus @trezor/suite-e2e @suite-app/desktop-app
+        with:
+          focus: "@trezor/suite-e2e @suite-app/desktop-app"
+          safedep: "false"
 
       # Desktop fixtures still open a Chromium context, so the headless shell must be present.
       - name: Install Playwright Chromium
@@ -68,7 +82,7 @@ jobs:
         run: yarn message-system-sign-config
 
       - name: Download desktop build
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ inputs.download-artifact-name }}
           path: artifact-download
@@ -76,13 +90,8 @@ jobs:
       - name: Extract desktop build
         run: tar -xzf artifact-download/app-build.tar.gz -C suite-app/desktop-app
 
-      - name: Start test environment in Docker inside WSL
-        env:
-          CONTAINERS: ${{ inputs.containers }}
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/ubuntu-wsl.wsl" "$UBUNTU_WSL_IMAGE_URL"
-          echo "$UBUNTU_WSL_IMAGE_SHA256  $RUNNER_TEMP/ubuntu-wsl.wsl" | sha256sum -c -
-          yarn workspace @trezor/suite-e2e test-env:windows "$(cygpath -w "$RUNNER_TEMP/ubuntu-wsl.wsl")" $CONTAINERS
+      - name: Wait for test environment
+        wait: start-test-env
 
       - name: Run Playwright E2E Tests
         env:
@@ -92,18 +101,8 @@ jobs:
           GH_BRANCH: ${{ github.ref_name }}
           PW_CONFIG: ./playwright-config/playwright-desktop-windows.config.ts
         run: |
-          DISCOVERY_FILE="$(cygpath -w "$RUNNER_TEMP/pwc-discovery.txt")"
-
-          yarn workspace @trezor/suite-e2e test:orchestrated:e2e discover \
-            --pwc-discovery-file "$DISCOVERY_FILE" \
-            --config=$PW_CONFIG
-
-          yarn workspace @trezor/suite-e2e test:orchestrated:e2e run \
-            --pwc-discovery-file "$DISCOVERY_FILE" \
-            --config=$PW_CONFIG \
-            --pwc-cancel-after-failures false \
-            --pwc-disable-test-tags \
-            --pwc-skip-reporter-injection
+          yarn workspace @trezor/suite-e2e test:orchestrated:discover --config=$PW_CONFIG
+          yarn workspace @trezor/suite-e2e test:orchestrated:run --config=$PW_CONFIG --pwc-cancel-after-failures false
 
       - name: Extract and Attach Logs to Currents
         if: ${{ !cancelled() }}

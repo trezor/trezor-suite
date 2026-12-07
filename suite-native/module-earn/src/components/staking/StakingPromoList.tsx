@@ -1,17 +1,26 @@
 import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/networks';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { Card, CardDivider, HStack, Text, VStack } from '@suite-native/atoms';
+import {
+    BottomSheetModal,
+    Button,
+    Card,
+    CardDivider,
+    HStack,
+    Text,
+    TitleHeader,
+    VStack,
+} from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingDesktopOnlyBottomSheet } from './StakingDesktopOnlyBottomSheet';
 import { StakingPromoListItem } from './StakingPromoListItem';
 import { StakingPromoListProvider } from './StakingPromoListProvider';
-import { selectStakingPromoListSymbols } from '../../earnScreenSelectors';
+import { selectStakingPromoListDescriptors } from '../../earnScreenSelectors';
 import { useMessageSystemEarnDashboard } from '../../hooks/earn/useMessageSystemEarnDashboard';
 import { useStakingPromoNavigation } from '../../hooks/staking/useStakingPromoNavigation';
 import { EarnEnableNetworkBottomSheet } from '../earn/EarnEnableNetworkBottomSheet';
@@ -31,7 +40,7 @@ export const StakingPromoList = () => {
     const { analytics } = useServices(injectNativeAnalytics);
     const { isDisabled } = useMessageSystemEarnDashboard('staking');
 
-    const stakingSymbols = useSelector(selectStakingPromoListSymbols);
+    const promoDescriptors = useSelector(selectStakingPromoListDescriptors);
 
     const {
         selectAccountSheetRef,
@@ -43,6 +52,8 @@ export const StakingPromoList = () => {
         onEnableNetworkPress,
         onEnableNetworkDismiss,
         infoSheetRef,
+        unsupportedNetworkSheetRef,
+        closeUnsupportedNetworkSheet,
         chosenAccounts,
         pendingEnableSymbol,
         onPromoItemPress,
@@ -69,10 +80,13 @@ export const StakingPromoList = () => {
                         <EarnPromoDisabledBanner type="staking" />
                     ) : (
                         <>
-                            {stakingSymbols.map(symbol => (
-                                <React.Fragment key={symbol}>
+                            {promoDescriptors.map(descriptor => (
+                                <React.Fragment key={descriptor.id}>
                                     <CardDivider horizontalPadding={0} />
-                                    <StakingPromoListItem symbol={symbol} onPress={onItemPress} />
+                                    <StakingPromoListItem
+                                        descriptor={descriptor}
+                                        onPress={onItemPress}
+                                    />
                                 </React.Fragment>
                             ))}
                         </>
@@ -101,6 +115,19 @@ export const StakingPromoList = () => {
             />
 
             <StakingDesktopOnlyBottomSheet ref={infoSheetRef} />
+
+            <BottomSheetModal ref={unsupportedNetworkSheetRef}>
+                <VStack spacing="sp24" paddingHorizontal="sp8">
+                    <TitleHeader
+                        title={<Translation id="moduleSettings.notSupported" />}
+                        titleVariant="headline-sm"
+                        textAlign="center"
+                    />
+                    <Button onPress={closeUnsupportedNetworkSheet}>
+                        <Translation id="generic.buttons.gotIt" />
+                    </Button>
+                </VStack>
+            </BottomSheetModal>
         </>
     );
 };

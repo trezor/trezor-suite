@@ -2,27 +2,31 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
-import { useDevice } from '@suite/device';
+import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { selectHasExperimentalFeature } from '@suite/settings';
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type TradingBridgeSpeed,
     type TradingSignAndPushSendFormTransactionProps,
     exchangeThunks,
     isTradingError,
     selectTradingExchangeActiveTrade,
+    selectTradingExchangeQuotesRequest,
     selectTradingExchangeSelectedQuote,
     selectTradingExchangeSelectedQuoteTimestamp,
     selectTradingIsSlip24Allowed,
     tradingExchangeActions,
+    withQuotesRequestBridgeSpeed,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
@@ -34,12 +38,12 @@ import { type TradingExchangeConfirmTradeProps } from '#src/types/trading/tradin
 import { useTradingErrorToast } from './useTradingErrorToast';
 
 export const useTradingExchangeTradeActions = () => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const { showTradingErrorToast } = useTradingErrorToast();
-    const { device } = useDevice();
 
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const selectedQuoteTimestamp = useSelector(selectTradingExchangeSelectedQuoteTimestamp);
+    const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
     const trade = useSelector(selectTradingExchangeActiveTrade);
 
     const { account: formAccount } = useTradingFormAccount('exchange');
@@ -174,6 +178,24 @@ export const useTradingExchangeTradeActions = () => {
         const { returnUrl, triggerAnalyticsTradeConfirmation, processResponseData, nextStep } =
             commonFunctions;
 
+        const device = selectSelectedDevice(getState());
+        if (!device?.connected || !device.available) {
+            showTradingErrorToast({ type: 'sign-tx-error', code: 'device-not-connected' });
+
+            return;
+        }
+
+        if (device.state?.staticSessionId !== account.deviceState) {
+            dispatch(
+                notificationsActions.addToast({
+                    type: 'sign-tx-error',
+                    error: WALLET_MISMATCH_ERROR_CODE,
+                }),
+            );
+
+            return;
+        }
+
         await dispatch(
             exchangeThunks.signDataAndConfirmThunk({
                 account,
@@ -219,7 +241,9 @@ export const useTradingExchangeTradeActions = () => {
                     processResponseData,
                     nextStep,
                 }),
-            ).unwrap();
+            )
+                .unwrap()
+                .catch(() => undefined); // TODO: #34979 will remove toasts from thunks and this catch will be removed as well
 
             isConfirmed = !!confirmedTrade;
         } catch (e) {
@@ -238,8 +262,31 @@ export const useTradingExchangeTradeActions = () => {
         return isConfirmed;
     };
 
+    const changeBridgeSpeed = async (bridgeSpeed: TradingBridgeSpeed) => {
+        if (!quotesRequest) {
+            return false;
+        }
+
+        dispatch(tradingExchangeActions.setIsLoading(true));
+        dispatch(
+            tradingExchangeActions.saveQuoteRequest(
+                withQuotesRequestBridgeSpeed({ request: quotesRequest, bridgeSpeed }),
+            ),
+        );
+
+        const isConfirmed = await refreshSelectedQuote();
+
+        if (!isConfirmed) {
+            dispatch(tradingExchangeActions.saveQuoteRequest(quotesRequest));
+        }
+        dispatch(tradingExchangeActions.setIsLoading(false));
+
+        return isConfirmed;
+    };
+
     return {
         account,
+        changeBridgeSpeed,
         confirmTrade,
         refreshSelectedQuote,
         sendTransaction,

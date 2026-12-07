@@ -32,7 +32,7 @@ test.describe.skip('Tor discovery', { tag: ['@group=manual'] }, () => {
                 ],
                 category: TestCategory.Settings,
                 priority: TestPriority.Critical,
-                stream: TestStream.Connect,
+                stream: TestStream.Network,
                 osMatrix: [TestOsMatrix.Linux, TestOsMatrix.Windows, TestOsMatrix.MacOSArm],
             }),
         },

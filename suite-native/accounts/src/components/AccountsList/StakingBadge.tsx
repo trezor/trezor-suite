@@ -1,17 +1,21 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
-    type StakeRootState,
-    isCardanoStakedWithFiveBinaries,
-    isSupportedAdaStakingNetworkSymbol,
-    selectFirstCardanoAccountStakedWithFiveBinaries,
-} from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+    type StakingDeviceRootState,
+    type StakingPositionEntry,
+    selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectStakingAccountNotice,
+} from '@suite-common/earn-staking';
+import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
+import { getNetworkType } from '@suite-common/wallet-config';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { CompoundRoundedIcon } from '@suite-native/atoms';
 import { type IconName, type IconSize } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Color } from '@trezor/theme';
+
+import { ExternalPoolBadge } from './ExternalPoolBadge';
+import { TronUnassignedVotesBadge } from './TronUnassignedVotesBadge';
 
 type CompoundIcon = {
     name: IconName;
@@ -19,40 +23,49 @@ type CompoundIcon = {
     size?: IconSize;
 };
 
-const BASE_ICON: CompoundIcon = {
-    name: 'piggyBank',
-    color: 'contentSecondary',
-    size: 'small',
-};
+const STAKING_ICONS: CompoundIcon[] = [
+    { name: 'piggyBank', color: 'contentSecondary', size: 'small' },
+];
+const STAKING_WARNING_ICONS: CompoundIcon[] = [
+    ...STAKING_ICONS,
+    { name: 'warning', color: 'contentWarning', size: 'small' },
+];
 
-const WARNING_ICON: CompoundIcon = {
-    name: 'warning',
-    color: 'contentWarning',
-    size: 'small',
-};
+const hasOutdatedProvider = ({ position }: StakingPositionEntry) =>
+    hasStakingPositionWarning(position, 'outdated-provider');
 
 type StakingBadgeProps = {
     networkSymbol: NetworkSymbol;
-    account?: Account;
+    accountKey?: AccountKey;
 };
 
-export const StakingBadge = ({ networkSymbol, account }: StakingBadgeProps) => {
-    const firstAccountStakedWithFiveBinaries = useSelector((state: StakeRootState) =>
-        selectFirstCardanoAccountStakedWithFiveBinaries(state),
+export const StakingBadge = ({ networkSymbol, accountKey }: StakingBadgeProps) => {
+    const notice = useSelector((state: StakingDeviceRootState) =>
+        accountKey === undefined ? null : selectStakingAccountNotice(state, accountKey),
+    );
+    const hasNetworkWarning = useSelector(
+        (state: StakingDeviceRootState) =>
+            accountKey === undefined &&
+            selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).some(
+                hasOutdatedProvider,
+            ),
+    );
+    const hasWarning = hasNetworkWarning || notice?.kind === 'outdated-provider';
+
+    const stakingIcon = (
+        <CompoundRoundedIcon
+            containerSize={22}
+            compoundIcons={hasWarning ? STAKING_WARNING_ICONS : STAKING_ICONS}
+        />
     );
 
-    const shouldShowWarningIcon = useMemo(() => {
-        if (!isSupportedAdaStakingNetworkSymbol(networkSymbol)) return false;
+    if (hasWarning) return stakingIcon;
+    if (notice?.kind === 'external-provider' && getNetworkType(networkSymbol) === 'cardano') {
+        return <ExternalPoolBadge shouldShowStakingIcon />;
+    }
+    if (notice?.kind === 'votes-left') {
+        return <TronUnassignedVotesBadge count={notice.count} shouldShowStakingIcon />;
+    }
 
-        if (account) return isCardanoStakedWithFiveBinaries(account);
-
-        return !!firstAccountStakedWithFiveBinaries;
-    }, [firstAccountStakedWithFiveBinaries, networkSymbol, account]);
-
-    const compoundIcons = useMemo<CompoundIcon[]>(
-        () => [BASE_ICON, ...(shouldShowWarningIcon ? [WARNING_ICON] : [])],
-        [shouldShowWarningIcon],
-    );
-
-    return <CompoundRoundedIcon containerSize={22} compoundIcons={compoundIcons} />;
+    return stakingIcon;
 };

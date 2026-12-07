@@ -2,16 +2,27 @@
 import type { Page } from '@playwright/test';
 
 import { checkEvoluRelayServerRunning } from '@suite-common/e2e-evolu-client';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { PerfMetrics } from '@trezor/perf-e2e';
 
 import { AnalyticsFixture, AnalyticsHelper } from './analytics';
+import { AnvilFork } from './anvil';
+import { AnvilBlockbook, BLOCKBOOK_STARTUP_TIMEOUT_MS } from './anvilBlockbook';
+import type { AnvilForkOptions } from './anvilNetworks';
 import { ClipboardFixture } from './clipboard';
 import { isDesktopProject } from './common';
 import { databaseTabFixture } from './databaseTabFixture';
+import {
+    LIGHTHOUSE_FIXTURE_TIMEOUT,
+    LighthouseMode,
+    getLighthouseMode,
+} from '../performance/lighthouseConfig';
+import { type LighthouseFlow, startLighthouseFlow } from '../performance/lighthouseTimespan';
 import { measurePerformance } from '../performance/perfMeasure';
 import { EvoluClient } from './helpers/evoluClient';
 import { IndexedDbFixture } from './indexedDb';
 import { BlockbookMock } from './mocks/blockBookMock';
+import { EarnStakingApiMock } from './mocks/earnStakingApiMock';
 import { FirmwareReleaseConfigMock } from './mocks/firmwareReleaseConfigMock';
 import { MetadataMock } from './mocks/metadataMock';
 import { SolanaStakingMock } from './mocks/solanaStakingMock';
@@ -21,6 +32,7 @@ import { TronEarnApiMock } from './mocks/tronEarnApiMock';
 import { YieldMock } from './mocks/yieldMock';
 import { ActivityPage } from './pageObjects/activityPage';
 import { AnalyticsSection } from './pageObjects/analyticsSection';
+import { AssetDetailPage } from './pageObjects/assetDetailPage';
 import { AssetsSection } from './pageObjects/assetsSection';
 import { ConnectPermissionsModal } from './pageObjects/connectPermissionsModal';
 import { ConnectSelectAccountModal } from './pageObjects/connectSelectAccountModal';
@@ -35,6 +47,7 @@ import { PaginationControl } from './pageObjects/pagination';
 import { PromoBanner } from './pageObjects/promoBanner';
 import { RecoveryModal } from './pageObjects/recoveryModal';
 import { SettingsPage } from './pageObjects/settings/settingsPage';
+import { EarnStakingDashboardSection } from './pageObjects/staking/earnStakingDashboardSection';
 import { StakingSection } from './pageObjects/staking/stakingSection';
 import { TronStakingSection } from './pageObjects/staking/tronStakingSection';
 import { ToastSection } from './pageObjects/toastSection';
@@ -63,6 +76,7 @@ type Fixtures = {
     feeSection: FeeSection;
     assetsSection: AssetsSection;
     homeAssetsSection: HomeAssetsSection;
+    assetDetailPage: AssetDetailPage;
     metadataPage: MetadataPage;
     trezorInput: TrezorInput;
     analytics: AnalyticsFixture;
@@ -72,6 +86,9 @@ type Fixtures = {
     tradingStore: TradingStoreFixture;
     metadataMock: MetadataMock;
     blockbookMock: BlockbookMock;
+    anvilFork: AnvilForkOptions;
+    anvil: AnvilFork;
+    anvilBlockbook: AnvilBlockbook;
     firmwareReleaseConfigMock: FirmwareReleaseConfigMock;
     solanaStakingMock: SolanaStakingMock;
     tradingMock: TradingMock;
@@ -79,8 +96,10 @@ type Fixtures = {
     connectPermissionsModal: ConnectPermissionsModal;
     connectSelectAccountModal: ConnectSelectAccountModal;
     stakingSection: StakingSection;
+    earnStakingDashboardSection: EarnStakingDashboardSection;
     tronStakingSection: TronStakingSection;
     tronEarnApiMock: TronEarnApiMock;
+    earnStakingApiMock: EarnStakingApiMock;
     earnNutshellModal: EarnNutshellModal;
     yieldSection: YieldSection;
     yieldFlowSection: YieldFlowSection;
@@ -102,6 +121,7 @@ type Fixtures = {
         ) => Promise<PerfMetrics | null>;
     };
     promoBanner: PromoBanner;
+    lighthouseFlow: LighthouseFlow;
 };
 
 const test = suiteBaseTest.extend<Fixtures>({
@@ -138,6 +158,9 @@ const test = suiteBaseTest.extend<Fixtures>({
     feeSection: async ({ page }, use) => {
         await use(new FeeSection(page));
     },
+    assetDetailPage: async ({ page }, use) => {
+        await use(new AssetDetailPage(page));
+    },
     homeAssetsSection: async ({ page }, use) => {
         await use(new HomeAssetsSection(page));
     },
@@ -173,6 +196,23 @@ const test = suiteBaseTest.extend<Fixtures>({
         await use(blockbookMock);
         blockbookMock.stop();
     },
+    anvilFork: [{ symbol: asNetworkSymbol('eth') }, { option: true }],
+    anvil: async ({ anvilFork }, use) => {
+        const anvil = new AnvilFork(anvilFork);
+        await anvil.start();
+        await use(anvil);
+        await anvil.stop();
+    },
+    anvilBlockbook: [
+        async ({ anvil }, use) => {
+            const anvilBlockbook = new AnvilBlockbook(anvil);
+            await anvilBlockbook.start();
+            await use(anvilBlockbook);
+            await anvilBlockbook.stop();
+        },
+        // Own timeout, so a slow Blockbook start does not eat the test's time.
+        { timeout: BLOCKBOOK_STARTUP_TIMEOUT_MS + 60_000 },
+    ],
     firmwareReleaseConfigMock: async ({ page, device, trezorUserEnv }, use) => {
         const firmwareReleaseConfigMock = new FirmwareReleaseConfigMock(
             page,
@@ -195,7 +235,7 @@ const test = suiteBaseTest.extend<Fixtures>({
         await tradingMock.stop();
     },
     tradingResponses: async ({ page }, use) => {
-        await use(observeTradingResponses(page));
+        await use(await observeTradingResponses(page));
     },
     connectSelectAccountModal: async ({ page }, use) => {
         await use(new ConnectSelectAccountModal(page));
@@ -206,10 +246,19 @@ const test = suiteBaseTest.extend<Fixtures>({
     stakingSection: async ({ page }, use) => {
         await use(new StakingSection(page));
     },
+    earnStakingDashboardSection: async ({ page }, use) => {
+        await use(new EarnStakingDashboardSection(page));
+    },
     tronStakingSection: async ({ page }, use) => {
         await use(new TronStakingSection(page));
     },
-    tronEarnApiMock: async ({ page }, use) => {
+    earnStakingApiMock: async ({ page }, use) => {
+        const earnStakingApiMock = new EarnStakingApiMock(page);
+        await earnStakingApiMock.start();
+        await use(earnStakingApiMock);
+    },
+    // Started after the shared staking mock, so its representative list answers the Tron stats.
+    tronEarnApiMock: async ({ page, earnStakingApiMock: _earnStakingApiMock }, use) => {
         const tronEarnApiMock = new TronEarnApiMock(page);
         await tronEarnApiMock.start();
         await use(tronEarnApiMock);
@@ -254,15 +303,32 @@ const test = suiteBaseTest.extend<Fixtures>({
         await use(evoluClient);
         await evoluClient.dispose();
     },
-    perf: async ({ page }, use, testInfo) => {
+    // The timespan must wrap measurePerformance, or opening it lands inside the measured time.
+    perf: async ({ page, electronConf, lighthouseFlow }, use, testInfo) => {
+        if (!electronConf.measurePerf) {
+            throw new Error(
+                'perf.measure requires test.use({ electronConf: { measurePerf: true } }).',
+            );
+        }
         await use({
             measure: (scenario, interaction) =>
-                measurePerformance(page, testInfo, scenario, interaction),
+                lighthouseFlow.recordStep(scenario, () =>
+                    measurePerformance(page, testInfo, scenario, interaction),
+                ),
         });
     },
     promoBanner: async ({ page }, use) => {
         await use(new PromoBanner(page));
     },
+    lighthouseFlow: [
+        async ({ page, electronApp }, use, testInfo) => {
+            const flow = await startLighthouseFlow({ page, electronApp, testInfo });
+            await flow.recordWholeTest(() => use(flow));
+            await flow.finish();
+        },
+        // Attaching and auditing must not eat into the test's own timeout.
+        { auto: getLighthouseMode() === LighthouseMode.Test, timeout: LIGHTHOUSE_FIXTURE_TIMEOUT },
+    ],
 });
 
 export { test };

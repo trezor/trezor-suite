@@ -1,8 +1,9 @@
 import { type ReactNode, useMemo } from 'react';
 
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import type { PrecomposedTransactionError } from '@suite-common/wallet-types';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
 export type UsePrecomposedTransactionErrorProps = {
@@ -19,6 +20,9 @@ const VALID_PRECOMPOSED_ERRORS: PrecomposedTransactionError['error'][] = [
     'REMAINING_BALANCE_LESS_THAN_RENT',
     'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
     'TR_STAKE_TX_PREPARATION_FAILED',
+    'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
+    'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
+    'TR_STAKE_SOL_NOTHING_TO_CLAIM',
     'NOT-ENOUGH-FUNDS',
 ];
 
@@ -89,6 +93,21 @@ export const usePrecomposedTransactionError = ({
             case 'TR_STAKE_TX_PREPARATION_FAILED':
                 return (
                     <Translation id="transactionManagement.precomposedTransaction.errors.stakeTxPreparationFailed" />
+                );
+
+            case 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED':
+                return (
+                    <Translation id="transactionManagement.precomposedTransaction.errors.stakedBalanceChanged" />
+                );
+
+            case 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID':
+                return (
+                    <Translation id="transactionManagement.precomposedTransaction.errors.solanaStakingFeeEstimateInvalid" />
+                );
+
+            case 'TR_STAKE_SOL_NOTHING_TO_CLAIM':
+                return (
+                    <Translation id="transactionManagement.precomposedTransaction.errors.solanaStakingNothingToClaim" />
                 );
 
             default:

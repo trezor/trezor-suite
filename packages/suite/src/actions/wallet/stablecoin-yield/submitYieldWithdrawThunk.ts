@@ -1,7 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
-import { openDeferredModal } from '@suite/modal';
 import { events } from '@suite-common/analytics';
-import { type StablecoinYieldTxSimulationParams } from '@suite-common/earn-stablecoin';
+import { selectSelectedDevice } from '@suite-common/device';
 import {
     type ComposeYieldWithdrawTransactionThunkState,
     YIELD_PREFIX,
@@ -17,13 +16,13 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
-    getYieldErrorTranslationKey,
-    getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    sendYieldTransaction,
-} from './signingHelpers';
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from '../earnTransaction';
+import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
 
 type SubmitYieldWithdrawPayload = {
     flowKey: string;
@@ -33,9 +32,9 @@ type SubmitYieldWithdrawPayload = {
 };
 
 type SubmitYieldWithdrawThunkState = ComposeYieldWithdrawTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitYieldWithdrawThunkDeps = SendYieldTransactionDeps & {
+type SubmitYieldWithdrawThunkDeps = SendEarnTransactionDeps & {
     services: DesktopAnalyticsDep;
 };
 
@@ -46,6 +45,7 @@ export const submitYieldWithdrawThunk = createThunk<
 >(
     `${YIELD_PREFIX}/thunk/submitWithdraw`,
     async ({ flowKey, flowData, amount, flowType }, { dispatch, getState, extra }) => {
+        const device = selectSelectedDevice(getState());
         const reportSubmitError = (errorMessage = 'submit-failed') =>
             extra.services.analytics.report({
                 type: events.yieldWithdrawEvent.name,
@@ -92,14 +92,14 @@ export const submitYieldWithdrawThunk = createThunk<
             const { unsignedTransaction } = composeResult;
 
             const userAcceptedTxSimulation = await dispatch(
-                openDeferredModal({
-                    type: 'earn-yield-tx-simulation',
-                    data: {
+                openEarnTransactionSimulationThunk(
+                    {
                         flow: flowType,
                         unsignedTx: unsignedTransaction,
                         account,
-                    } satisfies StablecoinYieldTxSimulationParams,
-                }),
+                    },
+                    device,
+                ),
             );
 
             if (userAcceptedTxSimulation === undefined) {
@@ -121,23 +121,19 @@ export const submitYieldWithdrawThunk = createThunk<
                 return;
             }
 
-            const { selectedFee, selectedFeeLevel } = userAcceptedTxSimulation;
             const reviewToken = flowType === 'redeem' ? flowData.receiptToken : flowData.token;
 
-            const result = await sendYieldTransaction({
+            const result = await sendEarnTransaction({
                 account,
                 amount,
                 token: reviewToken,
                 unsignedTransaction,
-                flowKey,
-                flowType,
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee,
-                selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             // A deliberate user cancel — not reported as a failure.
             if (result.status === 'cancelled') {
@@ -187,7 +183,7 @@ export const submitYieldWithdrawThunk = createThunk<
                 }),
             );
         } catch (error) {
-            if (isYieldPushError(error)) {
+            if (isEarnBroadcastError(error)) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account: flowData.account,
@@ -198,13 +194,7 @@ export const submitYieldWithdrawThunk = createThunk<
             }
             console.error(error);
             reportSubmitError(getYieldSubmitErrorAnalyticsMessage(error));
-            dispatch(
-                yieldActions.setError({
-                    flowType,
-                    flowKey,
-                    error: getYieldErrorTranslationKey(error),
-                }),
-            );
+            dispatch(showYieldSubmitErrorThunk({ flowType, flowKey, error }));
         } finally {
             dispatch(yieldActions.finishSubmittingAction({ flowType, flowKey }));
         }

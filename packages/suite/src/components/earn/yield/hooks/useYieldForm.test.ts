@@ -5,7 +5,6 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenSymbol } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     FALLBACK_YIELD_GAS_RESERVE,
     type ResolvedYieldFlowData,
@@ -15,6 +14,7 @@ import {
     initialStablecoinYieldSessionState,
 } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useYieldForm } from './useYieldForm';
@@ -181,7 +181,7 @@ describe('useYieldForm', () => {
     it('keeps the dynamic reserve aside from the wrap max amount', () => {
         mockSession.step = 'wrap';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.01', recommended: '0.05' },
+            gasReserve: { recommended: '0.05' },
         });
 
         expect(result.current.maxAmount).toBe('0.15');
@@ -190,7 +190,7 @@ describe('useYieldForm', () => {
     it('offers nothing to wrap and reports insufficient fees within the reserve', () => {
         mockSession.step = 'wrap';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.1', recommended: '0.2' },
+            gasReserve: { recommended: '0.2' },
         });
 
         expect(result.current.maxAmount).toBe('0');
@@ -205,8 +205,7 @@ describe('useYieldForm', () => {
     });
 
     it.each([
-        { balance: '0.001', expected: 'insufficient' },
-        { balance: '0.003', expected: 'below-recommended' },
+        { balance: '0.001', expected: 'below-recommended' },
         { balance: '0.2', expected: 'sufficient' },
     ] as const)(
         'reports the token vault fee status $expected for a $balance native balance',
@@ -229,7 +228,7 @@ describe('useYieldForm', () => {
                         vault,
                         flowKey: FLOW_KEY,
                         session: mockSession,
-                        gasReserve: { minimum: '0.002', recommended: '0.005' },
+                        gasReserve: { recommended: '0.005' },
                     }),
                 { services: createTestServices() },
             );
@@ -241,7 +240,7 @@ describe('useYieldForm', () => {
     it('does not recommend a top-up after the wrap step of a wrapped-native vault', () => {
         mockSession.step = 'approve';
         const { result } = renderYieldForm({
-            gasReserve: { minimum: '0.1', recommended: '0.5' },
+            gasReserve: { recommended: '0.5' },
         });
 
         expect(result.current.nativeFeeStatus).toBe('sufficient');
@@ -251,7 +250,7 @@ describe('useYieldForm', () => {
         mockSession.step = 'action';
         const { result } = renderYieldForm({
             flowType: 'withdraw',
-            gasReserve: { minimum: '1', recommended: '2' },
+            gasReserve: { recommended: '2' },
         });
 
         expect(result.current.nativeFeeStatus).toBe('sufficient');

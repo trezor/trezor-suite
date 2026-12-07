@@ -1,9 +1,19 @@
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+
 import { deviceActions } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import {
+    type PersistentDeviceData,
+    type StoredAuthenticateDeviceResult,
+    type StoredEntropyCheckResult,
+    type TrezorDevice,
+} from '@suite-common/suite-types';
 import { getBrowserName, getBrowserVersion, getOsVersion } from '@suite-common/suite-utils';
 import { accountsActions } from '@suite-common/wallet-core';
 import { type Account, type DiscoveryStatus } from '@suite-common/wallet-types';
 import { DEVICE } from '@trezor/connect';
+import type { VerifyAuthenticityProofResult } from '@trezor/device-authenticity';
 import {
     getCommitHash,
     getEnvironment,
@@ -21,6 +31,21 @@ import { type DeepPartial } from '@trezor/type-utils';
 import { type LogEntry } from './types';
 
 export const REDACTED_REPLACEMENT = '[redacted]';
+
+// Never persisted or exported, so tokens match within one app run but cannot be linked across runs
+// or confirmed by hashing a known device id. Created on first use, not on import, so that importing
+// this module never depends on crypto.getRandomValues being polyfilled yet.
+let deviceIdSalt: Uint8Array | undefined;
+
+/** Lets a redacted log match one device across its sections without revealing the device id. */
+export const redactDeviceId = (deviceId: string | null | undefined) => {
+    if (!deviceId) return REDACTED_REPLACEMENT;
+
+    deviceIdSalt ??= randomBytes(16);
+    const token = bytesToHex(hmac(sha256, deviceIdSalt, utf8ToBytes(deviceId))).slice(0, 8);
+
+    return `[redacted-${token}]`;
+};
 
 export const startTime = new Date().toUTCString();
 
@@ -99,7 +124,16 @@ export const redactAccount = (
 // inferred type in the emitted declaration.
 type RedactedDevice = Omit<
     DeepPartial<TrezorDevice>,
-    'id' | 'label' | 'state' | 'firmwareReleaseConfigInfo' | 'features' | 'metadata'
+    | 'id'
+    | 'label'
+    | 'state'
+    | 'firmwareReleaseConfigInfo'
+    | 'features'
+    | 'metadata'
+    | 'passwords'
+    | 'key'
+    | 'descriptor'
+    | 'thp'
 > & {
     id: string;
     label: string | undefined;
@@ -107,6 +141,10 @@ type RedactedDevice = Omit<
     firmwareReleaseConfigInfo: string | undefined;
     features: object | undefined;
     metadata: string | undefined;
+    passwords: string | undefined;
+    key: string | undefined;
+    descriptor: object | undefined;
+    thp: object | undefined;
 };
 
 export const redactDevice = (
@@ -116,7 +154,7 @@ export const redactDevice = (
 
     return {
         ...device,
-        id: REDACTED_REPLACEMENT,
+        id: redactDeviceId(device.id),
         label: device.label ? REDACTED_REPLACEMENT : undefined,
         state: REDACTED_REPLACEMENT,
         firmwareReleaseConfigInfo: device.firmwareReleaseConfigInfo
@@ -125,12 +163,78 @@ export const redactDevice = (
         features: device.features
             ? {
                   ...device.features,
-                  device_id: REDACTED_REPLACEMENT,
+                  device_id: redactDeviceId(device.features.device_id),
                   session_id: device.features.session_id ? REDACTED_REPLACEMENT : undefined,
                   label: device.features.label ? REDACTED_REPLACEMENT : undefined,
               }
             : undefined,
         metadata: device.metadata ? REDACTED_REPLACEMENT : undefined,
+        passwords: device.passwords ? REDACTED_REPLACEMENT : undefined,
+        key: device.key ? REDACTED_REPLACEMENT : undefined,
+        descriptor: device.descriptor
+            ? { ...device.descriptor, id: REDACTED_REPLACEMENT }
+            : undefined,
+        thp: device.thp ? { ...device.thp, credentials: REDACTED_REPLACEMENT } : undefined,
+    };
+};
+
+type RedactedStoredEntropyCheckResult = Omit<StoredEntropyCheckResult, 'xpubHashes'> & {
+    xpubHashes?: StoredEntropyCheckResult['xpubHashes'] | string;
+};
+
+// These fields must be omitted: `descriptors` and `thp` are duplicated, `delegatedIdentityKey` is encrypted, but very sensitive.
+export type RedactedPersistentDeviceDataState = Omit<
+    PersistentDeviceData,
+    'delegatedIdentityKey' | 'descriptors' | 'thp' | 'lastEntropyCheckResult'
+> & {
+    lastEntropyCheckResult?: RedactedStoredEntropyCheckResult;
+};
+
+const redactEntropyCheckResult = (
+    entropyCheckResult: StoredEntropyCheckResult | undefined,
+): RedactedStoredEntropyCheckResult | undefined =>
+    entropyCheckResult?.xpubHashes === undefined
+        ? entropyCheckResult
+        : { ...entropyCheckResult, xpubHashes: REDACTED_REPLACEMENT };
+
+const redactSerialNumber = (
+    result: VerifyAuthenticityProofResult,
+): VerifyAuthenticityProofResult =>
+    result.serialNumber === undefined ? result : { ...result, serialNumber: REDACTED_REPLACEMENT };
+
+const redactAuthenticityResult = (
+    authenticityResult: StoredAuthenticateDeviceResult,
+): StoredAuthenticateDeviceResult => {
+    if (authenticityResult === undefined || !('optigaResult' in authenticityResult)) {
+        return authenticityResult;
+    }
+
+    return {
+        ...authenticityResult,
+        optigaResult: redactSerialNumber(authenticityResult.optigaResult),
+        tropicResult:
+            authenticityResult.tropicResult && redactSerialNumber(authenticityResult.tropicResult),
+        mcuResult: authenticityResult.mcuResult && redactSerialNumber(authenticityResult.mcuResult),
+    };
+};
+
+// Always omit needless properties, and if shouldHideSensitiveData, redact the remaining sensitive properties.
+export const redactPersistentDeviceData = (
+    persistentDeviceData: PersistentDeviceData,
+    shouldHideSensitiveData: boolean,
+): RedactedPersistentDeviceDataState => {
+    // These fields should never be sent, because they are not only sensitive, but also duplicated.
+    const { delegatedIdentityKey, descriptors, thp, ...loggedData } = persistentDeviceData;
+    if (!shouldHideSensitiveData) return loggedData;
+
+    return {
+        ...loggedData,
+        device_id: loggedData.device_id
+            ? redactDeviceId(loggedData.device_id)
+            : loggedData.device_id,
+        label: loggedData.label ? REDACTED_REPLACEMENT : loggedData.label,
+        lastEntropyCheckResult: redactEntropyCheckResult(loggedData.lastEntropyCheckResult),
+        authenticityResult: redactAuthenticityResult(loggedData.authenticityResult),
     };
 };
 
@@ -179,9 +283,11 @@ export const redactAction = (action: LogEntry): LogEntry => {
             payload = redactAccount(action.payload?.account);
             break;
         case DEVICE.CONNECT:
+        case deviceActions.setRememberDevice.type:
+            payload = { ...action.payload, device: redactDevice(action.payload?.device) };
+            break;
         case DEVICE.DISCONNECT:
         case deviceActions.updateSelectedDevice.type:
-        case deviceActions.setRememberDevice.type:
             payload = redactDevice(action.payload);
             break;
         default:

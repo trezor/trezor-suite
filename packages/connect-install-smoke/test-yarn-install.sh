@@ -5,7 +5,7 @@
 
 set -e
 
-PACKAGE_VERSION="${1:?package version (e.g. 9.7.3 or "latest") required as first argument}"
+PACKAGE_VERSION="${1:?package version (e.g. 10.0.1 or "latest") required as first argument}"
 export PACKAGE_VERSION
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,15 +20,10 @@ npm --version
 node --version
 yarn --version
 
-# `beta` also type-checks the published .d.ts; see registry_ops in helpers.sh.
-read -ra REGISTRY_OPS <<< "$(registry_ops)"
-run_install_smoke connect registry-yarn "${REGISTRY_OPS[@]}"
-run_install_smoke connect-web registry-yarn "${REGISTRY_OPS[@]}"
-run_install_smoke connect-mobile registry-yarn "${REGISTRY_OPS[@]}"
-# @trezor/connect-webextension is skipped for registry scenarios: the published
-# v9 line ships a browser webpack bundle that references `self` at module top,
-# which throws ReferenceError under plain Node. The package is still smoke-tested
-# in the local scenario against the v10 ESM tarball built from develop.
+run_install_smoke connect registry-yarn type-check runtime
+run_install_smoke connect-web registry-yarn type-check runtime
+run_install_smoke connect-mobile registry-yarn type-check runtime
+run_install_smoke connect-webextension registry-yarn type-check runtime
 
 echo ""
 echo "All yarn install-smoke fixtures passed."

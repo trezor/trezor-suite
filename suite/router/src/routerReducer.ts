@@ -111,13 +111,13 @@ export const selectIsAccountTabPage = (state: RouterRootState) =>
     isAccountTabRoute(selectRouteName(state));
 
 export const selectRouterApp = (state: RouterRootState) => state.router.app;
-export const selectHasRoute = (state: RouterRootState) => state.router.route !== undefined;
+export const selectHasRoute = (state: RouterRootState) => selectRoute(state) !== undefined;
 export const selectIsForegroundApp = (state: RouterRootState) =>
-    state.router.route?.isForegroundApp === true;
+    selectRoute(state)?.isForegroundApp === true;
 export const selectIsFullscreenApp = (state: RouterRootState) =>
-    state.router.route?.isFullscreenApp === true;
+    selectRoute(state)?.isFullscreenApp === true;
 export const selectForegroundAppParams = (state: RouterRootState) =>
-    state.router.route?.isForegroundApp === true ? state.router.params : undefined;
+    selectRoute(state)?.isForegroundApp === true ? selectRouterParams(state) : undefined;
 
 export const selectCanNavigate = (state: LocksRootState & ModalRootState) =>
     !selectIsRouterOrUiLocked(state) && !selectHasActiveModal(state);

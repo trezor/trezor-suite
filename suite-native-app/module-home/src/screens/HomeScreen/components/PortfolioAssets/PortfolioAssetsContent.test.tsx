@@ -3,9 +3,10 @@ import { Text } from 'react-native';
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
+import { stakingInitialState } from '@suite-common/earn-staking';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletAssetKey,
     initialWalletSettingsState,
@@ -26,6 +27,7 @@ import {
     within,
 } from '@suite-native/test-utils-store';
 import { FirmwareType, type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { PortfolioAssetsContent } from './PortfolioAssetsContent';
@@ -47,6 +49,21 @@ jest.mock('@suite-native/assets', () => ({
     WalletAssetListItem: ({ assetKey }: MockWalletAssetListItemProps) => <Text>{assetKey}</Text>,
 }));
 
+jest.mock('@suite-common/refer-a-friend', () => ({
+    ...jest.requireActual('@suite-common/refer-a-friend'),
+    selectReferralProgramData: () => ({
+        rewardAmount: '$10',
+        friendDiscountPercentage: 10,
+        minimumOrderAmount: '$50',
+        periodReferralLimit: 5,
+        periodRewardAmountLimit: '$50',
+    }),
+    selectActiveReferralAccount: () => null,
+    selectIsReferralWalletDescriptorAvailable: () => false,
+    fetchReferralProgramThunk: jest.fn(() => () => {}),
+    fetchReferralAccountThunk: jest.fn(() => () => {}),
+}));
+
 const DEVICE_STATE = 'aliceWallet@device:0' as StaticSessionId;
 const ETH = asNetworkSymbol('eth');
 const BTC = asNetworkSymbol('btc');
@@ -63,7 +80,7 @@ const LOADING_SKELETON = '@home/portfolio-assets/loading-skeleton';
 const SHOW_MORE = '@home/portfolio-assets/show-more';
 const SHOW_MORE_LOADING = '@home/portfolio-assets/show-more/loading';
 const DEVICE_PATH = 'devicePath';
-const REFERRAL_BUTTON = getTranslation('moduleHome.buttons.referral');
+const REFER_A_FRIEND_BUTTON = getTranslation('referAFriend.title');
 
 const walletSettingsReducer = prepareWalletSettingsReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -128,6 +145,7 @@ const createStore = ({
     return createLightStore({
         reducer: {
             device: createStaticReducer({
+                devices: [],
                 selectedDevice: {
                     id: deviceId,
                     path: DEVICE_PATH,
@@ -136,6 +154,7 @@ const createStore = ({
                 },
             }),
             discreetMode: createStaticReducer({ isActive: false }),
+            earn: createStaticReducer({ staking: stakingInitialState }),
             locale: localeReducer,
             networks: createStaticReducer(mockNetworksState([ETH, BTC])),
             tokenDefinitions: createStaticReducer({
@@ -162,6 +181,7 @@ const createStore = ({
                     lastWeek: {},
                 }),
             }),
+            messageSystem: createStaticReducer(messageSystemInitialState),
         },
         preloadedState: {
             wallet: {
@@ -190,7 +210,7 @@ describe('PortfolioAssetsContent', () => {
         expect(screen.getByTestId(EMPTY_STATE)).toBeTruthy();
         expect(screen.getByText(getTranslation('moduleHome.assets.title'))).toBeTruthy();
         expect(screen.queryByTestId(NEW_BANNER)).toBeNull();
-        expect(screen.getByText(REFERRAL_BUTTON)).toBeTruthy();
+        expect(screen.getByText(REFER_A_FRIEND_BUTTON)).toBeTruthy();
         expect(screen.queryByTestId('@home/portfolio-assets/show-more')).toBeNull();
         expect(screen.queryByTestId(FEEDBACK)).toBeNull();
     });
@@ -247,7 +267,7 @@ describe('PortfolioAssetsContent', () => {
     it('shows the referral button under the list', async () => {
         await renderPortfolioAssetsContent({ ethAssetCount: 9 });
 
-        expect(screen.getByText(REFERRAL_BUTTON)).toBeTruthy();
+        expect(screen.getByText(REFER_A_FRIEND_BUTTON)).toBeTruthy();
     });
 
     it('hides the referral button for the portfolio tracker', async () => {
@@ -256,7 +276,7 @@ describe('PortfolioAssetsContent', () => {
             deviceId: PORTFOLIO_TRACKER_DEVICE_ID,
         });
 
-        expect(screen.queryByText(REFERRAL_BUTTON)).toBeNull();
+        expect(screen.queryByText(REFER_A_FRIEND_BUTTON)).toBeNull();
     });
 
     it('hides the new banner once dismissed', async () => {

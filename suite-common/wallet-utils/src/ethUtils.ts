@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type EvmTransactionPurpose,
     type PrecomposedTransactionFinal,
@@ -7,6 +6,7 @@ import {
 } from '@suite-common/wallet-types';
 import { type EthereumSpecific, type TokenInfo } from '@trezor/blockchain-link-types';
 import { Calldata, isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export const isEip1559 = (
@@ -168,6 +168,15 @@ export const getNativeWrapTxKind = (
 
     return undefined;
 };
+
+export const getWalletEvmTransactionPurpose = (
+    transaction: WalletAccountTransaction,
+): EvmTransactionPurpose =>
+    getEvmTransactionPurpose({
+        networkSymbol: transaction.symbol,
+        to: transaction.details.vout[0]?.addresses?.[0],
+        data: transaction.ethereumSpecific?.data,
+    });
 
 export const isEvmApprovalTx = (data?: string): boolean =>
     Calldata.evm.erc20.approve.decode(data) !== null;

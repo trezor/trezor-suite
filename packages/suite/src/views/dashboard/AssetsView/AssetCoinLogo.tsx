@@ -5,12 +5,12 @@ import {
     calculateAssetsPercentage,
 } from '@suite-common/assets';
 import { selectNetworkColor } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { localizePercentage } from '@suite-common/wallet-utils';
 import { Row, Skeleton, Tooltip } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetShareIndicator } from '@trezor/product-components';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetCoinLogoProps = {
     symbol: NetworkSymbol;
@@ -39,7 +39,7 @@ export const AssetCoinLogo = ({ symbol, assetsFiatBalances, index }: AssetCoinLo
                 cursor="pointer"
             >
                 <AssetShareIndicator
-                    symbol={symbol}
+                    networkSymbol={symbol}
                     networkColor={networkColor ?? 'transparent'}
                     size={24}
                     percentageShare={assetPercentage}

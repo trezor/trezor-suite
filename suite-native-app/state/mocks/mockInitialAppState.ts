@@ -8,6 +8,7 @@ import { logsSliceInitialState } from '@suite-common/logger';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
 import { receiveInitialState } from '@suite-common/receive';
+import { referAFriendInitialState } from '@suite-common/refer-a-friend';
 import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
 import { quotaManagerInitialState } from '@suite-common/suite-sync-quota-manager';
 import { initialThpState } from '@suite-common/thp';
@@ -41,10 +42,9 @@ import { pendingCoinVisibilitySlice } from '@suite-native/discovery';
 import { featureFeedbackInitialState } from '@suite-native/feature-feedback';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { nativeFirmwareInitialState } from '@suite-native/firmware';
-import { graphInitialState } from '@suite-native/graph';
 import { TxKeyPath, localeInitialState } from '@suite-native/intl';
 import { appSettingsInitialState } from '@suite-native/settings';
-import { tradingInitialState } from '@suite-native/trading-state';
+import { tradingInitialState } from '@suite-native/trading-shared';
 import { sendFormInitialState } from '@suite-native/transaction-management';
 
 import { appSliceInitialState } from '../src/appSlice';
@@ -71,7 +71,6 @@ export const mockInitialAppState = (partialState?: Partial<FullAppState>): FullA
     featureFlags: featureFlagsInitialState,
     firmware: firmwareInitialState,
     geolocation: geolocationInitialState,
-    graph: graphInitialState,
     locale: localeInitialState,
     logs: logsSliceInitialState,
     messageSystem: messageSystemInitialState,
@@ -85,6 +84,7 @@ export const mockInitialAppState = (partialState?: Partial<FullAppState>): FullA
     tokenDefinitions: tokenDefinitionsInitialState,
     walletConnect: walletConnectInitialState,
     suiteSyncQuotaManager: quotaManagerInitialState,
+    referAFriend: referAFriendInitialState,
     featureFeedback: featureFeedbackInitialState,
     persistentDeviceData: persistentDeviceDataInitialState,
 

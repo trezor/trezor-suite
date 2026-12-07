@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -14,7 +15,6 @@ import {
 } from '@suite-native/navigation';
 
 import { useDeviceAutoConnect } from '../hooks/useDeviceAutoConnect';
-import { ContinueOnTrezorScreen } from '../screens/ContinueOnTrezorScreen';
 
 const DeviceAutoConnectStack = createNativeStackNavigator<DeviceAutoConnectStackParamList>();
 

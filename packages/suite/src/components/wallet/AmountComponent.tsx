@@ -1,10 +1,10 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     convertAmountSubunitsToUnits,
     getTxOperation,
     isNftTokenTransfer,
 } from '@suite-common/wallet-utils';
 import { type TokenTransfer } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
@@ -16,7 +16,7 @@ type AmountComponentProps = {
     withLink?: boolean;
     withSign?: boolean;
     signGrayscale?: boolean;
-    alignMultitoken?: 'flex-end' | 'flex-start';
+    alignNft?: 'flex-end' | 'flex-start';
     linkTypographyStyle?: TypographyStyle;
     'data-testid'?: string;
 };
@@ -27,7 +27,7 @@ export const AmountComponent = ({
     withLink = false,
     withSign = false,
     signGrayscale,
-    alignMultitoken,
+    alignNft,
     linkTypographyStyle,
     'data-testid': dataTest,
 }: AmountComponentProps): React.ReactNode => {
@@ -41,7 +41,7 @@ export const AmountComponent = ({
                 isWithLink={withLink}
                 signValue={withSign ? operation : null}
                 signGrayscale={signGrayscale}
-                alignMultitoken={alignMultitoken}
+                alignNft={alignNft}
                 linkTypographyStyle={linkTypographyStyle}
             />
         );
@@ -51,7 +51,7 @@ export const AmountComponent = ({
         return (
             <FormattedCryptoAmount
                 value={convertAmountSubunitsToUnits(transfer.amount, transfer.decimals)}
-                symbol={transfer.symbol}
+                networkSymbol={networkSymbol}
                 contractAddress={transfer.contract}
                 signValue={operation}
                 signGrayscale={signGrayscale}

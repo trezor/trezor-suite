@@ -1,8 +1,10 @@
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 
-import { type Db } from './createDb';
+import { type Db } from './Db';
 
-export const loadStoragePayload = async (db: Db) => {
+export type StoragePayloadDb = Pick<Db, 'getItemByPK' | 'getItemsExtended' | 'getItemsWithKeys'>;
+
+export const loadStoragePayload = async (db: StoragePayloadDb) => {
     // Load state from database in parallel using Promise.all
     const [
         suiteSettings,
@@ -41,6 +43,7 @@ export const loadStoragePayload = async (db: Db) => {
         discreetMode,
         debug,
         earnOnboarding,
+        referAFriend,
     ] = await Promise.all([
         db.getItemByPK('suiteSettings', 'suite'),
         db.getItemsExtended('devices'),
@@ -78,6 +81,7 @@ export const loadStoragePayload = async (db: Db) => {
         db.getItemByPK('discreetMode', 'discreetMode'),
         db.getItemByPK('debug', 'debug'),
         db.getItemsWithKeys('earnOnboarding'),
+        db.getItemByPK('referAFriend', 'referAFriend'),
     ]);
 
     return {
@@ -120,5 +124,6 @@ export const loadStoragePayload = async (db: Db) => {
         discreetMode,
         debug,
         earnOnboarding,
+        referAFriend,
     } as const;
 };

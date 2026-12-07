@@ -1,44 +1,78 @@
+import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type ExplorerState, type WalletAssetKey, selectExplorer } from '@suite-common/wallet-core';
 import { getTokenExplorerUrl } from '@suite-common/wallet-utils';
+import { type TokenInfo } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type AssetsRootState, selectAssetTokenInfo } from './assetSelectors';
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetContractAddress,
-    selectWalletAssetSymbol,
+    selectWalletAssetNetworkSymbol,
 } from './homeAssetTableSelectors';
 
-type AssetTokenInfoState = AssetsRootState & HomeAssetTableState;
+type AssetTokenInfoState = AssetsRootState & AssetTableState;
 
 export type AssetExplorerState = AssetTokenInfoState & ExplorerState;
 
-export const selectWalletAssetTokenInfo = (
-    state: AssetTokenInfoState,
-    assetKey: WalletAssetKey | undefined,
-) => {
-    const symbol = selectWalletAssetSymbol(state, assetKey);
-    const contractAddress = selectWalletAssetContractAddress(state, assetKey);
+type SelectAssetField<T> = (state: AssetTableState, assetKey: WalletAssetKey | undefined) => T;
 
-    return symbol === undefined || contractAddress === undefined
-        ? null
-        : selectAssetTokenInfo(state, symbol, contractAddress);
-};
+const createSelectTokenInfo =
+    (
+        selectNetworkSymbol: SelectAssetField<NetworkSymbol | undefined>,
+        selectContractAddress: SelectAssetField<TokenAddress | undefined>,
+    ) =>
+    (state: AssetTokenInfoState, assetKey: WalletAssetKey | undefined) => {
+        const networkSymbol = selectNetworkSymbol(state, assetKey);
+        const contractAddress = selectContractAddress(state, assetKey);
 
-export const selectWalletAssetExplorerUrl = (
-    state: AssetExplorerState,
-    assetKey: WalletAssetKey | undefined,
-): string | undefined => {
-    const symbol = selectWalletAssetSymbol(state, assetKey);
-    const explorer = selectExplorer(state, symbol);
+        return networkSymbol === undefined || contractAddress === undefined
+            ? null
+            : selectAssetTokenInfo(state, networkSymbol, contractAddress);
+    };
 
-    if (symbol === undefined || explorer === undefined) {
-        return undefined;
-    }
+const createSelectExplorerUrl =
+    (
+        selectNetworkSymbol: SelectAssetField<NetworkSymbol | undefined>,
+        selectTokenInfo: (
+            state: AssetTokenInfoState,
+            assetKey: WalletAssetKey | undefined,
+        ) => TokenInfo | null,
+    ) =>
+    (state: AssetExplorerState, assetKey: WalletAssetKey | undefined): string | undefined => {
+        const networkSymbol = selectNetworkSymbol(state, assetKey);
+        const explorer = selectExplorer(state, networkSymbol);
 
-    const tokenInfo = selectWalletAssetTokenInfo(state, assetKey);
+        if (networkSymbol === undefined || explorer === undefined) {
+            return undefined;
+        }
 
-    return tokenInfo === null
-        ? `${explorer.base}${explorer.queryString ?? ''}`
-        : getTokenExplorerUrl(explorer, getNetwork(symbol).networkType, tokenInfo);
-};
+        const tokenInfo = selectTokenInfo(state, assetKey);
+
+        return tokenInfo === null
+            ? `${explorer.base}${explorer.queryString ?? ''}`
+            : getTokenExplorerUrl(explorer, getNetwork(networkSymbol).networkType, tokenInfo);
+    };
+
+export const selectWalletAssetTokenInfo = createSelectTokenInfo(
+    selectWalletAssetNetworkSymbol,
+    selectWalletAssetContractAddress,
+);
+
+export const selectWalletAssetExplorerUrl = createSelectExplorerUrl(
+    selectWalletAssetNetworkSymbol,
+    selectWalletAssetTokenInfo,
+);
+
+export const selectListedWalletAssetTokenInfo = createSelectTokenInfo(
+    selectListedWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+);
+
+export const selectListedWalletAssetExplorerUrl = createSelectExplorerUrl(
+    selectListedWalletAssetNetworkSymbol,
+    selectListedWalletAssetTokenInfo,
+);

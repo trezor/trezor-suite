@@ -2,7 +2,9 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
-        { "path": "../wallet-config" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/protobuf" }
     ]
 }

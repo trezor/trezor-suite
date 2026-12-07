@@ -1,13 +1,14 @@
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
-import { type WalletAssetKey, isSupportedStakingNetworkSymbol } from '@suite-common/wallet-core';
+import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
+import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 
 import { isStakingBannerAccounts } from '#src/components/wallet/StakingBanner/useStakingBanner';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountsStakingBanner } from './AssetDetailAccountsStakingBanner';
 
@@ -18,12 +19,21 @@ type AssetDetailStakingBannerProps = {
 };
 
 export const AssetDetailStakingBanner = ({ assetKey }: AssetDetailStakingBannerProps) => {
-    const symbol = useSelector(state => selectWalletAssetSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const canStake =
-        symbol !== undefined &&
-        contractAddress === undefined &&
-        isSupportedStakingNetworkSymbol(symbol);
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+
+    // The banner promotes a product the platform can stake into.
+    const canStake = useSelector(
+        state =>
+            networkSymbol !== undefined &&
+            contractAddress === undefined &&
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null,
+    );
+
     const accounts = useSelector(state =>
         canStake ? selectWalletAssetUnstakedAccounts(state, assetKey) : NO_ACCOUNTS,
     );

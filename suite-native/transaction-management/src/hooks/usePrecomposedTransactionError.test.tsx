@@ -1,8 +1,8 @@
 import { Text } from 'react-native';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { renderHookWithBasicProvider, renderWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type UsePrecomposedTransactionErrorProps,
@@ -87,6 +87,18 @@ describe('usePrecomposedTransactionError', () => {
             error: 'TR_STAKE_NOT_ENOUGH_FUNDS',
             expectedErrorMsg: getTranslation(
                 'transactionManagement.precomposedTransaction.errors.stakeNotEnoughFunds',
+            ),
+        },
+        {
+            error: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
+            expectedErrorMsg: getTranslation(
+                'transactionManagement.precomposedTransaction.errors.solanaStakingFeeEstimateInvalid',
+            ),
+        },
+        {
+            error: 'TR_STAKE_SOL_NOTHING_TO_CLAIM',
+            expectedErrorMsg: getTranslation(
+                'transactionManagement.precomposedTransaction.errors.solanaStakingNothingToClaim',
             ),
         },
     ])('should return correct translation data for $error', async ({ error, expectedErrorMsg }) => {

@@ -1,5 +1,4 @@
 import type { AccountEntityKeys } from '@suite-common/metadata-types';
-import type { AccountType, BackendType, NetworkSymbol } from '@suite-common/wallet-config';
 import type {
     AddressAlias,
     ContractInfo,
@@ -11,6 +10,8 @@ import type { AccountInfo, PROTO } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type Getter } from '@trezor/dependency-injection';
 import type { StaticSessionId } from '@trezor/device-utils';
+import type { AccountType, BackendType } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded } from '@trezor/type-utils';
 
 export type XpubAddress = string;
@@ -121,7 +122,8 @@ export type AccountBackendSpecific =
       };
 
 export type AccountFailureSpecific =
-    { failed: true; error: string } | { failed?: false; error?: undefined };
+    | { failed: true; error: string; errorCode?: string }
+    | { failed?: false; error?: undefined; errorCode?: undefined };
 
 /**
  * This is synthetic (combined) key, it may be useful for some data-structures.

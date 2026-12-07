@@ -1,7 +1,7 @@
 import { type getStoredState } from 'redux-persist';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { initialMigrateAppSettingsAndDiscoveryConfig } from './v1';
 import { createMMKVStorageMock } from '../../mmkvStorage.mock';

@@ -12,7 +12,11 @@ export type EarnType = 'staking' | 'yield';
 export type EarnFormDraftPrefix = 'stake' | 'unstake' | 'claim';
 
 export type SignStakeTransactionRejectValue =
-    SignTransactionError | SignTransactionTimeoutError | StakeLiveStateInvalidError | undefined;
+    | SignTransactionError
+    | SignTransactionTimeoutError
+    | StakeLiveStateInvalidError
+    | { error: 'stake-preparation-failed' }
+    | undefined;
 
 export type StakingPendingModal = {
     bottomSheetRef: BottomSheetModalRef;
@@ -31,12 +35,7 @@ export type YieldReviewSigningResult =
 export type YieldBroadcastTransaction = {
     txid: string;
     fee?: string;
-};
-
-export type YieldNavigationItem = {
-    yieldId: string;
-    underlyingTokenContract: TokenAddress;
-    receiptTokenContract: TokenAddress | null;
+    nonce: number;
 };
 
 export type ChooseAccountTokenBalance = {

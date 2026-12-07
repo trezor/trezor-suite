@@ -1,7 +1,7 @@
 import { useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
-import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
+import { type NetworkType } from '@suite-common/wallet-config';
+import { selectFiatFromCryptoValue, useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import {
     type TronFeeBreakdown,
@@ -10,9 +10,11 @@ import {
 } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { BaseCurrencyValue, FormattedCryptoAmount } from '#src/components/suite';
-import { useFiatFromCryptoValue } from '#src/hooks/suite/useFiatFromCryptoValue';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TotalSentFeeContentProps = {
     transactionInfo: GeneralPrecomposedTransaction;
@@ -37,18 +39,21 @@ export function TotalSentFeeContent({
         hasTransactionInfo ? transactionInfo.fee : '0',
         networkSymbol,
     );
-    const { fiatAmount: tokenFiatAmount } = useFiatFromCryptoValue({
-        amount:
-            hasTransactionInfo && tokenInfo
-                ? convertAmountSubunitsToUnits(transactionInfo.totalSpent, tokenInfo.decimals)
-                : '0',
-        symbol: networkSymbol,
-        tokenAddress: tokenInfo?.contract as TokenAddress,
-    });
-    const { fiatAmount: feeFiatAmount } = useFiatFromCryptoValue({
-        amount: feeAmount,
-        symbol: networkSymbol,
-    });
+    const tokenAmount =
+        hasTransactionInfo && tokenInfo
+            ? convertAmountSubunitsToUnits(transactionInfo.totalSpent, tokenInfo.decimals)
+            : '0';
+    const tokenFiatAmount = useSelector(state =>
+        selectFiatFromCryptoValue(
+            state,
+            tokenAmount,
+            networkSymbol,
+            tokenInfo?.contract as TokenAddress,
+        ),
+    );
+    const feeFiatAmount = useSelector(state =>
+        selectFiatFromCryptoValue(state, feeAmount, networkSymbol),
+    );
 
     if (transactionInfo.type === 'error') return null;
 
@@ -59,7 +64,7 @@ export function TotalSentFeeContent({
                     <FormattedCryptoAmount
                         disableHiddenPlaceholder
                         value={tronFees.trxBurned.toString()}
-                        symbol={networkSymbol}
+                        networkSymbol={networkSymbol}
                     />
                 )}
                 {tronFees?.coveredEnergy.gt(0) && (
@@ -91,7 +96,7 @@ export function TotalSentFeeContent({
                 <FormattedCryptoAmount
                     disableHiddenPlaceholder
                     value={feeAmount}
-                    symbol={networkSymbol}
+                    networkSymbol={networkSymbol}
                 />
                 {totalFiatIncludingFee !== null && (
                     <BaseCurrencyValue

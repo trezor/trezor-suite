@@ -1,6 +1,6 @@
 import { type TokenMetadataSource } from '@suite-common/token';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type WrappedNativeToken = {
     address: string;

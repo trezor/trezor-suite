@@ -2,9 +2,8 @@ import { Platform } from 'react-native';
 
 import type { BuyTrade } from 'invity-api';
 
-import { type NetworkSymbol, type NetworksRootState } from '@suite-common/networks';
+import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -15,10 +14,10 @@ import {
     getWalletState,
     mercuryoApplePayBuyQuote,
 } from '@suite-native/trading-fixtures';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectBuyAmountLimits,
     selectBuyBestQuotesForAvailablePaymentMethods,
     selectBuyFormDefaultValues,
     selectBuyQuotesByPaymentMethodNative,
@@ -26,7 +25,6 @@ import {
     selectBuySupportedFiatCurrencies,
     selectBuySupportedFiatCurrenciesList,
     selectBuyTradeableAssets,
-    selectTradingBuy,
     selectValidTradingBuyQuotesNative,
 } from './buySelectors';
 
@@ -56,10 +54,6 @@ describe('buySelectors', () => {
                 [FeatureFlag.AreExperimentalOnlyNetworksEnabled]: false,
             } as FeatureFlagsRootState['featureFlags'],
         };
-    });
-
-    it('selectTradingBuy should select trading buy state', () => {
-        expect(selectTradingBuy(state)).toEqual(state.wallet.trading.buy);
     });
 
     describe('selectBuySelectedReceiveAccount', () => {
@@ -291,16 +285,6 @@ describe('buySelectors', () => {
                 expect.objectContaining({ value: 'eur' }),
                 expect.objectContaining({ value: 'czk' }),
             ]);
-        });
-    });
-
-    describe('selectBuyAmountLimits', () => {
-        it('should return amount limits', () => {
-            expect(selectBuyAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                maxCrypto: '50',
-                minCrypto: '0.0001',
-            });
         });
     });
 

@@ -6,10 +6,10 @@ import { Translation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { Button, Row } from '@trezor/components';
 import { CaretLeftIcon, CaretRightIcon } from '@trezor/icons';
-import { NumberInput } from '@trezor/product-components';
+import { NumberInputField } from '@trezor/product-components';
 import { typography } from '@trezor/theme';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const Wrapper = styled.div<{ $hasPages?: boolean }>`
     display: flex;
@@ -203,7 +203,7 @@ export const Pagination = ({
 
             {explicitNavigation && (
                 <Row alignItems="center" gap={12} maxWidth="140px">
-                    <NumberInput
+                    <NumberInputField
                         name="pageInput"
                         control={control}
                         locale={locale}

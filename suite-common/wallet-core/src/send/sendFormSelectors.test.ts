@@ -1,7 +1,7 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { type ButtonRequest } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { PAYMENT_REQUEST_BUTTON_NAMES } from './sendFormConstants';
 import {

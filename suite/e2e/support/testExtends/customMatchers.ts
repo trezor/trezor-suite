@@ -5,13 +5,16 @@ import { escapeRegExp, isEqualWith, isRegExp } from 'lodash';
 
 import { type TranslationKey, messages } from '@suite/intl';
 import { toChecksumAddress } from '@suite-common/address';
-import {
-    createAddressValidator,
-    createNetworkModuleRepository,
-    createNetworkModulesCompositionRoot,
-} from '@suite-common/networks';
+import { createAddressValidator, createNetworkModuleRepository } from '@suite-common/networks';
 import { type Account } from '@suite-common/wallet-types';
-import { mockGetTrezorConnect } from '@trezor/network-module-suite-common-types/mocks';
+import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
+import { createCardanoSuiteCommonNetworkModule } from '@trezor/network-cardano-suite-common';
+import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
+import { mockGetTrezorBlockchain } from '@trezor/network-module-suite-common-types/mocks';
+import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
+import { createSolanaSuiteCommonNetworkModule } from '@trezor/network-solana-suite-common';
+import { createStellarSuiteCommonNetworkModule } from '@trezor/network-stellar-suite-common';
+import { createTronSuiteCommonNetworkModule } from '@trezor/network-tron-suite-common';
 import { Model } from '@trezor/trezor-user-env-link';
 
 import { formatAddress, formatEvmAddress, normalizeWhitespace } from '../common';
@@ -29,10 +32,17 @@ type TranslationValues = Record<string, string | number | RegExp>;
 const DISPLAY_CHAR_LIMIT_T3T1 = 18;
 const STRING_UP_TO_T3T1_DISPLAY_LIMIT = new RegExp(`.{1,${DISPLAY_CHAR_LIMIT_T3T1}}`, 'g');
 
-const networkModules = createNetworkModulesCompositionRoot({
-    getTrezorConnect: mockGetTrezorConnect,
+const networkModuleRepository = createNetworkModuleRepository({
+    networkModules: [
+        createBitcoinSuiteCommonNetworkModule(),
+        createEthereumSuiteCommonNetworkModule({ getTrezorBlockchain: mockGetTrezorBlockchain }),
+        createRippleSuiteCommonNetworkModule(),
+        createCardanoSuiteCommonNetworkModule(),
+        createSolanaSuiteCommonNetworkModule(),
+        createStellarSuiteCommonNetworkModule(),
+        createTronSuiteCommonNetworkModule(),
+    ],
 });
-const networkModuleRepository = createNetworkModuleRepository({ networkModules });
 const addressValidator = createAddressValidator({ networkModuleRepository });
 
 const compareTextAndNumber = async (
@@ -329,7 +339,7 @@ export const expect = baseExpect.extend({
         const stripped = text.replace(/\s/g, '');
 
         return {
-            pass: addressValidator.isAddressValid(stripped, symbol),
+            pass: addressValidator.isAddressValid(symbol, stripped),
             message: () =>
                 `expected locator text to be a valid '${symbol}' address, but got '${text}' (stripped: '${stripped}')`,
         };

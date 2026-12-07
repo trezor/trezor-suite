@@ -127,7 +127,7 @@ const getCardanoTokenBundle = (account: Account, output: CardanoOutput) => {
 
                     return {
                         standard: 'BLOCKFROST' as const,
-                        contract: output.address,
+                        contract: accountToken.contract,
                         balance: token.amount,
                         symbol: token.assetNameBytes
                             ? Buffer.from(token.assetNameBytes, 'hex').toString('utf8')

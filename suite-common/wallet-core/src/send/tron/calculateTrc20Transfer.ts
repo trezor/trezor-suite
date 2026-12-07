@@ -1,10 +1,17 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type ExternalOutput, type PrecomposedTransaction } from '@suite-common/wallet-types';
-import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
+import {
+    asAmountUnit,
+    calculateTronContractCallBurnSun,
+    unitsToSubunits,
+} from '@suite-common/wallet-utils';
+import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TRON_MEMO_FEE_SUN } from '@trezor/network-tron/constants';
 import { BigNumber } from '@trezor/utils';
 
+import { getContractCallFeeFields } from './getContractCallFeeFields';
 import { type EstimateFeeLevel } from './types';
 
 export const calculateTrc20Transfer = (
@@ -15,10 +22,9 @@ export const calculateTrc20Transfer = (
     networkSymbol: NetworkSymbol,
     bytes: number,
     hasMemo: boolean,
+    tronResources?: TronAccountExtraData,
 ): PrecomposedTransaction => {
-    const baseFeeInSun = feeLevel.feePerTx || '0';
-    const memoFeeInSun = hasMemo ? TRON_MEMO_FEE_SUN : 0;
-    const totalFeeInSun = new BigNumber(baseFeeInSun).plus(memoFeeInSun).toString();
+    const feeFields = getContractCallFeeFields(feeLevel);
     const isSendMax = output.type === 'send-max' || output.type === 'send-max-noaddress';
 
     const tokenBalanceInSubunits = unitsToSubunits({
@@ -29,7 +35,25 @@ export const calculateTrc20Transfer = (
     const amount = isSendMax ? tokenBalanceInSubunits : outputAmount;
     const max = isSendMax ? amount : undefined;
 
-    if (new BigNumber(totalFeeInSun).isGreaterThan(availableBalance)) {
+    const payloadData = {
+        type: 'nonfinal' as const,
+        totalSpent: amount,
+        max,
+        memoFee: hasMemo ? String(TRON_MEMO_FEE_SUN) : undefined,
+        ...feeFields,
+        bytes,
+        inputs: [],
+        token,
+    };
+    const burnedFeeSun = calculateTronContractCallBurnSun({
+        energyCostSun: payloadData.feeLimit,
+        energyPrice: payloadData.feePerByte ?? '0',
+        bytes,
+        memoFeeSun: payloadData.memoFee ?? 0,
+        tronResources,
+    });
+
+    if (burnedFeeSun.isGreaterThan(availableBalance)) {
         return {
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
@@ -42,27 +66,10 @@ export const calculateTrc20Transfer = (
         } as const;
     }
 
-    const energyConsumed =
-        feeLevel.feePerTx && feeLevel.feePerUnit && !new BigNumber(feeLevel.feePerUnit).isZero()
-            ? new BigNumber(feeLevel.feePerTx).dividedToIntegerBy(feeLevel.feePerUnit).toNumber()
-            : 0;
-    const payloadData = {
-        type: 'nonfinal' as const,
-        totalSpent: amount,
-        max,
-        fee: baseFeeInSun,
-        memoFee: hasMemo ? String(TRON_MEMO_FEE_SUN) : undefined,
-        feePerByte: feeLevel.feePerUnit,
-        feeLimit: feeLevel.feeLimit, // energy cap in energy units; fee_limit in the signed tx uses the equivalent in SUN (feeLimit × feePerUnit)
-        energyConsumed,
-        bytes,
-        inputs: [],
-        token,
-    };
-
     if (output.type === 'send-max' || output.type === 'payment') {
         return {
             ...payloadData,
+            burnedFee: burnedFeeSun.toString(),
             type: 'final',
             inputs: [],
             outputsPermutation: [0],
@@ -70,5 +77,5 @@ export const calculateTrc20Transfer = (
         };
     }
 
-    return payloadData;
+    return { ...payloadData, burnedFee: burnedFeeSun.toString() };
 };

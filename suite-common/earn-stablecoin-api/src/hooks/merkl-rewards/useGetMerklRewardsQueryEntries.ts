@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
 
-import {
-    type NetworkSymbol,
-    getNetwork,
-    isEarnYieldClaimSupported,
-} from '@suite-common/wallet-config';
-import { type Account, type AccountWithNetworkType } from '@suite-common/wallet-types';
+import { getNetwork, isEarnYieldClaimSupported } from '@suite-common/wallet-config';
+import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { unique } from '@trezor/utils';
 
 class ChainAddressKey {
@@ -29,20 +26,9 @@ class ChainAddressKey {
     }
 }
 
-/**
- * Account with nonce 1 sent only 1 tx (when user deposits, first tx is approval)
- */
-function isEmptyEvmAccount(account: AccountWithNetworkType<'ethereum'>) {
-    return Number(account?.misc?.nonce ?? 0) <= 1;
-}
-
 export type MerklRewardsSource = {
     symbol: NetworkSymbol;
     address: string;
-};
-
-type MerklRewardsQueryEntriesOptions = {
-    skipEmptyAccountCheck?: boolean;
 };
 
 function getMerklRewardsQueryEntries(sources: MerklRewardsSource[]) {
@@ -69,16 +55,13 @@ function getMerklRewardsQueryEntries(sources: MerklRewardsSource[]) {
         .filter((queryEntry): queryEntry is NonNullable<typeof queryEntry> => Boolean(queryEntry));
 }
 
-export function getMerklRewardsQueryEntriesForAccounts(
-    accounts: Account[],
-    { skipEmptyAccountCheck = false }: MerklRewardsQueryEntriesOptions = {},
-) {
+export function getMerklRewardsQueryEntriesForAccounts(accounts: Account[]) {
     const accountsRewardSources = accounts
         .filter(
-            (account): account is AccountWithNetworkType<'ethereum'> =>
-                account?.networkType === 'ethereum' &&
+            account =>
+                account.networkType === 'ethereum' &&
                 isEarnYieldClaimSupported(account.symbol) &&
-                (skipEmptyAccountCheck || !isEmptyEvmAccount(account)),
+                !account.empty,
         )
         .map(account => ({
             symbol: account.symbol,
@@ -88,15 +71,6 @@ export function getMerklRewardsQueryEntriesForAccounts(
     return getMerklRewardsQueryEntries(accountsRewardSources);
 }
 
-export function useGetMerklRewardsQueryEntries(
-    accounts: Account[],
-    { skipEmptyAccountCheck }: MerklRewardsQueryEntriesOptions = {},
-) {
-    return useMemo(
-        () =>
-            getMerklRewardsQueryEntriesForAccounts(accounts, {
-                skipEmptyAccountCheck,
-            }),
-        [accounts, skipEmptyAccountCheck],
-    );
+export function useGetMerklRewardsQueryEntries(accounts: Account[]) {
+    return useMemo(() => getMerklRewardsQueryEntriesForAccounts(accounts), [accounts]);
 }

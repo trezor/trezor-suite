@@ -8,25 +8,31 @@ import { BottomSheetModal, type BottomSheetModalRef, VStack } from '@suite-nativ
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';
 
 import { AssetSettingsAccountsAction } from './AssetSettingsAccountsAction';
+import { AssetSettingsDeactivateTokenAction } from './AssetSettingsDeactivateTokenAction';
 import { AssetSettingsDivider } from './AssetSettingsDivider';
 import { AssetSettingsExplorerAction } from './AssetSettingsExplorerAction';
 import { AssetSettingsHideTokenAction } from './AssetSettingsHideTokenAction';
 import { AssetSettingsNetworkSection } from './AssetSettingsNetworkSection';
-import { AssetSettingsSignAndVerifyAction } from './AssetSettingsSignAndVerifyAction';
+import { AssetSettingsSignVerifyAction } from './AssetSettingsSignVerifyAction';
 import { AssetSettingsTokenDetailsSection } from './AssetSettingsTokenDetailsSection';
 import { AssetSettingsWalletConnectAction } from './AssetSettingsWalletConnectAction';
+import { AssetSettingsWrapAssetAction } from './AssetSettingsWrapAssetAction';
 
 type AssetSettingsBottomSheetProps = {
     ref: BottomSheetModalRef;
     onOpenAccounts: () => void;
-    onOpenSignAndVerifyAccounts: () => void;
+    onOpenSignVerifyAccounts: () => void;
+    onOpenWrappedNativeAccounts: () => void;
+    onOpenDeactivateTokenAccounts: () => void;
     onClose: () => void;
 };
 
 export const AssetSettingsBottomSheet = ({
     ref,
     onOpenAccounts,
-    onOpenSignAndVerifyAccounts,
+    onOpenSignVerifyAccounts,
+    onOpenWrappedNativeAccounts,
+    onOpenDeactivateTokenAccounts,
     onClose,
 }: AssetSettingsBottomSheetProps) => {
     const { networkSymbol, tokenContract } =
@@ -67,16 +73,28 @@ export const AssetSettingsBottomSheet = ({
                     tokenContract={tokenContract}
                     onOpenAccounts={onOpenAccounts}
                 />
-                <AssetSettingsSignAndVerifyAction
+                <AssetSettingsSignVerifyAction
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
-                    onOpenSignAndVerifyAccounts={onOpenSignAndVerifyAccounts}
+                    onOpenSignVerifyAccounts={onOpenSignVerifyAccounts}
+                    onClose={onClose}
+                />
+                <AssetSettingsWrapAssetAction
+                    networkSymbol={networkSymbol}
+                    tokenContract={tokenContract}
+                    onOpenAccountsList={onOpenWrappedNativeAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsWalletConnectAction networkSymbol={networkSymbol} onClose={onClose} />
                 <AssetSettingsHideTokenAction
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
+                    onClose={onClose}
+                />
+                <AssetSettingsDeactivateTokenAction
+                    networkSymbol={networkSymbol}
+                    tokenContract={tokenContract}
+                    onOpenDeactivateTokenAccounts={onOpenDeactivateTokenAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsExplorerAction

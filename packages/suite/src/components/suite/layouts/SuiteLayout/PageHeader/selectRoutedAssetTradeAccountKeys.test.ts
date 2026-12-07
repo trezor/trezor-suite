@@ -1,9 +1,12 @@
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { type StakingPosition } from '@suite-common/earn-staking-common';
+import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectRoutedAssetTradeAccountKeys } from './selectRoutedAssetTradeAccountKeys';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -21,8 +24,13 @@ const knownUsdc: TokenDefinitionsState = {
 
 type RoutedAssetParams = { symbol: NetworkSymbol; contractAddress?: string };
 
-const buildState = (accounts: Account[], params: RoutedAssetParams | undefined): MockSuiteState =>
+const buildState = (
+    accounts: Account[],
+    params: RoutedAssetParams | undefined,
+    stakingPositions: Partial<Record<AccountKey, readonly StakingPosition[]>> = {},
+): MockSuiteState =>
     ({
+        earn: { staking: mockStakingState({ positions: stakingPositions }) },
         wallet: { accounts },
         device: {
             devices: [],
@@ -84,6 +92,37 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
 
         expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
             buy: empty.key,
+            sell: undefined,
+        });
+    });
+
+    it('buys a token the wallet holds none of, and sells it from no account', () => {
+        const emptied = account(ethSymbol, 0, {
+            tokens: [mockAccountToken({ contract: usdcContract, balance: '0' })],
+        });
+        const state = buildState([emptied], {
+            symbol: ethSymbol,
+            contractAddress: usdcContract,
+        });
+
+        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+            buy: emptied.key,
+            sell: undefined,
+        });
+    });
+
+    it('sells from no account whose only funds are staked', () => {
+        const stakedOnly = account(ethSymbol, 0);
+        const state = buildState(
+            [stakedOnly],
+            { symbol: ethSymbol },
+            {
+                [stakedOnly.key]: [mockStakingPosition()],
+            },
+        );
+
+        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+            buy: stakedOnly.key,
             sell: undefined,
         });
     });

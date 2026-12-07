@@ -1,5 +1,6 @@
 import { getStakingBatch } from '@suite-common/earn-staking-api';
-import { PROD_STAKING_SYMBOLS, asNetworkSymbol } from '@suite-common/wallet-config';
+import { PROD_STAKING_SYMBOLS } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type TimerId } from '@trezor/type-utils';
 
@@ -9,7 +10,7 @@ import {
     type WalletSettingsRootState,
     selectEnabledNetworks,
 } from '../settings/walletSettingsReducer';
-import { selectStake } from './shared/stakingSelectors';
+import { selectStakeDataState } from './shared/stakingSelectors';
 
 const STAKE_MODULE = '@common/wallet-core/stake';
 
@@ -37,7 +38,7 @@ export const initStakeDataThunk = createThunk<void, void, { state: InitStakeData
         if (isBtcOnly) return;
 
         // because fetch only happens every 5 minutes we fetch according all devices in case a device is changed within those 5 minutes
-        const needsRefetch = stakingDataNeedsRefetch(selectStake(getState()).data);
+        const needsRefetch = stakingDataNeedsRefetch(selectStakeDataState(getState()));
 
         if (!needsRefetch) return;
 

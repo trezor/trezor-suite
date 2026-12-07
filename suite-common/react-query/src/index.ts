@@ -1,18 +1,25 @@
 export {
     QueryClient,
     QueryClientProvider,
+    QueryObserver,
     useQuery,
     useInfiniteQuery,
     useMutation,
     useQueryClient,
     queryOptions,
     type MutationOptions,
+    type Query,
+    type QueryCacheNotifyEvent,
+    type QueryExecuteOptions,
+    type QueryKey,
     type QueryOptions,
     type UseQueryOptions,
     type UseQueryResult,
     type UseInfiniteQueryResult,
     type InfiniteData,
     keepPreviousData,
+    partialMatchKey,
+    skipToken,
 } from '@tanstack/react-query';
 export {
     createQueryClient,
@@ -21,6 +28,7 @@ export {
     type CreateQueryClientParams,
     type QueryClientDep,
 } from './createQueryClient';
+export { createQueryWithSignal, type QueryWithSignalOptions } from './createQueryWithSignal';
 export * from './constants/queryKeys';
 export * from './constants/mutationKeys';
 // The query client providers are platform-specific React components, so they live in the

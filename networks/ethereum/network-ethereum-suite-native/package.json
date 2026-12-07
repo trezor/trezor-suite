@@ -1,0 +1,31 @@
+{
+    "name": "@trezor/network-ethereum-suite-native",
+    "version": "1.0.0",
+    "private": true,
+    "license": "See LICENSE.md in repo root",
+    "sideEffects": false,
+    "main": "src/index",
+    "scripts": {
+        "depcheck": "yarn g:depcheck",
+        "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'",
+        "type-check": "yarn g:tsc --build"
+    },
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "dependencies": {
+        "@hookform/resolvers": "^5.9.2",
+        "@suite-common/sign-verify": "workspace:*",
+        "@suite-native/sign-verify": "workspace:*",
+        "@trezor/network-ethereum-suite-common": "workspace:*",
+        "@trezor/network-ethereum-types": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-suite-native-types": "workspace:*",
+        "@trezor/zod": "workspace:*",
+        "react": "19.3.0",
+        "react-hook-form": "^7.91.0"
+    },
+    "devDependencies": {
+        "@types/react": "19.3.0"
+    }
+}

@@ -30,7 +30,7 @@ import { NumberInput } from '@trezor/product-components';
 import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import {
@@ -48,7 +48,7 @@ import { useTradingQuoteAmounts } from '#src/views/wallet/trading/common/hooks/u
 import { useTradingSelectedQuote } from '#src/views/wallet/trading/common/hooks/useTradingSelectedQuote';
 
 import { TradingFormInputAmountPlaceholder } from './TradingFormInputAmountPlaceholder';
-import { getCryptoInputRules } from './tradingFormInputFiatCryptoRules';
+import { getCryptoInputRules, isTradingAmountLimitError } from './tradingFormInputFiatCryptoRules';
 import {
     TRADING_AMOUNT_HEIGHT,
     TRADING_AMOUNT_PLACEHOLDER,
@@ -91,6 +91,7 @@ const TradingFormInputCryptoAmountContent = ({
         control,
         formState: { errors },
         getValues,
+        getFieldState,
         setValue,
         trigger,
         clearErrors,
@@ -230,14 +231,18 @@ const TradingFormInputCryptoAmountContent = ({
     }, [isNetworkReserveError, setShowReserveBanner]);
 
     useDidUpdate(() => {
-        if (amountLimits) {
+        if (amountLimits || isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)) {
             trigger([cryptoInputName]);
         }
-    }, [amountLimits, trigger]);
+    }, [amountLimits, cryptoInputName, getFieldState, trigger]);
 
     useDidUpdate(() => {
+        if (!getValues(TRADING_FORM_AMOUNT_IN_CRYPTO)) {
+            return;
+        }
+
         trigger([cryptoInputName]);
-    }, [cryptoInputName, trigger, validationAccount.key]);
+    }, [cryptoInputName, getValues, trigger, validationAccount.key]);
 
     const isDerivedAmountLoading =
         !amountInCrypto && !context.isAmountEmpty && context.form.state.isFormLoading;

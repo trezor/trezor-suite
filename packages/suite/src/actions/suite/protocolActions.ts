@@ -17,6 +17,11 @@ import {
 } from '@suite/transfer-uri';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type TradingRootState,
+    resolveTradingRedirectDeeplink,
+    selectTradingTrades,
+} from '@suite-common/trading';
+import {
     type WalletConnectInitThunkDeps,
     type WalletConnectInitThunkState,
 } from '@suite-common/walletconnect';
@@ -30,9 +35,9 @@ import {
 } from '@trezor/urls';
 import { isArrayMember, safeParseUrl } from '@trezor/utils';
 
-import type { SendFormState } from '#src/reducers/suite/protocolReducer';
+import type { SendFormState } from '#src/reducers/suite/protocolState';
 
-import { PROTOCOL } from './constants';
+import * as PROTOCOL from './constants/protocolConstants';
 
 export const saveCoinProtocol = createAction(
     PROTOCOL.SAVE_COIN_PROTOCOL,
@@ -45,7 +50,8 @@ export const resetProtocol = createAction(PROTOCOL.RESET);
 
 export type HandleProtocolRequestThunkState = GotoThunkState &
     WalletConnectInitThunkState &
-    HandleCoinProtocolUriThunkState;
+    HandleCoinProtocolUriThunkState &
+    TradingRootState;
 
 export type HandleProtocolRequestThunkDeps = WithServices<
     DesktopAnalyticsDep & SuiteRouterHistoryDep
@@ -62,7 +68,7 @@ export const handleProtocolRequestThunk =
             HandleProtocolRequestDispatchDeps,
             UnknownAction
         >,
-        _getState: () => HandleProtocolRequestThunkState,
+        getState: () => HandleProtocolRequestThunkState,
         extra: HandleProtocolRequestThunkDeps,
     ) => {
         dispatch(handleCoinProtocolUriThunk(uri, saveCoinProtocol));
@@ -96,18 +102,25 @@ export const handleProtocolRequestThunk =
                     mapAnchorToRoute[domain?.replace(/^@/, '') as AnchorSettingSection];
                 dispatch(gotoThunk({ routeName: targetRoute, anchor }));
             }
-        } else if (SUITE_TRADING_REDIRECT_DEEPLINKS.some(deeplink => uri?.startsWith(deeplink))) {
-            const parsedUri = safeParseUrl(decodeURIComponent(uri));
-            const redirectPath = parsedUri?.searchParams?.get('p');
+        } else if (
+            Object.values(SUITE_TRADING_REDIRECT_DEEPLINKS).some(deeplink =>
+                uri?.startsWith(deeplink),
+            )
+        ) {
+            const resolution = resolveTradingRedirectDeeplink({
+                uri,
+                trades: selectTradingTrades(getState()),
+            });
 
-            if (redirectPath) {
-                const decodedPath = decodeURIComponent(redirectPath);
-                const [, hash] = decodedPath.split('/coinmarket-redirect/');
-                if (hash) {
-                    const path = { pathname: '/coinmarket-redirect', hash: `#${hash}` } as const;
-                    extra.services.suiteRouterHistory.navigate(path);
-                    dispatch(onLocationChangeThunk(path));
-                }
+            if (resolution?.type === 'apply') {
+                const path = {
+                    pathname: '/coinmarket-redirect',
+                    hash: `#${resolution.hash}`,
+                } as const;
+                extra.services.suiteRouterHistory.navigate(path);
+                dispatch(onLocationChangeThunk(path));
+            } else if (resolution?.type === 'form') {
+                dispatch(gotoThunk({ routeName: `wallet-trading-${resolution.tradeType}` }));
             }
         }
     };

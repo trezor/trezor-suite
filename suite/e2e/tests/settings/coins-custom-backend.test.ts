@@ -1,5 +1,6 @@
-import { type NetworkSymbol, type ServerType, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type ServerType } from '@suite-common/wallet-config';
 import { BlockbookProxyMock, TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -118,7 +119,7 @@ test.describe('Coin Settings', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await test.step(`Open ${coin.toUpperCase()} account & verify it errors to load`, async () => {
                     await walletPage.accountButton({ symbol: coin }).click();
                     await expect(walletPage.accountNotLoaded).toContainTranslation(
-                        'TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR',
+                        'TR_CUSTOM_BACKEND_UNREACHABLE',
                     );
                 });
             },

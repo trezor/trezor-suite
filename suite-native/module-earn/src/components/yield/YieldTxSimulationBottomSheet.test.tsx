@@ -1,10 +1,10 @@
 import { type ComponentProps } from 'react';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type BottomSheetModal } from '@suite-native/atoms';
 import { act, fireEvent, renderWithBasicProvider } from '@suite-native/test-utils';
 import { type EvmTxSimulationReviewContent } from '@suite-native/tx-simulation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldTxSimulationBottomSheet } from './YieldTxSimulationBottomSheet';
 

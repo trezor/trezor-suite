@@ -1,11 +1,12 @@
 import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type AccountType, type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType, type Network, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { getFormattedAccountType, getFormattedAccountTypeWithDefault } from './accountsConstants';
@@ -128,16 +129,6 @@ export const selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex = cre
     account => account?.key,
 );
 
-export const selectDeviceMainnetAccounts = createMemoizedSelector(
-    [selectDeviceAccounts],
-    accounts =>
-        pipe(
-            accounts,
-            A.filter(account => !isTestnet(account.symbol)),
-            returnStableArrayIfEmpty,
-        ),
-);
-
 export const selectAccountByKey = createMemoizedSelector(
     [selectAccounts, (_state: AccountsRootState, accountKey?: AccountKey | null) => accountKey],
     (accounts, accountKey) => {
@@ -145,6 +136,12 @@ export const selectAccountByKey = createMemoizedSelector(
 
         return accounts.find(account => account.key === accountKey) ?? null;
     },
+);
+
+/** Whether the account's network has tokens at all; Bitcoin and the like do not. */
+export const selectAreTokensSupportedByAccount = createMemoizedSelector(
+    [selectAccountByKey],
+    account => !!account && isNetworkWithTokens(account.symbol),
 );
 
 // CAUTION!: This selector does not work for XRP accounts! It should be used only for Bitcoin-like accounts.
@@ -179,11 +176,6 @@ export const selectVisibleDeviceAccountsByNetworkSymbol = createMemoizedSelector
             A.filter(account => account.visible),
             returnStableArrayIfEmpty,
         ),
-);
-
-export const selectVisibleDeviceAccountsCountByNetworkSymbol = createMemoizedSelector(
-    [selectVisibleDeviceAccountsByNetworkSymbol],
-    accounts => accounts.length,
 );
 
 export const selectVisibleNonEmptyDeviceAccountsByNetworkSymbol = createMemoizedSelector(
@@ -301,15 +293,6 @@ export const selectDeviceAccountByDescriptorAndNetworkSymbol = createMemoizedSel
             ) ?? null
         );
     },
-);
-
-export const selectAccountsSymbols = createMemoizedSelector([selectAccounts], accounts =>
-    pipe(
-        accounts,
-        A.map(a => a.symbol),
-        A.uniq,
-        returnStableArrayIfEmpty,
-    ),
 );
 
 export const selectIsDeviceAccountless = createMemoizedSelector(

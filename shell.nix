@@ -17,7 +17,7 @@ with pkgs;
 
 let
   # unstable packages
-  electron = electron_42;
+  electron = electron_45;
   nodejs = nodejs_24;
 
   useAndroid = builtins.getEnv "USE_ANDROID" == "1";

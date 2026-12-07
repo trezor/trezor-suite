@@ -1,6 +1,12 @@
+import {
+    selectAccountFiatBalance,
+    selectAccountListSectionsWithZeroBalanceGroup,
+} from '@suite-common/assets';
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type AccountWithSuiteSyncLabel } from '@suite-common/suite-sync';
-import { type TokenInfoBranded, toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { toTokenAddress } from '@suite-common/tokens';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
 import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
@@ -17,12 +23,10 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type NativeAccountsRootState,
-    getAccountListSections,
-    selectAccountFiatBalance,
-    selectAccountListSectionsWithZeroBalanceGroup,
     selectAccountVisibleTokensCount,
     selectFreshAccountAddress,
     selectHasDeviceAnyFailedAccountForNetworkSymbol,
@@ -34,13 +38,6 @@ const supportedNetworks = mockGetSupportedNetworks();
 
 const btcSymbol = asNetworkSymbol('btc');
 const solSymbol = asNetworkSymbol('sol');
-
-let mockStakingBalance = '0';
-
-jest.mock('@suite-common/wallet-utils', () => ({
-    ...jest.requireActual('@suite-common/wallet-utils'),
-    getAccountTotalStakingBalance: (_: Account) => mockStakingBalance,
-}));
 
 describe('isFilterValueMatchingAccountLabelOrNetworkName', () => {
     const account = {
@@ -265,123 +262,6 @@ describe('selectFreshAccountAddress', () => {
     });
 });
 
-describe('getAccountListSections', () => {
-    const mockAccount = {
-        symbol: 'eth',
-        accountType: 'normal',
-        balance: '100',
-        availableBalance: '100',
-        formattedBalance: '100',
-        tokens: [
-            {
-                name: 'Token1',
-                balance: '100',
-                contract: '0x1',
-                standard: 'ERC20',
-                decimals: 18,
-            },
-            {
-                name: 'Token2',
-                balance: '0',
-                contract: '0x2',
-                standard: 'ERC20',
-                decimals: 18,
-            },
-            {
-                name: 'Token3',
-                balance: '50',
-                contract: '0x3',
-                standard: 'ERC20',
-                decimals: 18,
-            },
-        ] as TokenInfoBranded[],
-        networkType: 'ethereum',
-    } as any as Account;
-
-    const mockTokenDefinitions = {
-        data: ['0x1', '0x2', '0x3'],
-        hide: [],
-        show: [],
-        error: false,
-        isLoading: false,
-    };
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
-    it('should include only tokens with positive balance', () => {
-        mockStakingBalance = '0';
-
-        const sections = getAccountListSections(mockAccount, mockTokenDefinitions);
-
-        // Should have account section and two token sections (for Token1 and Token3)
-        expect(sections).toHaveLength(3);
-
-        // Verify token sections only include tokens with positive balance
-        const tokenSections = sections.filter(section => section.type === 'token');
-        expect(tokenSections).toHaveLength(2);
-
-        const tokenNames = tokenSections.map(section => section.token.name);
-        expect(tokenNames).toEqual(['Token1', 'Token3']);
-    });
-
-    it('should handle account with no tokens', () => {
-        const accountWithoutTokens: Account = {
-            ...mockAccount,
-            tokens: [],
-        };
-
-        const sections = getAccountListSections(accountWithoutTokens, mockTokenDefinitions);
-
-        // Should only have account section
-        expect(sections).toHaveLength(1);
-        expect(sections[0]?.type).toBe('account');
-    });
-
-    it('should handle account with only zero balance tokens', () => {
-        mockStakingBalance = '0';
-
-        const accountWithZeroBalanceTokens: Account = {
-            ...mockAccount,
-            tokens: [
-                {
-                    name: 'Token1',
-                    balance: '0',
-                    contract: '0x1',
-                    standard: 'ERC20',
-                    decimals: 18,
-                },
-                {
-                    name: 'Token2',
-                    balance: '0',
-                    contract: '0x2',
-                    standard: 'ERC20',
-                    decimals: 18,
-                },
-            ] as TokenInfoBranded[],
-        };
-
-        const sections = getAccountListSections(accountWithZeroBalanceTokens, mockTokenDefinitions);
-
-        // Should only have account section
-        expect(sections).toHaveLength(1);
-        expect(sections[0]?.type).toBe('account');
-    });
-
-    it('should handle account with staking balance', () => {
-        mockStakingBalance = '100';
-
-        const sections = getAccountListSections(mockAccount, mockTokenDefinitions);
-
-        // Should have account section, staking section, and two token sections
-        expect(sections).toHaveLength(4);
-        expect(sections[0]?.type).toBe('account');
-        expect(sections[1]?.type).toBe('staking');
-        expect(sections[2]?.type).toBe('token');
-        expect(sections[3]?.type).toBe('token');
-    });
-});
-
 describe('selectIsAccountDiscoveryFailed', () => {
     const staticSessionId = 'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@ABC123:1';
 
@@ -490,6 +370,7 @@ describe.each(['xlm', 'txlm'])('activated Stellar tokens on %s', networkSymbol =
 
         return {
             ...state,
+            earn: { staking: mockStakingState() },
             wallet: {
                 ...state.wallet,
                 settings: { ...initialWalletSettingsState, localCurrency: 'usd' },
@@ -570,6 +451,24 @@ describe('selectAccountFiatBalance', () => {
 
         return {
             ...state,
+            earn: {
+                staking: mockStakingState({
+                    positions: {
+                        [account.key]: [
+                            mockStakingPosition({
+                                balances: {
+                                    staked: stakingAmountSchema.parse('2050000000000000000'),
+                                    pending: stakingAmountSchema.parse('0'),
+                                    unstaking: stakingAmountSchema.parse('0'),
+                                    withdrawable: stakingAmountSchema.parse('0'),
+                                    rewards: stakingAmountSchema.parse('0'),
+                                },
+                                unlocks: [],
+                            }),
+                        ],
+                    },
+                }),
+            },
             wallet: {
                 ...state.wallet,
                 settings: { ...initialWalletSettingsState, localCurrency: 'usd' },
@@ -710,12 +609,8 @@ describe('selectAccountFiatBalance', () => {
         ).toBe('7450');
     });
 
-    it('preserves the options to exclude staking or tokens', () => {
-        const state = createState();
-
-        expect(selectAccountFiatBalance(state, account.key, false).toString()).toBe('3250');
-        expect(selectAccountFiatBalance(state, account.key, true, false).toString()).toBe('7100');
-        expect(selectAccountFiatBalance(state, account.key, false, false).toString()).toBe('3000');
+    it('preserves the option to exclude tokens', () => {
+        expect(selectAccountFiatBalance(createState(), account.key, false).toString()).toBe('7100');
     });
 
     it('returns zero for an unknown account', () => {

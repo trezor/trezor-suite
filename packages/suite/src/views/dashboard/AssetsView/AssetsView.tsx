@@ -4,32 +4,24 @@ import { useSelector } from 'react-redux';
 import styled from 'styled-components';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { selectFlags, setFlag } from '@suite/flags';
+import { type FlagsRootState, selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type AssetFiatBalance } from '@suite-common/assets';
 import {
+    selectHasTradingBuyProviders,
     selectTradingActiveSection,
-    selectTradingBuyLoadingTimestampAndStatus,
     tradingThunks,
 } from '@suite-common/trading';
+import { getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkFeatures,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
-import {
-    isSupportedEthStakingNetworkSymbol,
-    isSupportedSolStakingNetworkSymbol,
-    isSupportedTronStakingNetworkSymbol,
     selectAllAccountsToList,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
-import { type RatesByKey } from '@suite-common/wallet-types';
+import { type Account, type RatesByKey } from '@suite-common/wallet-types';
 import {
     AMOUNT_UNIT_ZERO,
     BASE_CURRENCY_ZERO,
@@ -50,15 +42,16 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { GridNineFilledIcon, PlusIcon, RowsFilledIcon, WarningIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 import { type PartialRecord } from '@trezor/type-utils';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
-import { DashboardSection } from '#src/components/dashboard';
+import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
-import { useDiscovery, useLayoutSize } from '#src/hooks/suite';
-import { type Account } from '#src/types/wallet';
+import { useDiscovery } from '#src/hooks/suite/useDiscovery';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { AssetCard, AssetCardSkeleton } from './AssetCard/AssetCard';
@@ -100,7 +93,9 @@ const useAssetsFiatBalances = (
     }, []);
 
 export const AssetsView = () => {
-    const { dashboardAssetsGridMode } = useSelector(selectFlags);
+    const dashboardAssetsGridMode = useSelector((state: FlagsRootState) =>
+        selectFlag(state, 'dashboardAssetsGridMode'),
+    );
     const enabledNetworks = useSelector(selectEnabledNetworks);
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
@@ -114,22 +109,21 @@ export const AssetsView = () => {
     const currentFiatRates = useSelector(selectCurrentFiatRates);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const tradingActiveSection = useSelector(selectTradingActiveSection);
-    const { isFullyLoaded: isBuyCatalogLoaded } = useSelector(
-        selectTradingBuyLoadingTimestampAndStatus,
-    );
+    const hasBuyProviders = useSelector(selectHasTradingBuyProviders);
 
     useEffect(() => {
         if (isRegionRestricted) return;
 
-        // A failed catalog request leaves an empty provider list in the cache and the Buy buttons
-        // would stay hidden until it expires, so reload it on every visit until it is usable.
+        // A failed request caches the catalog without providers, so reload it until it lists some.
         dispatch(
             tradingThunks.loadInitialDataThunk({
                 activeSection: tradingActiveSection,
-                forceReload: !isBuyCatalogLoaded,
+                // The Buy buttons read only the buy catalog, not the coin info or the swap catalog.
+                catalogs: ['buy'],
+                forceReload: !hasBuyProviders,
             }),
         );
-    }, [dispatch, isBuyCatalogLoaded, isRegionRestricted, tradingActiveSection]);
+    }, [dispatch, hasBuyProviders, isRegionRestricted, tradingActiveSection]);
 
     const hasMainnetNetworksToEnable = supportedMainnets.some(
         network => !enabledNetworks.includes(network.symbol),
@@ -181,14 +175,7 @@ export const AssetsView = () => {
                 ? assetNativeCryptoBalance
                 : AMOUNT_UNIT_ZERO,
             assetTokens: assetTokens?.length ? assetTokens : [],
-            stakingAccounts: accounts.filter(
-                account =>
-                    isSupportedEthStakingNetworkSymbol(account.symbol) ||
-                    isSupportedSolStakingNetworkSymbol(account.symbol) ||
-                    isSupportedTronStakingNetworkSymbol(account.symbol),
-            ),
             accounts,
-            isStakeNetwork: getNetworkFeatures(symbol).includes('staking'),
         };
     });
 
@@ -279,12 +266,10 @@ export const AssetsView = () => {
                                 failed={asset.failed}
                                 cryptoValue={asset.assetNativeCryptoBalance}
                                 assetsFiatBalances={assetsFiatBalances}
-                                stakingAccounts={asset.stakingAccounts}
                                 assetTokens={asset.assetTokens}
                                 localCurrency={baseCurrencyCode}
                                 currentFiatRates={currentFiatRates}
                                 accounts={asset.accounts}
-                                isStakeNetwork={asset.isStakeNetwork}
                             />
                         ))}
                         {discoveryInProgress && <AssetCardSkeleton />}

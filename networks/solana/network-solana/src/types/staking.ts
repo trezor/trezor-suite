@@ -54,6 +54,9 @@ export interface PrepareStakeSolTxParams {
 
 export type PrepareClaimSolTxParams = Omit<PrepareStakeSolTxParams, 'amount' | 'validator'>;
 
+export type PrepareStakeSolTxErrorCode =
+    'INSUFFICIENT_ACTIVE_STAKE' | 'INVALID_FEE' | 'NO_CLAIMABLE_STAKE' | 'UNKNOWN';
+
 export type PrepareStakeSolTxResponse =
     | {
           success: true;
@@ -62,6 +65,7 @@ export type PrepareStakeSolTxResponse =
       }
     | {
           success: false;
+          errorCode: PrepareStakeSolTxErrorCode;
           errorMessage: string;
       };
 

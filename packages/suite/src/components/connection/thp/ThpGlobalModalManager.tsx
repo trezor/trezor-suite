@@ -1,18 +1,16 @@
-import {
-    ThpAutoconnectInfoModal,
-    ThpPairingFailedModal,
-    ThpPairingPinEntryModal,
-} from '@suite/thp';
 import { selectThpAutoconnectStep, selectThpStep } from '@suite-common/thp';
 import { selectSelectedFirstThpDevice } from '@suite-common/wallet-core';
-import { exhaustive } from '@trezor/type-utils';
+import { ModalLoader } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { reportToSentryThunk } from '#src/utils/suite/sentry';
 
-import { ThpAutoconnectionModal } from './ThpAutoconnectionModal';
-import { ThpConnectionModal } from './ThpConnectionModal';
+import { ThpStepModal } from './ThpStepModal';
 
 export const ThpGlobalModalManager = () => {
+    const { dispatch } = useServices(injectDispatch);
     const device = useSelector(selectSelectedFirstThpDevice);
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
@@ -21,31 +19,14 @@ export const ThpGlobalModalManager = () => {
         return null;
     }
 
-    if (thpStep !== null) {
-        switch (thpStep) {
-            // handled in FirmwareModal and onboarding FirmwareStep
-            case 'BeforeConnectionInfo':
-                return null;
-            case 'ConfirmConnectionBeforePairing':
-                return <ThpConnectionModal device={device} />;
-            case 'ConfirmOnlyConnection':
-                return <ThpConnectionModal device={device} />;
-            case 'CodeEntry':
-                return <ThpPairingPinEntryModal />;
-            case 'CodeInvalid':
-                return <ThpPairingFailedModal />;
-            default:
-                return exhaustive(thpStep);
-        }
-    }
-
-    if (thpAutoconnectStep === 'AutoconnectInfo') {
-        return <ThpAutoconnectInfoModal device={device} />;
-    }
-
-    if (thpAutoconnectStep === 'Autoconnect') {
-        return <ThpAutoconnectionModal device={device} />;
-    }
-
-    return null;
+    /** Device-driven, so nothing local to close: report it and leave the modal out. */
+    return (
+        <ModalLoader name="thp-step-modal" onError={error => dispatch(reportToSentryThunk(error))}>
+            <ThpStepModal
+                device={device}
+                thpStep={thpStep}
+                thpAutoconnectStep={thpAutoconnectStep}
+            />
+        </ModalLoader>
+    );
 };

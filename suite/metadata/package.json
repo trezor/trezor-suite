@@ -25,7 +25,6 @@
         "@suite-common/test-utils": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
         "@suite-common/transaction-search": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite/analytics": "workspace:*",
@@ -33,6 +32,7 @@
         "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
         "@suite/settings": "workspace:*",
+        "@suite/suite-lifecycle": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
@@ -40,16 +40,17 @@
         "@trezor/env-utils": "workspace:*",
         "@trezor/eslint": "workspace:*",
         "@trezor/icons": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
+        "@trezor/zod": "workspace:*",
         "dropbox": "^10.47.0",
-        "immer": "11.1.18",
+        "immer": "11.2.9",
         "react": "19.3.0",
-        "react-redux": "9.3.0",
+        "react-redux": "9.3.1",
         "redux": "^5.0.1",
-        "styled-components": "^6.5.3",
-        "zod": "4.6.7"
+        "styled-components": "^6.6.0"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

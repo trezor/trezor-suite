@@ -1,6 +1,6 @@
 import { isAddressDeprecated, isBech32AddressUppercase } from '@suite-common/address';
 import { type AddressValidator, type NamedAddressSupport } from '@suite-common/networks';
-import { type NetworkSymbol, getDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
 import { U_INT_32 } from '@suite-common/wallet-constants';
 import { type FeeInfo, type Output } from '@suite-common/wallet-types';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
 import { type FeeLevelsMaxAmount } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_MEMO_MAX_BYTES } from '@trezor/network-solana/constants';
 import { STELLAR_TEXT_MEMO_MAX_BYTES } from '@trezor/network-stellar/constants';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';
@@ -29,6 +30,18 @@ export type SendFormFormContext = {
     rippleReserve?: string;
     /** What the recipient network can do with names, owned by its network module. */
     namedAddress?: NamedAddressSupport;
+    /**
+     * Read at validation time, so a `trigger()` right after the write sees it without a re-render.
+     */
+    recipientComposeErrorRef?: { current?: RecipientComposeError };
+};
+
+/** A recipient condition the last compose rejected the output for. */
+export type RecipientComposeError = {
+    address: string;
+    message: string;
+    /** Set when the error depends on the amount: amounts at or above it pass. */
+    minAmount?: string;
 };
 
 const isAmountDust = (amount: string, context?: SendFormFormContext) => {
@@ -139,7 +152,7 @@ const outputSchema = yup.object({
                 }
 
                 return (
-                    addressValidator.isAddressValid(value, symbol) &&
+                    addressValidator.isAddressValid(symbol, value) &&
                     !isAddressDeprecated({ addressValidator, address: value, symbol }) &&
                     !isBech32AddressUppercase(value) // bech32 addresses are valid as uppercase but are not accepted by Trezor
                 );
@@ -162,7 +175,7 @@ const outputSchema = yup.object({
                 // while a name is still resolving would flash on every keystroke.
                 if (resolvedAddress === undefined) return true;
 
-                return addressValidator.isAddressValid(resolvedAddress, symbol);
+                return addressValidator.isAddressValid(symbol, resolvedAddress);
             },
         )
         .test(
@@ -286,6 +299,26 @@ const outputSchema = yup.object({
                 const { decimals = 8 } = context!;
 
                 return isDecimalsValid(value, decimals);
+            },
+        )
+        // A manual setError would be wiped by the next revalidation, which re-mounts the fee
+        // section and re-fetches fees in a loop. Checking the error against the current output
+        // lets a corrected amount or recipient pass before the next compose lands.
+        .test(
+            'recipient-compose-error',
+            '',
+            (
+                value,
+                { parent, options: { context }, createError }: yup.TestContext<SendFormFormContext>,
+            ) => {
+                const composeError = context?.recipientComposeErrorRef?.current;
+
+                if (!composeError || parent.address !== composeError.address) return true;
+                if (composeError.minAmount && new BigNumber(value).gte(composeError.minAmount)) {
+                    return true;
+                }
+
+                return createError({ message: composeError.message });
             },
         ),
     fiat: yup.string(),

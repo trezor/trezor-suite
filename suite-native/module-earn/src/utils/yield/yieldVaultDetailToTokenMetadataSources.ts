@@ -1,7 +1,7 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type TokenMetadataSource } from '@suite-common/token';
 import { type TokenInfoBranded, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type YieldVaultDetailToTokenMetadataSourcesParams = {
     networkSymbol: NetworkSymbol;

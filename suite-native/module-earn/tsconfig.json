@@ -6,7 +6,9 @@
         {
             "path": "../../suite-common/analytics"
         },
+        { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/device" },
+        { "path": "../../suite-common/earn" },
         {
             "path": "../../suite-common/earn-stablecoin"
         },
@@ -14,7 +16,13 @@
             "path": "../../suite-common/earn-stablecoin-api"
         },
         {
+            "path": "../../suite-common/earn-staking"
+        },
+        {
             "path": "../../suite-common/earn-staking-api"
+        },
+        {
+            "path": "../../suite-common/earn-staking-common"
         },
         { "path": "../../suite-common/feedback" },
         {
@@ -26,24 +34,15 @@
         { "path": "../../suite-common/mev" },
         { "path": "../../suite-common/networks" },
         {
-            "path": "../../suite-common/react-query"
-        },
-        {
             "path": "../../suite-common/suite-types"
         },
         {
             "path": "../../suite-common/test-utils"
         },
         { "path": "../../suite-common/token" },
-        {
-            "path": "../../suite-common/token-definitions"
-        },
         { "path": "../../suite-common/tokens" },
         {
             "path": "../../suite-common/wallet-config"
-        },
-        {
-            "path": "../../suite-common/wallet-constants"
         },
         {
             "path": "../../suite-common/wallet-core"
@@ -57,6 +56,7 @@
         { "path": "../accounts" },
         { "path": "../alerts" },
         { "path": "../analytics" },
+        { "path": "../assets" },
         { "path": "../atoms" },
         { "path": "../clipboard" },
         { "path": "../confirm-on-trezor" },
@@ -77,14 +77,16 @@
         { "path": "../navigation" },
         { "path": "../scrollview" },
         { "path": "../settings" },
-        { "path": "../storage" },
         { "path": "../test-utils" },
         { "path": "../tokens" },
-        { "path": "../trading-state" },
+        { "path": "../trading-shared" },
         { "path": "../transaction-management" },
         { "path": "../transaction-review" },
         { "path": "../transactions" },
         { "path": "../tx-simulation" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         {
             "path": "../../packages/blockchain-link-types"
         },
@@ -101,6 +103,9 @@
         },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         {
             "path": "../../networks/solana/network-solana"

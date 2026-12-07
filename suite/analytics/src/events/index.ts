@@ -13,6 +13,7 @@ export {
     stakingNavigateEvent,
     stakingStakeEvent,
     stakingUnstakeEvent,
+    tradingAmountLimitFillEvent,
     yieldEarnEntryEvent,
 } from '@suite-common/analytics';
 
@@ -67,7 +68,6 @@ export { receiveShareAddressEvent } from './receiveShareAddressEvent';
 export { receiveStartVerificationEvent } from './receiveStartVerificationEvent';
 export { removeTokenEvent } from './removeTokenEvent';
 export { routerLocationChangeEvent } from './routerLocationChangeEvent';
-export { selectWalletTypeEvent } from './selectWalletTypeEvent';
 export { sendConfirmedOnDeviceEvent } from './sendConfirmedOnDeviceEvent';
 export { sendDetailOpenedEvent } from './sendDetailOpenedEvent';
 export { sendEnsResolutionEvent } from './sendEnsResolutionEvent';
@@ -122,3 +122,4 @@ export { tradeStatusEvent } from './tradeStatusEvent';
 export { tradingExchangeIssueEvent } from './tradingExchangeIssueEvent';
 export { transactionTimeoutRetryEvent } from './transactionTimeoutRetryEvent';
 export { transportTypeEvent } from './transportTypeEvent';
+export { walletCreateEvent } from './walletCreateEvent';

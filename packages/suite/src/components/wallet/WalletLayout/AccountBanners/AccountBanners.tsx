@@ -7,10 +7,10 @@ import {
     isSupportedSolStakingNetworkSymbol,
     isSupportedTronStakingNetworkSymbol,
 } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
-import { useSelector } from '#src/hooks/suite';
-import { type Account } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AccountImported } from './AccountImported';
 import { AccountOutOfSync } from './AccountOutOfSync';
@@ -62,7 +62,9 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <EvmExplanationBanner account={account} />
             <TaprootBanner account={account} />
             <CardanoLegacyBanner account={account} />
-            {account?.networkType === 'stellar' && <StellarLimitedHistoryBanner />}
+            {account?.networkType === 'stellar' && routeName === 'wallet-index' && (
+                <StellarLimitedHistoryBanner />
+            )}
             {account?.symbol && <StakingBanner account={account} />}
             {account?.symbol && account?.accountType && (
                 <ContextMessage

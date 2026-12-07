@@ -2,9 +2,15 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { type MiddlewareAPI, type Dispatch as ReduxDispatch } from 'redux';
 
 import { selectSelectedAccount, selectSelectedAccountKey } from '@suite/account';
-import { routerLocationChange, selectRouteName, selectRouter } from '@suite/router';
-import { deviceActions } from '@suite-common/device';
-import { getTxsPerPage } from '@suite-common/suite-utils';
+import { type ModalRootState } from '@suite/modal';
+import {
+    routerLocationChange,
+    selectRouteName,
+    selectRouter,
+    selectRouterHash,
+} from '@suite/router';
+import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { getTxsPerPage, isSelectedInstance } from '@suite-common/suite-utils';
 import { tradingActions } from '@suite-common/trading';
 import {
     type SendRootState,
@@ -24,6 +30,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Dispatch } from '@trezor/redux-utils';
 
+import { cancelTransactionReviewThunk } from '#src/actions/suite/cancelTransactionReviewThunk';
 import { updateWindowVisibility } from '#src/actions/suite/windowActions';
 import { type SyncSelectedAccountThunkState } from '#src/actions/wallet/selectedAccountActions';
 import * as selectedAccountActions from '#src/actions/wallet/selectedAccountActions';
@@ -31,7 +38,8 @@ import { type ConvertDraftsThunkState } from '#src/actions/wallet/trading/tradin
 import * as tradingCommonActions from '#src/actions/wallet/trading/tradingCommonActions';
 import { type WindowRootState, selectIsWindowVisible } from '#src/reducers/suite/windowReducer';
 
-type WalletMiddlewareState = SyncSelectedAccountThunkState &
+type WalletMiddlewareState = ModalRootState &
+    SyncSelectedAccountThunkState &
     SyncAccountsWithBlockchainThunkState &
     ConvertDraftsThunkState &
     SendRootState &
@@ -95,7 +103,9 @@ const walletMiddleware =
 
         const prevRouter = selectRouter(prevState);
         const nextRouter = selectRouter(api.getState());
-        let resetReducers = action.type === deviceActions.selectDevice.type;
+        let resetReducers =
+            deviceActions.selectDevice.match(action) &&
+            !isSelectedInstance(selectSelectedDevice(prevState), action.payload);
 
         if (
             deviceActions.forgetDevice.match(action) &&
@@ -110,9 +120,11 @@ const walletMiddleware =
             // leaving wallet app or switching between accounts
             resetReducers =
                 (nextRouter.app !== 'wallet' && !nextRouter.route?.isForegroundApp) ||
-                (nextRouter.app === 'wallet' && nextRouter.hash !== prevRouter.hash);
+                (nextRouter.app === 'wallet' &&
+                    selectRouterHash(api.getState()) !== selectRouterHash(prevState));
         }
         if (resetReducers) {
+            api.dispatch(cancelTransactionReviewThunk());
             api.dispatch(accountsActions.disposeAccount());
             api.dispatch(sendFormActions.dispose());
             api.dispatch(tradingActions.setVerifiedAddress(undefined));

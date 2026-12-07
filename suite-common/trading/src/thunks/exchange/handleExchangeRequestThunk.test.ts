@@ -91,7 +91,7 @@ describe('handleExchangeRequestThunk', () => {
                     addressValidator: {
                         getAddressType: jest.fn(),
                         isAddressValid: jest.fn(
-                            (address, symbol) => address === validEthAddress && symbol === 'eth',
+                            (symbol, address) => address === validEthAddress && symbol === 'eth',
                         ),
                     },
                 },
@@ -189,7 +189,7 @@ describe('handleExchangeRequestThunk', () => {
             sendStringAmount: '0.0015',
         });
         expect(input.composeRequestCallback).toHaveBeenCalledTimes(1);
-        expect(state.isLoading).toBe(false);
+        expect(state.exchange.isLoading).toBe(false);
     });
 
     it('should successfully request quotes, save them, but not call composeRequestCallback', async () => {
@@ -228,7 +228,23 @@ describe('handleExchangeRequestThunk', () => {
             sendStringAmount: '0.0015',
         });
         expect(input.composeRequestCallback).toHaveBeenCalledTimes(0);
-        expect(state.isLoading).toBe(false);
+        expect(state.exchange.isLoading).toBe(false);
+    });
+
+    it('requests only DEX quotes when the request is DEX-only', async () => {
+        const { input, store } = getMocks();
+        const getExchangeQuotes = jest.fn(() => Promise.resolve(cloneExchangeQuotes()));
+        tradeApi.getExchangeQuotes = getExchangeQuotes;
+
+        await store
+            .dispatch(exchangeThunks.handleRequestThunk({ ...input, isDexOnly: true }))
+            .unwrap();
+
+        expect(getExchangeQuotes).toHaveBeenCalledWith(
+            expect.objectContaining({ dex: 'exclusively' }),
+            expect.anything(),
+        );
+        expect(store.getState().wallet.trading.exchange.quotesRequest?.dex).toBe('exclusively');
     });
 
     describe('should not save quotes when', () => {
@@ -342,7 +358,7 @@ describe('handleExchangeRequestThunk', () => {
 
             expect(state.exchange.quotesRequest).toBeUndefined();
             expect(state.exchange.quotes.length).toEqual(0);
-            expect(state.isLoading).toBe(false);
+            expect(state.exchange.isLoading).toBe(false);
             await expect(() => promise.unwrap()).rejects.toEqual('Invalid request data');
         });
     });
@@ -362,7 +378,7 @@ describe('handleExchangeRequestThunk', () => {
 
         expect(state.exchange.quotes.length).toEqual(0);
         expect(state.exchange.quotesRequest).toBeUndefined();
-        expect(state.isLoading).toBe(false);
+        expect(state.exchange.isLoading).toBe(false);
     });
 
     it('should request and save quotes with the resolved fromAddress', async () => {
@@ -495,7 +511,7 @@ describe('handleExchangeRequestThunk', () => {
 
         expect(state.exchange.quotes.length).toEqual(0);
         expect(state.exchange.quotesRequest).toBeUndefined();
-        expect(state.isLoading).toBe(false);
+        expect(state.exchange.isLoading).toBe(false);
         expect(quotesResponse).toEqual([]);
     });
 });

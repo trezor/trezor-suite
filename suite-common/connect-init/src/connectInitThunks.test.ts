@@ -10,7 +10,6 @@ import {
     unregisterScopedCallId,
 } from '@suite-common/wallet-core';
 import TrezorConnect, {
-    BLOCKCHAIN_EVENT,
     DEVICE,
     DEVICE_EVENT,
     TRANSPORT_EVENT,
@@ -51,7 +50,16 @@ const createThunkDeps = (
     const getState = () => state;
     const extra: ConnectInitThunkDeps = {
         services: {
-            analytics: { report: jest.fn() },
+            analytics: {
+                init: () => {},
+                enable: () => {},
+                disable: () => {},
+                isEnabled: () => true,
+                setUrl: () => {},
+                setLoggerEnabled: () => {},
+                report: jest.fn(),
+            },
+            getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: {},
             connectInitSettings: {
                 manifest: {
@@ -228,9 +236,6 @@ describe('TrezorConnect Actions', () => {
 
         emitTestEvent(TRANSPORT_EVENT, { type: TRANSPORT_EVENT });
         expect(actions.at(-1)).toEqual({ type: TRANSPORT_EVENT });
-
-        emitTestEvent(BLOCKCHAIN_EVENT, { type: BLOCKCHAIN_EVENT });
-        expect(actions.at(-1)).toEqual({ type: BLOCKCHAIN_EVENT });
     });
 
     it('Wrapped method', async () => {

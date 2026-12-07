@@ -1,8 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 type AccountInfoRequest = {
@@ -54,7 +53,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'User can resolve an ENS name to a recipient address',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ tradingPage, blockbookMock }) => {
             blockbookMock.setRpcCallResponse(forwardResponse);
 
@@ -70,10 +69,10 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
     );
 
     test(
-        'User can resolve an ENS name through Blockbook when the Universal Resolver fails',
+        'User sees a resolution error when the Universal Resolver fails',
         {
             tag: ['@optional'],
-            annotation: createTestAnnotation({ stream: TestStream.Wallet }),
+            annotation: createTestAnnotation({ stream: TestStream.Network }),
         },
         async ({ tradingPage, blockbookMock }) => {
             const requestedNames: string[] = [];
@@ -95,15 +94,11 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
                         return {
                             ...fixture,
                             response: (request: AccountInfoRequest) => {
+                                // Record any attempt to resolve the name through Blockbook.
                                 if (request.params.descriptor === ensName) {
                                     requestedNames.push(request.params.descriptor);
-
-                                    return Promise.resolve({
-                                        data: { ...ETH_MOCKED_ACCOUNT, address: resolvedAddress },
-                                    });
                                 }
 
-                                // Preserve ordinary account discovery and synchronization responses.
                                 return originalResponse(request);
                             },
                         };
@@ -115,10 +110,9 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendAddressInput.fill(ensName);
 
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('TR_ENS_WALLET_ADDRESS', {
-                values: { address: resolvedAddress },
-            });
-            expect(requestedNames).toContain(ensName);
+            await expect(tradingPage.sendAddressHint).toHaveTranslation('TR_ENS_RESOLVE_FAILED');
+            // The error is shown only once resolution has settled, so any fallback has had its chance.
+            expect(requestedNames).toEqual([]);
         },
     );
 
@@ -126,7 +120,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
         'User can see the primary ENS name of a recipient address',
         {
             tag: ['@optional'],
-            annotation: createTestAnnotation({ stream: TestStream.Wallet }),
+            annotation: createTestAnnotation({ stream: TestStream.Network }),
         },
         async ({ tradingPage, blockbookMock }) => {
             blockbookMock.setRpcCallResponse(reverseResponse);

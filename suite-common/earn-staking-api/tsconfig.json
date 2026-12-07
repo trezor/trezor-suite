@@ -7,6 +7,9 @@
         { "path": "../wallet-types" },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/utils" },
-        { "path": "../wallet-config" }
+        { "path": "../../packages/zod" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        }
     ]
 }

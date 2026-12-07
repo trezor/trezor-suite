@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { AccountLabel } from '@suite/account';
 import { Address, selectAddressLabel } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
@@ -12,7 +13,6 @@ import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import {
     Banner,
@@ -46,8 +46,8 @@ import {
 import { ConfirmOnDevicePill, QrCode, TokenIcon } from '@trezor/product-components';
 import { type OriginalReduxThunk, injectDispatch } from '@trezor/redux-utils';
 
-import { useGuideOpenNode } from '#src/hooks/guide';
-import { useSelector } from '#src/hooks/suite';
+import { useGuideOpenNode } from '#src/hooks/guide/useGuideOpenNode';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { DESTINATION_TAG_GUIDE_PATH } from '#src/views/wallet/send/Options/MiscNetworkOptions/DestinationTag';
 
 export type ConfirmValueModalProps = Pick<ModalProps, 'onCancel' | 'heading'> & {
@@ -144,7 +144,7 @@ export const ConfirmValueModal = ({
                 description={
                     account && (
                         <Row gap={4}>
-                            <TokenIcon size={16} symbol={account.symbol} />
+                            <TokenIcon size={16} networkSymbol={account.symbol} />
                             <AccountLabel
                                 account={account}
                                 accountTypeBadgeSize="small"
@@ -187,7 +187,9 @@ export const ConfirmValueModal = ({
                                         a: chunks => (
                                             <Link onClick={handleOpenGuide}>{chunks}</Link>
                                         ),
-                                        displaySymbol: getDisplaySymbol(account.symbol),
+                                        displaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
+                                        ),
                                     }}
                                 />
                             }

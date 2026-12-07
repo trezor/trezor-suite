@@ -19,6 +19,10 @@ The flow is:
 2. The user handles their request inside the dedicated Trezor UI
 3. Response is returned to your application
 
+### Firefox
+
+Firefox does not support `externally_connectable` for web pages, so Suite Web cannot answer your extension there. In Firefox, Connect uses only Trezor Suite desktop. When Suite desktop is not running, each call opens a Suite Web tab that tells the user to start Suite desktop, and the call fails with `Desktop_ConnectionMissing`. With `coreMode: 'suite-web'`, `TrezorConnect.init` fails with `Handshake_Error`.
+
 ## Setup
 
 ### 1) manifest.json

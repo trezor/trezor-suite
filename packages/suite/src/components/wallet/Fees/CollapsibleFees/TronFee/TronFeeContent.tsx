@@ -1,11 +1,12 @@
 import { Translation, useTranslation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import { type TronFeeBreakdown } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
-import { BaseCurrencyValue, FormattedCryptoAmount } from '#src/components/suite';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type TronFeeContentProps = {
     tx: GeneralPrecomposedTransaction | undefined;
@@ -52,7 +53,7 @@ export function TronFeeContent({ tx, fees, networkSymbol, typographyStyle }: Tro
                     <FormattedCryptoAmount
                         disableHiddenPlaceholder
                         value={fees.trxBurned.toString()}
-                        symbol={networkSymbol}
+                        networkSymbol={networkSymbol}
                     />{' '}
                     <BaseCurrencyValue
                         disableHiddenPlaceholder

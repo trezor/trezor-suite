@@ -193,6 +193,37 @@ describe('useSellQuotes', () => {
         },
     );
 
+    it.each([
+        ['minimum', { minFiat: '100' }, '50'],
+        ['maximum', { maxFiat: '100' }, '150'],
+    ])(
+        'should query quotes and keep the error when amount is outside the %s limit',
+        async (_, limits, amount) => {
+            const store = getInitializedStore();
+            const dispatchSpy = jest.spyOn(store, 'dispatch');
+            const { result } = await renderUseSellQuotes(store);
+
+            await act(async () => {
+                store.dispatch(tradingSellActions.setAmountLimits({ currency: 'USD', ...limits }));
+                result.current.setValue('sendAsset', usdcAsset);
+                result.current.setValue('fiatCurrency', 'usd');
+                result.current.setValue('fiatStringAmount', '100');
+                await result.current.trigger();
+            });
+            dispatchSpy.mockClear();
+
+            await act(async () => {
+                result.current.setValue('fiatStringAmount', amount);
+                await result.current.trigger();
+            });
+
+            expect(result.current.getFieldState('fiatStringAmount').invalid).toBe(true);
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'handleRequestThunkMock' }),
+            );
+        },
+    );
+
     it('should re-fetch quotes when re-fetch time elapsed', async () => {
         jest.useFakeTimers();
         const store = getInitializedStore();

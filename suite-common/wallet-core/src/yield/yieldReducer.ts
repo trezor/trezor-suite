@@ -1,12 +1,12 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountKey,
     type FormState,
     type PrecomposedTransactionFinal,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isSafeObjectKey } from '@trezor/utils';
 
 import { transactionsActions } from '../transactions/transactionsActions';
@@ -32,7 +32,6 @@ export type YieldTranslationKey =
     | 'TR_EARN_YIELD_ERROR_CLAIM_REVIEW_MISMATCH'
     | 'TR_EARN_YIELD_ERROR_FEE_ESTIMATION'
     | 'TR_EARN_YIELD_ERROR_GENERIC'
-    | 'TR_EARN_YIELD_ERROR_PASSPHRASE_INCORRECT'
     | 'TR_EARN_YIELD_ERROR_PUSH_FAILED'
     | 'TR_EARN_YIELD_ERROR_TRANSACTION_FAILED';
 
@@ -707,21 +706,25 @@ const yieldSlice = createSlice({
                     action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
             });
         },
-        /**
-         * Records the nonce of the pending transaction once the account lists it, so the session
-         * can follow an RBF replacement even after the original transaction is dropped from the
-         * account and the page tracking it has been left and reopened.
-         */
-        setPendingTxNonce(
+        updatePendingTx(
             state: YieldState,
-            action: PayloadAction<YieldSessionActionPayload & { txid: string; nonce: number }>,
+            action: PayloadAction<
+                YieldSessionActionPayload & {
+                    txid: string;
+                    nonce: number;
+                    speedUpTx?: Pick<YieldPendingTransactionState, 'txid' | 'fee'>;
+                }
+            >,
         ) {
             withSession(state, action.payload, session => {
-                if (session.action.pendingTransaction?.txid !== action.payload.txid) {
-                    return;
-                }
+                const pending = session.action.pendingTransaction;
+                if (pending?.txid !== action.payload.txid) return;
 
-                session.action.pendingTransaction.nonce = action.payload.nonce;
+                pending.nonce = action.payload.nonce;
+                if (action.payload.speedUpTx) {
+                    pending.txid = action.payload.speedUpTx.txid;
+                    pending.fee = action.payload.speedUpTx.fee;
+                }
             });
         },
         completeAction(
@@ -760,7 +763,7 @@ const yieldSlice = createSlice({
         storePrecomposedTransaction(
             state: YieldState,
             action: PayloadAction<
-                YieldSessionActionPayload & {
+                Partial<YieldSessionActionPayload> & {
                     precomposedTx: PrecomposedTransactionFinal;
                     precomposedForm: FormState;
                     availableRewards?: YieldClaimReward[];

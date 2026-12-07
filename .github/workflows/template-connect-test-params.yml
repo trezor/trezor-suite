@@ -29,11 +29,6 @@ on:
         type: "boolean"
         required: false
         default: false
-      disable_cache_tx:
-        description: "Disable the websocket (blockchain-link) response cache (when `true` passes `-c` to docker-connect-test.sh). Referenced transactions always come from fixtures."
-        type: "string"
-        required: false
-        default: "false"
       transport:
         description: "Transport to use (example: bridge, node-bridge)"
         type: "string"
@@ -62,17 +57,18 @@ jobs:
         run: docker compose -f ./docker/docker-compose.connect-test.yml pull
         background: true
       - name: Setup node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
       - name: Restore develop Yarn cache
         uses: ./.github/actions/restore-yarn-cache
       - name: Install SafeDep PMG
-        uses: safedep/pmg@961499c36c98afbafec10a257ff27fb464073c86 # v0.30.0
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true
         with:
           version: v0.32.0
           config-file: .github/pmg-config.yml
+          enforce: "false"
       - run: echo "FOCUS_WORKSPACES=@trezor/connect-core" >> "$GITHUB_ENV"
       - if: ${{ inputs.testEnv == 'web' }}
         run: echo "FOCUS_WORKSPACES=$FOCUS_WORKSPACES @trezor/connect-web" >> "$GITHUB_ENV"
@@ -84,8 +80,6 @@ jobs:
       - name: Install Playwright chromium
         if: ${{ inputs.testEnv == 'web' }}
         run: yarn workspace @trezor/connect-web exec playwright install --with-deps chromium
-      - if: ${{ inputs.disable_cache_tx == 'true' }}
-        run: echo "ADDITIONAL_ARGS=-c" >> "$GITHUB_ENV"
       - if: ${{ inputs.testFirmwareModel }}
         env:
           TEST_FIRMWARE_MODEL: ${{ inputs.testFirmwareModel }}

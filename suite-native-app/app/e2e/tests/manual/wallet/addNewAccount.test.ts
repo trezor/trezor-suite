@@ -13,7 +13,7 @@ describe.skip('Manual', () => {
             ],
             steps: [
                 'Device connected and discovery finished.',
-                'Navigate to My assets section and press +',
+                'Navigate to Accounts and press +',
                 'Select Bitcoin',
                 'Select Change address type',
                 'Select Legacy SegWit or Taproot account type',

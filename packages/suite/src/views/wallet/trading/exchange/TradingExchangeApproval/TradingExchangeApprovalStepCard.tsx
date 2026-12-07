@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { type DexApprovalType, type ExchangeTrade } from 'invity-api';
+import { type ExchangeTrade } from 'invity-api';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { useDevice } from '@suite/device';
 import { Form } from '@suite/form';
 import { openModal } from '@suite/modal';
-import { getDisplaySymbol } from '@suite-common/wallet-config';
+import { toTokenAddress } from '@suite-common/tokens';
+import { getExchangeApprovalType, tradingExchangeActions } from '@suite-common/trading';
 import {
     type Account,
     type AllowanceLimitType,
@@ -17,15 +17,17 @@ import {
 import { formatNetworkAmount, subunitsToUnits } from '@suite-common/wallet-utils';
 import { Spinner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { useAsyncClickHandler } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite';
+import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { AllowanceLimitModal } from '#src/components/wallet/Allowance/AllowanceLimitModal';
 import { AllowanceStepCard } from '#src/components/wallet/Allowance/AllowanceStepCard';
 import { type AllowanceStepToken } from '#src/components/wallet/Allowance/AllowanceStepToken';
 import { useAllowanceTransaction } from '#src/components/wallet/Allowance/hooks/useAllowanceTransaction';
 import { useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/useExchangeApproval';
 import { type GetTradingExchangeCryptoInfo } from '#src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import { TradingExchangeApprovalFeeModal } from './TradingExchangeApprovalFeeModal';
 import {
@@ -39,17 +41,6 @@ const LIMIT_TYPE_ANALYTICS_ACTION = {
     unlimited: 'limit-unlimited',
 } as const satisfies Record<AllowanceLimitType, 'limit-exact' | 'limit-unlimited'>;
 
-const getSentApprovalType = (
-    variant: AllowanceStepVariant,
-    quote: ExchangeTrade,
-): DexApprovalType | undefined => {
-    if (variant === 'revoke') {
-        return 'ZERO';
-    }
-
-    return quote.approvalType === 'ZERO' ? 'MINIMAL' : quote.approvalType;
-};
-
 type TradingExchangeApprovalStepCardProps = {
     variant: AllowanceStepVariant;
     state: Exclude<AllowanceStepState, 'done'>;
@@ -60,6 +51,7 @@ type TradingExchangeApprovalStepCardProps = {
     pendingApprovalTxid: string | undefined;
     tokenContractAddress: string;
     spender: string;
+    currentAllowance: string;
     getCryptoInfo: GetTradingExchangeCryptoInfo;
 };
 
@@ -73,11 +65,13 @@ export const TradingExchangeApprovalStepCard = ({
     pendingApprovalTxid,
     tokenContractAddress,
     spender,
+    currentAllowance,
     getCryptoInfo,
 }: TradingExchangeApprovalStepCardProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { device } = useDevice();
-    const { confirmPendingApproval } = useExchangeApproval({ account });
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
+    const { confirmApproval, confirmPendingApproval } = useExchangeApproval({ account });
+    const { handleClick, disabled: isPreparingApproval } = useAsyncClickHandler();
     const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
     const [isFeeModalOpen, setIsFeeModalOpen] = useState(false);
 
@@ -107,6 +101,7 @@ export const TradingExchangeApprovalStepCard = ({
         isSending,
         composedTransaction,
         canSubmit,
+        selectedFee,
         methods,
         selectLimitType,
         confirmAndSend,
@@ -118,16 +113,20 @@ export const TradingExchangeApprovalStepCard = ({
         tokenContractAddress,
         spender,
         shouldShowApprovalToast: false,
-        onSelectLimitType: (nextLimitType, selectedFee) =>
-            reportAction(LIMIT_TYPE_ANALYTICS_ACTION[nextLimitType], selectedFee),
-        onConfirm: (_limitType, selectedFee) => reportAction('continue', selectedFee),
-        onSent: txid =>
+        onSelectLimitType: (nextLimitType, feeLevel) =>
+            reportAction(LIMIT_TYPE_ANALYTICS_ACTION[nextLimitType], feeLevel),
+        onConfirm: (_limitType, feeLevel) => reportAction('continue', feeLevel),
+        onSent: txid => {
+            dispatch(tradingExchangeActions.setApprovalFlowStepTxid({ step: variant, txid }));
             confirmPendingApproval({
                 trade: quote,
                 txid,
-                approvalType: getSentApprovalType(variant, quote),
-            }),
+                approvalType: getExchangeApprovalType(variant, limitType),
+            });
+        },
     });
+
+    const approvalType = getExchangeApprovalType(variant, limitType);
 
     if (!token?.symbol) {
         return null;
@@ -135,24 +134,63 @@ export const TradingExchangeApprovalStepCard = ({
 
     const stepToken: AllowanceStepToken = {
         networkSymbol: account.symbol,
-        contractAddress: token.contract,
-        symbol: getDisplaySymbol(token.symbol, token.contract),
-        decimals: token.decimals,
+        contractAddress: toTokenAddress(token.contract),
     };
     const limitAmount =
         variant === 'revoke'
-            ? (quote.preapprovedStringAmount ?? '0')
+            ? currentAllowance
             : subunitsToUnits({ value: inputAmount, decimals: token.decimals }).toString();
     const txid = quote.approvalSendTxHash ?? pendingApprovalTxid;
+
+    const prepareApprovalAndSend = async () => {
+        if (!quote.receiveAddress) {
+            return;
+        }
+
+        const response = await confirmApproval({
+            trade: {
+                ...quote,
+                status: 'APPROVAL_REQ',
+                approvalType,
+                approvalSendTxHash: undefined,
+            },
+            receiveAddress: quote.receiveAddress,
+        }).catch(error => {
+            console.error('Failed to prepare approval:', error);
+
+            return undefined;
+        });
+
+        if (response?.status === 'APPROVAL_REQ') {
+            await confirmAndSend();
+        }
+    };
 
     const onSelectLimitType = (nextLimitType: AllowanceLimitType) => {
         selectLimitType(nextLimitType);
         setIsLimitModalOpen(false);
     };
 
+    const onContinue = () =>
+        handleClick(async () => {
+            if (!(await ensureDeviceReady())) {
+                return;
+            }
+
+            if (variant === 'revoke') {
+                await confirmAndSend();
+            } else {
+                await prepareApprovalAndSend();
+            }
+        });
+
     const onConfirmFee = (feeValues: AllowanceFeeValues) => {
         setAllowanceFeeValues(methods, feeValues);
-        reportAction('fee-change', feeValues.selectedFee);
+
+        if (feeValues.selectedFee !== selectedFee) {
+            reportAction('fee-change', feeValues.selectedFee);
+        }
+
         composeRequest();
     };
 
@@ -183,7 +221,7 @@ export const TradingExchangeApprovalStepCard = ({
                 token={stepToken}
                 limitType={limitType}
                 limitAmount={limitAmount}
-                currentLimitAmount={quote.preapprovedStringAmount}
+                currentLimitAmount={currentAllowance}
                 onEditLimit={variant === 'revoke' ? undefined : () => setIsLimitModalOpen(true)}
                 networkFee={
                     isComposing || !composedTransaction ? (
@@ -201,9 +239,9 @@ export const TradingExchangeApprovalStepCard = ({
                 onEditFee={() => setIsFeeModalOpen(true)}
                 txid={txid}
                 onTxidClick={onTxidClick}
-                isContinueDisabled={!device?.connected || !canSubmit}
-                isContinueLoading={isComposing || isSending}
-                onContinue={confirmAndSend}
+                isContinueDisabled={!canSubmit || isPreparingApproval}
+                isContinueLoading={isComposing || isSending || isPreparingApproval}
+                onContinue={onContinue}
                 data-testid={`@approval-step/${variant}`}
             />
             {isLimitModalOpen && (

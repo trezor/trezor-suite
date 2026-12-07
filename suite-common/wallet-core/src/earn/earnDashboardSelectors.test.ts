@@ -6,7 +6,6 @@ import {
     FIVE_BINARIES_POOLS,
     PROD_STAKING_SYMBOLS,
     STAKING_SYMBOLS,
-    asNetworkSymbol,
 } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
@@ -20,12 +19,14 @@ import {
     asTimestamp,
 } from '@suite-common/wallet-types';
 import {
+    MOCK_CARDANO_EVERSTAKE_POOL,
     mockAccountToken,
     mockWalletAccount,
     networkSpecificDefaultCardano,
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {
@@ -33,11 +34,7 @@ import {
     getStakingPromoListSymbols,
     selectCardanoAccountForFiveBinariesBanner,
     selectCardanoStakedWithFiveBinariesAccountKey,
-    selectEarnFiatValuations,
-    selectEarnMissingTickerIds,
-    selectEarnTotalFiatAmount,
-    selectIsEarnFiatTotalIncomplete,
-    selectIsEarnFiatTotalUnavailable,
+    selectHasUnavailableYieldBalance,
     selectStakingFiatPositions,
     selectStakingListItems,
     selectStakingListSymbols,
@@ -48,6 +45,7 @@ import {
     selectYieldClaimTokens,
     selectYieldClaimTotalFiatAmount,
     selectYieldFiatPositions,
+    selectYieldListItemFiatAmount,
     selectYieldListItems,
     selectYieldListVaultIcons,
     selectYieldPromoListItems,
@@ -80,7 +78,15 @@ const createAdaAccount = (descriptor: string, balance: string, visible = true) =
             balance,
             visible,
         },
-        networkSpecificDefaultCardano,
+        {
+            ...networkSpecificDefaultCardano,
+            misc: {
+                staking: {
+                    ...networkSpecificDefaultCardano.misc.staking,
+                    poolId: MOCK_CARDANO_EVERSTAKE_POOL,
+                },
+            },
+        },
     );
 
 const createFiveBinariesAdaAccount = (descriptor: string, visible = true): Account => {
@@ -601,6 +607,26 @@ describe('selectYieldListItems', () => {
         ]);
     });
 
+    it('lists a receipt token position without a price per share and skips underlying-only accounts', () => {
+        const positionAccount = createEthAccount('ethposition', '100000000');
+        const underlyingOnlyAccount = mockWalletAccount({
+            symbol: asNetworkSymbol('eth'),
+            descriptor: asAccountDescriptor('ethunderlying'),
+            deviceState: DEVICE_STATIC_SESSION_ID,
+            tokens: [mockAccountToken({ contract: UNDERLYING_TOKEN_CONTRACT, balance: '50' })],
+        });
+        const state = createState([positionAccount, underlyingOnlyAccount]);
+
+        expect(selectYieldListItems(state, [vault])).toEqual([
+            expect.objectContaining({
+                accountKey: positionAccount.key,
+                tokenBalance: null,
+            }),
+        ]);
+        expect(selectYieldFiatPositions(state, [vault])).toEqual([]);
+        expect(selectHasUnavailableYieldBalance(state, [vault])).toBe(true);
+    });
+
     it('keeps item and array references across recreated state', () => {
         const accounts = [createEthAccount('ethposition', '1000000')];
         const firstItems = selectYieldListItems(createState([...accounts]), [vault]);
@@ -871,6 +897,13 @@ describe('earn fiat selectors', () => {
     const getYieldTokenBalance = (state: EarnListRootState) =>
         selectYieldListItems(state, [valuedVault])[0]?.tokenBalance ?? '0';
 
+    it('marks the underlying amount of a priced vault as available', () => {
+        const state = createState(accounts);
+
+        expect(getYieldTokenBalance(state)).not.toBe('0');
+        expect(selectHasUnavailableYieldBalance(state, [valuedVault])).toBe(false);
+    });
+
     it('projects one fiat position per valued staking and yield item', () => {
         const state = createState(accounts);
 
@@ -886,77 +919,34 @@ describe('earn fiat selectors', () => {
         ]);
     });
 
-    it('sums staking, yield and earn totals from the current rates', () => {
+    it('sums staking and yield totals from the current rates', () => {
         const state = createState(accounts, createRates([adaRate(0.5), usdcRate(2)]));
         const yieldFiatAmount = new BigNumber(getYieldTokenBalance(state)).times(2);
 
         expect(selectStakingTotalFiatAmount(state)).toBe('2.5');
         expect(selectYieldTotalFiatAmount(state, [valuedVault])).toBe(yieldFiatAmount.toString());
-        expect(selectEarnTotalFiatAmount(state, [valuedVault])).toBe(
-            yieldFiatAmount.plus('2.5').toString(),
-        );
     });
 
-    it('excludes positions without a rate from the total and reports their tickers', () => {
-        const state = createState(accounts, createRates([adaRate(0.5)]));
-
-        expect(selectEarnTotalFiatAmount(state, [valuedVault])).toBe('2.5');
-        expect(selectEarnMissingTickerIds(state, [valuedVault])).toEqual([
-            { symbol: ethSymbol, tokenAddress: usdcContract },
-        ]);
-    });
-
-    it('returns a stable empty ticker list when every position has a rate', () => {
-        const rates = createRates([adaRate(0.5), usdcRate(2)]);
-
-        expect(selectEarnMissingTickerIds(createState(accounts, rates), [valuedVault])).toBe(
-            selectEarnMissingTickerIds(createState([], rates), [valuedVault]),
+    it('values a yield item like the total when the rate key uses another contract casing', () => {
+        const checksummedContract = toTokenAddress(
+            `0x${UNDERLYING_TOKEN_CONTRACT.slice(2).toUpperCase()}`,
         );
-    });
-
-    it('keeps valuation and ticker references across recreated state', () => {
-        const rates = createRates([adaRate(0.5)]);
-        const firstState = createState([...accounts], rates);
-        const secondState = createState([...accounts], rates);
-
-        expect(selectEarnFiatValuations(secondState, [valuedVault])).toBe(
-            selectEarnFiatValuations(firstState, [valuedVault]),
+        const state = createState(
+            accounts,
+            createRates([
+                {
+                    ticker: { symbol: ethSymbol, tokenAddress: checksummedContract },
+                    fiatRateKey: getFiatRateKey(ethSymbol, 'usd', checksummedContract),
+                    rate: 2,
+                },
+            ]),
         );
-        expect(selectEarnMissingTickerIds(secondState, [valuedVault])).toBe(
-            selectEarnMissingTickerIds(firstState, [valuedVault]),
+        const [item] = selectYieldListItems(state, [valuedVault]);
+
+        expect(item && selectYieldListItemFiatAmount(state, item)?.toString()).toBe(
+            selectYieldTotalFiatAmount(state, [valuedVault]),
         );
-    });
-
-    it('returns a new valuation reference when a rate changes', () => {
-        const firstValuations = selectEarnFiatValuations(
-            createState(accounts, createRates([adaRate(0.5)])),
-            [valuedVault],
-        );
-        const secondValuations = selectEarnFiatValuations(
-            createState(accounts, createRates([adaRate(0.75)])),
-            [valuedVault],
-        );
-
-        expect(secondValuations).not.toBe(firstValuations);
-        expect(secondValuations[0]?.fiatAmount?.toFixed()).toBe('3.75');
-    });
-
-    it('marks the total incomplete only when rates are missing and not loading', () => {
-        const missingState = createState(accounts, createRates([adaRate(0.5)]));
-        const completeState = createState(accounts, createRates([adaRate(0.5), usdcRate(2)]));
-
-        expect(selectIsEarnFiatTotalIncomplete(missingState, [valuedVault], false)).toBe(true);
-        expect(selectIsEarnFiatTotalIncomplete(missingState, [valuedVault], true)).toBe(false);
-        expect(selectIsEarnFiatTotalIncomplete(completeState, [valuedVault], false)).toBe(false);
-    });
-
-    it('marks the total unavailable only when no position has a rate', () => {
-        const partialState = createState(accounts, createRates([adaRate(0.5)]));
-        const emptyState = createState(accounts);
-
-        expect(selectIsEarnFiatTotalUnavailable(partialState, [valuedVault], false)).toBe(false);
-        expect(selectIsEarnFiatTotalUnavailable(emptyState, [valuedVault], false)).toBe(true);
-        expect(selectIsEarnFiatTotalUnavailable(emptyState, [valuedVault], true)).toBe(false);
+        expect(selectYieldTotalFiatAmount(state, [valuedVault])).not.toBe('0');
     });
 });
 

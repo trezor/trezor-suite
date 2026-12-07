@@ -1,17 +1,21 @@
 import { memo } from 'react';
 
-import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Nfts } from '@suite/nfts';
 import {
     selectAllAccountsToList,
     selectDiscoveryForSelectedDevice,
 } from '@suite-common/wallet-core';
-import { Column } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
+import { Card, Column } from '@trezor/components';
 
-import { useSelector } from '#src/hooks/suite';
-import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
+import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import {
+    selectDiscoveryOverallStatus,
+    selectHasDiscoveryFailed,
+} from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
+import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { HomeAssetEmptyState } from './HomeAssetEmptyState';
 import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
@@ -20,7 +24,9 @@ import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
 import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/DashboardPromoBanner';
 
 export const HomeAssetDashboard = memo(() => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
+    const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
+    const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -36,19 +42,15 @@ export const HomeAssetDashboard = memo(() => {
     return (
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
+            {hasDiscoveryFailed && (
+                <Card>
+                    <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
+                </Card>
+            )}
             <DashboardPromoBanner />
             <HomeAssetTable />
             <HomeAssetFeedback />
-            <Nfts
-                onToggle={({ isOpen, collectionCount, hiddenCount }) =>
-                    analytics.report({
-                        type: events.dashboardNftsEvent.name,
-                        payload: isOpen
-                            ? { action: 'expand', collectionCount, hiddenCount }
-                            : { action: 'collapse' },
-                    })
-                }
-            />
+            <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
         </Column>
     );
 });

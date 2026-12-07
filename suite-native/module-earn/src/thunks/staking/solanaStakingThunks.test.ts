@@ -3,7 +3,11 @@ import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 import { type MessageSystemState, messageSystemInitialState } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { type SendState, prepareSendFormReducer } from '@suite-common/wallet-core';
+import {
+    type SendState,
+    fetchAndUpdateAccountThunk,
+    prepareSendFormReducer,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type AccountKey,
@@ -11,6 +15,7 @@ import {
 } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -22,8 +27,12 @@ jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     default: {
         solanaSignTransaction: jest.fn(),
-        blockchainGetInfo: jest.fn(),
-        blockchainEstimateFee: jest.fn().mockResolvedValue({
+    },
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    TrezorBlockchain: {
+        getInfo: jest.fn(),
+        estimateFee: jest.fn().mockResolvedValue({
             success: true,
             payload: { levels: [{ feePerUnit: '100000', feeLimit: '200000', feePerTx: '5000' }] },
         }),
@@ -32,6 +41,11 @@ jest.mock('@trezor/connect', () => ({
             payload: { txid: 'solanaTxId' },
         }),
     },
+}));
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    fetchAndUpdateAccountThunk: jest.fn(() => ({ type: 'test/refresh-account' })),
 }));
 
 const solanaTxShim = {
@@ -169,7 +183,7 @@ const buildSolanaPrecomposedTransaction = (): PrecomposedTransactionFinal =>
     }) as unknown as PrecomposedTransactionFinal;
 
 const solanaSignTransactionMock = TrezorConnect.solanaSignTransaction as jest.Mock;
-const blockchainGetInfoMock = TrezorConnect.blockchainGetInfo as jest.Mock;
+const blockchainGetInfoMock = TrezorBlockchain.getInfo as jest.Mock;
 
 const dispatchSign = async (
     store: TestCompositionStore<State, WithServices<NativeAnalyticsDep>>,
@@ -182,6 +196,7 @@ const dispatchSign = async (
 };
 
 beforeEach(() => {
+    jest.mocked(fetchAndUpdateAccountThunk).mockClear();
     solanaSignTransactionMock.mockReset();
     solanaSignTransactionMock.mockResolvedValue({
         success: true,
@@ -216,6 +231,44 @@ beforeEach(() => {
 });
 
 describe('signSolanaStakingTransactionThunk', () => {
+    it.each([
+        ['claim', 'NO_CLAIMABLE_STAKE', 'No stake is currently available to claim.', true],
+        ['unstake', 'INSUFFICIENT_ACTIVE_STAKE', 'Active stake less than requested', true],
+        ['claim', 'INVALID_FEE', 'Invalid Solana staking fee estimate.', false],
+    ] as const)(
+        'returns a review error for %s (%s) before requesting the device',
+        async (stakeType, errorCode, message, refreshes) => {
+            const prepare =
+                stakeType === 'unstake' ? prepareUnstakeSolTxMock : prepareClaimSolTxMock;
+            prepare.mockResolvedValueOnce({
+                success: false,
+                errorCode,
+                errorMessage: message,
+            });
+            const result = await dispatchSign(buildStore(), {
+                accountKey: SOL_ACCOUNT_KEY,
+                stakeType,
+                precomposedTransaction: buildSolanaPrecomposedTransaction(),
+            });
+
+            expect(result).toEqual({
+                ok: false,
+                error: refreshes
+                    ? { error: 'stake-live-state-invalid', message }
+                    : { error: 'stake-preparation-failed' },
+            });
+            if (refreshes) {
+                expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
+                    accountKey: SOL_ACCOUNT_KEY,
+                    forceFullRefresh: true,
+                });
+            } else {
+                expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+            }
+            expect(solanaSignTransactionMock).not.toHaveBeenCalled();
+        },
+    );
+
     it('rejects when the account is not found', async () => {
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const store = buildStore({ accounts: [] });
@@ -228,12 +281,12 @@ describe('signSolanaStakingTransactionThunk', () => {
 
         expect(result).toEqual({
             ok: false,
-            error: { error: 'sign-transaction-failed', message: 'Solana account not found.' },
+            error: { error: 'stake-preparation-failed' },
         });
         errorSpy.mockRestore();
     });
 
-    it('signs and stores the transaction without broadcasting', async () => {
+    it('signs and stores the transaction with its createdTimestamp (powers the validity timer)', async () => {
         const store = buildStore();
 
         const result = await dispatchSign(store, {
@@ -248,18 +301,6 @@ describe('signSolanaStakingTransactionThunk', () => {
             solAccount.descriptor,
             'ed25519signature',
         );
-    });
-
-    it('stamps createdTimestamp on the stored precomposed transaction (powers the validity timer)', async () => {
-        const store = buildStore();
-
-        const result = await dispatchSign(store, {
-            accountKey: SOL_ACCOUNT_KEY,
-            stakeType: 'stake',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
-        });
-
-        expect(result).toEqual({ ok: true });
         expect(store.getState().wallet.send.precomposedTx?.createdTimestamp).toEqual(
             expect.any(Number),
         );
@@ -277,10 +318,7 @@ describe('signSolanaStakingTransactionThunk', () => {
 
         expect(result).toEqual({
             ok: false,
-            error: {
-                error: 'sign-transaction-failed',
-                message: 'Blockchain backend URL not found for sol.',
-            },
+            error: { error: 'stake-preparation-failed' },
         });
         expect(blockchainGetInfoMock).toHaveBeenCalledWith({ coin: 'sol' });
         expect(solanaSignTransactionMock).not.toHaveBeenCalled();
@@ -367,26 +405,6 @@ describe('signSolanaStakingTransactionThunk', () => {
         expect(prepareClaimSolTxMock).not.toHaveBeenCalled();
     });
 
-    it('signs and serializes a solana claim transaction', async () => {
-        const store = buildStore();
-
-        const result = await dispatchSign(store, {
-            accountKey: SOL_ACCOUNT_KEY,
-            stakeType: 'claim',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
-        });
-
-        expect(result).toEqual({ ok: true });
-        // Claim must route through prepareClaimSolTx, never the stake builder.
-        expect(prepareClaimSolTxMock).toHaveBeenCalledTimes(1);
-        expect(prepareStakeSolTxMock).not.toHaveBeenCalled();
-        expect(solanaSignTransactionMock).toHaveBeenCalledTimes(1);
-        expect(solanaTxShim.addSignature).toHaveBeenCalledWith(
-            solAccount.descriptor,
-            'ed25519signature',
-        );
-    });
-
     it('rejects a stake whose composed amount is zero', async () => {
         // A zero amount would sign a stake that moves nothing, so it must be rejected upfront
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -404,16 +422,13 @@ describe('signSolanaStakingTransactionThunk', () => {
 
         expect(result).toEqual({
             ok: false,
-            error: {
-                error: 'sign-transaction-failed',
-                message: 'Compose result for stake is missing the amount.',
-            },
+            error: { error: 'stake-preparation-failed' },
         });
         expect(prepareStakeSolTxMock).not.toHaveBeenCalled();
         errorSpy.mockRestore();
     });
 
-    it('signs a claim and ignores the composed amount', async () => {
+    it('signs and serializes a solana claim, ignoring the composed amount', async () => {
         const store = buildStore();
         const precomposedTransaction = {
             ...buildSolanaPrecomposedTransaction(),
@@ -427,7 +442,14 @@ describe('signSolanaStakingTransactionThunk', () => {
         });
 
         expect(result).toEqual({ ok: true });
+        // Claim must route through prepareClaimSolTx, never the stake builder.
         expect(prepareClaimSolTxMock).toHaveBeenCalledTimes(1);
         expect(prepareClaimSolTxMock.mock.calls[0][0]).not.toHaveProperty('amount');
+        expect(prepareStakeSolTxMock).not.toHaveBeenCalled();
+        expect(solanaSignTransactionMock).toHaveBeenCalledTimes(1);
+        expect(solanaTxShim.addSignature).toHaveBeenCalledWith(
+            solAccount.descriptor,
+            'ed25519signature',
+        );
     });
 });

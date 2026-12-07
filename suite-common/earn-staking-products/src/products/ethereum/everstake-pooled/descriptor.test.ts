@@ -23,6 +23,7 @@ describe('createEthereumEverstakePooledProductDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toMatchObject({
             id,
+            name: 'Everstake Pooled Staking',
             networkSymbol: symbol,
             asset: { kind: 'native' },
             providerId: 'everstake',
@@ -30,13 +31,19 @@ describe('createEthereumEverstakePooledProductDescriptor', () => {
             operations: ['stake', 'unstake', 'withdraw'],
             exclusivity: 'none',
             rateKind: 'apy',
-            limits: { minStakeAmount, minStakeAmountForDashboard: minStakeAmount },
+            rewardsKind: 'compounded',
+            limits: {
+                minStakeAmount,
+                minStakeAmountForDashboard: minStakeAmount,
+                registrationDeposit: '0',
+            },
             options: [{ key: 'instant', kind: 'boolean' }],
             consentKey: 'staking:everstake',
             platforms: {
                 desktop: { access: 'manage' },
                 mobile: { access: 'manage' },
             },
+            minFirmware: {},
             isCountedInAccountTotals: true,
         });
     });

@@ -1,10 +1,11 @@
 import { pipe } from '@mobily/ts-belt';
 import { type PersistedState, type getStoredState } from 'redux-persist';
 
-import { type NetworkSymbol, isNetworkSymbol } from '@suite-common/wallet-config';
+import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletSettings } from '@suite-common/wallet-types';
 import { type BaseCurrencyCode, isBaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type MMKVStorageDep } from '../../mmkvStorage';
 

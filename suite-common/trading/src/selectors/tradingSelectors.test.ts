@@ -11,24 +11,38 @@ import {
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { getTxExplorerUrl } from '@suite-common/wallet-config';
+import { explorerInitialState, transactionsInitialState } from '@suite-common/wallet-core';
+import {
+    type Account,
+    type AccountKey,
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type TradingFormAccountRootState,
     type TradingRootStateWithDeviceAndAccounts,
+    type TradingTxRootState,
     bestBuyQuotePerPaymentMethodProjection,
     bestSellQuotePerPaymentMethodProjection,
     selectDeviceHasTradingTrades,
     selectDeviceTradingTradesOrderedByDate,
     selectGroupedExchangeQuotes,
     selectGroupedTradingExchangeQuotes,
+    selectHasTradingBuyProviders,
     selectIsTradingBuyAvailableForNetworkSymbol,
+    selectIsTradingBuyFullyLoaded,
+    selectIsTradingExchangeFullyLoaded,
     selectIsTradingNetworkFeeMissing,
+    selectIsTradingSellFullyLoaded,
     selectTradedAccountKeys,
     selectTradingAccountAccordingActiveSection,
+    selectTradingAccountKeyByOrderId,
     selectTradingAccountKeyByTradeType,
     selectTradingActiveSection,
     selectTradingBuy,
@@ -37,7 +51,6 @@ import {
     selectTradingBuyInfo,
     selectTradingBuyIsLoading,
     selectTradingBuyLastErrorMessage,
-    selectTradingBuyLoadingTimestampAndStatus,
     selectTradingBuyOfferQuotes,
     selectTradingBuyPaymentMethods,
     selectTradingBuyProviders,
@@ -54,6 +67,7 @@ import {
     selectTradingDisplayComposedFee,
     selectTradingExchange,
     selectTradingExchangeActiveTrade,
+    selectTradingExchangeAllowance,
     selectTradingExchangeAmountLimits,
     selectTradingExchangeBuyCryptoIds,
     selectTradingExchangeCexQuotes,
@@ -65,12 +79,12 @@ import {
     selectTradingExchangeIsFromRedirect,
     selectTradingExchangeIsLoading,
     selectTradingExchangeLastErrorMessage,
-    selectTradingExchangeLoadingTimestampAndStatus,
     selectTradingExchangeProviders,
     selectTradingExchangeQuoteToEstimate,
     selectTradingExchangeQuotes,
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeSelectedQuote,
+    selectTradingExchangeSelectedQuoteAllowance,
     selectTradingExchangeSelectedQuoteIsDex,
     selectTradingExchangeSelectedQuoteSwapSlippage,
     selectTradingExchangeSellCryptoIds,
@@ -98,7 +112,6 @@ import {
     selectTradingSellInfo,
     selectTradingSellIsFromRedirect,
     selectTradingSellLastErrorMessage,
-    selectTradingSellLoadingTimestampAndStatus,
     selectTradingSellOfferQuotes,
     selectTradingSellPaymentMethods,
     selectTradingSellProviders,
@@ -113,6 +126,9 @@ import {
     selectTradingSymbolAndContractAddressByCryptoId,
     selectTradingTradeByOrderId,
     selectTradingTrades,
+    selectTradingTxAccountKey,
+    selectTradingTxExplorerUrl,
+    selectTradingTxPayoutTrade,
     selectValidTradingBuyQuotes,
     selectValidTradingSellQuotes,
 } from './tradingSelectors';
@@ -735,6 +751,51 @@ describe('tradingSelectors', () => {
         expect(selectTradingTradeByOrderId(state, 'unknown_order')).toBeUndefined();
     });
 
+    describe('selectTradingAccountKeyByOrderId', () => {
+        const buyAccountKey = mockAccountKey({ descriptor: 'buyAccount' });
+        const sellAccountKey = mockAccountKey({ descriptor: 'sellAccount' });
+        const exchangeAccountKey = mockAccountKey({ descriptor: 'exchangeAccount' });
+
+        beforeEach(() => {
+            state.wallet.trading.trades = [
+                {
+                    tradeType: 'buy',
+                    key: 'buy1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'buy-order' },
+                    selectedAccountKey: buyAccountKey,
+                    receiveAccountKey: undefined,
+                },
+                {
+                    tradeType: 'sell',
+                    key: 'sell1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'sell-order' },
+                    sendAccountKey: sellAccountKey,
+                },
+                {
+                    tradeType: 'exchange',
+                    key: 'exchange1',
+                    date: '2024-01-01T00:00:00.000Z',
+                    data: { orderId: 'exchange-order' },
+                    sendAccountKey: exchangeAccountKey,
+                },
+            ];
+        });
+
+        it.each([
+            ['buy-order', buyAccountKey],
+            ['sell-order', sellAccountKey],
+            ['exchange-order', exchangeAccountKey],
+        ])('should select the account of the trade with order %s', (orderId, accountKey) => {
+            expect(selectTradingAccountKeyByOrderId(state, orderId)).toBe(accountKey);
+        });
+
+        it('should return undefined for an unknown order', () => {
+            expect(selectTradingAccountKeyByOrderId(state, 'unknown-order')).toBeUndefined();
+        });
+    });
+
     describe('selectTradingSellActiveTrade', () => {
         const sellTrade: TradingTransactionSell = {
             tradeType: 'sell',
@@ -770,6 +831,188 @@ describe('tradingSelectors', () => {
             ['a transactionId matching no trade', 'unknown'],
         ])('should return undefined for %s', (_, transactionId) => {
             expect(selectTradingSellActiveTrade(buildState(transactionId))).toBeUndefined();
+        });
+    });
+
+    describe('selectTradingTxPayoutTrade', () => {
+        const sendTxid = 'sendTxid';
+        const payoutTxid = 'payoutTxid';
+        const crossChainSwap: TradingTransactionExchange = {
+            tradeType: 'exchange',
+            key: 'exchange1',
+            date: '2024-01-01T00:00:00.000Z',
+            sendAccountKey: undefined,
+            sendTxid,
+            data: {
+                send: 'bitcoin' as CryptoId,
+                receive: 'ethereum' as CryptoId,
+                receiveTxHash: payoutTxid,
+            },
+        };
+        const buildState = (trade: TradingTransactionExchange): TradingRootState => ({
+            wallet: { trading: { ...initialState, trades: [trade] } },
+        });
+
+        it('finds the swap whose provider payout the transaction is', () => {
+            expect(selectTradingTxPayoutTrade(buildState(crossChainSwap), payoutTxid)).toBe(
+                crossChainSwap,
+            );
+        });
+
+        it('does not treat the send transaction as a payout', () => {
+            const sendTxState = buildState({
+                ...crossChainSwap,
+                data: { ...crossChainSwap.data, receiveTxHash: sendTxid },
+            });
+
+            expect(selectTradingTxPayoutTrade(sendTxState, sendTxid)).toBeUndefined();
+        });
+
+        it('does not treat a DEX swap hash as a payout', () => {
+            const dexState = buildState({
+                ...crossChainSwap,
+                sendTxid: undefined,
+                data: { ...crossChainSwap.data, isDex: true },
+            });
+
+            expect(selectTradingTxPayoutTrade(dexState, payoutTxid)).toBeUndefined();
+        });
+
+        it('has no swap for a transaction no swap references', () => {
+            expect(
+                selectTradingTxPayoutTrade(buildState(crossChainSwap), 'unknownTxid'),
+            ).toBeUndefined();
+        });
+    });
+
+    describe('trade transaction location', () => {
+        const sendAccount = mockWalletAccount({
+            symbol: asNetworkSymbol('btc'),
+            descriptor: asAccountDescriptor('btcDescriptor'),
+        });
+        const receiveAccount = mockWalletAccount({
+            symbol: asNetworkSymbol('eth'),
+            descriptor: asAccountDescriptor('ethDescriptor'),
+        });
+        const sendTxid = 'sendTxid';
+        const loadedPayoutTxid = 'loadedPayoutTxid';
+        const notLoadedPayoutTxid = 'notLoadedPayoutTxid';
+        const crossChainSwap: TradingTransactionExchange = {
+            tradeType: 'exchange',
+            key: 'exchange1',
+            date: '2024-01-01T00:00:00.000Z',
+            sendAccountKey: sendAccount.key,
+            receiveAccountKey: receiveAccount.key,
+            sendTxid,
+            data: {
+                send: 'bitcoin' as CryptoId,
+                receive: 'ethereum' as CryptoId,
+                receiveTxHash: notLoadedPayoutTxid,
+            },
+        };
+        const txLocationState: TradingTxRootState = {
+            wallet: {
+                trading: { ...initialState, trades: [crossChainSwap] },
+                accounts: [sendAccount, receiveAccount],
+                explorer: explorerInitialState,
+                transactions: {
+                    ...transactionsInitialState,
+                    transactions: {
+                        [sendAccount.key]: [{ txid: sendTxid } as WalletAccountTransaction],
+                        [receiveAccount.key]: [
+                            { txid: loadedPayoutTxid } as WalletAccountTransaction,
+                        ],
+                    },
+                },
+            },
+        };
+
+        describe('selectTradingTxAccountKey', () => {
+            it('prefers the receive account when it holds the transaction', () => {
+                expect(
+                    selectTradingTxAccountKey(
+                        txLocationState,
+                        loadedPayoutTxid,
+                        sendAccount.key,
+                        receiveAccount.key,
+                    ),
+                ).toBe(receiveAccount.key);
+            });
+
+            it('falls back to the send account when it holds the transaction', () => {
+                expect(
+                    selectTradingTxAccountKey(
+                        txLocationState,
+                        sendTxid,
+                        sendAccount.key,
+                        receiveAccount.key,
+                    ),
+                ).toBe(sendAccount.key);
+            });
+
+            it('has no account for a transaction neither account has loaded', () => {
+                expect(
+                    selectTradingTxAccountKey(
+                        txLocationState,
+                        notLoadedPayoutTxid,
+                        sendAccount.key,
+                        receiveAccount.key,
+                    ),
+                ).toBeUndefined();
+            });
+        });
+
+        describe('selectTradingTxExplorerUrl', () => {
+            it('links a swap payout to the explorer of the receive network', () => {
+                expect(
+                    selectTradingTxExplorerUrl(
+                        txLocationState,
+                        notLoadedPayoutTxid,
+                        sendAccount.key,
+                    ),
+                ).toBe(getTxExplorerUrl(explorerInitialState.eth.default, notLoadedPayoutTxid));
+            });
+
+            it('links any other transaction to the explorer of the send network', () => {
+                expect(
+                    selectTradingTxExplorerUrl(txLocationState, 'otherTxid', sendAccount.key),
+                ).toBe(getTxExplorerUrl(explorerInitialState.btc.default, 'otherTxid'));
+            });
+
+            it('has no link for a payout on a network Suite does not know', () => {
+                const unknownNetworkState: TradingTxRootState = {
+                    ...txLocationState,
+                    wallet: {
+                        ...txLocationState.wallet,
+                        trading: {
+                            ...initialState,
+                            trades: [
+                                {
+                                    ...crossChainSwap,
+                                    data: {
+                                        ...crossChainSwap.data,
+                                        receive: 'unknown-network' as CryptoId,
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                };
+
+                expect(
+                    selectTradingTxExplorerUrl(
+                        unknownNetworkState,
+                        notLoadedPayoutTxid,
+                        sendAccount.key,
+                    ),
+                ).toBeUndefined();
+            });
+
+            it('has no link without a payout network or a send account', () => {
+                expect(
+                    selectTradingTxExplorerUrl(txLocationState, 'otherTxid', undefined),
+                ).toBeUndefined();
+            });
         });
     });
 
@@ -928,6 +1171,29 @@ describe('tradingSelectors', () => {
         });
     });
 
+    describe('selectHasTradingBuyProviders', () => {
+        it('should be true once the buy catalog lists a provider', () => {
+            expect(selectHasTradingBuyProviders(state)).toBe(true);
+        });
+
+        it('should be false before the buy catalog loads', () => {
+            state.wallet.trading.buy.buyInfo = undefined;
+
+            expect(selectHasTradingBuyProviders(state)).toBe(false);
+        });
+
+        it('should be false when the provider list failed to load', () => {
+            const buyInfo = getBuyState().buyInfo!;
+
+            state.wallet.trading.buy.buyInfo = {
+                ...buyInfo,
+                buyInfo: { ...buyInfo.buyInfo, providers: [] },
+            };
+
+            expect(selectHasTradingBuyProviders(state)).toBe(false);
+        });
+    });
+
     describe('selectIsTradingBuyAvailableForNetworkSymbol', () => {
         const btc = asNetworkSymbol('btc');
         const zec = asNetworkSymbol('zec');
@@ -972,10 +1238,11 @@ describe('tradingSelectors', () => {
             expect(selectIsTradingBuyAvailableForNetworkSymbol(state, zec)).toBe(true);
         });
 
-        it('should keep buying available while the coin catalog is not loaded', () => {
-            state.wallet.trading.info.coins = undefined;
+        it('should follow the buy catalog without the coin info', () => {
+            state.wallet.trading.info = {};
 
-            expect(selectIsTradingBuyAvailableForNetworkSymbol(state, zec)).toBe(true);
+            expect(selectIsTradingBuyAvailableForNetworkSymbol(state, btc)).toBe(true);
+            expect(selectIsTradingBuyAvailableForNetworkSymbol(state, zec)).toBe(false);
         });
     });
 
@@ -1865,11 +2132,17 @@ describe('tradingSelectors', () => {
     describe('selectTradingDisplayComposedFee', () => {
         it.each([
             ['return the composed fee for a regular quote', { fee: '12345' }, undefined, '12345'],
+            [
+                'return the burned fee over the Tron fee limit',
+                { fee: '6500000', burnedFee: '0' },
+                undefined,
+                '0',
+            ],
             ['return undefined when there is no composed fee', undefined, undefined, undefined],
             ['return "0" for an EIP-712-signed (gasless) quote', undefined, gaslessQuote, '0'],
         ] as [
             string,
-            { fee: string } | undefined,
+            { fee: string; burnedFee?: string } | undefined,
             ExchangeTrade | undefined,
             string | undefined,
         ][])('should %s', (_title, composed, quote, expected) => {
@@ -2265,142 +2538,83 @@ describe('tradingSelectors', () => {
         });
     });
 
-    describe('selectTradingBuyLoadingTimestampAndStatus', () => {
-        it.each<[boolean, number]>([
-            [true, 0],
-            [false, 123456789],
-        ])('should return values from trading state, case %#', (isLoading, lastLoadedTimestamp) => {
-            state.wallet.trading.isLoading = isLoading;
-            state.wallet.trading.lastLoadedTimestamp = lastLoadedTimestamp;
+    describe('selectIsTradingBuyFullyLoaded', () => {
+        it('should be false when trading info is empty', () => {
+            state.wallet.trading.info = {};
 
-            expect(selectTradingBuyLoadingTimestampAndStatus(state)).toEqual(
-                expect.objectContaining({
-                    isLoading,
-                    lastLoadedTimestamp,
-                }),
-            );
+            expect(selectIsTradingBuyFullyLoaded(state)).toBe(false);
         });
 
-        describe('isFullyLoaded', () => {
-            it('should be false when trading info is empty', () => {
-                state.wallet.trading.info = {};
+        it('should be false when trading buyInfo is empty', () => {
+            state.wallet.trading.buy.buyInfo = undefined;
 
-                expect(selectTradingBuyLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
+            expect(selectIsTradingBuyFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when trading buyInfo is empty', () => {
-                state.wallet.trading.buy.buyInfo = undefined;
+        it('should be false when providers info is empty', () => {
+            state.wallet.trading.buy.buyInfo!.providerInfos = {};
+            state.wallet.trading.buy.buyInfo!.buyInfo.providers = [];
 
-                expect(selectTradingBuyLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
+            expect(selectIsTradingBuyFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when providers info is empty', () => {
-                state.wallet.trading.buy.buyInfo!.providerInfos = {};
-                state.wallet.trading.buy.buyInfo!.buyInfo.providers = [];
-
-                expect(selectTradingBuyLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
-
-            it('should be true otherwise', () => {
-                expect(selectTradingBuyLoadingTimestampAndStatus(state).isFullyLoaded).toBe(true);
-            });
+        it('should be true otherwise', () => {
+            expect(selectIsTradingBuyFullyLoaded(state)).toBe(true);
         });
     });
 
-    describe('selectTradingExchangeLoadingTimestampAndStatus', () => {
-        it.each<[boolean, number]>([
-            [true, 0],
-            [false, 123456789],
-        ])('should return values from trading state, case %#', (isLoading, lastLoadedTimestamp) => {
-            state.wallet.trading.isLoading = isLoading;
-            state.wallet.trading.lastLoadedTimestamp = lastLoadedTimestamp;
+    describe('selectIsTradingExchangeFullyLoaded', () => {
+        it('should be false when trading info is empty', () => {
+            state.wallet.trading.exchange = {
+                ...initialState.exchange,
+                exchangeInfo: {
+                    providerInfos: {},
+                    buyCryptoIds: [],
+                    sellCryptoIds: [],
+                },
+            };
 
-            expect(selectTradingExchangeLoadingTimestampAndStatus(state)).toEqual(
-                expect.objectContaining({
-                    isLoading,
-                    lastLoadedTimestamp,
-                }),
-            );
+            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
         });
 
-        describe('isFullyLoaded', () => {
-            it('should be false when trading info is empty', () => {
-                state.wallet.trading.exchange = {
-                    ...initialState.exchange,
-                    exchangeInfo: {
-                        providerInfos: {},
-                        buyCryptoIds: [],
-                        sellCryptoIds: [],
-                    },
-                };
+        it('should be false when trading exchangeInfo is empty', () => {
+            state.wallet.trading.exchange.exchangeInfo = undefined;
 
-                expect(selectTradingExchangeLoadingTimestampAndStatus(state).isFullyLoaded).toBe(
-                    false,
-                );
-            });
+            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when trading exchangeInfo is empty', () => {
-                state.wallet.trading.exchange.exchangeInfo = undefined;
+        it('should be false when providers info is empty', () => {
+            state.wallet.trading.exchange.exchangeInfo!.providerInfos = {};
 
-                expect(selectTradingExchangeLoadingTimestampAndStatus(state).isFullyLoaded).toBe(
-                    false,
-                );
-            });
+            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when providers info is empty', () => {
-                state.wallet.trading.exchange.exchangeInfo!.providerInfos = {};
-
-                expect(selectTradingExchangeLoadingTimestampAndStatus(state).isFullyLoaded).toBe(
-                    false,
-                );
-            });
-
-            it('should be true otherwise', () => {
-                expect(selectTradingExchangeLoadingTimestampAndStatus(state).isFullyLoaded).toBe(
-                    true,
-                );
-            });
+        it('should be true otherwise', () => {
+            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(true);
         });
     });
 
-    describe('selectTradingSellLoadingTimestampAndStatus', () => {
-        it.each<[boolean, number]>([
-            [true, 0],
-            [false, 123456789],
-        ])('should return values from trading state, case %#', (isLoading, lastLoadedTimestamp) => {
-            state.wallet.trading.isLoading = isLoading;
-            state.wallet.trading.lastLoadedTimestamp = lastLoadedTimestamp;
+    describe('selectIsTradingSellFullyLoaded', () => {
+        it('should be false when trading info is empty', () => {
+            state.wallet.trading.info = {};
 
-            expect(selectTradingSellLoadingTimestampAndStatus(state)).toEqual(
-                expect.objectContaining({
-                    isLoading,
-                    lastLoadedTimestamp,
-                }),
-            );
+            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
         });
 
-        describe('isFullyLoaded', () => {
-            it('should be false when trading info is empty', () => {
-                state.wallet.trading.info = {};
+        it('should be false when trading sellInfo is empty', () => {
+            state.wallet.trading.sell.sellInfo = undefined;
 
-                expect(selectTradingSellLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
+            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when trading sellInfo is empty', () => {
-                state.wallet.trading.sell.sellInfo = undefined;
+        it('should be false when providers info is empty', () => {
+            state.wallet.trading.sell.sellInfo!.providerInfos = {};
 
-                expect(selectTradingSellLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
+            expect(selectIsTradingSellFullyLoaded(state)).toBe(false);
+        });
 
-            it('should be false when providers info is empty', () => {
-                state.wallet.trading.sell.sellInfo!.providerInfos = {};
-
-                expect(selectTradingSellLoadingTimestampAndStatus(state).isFullyLoaded).toBe(false);
-            });
-
-            it('should be true otherwise', () => {
-                expect(selectTradingSellLoadingTimestampAndStatus(state).isFullyLoaded).toBe(true);
-            });
+        it('should be true otherwise', () => {
+            expect(selectIsTradingSellFullyLoaded(state)).toBe(true);
         });
     });
 
@@ -2826,15 +3040,18 @@ describe('tradingSelectors', () => {
             },
         );
 
-        it('should return false for unsupported network even when firmware supports slip24', () => {
-            const unsupportedNetworkAccount = {
-                ...accountBtc,
-                networkType: 'cardano',
-            };
-            expect(
-                selectTradingIsSlip24Allowed(state, unsupportedNetworkAccount as any, true),
-            ).toBe(false);
-        });
+        it.each(['cardano', 'stellar', 'tron'])(
+            'should return false for unsupported %s network even when firmware supports slip24',
+            networkType => {
+                const unsupportedNetworkAccount = {
+                    ...accountBtc,
+                    networkType,
+                };
+                expect(
+                    selectTradingIsSlip24Allowed(state, unsupportedNetworkAccount as any, true),
+                ).toBe(false);
+            },
+        );
     });
 
     describe('selectTradingIsSlip24SellAllowed', () => {
@@ -2866,4 +3083,69 @@ describe('tradingSelectors', () => {
             expect(selectTradingIsSlip24SellAllowed(state, accountBtc as any, false)).toBe(false);
         });
     });
+});
+
+describe('exchange allowance selectors', () => {
+    const ACCOUNT_KEY = mockAccountKey({ descriptor: 'owner' });
+    const USDT_CONTRACT = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+    const SPENDER = '0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae';
+    const APPROVE_CALLDATA = buildApprovalTransactionData({ spender: SPENDER, amount: '1' });
+    const allowance = {
+        accountKey: ACCOUNT_KEY,
+        tokenContractAddress: USDT_CONTRACT,
+        spender: SPENDER,
+        requestId: 'read-1',
+        confirmedTxCount: 1,
+        status: 'loaded' as const,
+        amount: '50',
+    };
+    const selectedQuote: ExchangeTrade = {
+        send: `ethereum--${USDT_CONTRACT}` as CryptoId,
+        status: 'APPROVAL_REQ',
+        dexTx: { from: '0xowner', to: USDT_CONTRACT, value: '0', data: APPROVE_CALLDATA },
+    };
+
+    const createState = (
+        exchange: Partial<TradingRootState['wallet']['trading']['exchange']>,
+    ): TradingRootState => ({
+        wallet: {
+            trading: {
+                ...initialState,
+                exchange: { ...initialState.exchange, allowance, selectedQuote, ...exchange },
+            },
+        },
+    });
+
+    it('selectTradingExchangeAllowance returns the tracked allowance', () => {
+        expect(selectTradingExchangeAllowance(createState({}))).toBe(allowance);
+    });
+
+    it('selectTradingExchangeSelectedQuoteAllowance returns the allowance matching the quote', () => {
+        expect(selectTradingExchangeSelectedQuoteAllowance(createState({}), ACCOUNT_KEY)).toBe(
+            allowance,
+        );
+    });
+
+    it.each<[string, Partial<TradingRootState['wallet']['trading']['exchange']>, AccountKey]>([
+        ['another account', {}, mockAccountKey({ descriptor: 'other' })],
+        [
+            'another spender',
+            { allowance: { ...allowance, spender: '0x1111111111111111111111111111111111111111' } },
+            ACCOUNT_KEY,
+        ],
+        [
+            'a quote without approve calldata',
+            { selectedQuote: { ...selectedQuote, dexTx: undefined } },
+            ACCOUNT_KEY,
+        ],
+        ['no quote', { selectedQuote: undefined }, ACCOUNT_KEY],
+        ['no tracked allowance', { allowance: undefined }, ACCOUNT_KEY],
+    ])(
+        'selectTradingExchangeSelectedQuoteAllowance is undefined for %s',
+        (_description, exchange, accountKey) => {
+            expect(
+                selectTradingExchangeSelectedQuoteAllowance(createState(exchange), accountKey),
+            ).toBeUndefined();
+        },
+    );
 });

@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { AssetSymbol } from '@suite/assets';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
 import {
-    getStakingDataForNetwork,
+    selectAccountByKey,
     selectAreFeesLoading,
     selectHasRunningDiscovery,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Banner, Card, Column, InfoItem, Modal, Paragraph, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon, WarningIcon } from '@trezor/icons';
@@ -24,8 +26,8 @@ import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useCardanoStaking } from '#src/hooks/earn/useCardanoStaking';
 import { useClaimForm } from '#src/hooks/earn/useClaimForm';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
-import { useSelector } from '#src/hooks/suite';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
 type EarnClaimModalProps = {
@@ -33,12 +35,14 @@ type EarnClaimModalProps = {
     account: Account;
 };
 
-export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
+export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimModalProps) => {
     // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
     // `useWatch` or out of render.
     'use no memo';
 
+    const account =
+        useSelector(state => selectAccountByKey(state, initialAccount.key)) ?? initialAccount;
     const deviceStatus = useEarnDeviceStatus();
     const { device, isLocked } = useDevice();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
@@ -65,10 +69,22 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
     // used instead of formState.isValid, which is sometimes returning false even if there are no errors
     const formIsValid = Object.keys(errors).length === 0;
 
-    const { claimableAmount = '0', restakedReward = '0' } = getStakingDataForNetwork(account) ?? {};
+    // Ethereum and Solana claim the unstaked principal, Cardano its rewards.
+    const { totals } = useStakingAccountPosition(account.key);
+    const claimableAmount = formatStakingAmount({
+        amount: totals.withdrawable,
+        networkSymbol: account.symbol,
+    });
+    const rewardsAmount = formatStakingAmount({
+        amount: totals.rewards,
+        networkSymbol: account.symbol,
+    });
+    const claimAmount = isCardanoNetworkType ? rewardsAmount : claimableAmount;
 
+    const hasClaimableStake =
+        account.networkType !== 'solana' || isPositiveBalance(claimableAmount);
     const isFormInputsValid = !isCardanoNetworkType
-        ? formIsValid && hasValues
+        ? formIsValid && hasValues && hasClaimableStake
         : !isCardanoClaimingDisabled;
 
     const isDeviceConnected = device?.connected && device?.available;
@@ -94,7 +110,7 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
         isCardanoNetworkType &&
         (isCardanoWithdrawalBalanceInsufficient || isCardanoFeeGreaterThanRewards);
     const shouldShowCardanoClaimRewardsCard =
-        isCardanoNetworkType && !!restakedReward && restakedReward !== '0';
+        isCardanoNetworkType && isPositiveBalance(rewardsAmount);
 
     useEffect(() => {
         if (!isCardanoNetworkType) return;
@@ -103,8 +119,8 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
 
     // other logic
     useEffect(() => {
-        onClaimChange(claimableAmount);
-    }, [onClaimChange, claimableAmount]);
+        onClaimChange(claimAmount);
+    }, [onClaimChange, claimAmount]);
 
     const onClaimClick = () => {
         analytics.report({
@@ -152,7 +168,7 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
             heading={
                 <Translation
                     id={isCardanoNetworkType ? 'TR_EARN_CLAIM_REWARDS' : 'TR_STAKE_CLAIM_TOKEN'}
-                    values={{ symbol: getNetworkDisplaySymbol(account.symbol) }}
+                    values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
             description={
@@ -162,7 +178,9 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
                             ? 'TR_STAKE_CLAIM_REWARDS_DESCRIPTION'
                             : 'TR_STAKE_CLAIMED_AMOUNT_TRANSFERRED'
                     }
-                    values={{ networkDisplaySymbol: getNetworkDisplaySymbol(account.symbol) }}
+                    values={{
+                        networkDisplaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
+                    }}
                 />
             }
             width={600}
@@ -232,8 +250,8 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
                                                     <Paragraph typographyStyle="body-md-strong">
                                                         <FormattedCryptoAmount
                                                             data-testid="@modal/claim/rewards-amount"
-                                                            value={restakedReward}
-                                                            symbol={account.symbol}
+                                                            value={rewardsAmount}
+                                                            networkSymbol={account.symbol}
                                                         />
                                                     </Paragraph>
                                                 </Row>
@@ -244,7 +262,7 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
                                                         typographyStyle="body-sm"
                                                     >
                                                         <BaseCurrencyValue
-                                                            amount={restakedReward}
+                                                            amount={rewardsAmount}
                                                             symbol={account.symbol}
                                                             showApproximationIndicator
                                                         />
@@ -277,7 +295,7 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
                                     <FormattedCryptoAmount
                                         data-testid="@staking/claim-modal/amount"
                                         value={claimableAmount}
-                                        symbol={account.symbol}
+                                        networkSymbol={account.symbol}
                                     />
                                 </Paragraph>
                                 <Paragraph
@@ -303,8 +321,15 @@ export const EarnClaimModal = ({ onCancel, account }: EarnClaimModalProps) => {
                         </>
                     )}
 
-                    {errors[CRYPTO_INPUT] && (
-                        <Banner intent="critical" description={errors[CRYPTO_INPUT]?.message} />
+                    {!hasClaimableStake ? (
+                        <Banner
+                            intent="info"
+                            description={<Translation id="TR_STAKE_SOL_NOTHING_TO_CLAIM" />}
+                        />
+                    ) : (
+                        errors[CRYPTO_INPUT] && (
+                            <Banner intent="critical" description={errors[CRYPTO_INPUT]?.message} />
+                        )
                     )}
                 </Column>
             </Form>

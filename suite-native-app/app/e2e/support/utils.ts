@@ -157,7 +157,10 @@ export const waitForEnabled = async (
 };
 
 export const appIsFullyLoaded = async () => {
-    await waitForVisible(by.id('@screen/mainScrollView'), { timeout: 35_000 });
+    // Home with assets scrolls its own list instead of the main scroll view.
+    await waitForVisible(by.id(/^(@screen\/mainScrollView|@home\/portfolio-assets)$/), {
+        timeout: 35_000,
+    });
 };
 
 export const scrollUntilVisible = async (

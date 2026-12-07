@@ -1,7 +1,8 @@
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, getDisplaySymbol } from '@suite-common/wallet-config';
 import { Banner } from '@trezor/components';
 import { PiggyBankIcon, XIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
@@ -20,10 +21,11 @@ export const EarnEthBannerView = ({
 }: EarnEthBannerViewProps) => {
     const formatApyValue = useFormatApy();
 
-    const displaySymbol = getDisplaySymbol(networkSymbol);
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
 
     return (
         <Banner
+            data-testid="@staking/eth/earn-banner"
             icon={PiggyBankIcon}
             intent="brand"
             title={

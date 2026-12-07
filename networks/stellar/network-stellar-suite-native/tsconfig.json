@@ -1,0 +1,13 @@
+{
+    "extends": "../../../tsconfig.base.json",
+    "compilerOptions": { "outDir": "libDev" },
+    "references": [
+        {
+            "path": "../../network-module/suite-native/suite-native-types"
+        },
+        {
+            "path": "../network-stellar-suite-common"
+        },
+        { "path": "../network-stellar-types" }
+    ]
+}

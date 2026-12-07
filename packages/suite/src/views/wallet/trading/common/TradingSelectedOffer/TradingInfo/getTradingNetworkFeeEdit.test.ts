@@ -1,13 +1,14 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import { type FeeInfo, type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getTradingNetworkFeeEdit } from './getTradingNetworkFeeEdit';
 
 const ethAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+const trxAccount = mockWalletAccount({ symbol: asNetworkSymbol('trx') });
 
 const feeInfo: FeeInfo = {
     blockHeight: 890366,
@@ -57,6 +58,38 @@ describe('getTradingNetworkFeeEdit', () => {
             assumeNewAccount: true,
             onConfirm,
         });
+    });
+
+    it('offers the Tron token fee edit once the recipient is known', () => {
+        expect(
+            getTradingNetworkFeeEdit({
+                account: trxAccount,
+                feeInfo,
+                composeFormState,
+                assumeNewAccount: false,
+                onConfirm,
+                isTokenTransfer: true,
+            }),
+        ).toEqual({
+            account: trxAccount,
+            feeInfo,
+            composeFormState,
+            assumeNewAccount: false,
+            onConfirm,
+        });
+    });
+
+    it('offers no Tron token fee edit while the recipient is unknown', () => {
+        expect(
+            getTradingNetworkFeeEdit({
+                account: trxAccount,
+                feeInfo,
+                composeFormState,
+                assumeNewAccount: true,
+                onConfirm,
+                isTokenTransfer: true,
+            }),
+        ).toBeUndefined();
     });
 
     it.each([

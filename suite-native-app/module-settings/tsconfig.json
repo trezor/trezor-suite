@@ -82,9 +82,12 @@
             "path": "../../suite-native/trading-residence"
         },
         {
-            "path": "../../suite-native/trading-state"
+            "path": "../../suite-native/trading-shared"
         },
         { "path": "../../suite-native/wallet" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         {
             "path": "../../packages/blockchain-link-types"
         },

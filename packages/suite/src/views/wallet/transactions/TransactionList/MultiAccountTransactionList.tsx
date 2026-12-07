@@ -10,7 +10,7 @@ import {
     selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import {
     selectActiveDustPhishingThreshold,
     selectHistoricFiatRates,
@@ -25,12 +25,14 @@ import {
 } from '@suite-common/wallet-utils';
 import { Button, Card, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { DashboardSection } from '#src/components/dashboard';
-import { Pagination } from '#src/components/wallet';
-import { useSelector } from '#src/hooks/suite';
+import { DashboardSection } from '#src/components/dashboard/DashboardSection';
+import { Pagination } from '#src/components/wallet/Pagination';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { EmptyListMessage } from './EmptyListMessage';
 import { LoadOlderHistory } from './LoadOlderHistory';
 import { TransactionListActions } from './TransactionListActions/TransactionListActions';
 import { TransactionListBody } from './TransactionListBody';
@@ -39,20 +41,6 @@ import { useAccountsTransactions } from './useAccountsTransactions';
 import { useTransactionSearch } from './useTransactionSearch';
 
 const NO_TXIDS: string[] = [];
-
-type EmptyListMessageProps = {
-    id: 'TR_NO_TRANSACTIONS_YET' | 'TR_NO_VISIBLE_TRANSACTIONS' | 'TR_NO_RECENT_TRANSACTIONS';
-};
-
-const EmptyListMessage = ({ id }: EmptyListMessageProps) => (
-    <Card>
-        <Column alignItems="center">
-            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                <Translation id={id} />
-            </Text>
-        </Column>
-    </Card>
-);
 
 type LoadFailedMessageProps = {
     onRetry: () => void;

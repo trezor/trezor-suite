@@ -10,9 +10,6 @@
         },
         { "path": "../../suite-common/tokens" },
         {
-            "path": "../../suite-common/wallet-config"
-        },
-        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -23,6 +20,9 @@
         { "path": "../intl" },
         { "path": "../react-native-graph" },
         { "path": "../storage" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         {
             "path": "../../packages/styles-native"
         },

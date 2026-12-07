@@ -1,18 +1,21 @@
+import { AssetSymbol } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
-import { getNetworkDisplaySymbol, getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import { Card, Flex, InfoItem, Row, Text } from '@trezor/components';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { TokenIcon } from '@trezor/product-components';
 
-import { DashboardSection } from '#src/components/dashboard';
+import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
-import { PriceTicker, TrendTicker } from '#src/components/suite';
 import { AssetDetailLink } from '#src/components/suite/AssetDetailLink/AssetDetailLink';
-import { useLayoutSize, useSelector } from '#src/hooks/suite';
-import { type Account } from '#src/types/wallet';
+import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
+import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TradeBoxActionButton } from './TradeBoxActionButton';
 import { WrapNativeTokenButton } from './WrapNativeTokenButton';
@@ -43,7 +46,7 @@ export const TradeBox = ({ account }: TradeBoxProps) => {
                         gap={isBelowMobile ? 16 : 40}
                     >
                         <AssetDetailLink symbol={account.symbol} gap={12}>
-                            <TokenIcon size={40} symbol={account.symbol} showNetworkIcon />
+                            <TokenIcon size={40} networkSymbol={account.symbol} showNetworkIcon />
                             <InfoItem
                                 label={getNetworkDisplaySymbolName(account.symbol)}
                                 typographyStyle="body-md-strong"
@@ -57,7 +60,7 @@ export const TradeBox = ({ account }: TradeBoxProps) => {
                                     priority="secondary"
                                     typographyStyle="body-sm"
                                 >
-                                    {getNetworkDisplaySymbol(account.symbol)}
+                                    <AssetSymbol networkSymbol={account.symbol} />
                                 </Text>
                             </InfoItem>
                         </AssetDetailLink>
@@ -86,7 +89,8 @@ export const TradeBox = ({ account }: TradeBoxProps) => {
                         {yieldBadge && (
                             <Row alignItems="center">
                                 <YieldBadge
-                                    apy={yieldBadge.apy}
+                                    rate={yieldBadge.rate}
+                                    rateKind={yieldBadge.rateKind}
                                     variant="promo"
                                     account={account}
                                     vaultId={yieldBadge.vaultId}

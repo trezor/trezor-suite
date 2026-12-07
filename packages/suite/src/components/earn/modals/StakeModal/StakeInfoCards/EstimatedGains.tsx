@@ -2,18 +2,22 @@ import React, { useMemo } from 'react';
 
 import { Translation } from '@suite/intl';
 import {
-    calculateGains,
-    getNetworkAdjustedStakingBalance,
-    selectPoolStatsApy,
-} from '@suite-common/wallet-core';
+    formatStakingAmount,
+    selectStakeableStakingProductDescriptorBySymbol,
+    useNetworkStakingRate,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
+import { calculateGains } from '@suite-common/wallet-core';
 import { Column, Grid, Image, Paragraph, Text } from '@trezor/components';
 
 import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
+
+import { getCardanoEstimatedGainsBalance } from './getCardanoEstimatedGainsBalance';
 
 export const EstimatedGains = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
@@ -23,6 +27,11 @@ export const EstimatedGains = () => {
 
     const { account, getValues, formState } = useStakeFormContext();
     const formatApyValue = useFormatApy();
+    const stakeableLimits = useSelector(
+        state =>
+            selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.limits ?? null,
+    );
+    const { totals } = useStakingAccountPosition(account.key);
 
     const value = getValues(CRYPTO_INPUT);
     const hasInvalidFormState =
@@ -30,8 +39,18 @@ export const EstimatedGains = () => {
         formState.errors[CRYPTO_INPUT]?.type !== 'reserveOrBalance'; // provide gains calculation even if the user has not enough balance
 
     const cryptoInput = useMemo(() => {
+        // A Cardano delegation is the whole balance, not the amount typed.
         if (account.networkType === 'cardano') {
-            return getNetworkAdjustedStakingBalance(account.formattedBalance, account) ?? '0';
+            return stakeableLimits === null
+                ? '0'
+                : formatStakingAmount({
+                      amount: getCardanoEstimatedGainsBalance({
+                          staked: totals.staked,
+                          availableBalance: account.availableBalance,
+                          limits: stakeableLimits,
+                      }),
+                      networkSymbol: account.symbol,
+                  });
         }
 
         if (!hasInvalidFormState && value) {
@@ -39,9 +58,9 @@ export const EstimatedGains = () => {
         }
 
         return '0';
-    }, [hasInvalidFormState, value, account]);
+    }, [hasInvalidFormState, value, account, stakeableLimits, totals.staked]);
 
-    const apy = useSelector(state => selectPoolStatsApy(state, { networkSymbol: account.symbol }));
+    const { rate: apy } = useNetworkStakingRate({ networkSymbol: account.symbol });
 
     const gains = [
         {
@@ -81,7 +100,10 @@ export const EstimatedGains = () => {
                             {label}
                         </Paragraph>
                         <Text intent="brand">
-                            <FormattedCryptoAmount value={gainValue} symbol={account.symbol} />
+                            <FormattedCryptoAmount
+                                value={gainValue}
+                                networkSymbol={account.symbol}
+                            />
                         </Text>
                         <Paragraph align="end">
                             <BaseCurrencyValue amount={gainValue} symbol={account.symbol} />

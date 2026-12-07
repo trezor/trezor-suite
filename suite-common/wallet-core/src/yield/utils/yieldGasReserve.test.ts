@@ -98,8 +98,8 @@ describe('getYieldGasReserve', () => {
         ).toBeNull();
     });
 
-    // Wrapped-native vault at 1 gwei: entry = (50k + 55k + 600k) × 1.25 = 881,250 gas → 0.00088 ETH
-    // → 0.001; recommended adds exit = (600k + 35k) × 2.5 = 1,587,500 gas → 0.00247 ETH → 0.005.
+    // Wrapped-native vault at 1 gwei: entry = (50k + 55k + 600k) × 1.25 = 881,250 gas, exit =
+    // (600k + 35k) × 2.5 = 1,587,500 gas → 0.00247 ETH → 0.005.
     it('sizes the wrapped-native vault reserve from wrap + approve + deposit and withdraw + unwrap', () => {
         expect(
             getYieldGasReserve({
@@ -107,11 +107,11 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.001', recommended: '0.005' });
+        ).toEqual({ recommended: '0.005' });
     });
 
-    // Token vault at 1 gwei: entry = (55k + 600k) × 1.25 = 818,750 gas → 0.00082 ETH → 0.001;
-    // recommended adds exit = 600k × 2.5 = 1,500,000 gas → 0.00232 ETH → 0.005.
+    // Token vault at 1 gwei: entry = (55k + 600k) × 1.25 = 818,750 gas, exit = 600k × 2.5 =
+    // 1,500,000 gas → 0.00232 ETH → 0.005.
     it('sizes the token vault reserve without the wrap and unwrap steps', () => {
         expect(
             getYieldGasReserve({
@@ -119,28 +119,27 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: false,
                 tokenContractAddress: USDC_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.001', recommended: '0.005' });
+        ).toEqual({ recommended: '0.005' });
     });
 
     // USDT needs an allowance reset before a new approval, so two approve transactions are budgeted:
-    // entry = (2 × 55k + 600k) × 1.25 = 887,500 gas; at 2 gwei → 0.001775 ETH → 0.002, while a single
-    // approve at the same fee gives 0.0016375 ETH → 0.002 as well, so compare at 2.3 gwei instead:
-    // USDT 0.00204 → 0.005 vs USDC 0.00188 → 0.002.
+    // entry = (2 × 55k + 600k) × 1.25 = 887,500 gas. Both tokens round to the same reserve at most
+    // fees, so compare at 2.1 gwei: USDT 0.00501 → 0.01 vs USDC 0.00487 → 0.005.
     it('budgets a second approve for tokens that require an allowance reset', () => {
         expect(
             getYieldGasReserve({
-                feeLevel: legacyFeeLevel('2.3'),
+                feeLevel: legacyFeeLevel('2.1'),
                 isWrappedNativeVault: false,
                 tokenContractAddress: USDT_ADDRESS,
-            })?.minimum,
-        ).toBe('0.005');
+            })?.recommended,
+        ).toBe('0.01');
         expect(
             getYieldGasReserve({
-                feeLevel: legacyFeeLevel('2.3'),
+                feeLevel: legacyFeeLevel('2.1'),
                 isWrappedNativeVault: false,
                 tokenContractAddress: USDC_ADDRESS,
-            })?.minimum,
-        ).toBe('0.002');
+            })?.recommended,
+        ).toBe('0.005');
     });
 
     it('prefers the EIP-1559 max fee per gas over the legacy fee per unit', () => {
@@ -150,7 +149,7 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.001', recommended: '0.005' });
+        ).toEqual({ recommended: '0.005' });
     });
 
     it('falls back to the legacy fee per unit when the EIP-1559 fields are missing', () => {
@@ -160,10 +159,10 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.001', recommended: '0.005' });
+        ).toEqual({ recommended: '0.005' });
     });
 
-    // 100 gwei: minimum 0.088 ETH → 0.1; recommended 0.247 ETH → 0.5, capped to 0.2.
+    // 100 gwei: 0.247 ETH → 0.5, capped to 0.2.
     it('scales with the fee and hits the cap on a 100 gwei spike', () => {
         expect(
             getYieldGasReserve({
@@ -171,7 +170,7 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.1', recommended: '0.2' });
+        ).toEqual({ recommended: '0.2' });
     });
 
     it('clamps to the cap on a fee-oracle outlier', () => {
@@ -181,7 +180,7 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.2', recommended: '0.2' });
+        ).toEqual({ recommended: '0.2' });
     });
 
     it('clamps to the floor at sub-gwei fees', () => {
@@ -191,7 +190,7 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.0005', recommended: '0.0005' });
+        ).toEqual({ recommended: '0.0005' });
     });
 
     it('matches the E2E mock fee of 1.204475559 gwei', () => {
@@ -201,16 +200,16 @@ describe('getYieldGasReserve', () => {
                 isWrappedNativeVault: true,
                 tokenContractAddress: WETH_ADDRESS,
             }),
-        ).toEqual({ minimum: '0.002', recommended: '0.005' });
+        ).toEqual({ recommended: '0.005' });
     });
 
-    it('exposes the static fallback for both tiers', () => {
-        expect(FALLBACK_YIELD_GAS_RESERVE).toEqual({ minimum: '0.005', recommended: '0.005' });
+    it('exposes the static fallback', () => {
+        expect(FALLBACK_YIELD_GAS_RESERVE).toEqual({ recommended: '0.005' });
     });
 });
 
 describe('getYieldNativeFeeStatus', () => {
-    const reserve = { minimum: '0.002', recommended: '0.005' };
+    const reserve = { recommended: '0.005' };
 
     describe('wrap step', () => {
         const getStatus = (nativeBalance: string) =>
@@ -247,13 +246,9 @@ describe('getYieldNativeFeeStatus', () => {
                 isWrappedNativeVault: false,
             });
 
-        it('is insufficient below the minimum reserve', () => {
-            expect(getStatus('0')).toBe('insufficient');
-            expect(getStatus('0.0019')).toBe('insufficient');
-        });
-
-        it('is below the recommendation between the minimum and recommended reserve', () => {
-            expect(getStatus('0.002')).toBe('below-recommended');
+        it('recommends a top-up below the recommended reserve without blocking', () => {
+            expect(getStatus('0')).toBe('below-recommended');
+            expect(getStatus('0.0019')).toBe('below-recommended');
             expect(getStatus('0.0049')).toBe('below-recommended');
         });
 
@@ -272,14 +267,11 @@ describe('getYieldNativeFeeStatus', () => {
                 isWrappedNativeVault: true,
             });
 
-        it('blocks below the minimum reserve', () => {
-            expect(getStatus('0.0019')).toBe('insufficient');
-        });
-
         // The wrap step already kept the recommended reserve aside, and the wrap fee then eats
-        // into it, so recommending a top-up right after would contradict the Max the flow offered.
-        it('never recommends a top-up', () => {
-            expect(getStatus('0.002')).toBe('sufficient');
+        // into it, so blocking or recommending a top-up right after would contradict the Max the
+        // flow offered.
+        it('neither blocks nor recommends a top-up', () => {
+            expect(getStatus('0.0019')).toBe('sufficient');
             expect(getStatus('0.0049')).toBe('sufficient');
             expect(getStatus('1')).toBe('sufficient');
         });

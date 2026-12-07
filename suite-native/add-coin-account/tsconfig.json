@@ -6,9 +6,6 @@
     },
     "references": [
         { "path": "../../suite-common/device" },
-        {
-            "path": "../../suite-common/message-system"
-        },
         { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/wallet-config"
@@ -26,12 +23,15 @@
         { "path": "../alerts" },
         { "path": "../atoms" },
         { "path": "../discovery" },
+        { "path": "../earn" },
         { "path": "../intl" },
         { "path": "../link" },
-        { "path": "../module-earn" },
         { "path": "../navigation" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

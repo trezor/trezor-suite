@@ -1,4 +1,5 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_DECIMALS } from '@trezor/network-stellar/constants';
 
 import { getAssetDiffTransferAmount } from './getAssetDiffTransferAmount';

@@ -1,7 +1,8 @@
 import { A } from '@mobily/ts-belt';
 
-import { type AccountType, type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType, type Network } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const orderedAccountTypes: AccountType[] = [
     'normal',

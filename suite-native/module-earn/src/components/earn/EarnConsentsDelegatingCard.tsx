@@ -1,10 +1,7 @@
 import { useState } from 'react';
 
-import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
+import { AssetSymbol } from '@suite-native/assets';
 import {
     Box,
     Button,
@@ -17,6 +14,7 @@ import {
     VStack,
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type EarnConsentsDelegatingCardProps = {
     symbol: NetworkSymbol;
@@ -28,8 +26,8 @@ export const EarnConsentsDelegatingCard = ({
     onConfirm,
 }: EarnConsentsDelegatingCardProps) => {
     const [hasAgreed, setHasAgreed] = useState(false);
-    const displaySymbol = getNetworkDisplaySymbol(symbol);
     const itemsTranslationKey = getNetwork(symbol).networkType === 'solana' ? 'sol' : 'eth';
+    const displaySymbol = <AssetSymbol networkSymbol={symbol} variant="body-sm-strong" />;
 
     return (
         <Card>

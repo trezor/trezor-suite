@@ -1,21 +1,28 @@
 import { shallowEqual } from 'react-redux';
 
+import { selectIsSpecificCoinDefinitionKnown } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
-    type AssetAccountsRootState,
     type FiatRatesRootState,
     type PhishingRootState,
     type TransactionsRootState,
-    selectDeviceAssetAccounts,
+    type WalletAssetKey,
     selectIsAccountTransactionPhishing,
     selectTransactions,
     selectVisibleDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isNftToken } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
+
+import { type AssetAccountsRootState, selectDeviceAssetAccounts } from './assetAccountsSelectors';
+import {
+    type AssetTableState,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+} from './homeAssetTableSelectors';
 
 export type AssetDetailState = AssetAccountsRootState &
     TransactionsRootState &
@@ -36,7 +43,7 @@ const selectTokenContractParam = (
     tokenContract?: TokenAddress,
 ) => tokenContract;
 
-const selectWalletAssetCandidateAccounts = createMemoizedSelector(
+export const selectWalletAssetCandidateAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccountsByNetworkSymbol, selectTokenContractParam],
     (accounts, tokenContract) =>
         returnStableArrayIfEmpty(
@@ -55,13 +62,16 @@ export const selectWalletAssetCandidateAccountKeys = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
-// A listed token may be an unsolicited airdrop, so an emptied one counts only with a genuine transfer.
+// A listed token may be an unsolicited airdrop or address poisoning, so an emptied one counts only with a genuine
+// transfer, or for a recognized token with none of its transfers loaded. A genuine transfer older than loaded
+// poisoning ones is missed, as token info carries no transfer count to tell the history is incomplete.
 export const selectWalletAssetAccountKeys = createMemoizedSelector(
     [
         selectWalletAssetCandidateAccounts,
         selectDeviceAssetAccounts,
         selectTransactions,
         selectIsAccountTransactionPhishing,
+        selectIsSpecificCoinDefinitionKnown,
         selectNetworkSymbolParam,
         selectTokenContractParam,
     ],
@@ -70,6 +80,7 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
         assetAccounts,
         transactionsByAccount,
         isAccountTransactionPhishing,
+        isSpecificCoinDefinitionKnown,
         networkSymbol,
         tokenContract,
     ): readonly AccountKey[] => {
@@ -77,25 +88,31 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
             assetAccounts
                 .filter(
                     assetAccount =>
-                        assetAccount.symbol === networkSymbol &&
+                        assetAccount.networkSymbol === networkSymbol &&
                         assetAccount.contractAddress === tokenContract,
                 )
                 .map(assetAccount => assetAccount.accountKey),
         );
 
-        const hasGenuineTransferOfToken = (account: Account, contract: TokenAddress) =>
+        const getTokenTransfers = (account: Account, contract: TokenAddress) =>
             (transactionsByAccount[account.key] ?? [])
                 .filter(isNotNullOrUndefined)
-                .some(
-                    transaction =>
-                        transaction.tokens.some(token => token.contract === contract) &&
-                        !isAccountTransactionPhishing(account.key, transaction),
+                .filter(transaction =>
+                    transaction.tokens.some(token => token.contract === contract),
                 );
 
-        const isAssetAccount = (account: Account) =>
-            tokenContract === undefined ||
-            holdingAccountKeys.has(account.key) ||
-            hasGenuineTransferOfToken(account, tokenContract);
+        const isAssetAccount = (account: Account) => {
+            if (tokenContract === undefined || holdingAccountKeys.has(account.key)) return true;
+
+            const tokenTransfers = getTokenTransfers(account, tokenContract);
+
+            return (
+                (isSpecificCoinDefinitionKnown && tokenTransfers.length === 0) ||
+                tokenTransfers.some(
+                    transaction => !isAccountTransactionPhishing(account.key, transaction),
+                )
+            );
+        };
 
         return returnStableArrayIfEmpty(
             accounts.filter(isAssetAccount).map(account => account.key),
@@ -103,3 +120,41 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
     },
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
+
+export const selectWalletAssetHistoryAccounts = createMemoizedSelector(
+    [selectWalletAssetCandidateAccounts, selectWalletAssetAccountKeys],
+    (accounts, accountKeys): readonly Account[] => {
+        const historyAccountKeys = new Set(accountKeys);
+
+        return returnStableArrayIfEmpty(
+            accounts.filter(account => historyAccountKeys.has(account.key)),
+        );
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+export const selectWalletAssetAccountKeysCount = (
+    state: AssetDetailState,
+    networkSymbol: NetworkSymbol,
+    tokenContract?: TokenAddress,
+) => selectWalletAssetAccountKeys(state, networkSymbol, tokenContract).length;
+
+export const selectWalletAccountKeysByAssetKey = (
+    state: AssetDetailState & AssetTableState,
+    assetKey: WalletAssetKey,
+): readonly AccountKey[] => {
+    const networkSymbol = selectListedWalletAssetNetworkSymbol(state, assetKey);
+
+    return networkSymbol === undefined
+        ? returnStableArrayIfEmpty([])
+        : selectWalletAssetAccountKeys(
+              state,
+              networkSymbol,
+              selectListedWalletAssetContractAddress(state, assetKey),
+          );
+};
+
+export const selectWalletAccountsCountByAssetKey = (
+    state: AssetDetailState & AssetTableState,
+    assetKey: WalletAssetKey,
+) => selectWalletAccountKeysByAssetKey(state, assetKey).length;

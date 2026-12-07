@@ -17,7 +17,7 @@ export const PortfolioAssetsSmallBalancesEmptyState = ({
     const showSmallBalances = () => {
         analytics.report({
             type: events.dashboardAssetListMenuEvent.name,
-            payload: { type: 'show-small-balances', value: true },
+            payload: { type: 'show-small-balances', value: true, from: 'dashboard' },
         });
         onShowSmallBalancesPress();
     };

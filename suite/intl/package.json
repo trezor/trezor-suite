@@ -19,8 +19,8 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@crowdin/cli": "5.3.0",
-        "@formatjs/cli": "6.16.34",
+        "@crowdin/cli": "5.6.0",
+        "@formatjs/cli": "6.20.0",
         "@suite-common/locale": "workspace:*",
         "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
@@ -28,7 +28,7 @@
         "@trezor/utils": "workspace:^",
         "date-fns": "^4.1.0",
         "react": "19.3.0",
-        "react-intl": "^12.1.4"
+        "react-intl": "^12.2.0"
     },
     "devDependencies": {
         "@suite-common/wallet-types": "workspace:*",

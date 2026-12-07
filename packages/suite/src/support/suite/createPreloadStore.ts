@@ -1,15 +1,18 @@
 import {
-    type StorageAction,
-    storageCorrupted,
-    storageError,
-    storageLoad,
-} from '#src/actions/suite/storageLifecycleActions';
-import { type DbDep } from '#src/storage/createDb';
+    type StorageErrorPayload,
+    setStorageCorrupted,
+    setStorageError,
+} from '@suite/suite-lifecycle';
+
+import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
+import { type DbDep } from '#src/storage/Db';
 import { loadStoragePayload } from '#src/storage/loadStoragePayload';
 
 type PreloadStoreDeps = DbDep;
 
-export type PreloadStoreAction = StorageAction | undefined;
+export type PreloadStoreAction =
+    | ReturnType<typeof storageLoad | typeof setStorageError | typeof setStorageCorrupted>
+    | undefined;
 
 export type PreloadStore = () => Promise<PreloadStoreAction>;
 
@@ -23,12 +26,12 @@ export const createPreloadStore =
         if (!deps.db.isSupported()) return;
 
         try {
-            // The runtime handlers dispatch storageError into Redux, but during startup the store is
+            // The runtime handlers dispatch setStorageError into Redux, but during startup the store is
             // not hydrated yet and the outcome must become the preload action itself, so that
-            // hydration returns storageError instead of storageLoad. Route the same IndexedDB events
+            // hydration returns setStorageError instead of storageLoad. Route the same IndexedDB events
             // into this promise while the database opens, then hand the dispatching handlers back.
             const { onBlocked, onBlocking } = deps.db;
-            const dbError = await new Promise<'blocked' | 'blocking' | undefined>(
+            const dbError = await new Promise<StorageErrorPayload | undefined>(
                 (resolve, reject) => {
                     deps.db.onBlocked = () => resolve('blocked');
                     deps.db.onBlocking = () => resolve('blocking');
@@ -43,13 +46,13 @@ export const createPreloadStore =
             });
 
             if (dbError) {
-                return storageError(dbError);
+                return setStorageError(dbError);
             }
 
             return storageLoad(await loadStoragePayload(deps.db));
         } catch (error) {
             console.error(error); // Report the error to sentry instead of silently failing
 
-            return storageCorrupted(error.message);
+            return setStorageCorrupted(error.message);
         }
     };

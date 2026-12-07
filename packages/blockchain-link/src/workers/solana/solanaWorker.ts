@@ -1,7 +1,6 @@
 import type { MessageTypes, Response } from '@trezor/blockchain-link-types';
 import { CustomError, MESSAGES, RESPONSES } from '@trezor/blockchain-link-types';
 import { solanaUtils } from '@trezor/blockchain-link-utils';
-import { getSuiteVersion } from '@trezor/env-utils';
 import { SOLANA_MAINNET_GENESIS_HASH } from '@trezor/network-solana/constants';
 import solana from '@trezor/network-solana/runtime';
 import type { SolanaAPI } from '@trezor/network-solana/types';
@@ -17,6 +16,7 @@ import { subscribe } from './handlers/subscribe';
 import { unsubscribe } from './handlers/unsubscribe';
 import { abortSubscription, subscribeAccounts } from './subscriptions/accounts';
 import type { Context, Request } from './types';
+import { getUserAgent } from './utils';
 
 const onRequest = (request: Request<MessageTypes.Message>, isTestnet: boolean) => {
     switch (request.type) {
@@ -25,7 +25,7 @@ const onRequest = (request: Request<MessageTypes.Message>, isTestnet: boolean) =
         case MESSAGES.GET_INFO:
             return getInfo(request, isTestnet);
         case MESSAGES.PUSH_TRANSACTION:
-            return pushTransaction(request);
+            return pushTransaction(request, isTestnet);
         case MESSAGES.ESTIMATE_FEE:
             return estimateFee(request);
         case MESSAGES.SUBSCRIBE:
@@ -116,7 +116,7 @@ export class SolanaWorker extends BaseWorker<SolanaAPI> {
 
     async tryConnect(url: string): Promise<SolanaAPI> {
         const { getApi } = await solana();
-        const api = getApi(url, `Trezor Suite ${getSuiteVersion()}`);
+        const api = getApi(url, getUserAgent());
 
         this.isTestnet = (await api.rpc.getGenesisHash().send()) !== SOLANA_MAINNET_GENESIS_HASH;
 

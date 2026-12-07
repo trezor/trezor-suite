@@ -1,12 +1,21 @@
+import { useSelector } from 'react-redux';
+
 import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
+import {
+    type StakingRootState,
+    formatStakingAmount,
+    getPotentialStakingRewards,
+    selectStakeableStakingProductDescriptorBySymbol,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { getPotentialStakingRewards } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
+import { AssetSymbol } from '@suite-native/assets';
 import { EarnPromoBanner } from '@suite-native/banners';
-import { getStakingRateLabelType, useStakingRate } from '@suite-native/earn';
+import { useFormattedEarnRate } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
-import { useFormattedEarnRate } from '@suite-native/module-earn';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetDetailStakingRewardsBannerProps = {
     networkSymbol: NetworkSymbol;
@@ -19,24 +28,34 @@ export const AssetDetailStakingRewardsBanner = ({
     accounts,
     onExplore,
 }: AssetDetailStakingRewardsBannerProps) => {
-    const { rate } = useStakingRate({ symbol: networkSymbol, accountKey: accounts.at(0)?.key });
+    const { rate, rateKind } = useNetworkStakingRate({
+        networkSymbol,
+        accountKey: accounts.at(0)?.key,
+    });
+    const limits = useSelector(
+        (state: StakingRootState) =>
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.limits ?? null,
+    );
     const formattedRate = useFormattedEarnRate(rate);
     const { CryptoAmountFormatter } = useFormatters();
     const { isDiscreetMode } = useDiscreetMode();
 
-    const symbol = getNetworkDisplaySymbol(networkSymbol);
-    const rewards = getPotentialStakingRewards(accounts, rate ?? null);
-    const formattedRewards = CryptoAmountFormatter.format(rewards.toFixed(), {
-        symbol: networkSymbol,
-        isBalance: true,
-        withSymbol: false,
-        isEllipsisAppended: false,
-        maxDisplayedDecimals: 8,
-    });
+    const rewards = getPotentialStakingRewards({ accounts, limits, rate });
+
+    const formattedRewards = CryptoAmountFormatter.format(
+        formatStakingAmount({ amount: rewards, networkSymbol }),
+        {
+            symbol: networkSymbol,
+            isBalance: true,
+            withSymbol: false,
+            isEllipsisAppended: false,
+            maxDisplayedDecimals: 8,
+        },
+    );
     const displayedRewards = isDiscreetMode
         ? redactNumericalSubstring(formattedRewards)
         : formattedRewards;
-    const isAprRate = getStakingRateLabelType(networkSymbol) === 'apr';
+    const isAprRate = rateKind === 'apr';
 
     return (
         <EarnPromoBanner
@@ -45,17 +64,27 @@ export const AssetDetailStakingRewardsBanner = ({
                 isAprRate ? (
                     <Translation
                         id="moduleAssets.assetDetailScreen.stakingBanner.titleApr"
-                        values={{ apr: formattedRate, symbol }}
+                        values={{
+                            apr: formattedRate,
+                            symbol: (
+                                <AssetSymbol networkSymbol={networkSymbol} color="contentBrand" />
+                            ),
+                        }}
                     />
                 ) : (
                     <Translation
                         id="moduleAssets.assetDetailScreen.stakingBanner.title"
-                        values={{ apy: formattedRate, symbol }}
+                        values={{
+                            apy: formattedRate,
+                            symbol: (
+                                <AssetSymbol networkSymbol={networkSymbol} color="contentBrand" />
+                            ),
+                        }}
                     />
                 )
             }
             description={
-                rewards.gt(0) ? (
+                isPositiveBalance(rewards) ? (
                     <Translation
                         id={
                             isAprRate
@@ -64,13 +93,27 @@ export const AssetDetailStakingRewardsBanner = ({
                         }
                         values={{
                             potentialRewards: displayedRewards,
-                            symbol,
+                            symbol: (
+                                <AssetSymbol
+                                    networkSymbol={networkSymbol}
+                                    variant="body-sm"
+                                    color="contentBrand"
+                                />
+                            ),
                         }}
                     />
                 ) : (
                     <Translation
                         id="moduleAssets.assetDetailScreen.stakingBanner.description"
-                        values={{ symbol }}
+                        values={{
+                            symbol: (
+                                <AssetSymbol
+                                    networkSymbol={networkSymbol}
+                                    variant="body-sm"
+                                    color="contentBrand"
+                                />
+                            ),
+                        }}
                     />
                 )
             }

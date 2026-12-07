@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { buildClaimCalldata } from '@suite-common/earn-stablecoin';
 import { type YieldAccountRewards } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol, getEarnYieldClaimContractAddress } from '@suite-common/wallet-config';
+import { getEarnYieldClaimContractAddress } from '@suite-common/wallet-config';
 import {
     type YieldEstimatedFeeLevel,
     estimateYieldFeeLevel,
     selectRawNetworkFeeInfo,
 } from '@suite-common/wallet-core';
 import { calculateTotalGasCost, formatNetworkAmount } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const getClaimCalldata = (accountRewards: YieldAccountRewards | undefined): string | null => {
     if (!accountRewards || accountRewards.rewards.length === 0) {

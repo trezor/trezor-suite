@@ -1,11 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type FiatRatesRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import {
-    CryptoToFiatAmountFormatter,
-    ExactCryptoAmountFormatter,
-    SignValueFormatter,
-} from '@suite-native/formatters';
+import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { type WalletAccountTransaction } from '@suite-native/tokens';
 import { getTransactionValueSign, selectTransactionFiatRate } from '@suite-native/transactions';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -31,33 +27,23 @@ export const TransactionDetailCryptoAmount = ({
     const { applyStyle } = useNativeStyles();
     const isFailedTx = transaction.type === 'failed';
     const isSolanaUnstakeTx = transaction?.solanaSpecific?.stakeOperation?.type === 'unstake';
-    const signValue = getTransactionValueSign(transaction.type);
 
     if (isSolanaUnstakeTx) {
         return null;
     }
 
     return (
-        <>
-            {!isFailedTx && (
-                <SignValueFormatter
-                    color="contentPrimary"
-                    value={signValue}
-                    variant="headline-md"
-                />
-            )}
-
-            <ExactCryptoAmountFormatter
-                value={amount}
-                symbol={transaction.symbol}
-                isBalance={false}
-                variant="headline-md"
-                color="contentPrimary"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={applyStyle(failedTxStyle, { isFailedTx })}
-            />
-        </>
+        <ExactCryptoAmountFormatter
+            value={amount}
+            symbol={transaction.symbol}
+            isBalance={false}
+            signValue={isFailedTx ? undefined : getTransactionValueSign(transaction.type)}
+            variant="headline-md"
+            color="contentPrimary"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={applyStyle(failedTxStyle, { isFailedTx })}
+        />
     );
 };
 

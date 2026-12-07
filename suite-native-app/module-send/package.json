@@ -20,7 +20,6 @@
         "@suite-common/address": "workspace:*",
         "@suite-common/device": "workspace:*",
         "@suite-common/formatters": "workspace:*",
-        "@suite-common/message-system": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
         "@suite-common/token-definitions": "workspace:*",
@@ -55,10 +54,12 @@
         "@suite-native/transaction-management": "workspace:*",
         "@suite-native/transaction-review": "workspace:*",
         "@suite-native/transactions": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/network-tron": "workspace:*",
@@ -71,10 +72,10 @@
         "@trezor/utils": "workspace:*",
         "jotai": "2.17.1",
         "react": "19.3.0",
-        "react-hook-form": "^7.77.0",
+        "react-hook-form": "^7.91.0",
         "react-native": "0.88.1",
         "react-native-reanimated": "4.7.1",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@suite-native/test-utils": "workspace:*",

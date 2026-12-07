@@ -1,4 +1,3 @@
-packages/suite/src/components/earn/dashboard/staking/hooks/useStakingAccountsVisibility.tsx	bail	Unexpected terminal kind `ternary` for logical test block
 packages/suite/src/components/earn/modals/EarnClaimModal/EarnClaimModal.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeButton.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeInputs.tsx	opt-out	'use no memo'
@@ -10,7 +9,6 @@ packages/suite/src/components/earn/staking/tron/claim/TronClaimAmount.tsx	opt-ou
 packages/suite/src/components/earn/staking/tron/complete/TronStakeSummaryCard.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/complete/TronVoteSummaryCard.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/freeze/TronFreezeAmount.tsx	bail	useMemo() callbacks may not be async or generator functions
-packages/suite/src/components/earn/staking/tron/hooks/useTronStakeFees.ts	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/unstake/TronUnstakeResourceReduction.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
 packages/suite/src/components/earn/staking/tron/vote/TronVoteRemainingVotes.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
 packages/suite/src/components/earn/yield/hooks/useYieldFlow.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
@@ -37,7 +35,7 @@ packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeTro
 packages/suite/src/hooks/earn/useCardanoStaking.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useClaimForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useStakeForm.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
-packages/suite/src/hooks/earn/useWithdrawalForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+packages/suite/src/hooks/earn/useWithdrawalForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/settings/backends/useBackendsForm.ts	partial	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
 packages/suite/src/hooks/suite/useAppShortcuts.tsx	bail	Cannot access refs during render
 packages/suite/src/hooks/suite/useChangeDeviceLabel.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
@@ -50,7 +48,6 @@ packages/suite/src/hooks/wallet/trading/form/common/useTradingComposeTransaction
 packages/suite/src/hooks/wallet/trading/form/common/useTradingQuoteRequest.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/wallet/trading/form/exchange/useTradingExchangeForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/wallet/trading/form/sell/useTradingSellForm.ts	opt-out	'use no memo'
-packages/suite/src/hooks/wallet/trading/form/useModalLastValidParams.ts	bail	Cannot access refs during render
 packages/suite/src/hooks/wallet/trading/useTradingExchangeTradeActions.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/wallet/trading/useTradingSellTradeActions.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/wallet/useRbfForm.ts	partial	Unexpected terminal kind `logical` for logical test block

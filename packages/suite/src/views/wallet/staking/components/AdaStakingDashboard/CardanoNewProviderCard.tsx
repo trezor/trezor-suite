@@ -1,15 +1,13 @@
 import { selectRouteName } from '@suite/router';
-import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
 import {
-    hasPendingStakeTypeTransaction,
-    isCardanoStakedOutsideEverstake,
-    isCardanoStakedWithFiveBinaries,
-    selectAccountIsStakingActive,
-    selectCardanoPoolsInfo,
-} from '@suite-common/wallet-core';
+    selectIsStakingAccountActive,
+    selectIsStakingOperationPending,
+    selectStakingAccountNotice,
+} from '@suite-common/earn-staking';
+import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
 import { type Account } from '@suite-common/wallet-types';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { NewProviderCard } from '../StakingDashboard/components/NewProviderCard';
 
@@ -20,25 +18,31 @@ interface CardanoNewProviderCardProps {
 export function CardanoNewProviderCard({ account }: CardanoNewProviderCardProps) {
     const routeName = useSelector(selectRouteName);
 
-    const hasPendingTx = useSelector(state => hasPendingStakeTypeTransaction(state, account.key));
-    const cardanoStakingPools = useSelector(selectCardanoPoolsInfo);
-    const isStakedOutsideEverstake = isCardanoStakedOutsideEverstake(account, cardanoStakingPools);
-    const isStakedWithFiveBinaries = isCardanoStakedWithFiveBinaries(account);
     const isStakingRoute = routeName?.includes('staking');
 
-    const isNewProviderBannerEnabled = useSelector(state =>
+    const hasPendingOperation = useSelector(state =>
+        selectIsStakingOperationPending(state, account.key),
+    );
+
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
+
+    const isProviderPromotionEnabled = useSelector(state =>
         selectIsFeatureEnabled(state, Feature.banners.staking.ada.newProvider, true),
     );
-    const isStakingActive = useSelector(state => selectAccountIsStakingActive(state, account.key));
+
+    const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const isCardanoNetworkType = account?.networkType === 'cardano';
 
+    const canPromoteProvider =
+        isProviderPromotionEnabled &&
+        (notice?.kind === 'outdated-provider' ||
+            (notice?.kind === 'external-provider' && isStakingRoute));
+
     if (
-        !isStakedOutsideEverstake ||
-        hasPendingTx ||
-        !isNewProviderBannerEnabled ||
+        (notice?.kind !== 'no-stake-pool' && !canPromoteProvider) ||
+        hasPendingOperation ||
         !isCardanoNetworkType ||
-        !isStakingActive ||
-        (!isStakedWithFiveBinaries && !isStakingRoute)
+        !isStakingActive
     ) {
         return null;
     }

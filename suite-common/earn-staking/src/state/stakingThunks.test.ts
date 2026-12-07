@@ -1,5 +1,6 @@
 import {
     type StakingProductAdapter,
+    type StakingProductDescriptor,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import {
@@ -10,11 +11,11 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { type QueryClient, commonQueryKeys } from '@suite-common/react-query';
 import { testMocks } from '@suite-common/test-utils';
-import { initialWalletSettingsState, transactionsInitialState } from '@suite-common/wallet-core';
+import { transactionsInitialState } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
-import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { getCachedStakingProductInfo } from './stakingProductInfoQuery';
@@ -37,6 +38,7 @@ import {
 
 const eth = mockStakingProductDescriptor();
 const sol = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol'), type: 'native' });
+const thod = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('thod') });
 const ethAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
 const btcAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
@@ -92,14 +94,10 @@ const seedInfo = (queryClient: QueryClient, productId: string, updatedAt: number
 describe('refreshStakingProductInfoThunk', () => {
     const createState = (
         accounts: readonly Account[] = [ethAccount, solAccount, btcAccount],
-        enabledNetworks: NetworkSymbol[] = [asNetworkSymbol('eth')],
+        descriptors: readonly StakingProductDescriptor[] = [eth, sol],
     ): RefreshStakingProductInfoThunkState => ({
-        earn: { staking: mockStakingState({ descriptors: [eth, sol] }) },
-        wallet: {
-            accounts: [...accounts],
-            transactions: transactionsInitialState,
-            settings: { ...initialWalletSettingsState, enabledNetworks },
-        },
+        earn: { staking: mockStakingState({ descriptors }) },
+        wallet: { accounts: [...accounts], transactions: transactionsInitialState },
     });
 
     const run = async (
@@ -129,7 +127,7 @@ describe('refreshStakingProductInfoThunk', () => {
         jest.restoreAllMocks();
     });
 
-    it('fetches and caches the info of products on enabled networks only', async () => {
+    it('fetches and caches the info of every product', async () => {
         const ethAdapter = createAdapter(eth);
         const solAdapter = createAdapter(sol);
         const extra = createDeps([ethAdapter, solAdapter]);
@@ -137,16 +135,29 @@ describe('refreshStakingProductInfoThunk', () => {
         await run(createState(), extra);
 
         expect(ethAdapter.fetchProductInfo).toHaveBeenCalledTimes(1);
-        expect(solAdapter.fetchProductInfo).not.toHaveBeenCalled();
+        expect(solAdapter.fetchProductInfo).toHaveBeenCalledTimes(1);
         expect(getCachedStakingProductInfo(extra.services.queryClient, eth.id)).toEqual(
             mockStakingProductInfo(),
         );
-        expect(getCachedStakingProductInfo(extra.services.queryClient, sol.id)).toBeNull();
+        expect(getCachedStakingProductInfo(extra.services.queryClient, sol.id)).toEqual(
+            mockStakingProductInfo(),
+        );
+    });
+
+    it('fetches the info of a testnet product too', async () => {
+        const testnetAdapter = createAdapter(thod);
+
+        await run(
+            createState(undefined, [eth, thod]),
+            createDeps([createAdapter(eth), testnetAdapter]),
+        );
+
+        expect(testnetAdapter.fetchProductInfo).toHaveBeenCalledTimes(1);
     });
 
     it('re-syncs the positions of a network whose info arrived, once', async () => {
         const actions = await run(
-            createState(undefined, [asNetworkSymbol('eth'), asNetworkSymbol('sol')]),
+            createState(),
             createDeps([createAdapter(eth), createAdapter(sol)]),
         );
 
@@ -160,7 +171,7 @@ describe('refreshStakingProductInfoThunk', () => {
             ),
         });
         const extra = createDeps([createAdapter(eth), solAdapter]);
-        const state = createState(undefined, [asNetworkSymbol('eth'), asNetworkSymbol('sol')]);
+        const state = createState();
         const getState = () => state;
         const { actions, dispatch } = createMockDispatch({ getState, extra });
 

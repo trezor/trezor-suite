@@ -1,14 +1,14 @@
 import { type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
 
 import { idbVersionToString } from '@suite/idb-migration-utils';
+import { setStorageError } from '@suite/suite-lifecycle';
 import { type ReloadAppDep } from '@suite-common/suite-types';
 import { type DispatchDep } from '@trezor/redux-utils';
 import SuiteDB, { type OnUpgradeFunc } from '@trezor/suite-storage';
 
-import { storageError } from '#src/actions/suite/storageLifecycleActions';
-
+import type { Db } from './Db';
 import type { SuiteDBSchema } from './definitions';
-import { runLegacyMigrations } from './migrations';
+import { runLegacyMigrations } from './migrations/runLegacyMigrations';
 import * as migrations from './migrations/versions';
 
 const LAST_LEGACY_VERSION = 57;
@@ -82,12 +82,6 @@ const onUpgrade: OnUpgradeFunc<SuiteDBSchema> = async (db, oldVersion, newVersio
 
 export type DbDeps = DispatchDep & ReloadAppDep;
 
-export type Db = SuiteDB<SuiteDBSchema>;
-
-export type DbDep = { db: Db };
-
-export const injectDb = (services: any): DbDep => ({ db: services.db });
-
 export const createDb = (deps: DbDeps): Db => {
     const db = new SuiteDB<SuiteDBSchema>(
         'trezor-suite',
@@ -101,8 +95,8 @@ export const createDb = (deps: DbDeps): Db => {
     // when another Suite tab requests a database upgrade. Dispatching the error shows the
     // database warning instead of leaving the UI unaware that persistence is unavailable.
     // Preloading temporarily overrides these handlers while opening the DB, then restores them.
-    db.onBlocking = () => deps.dispatch(storageError('blocking'));
-    db.onBlocked = () => deps.dispatch(storageError('blocked'));
+    db.onBlocking = () => deps.dispatch(setStorageError('blocking'));
+    db.onBlocked = () => deps.dispatch(setStorageError('blocked'));
 
     return db;
 };

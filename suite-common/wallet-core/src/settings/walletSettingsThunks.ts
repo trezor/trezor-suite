@@ -1,10 +1,10 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type DiscoveryTrigger } from '@suite-common/wallet-types';
 import TrezorConnect, { PROTO } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import {

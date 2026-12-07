@@ -13,6 +13,7 @@ import {
 import {
     canRememberPermissions,
     canonicalizePermissionCoins,
+    isEstablishedOrigin,
     isSameConnectApp,
 } from './permissions';
 
@@ -71,9 +72,8 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
                                             'permission' in t,
                                     ),
                             )
-                            // Drop grants that are no longer remembered, e.g. the origin
-                            // `null` persisted by earlier versions, so the settings list
-                            // cannot show a grant that is ignored.
+                            // Drop grants that are no longer remembered (e.g. `null` or `*`
+                            // origins persisted earlier), so no ignored grant is listed.
                             .filter(canRememberPermissions)
                             // Grants persisted before coins were canonicalized at the
                             // source keep the mixed-case `coinInfo.shortcut` (e.g. `BTC`);
@@ -300,10 +300,13 @@ export const selectConnectPopupCall = (state: ConnectPopupStateRootState) =>
 export const selectConnectPopupCallWithState = <CallState extends ConnectPopupCall['state']>(
     state: ConnectPopupStateRootState,
     callState: CallState,
-) =>
-    state.connectPopup.activeCall?.state === callState
-        ? (state.connectPopup.activeCall as ConnectPopupCallWithState<CallState>)
+) => {
+    const activeCall = selectConnectPopupCall(state);
+
+    return activeCall?.state === callState
+        ? (activeCall as ConnectPopupCallWithState<CallState>)
         : null;
+};
 
 export const selectConnectAppPermissions = (state: ConnectPopupStateRootState) =>
     state.connectPopup.permissions.filter(p => p.type !== CALL_SOURCE_WALLETCONNECT);
@@ -312,5 +315,5 @@ export const selectIsConnectAppSilentModeByOrigin = (
     state: ConnectPopupStateRootState,
     origin: string | undefined,
 ) =>
-    !!origin &&
+    isEstablishedOrigin(origin) &&
     state.connectPopup.permissions.some(p => p.origin === origin && p.silentMode === true);

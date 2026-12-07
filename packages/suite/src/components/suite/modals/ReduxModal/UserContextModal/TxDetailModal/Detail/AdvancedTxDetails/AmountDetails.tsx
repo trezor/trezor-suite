@@ -5,7 +5,7 @@ import {
     selectHistoricFiatRates,
     selectHistoricFiatRatesByTimestamp,
 } from '@suite-common/wallet-core';
-import { type Timestamp } from '@suite-common/wallet-types';
+import { type Timestamp, type WalletAccountTransaction } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatCardanoDeposit,
@@ -26,8 +26,7 @@ import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { AmountComponent } from '#src/components/wallet/AmountComponent';
-import { useSelector } from '#src/hooks/suite';
-import { type WalletAccountTransaction } from '#src/types/wallet';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { HistoricRateChange } from './HistoricRateChange';
 
@@ -126,8 +125,9 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                 <Text intent="neutral">
                                     <FormattedCryptoAmount
                                         value={amount.abs().toString()}
-                                        symbol={tx.symbol}
+                                        networkSymbol={tx.symbol}
                                         signValue={getAmountSignValue()}
+                                        data-testid="@modal/tx-details/amount"
                                     />
                                 </Text>
                             </Table.Cell>
@@ -165,7 +165,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                             <Text intent="neutral">
                                 <FormattedCryptoAmount
                                     value={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    symbol={tx.symbol}
+                                    networkSymbol={tx.symbol}
                                     signValue={getTxOperation(transfer.type, true)}
                                 />
                             </Text>
@@ -222,7 +222,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                             networkSymbol={tx.symbol}
                                             withLink={true}
                                             withSign={true}
-                                            alignMultitoken="flex-start"
+                                            alignNft="flex-end"
                                             linkTypographyStyle="body-sm"
                                             data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
                                         />
@@ -261,7 +261,6 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                             historicRate={historicTokenRate}
                                             historicTimestamp={tx.blockTime as Timestamp}
                                             tokenAddress={transfer.contract as TokenAddress}
-                                            displaySymbol={transfer.symbol}
                                         />
                                     )}
                                 </Table.Cell>
@@ -279,7 +278,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                             <Text intent="neutral">
                                 <FormattedCryptoAmount
                                     value={cardanoWithdrawal}
-                                    symbol={tx.symbol}
+                                    networkSymbol={tx.symbol}
                                     signValue={getCardanoStakingSignValue(tx)}
                                 />
                             </Text>
@@ -313,7 +312,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                             <Text intent="neutral">
                                 <FormattedCryptoAmount
                                     value={cardanoDeposit}
-                                    symbol={tx.symbol}
+                                    networkSymbol={tx.symbol}
                                     signValue={getCardanoStakingSignValue(tx)}
                                 />
                             </Text>
@@ -348,8 +347,9 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                             <Text intent="neutral">
                                 <FormattedCryptoAmount
                                     value={fee}
-                                    symbol={tx.symbol}
+                                    networkSymbol={tx.symbol}
                                     signValue={new BigNumber(fee).isZero() ? undefined : 'negative'}
+                                    data-testid="@modal/tx-details/fee"
                                 />
                             </Text>
                         </Table.Cell>

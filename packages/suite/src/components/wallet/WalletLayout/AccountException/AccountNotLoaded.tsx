@@ -1,11 +1,15 @@
+import { selectSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
+import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import { blockchainActions, startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 
 /**
  * Handler for 'bundle-exception' in discovery
@@ -16,8 +20,56 @@ import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionL
 export const AccountNotLoaded = () => {
     const { dispatch } = useServices(injectDispatch);
     const { isLocked } = useDevice();
+    const account = useSelector(selectSelectedAccount);
+    // discovery also fails for reasons unrelated to the backend, e.g. unsupported firmware or device errors
+    const isCustomBackendUnreachable = useSelector(
+        state =>
+            !!account &&
+            selectIsSuiteOnline(state) &&
+            selectIsAccountCustomBackendUnreachable(state, account),
+    );
 
-    const handleClick = () => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }));
+    const handleRetryClick = () => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }));
+
+    const handleUseDefaultBackendsClick = () => {
+        if (!account) return;
+
+        // the wallet middleware hands the default backend to Connect before discovery asks for it
+        dispatch(blockchainActions.setBackend({ symbol: account.symbol, type: 'default' }));
+        dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }));
+    };
+
+    const retryAction = {
+        key: 'retry',
+        'data-testid': '@accounts/account-not-loaded/retry-button',
+        iconLeft: RepeatIcon,
+        isLoading: isLocked(),
+        onClick: handleRetryClick,
+        children: <Translation id="TR_RETRY" />,
+    };
+
+    if (isCustomBackendUnreachable) {
+        return (
+            <AccountExceptionLayout
+                data-testid="@accounts/account-not-loaded"
+                title={<Translation id="TR_CUSTOM_BACKEND_UNREACHABLE" />}
+                description={<Translation id="TR_CUSTOM_BACKEND_UNREACHABLE_DESCRIPTION" />}
+                icon={WarningIcon}
+                iconVariant="warning"
+                actions={[
+                    {
+                        key: 'use-default-backends',
+                        'data-testid': '@accounts/account-not-loaded/use-default-backends',
+                        intent: 'warning',
+                        isDisabled: isLocked(),
+                        onClick: handleUseDefaultBackendsClick,
+                        children: <Translation id="TR_USE_DEFAULT_BACKENDS" />,
+                    },
+                    retryAction,
+                ]}
+            />
+        );
+    }
 
     return (
         <AccountExceptionLayout
@@ -26,16 +78,7 @@ export const AccountNotLoaded = () => {
             description={<Translation id="TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION" />}
             icon={WarningIcon}
             iconVariant="warning"
-            actions={[
-                {
-                    key: '1',
-                    'data-testid': '@accounts/account-not-loaded/retry-button',
-                    iconLeft: RepeatIcon,
-                    isLoading: isLocked(),
-                    onClick: handleClick,
-                    children: <Translation id="TR_RETRY" />,
-                },
-            ]}
+            actions={[retryAction]}
         />
     );
 };

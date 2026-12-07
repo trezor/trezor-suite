@@ -1,7 +1,6 @@
 import { type ReactNode, useState } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type ActiveView,
     BaseAmountInputs,
@@ -16,10 +15,12 @@ import {
     CompactCryptoAmountFormatter,
     CompactTokenAmountFormatter,
     asDecimalTokenAmount,
+    useCryptoFiatConverters,
 } from '@suite-native/formatters';
 import { useFormContext } from '@suite-native/forms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AMOUNT_INPUT_UNFOCUSED_OFFSET, AMOUNT_INPUT_WRAPPER_HEIGHT } from '../../constants';
 import { type YieldDepositFormValues } from '../../utils/yield/yieldDepositFormSchema';
@@ -53,6 +54,7 @@ export const YieldAmountInputCard = ({
 }: YieldAmountInputCardProps) => {
     const { setValue } = useFormContext<YieldDepositFormValues>();
     const [isMaxSelected, setIsMaxSelected] = useState(false);
+    const converters = useCryptoFiatConverters({ symbol, tokenContract });
 
     const hasBalance = balance !== undefined;
     const shouldShowApprovalLimit = !!approvalLimitTitle && !!onApprovalLimitPress;
@@ -117,16 +119,20 @@ export const YieldAmountInputCard = ({
                             onPress={onPress}
                         />
                     )}
-                    renderFiatInput={({ onPress, isDisabled, inputRef }) => (
-                        <EarnFiatAmountInput
-                            symbol={symbol}
-                            tokenContract={tokenContract}
-                            accessibilityLabel="fiat amount to deposit input"
-                            inputRef={inputRef}
-                            isDisabled={isMaxSelected || isDisabled}
-                            onPress={onPress}
-                        />
-                    )}
+                    renderFiatInput={
+                        converters
+                            ? ({ onPress, isDisabled, inputRef }) => (
+                                  <EarnFiatAmountInput
+                                      symbol={symbol}
+                                      tokenContract={tokenContract}
+                                      accessibilityLabel="fiat amount to deposit input"
+                                      inputRef={inputRef}
+                                      isDisabled={isMaxSelected || isDisabled}
+                                      onPress={onPress}
+                                  />
+                              )
+                            : undefined
+                    }
                     renderErrorMessage={isFiatDisplayed => (
                         <EarnAmountErrorMessage isFiatDisplayed={isFiatDisplayed} />
                     )}

@@ -10,13 +10,14 @@ import {
     TRADING_FORM_OUTPUT_FIAT,
     TRADING_FORM_RECEIVE_CRYPTO_CURRENCY_SELECT,
     TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT,
+    TRADING_SECTION_CATALOGS,
     type TradingExchangeFormProps,
     type TradingExchangeType,
     type TradingFormAccountRootState,
     selectTradingExchangeBuyCryptoIds,
     selectTradingExchangeSellCryptoIds,
-    selectTradingLoadingAndTimestamp,
     selectTradingSendAccount,
+    useTradingCatalogStatus,
 } from '@suite-common/trading';
 import { useFetchFees } from '@suite-common/wallet-core';
 import { Box, Column, Row, Skeleton, Text, Tooltip } from '@trezor/components';
@@ -26,19 +27,20 @@ import { useSelectedTradingAsset } from '#src/hooks/wallet/trading/form/common/u
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
-import { TradingBalance } from '#src/views/wallet/trading/common/TradingBalance';
 import { TradingFormInputBaseCurrencyAmount } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputBaseCurrencyAmount';
 import { TradingFormInputCryptoAmount } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputCryptoAmount';
 import { useTradingQuoteAmounts } from '#src/views/wallet/trading/common/hooks/useTradingQuoteAmounts';
 import { useTradingSelectedQuote } from '#src/views/wallet/trading/common/hooks/useTradingSelectedQuote';
 
+import { TradingBaseCurrencyAmountText } from './TradingBaseCurrencyAmountText';
+import { TradingExchangeAllowanceDebug } from './TradingExchangeAllowanceDebug';
 import { TradingExchangeAssetsSwitchButton } from './TradingExchangeAssetsSwitchButton/TradingExchangeAssetsSwitchButton';
 import { TradingFormCard } from './TradingFormCard';
+import { TradingFormSection } from './TradingFormSection';
 import { TradingSelectedOfferProvider } from '../TradingSelectedOffer/TradingSelectedOfferProvider';
-import { AssetPickerInputBalance } from './TradingFormInput/TradingFormInputAssetPicker';
+import { AssetPickerInputBalance } from './TradingFormInput/TradingFormInputAssetPicker/AssetPickerInput/AssetPickerInputBalance';
 import { TradingFormInputBuyAsset } from './TradingFormInput/TradingFormInputBuyAsset/TradingFormInputBuyAsset';
 import { TradingFormInputSellAsset } from './TradingFormInput/TradingFormInputSellAsset/TradingFormInputSellAsset';
-import { TradingFormSection } from './TradingFormSection';
 import { TradingFractionButtons } from './TradingFractionButtons';
 import { TradingNetworkReserveBanner } from './TradingNetworkReserveBanner';
 import {
@@ -48,13 +50,14 @@ import {
     TRADING_BASE_CURRENCY_SKELETON_WIDTH,
     getTradingAmountInputStyle,
 } from './tradingFormInputsUtils';
+import { useTradingAmountLimitFill } from './useTradingAmountLimitFill';
 import { useTradingExchangeAssetSelect } from './useTradingExchangeAssetSelect';
 import { TradingReceiveAddress } from '../TradingSelectedOffer/TradingReceiveAddress/TradingReceiveAddress';
 
 export const TradingExchangeFormInputs = () => {
     const context = useTradingFormContext<TradingExchangeType>();
 
-    const { isLoading } = useSelector(selectTradingLoadingAndTimestamp);
+    const { isLoading } = useTradingCatalogStatus(TRADING_SECTION_CATALOGS[context.type]);
 
     const {
         type,
@@ -127,12 +130,22 @@ export const TradingExchangeFormInputs = () => {
     const exchangeBuySupportedCryptoIds = useSelector(selectTradingExchangeBuyCryptoIds);
     const exchangeSellSupportedCryptoIds = useSelector(selectTradingExchangeSellCryptoIds);
 
+    const sendAmountError = errors.outputs?.[0]?.amount;
+    const fillSendAmountLimit = useTradingAmountLimitFill({
+        errorType: sendAmountError?.type,
+        cryptoInputName: TRADING_FORM_OUTPUT_AMOUNT,
+        fiatInputName: TRADING_FORM_OUTPUT_FIAT,
+        isInSats: shouldSendInSats,
+        cryptoDecimals: sendAssetDecimals,
+    });
+
     return (
         <Column gap={20}>
             <TradingFormCard>
                 <TradingFormSection
                     title={<Translation id="TR_TRADING_YOU_PAY" />}
-                    errorMessage={errors.outputs?.[0]?.amount?.message}
+                    errorMessage={sendAmountError?.message}
+                    onErrorClick={fillSendAmountLimit}
                     data-testid="@trading/form/you-pay"
                 >
                     <Row gap={12} alignItems="center">
@@ -235,14 +248,13 @@ export const TradingExchangeFormInputs = () => {
                                             />
                                         )}
                                         {!state.isFormLoading && !!receiveCryptoSelect && (
-                                            <TradingBalance
-                                                balance={receiveAmount}
+                                            <TradingBaseCurrencyAmountText
+                                                amount={receiveAmount}
                                                 symbol={receiveCryptoSelect.networkSymbol}
                                                 tokenAddress={
                                                     (receiveCryptoSelect.contractAddress as TokenAddress) ??
                                                     undefined
                                                 }
-                                                showOnlyAmount
                                             />
                                         )}
                                     </Box>
@@ -264,6 +276,7 @@ export const TradingExchangeFormInputs = () => {
                 <TradingFormCard>
                     {!isLoading && <TradingReceiveAddress />}
                     <TradingSelectedOfferProvider />
+                    <TradingExchangeAllowanceDebug />
                 </TradingFormCard>
             )}
         </Column>

@@ -1,4 +1,4 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { canSwitchExchangeAssets } from './canSwitchExchangeAssets';
 import { getCryptoId } from '../../utils';

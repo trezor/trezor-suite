@@ -1,23 +1,27 @@
-import type { CryptoId, ExchangeTrade } from 'invity-api';
+import type { CryptoId, ExchangeTrade, ExchangeTradeQuoteRequest } from 'invity-api';
 
-import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
+import { locksInitialState } from '@suite/locks';
+import { type TrezorDevice } from '@suite-common/suite-types';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import {
+    act,
+    createTestCompositionRoot,
+    renderHookWithStoreProvider,
+} from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type TradingError,
     exchangeInitialState,
     tradingExchangeActions,
     initialState as tradingInitialState,
+    withQuotesRequestBridgeSpeed,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingExchangeTradeActions } from './useTradingExchangeTradeActions';
 import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
-
-jest.mock('@suite/device', () => ({
-    ...jest.requireActual('@suite/device'),
-    useDevice: () => ({ device: { connected: true } }),
-}));
 
 jest.mock('@suite/intl', () => ({
     ...jest.requireActual('@suite/intl'),
@@ -99,6 +103,11 @@ jest.mock('@suite-common/trading', () => {
 });
 
 const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const DEVICE = mockSuiteDevice({
+    connected: true,
+    available: true,
+    state: { staticSessionId: ACCOUNT.deviceState, sessionId: 'before-reconnect' },
+});
 const ETHEREUM_CRYPTO_ID = 'ethereum' as CryptoId;
 const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
 
@@ -114,8 +123,10 @@ const SELECTED_QUOTE: ExchangeTrade = {
 type StateOverrides = {
     selectedQuote?: ExchangeTrade | undefined;
     selectedQuoteTimestamp?: number;
+    quotesRequest?: ExchangeTradeQuoteRequest;
     accountKey?: Account['key'] | undefined;
     accounts?: Account[];
+    selectedDevice?: TrezorDevice;
 };
 
 const buildState = (overrides: StateOverrides = {}) => {
@@ -126,10 +137,15 @@ const buildState = (overrides: StateOverrides = {}) => {
     const overridesForExchange = {
         selectedQuote,
         selectedQuoteTimestamp: overrides.selectedQuoteTimestamp,
+        quotesRequest: overrides.quotesRequest,
         tradingAccountKey: accountKey,
     };
 
     return {
+        device: {
+            selectedDevice: 'selectedDevice' in overrides ? overrides.selectedDevice : DEVICE,
+        },
+        locks: locksInitialState,
         wallet: {
             accounts,
             trading: {
@@ -158,7 +174,7 @@ const renderActions = (overrides?: StateOverrides) => {
 
     const { getActions } = services.store;
 
-    return { getActions, result };
+    return { getActions, result, store: services.store };
 };
 
 describe('useTradingExchangeTradeActions', () => {
@@ -339,6 +355,29 @@ describe('useTradingExchangeTradeActions', () => {
             );
         });
 
+        it('puts the expired quote back without another toast when the confirmation is rejected', async () => {
+            const confirmTradeError: TradingError = { type: 'error', code: 'invalid-response' };
+            mockConfirmTradeThunk.mockImplementationOnce((args: unknown) =>
+                Object.assign(() => ({ unwrap: () => Promise.reject(confirmTradeError) }), {
+                    args,
+                }),
+            );
+            const { getActions, result } = renderActions({
+                selectedQuote: EXPIRED_QUOTE,
+                selectedQuoteTimestamp: EXPIRED_QUOTE_TIMESTAMP,
+            });
+
+            const isRefreshed = await result.current.refreshSelectedQuote();
+
+            expect(isRefreshed).toBe(false);
+            expect(getActions()).toContainEqual(
+                tradingExchangeActions.saveSelectedQuote(EXPIRED_QUOTE),
+            );
+            expect(
+                getActions().filter(action => action.type === notificationsActions.addToast.type),
+            ).toHaveLength(0);
+        });
+
         it('does nothing without a receive address on the selected quote', async () => {
             const { result } = renderActions({ selectedQuote: SELECTED_QUOTE });
 
@@ -346,6 +385,74 @@ describe('useTradingExchangeTradeActions', () => {
 
             expect(isRefreshed).toBe(false);
             expect(mockFetchSelectedProviderQuoteThunk).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('changeBridgeSpeed', () => {
+        const BRIDGE_QUOTE: ExchangeTrade = {
+            ...SELECTED_QUOTE,
+            exchange: 'circlecctp',
+            isDex: true,
+            receiveAddress: '0xReceiveAddress',
+        };
+        const QUOTES_REQUEST: ExchangeTradeQuoteRequest = {
+            send: ETHEREUM_CRYPTO_ID,
+            receive: BITCOIN_CRYPTO_ID,
+            sendStringAmount: '1',
+        };
+
+        it('re-quotes with the speed in the request and keeps the loading flag around it', async () => {
+            const { getActions, result } = renderActions({
+                selectedQuote: BRIDGE_QUOTE,
+                quotesRequest: QUOTES_REQUEST,
+            });
+
+            const isChanged = await result.current.changeBridgeSpeed('fast');
+
+            expect(isChanged).toBe(true);
+            expect(mockFetchSelectedProviderQuoteThunk).toHaveBeenCalledTimes(1);
+            const actions = getActions();
+            expect(actions.slice(0, 2)).toEqual([
+                tradingExchangeActions.setIsLoading(true),
+                tradingExchangeActions.saveQuoteRequest(
+                    withQuotesRequestBridgeSpeed({ request: QUOTES_REQUEST, bridgeSpeed: 'fast' }),
+                ),
+            ]);
+            expect(actions).not.toContainEqual(
+                tradingExchangeActions.saveQuoteRequest(QUOTES_REQUEST),
+            );
+            expect(actions.at(-1)).toEqual(tradingExchangeActions.setIsLoading(false));
+        });
+
+        it('restores the original request when the confirmation fails', async () => {
+            mockConfirmTradeThunk.mockImplementationOnce((args: unknown) =>
+                Object.assign(() => ({ unwrap: () => Promise.resolve(undefined) }), { args }),
+            );
+            const { getActions, result } = renderActions({
+                selectedQuote: BRIDGE_QUOTE,
+                quotesRequest: QUOTES_REQUEST,
+            });
+
+            const isChanged = await result.current.changeBridgeSpeed('fast');
+
+            expect(isChanged).toBe(false);
+            const requestActions = getActions().filter(
+                action => action.type === tradingExchangeActions.saveQuoteRequest.type,
+            );
+            expect(requestActions.at(-1)).toEqual(
+                tradingExchangeActions.saveQuoteRequest(QUOTES_REQUEST),
+            );
+            expect(getActions().at(-1)).toEqual(tradingExchangeActions.setIsLoading(false));
+        });
+
+        it('does nothing without a stored quotes request', async () => {
+            const { getActions, result } = renderActions({ selectedQuote: BRIDGE_QUOTE });
+
+            const isChanged = await result.current.changeBridgeSpeed('fast');
+
+            expect(isChanged).toBe(false);
+            expect(mockFetchSelectedProviderQuoteThunk).not.toHaveBeenCalled();
+            expect(getActions()).not.toContainEqual(tradingExchangeActions.setIsLoading(true));
         });
     });
 
@@ -360,6 +467,61 @@ describe('useTradingExchangeTradeActions', () => {
 
             expect(args.account).toBe(ACCOUNT);
         });
+
+        it('uses the reconnected device when signing resumes from the original click', async () => {
+            const { result, store } = renderActions({
+                selectedDevice: mockSuiteDevice({ ...DEVICE, connected: false, available: false }),
+            });
+            const { signDataAndConfirm } = result.current;
+            const reconnected = mockSuiteDevice({
+                connected: true,
+                available: true,
+                path: 'reconnected-path',
+                state: { staticSessionId: ACCOUNT.deviceState, sessionId: 'after-reconnect' },
+            });
+            const previousState = store.getState();
+            act(() => {
+                store.replaceReducer(() => ({
+                    ...previousState,
+                    device: { ...previousState.device, selectedDevice: reconnected },
+                }));
+            });
+
+            await signDataAndConfirm();
+
+            expect(mockSignDataAndConfirmThunk).toHaveBeenCalledWith(
+                expect.objectContaining({ device: reconnected }),
+            );
+        });
+
+        it.each([
+            ['disconnects', undefined, 'TR_DEVICE_NOT_CONNECTED'],
+            [
+                'becomes unavailable',
+                mockSuiteDevice({ ...DEVICE, available: false }),
+                'TR_DEVICE_NOT_CONNECTED',
+            ],
+            [
+                'switches wallets',
+                mockSuiteDevice({ ...DEVICE, state: { staticSessionId: 'other@device:0' } }),
+                'Wallet_Mismatch',
+            ],
+        ] as const)(
+            'stops when the selected device %s before signing',
+            async (_, selectedDevice, expectedError) => {
+                const { result, getActions } = renderActions({ selectedDevice });
+
+                await result.current.signDataAndConfirm();
+
+                expect(mockSignDataAndConfirmThunk).not.toHaveBeenCalled();
+                expect(getActions()).toContainEqual(
+                    expect.objectContaining({
+                        type: notificationsActions.addToast.type,
+                        payload: expect.objectContaining({ error: expectedError }),
+                    }),
+                );
+            },
+        );
 
         it('does nothing when the account is missing', async () => {
             const { result } = renderActions({ accountKey: undefined, accounts: [] });

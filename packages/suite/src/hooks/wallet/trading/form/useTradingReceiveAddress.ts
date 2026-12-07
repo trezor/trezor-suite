@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { type UseFormReturn, useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { type CryptoId } from 'invity-api';
 
-import { selectFullSelectedAccount } from '@suite/account';
+import { selectSelectedAccountKey } from '@suite/account';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { selectSelectedDevice } from '@suite-common/device';
 import { injectAddressValidator, selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -49,7 +49,7 @@ export const useTradingReceiveAddress = ({
 }: UseTradingReceiveAddressProps) => {
     const { addressValidator, dispatch } = useServices(injectAddressValidator, injectDispatch);
     const accounts = useSelector(selectAccounts);
-    const walletSelectedAccount = useSelector(selectFullSelectedAccount);
+    const walletSelectedAccountKey = useSelector(selectSelectedAccountKey);
     const device = useSelector(selectSelectedDevice);
     const sendAccountKey = useSelector(selectTradingExchangeAccountKey);
 
@@ -187,8 +187,8 @@ export const useTradingReceiveAddress = ({
 
             try {
                 isValidForCurrentSymbol = addressValidator.isAddressValid(
-                    persistedReceiveAddress,
                     symbol,
+                    persistedReceiveAddress,
                 );
             } catch {
                 isValidForCurrentSymbol = false;
@@ -228,8 +228,7 @@ export const useTradingReceiveAddress = ({
             }
         }
 
-        const preferredReceiveAccountKey =
-            persistedReceiveAccountKey ?? walletSelectedAccount.account?.key;
+        const preferredReceiveAccountKey = persistedReceiveAccountKey ?? walletSelectedAccountKey;
         if (preferredReceiveAccountKey) {
             const preferredSuiteAccount = suiteReceiveAccounts?.find(
                 account => account.key === preferredReceiveAccountKey,
@@ -277,7 +276,7 @@ export const useTradingReceiveAddress = ({
         persistedReceiveAccountKey,
         persistedReceiveAddress,
         persistedExtraField,
-        walletSelectedAccount.account?.key,
+        walletSelectedAccountKey,
         selectSuiteAccount,
         selectNonSuiteAddress,
         canUseNonSuiteAccount,
@@ -324,15 +323,17 @@ export const useTradingReceiveAddress = ({
 
     const { formState } = methods;
 
+    const form: UseFormReturn<TradingVerifyFormProps> = {
+        ...methods,
+        // The spread copies react-hook-form's ref object, whose `formState` is replaced by a
+        // new proxy on every update. Naming it puts a moving dependency in the compiler's guard,
+        // so callers reading `form.formState.errors` see current validation state rather than
+        // whatever the first render held.
+        formState,
+    };
+
     return {
-        form: {
-            ...methods,
-            // The spread copies react-hook-form's ref object, whose `formState` is replaced by a
-            // new proxy on every update. Naming it puts a moving dependency in the compiler's guard,
-            // so callers reading `form.formState.errors` see current validation state rather than
-            // whatever the first render held.
-            formState,
-        },
+        form,
         suiteReceiveAccounts,
         selectedAccount: receiveAccount,
         accountAddress,

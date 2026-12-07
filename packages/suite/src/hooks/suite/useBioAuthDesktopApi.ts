@@ -9,17 +9,20 @@ import {
     requestBioAuthChangeThunk,
     requestBioAuthValidationThunk,
 } from '#src/actions/suite/bioAuthThunks';
-import { selectBioAuth } from '#src/reducers/bioAuth';
+import {
+    selectIsBioAuthAvailable,
+    selectIsBioAuthCancelled,
+    selectIsBioAuthEnabled,
+    selectIsBioAuthValidationRequired,
+} from '#src/reducers/bioAuth/bioAuthReducer';
 
 import { useSelector } from './useSelector';
 
 export const useBioAuthDesktopApi = () => {
-    const {
-        bioAuthAvailable: isBioAuthAvailable,
-        bioAuthEnabled: isBioAuthEnabled,
-        bioAuthValidationRequired: isBioAuthValidationRequired,
-        cancelled,
-    } = useSelector(selectBioAuth);
+    const isBioAuthAvailable = useSelector(selectIsBioAuthAvailable);
+    const isBioAuthValidationRequired = useSelector(selectIsBioAuthValidationRequired);
+    const cancelled = useSelector(selectIsBioAuthCancelled);
+    const isBioAuthEnabled = useSelector(selectIsBioAuthEnabled);
 
     const { translationString } = useTranslation();
     const { dispatch } = useServices(injectDispatch);

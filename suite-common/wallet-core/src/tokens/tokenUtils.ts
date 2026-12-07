@@ -5,7 +5,6 @@ import {
 } from '@suite-common/token-definitions';
 import { type TokenSymbol } from '@suite-common/tokens';
 import {
-    type NetworkSymbol,
     getNetworkDisplaySymbol,
     getNetworkFeatures,
     getNetworkType,
@@ -13,6 +12,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { isNftMatchesSearch, isNftToken, isTokenMatchesSearch } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type GetTokensInput<T extends TokenInfo> = {
@@ -106,6 +106,13 @@ export const getTokens = <T extends TokenInfo = TokenInfo>({
     };
 };
 
+export const getAccountShownTokens = (
+    account: Account,
+    tokenDefinitions: TokenDefinition | undefined,
+): TokenInfo[] =>
+    getTokens({ tokens: account.tokens ?? [], symbol: account.symbol, tokenDefinitions })
+        .shownWithBalance;
+
 export const getAccountAnalyticsTokenSymbols = (
     account: Account,
     tokenDefinitions: TokenDefinition | undefined,
@@ -116,8 +123,8 @@ export const getAccountAnalyticsTokenSymbols = (
         ? (getNetworkDisplaySymbol(symbol) as TokenSymbol)
         : undefined;
 
-    const tokenSymbols = getTokens({ tokens: account.tokens ?? [], symbol, tokenDefinitions })
-        .shownWithBalance.map(token => token.symbol)
+    const tokenSymbols = getAccountShownTokens(account, tokenDefinitions)
+        .map(token => token.symbol)
         .filter((tokenSymbol): tokenSymbol is TokenSymbol => !!tokenSymbol);
 
     return [...new Set(nativeTokenSymbol ? [nativeTokenSymbol, ...tokenSymbols] : tokenSymbols)];

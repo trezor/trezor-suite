@@ -1,7 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
-import { openDeferredModal } from '@suite/modal';
 import { events } from '@suite-common/analytics';
-import { type StablecoinYieldTxSimulationParams } from '@suite-common/earn-stablecoin';
+import { selectSelectedDevice } from '@suite-common/device';
 import {
     type ComposeYieldDepositTransactionThunkState,
     YIELD_PREFIX,
@@ -17,13 +16,13 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
-    getYieldErrorTranslationKey,
-    getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    sendYieldTransaction,
-} from './signingHelpers';
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from '../earnTransaction';
+import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
 
 type SubmitYieldDepositPayload = {
     flowKey: string;
@@ -32,9 +31,9 @@ type SubmitYieldDepositPayload = {
 };
 
 type SubmitYieldDepositThunkState = ComposeYieldDepositTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitYieldDepositThunkDeps = SendYieldTransactionDeps & {
+type SubmitYieldDepositThunkDeps = SendEarnTransactionDeps & {
     services: DesktopAnalyticsDep;
 };
 
@@ -45,6 +44,7 @@ export const submitYieldDepositThunk = createThunk<
 >(
     `${YIELD_PREFIX}/thunk/submitDeposit`,
     async ({ flowKey, flowData, amount }, { dispatch, getState, extra }) => {
+        const device = selectSelectedDevice(getState());
         const flowType = 'deposit' as const;
 
         try {
@@ -99,14 +99,14 @@ export const submitYieldDepositThunk = createThunk<
             }
 
             const userAcceptedTxSimulation = await dispatch(
-                openDeferredModal({
-                    type: 'earn-yield-tx-simulation',
-                    data: {
+                openEarnTransactionSimulationThunk(
+                    {
                         flow: flowType,
                         unsignedTx: result.unsignedTransaction,
                         account: flowData.account,
-                    } satisfies StablecoinYieldTxSimulationParams,
-                }),
+                    },
+                    device,
+                ),
             );
 
             if (userAcceptedTxSimulation === undefined) {
@@ -127,22 +127,17 @@ export const submitYieldDepositThunk = createThunk<
                 return;
             }
 
-            const { selectedFee, selectedFeeLevel } = userAcceptedTxSimulation;
-
-            const sendResult = await sendYieldTransaction({
+            const sendResult = await sendEarnTransaction({
                 account: flowData.account,
                 amount,
                 token: flowData.token,
                 unsignedTransaction: result.unsignedTransaction,
-                flowKey,
-                flowType,
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee,
-                selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             // A deliberate user cancel — not reported as a failure.
             if (sendResult.status === 'cancelled') {
@@ -181,7 +176,7 @@ export const submitYieldDepositThunk = createThunk<
                 }),
             );
         } catch (error) {
-            if (isYieldPushError(error)) {
+            if (isEarnBroadcastError(error)) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account: flowData.account,
@@ -201,13 +196,7 @@ export const submitYieldDepositThunk = createThunk<
                     errorMessage: getYieldSubmitErrorAnalyticsMessage(error),
                 },
             });
-            dispatch(
-                yieldActions.setError({
-                    flowType,
-                    flowKey,
-                    error: getYieldErrorTranslationKey(error),
-                }),
-            );
+            dispatch(showYieldSubmitErrorThunk({ flowType, flowKey, error }));
         } finally {
             dispatch(yieldActions.finishSubmittingAction({ flowType, flowKey }));
         }

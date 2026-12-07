@@ -20,7 +20,6 @@ const AMOUNT_LADDER_STEPS = [1, 2, 5, 10];
 const GWEI_DECIMALS = 9;
 
 export const FALLBACK_YIELD_GAS_RESERVE: YieldGasReserve = {
-    minimum: YIELD_GAS_RESERVE_FALLBACK.toFixed(),
     recommended: YIELD_GAS_RESERVE_FALLBACK.toFixed(),
 };
 
@@ -60,10 +59,9 @@ type GetYieldGasReserveParams = {
 };
 
 /**
- * Native coin to keep aside for the fees of a yield deposit: `minimum` covers the entry
- * transactions (wrap for a wrapped-native vault, approve, deposit), `recommended` also the exit
- * ones (withdraw, unwrap) at a larger margin since they happen at an unknown future fee.
- * `null` when no usable fee estimate is available.
+ * Native coin to keep aside for the fees of a yield deposit: the entry transactions (wrap for a
+ * wrapped-native vault, approve, deposit) and the exit ones (withdraw, unwrap) at a larger margin
+ * since they happen at an unknown future fee. `null` when no usable fee estimate is available.
  */
 export const getYieldGasReserve = ({
     feeLevel,
@@ -93,7 +91,6 @@ export const getYieldGasReserve = ({
     const exitGasCost = new BigNumber(exitGas).times(YIELD_GAS_RESERVE_EXIT_MULTIPLIER);
 
     return {
-        minimum: getBoundedReserve(entryGasCost, feePerGasGwei),
         recommended: getBoundedReserve(entryGasCost.plus(exitGasCost), feePerGasGwei),
     };
 };
@@ -108,9 +105,9 @@ type GetYieldNativeFeeStatusParams = {
 
 /**
  * Whether the native balance covers the deposit's fees. The wrap step is blocked unless something
- * is left to wrap above the recommended reserve. The later steps block below the minimum and,
- * for a token vault, recommend a top-up below the recommended reserve; a wrapped-native vault
- * already kept that reserve aside in the wrap step, so it gets no top-up recommendation.
+ * is left to wrap above the recommended reserve. The later steps never block, each transaction
+ * checks its own fee; a token vault gets a top-up recommendation below the recommended reserve,
+ * a wrapped-native vault already kept that reserve aside in the wrap step.
  */
 export const getYieldNativeFeeStatus = ({
     nativeBalance,
@@ -120,16 +117,8 @@ export const getYieldNativeFeeStatus = ({
 }: GetYieldNativeFeeStatusParams): YieldNativeFeeStatus => {
     const balance = new BigNumber(nativeBalance || '0');
 
-    if (!balance.isFinite()) {
-        return 'insufficient';
-    }
-
     if (isWrapStep) {
-        return balance.lte(reserve.recommended) ? 'insufficient' : 'sufficient';
-    }
-
-    if (balance.lt(reserve.minimum)) {
-        return 'insufficient';
+        return balance.gt(reserve.recommended) ? 'sufficient' : 'insufficient';
     }
 
     if (!isWrappedNativeVault && balance.lt(reserve.recommended)) {

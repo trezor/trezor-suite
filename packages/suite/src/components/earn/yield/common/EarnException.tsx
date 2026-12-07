@@ -7,7 +7,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { AccountExceptionLayout } from '#src/components/wallet';
+import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
 
 type EarnExceptionProps = {
     title: ReactNode;
@@ -33,7 +33,7 @@ export const EarnException = ({
                     intent: 'neutral',
                     priority: 'secondary',
                     onClick: () => dispatch(gotoThunk({ routeName: 'suite-earn' })),
-                    children: <Translation id="TR_EARN_YIELD_BACK_TO_OVERVIEW" />,
+                    children: <Translation id="TR_EARN_BACK_TO_OVERVIEW" />,
                 },
             ]}
         />

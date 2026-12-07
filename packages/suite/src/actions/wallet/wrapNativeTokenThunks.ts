@@ -1,6 +1,5 @@
-import { openDeferredModal } from '@suite/modal';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { type StablecoinYieldTxSimulationParams } from '@suite-common/earn-stablecoin';
+import { selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -15,12 +14,16 @@ import { type TokenInfo } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from './earnTransaction';
+import {
+    getYieldDeviceErrorMessage,
     getYieldErrorTranslationKey,
     getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    sendYieldTransaction,
 } from './stablecoin-yield/signingHelpers';
 import { addToken } from './tokenActions';
 
@@ -38,19 +41,20 @@ type WrapNativeTokenPayload = {
 };
 
 type SubmitWrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitWrapNativeTokenThunkDeps = SendYieldTransactionDeps & {
+type SubmitWrapNativeTokenThunkDeps = SendEarnTransactionDeps & {
     services: AnalyticsDep;
 };
 
 export const submitWrapNativeTokenThunk = createThunk<
-    { txid: string; fee: string } | undefined,
+    { txid: string; fee: string; nonce: number } | undefined,
     WrapNativeTokenPayload,
     { state: SubmitWrapNativeTokenThunkState; extra: SubmitWrapNativeTokenThunkDeps }
 >(
     `${WRAP_NATIVE_TOKEN_PREFIX}/submit`,
     async ({ account, token, wrapAmount, yieldFlow }, { dispatch, getState, extra }) => {
+        const device = selectSelectedDevice(getState());
         // An in-flow wrap belongs to the deposit funnel, so its failures are reported there rather
         // than as a standalone yield/wrap. Only the broadcast wrap transaction is resolved by
         // `useYieldPendingTransactionTracking`, so these pre-broadcast failures are the deposit
@@ -107,14 +111,14 @@ export const submitWrapNativeTokenThunk = createThunk<
             }
 
             const userAcceptedTxSimulation = await dispatch(
-                openDeferredModal({
-                    type: 'earn-yield-tx-simulation',
-                    data: {
+                openEarnTransactionSimulationThunk(
+                    {
                         flow: 'wrap',
                         unsignedTx: result.unsignedTransaction,
                         account,
-                    } satisfies StablecoinYieldTxSimulationParams,
-                }),
+                    },
+                    device,
+                ),
             );
 
             if (userAcceptedTxSimulation === undefined) {
@@ -138,25 +142,21 @@ export const submitWrapNativeTokenThunk = createThunk<
 
             const network = getNetwork(account.symbol);
 
-            const sendResult = await sendYieldTransaction({
+            const sendResult = await sendEarnTransaction({
                 account,
                 amount: wrapAmount,
                 token: {
-                    networkSymbol: account.symbol,
                     symbol: getNetworkDisplaySymbol(account.symbol),
                     decimals: network.decimals,
                     contractAddress: null,
                 },
                 unsignedTransaction: result.unsignedTransaction,
-                flowKey: yieldFlow?.flowKey ?? 'standalone-wrap-native',
-                flowType: yieldFlow?.flowType ?? 'deposit',
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee: userAcceptedTxSimulation.selectedFee,
-                selectedFeeLevel: userAcceptedTxSimulation.selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             if (sendResult.status === 'cancelled') {
                 extra.services.analytics.report({
@@ -237,9 +237,10 @@ export const submitWrapNativeTokenThunk = createThunk<
                 }),
             );
 
-            return { txid: sendResult.txid, fee: sendResult.fee };
+            return { txid: sendResult.txid, fee: sendResult.fee, nonce: sendResult.nonce };
         } catch (error) {
-            if (isYieldPushError(error)) {
+            const isBroadcastError = isEarnBroadcastError(error);
+            if (isBroadcastError) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
@@ -250,16 +251,17 @@ export const submitWrapNativeTokenThunk = createThunk<
             }
             console.error(error);
             reportError(getYieldSubmitErrorAnalyticsMessage(error));
+            const deviceError = getYieldDeviceErrorMessage(error);
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: error instanceof Error ? error.message : String(error),
+                    type: isBroadcastError ? 'broadcast-tx-error' : 'sign-tx-error',
+                    error: deviceError ?? (error instanceof Error ? error.message : String(error)),
                 }),
             );
             // Same reasoning as the compose failure above. A push failure in particular means the
             // transaction was already signed, which is worth saying rather than leaving the step
             // looking idle.
-            if (yieldFlow) {
+            if (yieldFlow && !deviceError) {
                 setYieldError({
                     dispatch,
                     ...yieldFlow,

@@ -6,23 +6,23 @@ import {
     resolveEffectiveBackgroundRouteName,
     selectRoute,
 } from '@suite/router';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { useServices } from '@trezor/dependency-injection';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 import { AccountName } from './AccountName/AccountName';
 import { AccountSubpageName } from './AccountName/AccountSubpageName';
+import { isAccountAddressInHeader } from './AccountName/isAccountAddressInHeader';
 import { AssetDetailName } from './AssetDetailName';
 import { BasicName } from './BasicName';
+import { EarnPositionsName } from './EarnPositionsName';
 import { HiddenTokensName } from './HiddenTokensName';
+import { InactiveTokensName } from './InactiveTokensName';
 import { SettingsName } from './SettingsName';
 
 export const PageName = () => {
-    const isHomeTableActive = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTable,
-        variant: 'B',
-    });
+    const isHomeTableActive = useIsAssetFirstHome();
     const route = useSelector(selectRoute);
     const { suiteRouterHistory } = useServices(injectSuiteRouterHistory);
     const currentRoute = resolveEffectiveBackgroundRouteName(
@@ -39,12 +39,24 @@ export const PageName = () => {
         return <HiddenTokensName />;
     }
 
+    if (currentRoute === 'wallet-tokens-hidden' && isHomeTableActive) {
+        return <HiddenTokensName isAccountScoped />;
+    }
+
+    if (currentRoute === 'wallet-tokens-inactive' && isHomeTableActive) {
+        return <InactiveTokensName />;
+    }
+
     if (currentRoute === 'suite-asset') {
         return <AssetDetailName />;
     }
 
     if (currentRoute?.includes('settings')) {
         return <SettingsName />;
+    }
+
+    if (currentRoute === 'earn-positions') {
+        return <EarnPositionsName />;
     }
 
     if (currentRoute?.includes('earn')) {
@@ -80,7 +92,17 @@ export const PageName = () => {
     }
 
     if (selectedAccount && isAccountTabPage) {
-        return <AccountName key={selectedAccount.key} selectedAccount={selectedAccount} />;
+        return (
+            <AccountName
+                key={selectedAccount.key}
+                selectedAccount={selectedAccount}
+                isAddressShown={isAccountAddressInHeader({
+                    routeName: currentRoute,
+                    isAssetFirstHome: isHomeTableActive,
+                    isAccountFailed: selectedAccount.failed === true,
+                })}
+            />
+        );
     }
 
     if (selectedAccount) {

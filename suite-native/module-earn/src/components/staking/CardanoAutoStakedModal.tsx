@@ -1,4 +1,4 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { AssetSymbol } from '@suite-native/assets';
 import {
     BottomSheetModal,
     type BottomSheetModalRef,
@@ -8,6 +8,7 @@ import {
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { HELP_CENTER_ADA_STAKING } from '@trezor/urls';
 
@@ -41,7 +42,14 @@ export const CardanoAutoStakedModal = ({ ref, networkSymbol }: CardanoAutoStaked
                     <Text color="contentSecondary">
                         <Translation
                             id="earn.stakingManagementScreen.cardanoAutoStakedModal.delegationDescription"
-                            values={{ symbol: getNetworkDisplaySymbol(networkSymbol) }}
+                            values={{
+                                symbol: (
+                                    <AssetSymbol
+                                        networkSymbol={networkSymbol}
+                                        color="contentSecondary"
+                                    />
+                                ),
+                            }}
                         />
                     </Text>
                     <Text color="contentSecondary">
