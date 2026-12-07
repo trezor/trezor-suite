@@ -46,8 +46,9 @@ async function sendNavigationState() {
 }
 
 /**
- * The global will-navigate lock in createDesktopMainApp.ts consults this predicate and then defers entirely:
- * the per-view listener installed in `openView` is what decides, so that a blocked navigation can be reported to the renderer from here.
+ * The global navigation lock in libs/navigationLock.ts consults this predicate and then defers entirely:
+ * the per-view listeners installed in `openView` decide for the main frame, so that a blocked navigation can be reported to the renderer from here.
+ * Subframes of the view are left unguarded.
  */
 export function isWebContentsOfInAppBrowser(webContentsId: number) {
     return inAppBrowserWebContentsIds.has(webContentsId);

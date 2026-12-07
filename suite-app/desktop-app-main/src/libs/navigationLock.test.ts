@@ -20,7 +20,7 @@ const setup = ({ isInAppBrowser = false } = {}) => {
 const createEvent = () => ({ preventDefault: jest.fn() });
 
 describe(installNavigationLock.name, () => {
-    it.each(['will-navigate'])('prevents %s', eventName => {
+    it.each(['will-navigate', 'will-redirect'])('prevents %s', eventName => {
         const { contents, deps } = setup();
         const event = createEvent();
 
@@ -34,7 +34,7 @@ describe(installNavigationLock.name, () => {
         );
     });
 
-    it.each(['will-navigate'])('allows %s in the in-app browser', eventName => {
+    it.each(['will-navigate', 'will-redirect'])('allows %s in the in-app browser', eventName => {
         const { contents, deps } = setup({ isInAppBrowser: true });
         const event = createEvent();
 
@@ -44,19 +44,17 @@ describe(installNavigationLock.name, () => {
         expect(deps.logger.error).not.toHaveBeenCalled();
     });
 
-    // Documents the current gap: a server redirect and a subframe navigation do not fire
-    // will-navigate, so the lock does not block them.
-    it('does not prevent will-redirect', () => {
+    it('prevents will-frame-navigate of a subframe', () => {
         const { contents } = setup();
-        const event = createEvent();
+        const details = { ...createEvent(), isMainFrame: false, url: NAVIGATION_URL };
 
-        contents.emit('will-redirect', event, NAVIGATION_URL);
+        contents.emit('will-frame-navigate', details);
 
-        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(details.preventDefault).toHaveBeenCalledTimes(1);
     });
 
-    it('does not prevent will-frame-navigate of a subframe', () => {
-        const { contents } = setup();
+    it('allows will-frame-navigate of a subframe in the in-app browser', () => {
+        const { contents } = setup({ isInAppBrowser: true });
         const details = { ...createEvent(), isMainFrame: false, url: NAVIGATION_URL };
 
         contents.emit('will-frame-navigate', details);
