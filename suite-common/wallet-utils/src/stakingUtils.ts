@@ -29,8 +29,6 @@ import { fromWei } from './ethConverter';
 // `@suite-common/wallet-core/staking`, which may depend on these primitives, but
 // `wallet-utils` cannot depend on `wallet-core`.
 
-export const secondsToDays = (seconds: number) => Math.round(seconds / 60 / 60 / 24);
-
 export const isStakingNetworkType = (type: NetworkType): type is StakingNetworkType =>
     isArrayMember(type, STAKING_TYPES);
 

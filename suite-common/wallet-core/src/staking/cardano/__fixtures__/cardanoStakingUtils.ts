@@ -141,63 +141,6 @@ export const isCardanoStakedWithEverstake = [
     },
 ];
 
-export const isCardanoStakedOutsideEverstake = [
-    {
-        description: 'registered account without a pool is not delegated outside Everstake',
-        account: { networkType: 'cardano', misc: { staking: { isActive: true, poolId: null } } },
-        pools: [],
-        result: false,
-    },
-    {
-        description: 'unregistered account without a pool does not need a provider update',
-        account: { networkType: 'cardano', misc: { staking: { isActive: false, poolId: null } } },
-        pools: [],
-        result: false,
-    },
-    {
-        description: 'foreign pool with pool data available',
-        account: cardanoAccount(foreignPool),
-        pools: fetchedPools,
-        result: true,
-    },
-    {
-        description: 'hardcoded Everstake pool with pool data available',
-        account: cardanoAccount(everstakePool),
-        pools: fetchedPools,
-        result: false,
-    },
-    {
-        description: 'hardcoded Everstake pool without pool data',
-        account: cardanoAccount(everstakePool),
-        pools: [],
-        result: false,
-    },
-    {
-        description: 'foreign pool without pool data (EVERSTAKE_POOLS is the complete set)',
-        account: cardanoAccount(foreignPool),
-        pools: [],
-        result: true,
-    },
-    {
-        description: 'Five Binaries pool without pool data',
-        account: cardanoAccount(fiveBinariesPool),
-        pools: [],
-        result: true,
-    },
-    {
-        description: 'Five Binaries pool with pool data available',
-        account: cardanoAccount(fiveBinariesPool),
-        pools: fetchedPools,
-        result: true,
-    },
-    {
-        description: 'account without delegation',
-        account: cardanoAccount(undefined),
-        pools: [],
-        result: false,
-    },
-];
-
 export const isCardanoStakedWithFiveBinaries = [
     {
         description: 'Five Binaries pool',
