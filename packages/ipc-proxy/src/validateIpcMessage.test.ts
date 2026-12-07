@@ -95,6 +95,17 @@ describe(validateIpcMessage.name, () => {
         expect(subjectWithEmptySenderFrame).toThrow('Invalid ipcEvent: {"senderFrame":{}}');
     });
 
+    // Documents the current bug: only the URL is checked, so a subframe serving the app document passes.
+    it('passes when the sender is a subframe of the window', () => {
+        const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
+        const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
+
+        validateIpcMessage({
+            ipcEvent: { senderFrame, sender: { mainFrame: {} } } as ElectronIpcMainInvokeEvent,
+            dirnameProvider: appImageDirnameProvider,
+        });
+    });
+
     it('errors when in production, you get different protocol to file:', () => {
         const original = process.env.NODE_ENV;
         process.env.NODE_ENV = 'production';
