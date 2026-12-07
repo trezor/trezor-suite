@@ -22,11 +22,6 @@ export const commonQueryKeys = {
         value,
     ],
     solanaRewards: (...args: any[]) => ['solana-rewards', ...args],
-    solanaRewardsTotal: (symbol: string, address: string) => [
-        'solana-rewards-total',
-        symbol,
-        address,
-    ],
     tronStakingStats: () => ['tron-staking-stats'],
     stakingStats: (networkSymbol: string) => ['staking-stats', networkSymbol],
     stakingValidatorsQueue: (params?: { timestamp?: number | null }) => [
