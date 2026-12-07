@@ -16735,14 +16735,17 @@ __metadata:
     "@react-navigation/native": "npm:7.1.31"
     "@suite-common/device": "workspace:*"
     "@suite-common/formatters": "workspace:*"
+    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
     "@suite-native/atoms": "workspace:*"
     "@suite-native/clipboard": "workspace:*"
     "@suite-native/device-authorization": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/navigation": "workspace:*"
     "@trezor/device": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     react: "npm:19.3.0"
@@ -18506,8 +18509,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/sign-verify@workspace:suite/sign-verify"
   dependencies:
+    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
     "@suite/address": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/locks": "workspace:*"
@@ -20188,7 +20193,6 @@ __metadata:
   resolution: "@trezor/network-bitcoin-suite-native@workspace:networks/bitcoin/network-bitcoin-suite-native"
   dependencies:
     "@hookform/resolvers": "npm:^5.9.2"
-    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
@@ -20209,7 +20213,6 @@ __metadata:
   resolution: "@trezor/network-bitcoin-suite@workspace:networks/bitcoin/network-bitcoin-suite"
   dependencies:
     "@hookform/resolvers": "npm:^5.9.2"
-    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"
@@ -20277,7 +20280,6 @@ __metadata:
   resolution: "@trezor/network-cardano-suite-native@workspace:networks/cardano/network-cardano-suite-native"
   dependencies:
     "@hookform/resolvers": "npm:^5.9.2"
-    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
@@ -20298,7 +20300,6 @@ __metadata:
   resolution: "@trezor/network-cardano-suite@workspace:networks/cardano/network-cardano-suite"
   dependencies:
     "@hookform/resolvers": "npm:^5.9.2"
-    "@suite-common/receive": "workspace:*"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"

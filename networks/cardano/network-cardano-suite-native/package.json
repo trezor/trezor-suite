@@ -15,7 +15,6 @@
     },
     "dependencies": {
         "@hookform/resolvers": "^5.9.2",
-        "@suite-common/receive": "workspace:*",
         "@suite-common/sign-verify": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/sign-verify": "workspace:*",

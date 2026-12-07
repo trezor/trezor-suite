@@ -4,22 +4,22 @@ import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { type ReceiveRootState, selectTouchedAddresses } from '@suite-common/receive';
 import {
     type SignAddressGroup,
     type SignVerifyMessageValue,
     flattenMessage,
-    getAccountSignAddresses,
     messageSchema,
     requiredStringSchema,
 } from '@suite-common/sign-verify';
 import {
+    type SignAddressesRootState,
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
     getSignVerifyErrorKey,
+    selectAccountSignAddresses,
 } from '@suite-native/sign-verify';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
@@ -67,10 +67,9 @@ export type CardanoSignComponent = FunctionComponent<SignVerifyProps<CardanoNetw
 export const createCardanoSignComponent =
     (deps: CardanoSignComponentDeps): CardanoSignComponent =>
     ({ networkSymbol, account }) => {
-        const touchedAddresses = useSelector((state: ReceiveRootState) =>
-            selectTouchedAddresses(state, account.key),
+        const addressGroups = useSelector((state: SignAddressesRootState) =>
+            selectAccountSignAddresses(state, account),
         );
-        const addressGroups = getAccountSignAddresses(account.addresses, touchedAddresses);
         const stakeGroup: SignAddressGroup = {
             category: 'stake',
             addresses: [

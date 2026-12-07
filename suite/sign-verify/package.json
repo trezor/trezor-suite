@@ -11,8 +11,10 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/receive": "workspace:*",
         "@suite-common/sign-verify": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
+        "@suite-common/wallet-types": "workspace:*",
         "@suite/address": "workspace:*",
         "@suite/intl": "workspace:*",
         "@suite/locks": "workspace:*",

@@ -5,3 +5,4 @@ export { SignVerifyFormat } from './SignVerifyFormat';
 export { SignVerifyMessage } from './SignVerifyMessage';
 export { SignVerifySignature } from './SignVerifySignature';
 export { getSignVerifyErrorKey } from './getSignVerifyErrorKey';
+export { selectAccountSignAddresses, type SignAddressesRootState } from './signVerifySelectors';

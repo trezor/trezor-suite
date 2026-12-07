@@ -6,11 +6,15 @@
         {
             "path": "../../suite-common/formatters"
         },
+        { "path": "../../suite-common/receive" },
         {
             "path": "../../suite-common/sign-verify"
         },
         {
             "path": "../../suite-common/suite-types"
+        },
+        {
+            "path": "../../suite-common/wallet-types"
         },
         { "path": "../atoms" },
         { "path": "../clipboard" },
@@ -18,6 +22,7 @@
         { "path": "../intl" },
         { "path": "../navigation" },
         { "path": "../../packages/device" },
+        { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
         },

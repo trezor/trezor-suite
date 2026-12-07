@@ -1,22 +1,22 @@
-import { type FunctionComponent, useMemo } from 'react';
+import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
+    type SignAddressesRootState,
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
     renderSignVerifyError,
+    selectAccountSignAddresses,
 } from '@suite/sign-verify';
-import { type ReceiveRootState, selectTouchedAddresses } from '@suite-common/receive';
 import {
     type SignVerifyMessageValue,
     createPathSchema,
     flattenMessage,
-    getAccountSignAddresses,
     messageSchema,
 } from '@suite-common/sign-verify';
 import {
@@ -72,12 +72,8 @@ export type BitcoinSignComponent = FunctionComponent<SignVerifyProps<BitcoinNetw
 export const createBitcoinSignComponent =
     (deps: BitcoinSignComponentDeps): BitcoinSignComponent =>
     ({ networkSymbol, account, device }) => {
-        const touchedAddresses = useSelector((state: ReceiveRootState) =>
-            selectTouchedAddresses(state, account.key),
-        );
-        const addressGroups = useMemo(
-            () => getAccountSignAddresses(account.addresses, touchedAddresses),
-            [account.addresses, touchedAddresses],
+        const addressGroups = useSelector((state: SignAddressesRootState) =>
+            selectAccountSignAddresses(state, account),
         );
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
