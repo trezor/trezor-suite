@@ -213,14 +213,23 @@ export abstract class AbstractApiTransport extends AbstractTransport {
 
     public releaseSync(session: Session) {
         // Obviously not sync as was advertised. Also looks a bit weird but should be the same as before.
-        this.sessionsClient.releaseIntent({ session }).then(async res => {
-            if (!res.success) return;
+        this.sessionsClient
+            .releaseIntent({ session })
+            .then(async res => {
+                if (!res.success) return;
 
-            await this.api.closeDevice(res.payload.path, { channel: 'read' });
-            // Without releaseDone, the lock taken by releaseIntent is held until it times out
-            // and the device stays marked as used by a session that nobody holds anymore.
-            await this.sessionsClient.releaseDone({ path: res.payload.path });
-        });
+                try {
+                    await this.api.closeDevice(res.payload.path, { channel: 'read' });
+                } finally {
+                    // Without releaseDone, the lock taken by releaseIntent is held until it times
+                    // out and the device stays marked as used by a session that nobody holds
+                    // anymore. Hence also when closeDevice failed (the device may be gone already).
+                    await this.sessionsClient.releaseDone({ path: res.payload.path });
+                }
+            })
+            // nobody awaits this chain; an unhandled rejection would crash a Node host
+            // (nodeusb/udp) by default
+            .catch(err => this.logger?.error(this.name, 'releaseSync error: ', err));
     }
 
     public call({
