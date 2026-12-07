@@ -12809,6 +12809,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite-common/key-exposure@workspace:*, @suite-common/key-exposure@workspace:suite-common/key-exposure":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/key-exposure@workspace:suite-common/key-exposure"
+  dependencies:
+    "@suite-common/test-utils": "workspace:*"
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/crypto-utils": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
 "@suite-common/legacy-network-config@workspace:*, @suite-common/legacy-network-config@workspace:suite-common/legacy-network-config":
   version: 0.0.0-use.local
   resolution: "@suite-common/legacy-network-config@workspace:suite-common/legacy-network-config"
@@ -18102,6 +18118,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/key-exposure@workspace:*, @suite/key-exposure@workspace:suite/key-exposure":
+  version: 0.0.0-use.local
+  resolution: "@suite/key-exposure@workspace:suite/key-exposure"
+  dependencies:
+    "@suite-common/key-exposure": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@suite/router": "workspace:*"
+    "@suite/settings": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/icons": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/labeling@workspace:*, @suite/labeling@workspace:suite/labeling":
   version: 0.0.0-use.local
   resolution: "@suite/labeling@workspace:suite/labeling"
@@ -18408,6 +18447,7 @@ __metadata:
     "@suite/authenticity-checks": "workspace:*"
     "@suite/device": "workspace:*"
     "@suite/intl": "workspace:*"
+    "@suite/key-exposure": "workspace:*"
     "@suite/labeling": "workspace:*"
     "@suite/modal": "workspace:*"
     "@testing-library/dom": "npm:^10.4.2"
@@ -21194,6 +21234,7 @@ __metadata:
     "@suite/github": "workspace:*"
     "@suite/idb-migration-utils": "workspace:*"
     "@suite/intl": "workspace:*"
+    "@suite/key-exposure": "workspace:*"
     "@suite/labeling": "workspace:*"
     "@suite/locks": "workspace:*"
     "@suite/macos": "workspace:*"

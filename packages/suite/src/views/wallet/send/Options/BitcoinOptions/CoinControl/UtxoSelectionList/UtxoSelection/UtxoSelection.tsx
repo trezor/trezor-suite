@@ -2,6 +2,7 @@ import { type MouseEventHandler, type ReactNode } from 'react';
 
 import { Address, selectAddressLabel } from '@suite/address';
 import { Translation, useTranslation } from '@suite/intl';
+import { AddressKeyExposureIcon } from '@suite/key-exposure';
 import { Labeling } from '@suite/labeling';
 import {
     selectIsLegacyLabelingVisible,
@@ -251,6 +252,11 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
                                 </Tooltip>
                             )}
                             {anonymity && <UtxoAnonymity anonymity={anonymity} />}
+                            <AddressKeyExposureIcon
+                                account={account}
+                                address={utxo.address}
+                                isActionable={false}
+                            />
                             {transaction && (
                                 <TextButton
                                     size="small"

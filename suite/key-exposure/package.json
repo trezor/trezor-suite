@@ -1,0 +1,34 @@
+{
+    "name": "@suite/key-exposure",
+    "version": "1.0.0",
+    "private": true,
+    "license": "See LICENSE.md in repo root",
+    "sideEffects": false,
+    "main": "src/index",
+    "scripts": {
+        "depcheck": "yarn g:depcheck",
+        "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'",
+        "test:unit": "yarn g:jest",
+        "type-check": "yarn g:tsc --build"
+    },
+    "dependencies": {
+        "@suite-common/key-exposure": "workspace:*",
+        "@suite-common/wallet-core": "workspace:*",
+        "@suite-common/wallet-types": "workspace:*",
+        "@suite-common/wallet-utils": "workspace:*",
+        "@suite/intl": "workspace:*",
+        "@suite/router": "workspace:*",
+        "@suite/settings": "workspace:*",
+        "@trezor/blockchain-link-types": "workspace:*",
+        "@trezor/components": "workspace:*",
+        "@trezor/connect": "workspace:*",
+        "@trezor/dependency-injection": "workspace:*",
+        "@trezor/icons": "workspace:*",
+        "@trezor/redux-utils": "workspace:*",
+        "react": "19.3.0",
+        "react-redux": "9.3.1"
+    },
+    "devDependencies": {
+        "@types/react": "19.3.0"
+    }
+}

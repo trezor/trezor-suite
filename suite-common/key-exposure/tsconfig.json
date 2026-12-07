@@ -1,0 +1,17 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "outDir": "libDev" },
+    "references": [
+        { "path": "../test-utils" },
+        { "path": "../wallet-config" },
+        { "path": "../wallet-core" },
+        { "path": "../wallet-types" },
+        { "path": "../wallet-utils" },
+        {
+            "path": "../../packages/blockchain-link-types"
+        },
+        { "path": "../../packages/crypto-utils" },
+        { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/utils" }
+    ]
+}

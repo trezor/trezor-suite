@@ -1,6 +1,7 @@
 import { type DefaultValues, useForm } from 'react-hook-form';
 
 import { type CoinjoinAccount, type CoinjoinState } from '@suite/coinjoin';
+import { getExposedCoinsSendDraft } from '@suite/key-exposure';
 import {
     act,
     createTestCompositionRoot,
@@ -135,6 +136,21 @@ const renderUtxoSelection = ({
 };
 
 describe('useUtxoSelection', () => {
+    it('keeps the coins a key exposure draft selected, with coin control on', () => {
+        const { result, composeRequest } = renderUtxoSelection({
+            account: ACCOUNT,
+            defaultValues: getExposedCoinsSendDraft({
+                utxos: [{ ...UTXO_A }, { ...UTXO_C }],
+                baseCurrency: 'usd',
+                networkType: 'bitcoin',
+            }),
+        });
+
+        expect(result.current.isCoinControlEnabled).toBe(true);
+        expect(result.current.selectedUtxos).toEqual([UTXO_A, UTXO_C]);
+        expect(composeRequest).not.toHaveBeenCalled();
+    });
+
     describe('toggleCheckAllUtxos', () => {
         it('checks the whole top category and keeps the UTXOs checked in lower categories', () => {
             const { result, composeRequest } = renderUtxoSelection({

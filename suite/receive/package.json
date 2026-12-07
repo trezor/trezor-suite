@@ -27,6 +27,7 @@
         "@suite/authenticity-checks": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
+        "@suite/key-exposure": "workspace:*",
         "@suite/labeling": "workspace:*",
         "@suite/modal": "workspace:*",
         "@trezor/components": "workspace:*",
