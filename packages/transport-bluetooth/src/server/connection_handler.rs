@@ -219,7 +219,16 @@ pub async fn start_server(address: &str) -> Result<(), ServerError> {
     });
 
     let manager = AdapterManager::new().await?;
+    serve(tcp_listener, manager, ws_token).await
+}
 
+// Accepts connections on a bound listener; split from `start_server` so tests can run it on a
+// random port with their own token.
+async fn serve(
+    tcp_listener: TcpListener,
+    manager: AdapterManager,
+    ws_token: Arc<Option<String>>,
+) -> Result<(), ServerError> {
     let mut http = hyper::server::conn::http1::Builder::new();
     http.keep_alive(true);
 
