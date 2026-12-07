@@ -80,6 +80,12 @@ describe('keys', () => {
         expect(artifactKey({ ...context, platform: 'web' }, 'report')).toContain('runs/web/');
     });
 
+    it('files a pull request under its number, so the bucket can expire it apart from develop', () => {
+        expect(artifactKey({ ...context, prNumber: '32587' }, 'report')).toBe(
+            'runs/android/pr/32587/ec599e58884046a48e76624c63a644663278b384/1842-1/shard-1/report.json',
+        );
+    });
+
     it('keeps the shards of one run apart', () => {
         expect(artifactKey({ ...context, shard: '2' }, 'report')).not.toBe(
             artifactKey(context, 'report'),
@@ -402,6 +408,17 @@ describe('buildUploadBundle', () => {
         // belongs to android's file.
         expect(parseNdjson(webIndex?.body ?? '')).toHaveLength(2);
         expect(parseNdjson(webIndex?.body ?? '').every(row => row.platform === 'web')).toBe(true);
+    });
+
+    it("points a pull request's index rows at the objects it uploads", () => {
+        const prRun = { ...run, context: { ...context, prNumber: '32587' } };
+        const files = buildUploadBundle([prRun]);
+        const index = files.find(file => file.path === indexKey(prRun.context));
+        const keys = parseNdjson(index?.body ?? '').map(row => row.blob?.key);
+
+        expect(keys.length).toBeGreaterThan(0);
+        expect(keys.every(key => key?.startsWith('runs/android/pr/32587/'))).toBe(true);
+        expect(keys.every(key => files.some(file => file.path === key))).toBe(true);
     });
 
     it("appends a pull request's later push to the runs it already had", () => {

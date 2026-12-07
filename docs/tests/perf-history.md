@@ -10,6 +10,7 @@ desktop e2e runs and the mobile Detox runs.
 ```
 s3://dev.suite.sldev.cz/e2e/perf/v1/
 ├── runs/<platform>/<branch>/<commit-id>/<run>-<attempt>/shard-<n>/<artifact>.json
+├── runs/<platform>/pr/<number>/<commit-id>/<run>-<attempt>/shard-<n>/<artifact>.json
 ├── index/<platform>/<branch>/index.ndjson        ← one line per measurement per run
 ├── index/<platform>/pr/<number>/index.ndjson     ← the same, for every run of one pull request
 ├── baseline/<platform>/<branch>/latest.json      ← what later runs compare against
@@ -18,6 +19,11 @@ s3://dev.suite.sldev.cz/e2e/perf/v1/
 
 `<platform>` is `web`, `desktop`, `android` or `ios`. It sits high in the key so retention can differ
 per platform, and so a merged view is a concatenation of index files.
+
+A pull request files its runs and its index under `pr/<number>` rather than its branch, so the
+bucket can expire them by prefix: a lifecycle rule matches a prefix and cannot say "every branch but
+`develop`". Index rows keep the full key of their artifact, so runs stored before this layout stay
+reachable.
 
 Every object is world-readable over `https://dev.suite.sldev.cz/e2e/perf/v1/<key>`, so **reading the history
 needs no credentials** — fetch the index, and download an artifact only when you want the detail
