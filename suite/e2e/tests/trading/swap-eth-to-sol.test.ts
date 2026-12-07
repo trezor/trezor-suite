@@ -18,7 +18,7 @@ const sendAccountLabel = 'Ethereum #3';
 const receiveAccountLabel = 'Solana #4';
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
@@ -30,7 +30,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: ethSymbol, backend: ethBackend }, solSymbol],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSwapTrading({ symbol: ethSymbol, atIndex: 2 });
         },
     );

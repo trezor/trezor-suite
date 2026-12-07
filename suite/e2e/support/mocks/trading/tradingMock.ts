@@ -44,9 +44,9 @@ const mockProviderStatusPageHtml = (orderId: string) =>
     `<!DOCTYPE html><html><head><title>Mocked Provider Support</title></head><body><h1>Mocked Provider Support Page</h1><p>Order ID: ${orderId}</p></body></html>`;
 
 const assertPassphraseEnv = () => {
-    if (!process.env.PASSPHRASE) {
+    if (!process.env.E2E_TEST_PASSPHRASE) {
         throw new Error(
-            'PASSPHRASE not provided in env variables. Check suite/e2e/docs/e2e-playwright-suite.md.',
+            'E2E_TEST_PASSPHRASE not provided in env variables. Check suite/e2e/docs/e2e-playwright-suite.md.',
         );
     }
 };

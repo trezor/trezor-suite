@@ -1,5 +1,3 @@
-import { MNEMONICS } from '@trezor/trezor-user-env-link';
-
 import { ethCoinEnabled } from '../fixtures/ethCoinEnabled';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { portfolioTrackerBtcAccountState } from '../fixtures/portfolioTrackerBtcAccountState';
@@ -24,7 +22,7 @@ const preloadedStateWithTrezor = preparePreloadedReduxState(
     onboardingCompletedState,
 );
 
-const passphrase = process.env.TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE;
+const passphrase = process.env.E2E_TEST_PASSPHRASE;
 
 describe('Trade Exchange [@androidOnly]', () => {
     describe('with portfolio tracker [@noDevice]', () => {
@@ -42,12 +40,10 @@ describe('Trade Exchange [@androidOnly]', () => {
     describe('with device disconnected [@T3T1]', () => {
         beforeEach(async () => {
             if (!passphrase) {
-                throw new Error(
-                    'TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE environment variable is required',
-                );
+                throw new Error('E2E_TEST_PASSPHRASE environment variable is required');
             }
             await prepareTrezorEmulator({
-                seed: MNEMONICS.mnemonic_academic,
+                seed: 'mnemonic_secret',
                 passphrase_protection: true,
             });
             await openApp({ args: { preloadedState: preloadedStateWithTrezor } });
@@ -82,12 +78,10 @@ describe('Trade Exchange [@androidOnly]', () => {
     describe('with device connected [@T3T1]', () => {
         beforeEach(async () => {
             if (!passphrase) {
-                throw new Error(
-                    'TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE environment variable is required',
-                );
+                throw new Error('E2E_TEST_PASSPHRASE environment variable is required');
             }
             await prepareTrezorEmulator({
-                seed: MNEMONICS.mnemonic_academic,
+                seed: 'mnemonic_secret',
                 passphrase_protection: true,
             });
             await openApp({ args: { preloadedState: preloadedStateWithTrezor } });

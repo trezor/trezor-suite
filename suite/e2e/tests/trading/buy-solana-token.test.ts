@@ -21,7 +21,7 @@ const receiveAccountLabel = 'Solana #4';
 const fiatCurrency = 'usd';
 
 test.describe('Trading - Buy Solana token', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
@@ -34,7 +34,7 @@ test.describe('Trading - Buy Solana token', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Enable Solana and open its trading', async () => {
                 await settingsPage.changeNetworks({ enableNetworks: [solSymbol] });
                 await dashboardPage.deviceSwitchingOpenButton.click();
-                await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+                await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
                 await walletPage.openTrading({ symbol: solSymbol, atIndex: 3 });
             });
         },

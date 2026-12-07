@@ -21,7 +21,7 @@ const depositAddress = 'bc1qftjj5a3s8emtxhexlgpne5d7zp26qsjfxhhgfu';
 const depositPaymentExtraId = '6d666a5f-b99c-4482-b8bc-2df04fc11b7b';
 
 test.describe('Trading - Sell BTC', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({
@@ -47,7 +47,7 @@ test.describe('Trading - Sell BTC', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: btcSymbol, backend: btcBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openTrading({ symbol: btcSymbol, atIndex: 1 });
             await tradingPage.sellTabButton.click();
             await tradingResponses.sell.list();

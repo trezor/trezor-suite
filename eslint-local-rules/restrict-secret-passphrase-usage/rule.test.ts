@@ -24,6 +24,8 @@ typescriptRuleTester.run('restrict-secret-passphrase-usage', restrictSecretPassp
             code: 'await dashboardPage.addHiddenWallet(process.env.LLM_EXPLORATORY_TESTER_PASSPHRASE!);',
         },
         { code: "if (!process.env.PASSPHRASE) { throw new Error('missing'); }" },
+        { code: "if (!process.env.E2E_TEST_MNEMONIC) { throw new Error('missing'); }" },
+        { code: "process.env.E2E_TEST_MNEMONIC = 'home'; delete process.env.E2E_TEST_MNEMONIC;" },
         { code: 'if (process.env.PASSPHRASE) { run(); }' },
         { code: 'if (process.env.PASSPHRASE && process.env.PASSPHRASE_LIVE) { run(); }' },
         { code: "const ready = process.env.PASSPHRASE ? 'yes' : 'no';" },
@@ -133,6 +135,14 @@ typescriptRuleTester.run('restrict-secret-passphrase-usage', restrictSecretPassp
         {
             code: 'await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!, { entry });',
             errors: [{ messageId: 'optionsNotVisible' }],
+        },
+        {
+            code: 'const seed = process.env.E2E_TEST_MNEMONIC;',
+            errors: [{ messageId: 'mnemonicNotAllowed', data: { name: 'E2E_TEST_MNEMONIC' } }],
+        },
+        {
+            code: 'await TrezorUserEnvLink.setupEmu({ mnemonic: process.env.E2E_TEST_MNEMONIC });',
+            errors: [{ messageId: 'mnemonicNotAllowed' }],
         },
     ],
 });

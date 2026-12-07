@@ -17,14 +17,14 @@ test.describe(
     },
     () => {
         test.use({
-            deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true },
+            deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true },
         });
 
         test.beforeEach(async ({ onboardingPage, dashboardPage, walletPage, settingsPage }) => {
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [solSymbol] });
             await dashboardPage.openDeviceSwitcher();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSwapTrading({ symbol: solSymbol, atIndex: 3 });
         });
 

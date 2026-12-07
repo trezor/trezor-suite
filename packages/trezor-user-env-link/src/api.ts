@@ -95,6 +95,35 @@ export const MNEMONICS = {
         'academic again academic academic academic academic academic academic academic academic academic academic academic academic academic academic academic pecan provide remember',
 };
 
+const SECRET_MNEMONIC = 'mnemonic_secret';
+
+const isMnemonicName = (name: string): name is keyof typeof MNEMONICS => name in MNEMONICS;
+
+// fallback to empty seed. most of the test don't need any account history so it is better not to slow them down with all all seed
+const resolveMnemonic = (mnemonic?: string) => {
+    if (!mnemonic) {
+        return MNEMONICS.mnemonic_12;
+    }
+    if (mnemonic.indexOf(' ') > 0) {
+        return mnemonic;
+    }
+    if (mnemonic === SECRET_MNEMONIC) {
+        const tradingMnemonic = process.env.E2E_TEST_MNEMONIC;
+        if (!tradingMnemonic) {
+            throw new Error(
+                'E2E_TEST_MNEMONIC is not set, the trading wallet seed is a CI secret.',
+            );
+        }
+
+        return tradingMnemonic;
+    }
+    if (isMnemonicName(mnemonic)) {
+        return MNEMONICS[mnemonic];
+    }
+
+    throw new Error(`Unknown mnemonic name: ${mnemonic}`);
+};
+
 export const DEFAULT_BRIDGE_VERSION = 'node-bridge';
 
 // There's an ongoing problem with debug link & button requests race conditions
@@ -135,17 +164,10 @@ export class TrezorUserEnvLinkClass extends TypedEmitter<WebsocketClientEvents> 
             needs_backup: false,
         };
 
-        // fallback to empty seed. most of the test don't need any account history so it is better not to slow them down with all all seed
-        const mnemonic =
-            typeof options?.mnemonic === 'string' && options.mnemonic.indexOf(' ') > 0
-                ? options.mnemonic
-                : //   @ts-expect-error
-                  MNEMONICS[options?.mnemonic] || MNEMONICS.mnemonic_12;
-
         const finalOptions = {
             ...defaults,
             ...options,
-            mnemonic,
+            mnemonic: resolveMnemonic(options?.mnemonic),
         };
 
         if (JSON.stringify(this.currentEmulatorSetup) === JSON.stringify(finalOptions)) {

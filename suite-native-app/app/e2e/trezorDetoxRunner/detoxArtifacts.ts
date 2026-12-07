@@ -11,13 +11,7 @@ const REDACT_SCRIPT = path.resolve(__dirname, '../../../../scripts/ci/redact-tes
 
 // Detox logs every typed text, so a secret typed in a test lands in the device log attached to Currents.
 export const redactLogArtifacts = (rootDir: string): void => {
-    execFileSync(process.execPath, [REDACT_SCRIPT, '--recursive', rootDir], {
-        stdio: 'inherit',
-        env: {
-            ...process.env,
-            TEST_ENV_LOG_PASSPHRASE: process.env.TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE ?? '',
-        },
-    });
+    execFileSync(process.execPath, [REDACT_SCRIPT, '--recursive', rootDir], { stdio: 'inherit' });
 };
 
 export type CurrentsArtifact = {
