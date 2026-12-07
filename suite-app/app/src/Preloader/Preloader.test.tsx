@@ -334,9 +334,7 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    // Documents a bug: the consent screen is returned before the killswitch is read, so a profile
-    // that never confirmed the analytics consent does not see an active killswitch.
-    it('Killswitch is not displayed before the analytics consent', () => {
+    it('Killswitch is displayed before the analytics consent', () => {
         const killswitchMessage: Message = {
             id: 'killswitch',
             priority: 100,
@@ -366,7 +364,7 @@ describe(`${Preloader.name} component`, () => {
             { ...services, networks: { networkIcon }, reloadApp: () => {} },
             <Index app={services.store.getState().router.app} />,
         );
-        expect(screen.queryByText('Killswitch headline')).toBeNull();
+        expect(screen.queryByText('Killswitch headline')).not.toBeNull();
 
         unmount();
     });

@@ -133,16 +133,17 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <DatabaseUpgradeModal variant={lifecycle.error} />;
     }
 
+    // A killswitch (from the persisted config) must reach also a profile that never confirmed the consent.
+    if (killswitch) {
+        return <KillswitchMessageScreen />;
+    }
+
     if (!isAnalyticsConsentConfirmed) {
         return <AnalyticsConsentScreen />;
     }
 
     if (lifecycle.status === 'connect-init-error') {
         throw new Error(lifecycle.error);
-    }
-
-    if (killswitch) {
-        return <KillswitchMessageScreen />;
     }
 
     if (isInitialLoading) {
