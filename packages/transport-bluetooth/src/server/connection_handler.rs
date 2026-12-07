@@ -1,4 +1,4 @@
-use futures::{SinkExt, StreamExt};
+use futures::{SinkExt, Stream, StreamExt};
 use http_body_util::Full;
 use hyper::{
     body::{Bytes, Incoming},
@@ -10,7 +10,7 @@ use log::info;
 use std::sync::Arc;
 use tokio::{
     net::TcpListener,
-    sync::{broadcast::error::RecvError, Mutex, Semaphore},
+    sync::{broadcast::error::RecvError, Mutex, OwnedSemaphorePermit, Semaphore},
 };
 
 use crate::server::{
@@ -53,6 +53,26 @@ const HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(
 // Largest request is a 244-byte `write` (~1 KB of JSON); this leaves 60x headroom.
 const MAX_MESSAGE_SIZE: usize = 64 * 1024;
 
+// Passes each message with a permit of `in_flight` to `handle` until the stream ends; the handler
+// keeps the permit while it works. Waits for a free slot before reading the next message: TCP flow
+// control then throttles the peer and no request is lost. The semaphore is never closed, so this
+// only ends with the stream.
+async fn read_messages<S, F>(mut messages: S, in_flight: Arc<Semaphore>, mut handle: F)
+where
+    S: Stream + Unpin,
+    F: FnMut(S::Item, OwnedSemaphorePermit),
+{
+    loop {
+        let Ok(permit) = in_flight.clone().acquire_owned().await else {
+            break;
+        };
+        let Some(msg) = messages.next().await else {
+            break;
+        };
+        handle(msg, permit);
+    }
+}
+
 async fn handle_ws_connection(
     peer: String,
     websocket: HyperWebsocket,
@@ -61,7 +81,7 @@ async fn handle_ws_connection(
     info!("WebSocket connection: {peer}");
 
     let websocket = websocket.await?;
-    let (ws_write, mut ws_read) = websocket.split();
+    let (ws_write, ws_read) = websocket.split();
     let broadcast = ConnectionBroadcast::new(peer.clone())?;
     let mut receiver = broadcast.subscribe();
     // A peer cannot spawn unbounded work by sending messages faster than they are handled.
@@ -111,16 +131,7 @@ async fn handle_ws_connection(
 
     // in current thread keep listening for incoming websocket messages
     let ws_write_method = ws_write.clone();
-    loop {
-        // Wait for a free slot before reading the next message: TCP flow control then throttles
-        // the peer and no request is lost. The semaphore is never closed, so this only ends
-        // with the socket.
-        let Ok(permit) = in_flight.clone().acquire_owned().await else {
-            break;
-        };
-        let Some(msg) = ws_read.next().await else {
-            break;
-        };
+    read_messages(ws_read, in_flight, |msg, permit| {
         // TODO: panic thrown here when computer suspended (macos?)
         // fallback to empty json. it should fail in handle_message serialization
         let request = msg.unwrap_or(Message::text("{}"));
@@ -144,7 +155,8 @@ async fn handle_ws_connection(
                 }
             }
         });
-    }
+    })
+    .await;
 
     // peer disconnected
     manager.remove_listener(&broadcast).await;
@@ -433,5 +445,91 @@ mod tests {
         }
 
         handshake_until(addr, "HTTP/1.1 101").await;
+    }
+
+    #[tokio::test]
+    async fn a_socket_above_the_connection_limit_is_closed_at_once() {
+        let addr = spawn_server().await;
+
+        let mut idle = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            idle.push(TcpStream::connect(addr).await.expect("connect"));
+        }
+
+        // closed long before the header timeout would close it
+        let mut extra = TcpStream::connect(addr).await.expect("connect");
+        let mut buf = Vec::new();
+        let closed =
+            tokio::time::timeout(Duration::from_secs(1), extra.read_to_end(&mut buf)).await;
+        assert!(closed.is_ok(), "the socket above the limit was held open");
+    }
+
+    #[tokio::test]
+    async fn a_message_above_the_size_limit_closes_the_websocket() {
+        let addr = spawn_server().await;
+
+        // control: a message within the limit is answered
+        let mut stream = handshake_until(addr, "HTTP/1.1 101").await;
+        stream
+            .write_all(&[0x81, 0x84, 0, 0, 0, 0, b'P', b'I', b'N', b'G'])
+            .await
+            .expect("write PING");
+        let mut pong = [0u8; 6];
+        tokio::time::timeout(Duration::from_secs(2), stream.read_exact(&mut pong))
+            .await
+            .expect("no PONG")
+            .expect("read PONG");
+        assert_eq!(pong, [0x81, 0x04, b'P', b'O', b'N', b'G']);
+
+        // refused from the frame header, before the payload is read
+        let mut stream = handshake_until(addr, "HTTP/1.1 101").await;
+        // masked text frame header announcing the length, zero mask key
+        let mut header = vec![0x81, 0xFF];
+        header.extend_from_slice(&(MAX_MESSAGE_SIZE as u64 + 1).to_be_bytes());
+        header.extend_from_slice(&[0; 4]);
+        stream.write_all(&header).await.expect("write frame header");
+        let mut buf = Vec::new();
+        let closed =
+            tokio::time::timeout(Duration::from_secs(2), stream.read_to_end(&mut buf)).await;
+        assert!(closed.is_ok(), "the websocket stayed open");
+    }
+
+    #[tokio::test]
+    async fn messages_are_not_read_while_the_in_flight_limit_is_reached() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let read = Arc::new(AtomicUsize::new(0));
+        let counter = read.clone();
+        let messages = futures::stream::iter(0..).inspect(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        // the handler keeps every permit until the test drops it
+        let (permits_tx, mut permits) = tokio::sync::mpsc::unbounded_channel();
+        let reader = tokio::spawn(read_messages(
+            messages,
+            Arc::new(Semaphore::new(MAX_IN_FLIGHT_MESSAGES)),
+            move |_, permit| {
+                permits_tx.send(permit).expect("send permit");
+            },
+        ));
+
+        let mut held = Vec::new();
+        for _ in 0..MAX_IN_FLIGHT_MESSAGES {
+            held.push(permits.recv().await.expect("permit"));
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(read.load(Ordering::SeqCst), MAX_IN_FLIGHT_MESSAGES);
+        assert!(
+            permits.try_recv().is_err(),
+            "a message was handled above the limit"
+        );
+
+        // a finished handler lets the next message be read
+        drop(held.pop());
+        let next = tokio::time::timeout(Duration::from_secs(1), permits.recv()).await;
+        assert!(next.is_ok(), "no message was read after a slot was freed");
+        assert_eq!(read.load(Ordering::SeqCst), MAX_IN_FLIGHT_MESSAGES + 1);
+
+        reader.abort();
     }
 }
