@@ -22,7 +22,7 @@ const approvalFees = {
 test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
     test.use({
         deviceSetup: {
-            mnemonic: 'mnemonic_academic',
+            mnemonic: 'mnemonic_secret',
             passphrase_protection: true,
         },
     });
@@ -37,7 +37,7 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
                 enableNetworks: [{ symbol: ethSymbol, backend: ethBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSwapTrading({ symbol: ethSymbol, atIndex: 2 });
         },
     );

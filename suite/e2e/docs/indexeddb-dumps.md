@@ -87,7 +87,7 @@ single remembered hidden wallet, the same wallet the trading tests use:
 
 - **Seed:** `mnemonic_academic` from trezor-user-env, with passphrase protection enabled
   (`deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true }`).
-- **Passphrase:** the trading test passphrase, read from the `PASSPHRASE` variable
+- **Passphrase:** the trading test passphrase, read from the `E2E_TEST_PASSPHRASE` variable
   (`suite/e2e/.env` locally, the `E2E_TEST_PASSPHRASE` secret in CI). Never write its value
   into docs, tests or commit messages.
 - **Networks:** `btc`, `eth`, `arb`, `base`, `sol`.

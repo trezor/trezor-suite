@@ -19,7 +19,7 @@ const receiveAccountLabel = 'Ethereum #3';
 const receiveTokenSymbol = 'USDC';
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
@@ -31,7 +31,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: btcSymbol, backend: btcBackend }, ethSymbol],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSwapTrading({ symbol: btcSymbol, atIndex: 1 });
         },
     );

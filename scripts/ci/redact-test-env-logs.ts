@@ -55,11 +55,11 @@ export const redactTestEnvLog = (log: string, secrets: readonly string[]): strin
 };
 
 const getSecretsFromEnv = (): string[] => {
-    const mnemonic = process.env.TEST_ENV_LOG_MNEMONIC ?? '';
+    const mnemonic = process.env.E2E_TEST_MNEMONIC ?? '';
 
     return [
-        process.env.TEST_ENV_LOG_PASSPHRASE ?? '',
-        process.env.TEST_ENV_LOG_PASSPHRASE_LIVE ?? '',
+        process.env.E2E_TEST_PASSPHRASE ?? '',
+        process.env.E2E_TEST_PASSPHRASE_LIVE ?? '',
         mnemonic,
         // A private mnemonic can also appear one word at a time in backup/recovery output.
         ...mnemonic.split(/\s+/),
