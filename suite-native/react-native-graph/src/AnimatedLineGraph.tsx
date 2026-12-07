@@ -203,6 +203,15 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         }
     }, [commands, drawingWidth, events, horizontalPadding, pathRange.x]);
 
+    // The path animation callback is created when the animation starts, so it calls the latest
+    // `calculateEventsPoints` through this ref to draw `events` that changed in the meantime.
+    const latestCalculateEventsPoints = useRef(calculateEventsPoints);
+    const isPathAnimating = useRef(false);
+    const handlePathAnimationEnd = useCallback(() => {
+        isPathAnimating.current = false;
+        latestCalculateEventsPoints.current();
+    }, []);
+
     useEffect(() => {
         if (height < 1 || width < 1) {
             // view is not yet measured!
@@ -274,6 +283,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         setCommandsChanged(commandsChanged + 1);
         setEventsWithCords(null);
 
+        isPathAnimating.current = true;
         interpolateProgress.set(0);
         interpolateProgress.set(
             withSpring(
@@ -285,7 +295,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
                     velocity: 0,
                 },
                 () => {
-                    runOnJS(calculateEventsPoints)();
+                    runOnJS(handlePathAnimationEnd)();
                 },
             ),
         );
@@ -304,6 +314,14 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         verticalPadding,
         width,
     ]);
+
+    // Declared after the path effect, so it sees `isPathAnimating` set when the points change.
+    // Events passed in after the animation finished would otherwise never be positioned.
+    useEffect(() => {
+        latestCalculateEventsPoints.current = calculateEventsPoints;
+        // Before the first path is built there is no line to position the events on.
+        if (commandsChanged > 0 && !isPathAnimating.current) calculateEventsPoints();
+    }, [calculateEventsPoints, commandsChanged]);
 
     const gradientColors = useMemo(() => {
         if (enableFadeInMask) {

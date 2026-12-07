@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/formatters"
         },
@@ -23,6 +24,7 @@
         { "path": "../intl" },
         { "path": "../react-native-graph" },
         { "path": "../storage" },
+        { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
         },

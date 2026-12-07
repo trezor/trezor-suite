@@ -9,4 +9,15 @@ export {
     type AssetPricePoint,
     type FetchAssetPriceHistoryParams,
 } from './services/fetchAssetPriceHistory';
+export {
+    fetchAccountBalanceHistory,
+    type FetchAccountBalanceHistoryParams,
+} from './services/fetchAccountBalanceHistory';
+export {
+    useAccountBalanceHistoryQuery,
+    type UseAccountBalanceHistoryQueryParams,
+} from './hooks/useAccountBalanceHistoryQuery';
 export { useAssetPriceHistoryQuery } from './hooks/useAssetPriceHistoryQuery';
+export { findClosestBalanceMovement } from './utils/findClosestBalanceMovement';
+export type { BalanceMovement } from './utils/getBalanceMovements';
+export { getBalanceMovementMaxGap } from './utils/groupBalanceMovements';
