@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { type BuyTrade, type CryptoId } from 'invity-api';
+import type { BuyTrade, CryptoId } from 'invity-api';
 
 import {
     type TradingBuyCatalog,
