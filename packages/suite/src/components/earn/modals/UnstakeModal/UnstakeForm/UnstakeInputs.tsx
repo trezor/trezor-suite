@@ -1,4 +1,11 @@
-import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
+import {
+    BaseCurrencyValue,
+    FormattedCryptoAmount,
+    validateCryptoLimits,
+    validateDecimals,
+    validateFiatLimits,
+    validateMin,
+} from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -18,13 +25,9 @@ import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import {
-    validateCryptoLimits,
-    validateDecimals,
-    validateFiatLimits,
-    validateMin,
     validateSolanaUnstakeAmount,
     validateSolanaUnstakeFiatAmount,
-} from '#src/utils/suite/validation';
+} from '#src/utils/suite/solanaUnstakeValidation';
 
 export const UnstakeInputs = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled

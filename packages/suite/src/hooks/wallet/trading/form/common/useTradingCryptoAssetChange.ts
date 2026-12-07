@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
+import { type AmountLimitProps } from '@suite/amount';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
@@ -24,7 +25,6 @@ import { type FeeLevel } from '@trezor/connect';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingSellExchangeFormProps } from '#src/types/trading/tradingForm';
-import { type AmountLimitProps } from '#src/utils/suite/validation';
 import { resolveAddressAndToken } from '#src/utils/wallet/trading/tradingUtils';
 
 import { useTradingAssetDecimals } from './useTradingAssetDecimals';

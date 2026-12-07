@@ -1,7 +1,6 @@
+import { type AmountLimitProps, validateCryptoLimits } from '@suite/amount';
 import { type TranslationFunction, type TranslationKey } from '@suite/intl';
 import { makeFormatter } from '@suite-common/formatters';
-
-import { type AmountLimitProps, validateCryptoLimits } from '#src/utils/suite/validation';
 
 import {
     TRADING_CRYPTO_LIMITS_RULE,

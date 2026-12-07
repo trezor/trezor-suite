@@ -66,6 +66,8 @@ export const REACT_COMPILER_PATHS: readonly string[] = [
     'suite-app/module-transactions',
     'packages/suite/src/components',
     'packages/suite/src/hooks',
+    // Lego that moved out of `packages/suite/src/components`, where it was compiled.
+    'suite/amount',
 ];
 
 /**
