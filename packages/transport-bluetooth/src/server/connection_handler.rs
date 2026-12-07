@@ -252,3 +252,40 @@ async fn serve(
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{net::SocketAddr, time::Duration};
+    use tokio::{io::AsyncReadExt, net::TcpStream};
+
+    const TOKEN: &str = "secret";
+
+    async fn spawn_server() -> SocketAddr {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("local addr");
+        let manager = AdapterManager::new().await.expect("manager");
+        tokio::spawn(serve(listener, manager, Arc::new(Some(TOKEN.to_string()))));
+        addr
+    }
+
+    // Documents a bug: sockets that never send a request are held open, with no time limit
+    // and no limit on their number.
+    #[tokio::test]
+    async fn idle_sockets_are_held_open() {
+        let addr = spawn_server().await;
+
+        let mut idle = Vec::new();
+        for _ in 0..33 {
+            idle.push(TcpStream::connect(addr).await.expect("connect"));
+        }
+
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        for mut stream in idle {
+            let mut byte = [0u8; 1];
+            let read =
+                tokio::time::timeout(Duration::from_millis(10), stream.read(&mut byte)).await;
+            assert!(read.is_err(), "idle socket was closed");
+        }
+    }
+}
