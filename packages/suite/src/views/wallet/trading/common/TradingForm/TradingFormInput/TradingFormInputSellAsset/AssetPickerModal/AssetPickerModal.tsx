@@ -7,8 +7,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetRowAccountWithBalance } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAccount/AssetRowAccountWithBalance';
-import { AssetRowToken } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowToken/AssetRowToken';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
@@ -25,6 +23,7 @@ import {
 } from '#src/components/suite/asset-picker/utils/assetGroupKey';
 import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
 
+import { SellAssetRow } from './SellAssetRow';
 import { useBuildTradingAssetOptions } from './hooks/useBuildTradingAssetOptions';
 import { type UseUpdateFormInputProps, useUpdateFormInput } from './hooks/useUpdateFormInput';
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
@@ -63,26 +62,28 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     });
 
     const renderAssetRow = useCallback(
-        (item: AssetRowOption, { isInsideGroup = false, isSelectable = true } = {}) =>
-            item.type === 'account' ? (
-                <AssetRowAccountWithBalance
-                    account={item.account}
-                    onClick={isSelectable ? handleAccountClick : undefined}
-                    isFiatPrimary
+        (item: AssetRowOption, { isInsideGroup = false, isSelectable = true } = {}) => {
+            const { account } = item;
+            const accountTestId = getAccountTestId(account);
+
+            return (
+                <SellAssetRow
+                    item={item}
+                    isDisabled={!isSelectable}
                     isInsideGroup={isInsideGroup}
-                    dataTestId={getAccountTestId(item.account)}
+                    data-testid={
+                        item.type === 'token'
+                            ? `${accountTestId}/token/${item.token.symbol}`
+                            : accountTestId
+                    }
+                    onClick={() =>
+                        item.type === 'token'
+                            ? handleTokenClick(item.token, account)
+                            : handleAccountClick(account)
+                    }
                 />
-            ) : (
-                <AssetRowToken
-                    token={item.token}
-                    account={item.account}
-                    onClick={isSelectable ? handleTokenClick : undefined}
-                    isFiatPrimary
-                    isInsideGroup={isInsideGroup}
-                    showNoTradingPairText={!isSelectable}
-                    dataTestId={`${getAccountTestId(item.account)}/token/${item.token.symbol}`}
-                />
-            ),
+            );
+        },
         [handleAccountClick, handleTokenClick],
     );
 

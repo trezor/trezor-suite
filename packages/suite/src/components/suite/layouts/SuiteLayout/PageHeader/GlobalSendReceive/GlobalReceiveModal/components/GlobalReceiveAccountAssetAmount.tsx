@@ -1,10 +1,14 @@
-import { BaseCurrencyValue } from '@suite/amount';
-import { AssetValue } from '@suite/assets';
+import { useSelector } from 'react-redux';
+
+import { AssetItemBalance } from '@suite/assets';
 import { type TradingAssetOption } from '@suite-common/trading';
+import {
+    type FiatRatesRootState,
+    type WalletSettingsRootState,
+    selectFiatFromCryptoValue,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { asAmountUnit, findToken } from '@suite-common/wallet-utils';
-import { Column, Text } from '@trezor/components';
-import { BigNumber } from '@trezor/utils';
+import { findToken } from '@suite-common/wallet-utils';
 
 type GlobalReceiveAccountAssetAmountProps = {
     account: Account;
@@ -23,23 +27,15 @@ export const GlobalReceiveAccountAssetAmount = ({
     // An eligible account need not hold the token yet, which is the point of receiving it.
     const amount = asset.isNativeToken ? account.formattedBalance : (token?.balance ?? '0');
 
+    const fiatAmount = useSelector((state: FiatRatesRootState & WalletSettingsRootState) =>
+        selectFiatFromCryptoValue(state, amount, account.symbol, tokenAddress),
+    );
+
     return (
-        <Column alignItems="flex-end">
-            <Text typographyStyle="body-md">
-                <BaseCurrencyValue
-                    amount={amount}
-                    symbol={account.symbol}
-                    tokenAddress={tokenAddress}
-                />
-            </Text>
-            <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
-                <AssetValue
-                    amount={asAmountUnit(new BigNumber(amount))}
-                    networkSymbol={account.symbol}
-                    contractAddress={tokenAddress}
-                    isCompact
-                />
-            </Text>
-        </Column>
+        <AssetItemBalance
+            networkSymbol={account.symbol}
+            contractAddress={tokenAddress}
+            balance={{ cryptoAmount: amount, fiatAmount }}
+        />
     );
 };

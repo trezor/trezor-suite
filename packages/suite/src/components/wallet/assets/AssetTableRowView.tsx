@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { AssetItem } from '@suite/assets';
+import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
 import { Column, Table } from '@trezor/components';
@@ -37,7 +37,7 @@ export const AssetTableRowView = ({
     <Table.Row hasBorderTop={hasBorderTop} onClick={onOpen} data-testid={testId}>
         <Table.Cell data-testid={assetNameTestId}>
             {identity ?? (
-                <AssetItem.Identity
+                <AssetItemIdentity
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}
                     showNetworkIcon
@@ -56,7 +56,7 @@ export const AssetTableRowView = ({
         </Table.Cell>
         <Table.Cell align="end">
             {balance !== null && (
-                <AssetItem.Balance
+                <AssetItemBalance
                     fiatAmountTestId="@asset-table/fiat-balance"
                     cryptoAmountTestId="@asset-table/crypto-balance"
                     networkSymbol={networkSymbol}

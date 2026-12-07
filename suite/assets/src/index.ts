@@ -1,5 +1,11 @@
+export { AssetFiatValue } from './AssetFiatValue';
 export { AssetIcon } from './AssetIcon';
 export { AssetItem, type AssetItemProps } from './AssetItem/AssetItem';
+export { AssetItemBalance } from './AssetItem/AssetItemBalance';
+export { AssetItemBalanceLayout } from './AssetItem/AssetItemBalanceLayout';
+export { AssetItemIdentity } from './AssetItem/AssetItemIdentity';
+export { AssetItemIdentityLayout } from './AssetItem/AssetItemIdentityLayout';
+export { AssetItemLayout } from './AssetItem/AssetItemLayout';
 export { ASSET_ITEM_HEIGHT } from './AssetItem/assetItemConstants';
 export { AssetName, selectAssetNameText } from './AssetName';
 export { AssetSymbol } from './AssetSymbol';

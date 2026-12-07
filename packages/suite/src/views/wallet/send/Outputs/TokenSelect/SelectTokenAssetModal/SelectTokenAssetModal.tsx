@@ -11,8 +11,7 @@ import { SearchAsset } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetRowAccountWithBalance } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAccount/AssetRowAccountWithBalance';
-import { AssetRowToken } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowToken/AssetRowToken';
+import { AssetPickerAssetRow } from '#src/components/suite/asset-picker/components/AssetRow/AssetPickerAssetRow';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
 import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
@@ -155,20 +154,19 @@ export function SelectTokenAssetModal({
             switch (item.type) {
                 case 'account':
                     return (
-                        <AssetRowAccountWithBalance
-                            dataTestId={`@asset-picker/send-token/option/${item.account.symbol}`}
-                            account={item.account}
+                        <AssetPickerAssetRow
+                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}`}
+                            item={item}
                             onClick={handleAccountClick}
                         />
                     );
 
                 case 'token':
                     return (
-                        <AssetRowToken
-                            dataTestId={`@asset-picker/send-token/option/${item.account.symbol}/${item.token.symbol}`}
-                            token={item.token}
-                            account={item.account}
-                            onClick={handleSelectChange}
+                        <AssetPickerAssetRow
+                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}/${item.token.symbol}`}
+                            item={item}
+                            onClick={() => handleSelectChange(item.token)}
                         />
                     );
 
@@ -183,10 +181,9 @@ export function SelectTokenAssetModal({
                                 )}
                                 renderItem={groupItem =>
                                     groupItem.type === 'token' && (
-                                        <AssetRowToken
-                                            token={groupItem.token}
-                                            account={groupItem.account}
-                                            onClick={handleSelectChange}
+                                        <AssetPickerAssetRow
+                                            item={groupItem}
+                                            onClick={() => handleSelectChange(groupItem.token)}
                                             isInsideGroup
                                         />
                                     )

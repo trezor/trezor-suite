@@ -27,6 +27,12 @@ import {
     mockInitialAppState,
 } from '../../../../../../../../../mocks/mockInitialAppState';
 
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
+
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 const ETH = asNetworkSymbol('eth');
 const USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
@@ -156,5 +162,6 @@ describe('an account in the receive list', () => {
         const { container } = renderListItem();
 
         expect(container).toHaveTextContent('$2,250');
+        expect(container).not.toHaveTextContent('1.00 ETH');
     });
 });

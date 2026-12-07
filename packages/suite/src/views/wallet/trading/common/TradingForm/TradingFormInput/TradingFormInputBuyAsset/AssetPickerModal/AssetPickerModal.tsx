@@ -1,13 +1,12 @@
 import { memo, useCallback, useState } from 'react';
 
+import { ASSET_ITEM_HEIGHT, AssetItem } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { Column } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AssetRowAsset } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAsset/AssetRowAsset';
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
-import { ASSET_ROW_HEIGHT } from '#src/components/suite/asset-picker/constants';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
 
 import {
@@ -17,7 +16,7 @@ import {
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
 import { AssetPickerSearchHeader } from '../../TradingFormInputAssetPicker/AssetPickerSearchHeader/AssetPickerSearchHeader';
 
-const getItemHeight = () => ASSET_ROW_HEIGHT;
+const getItemHeight = () => ASSET_ITEM_HEIGHT;
 
 export type AssetPickerModalProps = {
     closeModal: () => void;
@@ -48,11 +47,12 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
 
     const renderItem = useCallback(
         (item: TradingAssetListItem) => (
-            <AssetRowAsset
-                asset={item.asset}
+            <AssetItem
+                networkSymbol={item.asset.networkSymbol}
+                contractAddress={item.asset.isNativeToken ? undefined : item.asset.contractAddress}
                 balance={item.balance}
-                onClick={handleAssetClick}
-                dataTestId={`@asset-picker/buy/option/asset/${item.asset.id}`}
+                onClick={() => handleAssetClick(item.asset)}
+                data-testid={`@asset-picker/buy/option/asset/${item.asset.id}`}
             />
         ),
         [handleAssetClick],

@@ -17676,7 +17676,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/assets@workspace:suite/assets"
   dependencies:
-    "@suite-common/discreet-mode": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/token": "workspace:*"

@@ -58,8 +58,10 @@ export const AssetItemIdentity = ({
                     shouldTryToFetch={isIconFetchable}
                 />
             }
-            name={<AssetName networkSymbol={networkSymbol} contractAddress={contractAddress} />}
-            networkName={<NetworkNameFormatter value={networkSymbol} />}
+            primaryContent={
+                <AssetName networkSymbol={networkSymbol} contractAddress={contractAddress} />
+            }
+            secondaryContent={<NetworkNameFormatter value={networkSymbol} />}
             badge={badge}
             data-testid={dataTestId}
             isDisabled={isDisabled}

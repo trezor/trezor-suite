@@ -1,19 +1,13 @@
 import { Address } from '@suite/address';
-import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { useFormatters } from '@suite-common/formatters';
+import { AssetItemBalance, AssetItemIdentityLayout } from '@suite/assets';
 import { getUnusedAddressFromAccount } from '@suite-common/trading';
-import {
-    selectBaseCurrency,
-    selectFiatFromCryptoValue,
-    selectHasRunningDiscovery,
-} from '@suite-common/wallet-core';
+import { selectFiatFromCryptoValue, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { BASE_CURRENCY_ZERO, isUtxoBased } from '@suite-common/wallet-utils';
-import { Column, Icon, Row, Text } from '@trezor/components';
+import { Icon, Row } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 
-import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { AccountLabeling } from '#src/components/suite/labeling/AccountLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingReceiveOptionRow } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/TradingReceiveOptionRow';
@@ -31,9 +25,7 @@ export const TradingReceiveAccountSuiteOption = ({
     const { tradingReceiveAddress } = useTradingReceiveAddressValues();
     const modalControls = useReceiveAddressModalControls();
 
-    const baseCurrency = useSelector(selectBaseCurrency);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { BaseCurrencyAmountFormatter } = useFormatters();
 
     const fiatAmount = useSelector(state =>
         selectFiatFromCryptoValue(state, account.formattedBalance, account.symbol),
@@ -60,46 +52,37 @@ export const TradingReceiveAccountSuiteOption = ({
             isDisabled={isDiscoveryRunning}
             onClick={onOptionClick}
         >
-            <Row gap={12}>
-                <TokenIcon size={24} networkSymbol={account.symbol} />
-
-                <Column>
-                    <Text
-                        maxWidth={200}
-                        as="div"
-                        data-testid="@trading/receive-account-modal/option/suite/name"
-                    >
-                        <AccountLabeling
-                            account={account}
-                            accountTypeBadgeSize="small"
-                            showAccountTypeBadge
-                        />
-                    </Text>
-                    {!isUtxoBasedNetwork && (
+            <AssetItemIdentityLayout
+                icon={<TokenIcon size={24} networkSymbol={account.symbol} />}
+                data-testid="@trading/receive-account-modal/option/suite/name"
+                primaryContent={
+                    <AccountLabeling
+                        account={account}
+                        accountTypeBadgeSize="small"
+                        showAccountTypeBadge
+                    />
+                }
+                secondaryContent={
+                    isUtxoBasedNetwork ? undefined : (
                         <Address
-                            value={address ?? null}
+                            value={address}
                             intent="neutral"
                             priority="secondary"
                             typographyStyle="body-sm"
                             isTruncated
                         />
-                    )}
-                </Column>
-            </Row>
+                    )
+                }
+            />
 
             <Row gap={12} alignItems="center">
-                <Column alignItems="flex-end">
-                    <CoinBalance value={account.formattedBalance} symbol={account.symbol} />
-
-                    <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                        <HiddenPlaceholder>
-                            <BaseCurrencyAmountFormatter
-                                value={fiatAmount ?? BASE_CURRENCY_ZERO}
-                                currency={baseCurrency}
-                            />
-                        </HiddenPlaceholder>
-                    </Text>
-                </Column>
+                <AssetItemBalance
+                    networkSymbol={account.symbol}
+                    balance={{
+                        cryptoAmount: account.formattedBalance,
+                        fiatAmount: fiatAmount ?? BASE_CURRENCY_ZERO,
+                    }}
+                />
 
                 {isUtxoBasedNetwork && (
                     <Icon as={CaretRightIcon} size={20} intent="neutral" priority="secondary" />

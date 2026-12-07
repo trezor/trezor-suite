@@ -1,19 +1,15 @@
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { type FrameProps, GhostContainer, Row } from '@trezor/components';
 
 import { AssetItemBalance } from './AssetItemBalance';
 import { AssetItemIdentity, type AssetItemIdentityProps } from './AssetItemIdentity';
-import { AssetItemIdentityLayout } from './AssetItemIdentityLayout';
-import { ASSET_ITEM_HEIGHT } from './assetItemConstants';
+import { AssetItemLayout, type AssetItemLayoutProps } from './AssetItemLayout';
 
 export type AssetItemProps = Pick<
     AssetItemIdentityProps,
-    'networkSymbol' | 'contractAddress' | 'badge' | 'isDisabled'
+    'networkSymbol' | 'contractAddress' | 'badge'
 > &
-    Pick<FrameProps, 'borderRadius' | 'padding'> & {
+    Omit<AssetItemLayoutProps, 'children'> & {
         balance?: AssetBalance;
-        onClick: () => void;
-        'data-testid'?: string;
     };
 
 export const AssetItem = ({
@@ -22,43 +18,32 @@ export const AssetItem = ({
     badge,
     balance,
     onClick,
-    isDisabled = false,
-    borderRadius = 10,
-    padding = { top: 12, right: 12, bottom: 12, left: 8 },
+    isDisabled,
+    borderRadius,
+    padding,
     'data-testid': dataTestId,
 }: AssetItemProps) => (
-    <GhostContainer
-        width="100%"
-        height={ASSET_ITEM_HEIGHT}
+    <AssetItemLayout
         borderRadius={borderRadius}
         padding={padding}
         isDisabled={isDisabled}
         data-testid={dataTestId}
-        onClick={event => {
-            event.stopPropagation();
-            onClick();
-        }}
+        onClick={onClick}
     >
-        <Row justifyContent="space-between" gap={12} height="100%">
-            <AssetItemIdentity
+        <AssetItemIdentity
+            networkSymbol={networkSymbol}
+            contractAddress={contractAddress}
+            badge={badge}
+            isDisabled={isDisabled}
+        />
+        {balance && (
+            <AssetItemBalance
                 networkSymbol={networkSymbol}
                 contractAddress={contractAddress}
-                badge={badge}
+                balance={balance}
                 isDisabled={isDisabled}
+                maxWidth="50%"
             />
-            {balance && (
-                <AssetItemBalance
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    balance={balance}
-                    isDisabled={isDisabled}
-                    maxWidth="50%"
-                />
-            )}
-        </Row>
-    </GhostContainer>
+        )}
+    </AssetItemLayout>
 );
-
-AssetItem.Identity = AssetItemIdentity;
-AssetItem.IdentityLayout = AssetItemIdentityLayout;
-AssetItem.Balance = AssetItemBalance;
