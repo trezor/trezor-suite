@@ -1,9 +1,9 @@
 # Headless composition of network modules
 
 > [!NOTE]
-> Builds on [ADR-003](https://github.com/trezor/trezor-suite/pull/34612) and changes none of its
-> decisions. ADR-003 allows a headless contract for answers with the same shape for every network,
-> and leaves "which operations it contains … to be explored and defined". This ADR defines it.
+> Builds on [ADR-003](./003-network-modularization.md) and changes none of its decisions. ADR-003
+> allows a headless contract for answers with the same shape for every network, and leaves "which
+> operations it contains … to be explored and defined". This ADR defines it.
 
 ## Context
 
@@ -14,11 +14,11 @@ screen, and have no contract for them today:
 - **Suite-owned flows.** Trading, Earn, staking and RBF compose, sign and broadcast transactions,
   and need fees. They render no network screen and have no contract for it, so each keeps its own
   switch over the network or its own copy of the device request.
-- **Sign & verify, half done.** `develop` already has a headless contract for it
-  ([`NetworkSignMessage`][sign-message]), but only the desktop and mobile forms use it: the
-  WalletConnect adapters build their own device requests, and Trading calls Connect directly to sign
-  typed data. The contract also lists every network's signature formats in one union, and Bitcoin
-  narrows it back at run time; both are marked as hacks.
+- **Sign & verify.** On `develop` each family signs through its own headless function, such as
+  [`createBitcoinSign`][bitcoin-sign], which takes Bitcoin's signature formats, and the family's Sign
+  and Verify components call it. Shared code has no function to call: the WalletConnect adapters
+  build their own device requests ([Bitcoin][wc-bitcoin], Ethereum, Solana), and Trading calls
+  Connect directly to [sign typed data][trading-sign].
 - **Answers that depend on configuration.** Block subscription or polling, the source of fees,
   Blockaid or ERC-7730 coverage: these depend on the backend, remote metadata or a probe at run
   time. On `develop` they are `networkType` checks ([`shouldSubscribeBlocks`][subscribe-blocks]) or
@@ -59,7 +59,7 @@ family's functions and properties that shared code uses, in
    headless API; a feature that needs network-specific UI stays absent until the family has a
    component.
 10. A family's components MUST call the same headless functions for anything shared code can also
-    do, so a screen and a thunk sign through one path.
+    do, so a screen and a service sign through one path.
 11. Shared code MUST NOT choose behavior by comparing a network's identity (`networkType`, symbol,
     chain id) to a literal. It MAY use identity as an opaque key, for caches, settings, analytics,
     URLs and assets.
@@ -68,19 +68,27 @@ family's functions and properties that shared code uses, in
 
 ## Examples
 
-The names are illustrative. A family's network module exposes its headless API like this:
+The names are illustrative. Shared logic is written as services with injected dependencies, as
+[ADR-005](https://github.com/trezor/trezor-suite/pull/35784) proposes. A family's network module
+exposes its headless API like this:
 
 ```ts
+type SignContext = {
+    networkSymbol: NetworkSymbol;
+    accountType: AccountType;
+    device: DeviceIdentity;
+};
+
 type SuiteCommonNetworkModule = {
     signVerify?: {
         signMessage(
-            symbol: NetworkSymbol,
+            context: SignContext,
             params: SignMessageParams,
-        ): Promise<Result<SignedMessage, SignError>>;
+        ): Promise<Result<{ signature: string }, SignVerifyError>>;
         verifyMessage?(
-            symbol: NetworkSymbol,
+            context: SignContext,
             params: VerifyMessageParams,
-        ): Promise<Result<void, VerifyError>>; // absent: cannot verify
+        ): Promise<Result<void, SignVerifyError>>; // absent: cannot verify
     };
     fees?: {
         getRefreshPolicy(symbol: NetworkSymbol): {
@@ -92,54 +100,61 @@ type SuiteCommonNetworkModule = {
 };
 ```
 
-**Sign & verify.** The shared `signMessage` takes no signature format (rules 2 and 3), so the union of
-every network's formats on `develop` goes away. A thunk or WalletConnect signs with the family's
-default; the family's own component, under ADR-003, picks a format from the family's own type. Both
-end in the same family function (rule 10).
+**Sign & verify.** The shared `signMessage` takes no signature format (rules 2 and 3). The family
+implements it over the function its own components already call, as on `develop`, with the
+family's default format, so a screen, WalletConnect and Trading sign through one path (rule 10).
 
 ```ts
-// shared code: any network
-const signed = await networkModule.signVerify?.signMessage(symbol, { device, path, message, hex });
-const canVerify = networkModule.signVerify?.verifyMessage !== undefined;
+// Bitcoin's module: the shared function over Bitcoin's own one
+const bitcoinSign = createBitcoinSign(deps);
+const signVerify = {
+    signMessage: (context, params) =>
+        bitcoinSign(context, { ...params, format: BITCOIN_DEFAULT_SIGNATURE_FORMAT }),
+};
 
-// Bitcoin's own Sign & Verify component: Bitcoin's types
-await signBitcoinMessage(symbol, { device, path, message, hex, format: 'electrum' }); // ✓
-await signBitcoinMessage(symbol, { device, path, message, hex, format: 'cose' }); // ✗ not Bitcoin's
+// Bitcoin's own Sign component: Bitcoin's types
+await deps.bitcoinSign(context, { path, message, hex, format: 'electrum' }); // ✓
+await deps.bitcoinSign(context, { path, message, hex, format: 'cose' }); // ✗ not Bitcoin's
+
+// shared code: any network
+const signed = await networkModule.signVerify?.signMessage(context, { path, message, hex });
+const canVerify = networkModule.signVerify?.verifyMessage !== undefined;
 ```
 
-**Fees with Redux.** The thunk asks the network for its levels and stores them in the fees slice; the
-refetch hook that Send, Trading and Earn share refreshes as the network says. The service comes
-from `extra.services` in the thunk and from `useServices` in the hook.
+**Fees with Redux.** A service asks the network for its levels and dispatches them as a plain
+action, so Redux holds the data and not the logic. The refetch hook that Send, Trading and Earn
+share refreshes as the network says.
 
 ```ts
-export const updateFeeInfoThunk = createThunk<FeeInfo, { symbol: NetworkSymbol }, FeeThunkConfig>(
-    'fees/update',
-    async ({ symbol }, { extra, rejectWithValue }) => {
-        const result = await extra.services.networks
-            .getNetworkFees(symbol)
-            ?.estimateFeeLevels(symbol);
+type FeeLevelsServiceDeps = GetNetworkFeesDep & DispatchDep;
 
-        return result?.success ? result.payload : rejectWithValue(undefined);
+export const createFeeLevelsService = ({ getNetworkFees, dispatch }: FeeLevelsServiceDeps) => ({
+    update: async (symbol: NetworkSymbol) => {
+        const result = await getNetworkFees(symbol)?.estimateFeeLevels(symbol);
+        if (result?.success) dispatch(feeLevelsUpdated({ symbol, feeLevels: result.payload }));
+
+        return result;
     },
-);
+    getRefreshInterval: (symbol: NetworkSymbol) =>
+        getNetworkFees(symbol)?.getRefreshPolicy(symbol).minIntervalMs,
+});
 
 export const useRefetchFees = (symbol: NetworkSymbol) => {
-    const { dispatch } = useServices(injectDispatch);
-    const { getNetworkFees } = useServices(injectGetNetworkFees);
+    const { feeLevelsService } = useServices(injectFeeLevelsService);
 
     useEffect(() => {
-        const intervalMs = getNetworkFees(symbol)?.getRefreshPolicy(symbol).minIntervalMs;
+        const intervalMs = feeLevelsService.getRefreshInterval(symbol);
         if (intervalMs === undefined) return;
 
-        const id = setInterval(() => dispatch(updateFeeInfoThunk({ symbol })), intervalMs);
+        const id = setInterval(() => feeLevelsService.update(symbol), intervalMs);
 
         return () => clearInterval(id);
-    }, [dispatch, getNetworkFees, symbol]);
+    }, [feeLevelsService, symbol]);
 };
 ```
 
 **Fees with TanStack Query.** The same two functions as one query per network. Components subscribe
-with `useQuery`; a thunk or service reads the same cache entry.
+with `useQuery`; a service reads the same cache entry.
 
 ```ts
 export const getFeeLevelsQueryOptions = (
@@ -163,47 +178,57 @@ export const getFeeLevelsQueryOptions = (
 };
 
 const { data: feeLevels } = useQuery(getFeeLevelsQueryOptions(networks, symbol)); // Send, Trading, Earn
-const feeLevels = await queryClient.ensureQueryData(getFeeLevelsQueryOptions(networks, symbol)); // a thunk
+const feeLevels = await queryClient.ensureQueryData(getFeeLevelsQueryOptions(networks, symbol)); // a service
 ```
 
-**Signing with Redux.** A thunk keeps the app's side effects (device state, analytics, toasts) and
-calls the network's headless function; a component runs that thunk with `useMutation` to get pending
-and error state. A device action is never retried.
+**Signing in a service.** Logic that WalletConnect and Trading also run is a service: it gets the
+app's services as dependencies, keeps the side effects and returns a result, with no Redux or React.
+WalletConnect awaits it; a component runs it with `useMutation` to get pending and error state. A
+device action is never retried.
 
 ```tsx
-export const signMessageThunk = createThunk<SignedMessage, SignMessageArgs, SignThunkConfig>(
-    'signVerify/sign',
-    async ({ symbol, ...params }, { extra, rejectWithValue }) => {
-        const signVerify = extra.services.networks.getNetworkModule(symbol).signVerify;
-        const result = await signVerify?.signMessage(symbol, params);
+type SignMessageDeps = GetNetworkModuleDep & ToastsDep & AnalyticsDep;
 
-        return result?.success ? result.payload : rejectWithValue(result?.error);
-    },
-);
+export const createSignMessage =
+    ({ getNetworkModule, toasts, analytics }: SignMessageDeps) =>
+    async (context: SignContext, params: SignMessageParams) => {
+        const signVerify = getNetworkModule(context.networkSymbol).signVerify;
+        if (!signVerify) return err(unsupportedError);
 
+        const result = await signVerify.signMessage(context, params);
+        analytics.report({ type: 'sign-message', success: result.success }); // no account data
+        if (!result.success) toasts.show({ type: 'sign-message-error', reason: result.error.type });
+
+        return result;
+    };
+
+const { signMessage } = useServices(injectSignMessage);
 const signMutation = useMutation({
-    mutationFn: (args: SignMessageArgs) => dispatch(signMessageThunk(args)).unwrap(),
+    mutationFn: async ({ context, params }: SignMessageArgs) => {
+        const result = await signMessage(context, params);
+        if (!result.success) throw result.error;
+
+        return result.payload;
+    },
     retry: false, // a retry would prompt on the device again
     onSuccess: ({ signature }) => setValue('signature', signature),
 });
-
-signMutation.mutate({ symbol, device, path, message, hex }); // isPending and error drive the form
 ```
 
-**Signing without Redux.** The headless functions are plain async functions, so a component binds
-them with `useMutation` and the app's injected services: toasts and analytics go in its callbacks.
-Data stays in queries over the same functions, and an action that changes it invalidates them.
+**Signing in a component.** A screen that alone needs the side effects binds the headless function
+in `useMutation` directly and keeps toasts and analytics in its callbacks. Data stays in queries
+over the same functions, and an action that changes it invalidates them.
 
 ```tsx
 const { networks, toasts, analytics } = useServices(injectSignVerifyServices);
 const queryClient = useQueryClient();
-const signVerify = networks.getNetworkModule(symbol).signVerify;
+const signVerify = networks.getNetworkModule(context.networkSymbol).signVerify;
 
 const signMutation = useMutation({
     mutationFn: async (params: SignMessageParams) => {
-        if (!signVerify) throw new SignError('unsupported'); // the network cannot sign
+        if (!signVerify) throw unsupportedError; // the network cannot sign
 
-        const result = await signVerify.signMessage(symbol, params);
+        const result = await signVerify.signMessage(context, params);
         if (!result.success) throw result.error;
 
         return result.payload;
@@ -213,7 +238,8 @@ const signMutation = useMutation({
         setValue('signature', signature);
         toasts.show({ type: 'sign-message-success' });
     },
-    onError: (error: SignError) => toasts.show({ type: 'sign-message-error', reason: error.type }),
+    onError: (error: SignVerifyError) =>
+        toasts.show({ type: 'sign-message-error', reason: error.type }),
     onSettled: (_, error) => analytics.report({ type: 'sign-message', success: !error }), // no account data
 });
 
@@ -237,7 +263,7 @@ remote data, or whether external developers may write Suite UI.
 
 ## Consequences
 
-- **Easier:** Trading, Earn, RBF, thunks, WalletConnect and tests call one function per action. A
+- **Easier:** Trading, Earn, RBF, services, WalletConnect and tests call one function per action. A
   network's supported functions can be listed and tested per context. Remote metadata or a probe
   changes availability without a release. An external module can start headless-only.
 - **Harder:** a function shared code uses needs one shape for every network first. Network-specific
@@ -247,5 +273,7 @@ remote data, or whether external developers may write Suite UI.
 - **Revisit when** a headless function keeps needing family-specific parameters: that part is UI and
   belongs in a component.
 
-[sign-message]: https://github.com/trezor/trezor-suite/blob/560c000c72/networks/network-module/suite-common/suite-common-types/src/signVerify/NetworkSignMessage.ts#L12
+[bitcoin-sign]: https://github.com/trezor/trezor-suite/blob/721eb752f1a2b9c1456f9219c65bf8ae6a1eda9e/networks/bitcoin/network-bitcoin-suite-common/src/signVerify/createBitcoinSign.ts#L47
+[wc-bitcoin]: https://github.com/trezor/trezor-suite/blob/721eb752f1a2b9c1456f9219c65bf8ae6a1eda9e/suite-common/walletconnect/src/adapters/bitcoin.ts#L102
+[trading-sign]: https://github.com/trezor/trezor-suite/blob/721eb752f1a2b9c1456f9219c65bf8ae6a1eda9e/suite-common/trading/src/thunks/exchange/signDataAndConfirmThunk.ts#L103
 [subscribe-blocks]: https://github.com/trezor/trezor-suite/blob/bd3630cfba27da8033d77ebb6a808f3784b41d74/suite-common/wallet-utils/src/backendUtils.ts#L79
