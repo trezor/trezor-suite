@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, session } from 'electron';
 
 import type { HandshakeClient } from '@suite/desktop-app-api';
 import { isMacOs } from '@trezor/env-utils';
@@ -19,6 +19,7 @@ import type { ILogger } from './libs/logger';
 import { type MainWindowProxy } from './libs/main-window-proxy';
 import { hasSwitch } from './libs/process-switches';
 import { isValidProtocol } from './libs/protocol';
+import { restrictDefaultSessionPermissions } from './libs/restrictDefaultSessionPermissions';
 import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
 import { initSentry } from './libs/sentry';
 import { Store } from './libs/store';
@@ -105,6 +106,12 @@ export const createDesktopMainApp =
         app.commandLine.appendSwitch('gtk-version', '3');
 
         await app.whenReady();
+
+        restrictDefaultSessionPermissions({
+            defaultSession: session.defaultSession,
+            mainWindowProxy: deps.mainWindowProxy,
+            logger: deps.logger,
+        });
 
         // Load bridge module first, it is required in both UI and daemon mode
         const interceptor = createElectronSessionInterceptor();
