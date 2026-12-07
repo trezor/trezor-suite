@@ -1,8 +1,8 @@
 import { type ResponseError, type ResponseValidationError } from '@suite-common/http-client';
-import { queryKeys } from '@suite-common/query-keys';
 import { type UseQueryOptions, useQuery } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
 
+import { earnStakingQueryKeys } from '../queryKeys';
 import { getSolanaRewardsTotal } from '../services';
 
 type SolanaRewardsTotalQueryOptions = Omit<
@@ -10,7 +10,7 @@ type SolanaRewardsTotalQueryOptions = Omit<
         string,
         ResponseError | ResponseValidationError,
         string,
-        ReturnType<typeof queryKeys.earnStaking.solanaRewardsTotal>['queryKey']
+        ReturnType<typeof earnStakingQueryKeys.solanaRewardsTotal>['queryKey']
     >,
     'queryKey' | 'queryFn'
 >;
@@ -21,7 +21,7 @@ export function useSolanaRewardsTotal(
 ) {
     return useQuery({
         ...queryOptions,
-        ...queryKeys.earnStaking.solanaRewardsTotal(account.symbol, account.descriptor),
+        ...earnStakingQueryKeys.solanaRewardsTotal(account.symbol, account.descriptor),
         queryFn: async ({ queryKey: [, , , descriptor] }) => {
             const { total } = await getSolanaRewardsTotal({ routeParams: { address: descriptor } });
 

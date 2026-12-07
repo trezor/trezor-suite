@@ -2,8 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
-        { "path": "../react-query" },
-        { "path": "../wallet-types" },
-        { "path": "../wallet-config" }
+        { "path": "../earn-staking-api" },
+        { "path": "../react-query" }
     ]
 }

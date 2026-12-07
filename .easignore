@@ -130,7 +130,6 @@
 !/suite-common/persistent-device-data
 !/suite-common/platform-encryption
 !/suite-common/price-chart
-!/suite-common/query-keys
 !/suite-common/react-query
 !/suite-common/receive
 !/suite-common/refer-a-friend
