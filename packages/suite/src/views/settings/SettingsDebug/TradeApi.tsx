@@ -1,11 +1,11 @@
 import { selectTradeServerEnvironment, suiteSettingsActions } from '@suite/settings';
-import { queryKeys } from '@suite-common/query-keys';
 import { injectQueryClient } from '@suite-common/react-query';
 import { type TradeServerEnvironment, tradeApi } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { queryKeys } from '#src/constants/queryKeys';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const TradeApi = () => {

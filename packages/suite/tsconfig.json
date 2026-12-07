@@ -91,9 +91,6 @@
             "path": "../../suite-common/price-chart"
         },
         {
-            "path": "../../suite-common/query-keys"
-        },
-        {
             "path": "../../suite-common/react-query"
         },
         { "path": "../../suite-common/receive" },
