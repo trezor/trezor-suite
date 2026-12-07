@@ -490,13 +490,14 @@ describe(useConnectPopupWeb.name, () => {
         expect(getForwardedTypes()).toEqual([]);
     });
 
-    it('closes itself for a handshake of another page’s popup', () => {
+    it('closes itself for another popup of its own origin only', () => {
         const close = jest.spyOn(window, 'close').mockImplementation(() => {});
         const { receive } = renderWebLink();
 
         receive(handshakeRequest(CALLER_ORIGIN, 'page-a'));
 
-        // Another page on the same channel closes the popup of the page that owns it.
+        // Another page on the same channel cannot close the popup of the page that owns it, with
+        // an older bootstrap that stamps no origin or from another origin.
         receive({
             type: 'channel-handshake-request',
             channel: {
@@ -505,7 +506,40 @@ describe(useConnectPopupWeb.name, () => {
             },
             pageId: 'page-b',
         });
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: OTHER_ORIGIN,
+            pageId: 'page-b',
+        });
+        expect(close).not.toHaveBeenCalled();
+
+        // A new popup of the page that owns the channel still takes the call over.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: CALLER_ORIGIN,
+            pageId: 'page-a',
+        });
         expect(close).toHaveBeenCalledTimes(1);
+
+        // So does one of the page after it rebuilt its bootstrap iframe, with a new page id.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: CALLER_ORIGIN,
+            pageId: 'page-c',
+        });
+        expect(close).toHaveBeenCalledTimes(2);
     });
 
     describe('the handshake timeout', () => {
