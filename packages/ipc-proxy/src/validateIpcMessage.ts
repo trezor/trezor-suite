@@ -17,6 +17,15 @@ export const validateIpcMessage = ({
     platformProvider = () => process.platform,
     pathProvider = path,
 }: ValidateIpcMessageParams) => {
+    const mainFrame = ipcEvent?.sender?.mainFrame;
+    if (mainFrame === undefined || ipcEvent.senderFrame !== mainFrame) {
+        // This is just defence in depth. The preload script runs only in the main frame, which means that
+        // `ipcRenderer` is only exposed there.
+        // Also, navigation lock in desktop-app-main blocks subframe navigations.
+        // This is just preventive measure in case one of those facts change  in future.
+        throw new Error('IPC message must come from the main frame of its window');
+    }
+
     if (ipcEvent?.senderFrame && 'url' in ipcEvent.senderFrame) {
         // Example of `ipcEvent.senderFrame.url` is:
         //      'file:///tmp/.mount_Trezorztdoqo/resources/app.asar/build/index.html'

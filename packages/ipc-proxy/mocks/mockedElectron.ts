@@ -2,11 +2,14 @@ import { EventEmitter } from 'events';
 
 import { type ElectronIpcMainInvokeEvent } from '../src/types';
 
+const senderFrame = {
+    url: 'http://localhost:8000/',
+    isDestroyed: () => false,
+};
+
 const ipcMainEvent: ElectronIpcMainInvokeEvent = {
-    senderFrame: {
-        url: 'http://localhost:8000/',
-        isDestroyed: () => false,
-    },
+    senderFrame,
+    sender: { mainFrame: senderFrame },
 };
 
 class IpcRendererMock extends EventEmitter {
