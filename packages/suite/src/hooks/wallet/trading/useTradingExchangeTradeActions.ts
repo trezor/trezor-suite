@@ -3,28 +3,28 @@ import { useSelector } from 'react-redux';
 import type { ExchangeTrade } from 'invity-api';
 
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
-import { selectHasExperimentalFeature } from '@suite/settings';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import {
-    Feature,
-    type MessageSystemRootState,
-    selectIsFeatureEnabled,
-} from '@suite-common/message-system';
+import { selectSelectedDevice } from '@suite-common/device';
+import { type MessageSystemRootState } from '@suite-common/message-system';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type TradingBridgeSpeed,
+    type TradingRootStateWithDeviceAndAccounts,
     type TradingSignAndPushSendFormTransactionProps,
     exchangeThunks,
     isTradingError,
+    selectIsTradingSlip24Enabled,
     selectTradingExchangeActiveTrade,
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeSelectedQuote,
     selectTradingExchangeSelectedQuoteTimestamp,
-    selectTradingIsSlip24Allowed,
     tradingExchangeActions,
     withQuotesRequestBridgeSpeed,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type WalletSettingsRootState,
+    selectAccountByKey,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
@@ -58,18 +58,12 @@ export const useTradingExchangeTradeActions = () => {
     const exchangeCryptoId = (trade?.data ?? selectedQuote)?.send;
     const decimals = getAssetDecimals({ accountKey: account?.key, cryptoId: exchangeCryptoId });
 
-    const isSlip24FeatureEnabled = useSelector((state: MessageSystemRootState) =>
-        selectIsFeatureEnabled(state, Feature.trading.slip24, true),
-    );
-    const isSlip24ExperimentalFeatureEnabled = useSelector(selectHasExperimentalFeature('slip24'));
-    const isSlip24Active = useSelector((state: DeviceRootState) =>
-        account
-            ? selectTradingIsSlip24Allowed(
-                  state,
-                  account,
-                  isSlip24FeatureEnabled && isSlip24ExperimentalFeatureEnabled,
-              )
-            : false,
+    const isSlip24Active = useSelector(
+        (
+            state: TradingRootStateWithDeviceAndAccounts &
+                MessageSystemRootState &
+                WalletSettingsRootState,
+        ) => selectIsTradingSlip24Enabled(state, account, 'exchange'),
     );
 
     const { getTradeRequestParams } = useTradingExchangeTradeRequest(account);

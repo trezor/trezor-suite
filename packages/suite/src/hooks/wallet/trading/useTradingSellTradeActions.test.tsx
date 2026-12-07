@@ -42,11 +42,6 @@ jest.mock('@suite-common/message-system', () => ({
     selectIsFeatureEnabled: () => true,
 }));
 
-jest.mock('@suite/settings', () => ({
-    ...jest.requireActual('@suite/settings'),
-    selectHasExperimentalFeature: () => () => false,
-}));
-
 const mockBuildSellReturnUrl = jest.fn((..._args: unknown[]) =>
     Promise.resolve('https://return.url'),
 );
@@ -80,7 +75,7 @@ jest.mock('@suite-common/trading', () => {
 
     return {
         ...actual,
-        selectTradingIsSlip24SellAllowed: () => false,
+        selectIsTradingSlip24Enabled: () => false,
         tradingThunks: {
             ...actual.tradingThunks,
             loadInitialDataThunk: (args: unknown) => mockLoadInitialDataThunk(args),

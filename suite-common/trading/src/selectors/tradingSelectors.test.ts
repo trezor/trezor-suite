@@ -9,10 +9,16 @@ import {
     type SellFiatTrade,
 } from 'invity-api';
 
+import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type NetworkSymbol, asNetworkSymbol, getTxExplorerUrl } from '@suite-common/wallet-config';
-import { explorerInitialState, transactionsInitialState } from '@suite-common/wallet-core';
+import {
+    explorerInitialState,
+    initialWalletSettingsState,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type AccountKey,
@@ -21,7 +27,7 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
-import { type StaticSessionId } from '@trezor/connect';
+import { type Features, type StaticSessionId } from '@trezor/connect';
 
 import {
     type TradingFormAccountRootState,
@@ -34,11 +40,14 @@ import {
     selectGroupedExchangeQuotes,
     selectGroupedTradingExchangeQuotes,
     selectHasTradingBuyProviders,
+    selectIsSlip24Active,
+    selectIsSlip24EnabledByMessageSystem,
     selectIsTradingBuyAvailableForNetworkSymbol,
     selectIsTradingBuyFullyLoaded,
     selectIsTradingExchangeFullyLoaded,
     selectIsTradingNetworkFeeMissing,
     selectIsTradingSellFullyLoaded,
+    selectIsTradingSlip24Enabled,
     selectTradedAccountKeys,
     selectTradingAccountAccordingActiveSection,
     selectTradingAccountKeyByOrderId,
@@ -3147,4 +3156,98 @@ describe('exchange allowance selectors', () => {
             ).toBeUndefined();
         },
     );
+});
+
+describe('SLIP-24 availability', () => {
+    type Slip24StateParams = {
+        isSlip24SettingEnabled: boolean;
+        flags?: Record<string, boolean>;
+    };
+
+    const buildSlip24State = ({ isSlip24SettingEnabled, flags = {} }: Slip24StateParams) => ({
+        messageSystem: mockMessageSystemStateWithFeatureFlags(flags),
+        wallet: { settings: { ...initialWalletSettingsState, isSlip24SettingEnabled } },
+    });
+
+    it('treats the feature as enabled when the message system does not mention it', () => {
+        expect(
+            selectIsSlip24EnabledByMessageSystem(
+                buildSlip24State({ isSlip24SettingEnabled: true }),
+            ),
+        ).toBe(true);
+    });
+
+    it('treats the feature as disabled when the message system turns it off', () => {
+        const state = buildSlip24State({
+            isSlip24SettingEnabled: true,
+            flags: { 'trading.slip24': false },
+        });
+
+        expect(selectIsSlip24EnabledByMessageSystem(state)).toBe(false);
+    });
+
+    it.each([
+        { featureFlag: true, isSlip24SettingEnabled: true, expected: true },
+        { featureFlag: true, isSlip24SettingEnabled: false, expected: false },
+        { featureFlag: false, isSlip24SettingEnabled: true, expected: false },
+        { featureFlag: false, isSlip24SettingEnabled: false, expected: false },
+    ])(
+        'is active $expected when the feature is $featureFlag and the setting is $isSlip24SettingEnabled',
+        ({ featureFlag, isSlip24SettingEnabled, expected }) => {
+            const state = buildSlip24State({
+                isSlip24SettingEnabled,
+                flags: { 'trading.slip24': featureFlag },
+            });
+
+            expect(selectIsSlip24Active(state)).toBe(expected);
+        },
+    );
+
+    describe('selectIsTradingSlip24Enabled', () => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+
+        const buildTradeSlip24State = (
+            slip24StateParams: Slip24StateParams,
+            firmware: Partial<Features> = { major_version: 2, minor_version: 12, patch_version: 5 },
+        ) => {
+            const slip24State = buildSlip24State(slip24StateParams);
+
+            return {
+                ...slip24State,
+                device: { selectedDevice: mockSuiteDevice(undefined, firmware) },
+                wallet: { ...slip24State.wallet, trading: initialState },
+            } as unknown as Parameters<typeof selectIsTradingSlip24Enabled>[0];
+        };
+
+        it('is enabled when the setting is on for a supported network and firmware', () => {
+            const state = buildTradeSlip24State({ isSlip24SettingEnabled: true });
+
+            expect(selectIsTradingSlip24Enabled(state, account, 'exchange')).toBe(true);
+        });
+
+        it('is disabled when the setting is off', () => {
+            const state = buildTradeSlip24State({ isSlip24SettingEnabled: false });
+
+            expect(selectIsTradingSlip24Enabled(state, account, 'exchange')).toBe(false);
+        });
+
+        it('is disabled when the message system turns the feature off', () => {
+            const state = buildTradeSlip24State({
+                isSlip24SettingEnabled: true,
+                flags: { 'trading.slip24': false },
+            });
+
+            expect(selectIsTradingSlip24Enabled(state, account, 'exchange')).toBe(false);
+        });
+
+        it('applies the sell firmware requirement only to sell', () => {
+            const state = buildTradeSlip24State(
+                { isSlip24SettingEnabled: true },
+                { major_version: 2, minor_version: 12, patch_version: 6 },
+            );
+
+            expect(selectIsTradingSlip24Enabled(state, account, 'exchange')).toBe(true);
+            expect(selectIsTradingSlip24Enabled(state, account, 'sell')).toBe(false);
+        });
+    });
 });

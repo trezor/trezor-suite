@@ -5,6 +5,7 @@ const SET_SUSPICIOUS_TRANSACTIONS_FILTER = '@wallet-settings/set-suspicious-tran
 const CHANGE_COIN_VISIBILITY = '@wallet-settings/change-coin-visibility';
 const SET_MEV_PROTECTION = '@wallet-settings/set-mev-protection';
 const SET_NETWORK_RESERVE = '@wallet-settings/set-network-reserve';
+const SET_SLIP24_SETTING_ENABLED = '@wallet-settings/set-slip24-setting-enabled';
 const SET_AUTO_EJECT = '@wallet-settings/set-auto-eject';
 const SET_ADDRESS_DISPLAY_TYPE = '@wallet-settings/set-address-display-type';
 const SET_HOME_ASSETS_TABLE_GROUPING = '@wallet-settings/set-home-assets-table-grouping';
@@ -21,6 +22,7 @@ export const WALLET_SETTINGS = {
     CHANGE_COIN_VISIBILITY,
     SET_MEV_PROTECTION,
     SET_NETWORK_RESERVE,
+    SET_SLIP24_SETTING_ENABLED,
     SET_AUTO_EJECT,
     SET_ADDRESS_DISPLAY_TYPE,
     SET_HOME_ASSETS_TABLE_GROUPING,

@@ -28,6 +28,7 @@ export interface WalletSettings {
     suspiciousTransactionsFilter: Partial<Record<NetworkSymbol, SuspiciousTransactionsFilter>>;
     bitcoinAmountUnit: PROTO.AmountUnit;
     mevProtection: boolean;
+    isSlip24SettingEnabled: boolean;
     networkReserve: boolean;
     isAutoEjectEnabled: boolean;
     addressDisplayType: AddressDisplayOptions;

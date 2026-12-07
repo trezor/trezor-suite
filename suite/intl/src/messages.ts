@@ -3339,6 +3339,19 @@ export const messages = defineMessages({
             'Stay safe and secure fair prices by preventing others from interfering with your transactions.',
         id: 'TR_MEV_DESCRIPTION',
     },
+    TR_SLIP24: {
+        id: 'TR_SLIP24',
+        defaultMessage: 'SLIP-24 (clear signing)',
+    },
+    TR_SLIP24_DESCRIPTION: {
+        id: 'TR_SLIP24_DESCRIPTION',
+        defaultMessage:
+            'View transaction details on your Trezor in a human-readable format before confirming.',
+    },
+    TR_SLIP24_UNAVAILABLE: {
+        id: 'TR_SLIP24_UNAVAILABLE',
+        defaultMessage: 'SLIP-24 is temporarily unavailable.',
+    },
     TR_MEV_AVAILABLE_ON: {
         defaultMessage: 'Available on {supportedNetworks}.',
         id: 'TR_MEV_AVAILABLE_ON',
@@ -6537,15 +6550,6 @@ export const messages = defineMessages({
         id: 'TR_MCP_REGENERATE_TOKEN_DESCRIPTION',
         defaultMessage:
             "This will invalidate your current token. All connected MCP clients will be disconnected, and you'll need to update them with the new token.",
-    },
-    TR_EXPERIMENTAL_SLIP24: {
-        id: 'TR_EXPERIMENTAL_SLIP24',
-        defaultMessage: 'SLIP-24 (clear signing)',
-    },
-    TR_EXPERIMENTAL_SLIP24_DESCRIPTION: {
-        id: 'TR_EXPERIMENTAL_SLIP24_DESCRIPTION',
-        defaultMessage:
-            'View transaction details on your Trezor in a human-readable format before confirming.',
     },
     TR_EARLY_ACCESS: {
         id: 'TR_EARLY_ACCESS',

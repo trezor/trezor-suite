@@ -14,6 +14,7 @@ import {
     cryptoIdToNetworkAndContractAddress,
     exchangeThunks,
     getSignAndPushRejectionError,
+    selectIsTradingSlip24Enabled,
     selectTradingAccountKeyByTradeType,
     selectTradingExchangeSelectedQuote,
     selectTradingSellSelectedQuote,
@@ -32,13 +33,8 @@ import {
     selectSendSerializedTx,
 } from '@suite-common/wallet-core';
 import { type FeeLevelLabel } from '@suite-common/wallet-types';
-import { type SettingsSliceRootState } from '@suite-native/settings';
 import { type TokensRootState, selectAccountTokenDecimals } from '@suite-native/tokens';
-import {
-    type TradingRootState,
-    getFormDraftKeyByTradeType,
-    selectIsTradingSlip24Enabled,
-} from '@suite-native/trading-state';
+import { type TradingRootState, getFormDraftKeyByTradeType } from '@suite-native/trading-state';
 import {
     selectFeeLevels,
     usePrecomposedTransactionError,
@@ -143,7 +139,7 @@ export const useTradingTransaction = ({
     const isSlip24Active = useSelector(
         (
             state: MessageSystemRootState &
-                SettingsSliceRootState &
+                WalletSettingsRootState &
                 TradingRootStateWithDeviceAndAccounts,
         ) => selectIsTradingSlip24Enabled(state, sendAccount, tradeType),
     );

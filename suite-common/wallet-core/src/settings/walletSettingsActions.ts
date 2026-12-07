@@ -39,6 +39,11 @@ export const setNetworkReserve = createAction(
     (enabled: boolean) => ({ payload: enabled }),
 );
 
+export const setSlip24SettingEnabled = createAction(
+    WALLET_SETTINGS.SET_SLIP24_SETTING_ENABLED,
+    (enabled: boolean) => ({ payload: enabled }),
+);
+
 export const setSuspiciousTransactionsFilter = createAction(
     WALLET_SETTINGS.SET_SUSPICIOUS_TRANSACTIONS_FILTER,
     (payload: { symbol: NetworkSymbol; filter: SuspiciousTransactionsFilter }) => ({ payload }),

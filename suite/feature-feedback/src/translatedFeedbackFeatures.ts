@@ -8,7 +8,6 @@ export const translatedFeedbackFeatures: Record<FeedbackFeatureName, Translation
     'experimental-networks': 'TR_EXPERIMENTAL_NETWORKS',
     'tor-external': 'TR_EXPERIMENTAL_TOR_EXTERNAL',
     'password-manager': 'TR_EXPERIMENTAL_PASSWORD_MANAGER',
-    slip24: 'TR_EXPERIMENTAL_SLIP24',
     'mcp-server': 'TR_EXPERIMENTAL_MCP_SERVER',
     'gap-limit': 'TR_EXPERIMENTAL_GAP_LIMIT',
     'suite-sync': 'TR_EXPERIMENTAL_SUITE_SYNC_TITLE',

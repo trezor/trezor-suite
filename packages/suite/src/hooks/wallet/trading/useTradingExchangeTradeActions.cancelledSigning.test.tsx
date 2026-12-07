@@ -44,7 +44,7 @@ jest.mock('#src/actions/wallet/send/sendFormThunks', () => ({
 
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
-    selectTradingIsSlip24Allowed: () => false,
+    selectIsTradingSlip24Enabled: () => false,
 }));
 
 jest.mock('@suite/device', () => ({
@@ -68,11 +68,6 @@ jest.mock('#src/hooks/wallet/trading/form/common/useTradingAssetDecimals', () =>
 jest.mock('@suite-common/message-system', () => ({
     ...jest.requireActual('@suite-common/message-system'),
     selectIsFeatureEnabled: () => false,
-}));
-
-jest.mock('@suite/settings', () => ({
-    ...jest.requireActual('@suite/settings'),
-    selectHasExperimentalFeature: () => () => false,
 }));
 
 jest.mock('#src/hooks/wallet/trading/form/common/useTradingExchangeTradeRequest', () => ({

@@ -14,6 +14,7 @@ import {
     selectIsHomeAssetTableFeedbackClosed,
     selectIsHomeAssetTableNewBannerClosed,
     selectIsNetworkReserveSettingsVisible,
+    selectIsSlip24SettingEnabled,
     selectIsSuspiciousTransactionsBlurringEnabled,
     selectSuspiciousTransactionsFilter,
 } from './walletSettingsReducer';
@@ -28,6 +29,7 @@ const walletSettingsReducerDeps: WalletSettingsReducerDeps = {
     reducers: { storageLoadWalletSettings: mockReducer() },
 };
 const reducer = prepareWalletSettingsReducer(walletSettingsReducerDeps);
+const getRootState = (settings: typeof initialState) => ({ wallet: { settings } });
 
 describe('settings reducer', () => {
     it('uses the network order from each action payload', () => {
@@ -174,9 +176,27 @@ describe('suspicious transactions filter selectors', () => {
     });
 });
 
-describe('home asset table dismissals', () => {
-    const getRootState = (settings: typeof initialState) => ({ wallet: { settings } });
+describe('SLIP-24 setting', () => {
+    it('is enabled by default', () => {
+        expect(selectIsSlip24SettingEnabled(getRootState(initialState))).toBe(true);
+    });
 
+    it('can be turned off and on again', () => {
+        const disabledState = reducer(
+            initialState,
+            walletSettingsActions.setSlip24SettingEnabled(false),
+        );
+        expect(selectIsSlip24SettingEnabled(getRootState(disabledState))).toBe(false);
+
+        const enabledState = reducer(
+            disabledState,
+            walletSettingsActions.setSlip24SettingEnabled(true),
+        );
+        expect(selectIsSlip24SettingEnabled(getRootState(enabledState))).toBe(true);
+    });
+});
+
+describe('home asset table dismissals', () => {
     it('shows the new banner and the feedback card until each is closed', () => {
         const state = getRootState(initialState);
 
