@@ -3,7 +3,7 @@
 
 services:
   trezor-user-env-unix:
-    image: ghcr.io/trezor/trezor-user-env:7d2b96290c7c230664157039eacb243b3accf473
+    image: ghcr.io/trezor/trezor-user-env:055e6c99f72490e8e98f78bc7867ed4a76b7c508
     environment:
       - DISPLAY=$DISPLAY
       - QT_X11_NO_MITSHM=1
