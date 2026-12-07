@@ -40,7 +40,7 @@ export function isSupportedAdaStakingNetworkSymbol(
     return isArrayMember(symbol, supportedCardanoNetworkSymbols);
 }
 
-export const isCardanoStakingActive = (account: Account | null) => {
+const isCardanoStakingActive = (account: Account | null) => {
     if (!account?.misc || account.networkType !== 'cardano') return false;
 
     const { isActive } = account.misc.staking;
@@ -110,15 +110,6 @@ export const isCardanoStakedWithEverstake = (
     if (EVERSTAKE_POOLS.includes(accountPoolId)) return true;
 
     return cardanoStakingPools?.some(pool => pool.id === accountPoolId) ?? false;
-};
-
-export const isCardanoStakedOutsideEverstake = (
-    account: Account,
-    cardanoStakingPools: AdaPools['pools'],
-) => {
-    if (!getCardanoAccountPoolId(account)) return false;
-
-    return !isCardanoStakedWithEverstake(account, cardanoStakingPools);
 };
 
 export const isCardanoStakedWithFiveBinaries = (account: Account) => {
