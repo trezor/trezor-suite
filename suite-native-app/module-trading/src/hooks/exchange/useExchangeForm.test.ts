@@ -463,8 +463,18 @@ describe('useExchangeForm', () => {
 
     describe('validations', () => {
         it.each([
-            ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-            ['100', `Maximum is ${joinAmountWithSymbol('50', 'BTC')}`],
+            [
+                '0.00001',
+                getTranslation('moduleTrading.validators.min', {
+                    min: joinAmountWithSymbol('0.0001', 'BTC'),
+                }),
+            ],
+            [
+                '100',
+                getTranslation('moduleTrading.validators.max', {
+                    max: joinAmountWithSymbol('50', 'BTC'),
+                }),
+            ],
             ['1', 'Insufficient funds'],
         ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
             const { result } = await renderUseExchangeForm();
@@ -491,8 +501,18 @@ describe('useExchangeForm', () => {
         });
 
         it.each([
-            ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-            ['10000000000', `Maximum is ${joinAmountWithSymbol('5,000,000,000', 'sat')}`],
+            [
+                '100',
+                getTranslation('moduleTrading.validators.min', {
+                    min: joinAmountWithSymbol('10,000', 'sat'),
+                }),
+            ],
+            [
+                '10000000000',
+                getTranslation('moduleTrading.validators.max', {
+                    max: joinAmountWithSymbol('5,000,000,000', 'sat'),
+                }),
+            ],
             ['10000000', 'Insufficient funds'],
         ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
             store = getInitializedStore(PROTO.AmountUnit.SATOSHI);
@@ -670,7 +690,7 @@ describe('useExchangeForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    getTranslation('moduleTrading.validators.noQuotes'),
                 );
             });
 

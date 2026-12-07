@@ -63,9 +63,7 @@ describe('SellProviderPicker', () => {
             wallet: { trading: { sell: { isLoading: true } } },
         });
 
-        expect(
-            getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
-        ).toBeOnTheScreen();
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
     });
 
     describe('with quotes loaded', () => {
@@ -85,7 +83,7 @@ describe('SellProviderPicker', () => {
             });
 
             expect(
-                getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
+                getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel')),
             ).toBeOnTheScreen();
         });
 

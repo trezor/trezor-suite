@@ -113,9 +113,7 @@ describe('BuyPaymentMethodPicker', () => {
 
         const { getByLabelText } = await renderPaymentMethodPicker(preloadedState);
 
-        expect(
-            getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
-        ).toBeOnTheScreen();
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
     });
 
     describe('with quotes loaded', () => {
@@ -158,7 +156,7 @@ describe('BuyPaymentMethodPicker', () => {
             );
 
             expect(
-                getByLabelText(getTranslation('moduleTrading.tradingScreen.quotesLoadingLabel')),
+                getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel')),
             ).toBeOnTheScreen();
         });
 
