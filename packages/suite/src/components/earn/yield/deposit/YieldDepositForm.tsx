@@ -1,6 +1,7 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
@@ -16,7 +17,6 @@ import { getApyBreakdown } from '@suite-common/wallet-utils';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
-import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/CollapsibleFees/hooks/useIsFeeRefetchDisabled';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';

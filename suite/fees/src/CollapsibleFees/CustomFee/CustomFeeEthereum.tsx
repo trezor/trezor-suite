@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { InputError } from '@suite/form';
 import { Translation } from '@suite/intl';
@@ -8,8 +9,6 @@ import { type FormState } from '@suite-common/wallet-types';
 import { isEip1559 } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type CustomFeeBasicProps } from './CustomFeeBasicProps';
 import { FEE_LIMIT, FEE_PER_UNIT, MAX_FEE_PER_GAS, MAX_PRIORITY_FEE_PER_GAS } from './constants';

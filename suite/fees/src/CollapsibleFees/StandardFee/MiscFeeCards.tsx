@@ -1,10 +1,10 @@
+import { useSelector } from 'react-redux';
+
 import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
-import { selectAreFeesLoading } from '@suite-common/wallet-core';
+import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { getFeeUnits } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { FeeCard, type FeeCardAppearance } from './FeeCard';
 import { FeeCardsWrapper } from './StandardFee.styles';
@@ -20,7 +20,9 @@ type MiscFeeCardsProps = {
 // Solana, Ripple, Cardano and other networks with only one option
 export const MiscFeeCards = ({ feeOptions, feeCardAppearance }: MiscFeeCardsProps) => {
     const { networkType, networkSymbol, changeFeeLevel, isComposing } = useFeesContext();
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, networkSymbol));
+    const areFeesLoading = useSelector((state: FeesRootState) =>
+        selectAreFeesLoading(state, networkSymbol),
+    );
 
     const isSolanaNetwork = networkType === 'solana';
     const fee = feeOptions[0];

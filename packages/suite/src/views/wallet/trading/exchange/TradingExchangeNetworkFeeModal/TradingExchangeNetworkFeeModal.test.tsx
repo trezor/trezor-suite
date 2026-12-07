@@ -41,7 +41,8 @@ jest.mock('#src/hooks/wallet/form/useCompose', () => ({
 jest.mock('#src/hooks/wallet/form/useFees', () => ({
     useFees: () => ({ changeFeeLevel: jest.fn() }),
 }));
-jest.mock('#src/components/wallet/Fees/CollapsibleFees/FeeLevels/FeeLevels', () => ({
+jest.mock('@suite/fees', () => ({
+    ...jest.requireActual('@suite/fees'),
     FeeLevels: () => null,
 }));
 jest.mock('./TradingExchangeNetworkFeeModalTotal', () => ({

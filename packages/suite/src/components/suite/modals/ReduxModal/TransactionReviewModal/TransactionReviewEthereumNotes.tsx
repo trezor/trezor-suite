@@ -1,3 +1,4 @@
+import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import {
     type SendRootState,
@@ -15,7 +16,6 @@ import { getFee, hasEip1559MaxPriorityFee, isEip1559 } from '@suite-common/walle
 import { Note, Text } from '@trezor/components';
 import { CheckCircleIcon, GasPumpIcon } from '@trezor/icons';
 
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TransactionReviewEthereumState = SendRootState &

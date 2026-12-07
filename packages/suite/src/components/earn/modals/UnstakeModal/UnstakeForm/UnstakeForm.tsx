@@ -1,5 +1,6 @@
 import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import {
@@ -14,7 +15,6 @@ import { BigNumber } from '@trezor/utils';
 
 import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import { ApproximateInstantEthAmount } from '#src/views/wallet/staking/components/EthStakingDashboard/ApproximateInstantEthAmount';

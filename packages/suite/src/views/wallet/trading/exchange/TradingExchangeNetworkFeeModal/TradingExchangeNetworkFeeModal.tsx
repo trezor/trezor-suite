@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
+import { useFeesContextValue } from '@suite/fees';
 import {
     TRADING_FEE_LEVEL_PRIORITY,
     type TradingComposedTransactionInfo,
@@ -13,7 +14,6 @@ import {
     type GeneralPrecomposedTransaction,
 } from '@suite-common/wallet-types';
 
-import { useFeesContextValue } from '#src/components/wallet/Fees/context/useFeesContextValue';
 import { useCompose } from '#src/hooks/wallet/form/useCompose';
 import { useFees } from '#src/hooks/wallet/form/useFees';
 

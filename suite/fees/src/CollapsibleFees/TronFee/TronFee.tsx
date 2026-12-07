@@ -1,12 +1,11 @@
 import { useWatch } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
-import { selectAreFeesLoading } from '@suite-common/wallet-core';
+import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import { calculateTronFeeBreakdown } from '@suite-common/wallet-utils';
 import { LoadingContent } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TronFeeContent } from './TronFeeContent';
 import { useFeesContext } from '../../context/FeesContext';
@@ -18,7 +17,9 @@ type TronFeeProps = {
 
 export function TronFee({ typographyStyle }: TronFeeProps) {
     const { networkSymbol, composedLevels, tronResources } = useFeesContext();
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, networkSymbol));
+    const areFeesLoading = useSelector((state: FeesRootState) =>
+        selectAreFeesLoading(state, networkSymbol),
+    );
     const formFeeLimit = useWatch<FormState, 'feeLimit'>({ name: 'feeLimit' });
 
     const tx = composedLevels?.normal;

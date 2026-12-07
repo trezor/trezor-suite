@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useIntl } from 'react-intl';
 
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation, messages } from '@suite/intl';
 import { closeModal } from '@suite/modal';
@@ -21,7 +22,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useFees } from '#src/hooks/wallet/form/useFees';
 

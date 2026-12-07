@@ -83,7 +83,7 @@ jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreference
         return null;
     },
 }));
-jest.mock('#src/components/wallet/Fees/Fees', () => ({ Fees: () => null }));
+jest.mock('@suite/fees', () => ({ ...jest.requireActual('@suite/fees'), Fees: () => null }));
 jest.mock('./CurrentVotingPreference', () => ({ CurrentVotingPreference: () => null }));
 
 const renderChangeDelegateModal = (account: Account, device = mockSuiteDevice()) => {

@@ -1,5 +1,6 @@
 import { AccountLabel, selectSelectedAccountKey } from '@suite/account';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
+import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { formatDurationStrict } from '@suite-common/suite-utils';
@@ -19,7 +20,6 @@ import { TokenIcon } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

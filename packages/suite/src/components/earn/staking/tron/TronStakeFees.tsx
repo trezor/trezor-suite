@@ -1,8 +1,7 @@
 import { AssetSymbol } from '@suite/assets';
+import { Fees } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { Banner, Card, Column } from '@trezor/components';
-
-import { Fees } from '#src/components/wallet/Fees/Fees';
 
 import { useTronStakeContext } from './TronStakeContext';
 

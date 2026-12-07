@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { type UserContextModalType } from '@suite/modal';
@@ -21,8 +22,6 @@ import { type Account, type TxSimulationAction } from '@suite-common/wallet-type
 import { Banner, Card, Column, Modal } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
 import { BigNumber } from '@trezor/utils';
-
-import { Fees } from '#src/components/wallet/Fees/Fees';
 
 import { TxSimulationDisclaimer } from '../common/components/TxSimulationDisclaimer';
 import { TxSimulationErrorBoundary } from '../common/components/TxSimulationErrorBoundary';

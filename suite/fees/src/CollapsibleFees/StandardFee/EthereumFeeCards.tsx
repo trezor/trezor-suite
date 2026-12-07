@@ -1,22 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useFormState } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { BaseCurrencyValue } from '@suite/amount';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
-import { Translation } from '@suite/intl';
+import { Translation, useDateFnsLocale } from '@suite/intl';
+import { selectLanguage } from '@suite/settings';
 import { formatDurationStrict } from '@suite-common/suite-utils';
-import { selectAreFeesLoading } from '@suite-common/wallet-core';
+import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import { getFeeUnits, isEip1559 } from '@suite-common/wallet-utils';
 import { Grid, Row, Text } from '@trezor/components';
 
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
-import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
-import { useSelector } from '#src/hooks/suite/useSelector';
-
 import { FeeCard, type FeeCardAppearance } from './FeeCard';
 import { FeeCardsWrapper } from './StandardFee.styles';
 import { feeLevelTranslationMap } from './constants';
+import { FeeRate } from '../../FeeRate';
 import { type FeeOptionType } from './hooks/useNetworkFeeOptions';
 import { useFeesContext } from '../../context/FeesContext';
 
@@ -36,9 +35,11 @@ export const EthereumFeeCards = ({ feeOptions, feeCardAppearance }: EthereumFeeC
         composedLevels,
         isComposing,
     } = useFeesContext();
-    const locale = useConnectedDateFnsLocale();
+    const locale = useDateFnsLocale(useSelector(selectLanguage));
     const isDebug = useSelector(selectIsDebugModeActive);
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, symbol));
+    const areFeesLoading = useSelector((state: FeesRootState) =>
+        selectAreFeesLoading(state, symbol),
+    );
 
     const [cachedGasLimit, setCachedGasLimit] = useState<string | undefined>(undefined);
     const transactionInfo = selectedFeeLevel ? composedLevels?.[selectedFeeLevel.label] : null;

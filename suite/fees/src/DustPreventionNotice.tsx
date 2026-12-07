@@ -1,12 +1,11 @@
 import { useWatch } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectAreFeesLoading } from '@suite-common/wallet-core';
+import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import { Note } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useFeesContext } from './context/FeesContext';
 
@@ -26,7 +25,9 @@ export const DustPreventionNotice = ({
     feeUnits,
 }: DustPreventionNoticeProps) => {
     const { networkSymbol } = useFeesContext();
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, networkSymbol));
+    const areFeesLoading = useSelector((state: FeesRootState) =>
+        selectAreFeesLoading(state, networkSymbol),
+    );
     const baseFee = useWatch<FormState, 'baseFee'>({ name: 'baseFee' });
 
     const isComposedFeeRateDifferent =

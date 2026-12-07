@@ -27,7 +27,7 @@ import {
 import { EarnClaimModal } from './EarnClaimModal';
 
 jest.mock('#src/hooks/wallet/form/useStakeCompose', () => ({ useStakeCompose: jest.fn() }));
-jest.mock('#src/components/wallet/Fees/Fees', () => ({ Fees: () => null }));
+jest.mock('@suite/fees', () => ({ ...jest.requireActual('@suite/fees'), Fees: () => null }));
 jest.mock(
     '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner',
     () => ({
