@@ -41,6 +41,14 @@ const colorMap = {
             critical: 'contentCritical',
             accentViolet: 'contentAccentViolet',
         },
+        tertiary: {
+            brand: 'contentPrimary',
+            neutral: 'contentPrimary',
+            info: 'contentPrimary',
+            warning: 'contentPrimary',
+            critical: 'contentPrimary',
+            accentViolet: 'contentPrimary',
+        },
     },
     inverse: {
         primary: {
@@ -59,6 +67,14 @@ const colorMap = {
             critical: 'contentOnDarkCritical',
             accentViolet: 'contentOnDarkAccentViolet',
         },
+        tertiary: {
+            brand: 'contentOnDarkPrimary',
+            neutral: 'contentOnDarkPrimary',
+            info: 'contentOnDarkPrimary',
+            warning: 'contentOnDarkPrimary',
+            critical: 'contentOnDarkPrimary',
+            accentViolet: 'contentOnDarkPrimary',
+        },
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Record<ButtonIntent, Color>>>;
 
@@ -66,10 +82,12 @@ const backgroundMapDisabled = {
     normal: {
         primary: 'elementFillBoldDisabled',
         secondary: 'elementFillSoftDisabled',
+        tertiary: 'transparent',
     },
     inverse: {
         primary: 'elementFillOnDarkBoldDisabled',
         secondary: 'elementFillOnDarkSoftDisabled',
+        tertiary: 'transparent',
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Color>>;
 
@@ -91,6 +109,14 @@ const backgroundMapBase = {
             critical: 'elementFillCriticalSoft',
             accentViolet: 'elementFillAccentVioletSoft',
         },
+        tertiary: {
+            brand: 'transparent',
+            neutral: 'transparent',
+            info: 'transparent',
+            warning: 'transparent',
+            critical: 'transparent',
+            accentViolet: 'transparent',
+        },
     },
     inverse: {
         primary: {
@@ -108,6 +134,14 @@ const backgroundMapBase = {
             warning: 'elementFillOnDarkWarningSoft',
             critical: 'elementFillOnDarkCriticalSoft',
             accentViolet: 'elementFillOnDarkAccentVioletSoft',
+        },
+        tertiary: {
+            brand: 'transparent',
+            neutral: 'transparent',
+            info: 'transparent',
+            warning: 'transparent',
+            critical: 'transparent',
+            accentViolet: 'transparent',
         },
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Record<ButtonIntent, Color>>>;
@@ -130,6 +164,14 @@ const backgroundMapPressed = {
             critical: 'elementFillCriticalSoftPressed',
             accentViolet: 'elementFillAccentVioletSoftPressed',
         },
+        tertiary: {
+            brand: 'elementFillGhostPressed',
+            neutral: 'elementFillGhostPressed',
+            info: 'elementFillGhostPressed',
+            warning: 'elementFillGhostPressed',
+            critical: 'elementFillGhostPressed',
+            accentViolet: 'elementFillGhostPressed',
+        },
     },
     inverse: {
         primary: {
@@ -147,6 +189,14 @@ const backgroundMapPressed = {
             warning: 'elementFillOnDarkWarningSoftPressed',
             critical: 'elementFillOnDarkCriticalSoftPressed',
             accentViolet: 'elementFillOnDarkAccentVioletSoftPressed',
+        },
+        tertiary: {
+            brand: 'elementFillOnDarkNeutralSofter',
+            neutral: 'elementFillOnDarkNeutralSofter',
+            info: 'elementFillOnDarkNeutralSofter',
+            warning: 'elementFillOnDarkNeutralSofter',
+            critical: 'elementFillOnDarkNeutralSofter',
+            accentViolet: 'elementFillOnDarkNeutralSofter',
         },
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Record<ButtonIntent, Color>>>;
@@ -229,10 +279,12 @@ const textButtonNeutralColorMap = {
     normal: {
         primary: 'contentPrimary',
         secondary: 'contentSecondary',
+        tertiary: 'contentSecondary',
     },
     inverse: {
         primary: 'contentOnDarkPrimary',
         secondary: 'contentOnDarkSecondary',
+        tertiary: 'contentOnDarkSecondary',
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Color>>;
 
@@ -257,10 +309,12 @@ const textButtonNeutralColorMapPressed = {
     normal: {
         primary: 'contentSecondaryPressed',
         secondary: 'contentNeutralPressed',
+        tertiary: 'contentNeutralPressed',
     },
     inverse: {
         primary: 'contentOnDarkSecondaryPressed',
         secondary: 'contentOnDarkNeutralPressed',
+        tertiary: 'contentOnDarkNeutralPressed',
     },
 } as const satisfies Record<InverseKey, Record<ButtonPriority, Color>>;
 
