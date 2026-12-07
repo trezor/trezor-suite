@@ -1,5 +1,5 @@
 name: "Extract and Upload test environment Logs"
-description: "Extracts Docker Compose logs, redacts wallet credentials supplied through TEST_ENV_LOG_PASSPHRASE, TEST_ENV_LOG_PASSPHRASE_LIVE and TEST_ENV_LOG_MNEMONIC, then uploads them to GitHub or Currents"
+description: "Extracts Docker Compose logs, redacts wallet credentials supplied through E2E_TEST_PASSPHRASE, E2E_TEST_PASSPHRASE_LIVE and E2E_TEST_MNEMONIC, then uploads them to GitHub or Currents"
 inputs:
   destination:
     description: "github uploads an artifact; currents attaches a zip to the run and reads CURRENTS_RECORD_KEY, CURRENTS_PROJECT_ID, CURRENTS_CI_BUILD_ID and CURRENTS_MACHINE_ID"

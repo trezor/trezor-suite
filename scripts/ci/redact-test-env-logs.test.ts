@@ -109,8 +109,8 @@ describe('redact-test-env-logs CLI', () => {
             encoding: 'utf8',
             env: {
                 ...process.env,
-                TEST_ENV_LOG_PASSPHRASE: PASSPHRASE,
-                TEST_ENV_LOG_PASSPHRASE_LIVE: LIVE_PASSPHRASE,
+                E2E_TEST_PASSPHRASE: PASSPHRASE,
+                E2E_TEST_PASSPHRASE_LIVE: LIVE_PASSPHRASE,
             },
         });
 
@@ -129,7 +129,7 @@ describe('redact-test-env-logs CLI', () => {
 
         const result = spawnSync(process.execPath, [scriptPath, logsDir], {
             encoding: 'utf8',
-            env: { ...process.env, TEST_ENV_LOG_MNEMONIC: PRIVATE_MNEMONIC },
+            env: { ...process.env, E2E_TEST_MNEMONIC: PRIVATE_MNEMONIC },
         });
 
         expect(result.status).toBe(0);
@@ -162,7 +162,7 @@ describe('redact-test-env-logs CLI', () => {
             ['--preserve-symlinks-main', linkPath, outputDirectory],
             {
                 encoding: 'utf8',
-                env: { ...process.env, TEST_ENV_LOG_PASSPHRASE: LIVE_PASSPHRASE },
+                env: { ...process.env, E2E_TEST_PASSPHRASE: LIVE_PASSPHRASE },
             },
         );
 
@@ -185,7 +185,7 @@ describe('redact-test-env-logs CLI', () => {
 
         const result = spawnSync(process.execPath, [scriptPath, '--recursive', logsDir], {
             encoding: 'utf8',
-            env: { ...process.env, TEST_ENV_LOG_PASSPHRASE: LIVE_PASSPHRASE },
+            env: { ...process.env, E2E_TEST_PASSPHRASE: LIVE_PASSPHRASE },
         });
 
         expect(result.stderr).toBe('');

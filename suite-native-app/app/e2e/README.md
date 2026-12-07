@@ -69,9 +69,9 @@ Some tests use Trezor-user-env to simulate the Trezor device. To make these test
 
 ### Running trading tests locally
 
-To run trading tests, you need to have passphrase wallet on `mnemonic_academic` with some ETH for fees and at least 10 USDC on Ethereum.
+To run trading tests, you need the private trading seed and its passphrase wallet with some ETH for fees and at least 10 USDC on Ethereum. Both are CI secrets.
 
-Specify passphrase in the `suite-native-app/app/e2e/.env` as `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` env variable.
+Specify them in the `suite-native-app/app/e2e/.env` as `E2E_TEST_MNEMONIC` and `E2E_TEST_PASSPHRASE` env variables.
 
 The passphrase is a secret: pass it only to `onPassphrase.openPassphraseWallet()`, which enters it on the device. Never type it in the app (`entry: 'app'` is for throwaway passphrases): Detox writes every typed text into the device log that is attached to Currents. The runner also redacts the value of `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` from the `.log` artifacts before the upload.
 
@@ -162,7 +162,7 @@ runner reduces them to one report in `artifacts/performance/perf-report.json` an
 
 Android E2E tests run on pull requests that change paths selected by the [Android E2E workflow](../../../.github/workflows/test-suite-native-e2e-android.yml), on `release-native/*` pushes, and when manually dispatched.
 
-For easier debugging of failing tests on the CI, the screenshots, screen recording and device log of every test attempt are attached to the test results in Currents, so you can see how the app behaved and what went wrong. The logs of the Docker test environment (trezor-user-env, regtest, quota-db, suite-sync) are attached to the run once per CI machine, as `test-env-logs-android-group-<N>.zip` on the run's Attachments tab. The CI wallet passphrase is supplied through `TEST_ENV_LOG_PASSPHRASE` to [redact-test-env-logs.ts](../../../scripts/ci/redact-test-env-logs.ts), which replaces its text, escaped and hex representations with `<redacted>` in all environment logs. Public test mnemonics, PINs and other diagnostic data are retained. Upload is skipped if redaction fails.
+For easier debugging of failing tests on the CI, the screenshots, screen recording and device log of every test attempt are attached to the test results in Currents, so you can see how the app behaved and what went wrong. The logs of the Docker test environment (trezor-user-env, regtest, quota-db, suite-sync) are attached to the run once per CI machine, as `test-env-logs-android-group-<N>.zip` on the run's Attachments tab. The CI wallet passphrase is supplied through `E2E_TEST_PASSPHRASE` to [redact-test-env-logs.ts](../../../scripts/ci/redact-test-env-logs.ts), which replaces its text, escaped and hex representations with `<redacted>` in all environment logs. Public test mnemonics, PINs and other diagnostic data are retained. Upload is skipped if redaction fails.
 
 ## FAQ
 

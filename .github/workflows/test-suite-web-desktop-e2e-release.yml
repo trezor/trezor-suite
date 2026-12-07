@@ -44,6 +44,8 @@ on:
         required: true
       E2E_TEST_PASSPHRASE_LIVE:
         required: true
+      E2E_TEST_MNEMONIC:
+        required: true
       TREZOR_BOT_APP_ID:
         required: true
       TREZOR_BOT_PRIVATE_KEY:
@@ -139,8 +141,9 @@ jobs:
       reporterWatchdog: ${{ inputs.reporterWatchdog }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
       trezor-bot-app-id: ${{ secrets.TREZOR_BOT_APP_ID }}
       trezor-bot-private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
 
@@ -184,7 +187,8 @@ jobs:
       reporterWatchdog: ${{ inputs.reporterWatchdog }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
       trezor-bot-app-id: ${{ secrets.TREZOR_BOT_APP_ID }}
       trezor-bot-private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}

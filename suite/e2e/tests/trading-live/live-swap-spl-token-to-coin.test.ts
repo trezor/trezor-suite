@@ -31,14 +31,14 @@ test.describe(
         test.describe.configure({ retries: 0 });
         test.setTimeout(tenMinutes);
         test.use({
-            deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true },
+            deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true },
         });
 
         test.beforeEach(async ({ onboardingPage, dashboardPage, walletPage, settingsPage }) => {
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [solSymbol] });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE_LIVE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE_LIVE!);
 
             await walletPage.openSwapTrading({ symbol: solSymbol, atIndex: 1 });
         });
