@@ -133,6 +133,7 @@ export default class EthereumSignTypedData extends AbstractMethod<'ethereumSignT
         ) {
             return {
                 type: 'message' as const,
+                requestType: 'ethereumSignTypedData' as const,
                 coin: this.params.network?.shortcut ?? 'ETH',
                 serializedPath: getSerializedPath(this.params.address_n),
                 message: JSON.stringify(this.params.data, null, 2),
