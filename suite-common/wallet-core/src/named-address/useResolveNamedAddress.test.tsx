@@ -7,7 +7,12 @@ import {
     type GetNamedAddressSupport,
     type SymbolNamedAddressResolver,
 } from '@suite-common/networks';
-import { renderHookWithQueryClient, waitFor } from '@suite-common/test-utils';
+import {
+    cleanup,
+    newTestQueryClient,
+    renderHookWithQueryClient,
+    waitFor,
+} from '@suite-common/test-utils';
 import { ServicesProvider } from '@trezor/dependency-injection';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -43,8 +48,11 @@ const getNamedAddressSupport: GetNamedAddressSupport = symbol => {
 
 type WrapperProps = { children: ReactNode };
 
+let queryClient = newTestQueryClient();
+
 const renderResolveHook = (value: string, symbol: NetworkSymbol | null, identity?: string) =>
     renderHookWithQueryClient(() => useResolveNamedAddress(value, symbol, identity), {
+        queryClient,
         wrapper: ({ children }: WrapperProps) => (
             <ServicesProvider services={{ networks: { getNamedAddressSupport } }}>
                 {children}
@@ -58,6 +66,15 @@ describe('useResolveNamedAddress', () => {
     beforeEach(() => {
         mockResolveNamedAddress.mockReset();
         mockReverseResolveAddress.mockReset();
+        queryClient = newTestQueryClient();
+    });
+
+    // Each cached query holds a garbage-collection timer for its whole one-hour `gcTime`, which
+    // would otherwise keep the test worker alive after the assertions finish. Unmount first: the
+    // observer removal is what schedules the last timer.
+    afterEach(() => {
+        cleanup();
+        queryClient.clear();
     });
 
     const expectNoResolution = () => {

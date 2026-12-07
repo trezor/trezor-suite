@@ -180,6 +180,22 @@ describe(createMockDispatch.name, () => {
 
             setTimeoutSpy.mockRestore();
         });
+
+        // The listener can resolve before the test awaits the subscription (dispatch, then await).
+        // Arming the timeout after that would leave a pending timer nobody can clear, keeping the
+        // jest worker alive once the tests are done.
+        it('does not start the timeout when the listener already resolved the subscription', async () => {
+            const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+            const { dispatch, onDispatch } = createTestMockDispatch();
+
+            const dispatched = onDispatch((_action, resolve) => resolve());
+            dispatch({ type: 'test/awaited' });
+            await dispatched;
+
+            expect(setTimeoutSpy).not.toHaveBeenCalled();
+
+            setTimeoutSpy.mockRestore();
+        });
     });
 
     describe('failOnUnobservedSubscriptions', () => {

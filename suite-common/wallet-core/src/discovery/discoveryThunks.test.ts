@@ -30,6 +30,7 @@ import {
     runAdditionalDiscoveryThunk,
     runDiscoveryThunk,
 } from './discoveryThunks';
+import { reportWalletBalanceDebounced } from '../accounts/accountBalanceAnalytics';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
 import {
@@ -38,6 +39,12 @@ import {
 } from '../settings/walletSettingsReducer';
 import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
 import { transactionsInitialState } from '../transactions/transactionsReducer';
+
+// The account sync reports the wallet balance through a five-minute debounce. Leaving its trailing
+// timer armed keeps the test worker alive long after the last test has finished.
+afterEach(() => {
+    reportWalletBalanceDebounced.cancel();
+});
 
 jest.mock('@trezor/connect', () => {
     const actual = jest.requireActual('@trezor/connect');
