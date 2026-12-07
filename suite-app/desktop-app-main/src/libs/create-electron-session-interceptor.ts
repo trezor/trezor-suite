@@ -2,7 +2,7 @@ import { session } from 'electron';
 
 import { isWhitelistedHost } from '@trezor/utils';
 
-import { electronOrigin, localhostDomains } from '../config';
+import { devRendererOrigin, electronOrigin, localhostDomains } from '../config';
 import { hasSwitch } from './process-switches';
 
 /**
@@ -19,7 +19,7 @@ export const createElectronSessionInterceptor = (): RequestInterceptor => {
 
     // URLs that should work even in offline mode (e.g., localhost, test servers)
     const offlineModeAllowedUrls = [
-        'http://localhost:8000', // Development server (app itself)
+        devRendererOrigin, // Development server (app itself)
         'file://', // App's own local resources
         'devtools://', // Chrome DevTools
         'chrome-extension://', // Browser extensions
