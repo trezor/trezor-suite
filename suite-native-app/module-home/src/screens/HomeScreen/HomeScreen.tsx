@@ -58,6 +58,7 @@ export const HomeScreen = () => {
         selectIsBluetoothDeviceOsUnpairingRequired,
     );
     const isPortfolioContentVisible = homeScreenState === 'portfolioContent';
+    const isScrollable = !isPortfolioContentVisible;
 
     useFocusEffect(
         useCallback(() => {
@@ -76,8 +77,9 @@ export const HomeScreen = () => {
         <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
             <Screen
                 header={<DeviceManagerScreenHeader />}
-                isScrollable={!isPortfolioContentVisible}
+                isScrollable={isScrollable}
                 noHorizontalPadding={doesHomeContentHandleHorizontalPadding}
+                noBottomPadding={!isScrollable}
             >
                 <HomeScreenContent homeScreenState={homeScreenState} />
             </Screen>
