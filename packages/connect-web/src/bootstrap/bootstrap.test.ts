@@ -89,6 +89,12 @@ describe('bootstrap (popup mode)', () => {
         });
     });
 
+    beforeEach(() => {
+        // A popup without an opener reports null, which jsdom leaves undefined, and a test may
+        // give the popup an opener.
+        Object.defineProperty(window, 'opener', { value: null, configurable: true });
+    });
+
     it('creates BroadcastChannel and redirects on successful handshake', async () => {
         const promise = bootstrap();
 
@@ -138,16 +144,27 @@ describe('bootstrap (popup mode)', () => {
         expect(window.location.href).not.toContain('connect-popup-err');
     });
 
-    it('accepts a handshake error reported by a window other than its opener', () => {
+    it('ignores a handshake error reported by a window other than its opener', () => {
+        const opener = {} as Window;
+        const reportError = (source: MessageEventSource | null) =>
+            window.dispatchEvent(
+                new MessageEvent('message', {
+                    data: { type: 'channel-handshake-error', error: BootstrapError.ORIGIN_MISSING },
+                    source,
+                }),
+            );
+
         void bootstrap();
 
-        window.dispatchEvent(
-            new MessageEvent('message', {
-                data: { type: 'channel-handshake-error', error: BootstrapError.ORIGIN_MISSING },
-                source: window,
-            }),
-        );
-        jest.advanceTimersByTime(2000);
+        // Without an opener no window may report it, nor a message without a source.
+        reportError(null);
+        expect(window.location.href).not.toContain('connect-popup-err');
+
+        Object.defineProperty(window, 'opener', { value: opener, configurable: true });
+        reportError(window);
+        expect(window.location.href).not.toContain('connect-popup-err');
+
+        reportError(opener);
         expect(window.location.href).toContain('connect-popup-err=origin-missing');
     });
 
