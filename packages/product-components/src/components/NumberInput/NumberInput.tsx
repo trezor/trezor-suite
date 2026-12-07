@@ -1,32 +1,21 @@
 import { useCallback } from 'react';
 import {
-    type FieldPathByValue,
     type FieldValues,
     type PathValue,
     type UseControllerProps,
     useController,
 } from 'react-hook-form';
 
-import { NumberInputBase, type NumberInputBaseProps } from './NumberInputBase';
-
-/** A field the input can be bound to: one that holds the text the input writes. */
-export type NumberInputFieldPath<TFieldValues extends FieldValues> = FieldPathByValue<
-    TFieldValues,
-    string | undefined
->;
+import { NumberInputBase } from './NumberInputBase';
+import { type NumberInputFieldPath, type NumberInputFieldProps } from './NumberInputField';
 
 export type NumberInputProps<
     TFieldValues extends FieldValues,
     TName extends NumberInputFieldPath<TFieldValues> = NumberInputFieldPath<TFieldValues>,
-> = Omit<
-    NumberInputBaseProps<PathValue<TFieldValues, TName>>,
-    'name' | 'value' | 'onChange' | 'innerRef'
-> &
-    Omit<UseControllerProps<TFieldValues, TName>, 'rules'> & {
-        onChange?: (value: PathValue<TFieldValues, TName> & string) => void;
-        // The form and the field are read from `control` and `name`, never from the rules.
-        rules?: NoInfer<UseControllerProps<TFieldValues, TName>['rules']>;
-    };
+> = NumberInputFieldProps<TFieldValues, TName> & {
+    // The form and the field are read from `control` and `name`, never from the rules.
+    rules?: NoInfer<UseControllerProps<TFieldValues, TName>['rules']>;
+};
 
 export const NumberInput = <
     TFieldValues extends FieldValues,

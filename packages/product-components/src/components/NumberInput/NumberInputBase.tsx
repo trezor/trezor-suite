@@ -17,7 +17,7 @@ import { BigNumber, getLocaleSeparators, localizeNumber } from '@trezor/utils';
 const isValidDecimalString = (value: string) => /^([^.]*)\.[^.]+$/.test(value);
 const hasLeadingZeroes = (value: string) => /^0\d+(\.\d*)?$/.test(value);
 
-const cleanString = (value: string, locale: string) => {
+const cleanValueString = (value: string, locale: string) => {
     if (value === undefined) {
         return '';
     }
@@ -58,13 +58,6 @@ const cleanString = (value: string, locale: string) => {
 
     return cleanedValue ? new BigNumber(cleanedValue).toFixed() : cleanedValue;
 };
-
-// The browser hands over plain text. Cleaning it is where that text becomes the value of the
-// field it is typed into, so this is the one place its type is asserted.
-const cleanValueString = <TValue extends string | undefined = string>(
-    value: string,
-    locale: string,
-) => cleanString(value, locale) as TValue & string;
 
 const DECIMAL_SEPARATORS = [',', '.'];
 
@@ -202,7 +195,7 @@ export const NumberInputBase = <TValue extends string | undefined = string>({
                 }
             }
 
-            const cleanInput = cleanValueString<TValue>(inputValue, locale);
+            const cleanInput = cleanValueString(inputValue, locale);
 
             // allow inputs like '.031' or ',1' and disallow anything non-numerical
             if (!(cleanInput === '.') && Number.isNaN(Number(cleanInput))) {
@@ -223,9 +216,10 @@ export const NumberInputBase = <TValue extends string | undefined = string>({
             const formattedValueLength = formattedValue.length;
 
             if (previousFormValueRef.current !== cleanInput) {
-                // pass cleaned value to the form
                 previousFormValueRef.current = cleanInput;
-                onChange(cleanInput);
+                // The browser hands over plain text. Here it becomes the value of the field it
+                // is typed into, so this is the one place its type is asserted.
+                onChange(cleanInput as TValue & string);
             }
 
             // detect if separators have been added/removed
