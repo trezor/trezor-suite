@@ -459,7 +459,7 @@ export const messages = {
         },
         coinDiscoveryFinishedScreen: {
             title: {
-                singular: "We've found {count} {coin} account",
+                singular: "We've found {count} {coin} accounts",
                 plural: "We've found {count} {coin} accounts",
             },
             orSeparator: 'OR',
@@ -974,15 +974,15 @@ export const messages = {
             title: 'Device authenticity check',
             subtitle:
                 "This check is essential to ensure your device's reliability, integrity, and secure use.",
-            content: 'Check the integrity of the device',
+            content: 'Check device integrity',
             info: {
-                item1: 'This confirms that the secure hardware inside your device is genuine.',
-                item2: 'Once your Trezor has passed this check and been verified, you’re all set.',
-                letsDoItButton: "Let's do it",
+                item1: 'Confirms the secure hardware in your device is genuine.',
+                item2: "When your Trezor passes, you're set.",
+                letsDoItButton: 'Start check',
             },
             success: {
-                title: 'Device authenticity check passed',
-                subtitle: 'Your {deviceName} is genuine & safe to use.',
+                title: 'Device authenticity confirmed',
+                subtitle: 'Your {deviceName} is genuine and safe to use.',
             },
             toast: {
                 canceled: 'Device authenticity check canceled',
@@ -997,17 +997,16 @@ export const messages = {
             confirmationCards: {
                 eraseAllData: {
                     title: 'Erase all data',
-                    description:
-                        "All data on your Trezor will be erased. This action can't be undone.",
+                    description: 'All data on your Trezor will be erased. This can’t be undone.',
                 },
                 walletBackup: {
                     title: 'Wallet backup',
                     description:
-                        'Make sure you have your wallet backup. You won’t be able to recover access to your assets without it.',
+                        'Make sure you have your wallet backup. You cannot recover your assets without it.',
                 },
             },
             loadingSuccessScreen: {
-                wipedTitle: 'Trezor wiped successfully',
+                wipedTitle: 'Trezor wiped',
                 factoryResetTitle: 'Trezor reset',
             },
             factoryResetScreen: {
@@ -1017,12 +1016,12 @@ export const messages = {
         },
         firmware: {
             title: 'Firmware',
-            subtitle: "Firmware is your Trezor's operating system.",
+            subtitle: 'Firmware is your Trezor’s operating system.',
             updateFirmwareButton: 'Update firmware',
             noBackupAlert: {
-                title: 'Are you sure you want to proceed without a backup?',
+                title: 'Proceed without backup?',
                 description:
-                    'In the unlikely event of a firmware update issue, you may need your wallet backup to restore access. Check your wallet backup before you continue.',
+                    'If a firmware update fails, you’ll need your wallet backup to restore access. Check your wallet backup first.',
                 primaryButton: 'No, create wallet backup',
                 secondaryButton: 'Yes, update firmware',
             },
@@ -1031,10 +1030,10 @@ export const messages = {
     moduleReceive: {
         receiveTitle: 'Receive',
         receiveDescription: '{assetName} on {networkName}',
-        screenTitle: '{coinSymbol} Receive address',
+        screenTitle: '{coinSymbol} receive address',
         deviceCancelError: 'Address confirmation canceled.',
         destinationTag:
-            "When sending {coinSymbol} to Trezor, your online exchange may require a memo/destination tag, but Trezor doesn't. Enter any random number to proceed. <link>Learn more</link>",
+            'If your online exchange asks for a memo/destination tag to send {coinSymbol} to Trezor, enter any number. Trezor does not require one. <link>Learn more</link>',
         tabs: {
             assets: 'Assets',
             accounts: 'Accounts',
@@ -1045,8 +1044,8 @@ export const messages = {
         },
         search: {
             noAssets:
-                'If the token uses a network supported by Trezor Suite, you can receive it using that network account instead.',
-            noAccounts: 'Check your spelling or enable more networks to expand your search.',
+                'If the token uses a network supported by Trezor Suite, you can receive it with that network account.',
+            noAccounts: 'Check spelling or enable more networks to expand your search.',
             viewAccounts: 'View accounts',
             placeholders: {
                 assets: 'Search by name or symbol',
@@ -1054,39 +1053,36 @@ export const messages = {
             },
         },
         discovery: {
-            title: 'Getting your accounts ready',
-            subtitle: 'Turning on the {networkName} network and checking for your accounts.',
+            title: 'Preparing your accounts',
+            subtitle: 'Enabling {networkName} and checking your accounts.',
         },
         receiveAddressCard: {
             alert: {
                 longCardanoAddress:
-                    "This Cardano (ADA) address is too long to fit on your Trezor's screen. Scroll on both screens to view and confirm it.",
+                    'This Cardano (ADA) address is too long for your Trezor’s screen. Scroll both screens to confirm.',
                 sharedAssetsAndTokens:
                     'The receive address is the same for all assets and tokens in this account.',
                 token: 'Your receive address is your {networkName} address',
-                success: 'The receive address has been confirmed on your Trezor.',
+                success: 'Receive address confirmed on Trezor.',
             },
             unverifiedWarning: {
                 portfolioTracker: {
                     title: 'receive address',
-                    subtitle:
-                        'For added security, connect your Trezor to verify the receive address.',
+                    subtitle: 'Connect Trezor to verify the receive address.',
                 },
                 viewOnly: {
                     title: 'Verify the receive address on your Trezor',
-                    subtitle:
-                        'To prevent phishing attacks, verify the receive address on your Trezor.',
+                    subtitle: 'To prevent phishing, verify the receive address on your Trezor.',
                 },
             },
             viewOnlyWarning: {
                 title: 'Receive address can’t be verified',
-                description: 'To confirm the receive address, connect your Trezor.',
+                description: 'Connect Trezor to confirm the receive address.',
                 primaryButton: 'Continue without verifying',
                 secondaryButton: 'Back',
             },
             deviceHint: {
-                description:
-                    'Verify that this receive address matches the address on your Trezor exactly.',
+                description: 'Check this receive address matches your Trezor’s address exactly.',
             },
             showAddress: {
                 button: 'Show full address',
@@ -1099,7 +1095,7 @@ export const messages = {
         },
         addressActions: {
             verify: 'Verify',
-            copyAddress: 'Copy Address',
+            copyAddress: 'Copy address',
             saveQRCodeImage: 'Save to photos',
             shareQRCodeImage: 'Share',
             qrCodeSavedToPhotos: 'QR code saved to photos.',
@@ -1112,10 +1108,9 @@ export const messages = {
         },
         addressCopiedBottomSheet: {
             title: 'Address copied.',
-            subtitle: 'Verify before you receive.',
+            subtitle: 'Verify before receiving.',
             steps: {
-                pasteAddress:
-                    'Paste the address into the exchange or app from where you will receive the funds.',
+                pasteAddress: 'Paste address into the exchange or app for your funds.',
                 verifyAddress: 'Verify the pasted address against your Trezor for maximum safety.',
             },
             buttons: {
@@ -1125,23 +1120,20 @@ export const messages = {
         },
         addressSharedBottomSheet: {
             title: 'Verify the shared address',
-            subtitle: 'Verify the address you just shared against your Trezor for maximum safety.',
+            subtitle: 'Check the shared address against your Trezor for safety.',
         },
         addressVerificationScreen: {
-            pastedTitle: 'Compare the pasted address against your Trezor',
-            sharedTitle: 'Compare the shared address against your Trezor',
+            pastedTitle: 'Compare pasted address against your Trezor',
+            sharedTitle: 'Compare shared address against your Trezor',
             verifiedTitle: 'Check the address on your Trezor',
         },
         bottomSheets: {
             addressMismatch: {
-                title: "Address doesn't match?",
-                description:
-                    'The receive address shown on the app should match the one on your Trezor device.',
+                title: 'Address doesn’t match?',
+                description: 'App’s receive address must match your Trezor device’s.',
                 remember: 'Keep in mind:',
-                trustDevice:
-                    "Always trust your Trezor's screen, it never lies. Your mobile may be vulnerable to hacks and security breaches.",
-                contactSupport:
-                    'For any security concerns about your app or device, contact Trezor Support.',
+                trustDevice: 'Always trust your Trezor’s screen. Your mobile can be hacked.',
+                contactSupport: 'For security concerns, contact Trezor Support.',
                 reportIssueButton: 'Report security issue',
             },
         },
@@ -1156,18 +1148,18 @@ export const messages = {
             unused: 'Unused address',
             received: 'received',
             reuseWarning:
-                "Don't reuse this address for receiving funds. It reduces your privacy. <link>Learn more.</link>",
+                'Don’t reuse this address. It lowers your privacy. <link>Learn more.</link>',
         },
     },
     moduleSettings: {
         getTrezorCta: {
-            title: "Don't have a Trezor yet?",
+            title: 'No Trezor yet?',
             subtitle:
-                'Secure your crypto offline and unlock its full potential with Trezor hardware wallets.',
+                'Secure your crypto offline and unlock its potential with Trezor hardware wallets.',
             bullets: {
-                security: '100% open-source code & design',
-                app: 'Secure crypto app for mobile & desktop',
-                setup: 'Easy to set up & simple to recover',
+                security: '100% open-source code and design',
+                app: 'Secure crypto app for mobile and desktop',
+                setup: 'Easy setup & simple recovery',
             },
             button: 'Get Trezor',
         },
@@ -1184,11 +1176,11 @@ export const messages = {
                 },
                 support: {
                     title: 'Support',
-                    subtitle: 'Get troubleshooting tips and answers to FAQs',
+                    subtitle: 'Get troubleshooting tips and FAQs',
                 },
                 trading: {
                     titleInactive: 'Enable trading',
-                    subtitleInactive: 'Confirm your country of residence',
+                    subtitleInactive: 'Confirm your residence country',
                     title: 'Trading',
                     subtitle: 'Country of residence',
                 },
@@ -1197,11 +1189,11 @@ export const messages = {
                 title: 'Features',
                 devUtils: {
                     title: 'DEV utils',
-                    subtitle: 'Only for devs and internal testers.',
+                    subtitle: 'For developers and internal testing only.',
                 },
                 ejectWallets: {
                     title: 'Eject wallets',
-                    subtitle: 'Hide your wallets when you disconnect your Trezor',
+                    subtitle: 'Hide wallets when you disconnect your Trezor',
                 },
                 networks: {
                     title: 'Networks',
@@ -1209,11 +1201,10 @@ export const messages = {
                 },
                 suiteSync: {
                     title: 'Suite Sync',
-                    subtitle: 'Sync data across your devices',
-                    screenSubtitle:
-                        'Name your wallets, personalize accounts, and label transactions.',
+                    subtitle: 'Sync data across devices',
+                    screenSubtitle: 'Name wallets, personalize accounts, and label transactions.',
                     toggleDescription:
-                        'Keeps your data up to date on all your devices. Your data stays local and syncs only with devices you approve.',
+                        'Keeps your data up-to-date on all devices. Data stays local and only syncs with approved devices.',
                     relayUrl: {
                         serverType: {
                             label: 'Server',
@@ -1222,8 +1213,8 @@ export const messages = {
                         },
                         customUrlInput: {
                             label: 'Custom server URL',
-                            required: 'This field is required',
-                            invalidUrl: 'Enter a valid URL',
+                            required: 'Required field',
+                            invalidUrl: 'Enter valid URL',
                         },
                         saved: 'Server settings saved.',
                     },
@@ -1266,7 +1257,7 @@ export const messages = {
                     title: 'Get faster support',
                     toggleLabel: 'Temporarily share system info',
                     description:
-                        'Securely share your firmware version, Trezor Suite version, and hardware wallet model with Trezor Support so we can resolve your issue faster. Your balances and account details are never shared.',
+                        'Securely share your firmware, Trezor Suite version, and hardware wallet model with Trezor Support for faster help. Balances and account info are never shared.',
                     primaryButton: 'Contact Trezor Support',
                 },
             },
@@ -1275,21 +1266,21 @@ export const messages = {
                     '3': {
                         answer: {
                             subtitle:
-                                "If you're having trouble connecting your Trezor and your mobile device, try the following:",
+                                'If you can’t connect Trezor with your mobile device, try these:',
                             cabled: {
                                 title: 'For cabled connections:',
                             },
                             wireless: {
-                                '0': 'Check the devices are in close proximity',
-                                '1': 'Make sure Bluetooth is enabled on both devices',
-                                '2': 'Remove old Trezor device Bluetooth connections',
+                                '0': 'Keep devices close together',
+                                '1': 'Verify Bluetooth is enabled on both devices',
+                                '2': 'Remove old Trezor Bluetooth connections',
                                 '3': 'Restart your device(s)',
-                                '4': 'Turn Bluetooth on/off again on your mobile device',
-                                '5': 'Forget and re-pair the devices',
-                                '6': 'Update Trezor firmware and your mobile device OS',
+                                '4': 'Toggle Bluetooth off/on on your mobile',
+                                '5': 'Forget and re-pair devices',
+                                '6': 'Update Trezor firmware and mobile OS',
                                 title: 'For wireless connections:',
                             },
-                            footer: "If you're still having issues, contact <link>Trezor Support</link>.",
+                            footer: 'Still stuck? Contact <link>Trezor Support</link>.',
                         },
                     },
                     '4': {
@@ -1300,100 +1291,97 @@ export const messages = {
                 },
                 ios: {
                     '0': {
-                        question: 'Can I connect my Trezor to Trezor Suite on Mobile?',
-                        answer: "Yes, you can connect your Trezor Safe 7 and use the app to manage your crypto. The app works as a companion to the desktop version of Trezor Suite. As we add more features, it'll become a standalone mobile application to manage your crypto funds on the go.",
+                        question: 'Can I connect my Trezor to Trezor Suite on mobile?',
+                        answer: 'Yes, you can connect Trezor Safe 7 and manage your crypto. The app is a companion to desktop Trezor Suite. More features are coming as it becomes standalone.',
                     },
                     '1': {
-                        question:
-                            'What is the difference between Portfolio Tracker and Connected Trezor functionality?',
-                        answer: 'Portfolio Tracker helps you monitor your account balances without having to physically connect your Trezor device. Simply sync your asset addresses and keep track of your crypto on the go. You can also combine asset addresses from multiple wallets or Trezor devices to track your whole portfolio in one place. Connecting your Trezor allows you to manage your funds protected by the device. You can verify receive addresses and check your balances and transactions.',
+                        question: 'Portfolio Tracker vs. Connected Trezor—what’s different?',
+                        answer: 'Portfolio Tracker lets you monitor account balances without connecting Trezor. Sync your asset addresses and track crypto on the go—even across wallets or devices. Connecting Trezor lets you manage funds protected by your device, verify receive addresses, and view balances and transactions.',
                     },
                     '2': {
                         question: 'What are public keys (XPUB) and receive addresses?',
-                        answer: 'An XPUB is a master public key for hierarchical deterministic wallets, generating multiple child keys and receive addresses for improved privacy. Ethereum uses a single, unchanging address for all transactions. For Ethereum, share only your address, while keeping your private key secure.',
+                        answer: 'An XPUB is a master public key for hierarchical deterministic wallets, creating multiple child keys and receive addresses for privacy. Ethereum uses a single static address. Only share your Ethereum address—not your private key.',
                     },
                     '3': {
-                        question: "My Trezor device can't connect",
+                        question: 'My Trezor can’t connect',
                         answer: {
-                            '0': 'Check the devices are in close proximity',
-                            '1': 'Make sure Bluetooth is enabled on both devices',
-                            '2': 'Remove old Trezor device Bluetooth connections',
+                            '0': 'Keep devices close together',
+                            '1': 'Verify Bluetooth is enabled on both devices',
+                            '2': 'Remove old Trezor Bluetooth connections',
                             '3': 'Restart your device(s)',
-                            '4': 'Turn Bluetooth on/off again on your mobile device',
-                            '5': 'Forget and re-pair the devices',
-                            '6': 'Update Trezor firmware and your mobile device OS',
-                            subtitle:
-                                "If you can't connect your Trezor to your phone, try these steps:",
-                            footer: "If you're still having issues, contact <link>Trezor Support</link>.",
+                            '4': 'Toggle Bluetooth off/on on your mobile',
+                            '5': 'Forget and re-pair devices',
+                            '6': 'Update Trezor firmware and mobile OS',
+                            subtitle: 'If you can’t connect Trezor to your phone, try these:',
+                            footer: 'Still having trouble? Contact <link>Trezor Support</link>.',
                         },
                     },
                     '4': {
                         question:
-                            'Which firmware versions are supported by Trezor Suite on Mobile?',
+                            'Which firmware versions are supported by Trezor Suite on mobile?',
                         answer: 'Trezor Safe 7: all versions',
                     },
                     '5': {
-                        question: "Why don't I see my asset listed?",
-                        answer: "Trezor Suite on Mobile currently supports a limited number of cryptocurrencies. If your asset isn't listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets and tokens, so check back periodically to see what's been added.",
+                        question: 'Why can’t I find my asset?',
+                        answer: 'Trezor Suite on mobile supports limited cryptocurrencies. If your asset isn’t listed, it may not be compatible yet. Trezor adds new asset support frequently—check back soon.',
                     },
                     '6': {
                         question: 'What does the graph display?',
-                        answer: "The graph displays the price history of your portfolio's synced assets over a specified period. You can adjust the time period by selecting a different range on the bottom of the graph.",
+                        answer: 'The graph shows your portfolio asset price changes for a selected period. Change the range at the bottom of the graph.',
                     },
                     '7': {
                         question: 'What is the auto-eject wallets feature?',
-                        answer: "The auto-eject wallets feature automatically hides all wallets from the app when your Trezor is disconnected.\nIf disabled, you can continue viewing your balances and transaction history without connecting your Trezor. To move funds or confirm transactions, you'll always need to connect your device.",
+                        answer: 'Auto-eject wallets hides all wallets if Trezor disconnects.\nIf off, you can still view balances and history without Trezor. To move funds or confirm transactions, Trezor must be connected.',
                     },
                 },
             },
             usbEnabled: {
                 '0': {
                     question: 'Can I connect my Trezor to Trezor Suite?',
-                    answer: 'Yes, all Trezor devices work with Android. Trezor Safe 7 also works with iOS via Bluetooth. The mobile app is continuously being improved to bring more features and make it a standalone application to manage your {coinLabel} funds.',
+                    answer: 'Yes, all Trezors work with Android. Trezor Safe 7 also works with iOS via Bluetooth. The mobile app is continuously improved to manage your {coinLabel} funds.',
                 },
                 '1': {
-                    question:
-                        'What is the difference between Portfolio Tracker and Connected Trezor functionality?',
-                    answer: 'Portfolio Tracker helps you monitor your portfolio balances without having to connect your Trezor device. Simply sync your asset addresses and you can keep track of your balances on the go. You can also combine asset addresses from multiple wallets or Trezor devices to track your whole portfolio in one place. Connecting a Trezor allows you to manage your funds associated with the device. You can verify receive addresses and check your balances and transactions.',
+                    question: 'Portfolio Tracker vs. Connected Trezor—what’s different?',
+                    answer: 'Portfolio Tracker lets you track balances without connecting Trezor. Sync addresses from many wallets or Trezors for a unified portfolio. Connecting a Trezor lets you manage device funds, verify receive addresses, and view balances and transactions.',
                 },
                 '2': {
-                    question: 'What is a public key (XPUB) or a receive address?',
-                    answer: 'An XPUB is a master public key for hierarchical deterministic wallets, generating multiple child keys and receive addresses for improved privacy. Ethereum uses a single, unchanging address for all transactions. For Ethereum, share only your address, while keeping your private key secure.',
+                    question: 'What is a public key (XPUB) or receive address?',
+                    answer: 'An XPUB is a master public key for hierarchical wallets, creating multiple child keys and receive addresses for privacy. Ethereum uses one address for all transactions. Share your Ethereum address, not the private key.',
                 },
                 '3': {
-                    question: "My Trezor device can't connect",
+                    question: 'My Trezor can’t connect',
                     answer: {
-                        '0': 'Reconnect your Trezor',
+                        '0': 'Reconnect Trezor',
                         '1': 'Use a different USB data cable',
-                        '2': 'Use a different mobile device',
-                        '3': "Enable connection for Trezor Suite via your phone's system message",
+                        '2': 'Try another mobile device',
+                        '3': 'Enable Suite connection via your phone’s system prompt',
                     },
                 },
                 '4': {
-                    question: 'Which firmware versions are supported by Trezor Suite on Mobile?',
+                    question: 'Which firmware versions are supported by Trezor Suite on mobile?',
                     answer: {
-                        '0': 'Trezor Model One: from version 1.12.1',
-                        '1': 'Trezor Model T: from version 2.6.3',
-                        '2': 'Trezor Safe 3: from version 2.6.3',
-                        '3': 'Trezor Safe 5: from version 2.7.2',
+                        '0': 'Trezor Model One: version 1.12.1 and newer',
+                        '1': 'Trezor Model T: version 2.6.3 and newer',
+                        '2': 'Trezor Safe 3: version 2.6.3 and newer',
+                        '3': 'Trezor Safe 5: version 2.7.2 and newer',
                     },
                 },
                 '5': {
-                    question: "Why don't I see my asset listed?",
-                    answer: "Trezor Suite currently supports a limited number of cryptocurrencies. If your asset is not listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets, so check back periodically to see what's been added.",
+                    question: 'Why can’t I find my asset?',
+                    answer: 'Trezor Suite supports limited cryptocurrencies. If missing, your asset may not be supported yet. Trezor adds new assets regularly—check back.',
                 },
                 '6': {
                     question: 'What does the graph display?',
-                    answer: "The graph in Trezor Suite displays the price history of your portfolio's synced assets over specified time period. You can adjust the time period by selecting a different range on the bottom of the graph.",
+                    answer: 'Trezor Suite graph shows synced asset price history over chosen time. Adjust by picking a range at graph’s bottom.',
                 },
                 '7': {
                     question: 'What is the “Eject wallets” feature?',
-                    answer: "The auto-eject wallets feature automatically hides all wallets from the app when your Trezor is disconnected.\nIf disabled, you can continue viewing your balances and transaction history without connecting your Trezor. To move funds or confirm transactions, you'll always need to connect your device.",
+                    answer: 'Auto-eject wallets hides all wallets if Trezor disconnects.\nIf off, view balances and history without Trezor. To move funds or confirm transactions, connect your device.',
                 },
             },
             trading: {
                 question: 'What trading features are available?',
-                answer: "With a connected Trezor you're able to carry out key trade features in Trezor Suite on mobile. Learn more about trading crypto on the <link>Trezor Knowledge Base</link>.",
+                answer: 'Connect Trezor to trade in Trezor Suite mobile. Learn more on the <link>Trezor Knowledge Base</link>.',
             },
         },
         preferences: {
@@ -1410,32 +1398,32 @@ export const messages = {
         },
         aboutUs: {
             title: 'About Trezor Suite',
-            text: 'Manage your assets securely with Trezor Suite. Buy, sell, send, receive, and swap assets, or earn rewards through staking and DeFi yield. Track your balances anytime, even without your Trezor connected.',
+            text: 'Manage assets securely with Trezor Suite. Buy, sell, send, receive, swap assets, or earn via staking and DeFi yield. Track balances anytime—even if Trezor is disconnected.',
             followUs: 'Follow us',
             lastCommitHash: 'Last commit hash: {lastCommitHash}',
-            body: 'Manage your assets securely with Trezor Suite. Buy, sell, send, receive, and swap assets, or earn rewards through staking and stablecoin yield. Track your balances anytime, even without your Trezor connected.',
+            body: 'Manage assets securely with Trezor Suite. Buy, sell, send, receive, swap assets, or earn by staking and stablecoin yield. Track balances anytime—even without Trezor connected.',
         },
         privacyAndSecurity: {
             title: 'Privacy & security',
             analyticsSwitch: {
                 title: 'Usage data',
                 subtitle:
-                    'All collected data is anonymous and is only used to improve the Trezor ecosystem.',
+                    'All collected data is anonymous and only used to improve the Trezor ecosystem.',
             },
             biometrics: {
                 title: 'Biometric authentication',
-                subtitle: 'Use facial or fingerprint verification to unlock Trezor Suite.',
+                subtitle: 'Unlock Trezor Suite with face or fingerprint.',
             },
             discreetMode: 'Discreet mode',
         },
         networks: {
             title: 'Networks',
             subtitle:
-                'Enable networks to buy or receive assets. Disable unused networks for faster loading.',
+                'Enable networks for buying and receiving assets. Disable unused networks for better speed.',
         },
         networkBackends: {
             title: '{networkName} backend',
-            description: 'Connect to a custom backend server for enhanced privacy.',
+            description: 'Connect to a custom backend for more privacy.',
             server: {
                 title: 'Backend server',
                 status: {
@@ -1453,11 +1441,11 @@ export const messages = {
                 connectButton: 'Connect',
                 invalidFormat: 'Invalid server address format.',
                 unableToConnect: {
-                    clearnet: "Can't connect to the server. Check the address and connection.",
-                    tor: 'Can’t connect to the server. Check the address and make sure Orbot is running.',
+                    clearnet: 'Can’t connect to the server. Check address and connection.',
+                    tor: 'Can’t connect. Check address and make sure Orbot is running.',
                 },
                 chainMismatch:
-                    'This server is for a different network. Expected chain ID {expected}, got {actual}.',
+                    'This server is for another network. Expected chain ID {expected}, got {actual}.',
             },
             explorer: {
                 title: 'Explorer',
@@ -1478,7 +1466,7 @@ export const messages = {
             },
             closeAction: {
                 title: 'Discard changes?',
-                description: 'Any unsaved changes will be lost.',
+                description: 'Unsaved changes will be lost.',
                 discardButton: 'Discard',
                 continueEditingButton: 'Keep editing',
             },
@@ -1489,7 +1477,7 @@ export const messages = {
                 blockHeight: 'Block height',
                 backendVersion: 'Backend version',
                 disconnected:
-                    'Failed to connect to the backend server. Check your internet connection, verify your custom backend address, reconnect your device, and make sure {networkName} is enabled in Settings.',
+                    'Failed to connect to backend. Check internet, verify custom backend, reconnect device, and make sure {networkName} is enabled in Settings.',
             },
             servers: {
                 title: 'Backend server',
@@ -1506,10 +1494,10 @@ export const messages = {
                     hint: 'Format: {example}',
                 },
                 connectButton: 'Connect',
-                invalidFormat: "Server address format isn't valid.",
+                invalidFormat: 'Server address format isn’t valid.',
                 unableToConnect: {
-                    clearnet: 'Unable to connect to the server. Check the address and connection.',
-                    tor: 'Can’t connect to the server. Check the address and make sure Orbot is running.',
+                    clearnet: 'Unable to connect. Check address and connection.',
+                    tor: 'Can’t connect. Check address and make sure Orbot is running.',
                 },
             },
         },
@@ -1518,7 +1506,7 @@ export const messages = {
             labels: {
                 testnets: 'Testnet networks',
                 tokens: 'Including tokens',
-                tokensAndStaking: 'Including tokens & staking',
+                tokensAndStaking: 'Including tokens and staking',
                 more: '+more',
             },
             toasts: {
@@ -1528,8 +1516,7 @@ export const messages = {
                 title: 'You need to keep at least 1 network enabled at all times.',
                 description: "Otherwise the app won't show you anything.",
             },
-            bottomNote:
-                "Didn't find what you're looking for? Make sure the token uses one of the listed networks.",
+            bottomNote: 'Can’t find it? Make sure the token uses a listed network.',
         },
         viewOnly: {
             wallet: {
@@ -1541,31 +1528,31 @@ export const messages = {
             autoEject: {
                 title: 'Eject wallets',
                 subtitle:
-                    "Your balances remain visible when you disconnect your Trezor. Enable auto-eject to hide them. Assets can't be moved without a connected Trezor.",
+                    "Balances shown when Trezor disconnects. Enable auto-eject to hide them. Assets can't be moved without Trezor.",
                 switch: {
                     title: 'Auto-eject wallets',
-                    description: 'Automatically eject all wallets when you disconnect your Trezor.',
+                    description: 'Eject all wallets when you disconnect your Trezor.',
                     alert: {
-                        disconnectedTrezorTitle: 'Enable auto-eject to hide your balances',
+                        disconnectedTrezorTitle: 'Enable auto-eject to hide balances',
                         connectedTrezorTitle:
-                            'Enable auto-eject to hide your balances when you disconnect your Trezor',
+                            'Enable auto-eject to hide balances when you disconnect Trezor',
                         primaryButtonTitle: 'Enable auto-eject',
-                        titleNoConnectedTrezor: 'Enable auto-eject to hide your balances',
+                        titleNoConnectedTrezor: 'Enable auto-eject to hide balances',
                         titleConnectedTrezor: 'when you disconnect your Trezor',
                     },
                 },
                 toast: {
                     walletsEjected: 'Wallets ejected',
                     walletEjected: 'Wallet ejected',
-                    walletsWillBeEjected: 'Wallets are ejected when your Trezor disconnects',
+                    walletsWillBeEjected: 'Wallets auto-eject when Trezor disconnects',
                 },
                 alert: {
-                    title: 'Your balances remain visible when your Trezor is disconnected',
+                    title: 'Balances remain visible when Trezor is disconnected',
                     subtitle:
-                        "You can eject your wallets anytime. Assets can't be moved without a connected Trezor.",
+                        'You can eject wallets anytime. Assets can’t be moved without Trezor.',
                     primaryButtonTitle: 'Got it',
                     secondaryButtonTitle: 'Auto-eject wallets',
-                    successToast: 'Wallets eject when your Trezor disconnects',
+                    successToast: 'Wallets auto-eject when Trezor disconnects',
                 },
             },
         },
@@ -1573,22 +1560,20 @@ export const messages = {
             title: 'Security',
             mevProtection: {
                 title: 'MEV protection',
-                subtitle:
-                    'Stay safe and secure fair prices by preventing others from interfering with your transactions.',
+                subtitle: 'Stay safe and secure fair prices by blocking transaction interference.',
             },
             dustPhishing: {
                 title: 'Dust phishing protection',
-                subtitle: 'Hide suspicious micro transactions from your transaction history.',
+                subtitle: 'Hide suspicious micro transactions in your history.',
                 enableProtection: 'Enable protection',
                 dustThresholdTitle: 'Dust phishing threshold',
-                dustThresholdDescription:
-                    'Transactions below this amount are marked as suspicious and hidden.',
+                dustThresholdDescription: 'Transactions under this value are hidden as suspicious.',
                 save: 'Save',
                 placeholder: 'Enter dust threshold in USD',
                 errors: {
                     empty: 'Dust threshold required',
                     number: 'Enter a valid number',
-                    positive: 'Dust threshold must be a positive number',
+                    positive: 'Dust threshold must be positive',
                 },
             },
         },
@@ -1598,22 +1583,21 @@ export const messages = {
                 buttonTurnOff: 'Turn off',
                 buttonTurnOn: 'Turn on',
                 buttonLearnMore: 'Learn more',
-                toastOn: 'Device authenticity check turned on',
-                toastOff: 'Device authenticity check turned off',
+                toastOn: 'Device authenticity check enabled',
+                toastOff: 'Device authenticity check disabled',
                 turnOff: {
-                    content: 'This feature is designed to protect your security.',
-                    item1: 'Only continue if your Trezor has successfully passed this check before',
-                    item1Explanation:
-                        'Using an unverified device could result in the loss of your funds.',
-                    item2: 'Only continue if you fully understand the risks and have a valid reason',
-                    item2Explanation: 'If unsure, contact Trezor Support for help.',
-                    acknowledgement: "I've read and understood the warnings above.",
+                    content: 'This protects your security.',
+                    item1: 'Continue only if Trezor passed this check before',
+                    item1Explanation: 'Using an unverified device may cause loss of funds.',
+                    item2: 'Continue only if you know the risks and have a valid reason',
+                    item2Explanation: 'If uncertain, contact Trezor Support for help.',
+                    acknowledgement: 'I’ve read and understood the warnings above.',
                     acknowledgementNote: 'Trezor Support will never ask you to turn this off.',
                 },
                 firmware: {
                     title: 'Firmware authenticity check',
                     subtitle:
-                        'Checks that the firmware on your Trezor is genuine before you use the device in Trezor Suite.',
+                        'Checks that your Trezor firmware is genuine before use in Trezor Suite.',
                     turnOffTitle: 'Turn off firmware authenticity check?',
                 },
                 device: {
@@ -1626,16 +1610,16 @@ export const messages = {
             networkReserve: {
                 title: 'Network reserve',
                 subtitle:
-                    'Reserve a small amount of the native token to cover any extra network fees when you send, swap, or sell your assets.',
+                    'Reserve a small amount of native token to cover extra network fees when you send, swap, or sell assets.',
             },
             addressDisplay: {
                 title: 'Spaced address formatting',
                 subtitle:
-                    'Add spaces to addresses for easier reading. When off, addresses are shown as a continuous string.',
+                    'Add spaces for easier address reading. When off, addresses show as one string.',
             },
             bitcoinBackends: {
                 title: 'Bitcoin backend',
-                description: 'Connect to a custom backend server for enhanced privacy.',
+                description: 'Connect to a custom backend server for more privacy.',
                 servers: {
                     title: 'Backend server',
                     status: {
@@ -1646,12 +1630,10 @@ export const messages = {
                     serverTypeDefault: 'Trezor (default)',
                     serverAddress: 'Server address',
                     connectButton: 'Connect',
-                    invalidFormat:
-                        'Invalid format. Enter the server address in this format: host:port:[t|s].',
+                    invalidFormat: 'Invalid format. Use this format: host:port:[t|s].',
                     unableToConnect: {
-                        clearnet:
-                            'Unable to connect to the server. Check the address and connection.',
-                        tor: 'Can’t connect to the server. Check the address and make sure Orbot is running.',
+                        clearnet: 'Unable to connect to server. Check the address and connection.',
+                        tor: 'Can’t connect to server. Check address and make sure Orbot is running.',
                     },
                 },
                 closeAction: {
@@ -1667,7 +1649,7 @@ export const messages = {
                     blockHeight: 'Block height',
                     backendVersion: 'Backend version',
                     disconnected:
-                        'Connection to the backend server failed. Check your internet connection, verify your custom backend address, reconnect your device, and make sure Bitcoin is enabled in Settings.',
+                        'Backend server connection failed. Check your internet, custom backend address, reconnect device, and ensure Bitcoin is enabled in Settings.',
                 },
                 subtitle: 'Manage backend connections',
             },
@@ -1679,7 +1661,7 @@ export const messages = {
             testnets: {
                 title: 'Testnet networks',
                 description:
-                    'Send and receive transactions on testnet networks. These assets are for testing purposes only and have no real value.',
+                    'Send and receive transactions on testnet networks. These assets are for testing only and have no value.',
             },
             featureFeedback: {
                 title: 'Rate your {featureName} experience',
@@ -1709,7 +1691,7 @@ export const messages = {
             sensitiveDataToggle: {
                 title: 'Include sensitive data',
                 subtitle:
-                    'Enabling this option includes sensitive data including balance, transaction IDs, device labels, device ID, and public addresses in the app log. If your issue is unrelated, keep it disabled.',
+                    'Enabling includes sensitive data like balance, transaction IDs, device labels/ID, and public addresses in the app log. If unrelated, keep disabled.',
             },
             exportButton: 'Export to file',
         },
@@ -1719,22 +1701,21 @@ export const messages = {
     moduleOnboarding: {
         welcomeScreen: {
             subtitle: 'Take control.',
-            button: "Let's get started",
+            button: 'Get started',
         },
         analyticsConsentScreen: {
             title: 'Better—with you.',
-            subtitle:
-                'Help us shape a better experience for you by allowing anonymous data collection.',
+            subtitle: 'Help improve your experience by allowing anonymous data collection.',
             bulletPoints: {
                 privacy: {
                     title: 'Your data is private',
                     description:
-                        "We don't gather sensitive personal data like balances, transactions, or profile details.",
+                        'We don’t collect sensitive personal data like balances, transactions, or details.',
                 },
                 dataCollection: {
                     title: 'What we collect',
                     description:
-                        'We collect data on app performance, user interaction, and potential technical issues to enhance the user experience.',
+                        'We collect app performance, interactions, and technical data to improve your experience.',
                 },
             },
             helpSwitchTitle: 'Help us anonymously',
@@ -1742,8 +1723,7 @@ export const messages = {
         },
         biometricsScreen: {
             title: 'Biometric authentication',
-            description:
-                'Enable biometric authentication to prevent unauthorized access to this app.',
+            description: 'Enable biometrics to secure app access.',
             button: {
                 notNow: 'Not now',
             },
@@ -1752,12 +1732,10 @@ export const messages = {
     moduleDeviceOnboarding: {
         createPinScreen: {
             title: 'Set a PIN for your Trezor',
-            subtitle:
-                'Use your PIN to unlock your Trezor when\nconnecting it to a phone or computer.',
+            subtitle: 'Use your PIN to unlock Trezor when connecting it to phone or computer.',
             cancelAlert: {
                 title: 'Cancel PIN setup?',
-                description:
-                    'We strongly recommend setting a PIN for your Trezor to prevent unauthorized access.',
+                description: 'We strongly recommend setting a PIN to prevent unauthorized use.',
                 cancelButton: 'Yes, cancel',
                 retryButton: 'No, set PIN',
             },
@@ -1775,17 +1753,17 @@ export const messages = {
                     time: '~10 minutes <bold>total</bold>',
                     format: '1 share (20 words)',
                     storage:
-                        'Store your wallet backup in a secure, private place. Never share it with anyone or store it anywhere digital.',
-                    callout: 'Upgradable to Multi-share Backup',
+                        'Store your wallet backup in a secure, private place. Never share or store it digitally.',
+                    callout: 'Can upgrade to Multi-share Backup',
                     submitButton: 'Continue with Single-share Backup',
                 },
                 'shamir-advanced': {
                     title: 'Multi-share Backup',
-                    description: 'Designed for experienced users',
+                    description: 'For experienced users',
                     time: '~10 minutes <bold>per share</bold>',
-                    format: '2-16 shares (20 words per share). Select the minimum number of shares required to recover your assets.',
+                    format: '2–16 shares (20 words each). Select how many shares to recover your assets.',
                     storage:
-                        'Store your shares separately in secure, private locations, or distribute them to trusted individuals. Never keep all shares together or store them digitally.',
+                        'Store shares separately in secure places or give to trusted people. Never store all shares together or digitally.',
                     callout: 'Extra caution required',
                     submitButton: 'Continue with Multi-share Backup',
                     alertButtonLabel: 'Learn more',
@@ -1793,135 +1771,127 @@ export const messages = {
                 '12-words': {
                     title: '12-word backup',
                     description: 'Legacy backup type',
-                    format: 'Generates a <bold>single set of 12 words</bold> to recover access to your funds.',
+                    format: 'Generates a <bold>single set of 12 words</bold> to restore access.',
                     storage:
-                        'Store your wallet backup in a secure, private place. Never share it with anyone or store it anywhere digital.',
-                    callout: "This can't be upgraded to a Multi-share Backup.",
+                        'Store your wallet backup in a secure, private place. Never share or store it digitally.',
+                    callout: 'Can’t upgrade to Multi-share Backup.',
                     submitButton: 'Continue with 12-word backup',
                 },
                 '24-words': {
                     title: '24-word backup',
                     description: 'Legacy backup type',
-                    format: 'Generates a <bold>single set of 24 words</bold> to recover access to your funds.',
+                    format: 'Generates a <bold>single set of 24 words</bold> to restore access.',
                     storage:
-                        'Store your wallet backup in a secure, private place. Never share it with anyone or store it anywhere digital.',
-                    callout: "This can't be upgraded to a Single-share Backup.",
+                        'Store your wallet backup in a secure, private place. Never share or store it digitally.',
+                    callout: 'Can’t upgrade to Single-share Backup.',
                     submitButton: 'Continue with 24-word backup',
                 },
             },
         },
         uninitializedDeviceLandingScreen: {
             noFirmware: {
-                title: "Now it's just you\nand your {coinLabel}",
-                button: "Let's get started",
+                title: 'Now it’s just you\nand your {coinLabel}',
+                button: 'Get started',
             },
             firmware: {
                 title: 'Have you used this Trezor before?',
                 subtitle:
-                    'Firmware is already installed on this Trezor. Continue only if you have used this Trezor before.',
+                    'Firmware already installed. Continue only if you’ve used this Trezor before.',
                 button: 'Yes, I have',
-                noButton: "No, I haven't",
+                noButton: 'No, I haven’t',
             },
             lookDifferentLabel: 'My device looks different',
         },
         suspiciousDeviceScreen: {
             title: 'Let’s play it safe',
             subtitle:
-                'Your Trezor’s security is our top priority. Before using it, reach out to Trezor Support—they’ll guide you through what to do next.',
+                'Your Trezor’s security is our priority. Contact Trezor Support before using it—they’ll guide you.',
             bullet1: 'Disconnect your device from your phone.',
-            bullet2: 'Avoid using this device or sending any funds to it.',
-            bullet3: 'Click below and use the Chat option on the Trezor Support page.',
+            bullet2: 'Don’t use or send funds to this device.',
+            bullet3: 'Click below and use Chat on Trezor Support page.',
             contactSupportButton: 'Contact Trezor Support',
         },
         securityCheckScreen: {
             title: 'Security check',
-            subtitle: 'We need to confirm your device is safe to use.',
+            subtitle: 'We need to confirm your device is safe.',
             trustedSource: {
                 header: 'Trusted source',
                 description:
-                    'My device was bought from the official Trezor Shop or a <link>trusted reseller</link>.',
+                    'Device bought from official Trezor Shop or <link>trusted reseller</link>.',
             },
             plasticWrap: {
                 header: 'Plastic wrap',
-                description:
-                    'The clear plastic wrap around the box had the Trezor logo printed on it.',
+                description: 'Clear plastic wrap around box had Trezor logo printed.',
             },
             packaging: {
                 header: 'Packaging',
-                description:
-                    'The package was sealed and intact, with no signs of tampering before unboxing.',
+                description: 'Package was sealed and intact, no tampering signs before unboxing.',
             },
             securitySeal: {
                 header: 'Holographic seal',
-                description:
-                    'The <link>holographic seal</link> was intact when I unboxed my device.',
+                description: '<link>Holographic seal</link> was intact when I unboxed.',
                 modal: {
-                    alertBox:
-                        'We sold this Trezor model with two different holographic seals. Both of them are valid.',
+                    alertBox: 'This Trezor model had two valid holographic seals.',
                     title: 'Check the holographic seal',
                     paragraph1:
-                        'Check that the holographic seal on your device was intact when unboxed, with no peeling, scratches, or damage.',
+                        'Check that the device’s holographic seal was intact when unboxed: no peeling, scratches, or damage.',
                     paragraph2: 'Proceed only if the seal was intact and undamaged.',
                 },
             },
-            declineButton: "I'm not sure",
+            declineButton: 'I’m not sure',
             step1: {
                 header: 'Trusted source',
                 description:
-                    'My device was bought from the official Trezor Shop or a <link>trusted reseller</link>.',
+                    'Device bought from official Trezor Shop or <link>trusted reseller</link>.',
             },
             step2: {
                 header: 'Holographic seal',
-                description:
-                    'The <link>holographic seal</link> was intact when I unboxed my device.',
+                description: '<link>Holographic seal</link> was intact when unboxed.',
                 modal: {
-                    alertBox:
-                        'We sold this Trezor model with two different holographic seals. Both of them are valid.',
+                    alertBox: 'This Trezor model had two valid holographic seals.',
                     title: 'Check the holographic seal',
-                    paragraph1:
-                        'Ensure the holographic seal on your device was intact when unboxed, with no peeling, scratches, or damage.',
+                    paragraph1: 'Ensure device seal was intact when unboxed—no damage or peeling.',
                     paragraph2: 'Proceed only if the seal was intact and undamaged.',
                 },
             },
             step3: {
                 header: 'Packaging',
-                description:
-                    'The package was sealed and intact, with no signs of tampering before unboxing.',
+                description: 'Package was sealed and intact, no tampering signs before unboxing.',
             },
         },
         deviceAuthenticitySuccessScreen: {
             title: 'Your Trezor is genuine',
-            subtitle: 'Your Trezor is now verified and safe to use.',
+            subtitle: 'Your Trezor is verified and safe.',
         },
         deviceTutorialScreen: {
-            title: 'Continue with a short tutorial on your Trezor',
+            title: 'Continue with a short device tutorial',
             actionLabel: 'Skip',
         },
         createOrRecoverCrossroadsScreen: {
             create: {
                 title: 'Create a new wallet',
-                subtitle: 'Open a new wallet and secure your assets with a unique wallet backup.',
+                subtitle: 'Open a new wallet and secure assets with a unique wallet backup.',
                 button: 'Get started',
             },
             recover: {
                 title: 'Recover access to assets',
                 subtitle:
-                    'Use a new Trezor to recover access to your assets if your previous hardware wallet was lost, stolen, or damaged.',
+                    'Recover assets if your previous hardware wallet was lost, stolen, or damaged using a new Trezor.',
                 button: 'Recover',
             },
         },
         createWalletLoadingScreen: {
-            title: "Let's protect your assets with a wallet backup",
+            title: 'Protect your assets with a wallet backup',
         },
         walletBackupTutorialScreen: {
             step1: {
-                callout: "What's a wallet backup?",
-                title: 'A wallet backup is a list of words that recovers access to your assets',
-                description: "You'll be prompted to write it down shortly.",
+                callout: 'What’s a wallet backup?',
+                title: 'A wallet backup is a word list that recovers access to assets',
+                description: 'You’ll be prompted to write this down soon.',
             },
             step2: {
                 callout: 'When do you need your wallet backup?',
-                title: 'You’ll need it if your Trezor gets...',
+                title: 'You’ll need it if your Trezor is...',
                 risks: {
                     stolen: 'Stolen',
                     lost: 'Lost',
@@ -1929,19 +1899,18 @@ export const messages = {
                 },
             },
             step3: {
-                callout: 'How do your wallet backup and Trezor differ?',
+                callout: 'How is a wallet backup different from your Trezor?',
                 title: 'Each has its own role',
                 section1: {
                     title: 'Trezor',
                     description: 'Confirms transactions',
-                    bullet1: 'Manage assets with the Trezor Suite app.',
-                    bullet2: 'Secures access to your assets.',
+                    bullet1: 'Manage assets with Trezor Suite app.',
+                    bullet2: 'Secures access to assets.',
                 },
                 section2: {
                     title: 'Wallet backup',
                     description: 'Restores access to assets',
-                    bullet1:
-                        'Use your wallet backup to recover access to your assets if something happens to your Trezor.',
+                    bullet1: 'Use wallet backup to recover assets if something happens to Trezor.',
                 },
             },
             step4: {
@@ -1950,44 +1919,40 @@ export const messages = {
                 description: 'No one can restore it—not even Trezor Support.',
             },
             step5: {
-                callout: 'Select how to restore access to your assets',
+                callout: 'Select how to restore access to assets',
                 title: 'Wallet backup type',
                 moreOptionsButton: 'More options',
                 backupOptions: {
                     'shamir-single': {
                         title: 'Single-share Backup',
-                        description:
-                            'Creates a single share of 20 words that is used to restore access to your assets.',
+                        description: 'Creates a single 20-word share to restore access to assets.',
                         callout: 'Recommended for your Trezor',
                     },
                     'shamir-advanced': {
                         title: 'Multi-share Backup',
-                        description:
-                            'Creates multiple shares of 20 words that are used to restore access to your assets.',
+                        description: 'Creates multiple 20-word shares to restore access to assets.',
                         callout: 'For experienced users',
                         calloutActionLabel: 'Learn',
                     },
                     '12-words': {
                         title: '12-word backup',
-                        description:
-                            'Creates a single list of 12 words that is used to restore access to your assets.',
+                        description: 'Creates a single 12-word list to restore access to assets.',
                     },
                     '24-words': {
                         title: '24-word backup',
-                        description:
-                            'Creates a single list of 24 words that is used to restore access to your assets.',
+                        description: 'Creates a single 24-word list to restore access to assets.',
                     },
                 },
             },
             step6: {
-                callout: "Let's start off right",
-                title: 'Get set before creating your wallet backup',
-                instruction1: 'Get a pen and your wallet backup card',
+                callout: 'Let’s start off right',
+                title: 'Prepare before making your wallet backup',
+                instruction1: 'Get a pen and wallet backup card',
                 instruction2: {
-                    single: 'Give yourself about 10 minutes to finish',
-                    multiple: 'Give yourself about 10 minutes per share',
+                    single: 'Allow around 10 minutes to finish',
+                    multiple: 'Allow about 10 minutes per share',
                 },
-                instruction3: "Make sure you're in a safe & private space",
+                instruction3: 'Be in a safe, private space',
                 holdToConfirmButton: 'Hold to start',
             },
         },
@@ -1998,9 +1963,9 @@ export const messages = {
             step1: {
                 callout: 'Using your wallet backup',
                 title: 'Regain access anytime',
-                step1: 'If your Trezor is lost, stolen, damaged, or you upgrade to a new one:',
+                step1: 'If your Trezor is lost, stolen, damaged, or you upgrade:',
                 step2: 'Get a new Trezor',
-                step3: 'Enter your wallet backup',
+                step3: 'Enter wallet backup',
                 step4: 'Regain access to your assets',
             },
             step2: {
@@ -2009,7 +1974,7 @@ export const messages = {
             },
             step3: {
                 callout: 'Storing your wallet backup',
-                title: 'Store your wallet backup in a secure, private place',
+                title: 'Keep your wallet backup in a secure, private place',
             },
             step4: {
                 callout: 'Protecting your wallet backup',
@@ -2026,30 +1991,29 @@ export const messages = {
             bullet2: {
                 title: 'Switching to Trezor?',
                 description:
-                    'A wallet created on an exchange or using different hardware may not have the same security as one created on your Trezor. <link>Learn more</link>',
+                    'A wallet from an exchange or other hardware may not have the same security as Trezor. <link>Learn more</link>',
             },
             callout: 'Recover assets',
             title: 'Get your wallet backup',
             description:
                 'Your wallet backup is one or more lists of words you wrote down when you first set up your previous hardware wallet.',
-            secondaryButton: "I don't have a wallet backup",
+            secondaryButton: 'I don’t have a wallet backup',
             bottomSheet: {
-                title: "I don't have a wallet backup",
+                title: 'I don’t have a wallet backup',
                 card1: {
                     title: "Can't find your wallet backup?",
-                    paragraph1:
-                        'Check every place where you might have stored it—drawers, safes, books.',
+                    paragraph1: 'Check everywhere you may have stored it—drawers, safes, books.',
                     cta: 'Learn more',
                 },
                 card2: {
                     title: 'Want to access your exchange account?',
                     paragraph1:
-                        "You can't directly recover your exchange account on Trezor, but you can always transfer your assets to it.",
+                        'You can’t recover your exchange account on Trezor, but you can always transfer assets to it.',
                     paragraph2: 'To transfer:',
                     bullets: {
                         '1': 'Set up your Trezor',
                         '2': 'Generate a receive address',
-                        '3': 'Use the receive address to transfer funds from the exchange account to your Trezor',
+                        '3': 'Use the receive address to transfer assets from the exchange account to Trezor',
                     },
                     cta: 'Set up my new Trezor',
                 },
@@ -2057,19 +2021,19 @@ export const messages = {
             walletEntropyInfo: {
                 title: 'How Trezor generates your wallet',
                 bullet1:
-                    "Your wallet's security depends on the initial randomness, known as entropy, used to generate the private keys and wallet backup. The stronger and more unpredictable it is, the harder your wallet is to guess or recreate.",
+                    'Your wallet’s security comes from initial randomness—entropy—used for private keys and wallet backup. The stronger this is, the harder your wallet is to guess.',
                 bullet2:
-                    'Trezor uses multiple independent sources of randomness to guarantee strong entropy, making your private keys unpredictable. You remain protected even if one source is compromised.',
+                    'Trezor uses independent randomness sources for strong entropy, making private keys unpredictable. You’re safe even if one source is compromised.',
                 bullet3:
-                    "Weak entropy means attackers can recreate the same 'random' numbers used to create a wallet, letting them calculate private keys and steal funds.",
+                    'Weak entropy lets attackers recreate ‘random’ numbers, generate private keys, and steal funds.',
                 bullet4:
-                    'If you have any doubts about the security of your backup, create a new wallet with Trezor and transfer your funds over.',
+                    'If unsure about your backup’s security, create a new wallet with Trezor and transfer your funds.',
             },
         },
         walletRecoveryRecapScreen: {
             step1: {
                 callout: 'Keep your wallet backup safe',
-                title: 'Make sure to return your wallet backup to a secure, private place',
+                title: 'Return your wallet backup to a secure, private place',
             },
             step2: {
                 callout: 'Protecting your wallet backup',
@@ -2080,33 +2044,32 @@ export const messages = {
             title: 'Your wallet backup failed.',
             subtitle: 'You need to wipe your device and create a wallet backup.',
             steps: {
-                wipe: 'Wipe your device to continue. This will erase all of its existing data.',
-                contact:
-                    'If you have assets associated with this device, contact Trezor support now.',
+                wipe: 'Wipe device to continue. This erases all device data.',
+                contact: 'If you have assets for this device, contact Trezor Support now.',
             },
             primaryButton: 'Wipe device',
             secondaryButton: 'Contact Trezor Support',
             alert: {
                 title: 'Erase all data?',
                 description:
-                    'No funds should be linked to this device. Wiping will delete all data. This cannot be undone.',
+                    'No assets should be linked. Wiping deletes all data and cannot be undone.',
                 primaryButton: 'Wipe device',
                 secondaryButton: 'Contact Trezor Support',
             },
         },
         congratulationsScreen: {
             title: "You're all set",
-            subtitle: 'Your {deviceName} is set up and ready for use.',
+            subtitle: 'Your {deviceName} is set up and ready.',
             continueButton: 'Go to Dashboard',
         },
         deviceDisconnectedAlert: {
-            title: 'Your Trezor has been disconnected',
+            title: 'Trezor disconnected',
             description: 'Connect your Trezor to start again.',
             reconnectButton: 'Reconnect Trezor',
         },
         cancelOnboardingAlert: {
             title: 'Cancel Trezor setup?',
-            description: 'Start again at any time.',
+            description: 'Start again anytime.',
             cancelButton: 'Yes, cancel',
             continueButton: 'Continue setup',
         },
@@ -2142,7 +2105,7 @@ export const messages = {
             hiddenTokensSection: {
                 title: 'Unrecognized tokens',
                 warning:
-                    'Proceed with caution. This transaction may include hidden or unrecognized tokens.',
+                    'Proceed with caution. Transaction may include hidden or unrecognized tokens.',
                 emptyTitle: 'No hidden tokens',
             },
             defiTokensSection: {
@@ -2189,7 +2152,7 @@ export const messages = {
             removeAccountAlert: {
                 title: 'Remove this asset from Trezor Suite?',
                 description:
-                    'Your assets remain safe. You can re-import them anytime using your public key (XPUB) or receive address.',
+                    'Your assets are safe. Re-import anytime with your public key (XPUB) or receive address.',
                 primaryButton: 'Remove asset',
             },
         },
@@ -2221,7 +2184,7 @@ export const messages = {
             hiddenTokensSection: {
                 title: 'Unrecognized tokens',
                 warning:
-                    'Proceed with caution. This transaction may include hidden or unrecognized tokens.',
+                    'Proceed with caution. Transaction may include hidden or unrecognized tokens.',
                 emptyTitle: 'No hidden tokens',
             },
             defiTokensSection: {
@@ -2237,7 +2200,7 @@ export const messages = {
         accountDetail: {
             stablecoinYield: {
                 defiYieldInfoText:
-                    'This token represents your position in the vault. It grows in value as yield accrues.',
+                    'This token represents your vault position. It grows as yield accrues.',
                 vault: 'Vault',
                 deposited: 'Deposited',
                 depositMore: 'Deposit more',
@@ -2256,10 +2219,10 @@ export const messages = {
                         'Bonus rewards are offered for a limited time and claimed separately in the Earn tab.',
                     footerApy: 'APY may change over time.',
                     footerApyApr: 'APY and APR rates can change over time.',
-                    footer: 'APY may change over time.',
+                    footer: 'APY may change.',
                     apyLabel: '{apy} APY',
                 },
-                infoText: 'This token represents your deposit and all rewards in stablecoin yield.',
+                infoText: 'This token represents your deposit and all stablecoin yield rewards.',
                 apy: 'Annual Percentage Yield',
             },
         },
@@ -2312,10 +2275,10 @@ export const messages = {
             title: 'Export labels',
             button: 'Export',
             description:
-                'Export transaction labels for this account. Compatible with other wallet applications that support the BIP-329 format.',
-            exportSuccessfulToast: 'Labels exported successfully',
+                'Export transaction labels for this account. Compatible with wallets that support BIP-329.',
+            exportSuccessfulToast: 'Labels exported',
             exportFailedToast: 'Labels export failed',
-            fileSavingNotSupported: 'File saving isn’t supported on mobile devices.',
+            fileSavingNotSupported: 'File saving isn’t supported on mobile.',
         },
     },
     transactions: {
@@ -2333,18 +2296,17 @@ export const messages = {
         phishing: {
             badge: 'Caution!',
             warning:
-                'This transaction appears to be suspicious and may be a scam.  <blogLink>Learn more</blogLink>',
+                'This transaction looks suspicious and may be a scam. <blogLink>Learn more</blogLink>',
             warningFakeToken: 'This transaction may include hidden or unrecognized tokens.',
             warningUnknownTx: "This transaction couldn't be fully verified.",
-            warningDustAmount:
-                'This transaction contains dust amounts, which can be used in scams.',
+            warningDustAmount: 'This transaction contains dust amounts used in scams.',
             warningZeroAmount: 'This transaction has a zero amount and may be suspicious.',
             warningTrc10Transfer: 'This transaction is a TRC10 transfer and may be suspicious.',
-            markedAsRecognized: 'You’ve confirmed this transaction is safe.',
+            markedAsRecognized: 'You’ve marked this transaction as safe.',
             hideTransaction: 'Mark as suspicious',
             unhideTransaction: 'Mark as safe',
             warningUnsolicitedAssetOffer:
-                "Someone offered you this balance, but you haven't received it yet. Claiming it requires a reserve.",
+                "Someone offered you this balance, but you haven't received it. Claiming it needs a reserve.",
         },
         emptyState: {
             title: 'No transactions',
@@ -2375,15 +2337,14 @@ export const messages = {
             cancelTransaction: {
                 button: 'Cancel transaction',
                 sheetTitle: 'Cancel transaction',
-                notice: 'A replacement transaction with no value and a higher fee will be sent to your own address, overriding the original transaction.',
+                notice: 'A zero-value transaction with a higher fee will be sent to your own address, cancelling the original transaction.',
                 originalFeeLabel: 'Original fee',
                 newFeeLabel: 'New fee',
                 confirmButton: 'Cancel transaction',
-                confirmOnDevice:
-                    'Follow the instructions on your Trezor to confirm the cancellation.',
+                confirmOnDevice: 'Follow the instructions on your Trezor to confirm.',
                 successToast: 'Transaction cancellation sent',
                 errorToast: 'Transaction cancellation failed: {error}',
-                errorToastGeneric: 'Transaction cancellation failed. Please try again.',
+                errorToastGeneric: 'Transaction cancellation failed. Try again.',
                 composeErrorMessage: 'Unable to prepare the cancellation transaction.',
             },
         },
@@ -2481,7 +2442,7 @@ export const messages = {
             addressesSheet: {
                 from: 'From {count}',
                 to: 'To {count}',
-                changeAddresses: 'Change {count,plural, one {address} other {addresses}}',
+                changeAddresses: 'Change {count, plural, one {address} other {addresses}}',
             },
         },
     },
@@ -2539,13 +2500,13 @@ export const messages = {
                 title: 'Earn ~{apy}% APY by staking your {symbol}',
                 titleApr: 'Earn ~{apr}% APR by staking your {symbol}',
                 descriptionWithRewards:
-                    'Stake your balance and earn ~{potentialRewards} {symbol} yearly at the current APY.',
+                    'Stake to earn ~{potentialRewards} {symbol} yearly at the current APY.',
                 descriptionWithRewardsApr:
-                    'Stake your balance and earn ~{potentialRewards} {symbol} yearly at the current APR.',
-                description: 'Make your {symbol} work for you. Start staking to earn rewards.',
+                    'Stake to earn ~{potentialRewards} {symbol} yearly at the current APR.',
+                description: 'Make your {symbol} work for you. Start staking for rewards.',
             },
             yieldBanner: {
-                description: 'Deposit your {symbol} in a yield vault and earn rewards on it.',
+                description: 'Deposit your {symbol} in a yield vault to earn rewards.',
             },
             discoveryFailedBanner: {
                 title: 'Some accounts couldn’t be loaded',
@@ -2554,10 +2515,10 @@ export const messages = {
             hiddenBanner: {
                 suspiciousTitle: 'Flagged as suspicious',
                 suspiciousDescription:
-                    'You received this token without requesting it. It may be a phishing attempt. Do not interact with its website.',
+                    "You received this token without requesting it. It may be a phishing attempt. Don't interact with its website.",
                 hiddenTitle: 'Hidden by you',
                 hiddenDescription:
-                    '{asset} does not appear in your asset list, but it still works normally.',
+                    '{asset} doesn’t appear in your asset list, but it still works normally.',
             },
             headerTitle: 'Asset details',
         },
@@ -2635,14 +2596,12 @@ export const messages = {
     modulePassphrase: {
         title: 'Passphrase',
         subtitle:
-            'Entering a <bold>passphrase opens a distinct wallet</bold> secured by that specific phrase.',
+            'Entering a <bold>passphrase opens a different wallet</bold> secured by that phrase.',
         featureAuthorizationError: "The passphrase you've entered is incorrect.",
         alertCard: {
-            paragraphWarning1:
-                "It's essential to understand how a passphrase works before using it.",
-            paragraphWarning2:
-                'Store your passphrase separately from your wallet backup and Trezor device.',
-            paragraphWarning3: 'No one can recover it, not even Trezor Support.',
+            paragraphWarning1: "It's essential to know how a passphrase works before using it.",
+            paragraphWarning2: 'Keep your passphrase separate from your wallet backup and Trezor.',
+            paragraphWarning3: 'No one can recover it—not even Trezor Support.',
             button: 'How a passphrase works',
         },
         form: {
@@ -2659,7 +2618,7 @@ export const messages = {
             button: 'No passphrase',
         },
         loading: {
-            title: 'Checking passphrase wallet for balances & transactions...',
+            title: 'Checking Passphrase wallet for balances & transactions...',
             subtitle: 'This may take up to a minute.',
         },
         confirmOnDevice: {
@@ -2672,15 +2631,14 @@ export const messages = {
             },
         },
         emptyPassphraseWallet: {
-            title: 'This passphrase wallet is empty',
+            title: 'This Passphrase wallet is empty',
             confirmCard: {
-                description:
-                    "This wallet is empty and hasn't been used before. Do you want to open it?",
+                description: 'This wallet is empty and unused. Open it?',
                 button: 'Yes, open',
             },
             expectingPassphraseWallet: {
-                title: 'Expecting a passphrase wallet with funds?',
-                description: 'There may be a typo. Please re-enter your passphrase.',
+                title: 'Expecting a Passphrase wallet with funds?',
+                description: 'There may be a typo. Re-enter your passphrase.',
                 button: 'Try again',
             },
             confirmEmptyWalletSheet: {
@@ -2693,10 +2651,10 @@ export const messages = {
                 alertTitle: 'No one can recover your passphrase, not even Trezor Support',
             },
             verifyEmptyWallet: {
-                title: 'Confirm empty passphrase wallet',
+                title: 'Confirm empty Passphrase wallet',
                 description: 'Re-enter your passphrase to open this wallet.',
                 alertTitle:
-                    "<bold>Make an offline backup of your passphrase. It can't be recovered</bold>, not even by Trezor support.",
+                    "<bold>Make an offline backup of your passphrase. It can't be recovered</bold>, not even by Trezor Support.",
                 passphraseMismatchAlert: {
                     title: 'Passphrase mismatch',
                     description: 'Try again and re-enter your passphrase.',
@@ -2728,20 +2686,20 @@ export const messages = {
         outputs: {
             title: '{assetName} Send',
             correctNetworkMessage:
-                "Make sure that you're sending to an address\non {networkName} network. <link>Learn more</link>",
+                "Make sure you're sending to an address\non {networkName}. <link>Learn more</link>",
             tokenOfNetworkSheet: {
-                title: "You're about to send {tokenSymbol} that runs on {networkName} network.",
+                title: "You're sending {tokenSymbol} on {networkName}.",
                 body: {
                     self: {
                         subtitle: 'Sending to yourself?',
-                        text: 'Make sure your exchange or wallet supports this token on {networkName} network.',
+                        text: 'Make sure your exchange or wallet supports this token on {networkName}.',
                     },
                     outside: {
                         subtitle: 'Sending to someone else?',
-                        text: 'Confirm they can accept this token on the {networkName} network.',
+                        text: 'Confirm they can accept this token on {networkName}.',
                     },
                 },
-                warning: 'Sending to the wrong network may result in the loss of funds.',
+                warning: 'Sending to the wrong network may cause fund loss.',
             },
             recipients: {
                 title: 'Recipient & amount',
@@ -2753,41 +2711,39 @@ export const messages = {
                     primaryName: 'Wallet: {name}',
                 },
                 autocorrect: {
-                    convertedToLowercase: 'The address has been converted to lowercase.',
-                    addedBitcoincashPrefix:
-                        'The address has been updated with the bitcoincash: prefix.',
+                    convertedToLowercase: 'The address was converted to lowercase.',
+                    addedBitcoincashPrefix: 'The address was updated with bitcoincash: prefix.',
                 },
                 checksum: {
-                    label: "We've adjusted the casing of your address to match the checksum format. <link>Learn more</link>",
+                    label: "We've adjusted your address casing for checksum format. <link>Learn more</link>",
                     alert: {
                         title: 'This address needs to be converted to checksum format.',
-                        body: 'This will adjust the casing of your address to match the checksum format and allow us to properly validate your address. <link>Learn more</link>',
+                        body: 'This adjusts the address casing to checksum format to validate it. <link>Learn more</link>',
                         primaryButton: 'Convert',
                     },
                 },
                 solAssociatedAccountAddress: {
-                    label: "You're sending funds to an associated account, such as a token or staking account. <link>Learn more</link>",
+                    label: "You're sending funds to an associated account, like a token or staking account. <link>Learn more</link>",
                     alert: {
-                        title: 'Unable to verify address history. Check that the address is correct.',
+                        title: "Can't verify address history. Check if it's correct.",
                     },
                 },
                 addressQrLabel: 'Scan recipient address',
                 qrNetworkMismatch:
-                    'This QR code is for {qrNetwork}, but your account is on {accountNetwork}. Please switch to the correct network.',
-                amountLabel: 'Amount to be sent',
+                    'QR shows {qrNetwork}, but your account is on {accountNetwork}. Switch networks.',
+                amountLabel: 'Amount to send',
                 maxButton: 'Send max',
                 destinationTag: {
                     label: 'Memo/Destination tag',
                     warning:
-                        "Exchanges use this to identify your account. Get your memo/destination tag from your {network} account. Make sure you really don't need it.",
-                    info: 'Online exchanges require this to identify your account. Get your memo/destination tag from your exchange.',
+                        'Exchanges use this to identify your account. Get your memo/destination tag from your {network} account. Make sure you don’t need it.',
+                    info: 'Exchanges need this to identify your account. Get your memo/destination tag from your exchange.',
                     linkText: "<link>What's this?</link>",
                 },
                 smartContract: {
                     alert: {
                         title: 'This is a smart contract address.',
-                        description:
-                            'Accidentally sending to a smart contract address may result in the loss of funds.',
+                        description: 'Sending to a smart contract address may cause fund loss.',
                         primaryButton: 'I understand',
                     },
                 },
@@ -2802,13 +2758,13 @@ export const messages = {
                 },
                 stellar: {
                     missingTrustline:
-                        'The recipient has not added {symbol}. The receiving account must add this asset before it can receive it.',
+                        "Recipient hasn't added {symbol}. They must add it to receive.",
                 },
                 cardano: {
                     tokenSendMinAdaAmount: {
                         title: 'Minimum {networkDisplaySymbol}',
                         description:
-                            'Transactions with tokens need a minimum of {networkDisplaySymbol}, based on how many token types they include.',
+                            'Token transactions need a minimum of {networkDisplaySymbol}, based on type count.',
                         notEnough: 'Not enough {networkDisplaySymbol} for this transaction.',
                     },
                 },
@@ -2821,12 +2777,12 @@ export const messages = {
                 inputPlaceholder: 'Enter your note',
                 saveButton: 'Save',
                 removeButton: 'Remove',
-                info: 'Adds 1 {networkDisplaySymbol} to the network fee.',
+                info: 'Adds 1 {networkDisplaySymbol} to the fee.',
             },
             accountActivationFee: 'Activation fee',
             accountActivationFeeTitle: 'Activation fee',
             accountActivationFeeDescription:
-                'New {networkName} accounts require a one-time 1 {networkDisplaySymbol} network fee to activate.',
+                'New {networkName} accounts need a one-time 1 {networkDisplaySymbol} fee to activate.',
         },
         fees: {
             unavailable: 'Network fee information is unavailable.',
@@ -2851,9 +2807,9 @@ export const messages = {
             search: {
                 placeholder: 'Search for address or transaction ID',
                 noCoins: 'No coins',
-                message: 'Check the spelling or try again',
+                message: 'Check spelling or try again',
             },
-            notEnoughCoins: 'Select additional coins to match amount or turn off coin control',
+            notEnoughCoins: 'Select more coins to match amount or turn off coin control',
             utxos: {
                 selected: 'Selected',
                 remaining: 'Remaining to select',
@@ -2861,8 +2817,7 @@ export const messages = {
             },
             disable: {
                 title: 'Turn off Coin Control?',
-                description:
-                    'Trezor Suite will automatically select coins that match the amount you want to send.',
+                description: 'Trezor Suite will auto-select coins to match your amount.',
                 primaryButton: 'Turn off',
                 secondaryButton: 'Cancel',
             },
@@ -2876,31 +2831,31 @@ export const messages = {
             destinationTagTitle: 'Confirm the XRP destination tag on your Trezor',
             address: {
                 title: 'Verify the address',
-                step1: 'Go to the app or website where you originally got the address.',
-                step2: "Compare the original address with what's on your Trezor.",
+                step1: 'Go to the app or website you got the address from.',
+                step2: 'Compare the original address with your Trezor.',
                 step3: 'If they match exactly, confirm on your Trezor.',
                 ensSendingTo: 'Sending to {ensName}',
                 ensWalletAddress: 'Wallet address: {address}',
                 originBottomSheet: {
                     title: "What's the place of origin?",
-                    subtitle: 'Think how you initially retrieved the address.',
+                    subtitle: 'Think about how you got the address.',
                     exchange: {
                         header: 'Online exchange',
-                        body: 'The original address can be found in the “receive” or “deposit” section of your online exchange.',
+                        body: 'The original address is in your online exchange’s “receive” or “deposit” section.',
                     },
                     person: {
-                        header: 'Person or a friend',
-                        body: 'If someone sent it to you, it was probably shared via a messaging app.',
+                        header: 'Person or friend',
+                        body: 'If someone sent it, it was likely via a messaging app.',
                     },
                 },
                 compareBottomSheet: {
                     why: {
                         header: 'Why compare?',
-                        body: 'Checking your Trezor against the original address is the only truly secure way of checking for mistakes or hacks.',
+                        body: 'Checking your Trezor against the original is the only secure way to check for errors or hacks.',
                     },
                     how: {
                         header: 'How to compare?',
-                        body: 'Always check both addresses against each other. Character for character, end to end.',
+                        body: 'Check both addresses—every character, start to finish.',
                     },
                 },
             },
@@ -2927,14 +2882,14 @@ export const messages = {
             subtitle: {
                 fwRevision: "Your Trezor's firmware authenticity check failed.",
                 deviceAuthenticity: 'Device authentication check failed.',
-                deviceId: 'The security check (ID validity check) failed.',
-                invariability: 'Your Trezor model or color appears to have been manipulated.',
-                entropy: 'Security check (entropy verification) failed.',
+                deviceId: 'The security check (ID validity) failed.',
+                invariability: 'Your Trezor model or color appears tampered.',
+                entropy: 'Security check (entropy) failed.',
             },
             steps: {
                 disconnectDevice: 'Disconnect your device from your phone.',
-                avoidUsingDevice: 'Do not use this device or send funds to it.',
-                contactSupport: 'Continue to Trezor Support and use the Chat option.',
+                avoidUsingDevice: 'Don’t use this device or send funds to it.',
+                contactSupport: 'Proceed to Trezor Support and use Chat.',
             },
             buttonContactSupport: 'Contact Trezor Support',
         },
@@ -3149,26 +3104,26 @@ export const messages = {
                     benefits:
                         "Stake your {displaySymbol} to receive rewards and help enhance the network's security and stability.",
                     firstItem:
-                        'Your private keys stay on your Trezor device. Only you can initiate staking and unstaking, and Everstake never has access to your private keys.',
+                        'Private keys stay on your Trezor. Only you can stake. Everstake never accesses your private keys.',
                     secondItem:
-                        "Staked {displaySymbol} is held in Everstake's smart contracts and is subject to smart contract and operational risks that are not covered by your Trezor device's security protections.",
+                        'Staked {displaySymbol} is kept in Everstake smart contracts and faces risks not covered by your Trezor’s protections.',
                 },
                 sol: {
                     firstItem:
-                        "Stake your {displaySymbol} to receive rewards and help enhance the network's security and stability.",
+                        'Stake your {displaySymbol} to earn rewards and boost network security.',
                     secondItem:
-                        'With Trezor Suite, easily and securely delegate your {displaySymbol} voting rights to the Everstake validator node. Earn rewards, rely on a trusted validator, and retain full ownership of your assets.',
+                        'With Trezor Suite, securely delegate your {displaySymbol} voting rights to Everstake. Earn rewards, rely on a trusted validator, keep full asset control.',
                 },
                 firstItem:
-                    'Everstake maintains and protects your staked {displaySymbol} with their smart contracts, infrastructure, and technology.',
+                    'Everstake protects your staked {displaySymbol} via smart contracts and infrastructure.',
                 secondItem:
-                    "When you stake, the responsibility for your funds' security transitions from your Trezor device to Everstake.",
+                    "When you stake, Everstake takes over responsibility for your funds' security.",
                 title: 'Delegate to Everstake',
             },
             entryPeriodCard: {
                 title: 'Confirm activation period',
                 firstItem: 'Staking activation currently takes up to {entryPeriodInDays} days.',
-                secondItem: "You can't cancel your stake during this period.",
+                secondItem: "You can't cancel your stake during this time.",
             },
         },
         earnTransactionDataReviewScreen: {
@@ -3178,7 +3133,7 @@ export const messages = {
             completeTitle: 'Staking complete',
             completeAmountLabel: 'Staked',
             completeDescription:
-                'You will earn rewards after the {days, plural, one {# day} other {# days}} warm-up period',
+                'Rewards start after {days, plural, one {# day} other {# days}} of warm-up',
             viewTransactionButton: 'Stake now',
             pushTransactionFailedAlert: {
                 title: 'Transaction failed',
@@ -3209,20 +3164,20 @@ export const messages = {
             pushTransactionFailedAlert: {
                 title: 'Transaction failed',
                 description: 'Failed to complete your unstaking transaction. Try again.',
-                primaryButton: 'Go to Dashboard',
+                primaryButton: 'Dashboard',
             },
             pendingTransactionConflictAlert: {
                 title: 'Pending transaction detected',
                 description:
                     'An unstaking transaction is already pending for this account. Wait for it to confirm before unstaking again.',
-                primaryButton: 'Go to Dashboard',
+                primaryButton: 'Dashboard',
             },
             signTransactionFailedAlert: {
                 title: 'Transaction was not signed',
                 description: 'Your account balance may have changed. Review and try again.',
-                primaryButton: 'Try again',
+                primaryButton: 'Retry',
             },
-            successMessage: "You're all set",
+            successMessage: 'Ready',
         },
         earnUnstakeOutputItem: {
             title: 'Unstake',
@@ -3266,11 +3221,11 @@ export const messages = {
                     'Insufficient funds remaining after the reserve for future network fees.',
                 tooManyDecimals: 'Too many decimal places.',
             },
-            estimatedRewardsPlaceholder: 'Enter amount to see rewards',
+            estimatedRewardsPlaceholder: 'Enter amount to view rewards',
             withdrawalFeesBanner:
                 "We've left {amount} {displaySymbol} in your account so you can pay future network fees.",
             insufficientBalanceBanner:
-                'Not enough {displaySymbol}. Staking requires at least {minAmount} {displaySymbol} plus network fees.',
+                'Not enough {displaySymbol}. Staking requires at least {minAmount} {displaySymbol} plus fees.',
             insufficientBalanceBannerButton: 'Buy {displaySymbol}',
         },
         unstakeFormScreen: {
@@ -3283,7 +3238,7 @@ export const messages = {
                     "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat}.",
                 insufficientBalance: 'Insufficient staked balance to unstake this amount.',
                 tooManyDecimals: 'Too many decimal places.',
-                amountBelowMin: 'The minimum amount to unstake is {minAmount} {networkSymbol}.',
+                amountBelowMin: 'Minimum to unstake: {minAmount} {networkSymbol}.',
             },
         },
         unstakeFlowScreen: {
@@ -3357,16 +3312,15 @@ export const messages = {
                     cta: 'Enable {networkName}',
                 },
                 stablecoinYield: {
-                    title: 'Enable {networkName} to use stablecoin yield',
-                    subtitle:
-                        'Add the {networkName} network to deposit eligible stablecoins and earn yield.',
+                    title: 'Enable {networkName} for stablecoin yield',
+                    subtitle: 'Add {networkName} network to deposit stablecoins and earn yield.',
                     cta: 'Enable {networkName}',
                 },
             },
-            adaInfo: 'Your ADA stays fully accessible while staked.',
+            adaInfo: 'Your ADA stays accessible while staked.',
             claimRewards: {
                 title: 'Bonus rewards to claim',
-                subtitle: 'Select an account to claim bonus rewards.',
+                subtitle: 'Select account to claim bonus rewards.',
             },
             title: 'Earn',
         },
@@ -3404,14 +3358,14 @@ export const messages = {
                     titleEthereum: 'Staking activation',
                     titleSolana: 'Staking activation',
                     description: '~{entryPeriod, plural, one {# day} other {# days}}',
-                    title: 'Staking activation',
+                    title: 'Activate staking',
                 },
                 third: {
                     titleEthereum: 'Receive weekly rewards',
                     titleSolana:
                         'Receive rewards every ~{days, plural, one {# day} other {# days}}',
                     description: '~{apy}% APY',
-                    title: 'Receive weekly rewards',
+                    title: 'Get weekly rewards',
                 },
             },
             unstakeTimelineTitle: 'Unstake',
@@ -3531,7 +3485,7 @@ export const messages = {
                 },
             },
             title: 'How DeFi Yield works',
-            subtitle: 'Put your assets to work and earn yield.',
+            subtitle: 'Put your assets to work—earn yield.',
         },
         yieldConsentsScreen: {
             terms: "By using the {providerName} protocol in this app, you agree to Trezor's <tos>Terms of Use</tos> and acknowledge <disclaimer>{providerName}'s Disclaimer</disclaimer>.",
@@ -3625,7 +3579,7 @@ export const messages = {
                 approvalResetNotSupported: {
                     title: 'Approval reset not supported',
                     description:
-                        'This deposit needs an approval reset first. Revoking is not supported on mobile yet.',
+                        "This deposit needs approval reset. Revoking isn't supported on mobile yet.",
                 },
                 insufficientFeeReserve: {
                     title: 'You need at least {amount} {nativeSymbol} to cover the network fees.',
@@ -3665,9 +3619,9 @@ export const messages = {
                 'Amount switched to {vaultTokenSymbol} to withdraw your entire balance, including yield earned up to the moment the transaction is processed.',
             title: 'Withdraw',
             supplied: 'Supplied:',
-            maximumFee: 'Maximum fee',
+            maximumFee: 'Max fee',
             feeToBeCalculated: 'To be calculated',
-            amountExceedsSupplied: 'The amount exceeds your supplied balance.',
+            amountExceedsSupplied: 'Amount exceeds supplied balance.',
             validation: {
                 amountIsZero: 'Amount must be greater than 0.',
                 tooManyDecimals: 'Too many decimal places.',
@@ -3699,7 +3653,7 @@ export const messages = {
         yieldDepositApprovalReviewScreen: {
             title: 'Confirm on Trezor',
             submitButton: 'Approve',
-            successMessage: "You're all set",
+            successMessage: 'Ready',
         },
         yieldDepositRevokeReviewScreen: {
             title: 'Confirm on Trezor',
@@ -3709,18 +3663,18 @@ export const messages = {
         yieldDepositReviewScreen: {
             title: 'Confirm on Trezor',
             submitButton: 'Deposit',
-            successMessage: "You're all set",
+            successMessage: 'Ready',
         },
         yieldWithdrawReviewScreen: {
             title: 'Confirm on Trezor',
             submitButton: 'Withdraw',
             redeemSubmitButton: 'Redeem',
-            successMessage: "You're all set.",
+            successMessage: 'Ready.',
         },
         yieldClaimReviewScreen: {
             title: 'Confirm on Trezor',
             submitButton: 'Claim now',
-            successMessage: "You're all set.",
+            successMessage: 'Ready.',
         },
         yieldDepositCompleteScreen: {
             title: 'Deposit complete',
@@ -3744,7 +3698,7 @@ export const messages = {
             deposited: 'Deposited',
             withdrawalAmount: 'Withdrawal amount',
             backToOverview: 'Back to overview',
-            sendAndBackToOverview: 'Send & go back to overview',
+            sendAndBackToOverview: 'Send & overview',
         },
         transactionCompleteScreen: {
             doneButton: 'Done',
@@ -3787,7 +3741,7 @@ export const messages = {
                 unwrapTitle: 'Unwrap',
             },
             alerts: {
-                primaryButton: 'Go to homepage',
+                primaryButton: 'Homepage',
                 wrap: {
                     signTransactionFailed: {
                         title: 'Transaction was not signed',
@@ -3935,8 +3889,8 @@ export const messages = {
             aprFooter: 'APR may change over time.',
         },
         stakingRate: {
-            apyDescription: 'Estimates yearly staking rewards with compounding.',
-            aprDescription: 'Estimates yearly staking rewards without compounding.',
+            apyDescription: 'Yearly staking reward estimate with compounding.',
+            aprDescription: 'Yearly staking reward estimate without compounding.',
         },
         tron: {
             votes: 'Votes',
@@ -3944,7 +3898,7 @@ export const messages = {
             votesLeftBadge: '{count, plural, one {# vote left} other {# votes left}}',
             votesBottomSheet: {
                 title: 'Assign all votes to earn more rewards.',
-                description: 'Staking can currently be managed only in Trezor Suite for desktop.',
+                description: 'Staking management is only available in Trezor Suite for desktop.',
             },
             votesLeftNotice:
                 '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
@@ -4004,8 +3958,8 @@ export const messages = {
             accountLimitBanner:
                 'Due to transaction size limits, you can claim from up to {limit} accounts per transaction. This transaction claims up to {amount} {symbol}. Repeat to claim the rest.',
             insufficientFeeBalance: {
-                title: 'Insufficient {displaySymbol} to cover the transaction fee.',
-                description: 'You only have {amount} available.',
+                title: 'Insufficient {displaySymbol} to cover fee.',
+                description: 'Only {amount} available.',
             },
         },
         claimTransactionDataReviewScreen: {
@@ -4018,71 +3972,71 @@ export const messages = {
             pushTransactionFailedAlert: {
                 title: 'Transaction failed',
                 description: 'Failed to complete your claim transaction. Try again.',
-                primaryButton: 'Go to Dashboard',
+                primaryButton: 'Dashboard',
             },
             pendingTransactionConflictAlert: {
                 title: 'Pending transaction detected',
                 description:
                     'A claim transaction is already pending for this account. Wait for it to confirm before claiming again.',
-                primaryButton: 'Go to Dashboard',
+                primaryButton: 'Dashboard',
             },
             signTransactionFailedAlert: {
                 title: 'Transaction was not signed',
                 description: 'Your account balance may have changed. Review and try again.',
-                primaryButton: 'Try again',
+                primaryButton: 'Retry',
             },
-            successMessage: "You're all set",
+            successMessage: 'Ready',
         },
         stakingBottomSheet: {
             description:
                 'Staking accounts can be viewed but not managed in the Trezor Suite mobile app.',
-            title: 'Manage staking in the Trezor Suite desktop app',
+            title: 'Manage staking in Trezor Suite desktop app',
         },
         claimSummaryOutputItem: {
-            title: 'Total including fee',
+            title: 'Total, fee included',
         },
         stablecoinYield: 'Stablecoin yield',
         stakedAutomatically: 'Staked automatically',
         fullBalance: 'Full balance',
-        adaStaysFullyAccessuble: 'Your ADA stays fully accessible while staked.',
+        adaStaysFullyAccessuble: 'Your ADA stays accessible while staked.',
         infoBanner: {
-            updateProviderTitle: 'Save your ADA rewards by updating your staking provider',
+            updateProviderTitle: 'Save your ADA rewards by updating provider',
             newProviderTitle: 'Earn ~{apy}% APY with our new provider',
             updateProviderButton: 'Update provider',
             providerReducingRewards:
-                "You're earning nearly 0% in ADA rewards right now. Switch to Everstake to earn up to {apy}% APY. Your funds and past rewards are safe.",
+                "You're earning almost 0% in ADA rewards. Switch to Everstake to earn up to {apy}% APY. Funds and rewards stay safe.",
             updateToNewProvider:
-                'Update to our new provider, Everstake, and earn ~{apy}% APY. Your {symbol} with our previous provider is safe, and your rewards stay intact, though rates aren’t guaranteed.',
+                'Update to Everstake and earn ~{apy}% APY. Your {symbol} with the old provider is safe; rewards stay, rates not guaranteed.',
             rewardsReduced: 'Cardano staking rewards reduced',
         },
         goToVault: 'Go to vault',
         yieldInsufficientBalance: {
-            title: "You don't have enough {tokenSymbol}",
-            subtitle: 'Get more {tokenSymbol} in this account to start earning yield.',
+            title: 'Not enough {tokenSymbol}',
+            subtitle: 'Get more {tokenSymbol} in this account to earn yield.',
             getButton: 'Get more {tokenSymbol}',
         },
         ratePercentage: '~{apy}% Rate',
         stakingInsufficientBalance: {
-            title: "You don't have enough {displaySymbol}",
-            subtitle: 'Minimum amount to stake is {minAmount} {displaySymbol}.',
+            title: 'Not enough {displaySymbol}',
+            subtitle: 'Minimum to stake: {minAmount} {displaySymbol}.',
             getButton: 'Get more {displaySymbol}',
         },
-        rewardsPerEpoch: 'Next estimated reward',
+        rewardsPerEpoch: 'Next reward estimate',
         apy: 'Annual Percentage Yield',
         apr: 'Annual Percentage Rate',
-        stakingCanBeManaged: 'Manage your staking accounts in the',
+        stakingCanBeManaged: 'Manage staking accounts in',
         trezorDesktop: 'Trezor Suite desktop app.',
         stakePendingCard: {
             totalStakePending: 'Pending stake',
-            addingToStakingPool: 'Staking activation',
-            activatingStake: 'Staking activation',
+            addingToStakingPool: 'Activate staking',
+            activatingStake: 'Activating stake',
             totalStakeActivating: 'Pending stake',
             transactionPending: 'Transaction pending',
         },
         claimableCard: {
             claimable: 'Claimable',
             claimButton: 'Claim',
-            readyToClaim: '{amount} ready to be claimed',
+            readyToClaim: '{amount} ready to claim',
         },
     },
     moduleTrading: {
@@ -4105,17 +4059,17 @@ export const messages = {
             fixed: {
                 title: 'Fixed-rate offers',
                 titleOffers: 'Fixed-rate offers',
-                description: 'Lock in your rate for 15 minutes by paying a higher fee.',
+                description: 'Lock your rate for 15 min by paying a higher fee.',
             },
             float: {
                 title: 'Floating-rate offers',
                 titleOffers: 'Floating-rate offers',
-                description: 'Get an estimated rate that may adjust with real-time market changes.',
+                description: 'Get an estimated rate that updates in real time.',
             },
             dex: {
                 title: 'DEX',
                 description:
-                    'A decentralized exchange (DEX) allows you to trade {coinLabel} directly on the blockchain without the need for a central authority or intermediary.',
+                    'A decentralized exchange (DEX) lets you trade {coinLabel} on the blockchain without a central authority.',
             },
             filters: {
                 all: 'All',
@@ -4142,7 +4096,7 @@ export const messages = {
             selectedPaymentMethod: 'Selected payment method',
             selectedReceiveMethod: 'Selected receive method',
             provider: 'Provider',
-            quotesLoadingLabel: 'Searching for your best offer...',
+            quotesLoadingLabel: 'Looking for best offer...',
             baseCurrencyAmountLabel: 'Amount in base currency',
             footer: {
                 providerDisclaimer: 'This service is offered by {companyName}, not Trezor.',
@@ -4159,7 +4113,7 @@ export const messages = {
                     item5: "Trezor's Terms of Use",
                 },
                 termsOfProvider:
-                    'This service is offered by {companyName}, not Trezor. <link>Terms apply</link>',
+                    'Service provided by {companyName}, not Trezor. <link>Terms apply</link>',
             },
             balance: 'Balance:',
             providerOffer: 'Provider offer: {amount}',
@@ -4171,33 +4125,32 @@ export const messages = {
                 concierge: 'Concierge',
             },
             concierge: {
-                noProvidersAvailable: 'No providers available for this country.',
+                noProvidersAvailable: 'No providers for your country.',
                 alert: {
                     labelBuy:
-                        'For buys over 50,000 EUR, use Concierge for competitive, private, and secure trades.',
+                        'For buys over 50,000 EUR, use Concierge for private, competitive, secure trades.',
                     labelSell:
-                        'For sells over 50,000 EUR, use Concierge for competitive, private, and secure trades.',
+                        'For sells over 50,000 EUR, use Concierge for private, competitive, secure trades.',
                     ctaBuy: 'Buy with Concierge',
                     ctaSell: 'Sell with Concierge',
                 },
                 infoCard: {
                     title: 'Large trades, made simple',
                     description:
-                        'Get private, competitive pricing for trades over 50,000 EUR, handled by a dedicated specialist.',
+                        'Get private, competitive pricing for trades over 50,000 EUR, handled by a specialist.',
                     items: {
                         pricing: {
                             title: 'Competitive pricing',
-                            description: 'Avoid slippage and get a tailored quote for your trade.',
+                            description: 'Avoid slippage with a tailored quote.',
                         },
                         specialist: {
                             title: 'Dedicated specialist',
-                            description:
-                                'One expert handles your trade and answers all your questions.',
+                            description: 'One expert guides your trade and answers questions.',
                         },
                         execution: {
-                            title: 'Expedited execution & settlement',
+                            title: 'Faster execution & settlement',
                             description:
-                                'Lock in your price instantly. Funds typically arrive the next business day.',
+                                'Lock your price instantly. Funds usually arrive next business day.',
                         },
                     },
                 },
@@ -4219,7 +4172,7 @@ export const messages = {
                 title: 'You pay',
                 amountLabel: 'You pay',
             },
-            buttonTitle: 'Select fiat currency',
+            buttonTitle: 'Select fiat',
         },
         selectCoinToSell: {
             title: 'You pay',
@@ -4230,28 +4183,28 @@ export const messages = {
             buttonTitle: 'Select asset',
             amountLabel: 'You get',
             amountNotAvailableAlert: {
-                title: 'Not available yet',
-                description: "Currently, swaps only let you enter the amount you're paying.",
+                title: 'Amount not available',
+                description: 'You can only enter the amount you pay when swapping.',
             },
         },
         assetSwitcher: {
             buttonAccessibilityLabel: 'Switch assets',
             inactiveNetworkAlert: {
-                title: 'Pay with another asset',
+                title: 'Pay with different asset',
                 description:
-                    'To pay with {asset} on {network}, first turn on this network in Settings.',
+                    'To pay with {asset} on {network}, enable this network in Settings first.',
             },
         },
         fiatCurrencySheet: {
             title: 'Currency',
             emptyTitle: 'Currency not found',
-            emptyDescription: 'Check the spelling or browse the list to select an option.',
+            emptyDescription: 'Check spelling or browse the list to pick one.',
             searchInputPlaceholder: 'Search country or ticker',
         },
         tradeableAssetsSheet: {
             title: 'Assets',
             emptyTitleText: 'No coin or token found',
-            emptyDescriptionText: 'Check the spelling or browse the list to select an asset.',
+            emptyDescriptionText: 'Check spelling or browse to select an asset.',
             searchInputPlaceholderText: 'Search',
             allFilterTabTitle: 'All',
             networkPickerLabel: 'Network',
@@ -4265,7 +4218,7 @@ export const messages = {
             favouritesAdd: 'Add to favorites',
             favouritesRemove: 'Remove from favorites',
             emptyTitle: 'Coin not found',
-            emptyDescription: 'Check the spelling or browse the list to select an option.',
+            emptyDescription: 'Check spelling or browse the list to pick one.',
             searchInputPlaceholder: 'Search tokens or address',
         },
         accountScreen: {
@@ -4273,69 +4226,68 @@ export const messages = {
                 title: 'No account',
                 activate: 'Activate {network}',
                 viewOnly: {
-                    description: 'You need to connect your device to add a new account.',
+                    description: 'Connect your device to add a new account.',
                     title: 'Account not found',
                 },
                 networkNotEnabled: {
-                    noAccountDescription: 'No accounts match the selected asset.',
+                    noAccountDescription: 'No accounts match your selected asset.',
                     title: 'Account not found',
-                    description: 'No account found for selected asset.',
+                    description: 'No account for selected asset.',
                 },
                 portfolioTracker: {
-                    description:
-                        "You don't have an account for this asset imported in the Portfolio Tracker.",
+                    description: 'No account for this asset in Portfolio Tracker.',
                     title: 'Account not found',
                 },
             },
             addressEmpty: {
                 title: 'Address not found',
-                description: 'Check the spelling or browse the list to select an option.',
+                description: 'Check spelling or browse the list to pick one.',
             },
             titleStep1: 'Select account',
             receiveAddressTitle: 'Receive address',
             searchPlaceholder: 'Search',
             newAddress: 'New address',
             usedAddresses: 'Used addresses',
-            step2Hint: 'Select to display account addresses',
-            balanceFiat: 'Balance in fiat',
+            step2Hint: 'Select to show account addresses',
+            balanceFiat: 'Fiat balance',
             balanceCrypto: 'Balance in {coinLabel}',
         },
         validators: {
-            min: 'Minimum is {min}',
-            max: 'Maximum is {max}',
-            noQuotes: 'No offers found. Adjust the currency, assets, or amounts.',
+            min: 'Min is {min}',
+            max: 'Max is {max}',
+            noQuotes: 'No offers found. Adjust currency, assets, or amounts.',
             insufficientBalance: 'Insufficient funds',
-            dustLimit: 'Amount is lower than the dust limit',
-            networkReserve: 'Not enough {displaySymbol} remaining after reserving network fees',
+            dustLimit: 'Amount is below the dust limit',
+            networkReserve: 'Not enough {displaySymbol} left after network fees',
         },
         tradingBuyPreviewScreen: {
-            title: 'Complete your buy with {companyName}',
-            subtitle: 'You’ll be redirected to the provider’s website to finish the payment.',
+            title: 'Finish buying with {companyName}',
+            subtitle: 'You’ll be redirected to the provider to finish payment.',
             buyVia: 'Buy with {companyName}',
             youPay: 'You pay',
             youGet: 'You get',
         },
         transactionSimulation: {
-            title: 'Simulation powered by Blockaid',
-            simulating: 'Simulating transaction',
+            title: 'Simulation by Blockaid',
+            simulating: 'Simulating...',
             continueAnyway: 'Continue anyway',
             backToTradeForm: 'Back to trade form',
             issues: {
                 priceImpact: {
-                    title: "You'll lose {percent} in value",
-                    bullet: "You'll lose {percent} in value.",
+                    title: 'You will lose {percent} in value',
+                    bullet: 'You will lose {percent} in value.',
                     description:
-                        'Low market liquidity is affecting this swap. Try another provider or wait for the market to stabilize.',
+                        'Low market liquidity is impacting this swap. Try another provider or wait.',
                 },
                 highRisk: {
                     title: 'High-risk swap detected',
                     description:
-                        "This swap was flagged as unsafe. The provider's contract interaction may put your funds at risk. Choose another provider.",
+                        "This swap is flagged as unsafe. The provider's contract could risk your funds. Pick another provider.",
                 },
                 slippageTooLow: {
-                    title: 'Slippage is too low',
+                    title: 'Slippage too low',
                     description:
-                        'This swap might fail with your current slippage. Your funds are safe, but the network fee won’t be refunded. Increase slippage or choose another provider.',
+                        'This swap may fail at your slippage. Your funds are safe, but the network fee will not be refunded. Increase slippage or pick another provider.',
                 },
             },
         },
@@ -4347,21 +4299,20 @@ export const messages = {
             providerNamePlaceholder: 'Provider',
             providerReceiveAddressLabel: "{providerName}'s receive address",
             providerContractAddressLabel: "{providerName}'s contract address",
-            confirmationAlertTitle: 'Failed to confirm offer.',
-            approvalSuccessAlert: 'Spending approval confirmed.',
+            confirmationAlertTitle: 'Could not confirm offer.',
+            approvalSuccessAlert: 'Approval confirmed.',
             eip712Info: {
-                title: "You're swapping with {providerName}",
-                bullet1: 'Simply sign the order—no need to send transactions manually',
-                bullet2: 'No gas fees—the smart contract covers everything automatically',
-                bullet3:
-                    'Your swap may be completed in multiple parts, depending on market conditions',
+                title: 'You are swapping with {providerName}',
+                bullet1: 'Just sign the order—no manual transaction needed',
+                bullet2: 'No gas fees—the smart contract handles all automatically',
+                bullet3: 'Your swap might complete in parts based on market conditions',
             },
-            fiatDeviationWarning: 'Receiving {percent} less in estimated value.',
+            fiatDeviationWarning: 'Receiving {percent} less estimated.',
         },
         tradingSellPreviewScreen: {
             headerTitle: 'Continue your sell on {companyName}',
             subtitle:
-                'Complete all the steps on the {companyName} website, then return to confirm the transaction on your Trezor.',
+                'Finish all steps on {companyName} and then confirm the transaction on your Trezor.',
             sellVia: 'Sell with {companyName}',
             youPay: 'You pay',
             youGet: 'You get',
@@ -4370,13 +4321,13 @@ export const messages = {
             bankAccount: 'Bank account',
             verified: 'Verified',
             notVerified: 'Not verified',
-            bankAccountSheetTitle: 'Select an account',
+            bankAccountSheetTitle: 'Select account',
             providerStatus: {
-                confirming: 'Provider confirming your sale',
-                waitingForAddress: "Waiting for the provider's receive address",
+                confirming: 'Provider confirming sale',
+                waitingForAddress: 'Waiting for provider receive address',
                 upTo30Seconds: 'This may take up to 30 seconds.',
                 startOver:
-                    "If you didn't finish all steps on the provider's site, go back and start a new sell. Your funds are safe.",
+                    "If you didn't finish all steps on the provider site, go back and start a new sell. Your funds are safe.",
                 cannotBeCompletedAlert: {
                     title: 'Sell failed',
                     description:
@@ -4390,30 +4341,30 @@ export const messages = {
             finishingTitle: 'Finishing up with {companyName}',
             finishingSubtitle:
                 'You’ll confirm on your Trezor once they’re done. Closed {companyName} early? Go back and start a new sell.',
-            sendTitle: 'Send your {cryptoSymbol} to {companyName}',
-            sendSubtitle: 'Check the amount and address on your Trezor before confirming.',
+            sendTitle: 'Send {cryptoSymbol} to {companyName}',
+            sendSubtitle: 'Verify amount and address on Trezor before confirming.',
             confirmOnTrezorAndSend: 'Confirm on Trezor & send',
         },
-        composeAllowanceError: 'Failed to estimate approval fees. Try again.',
-        confirmApprovalError: 'Failed to confirm approval. Try again.',
+        composeAllowanceError: 'Could not estimate approval fees. Try again.',
+        confirmApprovalError: 'Could not confirm approval. Try again.',
         tradingExchangeApprovalScreen: {
             approveTitle: 'Approve {symbol} spending',
-            approveSubtitle: 'Approve provider to spend your {symbol} to swap.',
-            revokeSuccessAlert: 'Revoke successful. Set a higher limit.',
+            approveSubtitle: 'Allow provider to spend your {symbol} for swap.',
+            revokeSuccessAlert: 'Revoked. Set higher limit.',
             lowLimitInfoAlert:
-                "You've approved this token, but the limit is too low. Increase it to continue.",
+                'You have approved this token but limit is too low. Increase to continue.',
             limitLabel: 'Limit',
             currentLimitLabel: 'Current limit',
             newLimitLabel: 'New limit',
             unlimitedLabel: 'Unlimited',
-            approveErrorAlert: 'Failed to approve token. Try again.',
+            approveErrorAlert: 'Could not approve token. Try again.',
         },
         tradingExchangeRevokeScreen: {
             revokeTitle: 'Revoke {symbol} spending',
-            revokeSubtitle: 'Revoke provider permission to spend your {symbol} to swap.',
-            lowLimitInfoAlert: 'Spending limit too low. Revoke it and approve a higher amount.',
+            revokeSubtitle: 'Remove provider permission to spend your {symbol} for swap.',
+            lowLimitInfoAlert: 'Spending limit too low. Revoke and approve higher.',
             limitLabel: 'Limit',
-            revokeErrorAlert: 'Error revoking spending limit. Try again.',
+            revokeErrorAlert: 'Revoke failed. Retry.',
         },
         tradingReviewOutputs: {
             title: 'Confirm on Trezor',
@@ -4421,21 +4372,21 @@ export const messages = {
             expiredAlert: {
                 title: 'Transaction confirmation expired',
                 description:
-                    'Not confirmed on your Trezor in time. Go back to the summary to try again.',
+                    'Not confirmed on your Trezor in time. Go back to summary and try again.',
                 button: 'Back to summary',
             },
             errorAlert: {
                 title: 'Transaction failed',
-                prepareTransactionDescription: "We couldn't prepare the transaction. Try again.",
-                signTransactionDescription: "Your Trezor couldn't sign the transaction. Try again.",
-                pushTransactionDescription:
-                    "The transaction couldn't be sent to the network. Try again.",
-                quoteExpiredDescription: 'The quote expired. Go back and get a new quote.',
-                providerNoResponseDescription: "The trading provider didn't respond. Try again.",
-                paymentRequestDescription: "Payment request couldn't be created. Try again.",
-                deviceNotConnectedDescription: 'Connect your Trezor and try again.',
-                nonceDescription: "Nonce couldn't be generated. Try again.",
-                verifyAddressDescription: "Address couldn't be verified. Try again.",
+                prepareTransactionDescription: 'We could not prepare the transaction. Try again.',
+                signTransactionDescription:
+                    'Your Trezor could not sign the transaction. Try again.',
+                pushTransactionDescription: 'Could not send transaction to the network. Try again.',
+                quoteExpiredDescription: 'Quote expired. Go back and get a new quote.',
+                providerNoResponseDescription: 'Trading provider did not respond. Try again.',
+                paymentRequestDescription: 'Could not create payment request. Try again.',
+                deviceNotConnectedDescription: 'Connect Trezor and retry.',
+                nonceDescription: 'Could not generate nonce. Try again.',
+                verifyAddressDescription: 'Could not verify address. Try again.',
             },
             signData: {
                 heading: 'Sign EIP-712 typed data',
@@ -4452,25 +4403,25 @@ export const messages = {
             revokeHeaderTitle: 'Revoke {symbol} approval',
             approveTitle: 'Confirming approval',
             revokeTitle: 'Confirming revoke',
-            subtitle: 'This may take a few moments.',
+            subtitle: 'This may take a moment.',
             pending: 'Pending',
-            error: 'Failed to confirm transaction. Try again.',
+            error: 'Could not confirm transaction. Try again.',
             date: 'Date',
             transactionId: 'Transaction ID',
             exploreInBlockchain: 'Explore on blockchain',
             approvalPendingAlert:
-                'Your approval is still processing. When confirmed, you’ll be able to use this approval with the same provider.',
+                'Approval still processing. When confirmed, you can use this approval with the same provider.',
             revocationPendingAlert:
-                'Your revocation is still processing. When confirmed, the provider will no longer be able to spend your tokens.',
+                'Revocation still processing. Once confirmed, provider cannot spend your tokens.',
         },
         exchangeApprovalLimitSheet: {
             title: 'Set limit',
             unlimitedCard: {
-                info: 'Approve once and avoid future network fees. This provider can spend any amount until you revoke the approval.',
-                alert: 'If the provider is compromised, all your {coinSymbol} may be lost.',
+                info: 'Approve once and save network fees. This provider may spend any amount until you revoke.',
+                alert: 'If the provider is compromised, all your {coinSymbol} can be lost.',
             },
             limitedCard: {
-                info: 'Approve this amount for the provider. Valid until used or revoked, after which a new approval and network fee will be required.',
+                info: 'Approve this amount for the provider. Valid until used or revoked, then a new approval and fee are needed.',
             },
         },
         exchangeTradePreviewCard: {
@@ -4696,38 +4647,37 @@ export const messages = {
                 errorAlert: {
                     title: 'Transaction failed',
                     buyDescription:
-                        "Your transaction failed or was rejected. Your payment method hasn't been charged.",
+                        'Your transaction failed or was rejected. Your payment method was not charged.',
                     sellDescription:
-                        'The transaction didn’t go through. Your funds are safe in your account.',
+                        'Transaction did not go through. Your funds are safe in your account.',
                     swapDescription:
-                        'The transaction didn’t go through. Your funds are safe in your account.',
+                        'Transaction did not go through. Your funds are safe in your account.',
                     description:
-                        "Your transaction failed or was rejected. Your payment method hasn't been charged.",
+                        'Your transaction failed or was rejected. Your payment method was not charged.',
                 },
                 waitingAlert: {
-                    title: 'Waiting for your payment ...',
-                    description: "Click to complete your details on the provider's site.",
+                    title: 'Waiting for your payment...',
+                    description: 'Tap to complete details on provider site.',
                     button: 'Proceed to pay',
                 },
                 convertingAlert: {
-                    title: 'Converting your crypto...',
-                    description: 'Your swap is being processed. This may take a few minutes.',
+                    title: 'Converting crypto...',
+                    description: 'Your swap is processing. May take a few minutes.',
                 },
                 kycAlert: {
-                    title: 'KYC is required',
-                    description:
-                        'Complete the identity verification process to continue with your transaction.',
-                    button: 'Go to provider support',
+                    title: 'KYC required',
+                    description: 'Finish identity verification to continue your transaction.',
+                    button: 'Provider support',
                 },
                 sendingAlert: {
-                    title: 'Sending your crypto...',
-                    description: 'Your transaction is being processed. Wait for confirmation.',
+                    title: 'Sending crypto...',
+                    description: 'Transaction is processing. Wait for confirmation.',
                 },
                 buy: 'Buy',
                 exchange: 'Swap',
                 sell: 'Sell',
-                checkOrderStatus: 'Check your order status on the provider’s website.',
-                providerSupport: 'Go to provider support',
+                checkOrderStatus: "Check order status on the provider's website.",
+                providerSupport: 'Provider support',
             },
             status: {
                 badge: 'Trade status badge',
@@ -4756,7 +4706,7 @@ export const messages = {
         },
         error: {
             deviceOfflineDescription:
-                'Trading requires an internet connection. Check your mobile phone settings and try again.',
+                'Trading needs internet. Check your phone settings and try again.',
         },
         defaultSearchLabel: 'Search',
         notSelected: 'Not selected',
@@ -4767,20 +4717,20 @@ export const messages = {
             centralizedExchange: 'Centralized exchange',
             anonymous: 'Anonymous',
             noIdentityVerification: 'No identity verification (KYC).',
-            kycRequired: 'KYC is required',
+            kycRequired: 'KYC required',
             lessToReceiveThanRequested: '{percent} less to receive than requested ({amount})',
         },
         myAssetScreen: {
             title: 'Your assets',
             searchInputPlaceholder: 'Search assets',
             emptyTitle: 'No assets found',
-            emptyDescription: 'No assets available for this operation.',
+            emptyDescription: 'No assets available for this action.',
             noPair: {
                 note: 'No pair',
                 toast: 'No trading pair',
             },
             lowBalance: 'Low balance',
-            nonTradeable: 'Non-tradable',
+            nonTradeable: 'Not tradeable',
         },
         slippage: {
             title: 'Maximum slippage',
@@ -4807,9 +4757,9 @@ export const messages = {
         },
         advancedSettings: {
             slippage: {
-                title: 'Maximum slippage',
+                title: 'Max slippage',
                 description:
-                    "Set the maximum difference you're willing to accept. Higher means more likely to succeed, while lower may fail but protects your price.",
+                    'Set your maximum price difference. Higher means more likely to succeed. Lower protects your price but may fail.',
                 confirm: 'Confirm custom slippage',
                 inputLabel: 'Slippage',
             },
@@ -4818,7 +4768,7 @@ export const messages = {
             title: 'Your assets',
             searchInputPlaceholder: 'Search assets',
             emptyTitle: 'No assets found',
-            emptyDescription: 'No assets available for this operation.',
+            emptyDescription: 'No assets available for this action.',
             noPair: {
                 note: 'No pair',
                 toast: 'No trading pair',
@@ -4830,7 +4780,7 @@ export const messages = {
         title: 'How was your experience?',
         description: 'Your feedback helps us improve. Tell us what you think.',
         submitButton: 'Send feedback',
-        submitError: 'Could not send feedback. Try again.',
+        submitError: 'Feedback could not be sent. Try again.',
         successTitle: 'Thanks!',
         successDescription: 'We value your feedback.',
     },
@@ -4862,14 +4812,14 @@ export const messages = {
             betaBadge: 'Beta',
         },
         changeLanguage: {
-            success: 'Language changed to {languageName}',
+            success: 'Language set to {languageName}',
             failure: {
                 title: 'Translation download failed',
-                description: 'Check your internet connection and try again.',
+                description: 'Check your internet and try again.',
             },
         },
         updateCard: {
-            newVersionAvailable: 'New firmware is available',
+            newVersionAvailable: 'New firmware available',
         },
         changelog: {
             button: "See what's new",
@@ -4881,7 +4831,7 @@ export const messages = {
                 update: 'Firmware update',
                 install: 'Firmware installation',
             },
-            subtitle: "Firmware is your Trezor's operating system.",
+            subtitle: "Firmware is your Trezor's OS.",
             list: {
                 item1: {
                     update: 'This firmware update may take some time to complete.',
@@ -4902,7 +4852,7 @@ export const messages = {
             updateFirmware: 'Update firmware',
             skipButton: 'Skip',
             title: 'Firmware update',
-            subtitle: 'Firmware is your Trezor’s operating system.',
+            subtitle: "Firmware is your Trezor's OS.",
         },
         firmwareUpdateProgress: {
             generalSubtitle: "Firmware is your Trezor's operating system.",
@@ -4982,12 +4932,12 @@ export const messages = {
         stellarLimitedHistoryBanner: {
             title: 'Transaction history limited to 12 months',
             description:
-                'This view only shows transactions from the past 12 months. For older activity, check the blockchain explorer.',
+                'This view shows only the last 12 months of transactions. For older activity, check the blockchain explorer.',
             confirmButton: 'Got it',
         },
         solanaLimitedHistoryBanner: {
-            title: 'Only the most recent 100 transactions per token are shown',
-            description: 'For the full history, view on the blockchain explorer.',
+            title: 'Only the latest 100 transactions per token are shown',
+            description: 'For full history, view on the blockchain explorer.',
             confirmButton: 'Got it',
         },
         defiYieldPromoBanner: {
@@ -5106,7 +5056,7 @@ export const messages = {
                 useRecommended: 'Use recommended',
             },
             confirmButton: 'Confirm fee',
-            submitButton: 'Review and sign',
+            submitButton: 'Review & sign',
         },
         review: {
             outputs: {
@@ -5159,7 +5109,7 @@ export const messages = {
                 },
                 approveMaxAmount: 'Unlimited',
                 noAccount: 'Account not found.',
-                signSuccessMessage: "You're all set",
+                signSuccessMessage: 'Ready',
                 recipientNameOutputLabel: 'Trading partner',
             },
             cancelAlert: {
@@ -5179,9 +5129,8 @@ export const messages = {
                     'The transaction could not be prepared. Make sure the account is up to date and try again.',
                 stakedBalanceChanged:
                     'Your staked balance has changed. Check the updated amount and try again.',
-                solanaStakingFeeEstimateInvalid: 'The network fee estimate is invalid. Try again.',
-                solanaStakingNothingToClaim:
-                    'No SOL is currently available to claim. Your staking balance may have changed.',
+                solanaStakingFeeEstimateInvalid: 'Invalid network fee estimate. Try again.',
+                solanaStakingNothingToClaim: 'No SOL to claim. Staking balance may have changed.',
                 remainingBalanceLessThanRent:
                     'After sending this amount, your account will have SOL remaining lower than the rent.',
                 amountNotEnoughCurrencyFeeWithEthAmount:
@@ -5215,7 +5164,7 @@ export const messages = {
             btcOnlyFirmwareDescription:
                 'Swapping is not available with Bitcoin-only firmware. Switch to universal firmware to enable.',
             notAvailableInCountryTitle: 'Trading is not yet available in your country',
-            restrictedTitle: 'Trading is not available in your region',
+            restrictedTitle: 'Trading not available in your region',
         },
         providerLogo: 'Provider logo',
         quotesLoadingLabel: 'Searching for your best offer...',
@@ -5239,7 +5188,7 @@ export const messages = {
             notSelected: 'Not selected',
             selectCountrySubdivisionButton: 'Select state',
             selectCountrySubdivisionLabel:
-                'To see available offers, select your state of residence.',
+                'Select your state of residence to see available offers.',
         },
         countrySheet: {
             title: 'Country of residence',
@@ -5257,23 +5206,23 @@ export const messages = {
     moduleDemoAccountQuestionnaire: {
         intro: {
             title: 'Help improve Trezor Suite',
-            subtitle: 'Answer two quick questions to help us improve your experience.',
-            note: "It's anonymous and takes less than a minute.",
-            primaryCta: 'Sure, continue',
-            secondaryCta: "I'm not interested",
+            subtitle: 'Answer two quick questions to help improve your experience.',
+            note: 'It’s anonymous and takes less than a minute.',
+            primaryCta: 'Yes, continue',
+            secondaryCta: 'Not interested',
         },
         reason: {
-            title: 'What made you choose Trezor Suite?',
+            title: 'Why did you choose Trezor Suite?',
             options: {
                 considering: "I'm considering a hardware wallet",
-                ad: 'I saw an ad online',
-                friend: 'A friend told me about Trezor',
+                ad: 'Saw an online ad',
+                friend: 'Heard about Trezor from a friend',
             },
         },
         suiteAction: {
             title: 'What did you want to do in Trezor Suite?',
             options: {
-                explore: 'I wanted to explore the app, its interactions, and its design.',
+                explore: 'I wanted to explore the app and its features.',
                 transaction: 'I wanted to send and receive crypto.',
                 hardwareWallet: 'I wanted to learn how a hardware wallet works with Trezor Suite.',
             },
@@ -5281,13 +5230,12 @@ export const messages = {
         noneOption: 'None of the above',
         success: {
             title: 'Thanks for your help.',
-            subtitle:
-                'Your responses will help us prepare the best mobile experience for users like you.',
-            recommendationsHeading: 'You may also be interested in:',
+            subtitle: 'Your responses help us build the best mobile experience.',
+            recommendationsHeading: 'You might also like:',
             recommendations: {
                 hardwareWallet: 'What is a hardware wallet?',
                 trezorSecurity: 'What makes Trezor secure?',
-                trezorSafe7: 'Introducing the new Trezor Safe 7',
+                trezorSafe7: 'Introducing Trezor Safe 7',
             },
             backCta: 'Back to Dashboard',
         },
@@ -5315,40 +5263,40 @@ export const messages = {
         },
         networkFee: {
             token: 'Token',
-            reserveInfo: 'This will increase your <link>reserved balance</link> by {reserve}.',
-            reviewAndSign: 'Review & sign',
+            reserveInfo: '<link>Reserved balance</link> increases by {reserve}.',
+            reviewAndSign: 'Review and sign',
             activationFailed: 'Activation failed',
-            activationFailedDescription: 'Failed to activate token. Try again.',
-            unexpectedError: 'An unexpected error occurred. Try again.',
+            activationFailedDescription: 'Could not activate token. Try again.',
+            unexpectedError: 'Something went wrong. Try again.',
             insufficientBalance:
-                'Insufficient funds. You need {required} but only have {available} available.',
+                'Insufficient funds. You need {required} but only have {available}.',
         },
         manualInput: {
             title: 'Activate token manually',
             subtitle: 'To activate a token, enter its asset code and issuer address.',
             assetCode: 'Asset code',
             assetCodePlaceholder: 'e.g. SHX',
-            assetCodeError: 'Invalid asset code. Enter 1-12 alphanumeric characters.',
+            assetCodeError: 'Invalid asset code. Must be 1–12 letters or numbers.',
             issuerAddressPlaceholder: 'e.g. GARDNV3Q...',
             issuerAddressError: 'Invalid issuer address. Enter a valid Stellar address.',
             contractIdUnknown:
-                'Unrecognized contract ID. Enter the asset code and issuer address instead.',
+                'Unrecognized contract ID. Enter asset code and issuer address instead.',
         },
         deactivationFee: {
             warningText:
-                'You cannot receive, send, or trade this token until you reactivate it. Deactivating returns the {reserve} reserve for use.',
-            deactivationFailed: 'Deactivation Failed',
-            deactivationFailedDescription: 'Failed to deactivate token. Try again.',
-            cantDeactivateTitle: "You can't deactivate a token with a balance",
+                "You can't receive, send, or trade this token until you reactivate. Deactivating returns the {reserve} reserve to your assets.",
+            deactivationFailed: 'Deactivation failed',
+            deactivationFailedDescription: 'Could not deactivate token. Try again.',
+            cantDeactivateTitle: "Can't deactivate token with a balance",
             cantDeactivateDescription:
-                'You need to transfer or convert your balance to zero first. Try selling for XLM.',
+                'Transfer or convert your balance to zero first. Try selling for XLM.',
         },
     },
     networks: {
         initialSetup: {
             title: 'Add your networks',
             subtitle: 'Enable networks to buy or receive assets. Change your selection anytime.',
-            banner: 'Change your networks anytime in Settings.',
+            banner: 'Change networks anytime in Settings.',
         },
     },
     moduleActivityCenter: {
@@ -5366,7 +5314,7 @@ export const messages = {
         notifications: {
             empty: {
                 title: 'No notifications',
-                subtitle: "You'll see all important notifications here.",
+                subtitle: 'All important notifications will appear here.',
             },
             sectionNew: '{count, plural, one {# Unread} other {# Unread}}',
             sectionRead: 'All read',
@@ -5458,7 +5406,7 @@ export const messages = {
             description:
                 'Your friends get {friendDiscountPercentage}% off their orders of {minimumOrderAmount} or more, and you get a {rewardAmount} voucher.',
             redemptionLimitReached:
-                'You’ve reached the limit of {periodReferralLimit} referrals or {periodRewardAmountLimit} in rewards for the last {periodDurationMonths} months. Your link will work again on {periodResetsAt}. Until then, the {friendDiscountPercentage}% discount and rewards are paused.',
+                'You’ve reached {periodReferralLimit} referrals or {periodRewardAmountLimit} in rewards in the last {periodDurationMonths} months. Your link will work again on {periodResetsAt}. Until then, the {friendDiscountPercentage}% discount and rewards are paused.',
         },
         standardWalletRequired: {
             title: 'Switch to standard wallet',
@@ -5544,7 +5492,7 @@ export const messages = {
             },
             pendingReward: {
                 question: 'Why is my reward pending?',
-                answer: 'Your reward stays pending for {cardWaitingPeriodDays} days after your friend pays by card, or {otherWaitingPeriodDays} days if they use another payment method. This waiting period allows time for returns and cancellations. Once it ends, your voucher becomes available in Trezor Suite.',
+                answer: 'Your reward is pending for {cardWaitingPeriodDays} days after your friend pays by card, or {otherWaitingPeriodDays} days with another payment. This allows time for returns or cancellations. When it ends, your voucher will appear in Trezor Suite.',
             },
             howToUse: {
                 question: 'How can I use my {rewardAmount} reward?',
