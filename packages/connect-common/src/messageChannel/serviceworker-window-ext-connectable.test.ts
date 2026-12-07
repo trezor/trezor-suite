@@ -54,6 +54,9 @@ const validMessage = {
 const senderWithUrl = (url: string): chrome.runtime.MessageSender =>
     ({ tab: { url } }) as chrome.runtime.MessageSender;
 
+const senderWithUrlAndTab = (url: string, id: number): chrome.runtime.MessageSender =>
+    ({ tab: { url, id } }) as chrome.runtime.MessageSender;
+
 describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
     let chromeMock: ReturnType<typeof installChromeMock>;
     let channel: ServiceWorkerWindowExtConnectableChannel<TestMessage>;
@@ -138,6 +141,68 @@ describe('ServiceWorkerWindowExtConnectableChannel allowedOrigin guard', () => {
         chromeMock.invoke({} as chrome.runtime.MessageSender, validMessage);
 
         expect(onMessageSpy).not.toHaveBeenCalled();
+    });
+});
+
+describe('ServiceWorkerWindowExtConnectableChannel popup tab binding', () => {
+    let chromeMock: ReturnType<typeof installChromeMock>;
+    let channel: ServiceWorkerWindowExtConnectableChannel<TestMessage> | undefined;
+    let onMessageSpy: jest.SpyInstance;
+
+    const connectWith = (currentId: () => Promise<number | undefined> | undefined) => {
+        channel = new ServiceWorkerWindowExtConnectableChannel<TestMessage>({
+            channel: {
+                here: '@trezor/connect-webextension',
+                peer: '@trezor/connect-popup',
+            },
+            currentId,
+            allowedOrigin: ALLOWED_ORIGIN,
+        });
+        onMessageSpy = jest.spyOn(channel as any, 'onMessage').mockImplementation(() => undefined);
+        channel.connect();
+    };
+
+    beforeEach(() => {
+        chromeMock = installChromeMock();
+    });
+
+    afterEach(() => {
+        channel?.disconnect();
+        onMessageSpy?.mockRestore();
+        delete (globalThis as any).chrome;
+    });
+
+    it('accepts a reply from the tab the channel opened', () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID),
+            validMessage,
+        );
+
+        expect(onMessageSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Documents a bug: externally_connectable matches every tab on the popup origin and the
+    // channel tags are public constants, so a reply from any tab on that origin is accepted.
+    it('accepts a reply from another tab on the popup origin', () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(
+            senderWithUrlAndTab(`${ALLOWED_ORIGIN}/popup.html`, POPUP_TAB_ID + 1),
+            validMessage,
+        );
+
+        expect(onMessageSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Documents a bug: the sender tab id is not checked at all.
+    it('accepts a reply whose sender has no tab id', () => {
+        connectWith(() => Promise.resolve(POPUP_TAB_ID));
+
+        chromeMock.invoke(senderWithUrl(`${ALLOWED_ORIGIN}/popup.html`), validMessage);
+
+        expect(onMessageSpy).toHaveBeenCalledTimes(1);
     });
 });
 
