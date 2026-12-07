@@ -57,6 +57,7 @@ export const AssetDetailSignVerifyBottomSheet = ({
                 <Translation id="moduleAccountManagement.accountSettingsScreen.signAndVerifyButton" />
             }
             accountKeys={signVerifyAccounts.map(account => account.key)}
+            contractAddress={undefined}
             onAccountPress={handleAccountPress}
         />
     );

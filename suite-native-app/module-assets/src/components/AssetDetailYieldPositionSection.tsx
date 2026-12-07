@@ -92,6 +92,7 @@ export const AssetDetailYieldPositionSection = () => {
                     <Translation id="moduleAccounts.accountDetail.stablecoinYield.managePosition" />
                 }
                 accountKeys={accountKeys}
+                contractAddress={tokenContract}
                 onAccountPress={handleAccountPress}
             />
         </>
