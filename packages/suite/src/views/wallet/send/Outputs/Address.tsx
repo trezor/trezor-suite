@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
@@ -47,7 +47,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
-import { type TimerId } from '@trezor/type-utils';
 import {
     ALL_URLS,
     HELP_CENTER_EVM_ADDRESS_CHECKSUM,
@@ -79,8 +78,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
     const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
-    const [autocorrectMessage, setAutocorrectMessage] = useState<string | undefined>();
-    const autocorrectTimeout = useRef<TimerId>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AddressCorrection>(null);
     const { device } = useDevice();
     const {
         account,
@@ -376,28 +374,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         }
     };
 
-    const setAutocorrectMessageWithTimeout = (message: string) => {
-        setAutocorrectMessage(message);
-
-        if (autocorrectTimeout.current) {
-            clearTimeout(autocorrectTimeout.current);
-        }
-
-        autocorrectTimeout.current = setTimeout(() => {
-            setAutocorrectMessage(undefined);
-        }, 3000);
-    };
-
     const { ref: inputRef, ...inputField } = register(inputName, {
         onChange: () => {
             composeTransaction(amountInputName);
             setHasAddressChecksummed(false);
-            setAutocorrectMessage(undefined);
             setValue(resolvedAddressInputName, undefined);
-
-            if (autocorrectTimeout.current) {
-                clearTimeout(autocorrectTimeout.current);
-            }
         },
         required: translationString('RECIPIENT_IS_NOT_SET'),
         validate: {
@@ -414,9 +395,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 if (correction) {
                     setValue(inputName, correction.corrected, { shouldValidate: true });
                     composeTransaction();
-                    setAutocorrectMessageWithTimeout(
-                        translationString(autocorrectTranslationKeys[correction.type]),
-                    );
+                    setAddressCorrection(correction);
 
                     return true;
                 }
@@ -593,9 +572,10 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             };
         }
 
-        if (autocorrectMessage) {
+        // Shown until the address changes, so the user has time to read it.
+        if (addressCorrection && addressCorrection.corrected === address) {
             return {
-                text: autocorrectMessage,
+                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
                 icon: <Icon as={InfoIcon} size={16} intent="info" />,
             };
         }

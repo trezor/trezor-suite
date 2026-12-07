@@ -49,7 +49,6 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
             await tradingPage.sendAddressInput.fill(unusedAddress);
             await expect(tradingPage.sendAddressHint).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
 
-            // The lowercase notice is cleared after 3s, so assert it before the rewritten value.
             await tradingPage.sendAddressInput.fill(uppercaseBech32);
             await expect(tradingPage.sendAddressHint).toHaveTranslation(
                 'TR_CONVERTED_TO_LOWERCASE',
