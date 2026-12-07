@@ -47,6 +47,7 @@ export default class EthereumSignMessage extends AbstractMethod<'ethereumSignMes
         if (code === 'ButtonRequest_Other' && name === 'sign_message') {
             return {
                 type: 'message' as const,
+                requestType: 'ethereumSignMessage' as const,
                 coin: this.params.network?.shortcut ?? 'ETH',
                 serializedPath: getSerializedPath(this.params.proto.address_n),
                 message: this.params.readableMessage,
