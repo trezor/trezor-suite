@@ -1,6 +1,11 @@
 export { DEFAULT_ACCOUNT_SYNC_INTERVAL } from './AccountSyncInterval';
 export { addressType } from './addressValidator/AddressValidator';
-export type { AddressType, AddressValidator } from './addressValidator/AddressValidator';
+export type {
+    AddressCorrection,
+    AddressCorrectionType,
+    AddressType,
+    AddressValidator,
+} from './addressValidator/AddressValidator';
 export type {
     NamedAddressResolveOptions,
     NamedAddressResolver,

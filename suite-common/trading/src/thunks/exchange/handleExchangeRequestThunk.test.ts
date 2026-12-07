@@ -93,6 +93,7 @@ describe('handleExchangeRequestThunk', () => {
                         isAddressValid: jest.fn(
                             (symbol, address) => address === validEthAddress && symbol === 'eth',
                         ),
+                        autocorrectAddress: jest.fn(),
                     },
                 },
             }),

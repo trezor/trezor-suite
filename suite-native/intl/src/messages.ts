@@ -2724,6 +2724,8 @@ export const messages = {
                     convertedToLowercase: 'The address has been converted to lowercase.',
                     addedBitcoincashPrefix:
                         'The address has been updated with the bitcoincash: prefix.',
+                    convertedHexPrefixToLowercase:
+                        'The 0X prefix of the address has been converted to 0x.',
                 },
                 checksum: {
                     label: "We've adjusted the casing of your address to match the checksum format. <link>Learn more</link>",

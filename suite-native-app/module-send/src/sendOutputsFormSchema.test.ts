@@ -38,6 +38,7 @@ const formValues = {
 const addressValidator = {
     isAddressValid: (_symbol: string, address: string) => EVM_ADDRESS_REGEX.test(address),
     getAddressType: () => 'p2pkh',
+    autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
 } as unknown as AddressValidator;
 
 const namedAddressResolver = {

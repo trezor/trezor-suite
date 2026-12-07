@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type AddressCorrection, autocorrectAddress } from '@suite-common/address';
 import { type DeviceRootState } from '@suite-common/device';
 import {
     injectAddressValidator,
@@ -34,6 +33,10 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type AddressCorrection,
+    type AddressCorrectionType,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectGetState } from '@trezor/redux-utils';
 import { HELP_CENTER_EVM_ADDRESS_CHECKSUM, HELP_CENTER_SOLANA_HELP_URL } from '@trezor/urls';
@@ -48,11 +51,10 @@ import { useResolvedAddress } from '../hooks/useResolvedAddress';
 import { useSendFormContext } from '../hooks/useSendFormContext';
 import { getOutputFieldName } from '../utils';
 
-const AUTOCORRECT_MESSAGE_TIMEOUT_MS = 3000;
-
-const autocorrectMessageKeys: Record<NonNullable<AddressCorrection>['type'], TxKeyPath> = {
+const autocorrectMessageKeys: Record<AddressCorrectionType, TxKeyPath> = {
     lowercase: 'moduleSend.outputs.recipients.autocorrect.convertedToLowercase',
     bchPrefix: 'moduleSend.outputs.recipients.autocorrect.addedBitcoincashPrefix',
+    hexPrefix: 'moduleSend.outputs.recipients.autocorrect.convertedHexPrefixToLowercase',
 };
 
 type AddressInputNavigationProp = StackToStackCompositeNavigationProps<
@@ -105,40 +107,17 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         resolvedAddress,
     });
 
-    const [autocorrectMessageId, setAutocorrectMessageId] = useState<TxKeyPath | null>(null);
-    const autocorrectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    const showAutocorrectMessage = (messageId: TxKeyPath) => {
-        setAutocorrectMessageId(messageId);
-        if (autocorrectTimeoutRef.current) {
-            clearTimeout(autocorrectTimeoutRef.current);
-        }
-        autocorrectTimeoutRef.current = setTimeout(() => {
-            setAutocorrectMessageId(null);
-            autocorrectTimeoutRef.current = null;
-        }, AUTOCORRECT_MESSAGE_TIMEOUT_MS);
-    };
-
-    useEffect(
-        () => () => {
-            if (autocorrectTimeoutRef.current) {
-                clearTimeout(autocorrectTimeoutRef.current);
-            }
-        },
-        [],
-    );
+    const [addressCorrection, setAddressCorrection] = useState<AddressCorrection | null>(null);
 
     const correctAddress = (value: string): string => {
         if (!symbol) return value;
 
-        const correction = autocorrectAddress({ addressValidator, address: value, symbol });
-        if (correction) {
-            showAutocorrectMessage(autocorrectMessageKeys[correction.type]);
-
-            return correction.corrected;
+        const correction = addressValidator.autocorrectAddress(symbol, value);
+        if (correction.type !== 'unchanged') {
+            setAddressCorrection(correction);
         }
 
-        return value;
+        return correction.address;
     };
 
     const handleScanAddressQRCode = (qrCodeData: string) => {
@@ -266,6 +245,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
 
     const utxoLabel = useWatch({ control, name: utxoLabelFieldName });
     const outputToken = useWatch({ control, name: tokenFieldName });
+    const address = useWatch({ control, name: addressFieldName });
 
     return (
         <VStack spacing="sp12">
@@ -319,7 +299,12 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                     link={HELP_CENTER_EVM_ADDRESS_CHECKSUM}
                 />
             )}
-            {autocorrectMessageId !== null && <AddressInfoMessage txId={autocorrectMessageId} />}
+            {/* Shown until the address changes, so the user has time to read it. */}
+            {addressCorrection &&
+                addressCorrection.type !== 'unchanged' &&
+                addressCorrection.address === address && (
+                    <AddressInfoMessage txId={autocorrectMessageKeys[addressCorrection.type]} />
+                )}
             {isSolATA && (
                 <AddressInfoMessage
                     type="warning"

@@ -2,7 +2,11 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
 import type { EthereumLikeAddress, EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
-import { type AddressValidator, addressType } from '@trezor/network-module-suite-common-types';
+import {
+    type AddressCorrection,
+    type AddressValidator,
+    addressType,
+} from '@trezor/network-module-suite-common-types';
 
 function verifyChecksum(address: string): boolean {
     const stripped = address.replace('0x', '');
@@ -49,6 +53,20 @@ export const getAddressType = (_symbol: EthereumNetworkSymbol, address: string) 
     return undefined;
 };
 
+// Hex addresses are accepted only with a lowercase `0x` prefix, so `0X` is lowercased.
+export const autocorrectAddress = (
+    symbol: EthereumNetworkSymbol,
+    address: string,
+): AddressCorrection => {
+    const corrected = `0x${address.slice(2)}`;
+
+    if (address.startsWith('0X') && isAddressValid(symbol, corrected)) {
+        return { address: corrected, type: 'hexPrefix' };
+    }
+
+    return { address, type: 'unchanged' };
+};
+
 /** The shared validator contract, with the address check narrowing to an Ethereum-like address. */
 type EthereumAddressValidator = AddressValidator<EthereumNetworkSymbol> & {
     isAddressValid: (
@@ -60,4 +78,5 @@ type EthereumAddressValidator = AddressValidator<EthereumNetworkSymbol> & {
 export const ethereumValidator: EthereumAddressValidator = {
     isAddressValid,
     getAddressType,
+    autocorrectAddress,
 };

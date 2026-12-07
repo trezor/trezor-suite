@@ -12,6 +12,7 @@ export const mockNetworkModule = (
     addressValidator: {
         isAddressValid: () => false,
         getAddressType: () => undefined,
+        autocorrectAddress: (_symbol, address) => ({ address, type: 'unchanged' }),
     },
     getSupportedNetworks: () => [],
     getAccountSyncInterval: () => DEFAULT_ACCOUNT_SYNC_INTERVAL,

@@ -95,7 +95,11 @@ describe('sendTransactionThunk', () => {
         >({
             services: () => ({
                 networks: {
-                    addressValidator: { getAddressType: jest.fn(), isAddressValid: jest.fn() },
+                    addressValidator: {
+                        getAddressType: jest.fn(),
+                        isAddressValid: jest.fn(),
+                        autocorrectAddress: jest.fn(),
+                    },
                 },
             }),
             reducer: combineReducers({

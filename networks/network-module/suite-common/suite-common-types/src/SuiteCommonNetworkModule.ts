@@ -9,7 +9,7 @@ import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressRe
 /** @serviceContract */
 export type SuiteCommonNetworkModule = {
     icon: NetworkAssetsModule;
-    addressValidator: AddressValidator<NetworkSymbol>;
+    addressValidator: Required<AddressValidator<NetworkSymbol>>;
     isWrappedNativeToken?: IsWrappedNativeToken<NetworkSymbol>;
 
     /** Only for networks with a name system; see `NamedAddressResolver`. */
