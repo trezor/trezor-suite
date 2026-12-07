@@ -60,22 +60,25 @@ const HANDSHAKE_TIMEOUT_ACTION = connectPopupActions.setError({
 // What the bootstrap iframe forwards from connect-web, stamped with the origin it verified.
 const callerChannel = { here: '@trezor/connect-web', peer: '@trezor/connect-popup' };
 
-const handshakeRequest = (origin: unknown) => ({
+const handshakeRequest = (origin: unknown, pageId?: unknown) => ({
     type: 'channel-handshake-request',
     channel: callerChannel,
     origin,
+    pageId,
 });
-const handshake = (origin: unknown) => ({
+const handshake = (origin: unknown, pageId?: unknown) => ({
     type: POPUP.HANDSHAKE,
     channel: callerChannel,
     origin,
+    pageId,
     id: 1,
     payload: { manifest: { appName: 'App' }, version: '1.0.0' },
 });
-const call = (origin: unknown) => ({
+const call = (origin: unknown, pageId?: unknown) => ({
     type: CORE_CALL,
     channel: callerChannel,
     origin,
+    pageId,
     id: 2,
     payload: { method: 'getFeatures' },
 });
@@ -168,6 +171,34 @@ describe(useConnectPopupWeb.name, () => {
             expect(getLinkOrigin()).toBe(CALLER_ORIGIN);
             expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
             expect(actions).toEqual([]);
+        });
+    });
+
+    describe('the page of the caller', () => {
+        const CALLER_PAGE = 'page-a';
+        const OTHER_PAGE = 'page-b';
+
+        it('is not told apart from another page on the same channel', () => {
+            const { receive } = renderWebLink();
+
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+            receive(handshake(CALLER_ORIGIN, OTHER_PAGE));
+            receive(call(CALLER_ORIGIN, OTHER_PAGE));
+
+            expect(getForwardedTypes()).toEqual([
+                'channel-handshake-request',
+                POPUP.HANDSHAKE,
+                CORE_CALL,
+            ]);
+        });
+
+        it.each([CORE_CALL_CANCEL, POPUP.CLOSED])('passes on %s from another page', type => {
+            const { receive } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            receive({ type, channel: callerChannel, pageId: OTHER_PAGE });
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request', type]);
         });
     });
 
