@@ -5026,6 +5026,10 @@ export const messages = defineMessages({
         id: 'TR_QUICK_ACTION_TOOLTIP_RESTART_TO_UPDATE',
         defaultMessage: 'Restart to update',
     },
+    TR_QUICK_ACTION_TOOLTIP_OS_NOT_SUPPORTED: {
+        id: 'TR_QUICK_ACTION_TOOLTIP_OS_NOT_SUPPORTED',
+        defaultMessage: 'Update requires a newer OS ({newVersion})',
+    },
     TR_QUICK_ACTION_UPDATE_POPOVER_APP_UPDATE_AVAILABLE: {
         id: 'TR_QUICK_ACTION_UPDATE_POPOVER_APP_UPDATE_AVAILABLE',
         defaultMessage: 'Trezor Suite update available',
