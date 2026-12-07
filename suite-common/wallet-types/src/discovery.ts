@@ -23,6 +23,8 @@ type CommonDiscoveryStatus = {
     passphraseOnDevice?: boolean;
     startTimestamp?: number;
     passphraseSubmitted?: boolean;
+    // Set while the device waits for the passphrase. A passphrase sent before that is dropped.
+    passphraseRequestId?: string;
     useScopedCallIds?: boolean;
 };
 

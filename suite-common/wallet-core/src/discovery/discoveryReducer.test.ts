@@ -260,6 +260,45 @@ describe('Discovery Reducer', () => {
         });
     });
 
+    it('keeps the passphrase request while the device waits and forgets it with the next status', () => {
+        const store = initStore({
+            preloadedState: {
+                wallet: {
+                    discovery: {
+                        [TEST_DEVICE_PATH]: {
+                            status: 'enter-passphrase',
+                            passphraseRequestId: 'passphrase-request',
+                            startTimestamp: 1000,
+                        },
+                    },
+                },
+            },
+        });
+
+        store.dispatch(
+            updateDiscoveryThunk({
+                status: { status: 'enter-passphrase', passphraseOnDevice: false },
+                path: TEST_DEVICE_PATH,
+            }),
+        );
+
+        expect(store.getState().wallet.discovery[TEST_DEVICE_PATH]?.passphraseRequestId).toBe(
+            'passphrase-request',
+        );
+
+        // The second passphrase prompt is a new request, which the device has not made yet.
+        store.dispatch(
+            updateDiscoveryThunk({
+                status: { status: 'confirm-empty-passphrase' },
+                path: TEST_DEVICE_PATH,
+            }),
+        );
+
+        expect(
+            store.getState().wallet.discovery[TEST_DEVICE_PATH]?.passphraseRequestId,
+        ).toBeUndefined();
+    });
+
     it('should not update non-existent discovery', () => {
         const store = initStore();
 

@@ -27,9 +27,11 @@ const update = (draft: Discovery, payload: { status: DiscoveryStatus; path: Devi
             passphraseSubmitted:
                 payload.status.passphraseSubmitted ?? currentStatus.passphraseSubmitted,
         },
-        // NOTE: this flag is used for just one status, so when status is changed, make it undefined
+        // NOTE: these describe one passphrase prompt, so when status is changed, make them undefined
         // eg. submitting "first" passphrase and then confirming the passphrase, then we want submitted false again
-        ...(statusChanged ? { passphraseSubmitted: undefined } : {}),
+        ...(statusChanged
+            ? { passphraseSubmitted: undefined, passphraseRequestId: undefined }
+            : {}),
     };
 };
 

@@ -15,6 +15,7 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import TrezorConnect, {
     type StaticSessionId,
     UI_EVENTS,
+    UI_RESPONSE,
     asDeviceUniquePath,
 } from '@trezor/connect';
 import { createMockDispatch, mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -29,6 +30,7 @@ import {
     endUnfinishedDiscoveryThunk,
     runAdditionalDiscoveryThunk,
     runDiscoveryThunk,
+    submitPassphraseThunk,
 } from './discoveryThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
@@ -45,7 +47,7 @@ jest.mock('@trezor/connect', () => {
     return {
         ...actual,
         __esModule: true,
-        default: { ...actual.default, getDeviceState: jest.fn() },
+        default: { ...actual.default, getDeviceState: jest.fn(), uiResponse: jest.fn() },
     };
 });
 
@@ -447,6 +449,65 @@ describe('endUnfinishedDiscoveryThunk', () => {
 
         expect(actions).not.toContainEqual(
             expect.objectContaining({ type: updateDiscoveryMatcher.type }),
+        );
+    });
+});
+
+describe('submitPassphraseThunk', () => {
+    const submitPassphrase = async (discovery: DiscoveryStatus, requestId?: string) => {
+        const { actions, dispatch } = createMockDispatch<
+            EndUnfinishedDiscoveryThunkState,
+            EndUnfinishedDiscoveryThunkDeps
+        >({
+            getState: () => ({
+                wallet: { discovery: { [devicePath]: discovery }, accounts: [] },
+                device: { devices: [], buttonRequestsByPath: {} },
+            }),
+            extra: { services: { analytics: mockAnalytics<AnalyticsSharedEvents>() } },
+        });
+
+        await dispatch(
+            submitPassphraseThunk({ device: hiddenWallet, passphrase: 'passphrase', requestId }),
+        );
+
+        return actions;
+    };
+
+    afterEach(() => {
+        jest.mocked(TrezorConnect.uiResponse).mockClear();
+    });
+
+    it('answers the passphrase request the device made in the add-wallet flow', async () => {
+        const actions = await submitPassphrase({
+            status: 'enter-passphrase',
+            passphraseRequestId: 'passphrase-request',
+        });
+
+        expect(TrezorConnect.uiResponse).toHaveBeenCalledWith({
+            type: UI_RESPONSE.RECEIVE_PASSPHRASE,
+            payload: { value: 'passphrase', save: true, passphraseOnDevice: undefined },
+            requestId: 'passphrase-request',
+        });
+        // The request is answered, so a second submit must wait for the next one.
+        expect(actions).toContainEqual({
+            type: updateDiscoveryMatcher.type,
+            payload: {
+                status: {
+                    status: 'enter-passphrase',
+                    passphraseSubmitted: true,
+                    passphraseOnDevice: undefined,
+                    passphraseRequestId: undefined,
+                },
+                path: devicePath,
+            },
+        });
+    });
+
+    it('answers the request of the passphrase modal when the flow recorded none', async () => {
+        await submitPassphrase({ status: 'enter-passphrase' }, 'modal-request');
+
+        expect(TrezorConnect.uiResponse).toHaveBeenCalledWith(
+            expect.objectContaining({ requestId: 'modal-request' }),
         );
     });
 });

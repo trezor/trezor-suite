@@ -1037,7 +1037,12 @@ export const submitPassphraseThunk = createThunk<
         if (currentDiscovery) {
             dispatch(
                 updateDiscoveryThunk({
-                    status: { ...currentDiscovery, passphraseSubmitted: true, passphraseOnDevice },
+                    status: {
+                        ...currentDiscovery,
+                        passphraseSubmitted: true,
+                        passphraseOnDevice,
+                        passphraseRequestId: undefined,
+                    },
                     path: device.path,
                 }),
             );
@@ -1050,7 +1055,8 @@ export const submitPassphraseThunk = createThunk<
                 save: true,
                 passphraseOnDevice,
             },
-            requestId,
+            // The add-wallet flow records the request itself, the passphrase modal passes its own.
+            requestId: currentDiscovery?.passphraseRequestId ?? requestId,
         });
     },
 );
