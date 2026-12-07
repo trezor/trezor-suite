@@ -2,7 +2,6 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { initialMetadataState } from '@suite/metadata';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
-import { queryKeys } from '@suite-common/query-keys';
 import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 import { ReceiveTokenMetadataProvider } from '@suite-common/receive';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -20,6 +19,7 @@ import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { queryKeys } from '#src/constants/queryKeys';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { GlobalReceiveAccountListItem } from './GlobalReceiveAccountListItem';

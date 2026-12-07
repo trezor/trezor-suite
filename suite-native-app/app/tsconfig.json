@@ -7,7 +7,13 @@
             "path": "../../suite-common/discreet-mode"
         },
         {
+            "path": "../../suite-common/earn-stablecoin-api"
+        },
+        {
             "path": "../../suite-common/earn-staking"
+        },
+        {
+            "path": "../../suite-common/earn-staking-api"
         },
         {
             "path": "../../suite-common/firmware-authenticity"
@@ -15,13 +21,18 @@
         {
             "path": "../../suite-common/formatters"
         },
+        { "path": "../../suite-common/logger" },
         {
             "path": "../../suite-common/message-system"
         },
         { "path": "../../suite-common/networks" },
         {
+            "path": "../../suite-common/price-chart"
+        },
+        {
             "path": "../../suite-common/react-query"
         },
+        { "path": "../../suite-common/receive" },
         {
             "path": "../../suite-common/suite-constants"
         },
@@ -30,6 +41,10 @@
         },
         {
             "path": "../../suite-common/suite-types"
+        },
+        { "path": "../../suite-common/trading" },
+        {
+            "path": "../../suite-common/tx-simulation"
         },
         {
             "path": "../../suite-common/wallet-config"

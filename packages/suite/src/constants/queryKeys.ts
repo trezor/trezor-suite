@@ -1,3 +1,4 @@
+import { intlQueryKeys } from '@suite/intl';
 import { earnStablecoinApiQueryKeys } from '@suite-common/earn-stablecoin-api';
 import { earnStakingQueryKeys } from '@suite-common/earn-staking';
 import { earnStakingApiQueryKeys } from '@suite-common/earn-staking-api';
@@ -9,28 +10,34 @@ import { tradingQueryKeys } from '@suite-common/trading';
 import { txSimulationQueryKeys } from '@suite-common/tx-simulation';
 import { walletCoreQueryKeys } from '@suite-common/wallet-core';
 
-// Named stores keep the declaration from inlining every key's expanded type.
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
+
+// Named registries keep the declaration from inlining every key's expanded type.
 type QueryKeys = {
     earnStablecoinApi: typeof earnStablecoinApiQueryKeys;
     earnStaking: typeof earnStakingQueryKeys;
     earnStakingApi: typeof earnStakingApiQueryKeys;
+    intl: typeof intlQueryKeys;
     logger: typeof loggerQueryKeys;
     priceChart: typeof priceChartQueryKeys;
     receive: typeof receiveQueryKeys;
+    suite: typeof suiteQueryKeys;
     trading: typeof tradingQueryKeys;
     txSimulation: typeof txSimulationQueryKeys;
     walletCore: typeof walletCoreQueryKeys;
 };
 
-// The single entry point for app code. A feature package uses its own registry instead,
-// since importing this package from one that it merges would be a cycle.
+// The app's single entry point for every query key. Feature packages use their own registry
+// instead, since this module imports them.
 export const queryKeys: QueryKeys = mergeQueryKeys(
     earnStablecoinApiQueryKeys,
     earnStakingQueryKeys,
     earnStakingApiQueryKeys,
+    intlQueryKeys,
     loggerQueryKeys,
     priceChartQueryKeys,
     receiveQueryKeys,
+    suiteQueryKeys,
     tradingQueryKeys,
     txSimulationQueryKeys,
     walletCoreQueryKeys,
