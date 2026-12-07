@@ -1,10 +1,10 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import type {
     SolanaStakingAccount,
     StakingPool,
     TronAccountExtraData,
     TronStakingInfo,
 } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { mockWalletAccount } from './mockWalletAccount';

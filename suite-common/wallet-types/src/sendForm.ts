@@ -1,7 +1,7 @@
 import { type CryptoId } from 'invity-api';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { AccountUtxo, FeeLevel } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type AccountKey } from './account';
 import { type Output, type RbfTransactionParams } from './transaction';

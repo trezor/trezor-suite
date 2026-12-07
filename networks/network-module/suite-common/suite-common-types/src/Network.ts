@@ -1,7 +1,7 @@
 import type { TokenDtoV2 } from '@suite-common/earn-stablecoin-defs';
-import type { SuiteCommonNetworkConfig } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import type { NetworkSymbol } from './NetworkModules';
+import type { SuiteCommonNetworkConfig } from './SuiteCommonNetworkConfig';
 
 /**
  * A specific blockchain network, such as Ethereum mainnet or Sepolia.
@@ -18,7 +18,3 @@ export type Network = Omit<
     symbol: NetworkSymbol;
     yieldXyzId: TokenDtoV2['network'] | null;
 };
-
-// TODO: Replace this legacy symbol refinement with module-owned config types after modularization.
-// Tracked in https://github.com/trezor/trezor-suite/issues/30663.
-export type Networks = { [Symbol in NetworkSymbol]: Network & { symbol: Symbol } };

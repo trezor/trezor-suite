@@ -1,5 +1,4 @@
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type {
     AccountAddress,
@@ -17,6 +16,7 @@ import type {
     StaticSessionId,
     TokenInfo,
 } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded, type ObjectValues, type RequiredKey } from '@trezor/type-utils';
 
 import { type AccountDescriptor } from './account';

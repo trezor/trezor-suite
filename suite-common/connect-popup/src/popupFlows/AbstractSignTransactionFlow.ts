@@ -1,4 +1,4 @@
-import { type Network, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     accountsActions,
     selectAccountForNetworkSymbolAndPath,
@@ -21,6 +21,7 @@ import {
     validatePath,
 } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import type { Network } from '@trezor/network-module-suite-common-types';
 
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';

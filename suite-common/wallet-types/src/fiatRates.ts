@@ -1,7 +1,7 @@
 import type { TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type { FiatRatesBySymbol } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded } from '@trezor/type-utils';
 
 export interface TickerId {

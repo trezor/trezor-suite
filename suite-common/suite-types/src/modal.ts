@@ -1,7 +1,6 @@
 import { type ActionCreatorWithPayload, type ActionCreatorWithoutPayload } from '@reduxjs/toolkit';
 
 import { type RequestEnableTorResponse } from '@suite-common/suite-config';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -10,6 +9,7 @@ import {
     type FeeLevelLabel,
 } from '@suite-common/wallet-types';
 import { type UI_EVENTS } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Deferred } from '@trezor/utils';
 
 import { type TrezorDevice } from './device';
