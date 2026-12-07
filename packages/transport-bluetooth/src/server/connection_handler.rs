@@ -255,7 +255,16 @@ async fn serve(
     http.header_read_timeout(HEADER_READ_TIMEOUT);
 
     loop {
-        let (stream, _) = tcp_listener.accept().await?;
+        // one failed accept must not stop the server
+        let (stream, peer) = match tcp_listener.accept().await {
+            Ok(accepted) => accepted,
+            Err(err) => {
+                info!("Failed to accept a connection: {err:?}");
+                // EMFILE/ENFILE persist until a socket closes; do not spin
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                continue;
+            }
+        };
         let permit = match connections.clone().try_acquire_owned() {
             Ok(permit) => permit,
             Err(_) => {
@@ -263,7 +272,6 @@ async fn serve(
                 continue;
             }
         };
-        let peer = stream.peer_addr()?;
         let manager = manager.clone();
         let ws_token = ws_token.clone();
         let sessions = sessions.clone();
@@ -385,27 +393,16 @@ mod tests {
         handshake_until(addr, "HTTP/1.1 101").await;
     }
 
-    // Documents a bug: `peer_addr()` fails on a socket reset right after connect, which returns
-    // from the accept loop and stops the server.
     #[tokio::test]
-    async fn reset_sockets_stop_the_server() {
+    async fn reset_sockets_do_not_stop_the_server() {
         let addr = spawn_server().await;
 
         for _ in 0..50 {
-            // the server may already be gone before all sockets are reset
-            let Ok(stream) = TcpStream::connect(addr).await else {
-                return;
-            };
+            let stream = TcpStream::connect(addr).await.expect("connect");
             stream.set_zero_linger().expect("linger");
             drop(stream);
         }
 
-        for _ in 0..100 {
-            if TcpStream::connect(addr).await.is_err() {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-        panic!("the server still accepts connections");
+        handshake_until(addr, "HTTP/1.1 101").await;
     }
 }
