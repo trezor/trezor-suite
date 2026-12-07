@@ -336,7 +336,15 @@
             const metricRow = (metric, source) =>
                 el('tr', {}, [
                     el('td', { text: metric }),
-                    el('td', { class: 'n', text: fmt(source.metrics[metric]) }),
+                    el('td', {
+                        class: 'n',
+                        // `lh:` numbers exist only traced; any other traced number must say so.
+                        text:
+                            fmt(source.metrics[metric]) +
+                            (source.profiled === true && !metric.startsWith('lh:')
+                                ? ' (profiled)'
+                                : ''),
+                    }),
                     el(
                         'td',
                         {},
@@ -357,16 +365,22 @@
                     profiled: r.profiled === true,
                 }));
                 // The latest run may have a traced and an untraced row: the table shows both, the
-                // untraced number where both carry a metric, each linked to its own artifact.
+                // untraced number unless only the traced row has a value, each linked to its own
+                // artifact.
                 const latestRun = rows.at(-1).run;
                 const latest = [
                     ...rows.filter(r => r.run === latestRun && r.profiled === true),
                     ...rows.filter(r => r.run === latestRun && r.profiled !== true),
                 ];
                 const last = latest.at(-1);
-                const sourceOf = new Map(
-                    latest.flatMap(r => Object.keys(r.metrics ?? {}).map(metric => [metric, r])),
-                );
+                const sourceOf = new Map();
+                for (const r of latest) {
+                    for (const [metric, value] of Object.entries(r.metrics ?? {})) {
+                        if (value != null || sourceOf.get(metric)?.metrics[metric] == null) {
+                            sourceOf.set(metric, r);
+                        }
+                    }
+                }
                 const metrics = [...sourceOf.keys()].sort();
                 const when = ((last.ts ?? '').slice(0, 19) || '?').replace('T', ' ');
 
@@ -406,13 +420,24 @@
                 // The desktop nightly measures a scenario traced and again untraced in one run; one
                 // point per run, the untraced one, keeps the trend from zig-zagging between them.
                 // Only for a metric the untraced row carries: `lh:` numbers exist only traced.
+                // An untraced row without the metric gives way to the traced one that has it.
                 const runKey = row => `${row.run}\u0000${key(row)}`;
-                const untracedRuns = new Set(
-                    state.rows
-                        .filter(row => row.profiled !== true && row.metrics?.[state.metric] != null)
-                        .map(runKey),
-                );
-                const isReplaced = row => row.profiled === true && untracedRuns.has(runKey(row));
+                const runsWith = traced =>
+                    new Set(
+                        state.rows
+                            .filter(
+                                row =>
+                                    (row.profiled === true) === traced &&
+                                    row.metrics?.[state.metric] != null,
+                            )
+                            .map(runKey),
+                    );
+                const untracedRuns = runsWith(false);
+                const tracedRuns = runsWith(true);
+                const isReplaced = row =>
+                    row.profiled === true
+                        ? untracedRuns.has(runKey(row))
+                        : row.metrics?.[state.metric] == null && tracedRuns.has(runKey(row));
                 const groups = new Map();
                 for (const row of state.rows) {
                     const k = key(row);
