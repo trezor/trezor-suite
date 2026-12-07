@@ -1,8 +1,8 @@
 import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
-import { type TradingCatalog, loadTradingCatalog } from './tradingCatalogs';
-import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX } from '../../constants';
+import { loadTradingCatalog } from './tradingCatalogs';
+import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX, type TradingCatalog } from '../../constants';
 import { tradeApi } from '../../tradeApi';
 import { type TradeServerEnvironment } from '../../types';
 

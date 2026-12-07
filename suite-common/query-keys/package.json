@@ -13,7 +13,15 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/earn-stablecoin-api": "workspace:*",
+        "@suite-common/earn-staking": "workspace:*",
         "@suite-common/earn-staking-api": "workspace:*",
-        "@suite-common/react-query": "workspace:*"
+        "@suite-common/logger": "workspace:*",
+        "@suite-common/price-chart": "workspace:*",
+        "@suite-common/react-query": "workspace:*",
+        "@suite-common/receive": "workspace:*",
+        "@suite-common/trading": "workspace:*",
+        "@suite-common/tx-simulation": "workspace:*",
+        "@suite-common/wallet-core": "workspace:*"
     }
 }

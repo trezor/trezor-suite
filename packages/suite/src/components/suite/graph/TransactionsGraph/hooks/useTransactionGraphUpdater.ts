@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { selectAccountTransactionsWithNulls } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
 
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 import { useSelector } from '#src/hooks/suite/useSelector';
 // Only the newest transactions can still move the graph, the ones behind them are already part of
 // the graph data cached in the store. Watching a longer window would only churn the cache key.
@@ -50,7 +51,7 @@ export const useTransactionGraphUpdater = ({
     );
 
     useQuery({
-        queryKey: desktopQueryKeys.accountGraphUpdate(accountKey, newestConfirmedTxids),
+        ...suiteQueryKeys.accountGraphUpdate(accountKey, newestConfirmedTxids),
         queryFn: async ({ signal }) => {
             await onRequestGraphUpdate?.(signal);
 

@@ -1,23 +1,18 @@
 /**
  * @jest-environment jsdom
  */
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type TickerId } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { walletCoreQueryKeys } from '../queryKeys';
 import { updateFiatRatesThunk } from './fiatRatesThunks';
 import { useMissingRateTickersQuery } from './useMissingRateTickersQuery';
 
 jest.mock('@suite-common/react-query', () => ({
-    commonQueryKeys: {
-        missingRateTickers: jest.fn((tickers, baseCurrencyCode) => [
-            'missing-rate-tickers',
-            tickers,
-            baseCurrencyCode,
-        ]),
-    },
+    ...jest.requireActual('@suite-common/react-query'),
     useQuery: jest.fn(query => query),
 }));
 
@@ -29,7 +24,6 @@ jest.mock('./fiatRatesThunks', () => ({
 }));
 
 const mockUseQuery = jest.mocked(useQuery);
-const mockMissingRateTickersQueryKey = jest.mocked(commonQueryKeys.missingRateTickers);
 const mockUpdateFiatRatesThunk = jest.mocked(updateFiatRatesThunk);
 
 const missingRateTickers: TickerId[] = [
@@ -70,8 +64,12 @@ describe('useMissingRateTickersQuery', () => {
             { services },
         );
 
-        expect(mockMissingRateTickersQueryKey).toHaveBeenCalledWith([], 'usd');
-        expect(mockUseQuery).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
+        expect(mockUseQuery).toHaveBeenCalledWith(
+            expect.objectContaining({
+                queryKey: walletCoreQueryKeys.missingRateTickers([], 'usd').queryKey,
+                enabled: false,
+            }),
+        );
     });
 
     it('fetches missing token fiat rates with forced token fetching', async () => {
@@ -81,10 +79,11 @@ describe('useMissingRateTickersQuery', () => {
         renderUseMissingRateTickersQuery(dispatch);
 
         const queryParams = mockUseQuery.mock.calls[mockUseQuery.mock.calls.length - 1]?.[0] as
-            { queryFn: () => Promise<unknown> } | undefined;
+            | { queryKey: unknown; queryFn: (context: { queryKey: unknown }) => Promise<unknown> }
+            | undefined;
 
         expect(mockUseQuery).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }));
-        await queryParams?.queryFn();
+        await queryParams?.queryFn({ queryKey: queryParams.queryKey });
         expect(mockUpdateFiatRatesThunk).toHaveBeenCalledWith({
             tickers: missingRateTickers,
             baseCurrencyCode: 'usd',

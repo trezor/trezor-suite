@@ -10,3 +10,4 @@ export {
     type FetchAssetPriceHistoryParams,
 } from './services/fetchAssetPriceHistory';
 export { useAssetPriceHistoryQuery } from './hooks/useAssetPriceHistoryQuery';
+export { priceChartQueryKeys } from './queryKeys';

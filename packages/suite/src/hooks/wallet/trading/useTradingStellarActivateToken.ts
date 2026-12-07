@@ -2,10 +2,12 @@ import { useState } from 'react';
 
 import { type CryptoId } from 'invity-api';
 
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { cryptoIdToNetworkAndContractAddress } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { getStellarInactiveTokens } from '@suite-common/wallet-utils';
+
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 
 interface UseTradingStellarActivateTokenProps {
     account?: Account;
@@ -18,10 +20,10 @@ export const useTradingStellarActivateToken = ({
 }: UseTradingStellarActivateTokenProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens, but the extra fields aren't part of the key
+    // Cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens, but the extra fields aren't part of the key
     const { data: inactiveTokens, refetch } = useQuery({
         enabled: account?.symbol === 'xlm',
-        queryKey: desktopQueryKeys.inactiveTokens(account?.symbol ?? 'xlm', account?.key),
+        ...suiteQueryKeys.inactiveTokens(account?.symbol, account?.key),
         queryFn: () => getStellarInactiveTokens(account!),
         initialData: [],
     });

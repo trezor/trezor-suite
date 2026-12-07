@@ -6,12 +6,12 @@ import {
     type QueryClient,
     type QueryKey,
     partialMatchKey,
-    tradingQueryKeys,
 } from '@suite-common/react-query';
 import { type Dispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
-import { TRADE_API_RELOAD_DATA_AFTER_MS } from '../../constants';
+import { TRADE_API_RELOAD_DATA_AFTER_MS, type TradingCatalog } from '../../constants';
+import { tradingQueryKeys } from '../../queryKeys';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { tradingSellActions } from '../../reducers/sellReducer';
@@ -21,10 +21,6 @@ import { type TradingType } from '../../types';
 import { loadBuyInfoThunk } from '../buy/loadBuyInfoThunk';
 import { loadExchangeInfoThunk } from '../exchange/loadExchangeInfoThunk';
 import { loadSellInfoThunk } from '../sell/loadSellInfoThunk';
-
-export const TRADING_CATALOGS = ['info', 'buy', 'sell', 'exchange'] as const;
-
-export type TradingCatalog = (typeof TRADING_CATALOGS)[number];
 
 /**
  * The catalogs each section reads: the coin info and the section's own catalog.
@@ -36,7 +32,7 @@ export const TRADING_SECTION_CATALOGS: Record<TradingType, readonly TradingCatal
     exchange: ['info', 'exchange'],
 };
 
-const CATALOG_QUERY_KEY_PREFIX = tradingQueryKeys.catalogs();
+const CATALOG_QUERY_KEY_PREFIX = tradingQueryKeys.catalog._def;
 
 export type TradingCatalogStatus = {
     isLoading: boolean;
@@ -92,7 +88,7 @@ const loadCatalog = async <TData>({
     let isFetched = false;
     const catalogData = await queryClient.query({
         ...CATALOG_QUERY_OPTIONS,
-        queryKey: tradingQueryKeys.catalog(serverUrl, catalog),
+        ...tradingQueryKeys.catalog(serverUrl, catalog),
         // Saved before the cache reports the load as finished, so its loading status never runs ahead of the store.
         queryFn: async () => {
             const fetchedCatalog = await fetchCatalog();
@@ -197,7 +193,9 @@ export const getTradingCatalogStatus = (
     catalogs: readonly TradingCatalog[],
 ): TradingCatalogStatus => {
     const queryStates = catalogs.map(catalog =>
-        queryClient.getQueryState(tradingQueryKeys.catalog(tradeApi.getApiServerUrl(), catalog)),
+        queryClient.getQueryState(
+            tradingQueryKeys.catalog(tradeApi.getApiServerUrl(), catalog).queryKey,
+        ),
     );
 
     return toTradingCatalogStatus(

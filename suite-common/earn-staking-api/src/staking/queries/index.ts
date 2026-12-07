@@ -3,10 +3,10 @@ import {
     type QueryClientDep,
     type QueryExecuteOptions,
     SILENT_QUERY_META,
-    commonQueryKeys,
     createQueryWithSignal,
 } from '@suite-common/react-query';
 
+import { earnStakingApiQueryKeys } from '../queryKeys';
 import {
     getCardanoPools,
     getEthereumValidatorsQueue,
@@ -36,8 +36,9 @@ const createStakingStatsQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: commonQueryKeys.stakingStats(routeParams.networkSymbol),
-            queryFn: () => getStakingStats({ routeParams }),
+            ...earnStakingApiQueryKeys.stakingStats(routeParams.networkSymbol),
+            queryFn: ({ queryKey: [, , networkSymbol] }) =>
+                getStakingStats({ routeParams: { networkSymbol } }),
         });
 
 const createEthereumValidatorsQueueQuery =
@@ -46,8 +47,9 @@ const createEthereumValidatorsQueueQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: commonQueryKeys.stakingValidatorsQueue(params),
-            queryFn: () => getEthereumValidatorsQueue({ params }),
+            ...earnStakingApiQueryKeys.stakingValidatorsQueue(params?.timestamp ?? undefined),
+            queryFn: ({ queryKey: [, , timestamp] }) =>
+                getEthereumValidatorsQueue({ params: { timestamp } }),
         });
 
 const createCardanoPoolsQuery =
@@ -56,8 +58,12 @@ const createCardanoPoolsQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: commonQueryKeys.stakingCardanoPools(params),
-            queryFn: () => getCardanoPools({ params }),
+            ...earnStakingApiQueryKeys.stakingCardanoPools(
+                params?.limit,
+                params?.offset ?? undefined,
+            ),
+            queryFn: ({ queryKey: [, , limit, offset] }) =>
+                getCardanoPools({ params: { limit, offset } }),
         });
 
 const createTronStakingStatsQuery =
@@ -66,7 +72,7 @@ const createTronStakingStatsQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: commonQueryKeys.tronStakingStats(),
+            queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
             queryFn: () => getTronStakingStats(),
         });
 

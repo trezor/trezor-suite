@@ -1,7 +1,8 @@
 import { type ResponseError, type ResponseValidationError } from '@suite-common/http-client';
-import { type UseQueryOptions, commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { type UseQueryOptions, useQuery } from '@suite-common/react-query';
 
 import { type TrxStats } from '../../api/types';
+import { earnStakingApiQueryKeys } from '../queryKeys';
 import { getTronStakingStats } from '../services';
 import { formatTronApr } from '../utils/tronAprUtils';
 
@@ -11,7 +12,7 @@ export function useTronStakingStats(
     const stats = useQuery({
         staleTime: 5 * 60 * 1000, // 5 minutes
         ...queryOptions,
-        queryKey: commonQueryKeys.tronStakingStats(),
+        queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
         // The staking product info shares this key, so leaving the signal unread keeps an unmount
         // from cancelling its request.
         queryFn: () => getTronStakingStats(),

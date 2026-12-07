@@ -5,7 +5,7 @@ import { type PropsWithChildren } from 'react';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
-import { QueryClient, QueryClientProvider, desktopQueryKeys } from '@suite-common/react-query';
+import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
     act,
@@ -29,6 +29,7 @@ import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/
 import { FirmwareType } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { receiveQueryKeys } from '../queryKeys';
 import {
     type UseGlobalReceiveAssetsParams,
     useGlobalReceiveAssets,
@@ -259,7 +260,10 @@ describe('useGlobalReceiveAssets', () => {
             },
         ];
         act(() => {
-            queryClient.setQueryData(desktopQueryKeys.rankedTokenDefinitions(), updatedDefinitions);
+            queryClient.setQueryData(
+                receiveQueryKeys.rankedTokenDefinitions.queryKey,
+                updatedDefinitions,
+            );
         });
 
         await waitFor(() => expect(result.current.assets).not.toBe(assets));
@@ -306,7 +310,7 @@ describe('useGlobalReceiveAssets', () => {
         act(() => result.current.retry());
         await waitFor(() => expect(result.current.catalogStatus).toBe('ready'));
         expect(fetchRankedTokenDefinitions).toHaveBeenCalledTimes(2);
-        expect(queryClient.getQueryData(desktopQueryKeys.rankedTokenDefinitions())).toEqual(
+        expect(queryClient.getQueryData(receiveQueryKeys.rankedTokenDefinitions.queryKey)).toEqual(
             definitions,
         );
         unmount();

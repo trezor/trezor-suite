@@ -1,6 +1,7 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-defs';
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 
+import { earnStablecoinApiQueryKeys } from '../queryKeys';
 import { getYield } from '../services';
 
 interface UseYieldOpportunityProps<
@@ -14,10 +15,10 @@ export function useYieldOpportunity<
 >(vaultId: string | undefined, { select }: UseYieldOpportunityProps<T> = {}) {
     return useQuery({
         enabled: Boolean(vaultId),
-        queryKey: commonQueryKeys.yieldOpportunity(vaultId),
-        queryFn: ({ signal }) =>
+        ...earnStablecoinApiQueryKeys.yieldOpportunity(vaultId),
+        queryFn: ({ queryKey: [, , id], signal }) =>
             getYield({
-                routeParams: { vaultId: vaultId! },
+                routeParams: { vaultId: id! },
                 signal,
             }),
         select,

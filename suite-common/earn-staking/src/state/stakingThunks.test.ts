@@ -1,6 +1,7 @@
 import {
     type StakingProductAdapter,
     type StakingProductDescriptor,
+    type StakingProductId,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import {
@@ -9,7 +10,7 @@ import {
     mockStakingProductDescriptor,
     mockStakingProductInfo,
 } from '@suite-common/earn-staking-common/mocks';
-import { type QueryClient, commonQueryKeys } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 import { testMocks } from '@suite-common/test-utils';
 import { transactionsInitialState } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
@@ -18,6 +19,7 @@ import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
+import { earnStakingQueryKeys } from '../queryKeys';
 import { getCachedStakingProductInfo } from './stakingProductInfoQuery';
 import { stakingActions } from './stakingReducer';
 import {
@@ -84,9 +86,9 @@ const waitFor = async (condition: () => boolean) => {
     }
 };
 
-const seedInfo = (queryClient: QueryClient, productId: string, updatedAt: number) =>
+const seedInfo = (queryClient: QueryClient, productId: StakingProductId, updatedAt: number) =>
     queryClient.setQueryData(
-        commonQueryKeys.stakingProductInfo(productId),
+        earnStakingQueryKeys.stakingProductInfo(productId).queryKey,
         mockStakingProductInfo(),
         { updatedAt },
     );

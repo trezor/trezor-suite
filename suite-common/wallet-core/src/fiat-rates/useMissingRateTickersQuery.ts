@@ -1,9 +1,10 @@
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { type TickerId, type Timestamp } from '@suite-common/wallet-types';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { walletCoreQueryKeys } from '../queryKeys';
 import { updateFiatRatesThunk } from './fiatRatesThunks';
 
 type UseMissingRateTickersQueryProps = {
@@ -18,12 +19,12 @@ export const useMissingRateTickersQuery = ({
     const { dispatch } = useServices(injectDispatch);
 
     return useQuery({
-        queryKey: commonQueryKeys.missingRateTickers(missingRateTickers, baseCurrencyCode),
-        queryFn: () =>
+        ...walletCoreQueryKeys.missingRateTickers(missingRateTickers, baseCurrencyCode),
+        queryFn: ({ queryKey: [, , tickers, currencyCode] }) =>
             dispatch(
                 updateFiatRatesThunk({
-                    tickers: missingRateTickers,
-                    baseCurrencyCode,
+                    tickers,
+                    baseCurrencyCode: currencyCode,
                     rateType: 'current',
                     fetchAttemptTimestamp: Date.now() as Timestamp,
                     forceFetchToken: true,

@@ -180,3 +180,4 @@ export * from './yield/yieldTypes';
 export { useResolveNamedAddress } from './named-address/useResolveNamedAddress';
 
 export { isEarnSigningCancelled } from './earn/earnTransactionAnalytics';
+export { walletCoreQueryKeys } from './queryKeys';

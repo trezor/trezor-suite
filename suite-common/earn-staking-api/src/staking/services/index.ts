@@ -1,5 +1,6 @@
 import { createHttpClient } from '@suite-common/http-client';
 
+import { type StakingStatsNetworkSymbol } from '../queryKeys';
 import { getSuiteInfo } from './getSuiteInfo';
 import { resilientStakingBatchResponse } from './resilientStakingBatchResponse';
 import {
@@ -48,7 +49,7 @@ export const getStakingBatch: (
 });
 
 export const getStakingStats: (
-    options: RequestOptions & { routeParams: { networkSymbol: 'eth' | 'sol' } },
+    options: RequestOptions & { routeParams: { networkSymbol: StakingStatsNetworkSymbol } },
 ) => Promise<EthOrSolStats> = earnHttpClient('/:networkSymbol/stats', {
     method: 'GET',
     schema: stakingStatsResponse,

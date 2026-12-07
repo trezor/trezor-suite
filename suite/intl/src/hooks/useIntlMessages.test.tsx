@@ -3,8 +3,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { type Locale } from '@suite-common/locale';
-import { QueryClient, QueryClientProvider, desktopQueryKeys } from '@suite-common/react-query';
+import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 
+import { intlQueryKeys } from '../queryKeys';
 import { type IntlMessages, useIntlMessages } from './useIntlMessages';
 import csMessages from '../../translations/cs-CZ.json';
 import deMessages from '../../translations/de-DE.json';
@@ -102,7 +103,7 @@ describe(useIntlMessages.name, () => {
 
         await waitFor(() =>
             expect(
-                queryClient.getQueryState(desktopQueryKeys.intlMessages(missingLocale))?.status,
+                queryClient.getQueryState(intlQueryKeys.messages(missingLocale).queryKey)?.status,
             ).toBe('error'),
         );
 
