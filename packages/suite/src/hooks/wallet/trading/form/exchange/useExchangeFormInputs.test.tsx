@@ -16,7 +16,7 @@ import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mo
 import { useExchangeFormInputs } from './useExchangeFormInputs';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 
-jest.mock('#src/hooks/wallet/useBitcoinAmountUnit', () => ({
+jest.mock('@suite/amount', () => ({
     useBitcoinAmountUnit: () => ({ isBtcSatsAmountUnit: false }),
 }));
 

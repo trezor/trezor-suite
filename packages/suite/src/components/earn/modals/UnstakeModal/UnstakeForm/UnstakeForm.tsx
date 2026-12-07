@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
@@ -11,7 +12,6 @@ import { getSolanaUnstakeAmountBounds, getStakingHelpCenterLink } from '@suite-c
 import { Banner, Card, Column, InfoItem, Link, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';

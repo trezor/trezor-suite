@@ -1,8 +1,7 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Row, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type YieldTokenValueToken = {
     symbol: string;

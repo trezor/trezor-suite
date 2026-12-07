@@ -37,7 +37,6 @@
     },
     "dependencies": {
         "@floating-ui/react": "^0.27.20",
-        "@formatjs/intl": "6.2.0",
         "@hookform/resolvers": "^5.9.2",
         "@mobily/ts-belt": "^3.13.1",
         "@reduxjs/toolkit": "2.13.0",
@@ -110,6 +109,7 @@
         "@suite-common/walletconnect": "workspace:*",
         "@suite/account": "workspace:*",
         "@suite/address": "workspace:*",
+        "@suite/amount": "workspace:*",
         "@suite/analytics": "workspace:*",
         "@suite/app-assets": "workspace:*",
         "@suite/assets": "workspace:*",

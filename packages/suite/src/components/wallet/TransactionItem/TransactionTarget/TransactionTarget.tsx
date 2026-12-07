@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { BaseCurrencyValue, FormattedCryptoAmount, Sign } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import {
@@ -35,9 +36,6 @@ import { TagFilledIcon } from '@trezor/icons';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { Sign } from '#src/components/suite/Sign';
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

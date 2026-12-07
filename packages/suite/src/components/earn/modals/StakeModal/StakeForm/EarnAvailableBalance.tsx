@@ -1,11 +1,9 @@
 import React from 'react';
 
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { InfoItem, Row, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type EarnAvailableBalanceProps = {
     formattedBalance: string;

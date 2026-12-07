@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
@@ -35,7 +36,6 @@ import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';

@@ -1,5 +1,6 @@
 import { useIntl } from 'react-intl';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useCurrencyAmountParts } from '@suite-common/formatters';
@@ -7,8 +8,6 @@ import type { TokenAddress } from '@suite-common/tokens';
 import { Text, Tooltip } from '@trezor/components';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { RelativeTime } from '@trezor/product-components';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 interface PriceTickerProps {
     symbol: NetworkSymbol;

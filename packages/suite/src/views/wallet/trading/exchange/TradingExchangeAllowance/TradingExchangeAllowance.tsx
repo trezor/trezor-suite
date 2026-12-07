@@ -1,8 +1,8 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { getExchangeAllowanceCoverage } from '@suite-common/trading';
 import { Banner, Card, Column, Spinner, Text } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useTradingPageHeader } from '#src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 
 import { TradingExchangeAllowanceMeter } from './TradingExchangeAllowanceMeter';

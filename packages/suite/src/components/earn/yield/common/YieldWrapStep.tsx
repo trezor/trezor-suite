@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import type {
@@ -13,7 +14,6 @@ import {
     EarnAmountCard,
     type EarnAmountCardFiatToggleProps,
 } from '#src/components/earn/common/EarnAmountCard';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { TruncatedAmount } from './TruncatedAmount';
 import { YieldPendingTransaction } from './YieldPendingTransaction';

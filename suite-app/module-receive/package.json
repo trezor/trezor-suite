@@ -17,6 +17,7 @@
     "dependencies": {
         "@suite-common/device": "workspace:*",
         "@suite/account": "workspace:*",
+        "@suite/amount": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/receive": "workspace:*",
         "@trezor/components": "workspace:*",

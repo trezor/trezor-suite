@@ -2,6 +2,7 @@ import { type PropsWithChildren, useMemo } from 'react';
 
 import styled from 'styled-components';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { selectAreFeesLoading } from '@suite-common/wallet-core';
 import {
@@ -11,7 +12,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { Card, Column, InfoItem, Skeleton } from '@trezor/components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 

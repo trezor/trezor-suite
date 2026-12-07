@@ -1,3 +1,4 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
@@ -6,7 +7,6 @@ import { type WrapTransactionAsset } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { ExchangeInfoNotification } from '@trezor/product-components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import type { NotificationViewProps } from '#src/components/suite/notifications/Notifications/NotificationGroup/NotificationList/NotificationView';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';

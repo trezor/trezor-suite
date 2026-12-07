@@ -1,5 +1,6 @@
 import { type CryptoId } from 'invity-api';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import {
     type TradingBridgeSpeed,
@@ -7,8 +8,6 @@ import {
     cryptoIdToNetworkSymbolAndContractAddress,
 } from '@suite-common/trading';
 import { Column, Icon, Modal, RadioCard, Row, Text } from '@trezor/components';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { TradingExchangeBridgeSpeedFee } from './TradingExchangeBridgeSpeedFee';
 import { BRIDGE_SPEED_OPTIONS } from './bridgeSpeedOptions';

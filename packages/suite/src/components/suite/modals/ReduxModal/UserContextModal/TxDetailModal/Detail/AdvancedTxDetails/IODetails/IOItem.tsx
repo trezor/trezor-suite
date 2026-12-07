@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { Address } from '@suite/address';
+import { FormattedCryptoAmount } from '@suite/amount';
 import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { type NetworkSymbolExtended, isNetworkSymbol } from '@suite-common/wallet-config';
@@ -12,7 +13,6 @@ import { Column, Icon, Link, Row, Text, Tooltip } from '@trezor/components';
 import { ChangeIcon, WalletIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

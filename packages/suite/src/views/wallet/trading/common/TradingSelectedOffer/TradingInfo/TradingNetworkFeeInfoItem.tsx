@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
@@ -10,8 +11,6 @@ import { InfoItem, Skeleton, Text, TextButton, Tooltip } from '@trezor/component
 import { PencilSimpleIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { type getFeeTooltipTextId } from '#src/components/wallet/Fees/feeUtils';
 import { TradingExchangeNetworkFeeModal } from '#src/views/wallet/trading/exchange/TradingExchangeNetworkFeeModal/TradingExchangeNetworkFeeModal';
 
