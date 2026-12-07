@@ -37,9 +37,9 @@ const HANDSHAKE_ERR = 'channel-handshake-error';
 const HANDSHAKE_CONF = 'channel-handshake-confirm';
 const HANDSHAKE_READY = 'channel-handshake-ready';
 
-// Every page gets its own bootstrap iframe, and every iframe makes its own page id, so that the
-// popup can address its handshake confirmation to the iframe that asked for it. A message without
-// an id is meant for every page on the channel.
+// Every page gets its own bootstrap iframe, and every iframe makes its own page id. Suite Web
+// keeps the first id it sees and adds it to the replies, so another page on the same channel
+// cannot receive them. A message without an id is meant for every page on the channel.
 const PAGE_ID = (() => {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
         return crypto.randomUUID();
@@ -229,6 +229,12 @@ const startForwarding = (broadcast: BroadcastChannel, owner: Window, ownerOrigin
             return;
         }
 
+        // Suite adds the page id to a reply, so a reply addressed to another page on the same
+        // channel is not this page's. A message without an id is meant for every page on it.
+        if (isForAnotherPage(event.data)) {
+            return;
+        }
+
         logger.log(PEERS.POPUP, '→', PEERS.WEB, event.data.type);
         owner.postMessage(event.data, ownerOrigin);
     };
@@ -245,8 +251,9 @@ const startForwarding = (broadcast: BroadcastChannel, owner: Window, ownerOrigin
         }
 
         logger.log(PEERS.WEB, '→', PEERS.POPUP, event.data.type);
-        // Pass through the origin of the owner window, so that it can be used for security checks in the popup.
-        broadcast.postMessage({ ...event.data, origin: event.origin });
+        // Pass through the origin of the owner window and this iframe's page id, so that both can
+        // be used for security checks in the popup.
+        broadcast.postMessage({ ...event.data, origin: event.origin, pageId: PAGE_ID });
     };
 
     // Messages from connect-popup (suite-web) addressed to connect-web (3rd party window).
@@ -267,6 +274,7 @@ const startForwarding = (broadcast: BroadcastChannel, owner: Window, ownerOrigin
 // Step 2. Handshake iframe -> popup, retried until the popup confirms. (handled by handleBootstrapHandshake)
 const startBootstrapHandshake = (
     broadcast: BroadcastChannel,
+    ownerOrigin: string,
     timeout: number = IFRAME_HANDSHAKE_TIMEOUT,
 ): { abort: () => void; promise: Promise<void> } => {
     const abortController = new AbortController();
@@ -284,6 +292,9 @@ const startBootstrapHandshake = (
                 type: HANDSHAKE_REQ,
                 channel: { here: PEERS.HERE, peer: PEERS.BOOTSTRAP },
                 pageId: PAGE_ID,
+                // A page that rebuilds this iframe on the channel gets a new page id, so Suite Web
+                // also needs the origin to let the page's next popup take its call over.
+                origin: ownerOrigin,
             });
         };
 
@@ -409,7 +420,7 @@ const bootstrapIframe = (): Promise<void> => {
                     ownerOrigin,
                 );
 
-                const bootstrapHandshake = startBootstrapHandshake(broadcast);
+                const bootstrapHandshake = startBootstrapHandshake(broadcast, ownerOrigin);
                 try {
                     await bootstrapHandshake.promise;
 
