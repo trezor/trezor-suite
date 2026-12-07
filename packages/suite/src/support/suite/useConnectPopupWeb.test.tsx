@@ -490,6 +490,24 @@ describe(useConnectPopupWeb.name, () => {
         expect(getForwardedTypes()).toEqual([]);
     });
 
+    it('closes itself for a handshake of another page’s popup', () => {
+        const close = jest.spyOn(window, 'close').mockImplementation(() => {});
+        const { receive } = renderWebLink();
+
+        receive(handshakeRequest(CALLER_ORIGIN, 'page-a'));
+
+        // Another page on the same channel closes the popup of the page that owns it.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            pageId: 'page-b',
+        });
+        expect(close).toHaveBeenCalledTimes(1);
+    });
+
     describe('the handshake timeout', () => {
         it('reports a handshake that did not come in time', () => {
             const { actions } = renderWebLink();
