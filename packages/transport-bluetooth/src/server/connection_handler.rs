@@ -39,7 +39,9 @@ pub enum ServerError {
     AdapterManager(#[from] AdapterError),
 }
 
-// A websocket peer is one client; more connections than this are refused instead of held open.
+// A websocket peer is one client; more than this are refused instead of held open. The limit
+// applies twice: to sockets that have not upgraded to a websocket yet, and to open websocket
+// sessions (a socket gives up its connection slot once it upgrades).
 const MAX_CONNECTIONS: usize = 32;
 // A socket that has not sent its request headers by then is closed, so idle sockets without
 // the token cannot hold the connection slots. Also closes idle keep-alive sockets.
@@ -146,6 +148,7 @@ async fn handle_http_request(
     req: hyper::Request<Incoming>,
     manager: AdapterManager,
     ws_token: Arc<Option<String>>,
+    sessions: Arc<Semaphore>,
 ) -> Result<HyperResponse<Full<Bytes>>, ServerError> {
     let is_token_valid = match ws_token.as_deref() {
         Some(expected_token) => req
@@ -169,6 +172,12 @@ async fn handle_http_request(
     }
 
     if hyper_tungstenite::is_upgrade_request(&req) {
+        let Ok(session) = sessions.try_acquire_owned() else {
+            info!("WebSocket session limit reached, refusing {peer}");
+            let mut response = HyperResponse::new(Full::<Bytes>::from("Too many connections"));
+            *response.status_mut() = hyper::StatusCode::SERVICE_UNAVAILABLE;
+            return Ok(response);
+        };
         let (response, websocket) = match hyper_tungstenite::upgrade(req, None) {
             Ok(r) => r,
             Err(e) => {
@@ -177,6 +186,7 @@ async fn handle_http_request(
             }
         };
         tokio::spawn(async move {
+            let _session = session;
             if let Err(err) = handle_ws_connection(peer.clone(), websocket, manager).await {
                 log::error!("WebSocket connection error for peer {peer}: {err:?}");
 
@@ -236,6 +246,7 @@ async fn serve(
     ws_token: Arc<Option<String>>,
 ) -> Result<(), ServerError> {
     let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let sessions = Arc::new(Semaphore::new(MAX_CONNECTIONS));
 
     let mut http = hyper::server::conn::http1::Builder::new();
     http.keep_alive(true);
@@ -255,8 +266,15 @@ async fn serve(
         let peer = stream.peer_addr()?;
         let manager = manager.clone();
         let ws_token = ws_token.clone();
+        let sessions = sessions.clone();
         let service = hyper::service::service_fn(move |req| {
-            handle_http_request(peer.to_string(), req, manager.clone(), ws_token.clone())
+            handle_http_request(
+                peer.to_string(),
+                req,
+                manager.clone(),
+                ws_token.clone(),
+                sessions.clone(),
+            )
         });
 
         let connection = http
@@ -329,10 +347,8 @@ mod tests {
         panic!("no `{expected}` response");
     }
 
-    // Documents a bug: open websocket sessions are not limited; a socket gives up its
-    // connection slot once it upgrades.
     #[tokio::test]
-    async fn websocket_sessions_are_not_capped() {
+    async fn websocket_sessions_are_capped() {
         let addr = spawn_server().await;
 
         let mut sessions = Vec::new();
@@ -342,7 +358,11 @@ mod tests {
             sessions.push(stream);
         }
 
-        // nothing limits the upgraded sockets
+        // upgraded sockets hold a session slot, not a connection slot
+        handshake_until(addr, "HTTP/1.1 503").await;
+
+        // a closed session frees its slot
+        drop(sessions.pop());
         handshake_until(addr, "HTTP/1.1 101").await;
     }
 
