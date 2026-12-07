@@ -384,4 +384,28 @@ mod tests {
 
         handshake_until(addr, "HTTP/1.1 101").await;
     }
+
+    // Documents a bug: `peer_addr()` fails on a socket reset right after connect, which returns
+    // from the accept loop and stops the server.
+    #[tokio::test]
+    async fn reset_sockets_stop_the_server() {
+        let addr = spawn_server().await;
+
+        for _ in 0..50 {
+            // the server may already be gone before all sockets are reset
+            let Ok(stream) = TcpStream::connect(addr).await else {
+                return;
+            };
+            stream.set_zero_linger().expect("linger");
+            drop(stream);
+        }
+
+        for _ in 0..100 {
+            if TcpStream::connect(addr).await.is_err() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the server still accepts connections");
+    }
 }
