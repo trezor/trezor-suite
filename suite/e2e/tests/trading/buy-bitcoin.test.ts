@@ -72,7 +72,7 @@ test.describe('Trading - Buy BTC', { tag: ['@T3W1', '@T3T1'] }, () => {
         { annotation: createTestAnnotation({ stream: TestStream.Trade }) },
         async ({ page, tradingPage, tradingMock, tradingResponses }) => {
             await test.step('Base currency amount converts to the crypto the buy requests', async () => {
-                await tradingPage.waitForFormReset('wallet.trading.buy.buyInfo');
+                await tradingPage.waitForFormReset('buy');
                 const quotesRequest = page.waitForRequest(tradeEndpoint.buyQuotes);
                 await tradingPage.inputs.baseCurrencyAmount.fill(baseCurrencyAmount);
 

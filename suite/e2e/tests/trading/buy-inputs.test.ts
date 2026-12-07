@@ -47,9 +47,7 @@ test.describe('Trading - Buy inputs', { tag: ['@webOnly', '@noDevice', '@optiona
         async ({ page, walletPage, tradingPage }) => {
             await test.step('Request quotes to buy Bitcoin', async () => {
                 await walletPage.openTradingGlobalButton.click();
-                await page.expectReduxObjectNotToBeEmpty('wallet.trading.buy.buyInfo', {
-                    timeout: 30_000,
-                });
+                await tradingPage.waitForFormReset('buy');
                 await tradingPage.assetPicker.selectBuyAsset({
                     searchFilter: 'Bitcoin',
                     assetCryptoId: getCryptoId(asNetworkSymbol('btc')),
