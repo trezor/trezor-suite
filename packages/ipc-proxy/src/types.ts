@@ -11,4 +11,8 @@ export interface ElectronIpcMainInvokeEvent {
         url: string;
         isDestroyed: () => boolean;
     } | null;
+    /** The window that sent the message. */
+    sender: {
+        mainFrame: unknown;
+    };
 }

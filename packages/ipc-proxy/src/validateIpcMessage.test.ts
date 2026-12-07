@@ -3,9 +3,11 @@ import path from 'path';
 import { type ElectronIpcMainInvokeEvent } from './types';
 import { validateIpcMessage } from './validateIpcMessage';
 
-const createSenderFrame = (url: string, destroyed?: boolean): ElectronIpcMainInvokeEvent => ({
-    senderFrame: { url: encodeURI(url), isDestroyed: () => destroyed === true },
-});
+const createSenderFrame = (url: string, destroyed?: boolean): ElectronIpcMainInvokeEvent => {
+    const senderFrame = { url: encodeURI(url), isDestroyed: () => destroyed === true };
+
+    return { senderFrame, sender: { mainFrame: senderFrame } };
+};
 
 const APP_IMAGE_EXAMPLE_DIRNAME = `/tmp/.mount_TrezorXsQUqQ/resources/app.asar/dist`;
 const appImageDirnameProvider = () => APP_IMAGE_EXAMPLE_DIRNAME;
@@ -91,17 +93,44 @@ describe(validateIpcMessage.name, () => {
             validateIpcMessage({ ipcEvent, dirnameProvider: appImageDirnameProvider });
         };
 
-        expect(subjectWithEmptyEvent).toThrow('Invalid ipcEvent: {}');
-        expect(subjectWithEmptySenderFrame).toThrow('Invalid ipcEvent: {"senderFrame":{}}');
+        expect(subjectWithEmptyEvent).toThrow(
+            'IPC message must come from the main frame of its window',
+        );
+        expect(subjectWithEmptySenderFrame).toThrow(
+            'Invalid ipcEvent: {"senderFrame":{},"sender":{"mainFrame":{}}}',
+        );
     });
 
-    // Documents the current bug: only the URL is checked, so a subframe serving the app document passes.
-    it('passes when the sender is a subframe of the window', () => {
+    it('errors when the sender of the event is missing', () => {
+        const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
+        const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
+
+        expect(() =>
+            validateIpcMessage({
+                ipcEvent: { senderFrame } as ElectronIpcMainInvokeEvent,
+                dirnameProvider: appImageDirnameProvider,
+            }),
+        ).toThrow('IPC message must come from the main frame of its window');
+    });
+
+    it('errors when the sender is a subframe of the window', () => {
+        const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
+        const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
+
+        expect(() =>
+            validateIpcMessage({
+                ipcEvent: { senderFrame, sender: { mainFrame: {} } },
+                dirnameProvider: appImageDirnameProvider,
+            }),
+        ).toThrow('IPC message must come from the main frame of its window');
+    });
+
+    it('passes when the sender frame is the main frame of the window', () => {
         const senderUrl = 'file:///tmp/.mount_TrezorXsQUqQ/resources/app.asar/build/index.html';
         const senderFrame = { url: encodeURI(senderUrl), isDestroyed: () => false };
 
         validateIpcMessage({
-            ipcEvent: { senderFrame, sender: { mainFrame: {} } } as ElectronIpcMainInvokeEvent,
+            ipcEvent: { senderFrame, sender: { mainFrame: senderFrame } },
             dirnameProvider: appImageDirnameProvider,
         });
     });
