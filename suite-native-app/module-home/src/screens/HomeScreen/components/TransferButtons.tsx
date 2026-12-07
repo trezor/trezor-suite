@@ -14,10 +14,14 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 
-import { selectAreTransferButtonsVisible } from '../homescreenSelectors';
+import { selectAreTransferButtonsEnabled } from '../homescreenSelectors';
 import { useReceiveNavigation } from '../useReceiveNavigation';
 
-const ReceiveButton = () => {
+type TransferButtonProps = {
+    isDisabled: boolean;
+};
+
+const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
     const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation();
 
     if (!isReceiveAvailable) return null;
@@ -27,6 +31,7 @@ const ReceiveButton = () => {
             flex={1}
             testID="@home/portfolio/receive-button"
             onPress={navigateToReceive}
+            isDisabled={isDisabled}
             iconLeft="arrowDown"
         >
             <Translation id="moduleHome.buttons.receive" />
@@ -34,7 +39,7 @@ const ReceiveButton = () => {
     );
 };
 
-export const SendButton = () => {
+export const SendButton = ({ isDisabled }: TransferButtonProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
     const hasDeviceAnySendAvailableAccount = useSelector(selectHasDeviceAnySendAvailableAccount);
@@ -57,6 +62,7 @@ export const SendButton = () => {
             flex={1}
             testID="@home/portfolio/send-button"
             onPress={handleSend}
+            isDisabled={isDisabled}
             iconLeft="arrowUp"
         >
             <Translation id="moduleHome.buttons.send" />
@@ -65,14 +71,13 @@ export const SendButton = () => {
 };
 
 export const TransferButtons = () => {
-    const areTransferButtonsVisible = useSelector(selectAreTransferButtonsVisible);
+    const areTransferButtonsEnabled = useSelector(selectAreTransferButtonsEnabled);
 
-    if (!areTransferButtonsVisible) return null;
-
+    // Rendered disabled rather than hidden while loading, so the list below doesn't jump when discovery ends.
     return (
-        <HStack spacing="sp16" justifyContent="space-between">
-            <ReceiveButton />
-            <SendButton />
+        <HStack spacing="sp16" justifyContent="space-between" paddingHorizontal="sp16">
+            <ReceiveButton isDisabled={!areTransferButtonsEnabled} />
+            <SendButton isDisabled={!areTransferButtonsEnabled} />
         </HStack>
     );
 };

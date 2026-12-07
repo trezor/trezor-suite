@@ -1,7 +1,7 @@
 import { VStack } from '@suite-native/atoms';
 
 import { HomescreenAlerts } from '../HomescreenAlerts';
-import { PortfolioActionButtons } from './PortfolioActionButtons';
+import { TransferButtons } from '../TransferButtons';
 import { PortfolioAssetsTotalBalance } from './PortfolioAssetsTotalBalance';
 import { PortfolioPromoBanners } from './PortfolioPromoBanners';
 
@@ -11,7 +11,7 @@ export const PortfolioAssetsHeader = () => (
             <HomescreenAlerts />
             <PortfolioAssetsTotalBalance />
         </VStack>
-        <PortfolioActionButtons />
+        <TransferButtons />
         <PortfolioPromoBanners />
     </VStack>
 );

@@ -94,7 +94,7 @@ export const selectShouldDisplaySuiteSyncFirmwareUpdateAlert = createMemoizedSel
     interactionNeeded => interactionNeeded === 'firmware-upgrade-needed',
 );
 
-export const selectAreTransferButtonsVisible = (
+export const selectAreTransferButtonsEnabled = (
     state: DeviceRootState & DiscoveryRootState,
 ): boolean => selectIsDeviceAuthorized(state) && !selectHasRunningDiscovery(state);
 
