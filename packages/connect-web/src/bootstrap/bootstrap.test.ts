@@ -138,6 +138,19 @@ describe('bootstrap (popup mode)', () => {
         expect(window.location.href).not.toContain('connect-popup-err');
     });
 
+    it('accepts a handshake error reported by a window other than its opener', () => {
+        void bootstrap();
+
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                data: { type: 'channel-handshake-error', error: BootstrapError.ORIGIN_MISSING },
+                source: window,
+            }),
+        );
+        jest.advanceTimersByTime(2000);
+        expect(window.location.href).toContain('connect-popup-err=origin-missing');
+    });
+
     it('redirects with handshake-timeout error on handshake timeout', async () => {
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
