@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 
 import { type MerklUsersRewardsRequestBody } from '@suite-common/earn-stablecoin-defs';
-import { commonQueryKeys, useQuery, useQueryClient } from '@suite-common/react-query';
+import { useQuery, useQueryClient } from '@suite-common/react-query';
 import { useFreshRef } from '@trezor/react-utils';
 import { resolveAfter } from '@trezor/utils';
 
 import { queriesStaleTime } from '../../config';
+import { earnStablecoinApiQueryKeys } from '../../queryKeys';
 import { getMerklUsersRewards } from '../../services';
 
 export type MerklRewardsParams<Address extends string> = {
@@ -17,11 +18,11 @@ export function useGetMerklRewards<Address extends string>(
     queryEntries: MerklRewardsParams<Address>[],
 ) {
     const queryResult = useQuery({
-        queryKey: commonQueryKeys.merklRewards(queryEntries),
+        ...earnStablecoinApiQueryKeys.merklRewards(queryEntries),
         staleTime: queriesStaleTime.getMerklRewards,
         enabled: queryEntries.length > 0,
-        queryFn({ signal }) {
-            return getMerklUsersRewards({ body: queryEntries, signal });
+        queryFn({ queryKey: [, , entries], signal }) {
+            return getMerklUsersRewards({ body: entries, signal });
         },
     });
 
@@ -37,7 +38,7 @@ export function useGetMerklRewards<Address extends string>(
         let attempts = 30;
 
         await queryClient.invalidateQueries({
-            queryKey: commonQueryKeys.merklRewards(queryEntriesRef.current),
+            queryKey: earnStablecoinApiQueryKeys.merklRewards(queryEntriesRef.current).queryKey,
             type: 'inactive',
         });
 
@@ -64,7 +65,7 @@ export function useGetMerklRewards<Address extends string>(
         }
 
         await queryClient.invalidateQueries({
-            queryKey: commonQueryKeys.merklRewards(queryEntriesRef.current),
+            queryKey: earnStablecoinApiQueryKeys.merklRewards(queryEntriesRef.current).queryKey,
             type: 'inactive',
         });
     }, [queryClient, queryEntriesRef, chainsRewardsRef]);

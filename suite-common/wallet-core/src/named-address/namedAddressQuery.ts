@@ -1,6 +1,8 @@
 import { type GetNamedAddressSupportDep, type NamedAddressSupport } from '@suite-common/networks';
-import { commonQueryKeys } from '@suite-common/react-query';
+import { queryOptions } from '@suite-common/react-query';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { walletCoreQueryKeys } from '../queryKeys';
 
 const STALE_TIME_MS = 10 * 60 * 1000;
 const GC_TIME_MS = 60 * 60 * 1000;
@@ -70,26 +72,26 @@ export const getResolveNamedAddressQueryOptions = ({
     const trimmedValue = value.trim();
     const support = getNamedAddressSupport(symbol);
 
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is symbol + value; the resolver is the network module those two select, and a live object never belongs in a key. The backend identity picks the connection, not the answer, so accounts share one entry rather than each paying for the same lookup
-    return {
-        queryKey: commonQueryKeys.resolveNamedAddress(symbol ?? 'unknown', trimmedValue),
-        queryFn: () => {
-            const mode = getResolveMode(support, trimmedValue);
+    // Cache identity is symbol + value; the resolver is the network module those two select, and a live object never belongs in a key. The backend identity picks the connection, not the answer, so accounts share one entry rather than each paying for the same lookup
+    return queryOptions({
+        ...walletCoreQueryKeys.resolveNamedAddress(symbol ?? undefined, trimmedValue),
+        queryFn: ({ queryKey: [, , keySymbol, keyValue] }) => {
+            const mode = getResolveMode(support, keyValue);
 
             // `enabled` keeps the hook off this path; a direct caller reaching it asked to
             // resolve something no resolver on this network can answer.
-            if (!support.isSupported || !symbol || mode === 'idle') {
+            if (!support.isSupported || !keySymbol || mode === 'idle') {
                 throw new Error(`Unsupported resolve mode: ${mode}`);
             }
 
             return mode === 'forward'
-                ? support.resolver.resolveNamedAddress(symbol, trimmedValue, { identity })
-                : support.resolver.reverseResolveAddress(symbol, trimmedValue, { identity });
+                ? support.resolver.resolveNamedAddress(keySymbol, keyValue, { identity })
+                : support.resolver.reverseResolveAddress(keySymbol, keyValue, { identity });
         },
         staleTime: STALE_TIME_MS,
         gcTime: GC_TIME_MS,
         retry: RETRY_COUNT,
         retryDelay: RETRY_DELAY_MS,
         refetchOnWindowFocus: false,
-    };
+    });
 };

@@ -10,11 +10,7 @@ import {
     mockStakingProductDescriptor,
     mockStakingProductInfo,
 } from '@suite-common/earn-staking-common/mocks';
-import {
-    type QueryClientDep,
-    QueryClientProvider,
-    commonQueryKeys,
-} from '@suite-common/react-query';
+import { type QueryClientDep, QueryClientProvider } from '@suite-common/react-query';
 import {
     act,
     createTestCompositionRoot,
@@ -23,6 +19,7 @@ import {
 } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { earnStakingQueryKeys } from '../queryKeys';
 import { useStakingProductInfo } from './useStakingProductInfo';
 import { mockStakingQueryClient, mockStakingServices, mockStakingState } from '../../mocks';
 import type { StakingDep } from '../stakingServices';
@@ -69,12 +66,12 @@ describe('useStakingProductInfo', () => {
         });
 
         expect(result.current).toEqual({ productInfo: null, isPending: true });
-        expect(queryClient.getQueryState(commonQueryKeys.stakingProductInfo(sol.id))).toMatchObject(
-            {
-                status: 'pending',
-                fetchStatus: 'idle',
-            },
-        );
+        expect(
+            queryClient.getQueryState(earnStakingQueryKeys.stakingProductInfo(sol.id).queryKey),
+        ).toMatchObject({
+            status: 'pending',
+            fetchStatus: 'idle',
+        });
         expect(services.stakingProductRepository.get).not.toHaveBeenCalled();
     });
 
@@ -84,9 +81,9 @@ describe('useStakingProductInfo', () => {
         });
 
         expect(result.current).toEqual({ productInfo: null, isPending: false });
-        expect(queryClient.getQueryState(commonQueryKeys.stakingProductInfo(sol.id))).toBe(
-            undefined,
-        );
+        expect(
+            queryClient.getQueryState(earnStakingQueryKeys.stakingProductInfo(sol.id).queryKey),
+        ).toBe(undefined);
         expect(services.stakingProductRepository.get).not.toHaveBeenCalled();
     });
 
@@ -95,7 +92,10 @@ describe('useStakingProductInfo', () => {
         const refreshed = mockStakingProductInfo({ rate: 3.2 });
 
         act(() => {
-            queryClient.setQueryData(commonQueryKeys.stakingProductInfo(eth.id), refreshed);
+            queryClient.setQueryData(
+                earnStakingQueryKeys.stakingProductInfo(eth.id).queryKey,
+                refreshed,
+            );
         });
 
         await waitFor(() => {

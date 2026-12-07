@@ -2,7 +2,7 @@ import { type ResponseError, type ResponseValidationError } from '@suite-common/
 import { type UseQueryOptions, useQuery } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
 
-import { earnStakingQueryKeys } from '../queryKeys';
+import { earnStakingApiQueryKeys } from '../queryKeys';
 import { getSolanaRewardsTotal } from '../services';
 
 type SolanaRewardsTotalQueryOptions = Omit<
@@ -10,9 +10,9 @@ type SolanaRewardsTotalQueryOptions = Omit<
         string,
         ResponseError | ResponseValidationError,
         string,
-        ReturnType<typeof earnStakingQueryKeys.solanaRewardsTotal>['queryKey']
+        ReturnType<typeof earnStakingApiQueryKeys.solanaRewardsTotal>['queryKey']
     >,
-    'queryKey' | 'queryFn'
+    'queryKey' | 'queryFn' | 'enabled'
 >;
 
 export function useSolanaRewardsTotal(
@@ -20,15 +20,15 @@ export function useSolanaRewardsTotal(
     queryOptions?: SolanaRewardsTotalQueryOptions,
 ) {
     return useQuery({
+        staleTime: 1000 * 60 * 60, // 1 hour
         ...queryOptions,
-        ...earnStakingQueryKeys.solanaRewardsTotal(account.symbol, account.descriptor),
+        ...earnStakingApiQueryKeys.solanaRewardsTotal(account.symbol, account.descriptor),
         queryFn: async ({ queryKey: [, , , descriptor] }) => {
             const { total } = await getSolanaRewardsTotal({ routeParams: { address: descriptor } });
 
             return total;
         },
         enabled: account.symbol === 'sol',
-        staleTime: 1000 * 60 * 60, // 1 hour
     });
 }
 

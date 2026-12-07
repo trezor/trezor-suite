@@ -1,15 +1,15 @@
 import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { earnStakingQueryKeys } from './queryKeys';
+import { earnStakingApiQueryKeys } from './queryKeys';
 
 const sol = asNetworkSymbol('sol');
 const descriptor = asAccountDescriptor('solana-address');
 
-describe('earnStakingQueryKeys.solanaRewardsTotal', () => {
+describe('earnStakingApiQueryKeys.solanaRewardsTotal', () => {
     it('keys the query by symbol and descriptor', () => {
-        expect(earnStakingQueryKeys.solanaRewardsTotal(sol, descriptor).queryKey).toEqual([
-            'earnStaking',
+        expect(earnStakingApiQueryKeys.solanaRewardsTotal(sol, descriptor).queryKey).toEqual([
+            'earnStakingApi',
             'solanaRewardsTotal',
             'sol',
             'solana-address',
@@ -18,8 +18,8 @@ describe('earnStakingQueryKeys.solanaRewardsTotal', () => {
 
     it('rejects unbranded params', () => {
         // @ts-expect-error a plain string is not a NetworkSymbol
-        earnStakingQueryKeys.solanaRewardsTotal('sol', descriptor);
+        earnStakingApiQueryKeys.solanaRewardsTotal('sol', descriptor);
         // @ts-expect-error a plain string is not an AccountDescriptor
-        earnStakingQueryKeys.solanaRewardsTotal(sol, 'solana-address');
+        earnStakingApiQueryKeys.solanaRewardsTotal(sol, 'solana-address');
     });
 });

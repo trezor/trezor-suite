@@ -2,7 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
 import { fetchErc4626UnderlyingAsset } from '@suite-common/fiat-services';
-import { SILENT_QUERY_META, commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { priceChartQueryKeys } from '@suite-common/price-chart';
+import { SILENT_QUERY_META, useQuery } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type BlockchainRootState,
@@ -81,37 +82,35 @@ export const useAssetPrice = ({
         baseCurrencyCode: fiatCurrencyCode,
     });
 
-    const { data } = useQuery<HistoricalAssetPriceQueryData>({
+    const { data } = useQuery({
         enabled: !!networkSymbol,
-        queryKey: commonQueryKeys.assetPriceHistory(
-            networkSymbol,
-            tokenContract,
-            isErc4626Token,
-            fiatCurrencyCode,
-            backendType,
-        ),
+        queryKey: priceChartQueryKeys
+            .priceHistory(networkSymbol ?? undefined, tokenContract)
+            ._ctx.price(isErc4626Token, fiatCurrencyCode, backendType).queryKey,
         refetchInterval: REFRESH_INTERVAL,
         // The screen just hides a missing seven day change, so a failed fetch is not worth logging.
         meta: SILENT_QUERY_META,
-        queryFn: async () => {
-            if (!networkSymbol) return NULL_HISTORICAL_ASSET_PRICE_QUERY_DATA;
+        queryFn: async ({
+            queryKey: [, , symbol, contract, , isVaultShare, currencyCode, activeBackendType],
+        }): Promise<HistoricalAssetPriceQueryData> => {
+            if (!symbol) return NULL_HISTORICAL_ASSET_PRICE_QUERY_DATA;
 
             // Rate providers have no tickers for ERC4626 vault share tokens, so fetch the
             // historical rate of the underlying asset and scale it by the current vault
             // exchange rate. Historical share-to-asset ratios are not available.
             const underlyingAsset =
-                isErc4626Token && tokenContract
+                isVaultShare && contract
                     ? await fetchErc4626UnderlyingAsset({
-                          coin: networkSymbol,
-                          contract: tokenContract,
+                          coin: symbol,
+                          contract,
                       })
                     : null;
 
             const weekAgoFiatRate = await fetchLastWeekAssetPrice({
-                networkSymbol,
-                tokenContract: underlyingAsset?.contract ?? tokenContract,
-                fiatCurrencyCode,
-                backendType,
+                networkSymbol: symbol,
+                tokenContract: underlyingAsset?.contract ?? contract,
+                fiatCurrencyCode: currencyCode,
+                backendType: activeBackendType,
             });
             const weekAgoPrice = underlyingAsset
                 ? toVaultSharePrice(weekAgoFiatRate, underlyingAsset.exchangeRate)

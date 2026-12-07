@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
-import { commonQueryKeys, useQueryClient } from '@suite-common/react-query';
+import { priceChartQueryKeys } from '@suite-common/price-chart';
+import { useQueryClient } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectBaseCurrency, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { asTimestamp } from '@suite-common/wallet-types';
@@ -45,7 +46,7 @@ export const useRefreshAssetPrice = ({
                 }),
             ),
             queryClient.refetchQueries({
-                queryKey: commonQueryKeys.assetPriceHistory(networkSymbol, tokenContract),
+                queryKey: priceChartQueryKeys.priceHistory(networkSymbol, tokenContract).queryKey,
                 type: 'active',
             }),
         ]);

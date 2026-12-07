@@ -1,7 +1,8 @@
 import { type AssetsRootState } from '@suite-common/assets';
 import { deviceInitialState } from '@suite-common/device';
 import { fetchCurrentFiatRates } from '@suite-common/fiat-services';
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { AssetPriceChartRange, priceChartQueryKeys } from '@suite-common/price-chart';
+import { useQuery } from '@suite-common/react-query';
 import {
     type BlockchainRootState,
     type WalletSettingsRootState,
@@ -51,21 +52,21 @@ describe('useRefreshAssetPrice', () => {
         const { result } = await renderHookWithStoreProvider(
             () => {
                 useQuery({
-                    queryKey: commonQueryKeys.assetPriceHistory(
-                        ethSymbol,
-                        undefined,
-                        false,
-                        'eur',
-                        undefined,
-                    ),
+                    queryKey: priceChartQueryKeys
+                        .priceHistory(ethSymbol, undefined)
+                        ._ctx.price(false, 'eur', undefined).queryKey,
                     queryFn: fetchSevenDayChange,
                 });
                 useQuery({
-                    queryKey: commonQueryKeys.assetPriceHistory(ethSymbol, undefined, 'eur', '1W'),
+                    queryKey: priceChartQueryKeys
+                        .priceHistory(ethSymbol, undefined)
+                        ._ctx.chart('eur', AssetPriceChartRange.Week).queryKey,
                     queryFn: fetchChart,
                 });
                 useQuery({
-                    queryKey: commonQueryKeys.assetPriceHistory(btcSymbol, undefined, 'eur', '1W'),
+                    queryKey: priceChartQueryKeys
+                        .priceHistory(btcSymbol, undefined)
+                        ._ctx.chart('eur', AssetPriceChartRange.Week).queryKey,
                     queryFn: fetchOtherAssetChart,
                 });
 

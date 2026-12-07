@@ -12986,16 +12986,25 @@ __metadata:
     "@suite-common/tokens": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
 
-"@suite-common/query-keys@workspace:suite-common/query-keys":
+"@suite-common/query-keys@workspace:*, @suite-common/query-keys@workspace:suite-common/query-keys":
   version: 0.0.0-use.local
   resolution: "@suite-common/query-keys@workspace:suite-common/query-keys"
   dependencies:
+    "@suite-common/earn-stablecoin-api": "workspace:*"
+    "@suite-common/earn-staking": "workspace:*"
     "@suite-common/earn-staking-api": "workspace:*"
+    "@suite-common/logger": "workspace:*"
+    "@suite-common/price-chart": "workspace:*"
     "@suite-common/react-query": "workspace:*"
+    "@suite-common/receive": "workspace:*"
+    "@suite-common/trading": "workspace:*"
+    "@suite-common/tx-simulation": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -15486,6 +15495,7 @@ __metadata:
     "@suite-common/fiat-services": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/networks": "workspace:*"
+    "@suite-common/price-chart": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/suite-utils": "workspace:*"
     "@suite-common/token": "workspace:*"
@@ -21191,6 +21201,7 @@ __metadata:
     "@suite-common/persistent-device-data": "workspace:*"
     "@suite-common/platform-encryption": "workspace:*"
     "@suite-common/price-chart": "workspace:*"
+    "@suite-common/query-keys": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/receive": "workspace:*"
     "@suite-common/refer-a-friend": "workspace:*"

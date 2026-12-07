@@ -23,3 +23,4 @@ export {
     useGlobalReceiveAssets,
 } from './hooks/useGlobalReceiveAssets';
 export { ReceiveTokenMetadataProvider } from './components/ReceiveTokenMetadataProvider';
+export { receiveQueryKeys } from './queryKeys';

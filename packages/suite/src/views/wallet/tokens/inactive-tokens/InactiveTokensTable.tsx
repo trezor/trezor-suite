@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type SelectedAccountLoaded, type StellarTokenInfo } from '@suite-common/wallet-types';
 import { getStellarInactiveTokens } from '@suite-common/wallet-utils';
@@ -14,6 +14,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { Loading } from '#src/components/suite/Loading';
 import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 
 import { NoTokens } from '../common/NoTokens';
 import { NoSearchResultsWrapped } from '../common/TokensTable/TokensTable';
@@ -45,10 +46,10 @@ export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTo
         data: allInactiveTokens,
         isLoading,
         isError,
-        // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens and uses dispatch only for an error toast — neither the extra account fields nor the stable dispatch belong in the key
+        // Cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens and uses dispatch only for an error toast — neither the extra account fields nor the stable dispatch belong in the key
     } = useQuery({
         enabled: account.symbol === 'xlm',
-        queryKey: desktopQueryKeys.inactiveTokens(account.symbol, account.key),
+        ...suiteQueryKeys.inactiveTokens(account.symbol, account.key),
         queryFn: () => {
             try {
                 return getStellarInactiveTokens(account);

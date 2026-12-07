@@ -264,3 +264,4 @@ export {
     TRON_UNLOCKS_REFRESH_INTERVAL_MS,
     type SettledTronUnlocks,
 } from './utils/settleTronUnlocks';
+export { earnStakingQueryKeys } from './queryKeys';

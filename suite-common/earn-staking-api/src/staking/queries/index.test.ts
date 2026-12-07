@@ -2,12 +2,12 @@ import {
     QueryClient,
     type QueryKey,
     QueryObserver,
-    commonQueryKeys,
     createQueryClient,
 } from '@suite-common/react-query';
 import { createDeferred } from '@trezor/utils';
 
 import { defaultEarnStakingWorkerBaseUrl, earnStakingWorkerBaseUrl } from '../../context';
+import { earnStakingApiQueryKeys } from '../queryKeys';
 import { getTronStakingStats } from '../services';
 
 import {
@@ -100,7 +100,7 @@ describe('staking API queries', () => {
 
         const results = await Promise.all([
             queryClient.fetchQuery({
-                queryKey: commonQueryKeys.tronStakingStats(),
+                queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
                 queryFn: () => getTronStakingStats(),
             }),
             tron.getTronStakingStats(),
@@ -120,28 +120,28 @@ describe('staking API queries', () => {
     }>([
         {
             endpoint: '/eth/stats',
-            queryKey: commonQueryKeys.stakingStats('eth'),
+            queryKey: earnStakingApiQueryKeys.stakingStats('eth').queryKey,
             query: ({ ethereum }) => ethereum.getStakingStats(ETH_STATS_OPTIONS),
         },
         {
             endpoint: '/eth/validators-queue',
-            queryKey: commonQueryKeys.stakingValidatorsQueue(),
+            queryKey: earnStakingApiQueryKeys.stakingValidatorsQueue(undefined).queryKey,
             query: ({ ethereum }) => ethereum.getEthereumValidatorsQueue(),
         },
         {
             endpoint: '/sol/stats',
-            queryKey: commonQueryKeys.stakingStats('sol'),
+            queryKey: earnStakingApiQueryKeys.stakingStats('sol').queryKey,
             query: ({ solana }) =>
                 solana.getStakingStats({ routeParams: { networkSymbol: 'sol' } }),
         },
         {
             endpoint: '/ada/pools?limit=1000',
-            queryKey: commonQueryKeys.stakingCardanoPools({ limit: 1000 }),
+            queryKey: earnStakingApiQueryKeys.stakingCardanoPools(1000, undefined).queryKey,
             query: ({ cardano }) => cardano.getCardanoPools({ params: { limit: 1000 } }),
         },
         {
             endpoint: '/trx/stats',
-            queryKey: commonQueryKeys.tronStakingStats(),
+            queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
             query: ({ tron }) => tron.getTronStakingStats(),
         },
     ])(
@@ -164,13 +164,13 @@ describe('staking API queries', () => {
         const response = createDeferred<Response>();
         fetchSpy.mockImplementation(() => response.promise);
         const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
-        queryClient.setQueryData(commonQueryKeys.tronStakingStats(), [
+        queryClient.setQueryData(earnStakingApiQueryKeys.tronStakingStats.queryKey, [
             { address: 'TAddress', name: 'LugaNodes', url: 'https://luganodes.com', apr: 3 },
         ]);
 
         const refresh = createApis(queryClient).tron.getTronStakingStats();
         const unsubscribe = new QueryObserver(queryClient, {
-            queryKey: commonQueryKeys.tronStakingStats(),
+            queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
             staleTime: 5 * 60 * 1000,
         }).subscribe(() => {});
         unsubscribe();

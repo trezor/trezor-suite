@@ -2,7 +2,15 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../earn-stablecoin-api" },
+        { "path": "../earn-staking" },
         { "path": "../earn-staking-api" },
-        { "path": "../react-query" }
+        { "path": "../logger" },
+        { "path": "../price-chart" },
+        { "path": "../react-query" },
+        { "path": "../receive" },
+        { "path": "../trading" },
+        { "path": "../tx-simulation" },
+        { "path": "../wallet-core" }
     ]
 }

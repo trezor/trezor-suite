@@ -6,8 +6,8 @@ import {
     loadTradingCatalogsThunk,
 } from './loadTradingCatalogsThunk';
 import { type SetTradeApiKeyThunkState, setTradeApiKeyThunk } from './setTradeApiKeyThunk';
-import { TRADING_SECTION_CATALOGS, type TradingCatalog } from './tradingCatalogs';
-import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX } from '../../constants';
+import { TRADING_SECTION_CATALOGS } from './tradingCatalogs';
+import { TRADING_ANONYMOUS_ID, TRADING_THUNK_PREFIX, type TradingCatalog } from '../../constants';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     type TradingRootStateWithAccounts,
