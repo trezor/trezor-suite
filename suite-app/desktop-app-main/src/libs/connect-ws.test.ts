@@ -285,6 +285,41 @@ describe('connect-ws', () => {
         );
     });
 
+    // Documents a bug: a held call still goes to the renderer after its connection closed, so the
+    // renderer shows a popup for a caller that is gone.
+    it('sends a held call whose connection closed before the renderer got ready', async () => {
+        const send = jest.fn();
+        const port = await startServer({
+            mainWindowProxy: {
+                getInstance: () => ({ webContents: { send } }),
+            } as unknown as ExposeConnectWsParams['mainWindowProxy'],
+            store: {
+                setConnectSettings: () => {},
+            } as unknown as ExposeConnectWsParams['store'],
+        });
+        setRendererNotReady();
+
+        const client = await openClient(port, 'https://app.test');
+        jest.mocked(findProcessFromIncomingPort).mockResolvedValueOnce({
+            name: 'app',
+            pid: '1',
+            fullPath: '/Applications/App.app/',
+        });
+        expect(await request(client, handshake)).toMatchObject({ payload: 'ok' });
+
+        void request(client, { type: CORE_CALL, payload: { method: 'getFeatures' } });
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const closed = new Promise(resolve => client.on('close', resolve));
+        client.close();
+        await closed;
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        markRendererReady();
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(send).toHaveBeenCalledWith('connect-popup/cancel', expect.anything());
+        expect(send).toHaveBeenCalledWith('connect-popup/call', expect.anything());
+    });
+
     describe('idle timeout', () => {
         beforeEach(() => {
             jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
