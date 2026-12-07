@@ -11,7 +11,6 @@ export type {
 } from './hooks/useAssetYieldRate';
 export { useFirmwareUpdateAlert } from './hooks/useFirmwareUpdateAlert';
 export { useFormattedEarnRate } from './hooks/useFormattedEarnRate';
-export { useMessageSystemStaking } from './hooks/useMessageSystemStaking';
 export { useMessageSystemWrappedNative } from './hooks/useMessageSystemWrappedNative';
 export { useMessageSystemYield } from './hooks/useMessageSystemYield';
 export { useNavigateByAccountState } from './hooks/useNavigateByAccountState';
