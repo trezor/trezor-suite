@@ -41,6 +41,7 @@ export const mockNetworksServices = (
         addressValidator: overrides.addressValidator ?? {
             isAddressValid: null,
             getAddressType: null,
+            autocorrectAddress: null,
         },
         getAccountSyncInterval: overrides.getAccountSyncInterval ?? null,
         getNamedAddressSupport: overrides.getNamedAddressSupport ?? null,

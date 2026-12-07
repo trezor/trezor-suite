@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type AddressCorrection, autocorrectAddress } from '@suite-common/address';
 import { type DeviceRootState } from '@suite-common/device';
 import {
     injectAddressValidator,
@@ -34,6 +33,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type AddressCorrection } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectGetState } from '@trezor/redux-utils';
 import { HELP_CENTER_EVM_ADDRESS_CHECKSUM, HELP_CENTER_SOLANA_HELP_URL } from '@trezor/urls';
@@ -108,7 +108,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
     const correctAddress = (value: string): string => {
         if (!symbol) return value;
 
-        const correction = autocorrectAddress({ addressValidator, address: value, symbol });
+        const correction = addressValidator.autocorrectAddress(symbol, value);
         if (correction) {
             setAddressCorrection(correction);
 

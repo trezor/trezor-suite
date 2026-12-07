@@ -3,7 +3,7 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import type { NetworkModuleRepositoryDep } from './NetworkModuleRepository';
 
-export type AddressValidator = NetworkAddressValidator<NetworkSymbol>;
+export type AddressValidator = Required<NetworkAddressValidator<NetworkSymbol>>;
 
 export type AddressValidatorDeps = NetworkModuleRepositoryDep;
 
@@ -21,4 +21,10 @@ export const createAddressValidator = (deps: AddressValidatorDeps): AddressValid
 
     getAddressType: (symbol: NetworkSymbol, address: string) =>
         deps.networkModuleRepository.get(symbol).addressValidator.getAddressType(symbol, address),
+
+    autocorrectAddress: (symbol: NetworkSymbol, address: string) => {
+        const { addressValidator } = deps.networkModuleRepository.get(symbol);
+
+        return addressValidator.autocorrectAddress?.(symbol, address) ?? null;
+    },
 });

@@ -1,4 +1,4 @@
-import { isAddressDeprecated, isBech32AddressUppercase } from '@suite-common/address';
+import { isAddressDeprecated } from '@suite-common/address';
 import { type AddressValidator, type NamedAddressSupport } from '@suite-common/networks';
 import { getDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
 import { U_INT_32 } from '@suite-common/wallet-constants';
@@ -154,7 +154,8 @@ const outputSchema = yup.object({
                 return (
                     addressValidator.isAddressValid(symbol, value) &&
                     !isAddressDeprecated({ addressValidator, address: value, symbol }) &&
-                    !isBech32AddressUppercase(value) // bech32 addresses are valid as uppercase but are not accepted by Trezor
+                    // e.g. uppercase bech32 is valid but not accepted by Trezor
+                    !addressValidator.autocorrectAddress(symbol, value)
                 );
             },
         )

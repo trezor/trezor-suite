@@ -12,8 +12,6 @@ import { RecipientHistoryNote, useRecipientHistoryNote } from '@suite/recipient-
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import {
-    type AddressCorrection,
-    autocorrectAddress,
     checkAddressChecksum,
     isAddressDeprecated,
     isEvmAddress,
@@ -45,6 +43,7 @@ import { BottomText, Column, Icon, IconButton, Input, Link, Row, Text } from '@t
 import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
+import { type AddressCorrection } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import {
@@ -391,7 +390,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 }
             },
             addressCorrection: (value: string) => {
-                const correction = autocorrectAddress({ addressValidator, address: value, symbol });
+                const correction = addressValidator.autocorrectAddress(symbol, value);
                 if (correction) {
                     setValue(inputName, correction.corrected, { shouldValidate: true });
                     composeTransaction();

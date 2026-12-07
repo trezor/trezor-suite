@@ -258,6 +258,9 @@
         { "path": "../lazy-loading" },
         { "path": "../logger" },
         {
+            "path": "../../networks/bitcoin/network-bitcoin-suite-common"
+        },
+        {
             "path": "../../networks/cardano/network-cardano-suite-common"
         },
         {

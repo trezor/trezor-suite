@@ -43,6 +43,7 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
     const narrow = createNarrow(supportedNetworks);
 
     const { isWrappedNativeToken, namedAddressResolver } = definition;
+    const { autocorrectAddress } = definition.addressValidator;
 
     return {
         icon: definition.icon,
@@ -50,6 +51,7 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
         addressValidator: {
             isAddressValid: narrow(definition.addressValidator.isAddressValid),
             getAddressType: narrow(definition.addressValidator.getAddressType),
+            autocorrectAddress: autocorrectAddress && narrow(autocorrectAddress),
         },
         namedAddressResolver:
             namedAddressResolver &&
