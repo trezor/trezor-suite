@@ -152,8 +152,8 @@ const test = suiteBaseTest.extend<Fixtures>({
     recoveryModal: async ({ page }, use) => {
         await use(new RecoveryModal(page));
     },
-    tradingPage: async ({ page, devicePrompt, target }, use) => {
-        await use(new TradingPage(page, devicePrompt, target));
+    tradingPage: async ({ page, devicePrompt, target, tradingResponses }, use) => {
+        await use(new TradingPage(page, devicePrompt, target, tradingResponses));
     },
     feeSection: async ({ page }, use) => {
         await use(new FeeSection(page));
