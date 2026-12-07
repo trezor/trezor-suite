@@ -133,15 +133,20 @@ export const slugify = (value: string): string =>
 export const measurementLabel = ({ scenario, variant }: PerfMeasurement): string =>
     variant ? `${scenario} [${variant}]` : scenario;
 
+/**
+ * A pull request's runs sit under `pr/<number>` rather than its branch, so the bucket can expire them
+ * by prefix while keeping develop's: lifecycle rules match prefixes and cannot say "not develop".
+ */
 export const runPrefix = ({
     platform,
     branch,
+    prNumber,
     commitId,
     runId,
     runAttempt,
     shard,
 }: PerfRunContext): string =>
-    `runs/${platform}/${slugify(branch)}/${commitId}/${runId}-${runAttempt}/shard-${slugify(shard)}`;
+    `runs/${platform}/${prNumber ? `pr/${slugify(prNumber)}` : slugify(branch)}/${commitId}/${runId}-${runAttempt}/shard-${slugify(shard)}`;
 
 export const artifactKey = (context: PerfRunContext, artifactName: string): string =>
     `${runPrefix(context)}/${slugify(artifactName)}.json`;
