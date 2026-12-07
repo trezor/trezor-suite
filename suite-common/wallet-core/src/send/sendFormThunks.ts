@@ -64,7 +64,7 @@ import {
     composeCardanoTransactionFeeLevelsThunk,
     signCardanoSendFormTransactionThunk,
 } from './sendFormCardanoThunks';
-import { SEND_MODULE_PREFIX } from './sendFormConstants';
+import { SEND_MODULE_PREFIX, SIGNING_CANCELLED } from './sendFormConstants';
 import {
     type ComposeEthereumTransactionFeeLevelsThunkState,
     composeEthereumTransactionFeeLevelsThunk,
@@ -76,10 +76,12 @@ import {
     signRippleStellarSendFormTransactionThunk,
 } from './sendFormRippleStellarThunks';
 import {
+    selectIsSendReviewCancelled,
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
     selectSendFormDrafts,
     selectSendPrecomposedTx,
+    selectSendReviewRevision,
     selectSendSerializedTx,
 } from './sendFormSelectors';
 import {
@@ -723,9 +725,11 @@ type SignTransactionThunkParams = {
     precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
     selectedAccount: Account;
     paymentRequests?: PROTO.PaymentRequest[];
+    reviewRevision?: number;
 };
 
-export type SignTransactionThunkState = AccountsRootState &
+export type SignTransactionThunkState = SendRootState &
+    AccountsRootState &
     BlockchainRootState &
     DeviceRootState &
     TransactionsRootState &
@@ -741,7 +745,7 @@ export const signTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/signTransactionThunk`,
     async (
-        { formState, precomposedTransaction, selectedAccount, paymentRequests },
+        { formState, precomposedTransaction, selectedAccount, paymentRequests, reviewRevision },
         { dispatch, rejectWithValue, getState },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -777,7 +781,14 @@ export const signTransactionThunk = createThunk<
             if (networkType === 'bitcoin') {
                 response = await dispatch(signBitcoinSendFormTransactionThunk(thunkArguments));
             } else if (networkType === 'ethereum') {
+                const revision = reviewRevision ?? selectSendReviewRevision(getState());
+                if (selectIsSendReviewCancelled(getState(), reviewRevision))
+                    return rejectWithValue(SIGNING_CANCELLED);
+
                 response = await dispatch(signEthereumSendFormTransactionThunk(thunkArguments));
+
+                if (selectIsSendReviewCancelled(getState(), revision))
+                    return rejectWithValue(SIGNING_CANCELLED);
             } else if (networkType === 'solana') {
                 response = await dispatch(signSolanaSendFormTransactionThunk(thunkArguments));
             } else if (['ripple', 'stellar'].includes(networkType)) {
@@ -839,7 +850,7 @@ export const signTransactionThunk = createThunk<
     },
 );
 
-export type EnhancePrecomposedTransactionThunkState = DeviceRootState;
+export type EnhancePrecomposedTransactionThunkState = DeviceRootState & SendRootState;
 
 export type EnhancePrecomposedTransactionThunkDeps = {
     services: {
@@ -853,6 +864,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
         transactionFormValues: FormState;
         precomposedTransaction: GeneralPrecomposedTransactionFinal;
         selectedAccount: Account;
+        reviewRevision?: number;
     },
     {
         rejectValue: EnhanceTransactionError;
@@ -862,7 +874,12 @@ export const enhancePrecomposedTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/enhancePrecomposedTransactionThunk`,
     async (
-        { transactionFormValues: formValues, precomposedTransaction, selectedAccount },
+        {
+            transactionFormValues: formValues,
+            precomposedTransaction,
+            selectedAccount,
+            reviewRevision,
+        },
         { getState, dispatch, rejectWithValue, extra },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -953,6 +970,13 @@ export const enhancePrecomposedTransactionThunk = createThunk<
             });
 
             isTokenKnown = !!tokenDefinition;
+        }
+
+        if (selectIsSendReviewCancelled(getState(), reviewRevision)) {
+            return rejectWithValue({
+                error: 'enhance-transaction-failed',
+                message: SIGNING_CANCELLED.message,
+            });
         }
 
         dispatch(

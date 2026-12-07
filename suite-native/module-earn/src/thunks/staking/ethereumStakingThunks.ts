@@ -3,11 +3,16 @@ import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device
 import {
     type EthereumGetCurrentNonceThunkState,
     type PrepareEthereumStakingContextState,
+    SIGNING_CANCELLED,
+    type SendRootState,
+    type SignTransactionError,
     WALLET_SDK_SOURCE_MOBILE,
     buildEthereumStakingSignTransaction,
     ethereumGetCurrentNonceThunk,
     isEarnSigningCancelled,
     prepareEthereumStakingContext,
+    selectIsSendReviewCancelled,
+    selectSendReviewRevision,
     sendFormActions,
     verifyEthereumStakingLiveStateForSign,
 } from '@suite-common/wallet-core';
@@ -28,6 +33,7 @@ const LOG_PREFIX = 'signEthereumStakingTransactionThunk';
 
 export type SignEthereumStakingTransactionThunkState = PrepareEthereumStakingContextState &
     DeviceRootState &
+    SendRootState &
     // The nonce thunk is dispatched inside the requestPrioritizedDeviceAccess callback,
     // which the rule does not follow.
     // eslint-disable-next-line local-rules/no-unused-intersection-members
@@ -63,11 +69,23 @@ export const signEthereumStakingTransactionThunk = createThunk<
 
             const { account, variant, formState } = prepared.context;
 
+            const reviewRevision = selectSendReviewRevision(getState());
+            const isCancelled = () => selectIsSendReviewCancelled(getState(), reviewRevision);
+            const rejectCancellation = (error: SignTransactionError = SIGNING_CANCELLED) => {
+                extra.services.analytics.report({
+                    type: events.transactionCancelEvent.name,
+                    payload: { txType: 'stake', networkSymbol: account.symbol, stage: 'signing' },
+                });
+
+                return rejectWithValue(error);
+            };
+
             const liveState = await verifyEthereumStakingLiveStateForSign({
                 stakeType,
                 account,
                 calldata: variant.calldata,
             });
+            if (isCancelled()) return rejectCancellation();
             if (!liveState.isValid) {
                 return rejectWithValue(liveState.error);
             }
@@ -89,6 +107,8 @@ export const signEthereumStakingTransactionThunk = createThunk<
                         fetchConfirmedNonce: true,
                     }),
                 ).unwrap();
+
+                if (isCancelled()) return null;
 
                 return TrezorConnect.ethereumSignTransaction({
                     device: device
@@ -116,28 +136,19 @@ export const signEthereumStakingTransactionThunk = createThunk<
 
             const signResponse = deviceAccessResponse.payload;
 
-            if (!signResponse.success) {
-                if (isEarnSigningCancelled(signResponse.error)) {
-                    extra.services.analytics.report({
-                        type: events.transactionCancelEvent.name,
-                        payload: {
-                            txType: 'stake',
-                            networkSymbol: account.symbol,
-                            stage: 'signing',
-                        },
-                    });
-                }
-                if (signResponse.error.message !== 'tx-cancelled') {
-                    console.error(
-                        `${LOG_PREFIX}: Sign transaction failed: ${signResponse.error.message}`,
-                    );
-                }
+            if (!signResponse || isCancelled()) return rejectCancellation();
 
-                return rejectWithValue({
+            if (!signResponse.success) {
+                const error: SignTransactionError = {
                     error: 'sign-transaction-failed',
                     errorCode: signResponse.error.code,
                     message: signResponse.error.message,
-                });
+                };
+                if (isEarnSigningCancelled(signResponse.error)) return rejectCancellation(error);
+
+                console.error(`${LOG_PREFIX}: Sign transaction failed: ${signResponse.error.code}`);
+
+                return rejectWithValue(error);
             }
 
             const { serializedTx } = signResponse.payload;

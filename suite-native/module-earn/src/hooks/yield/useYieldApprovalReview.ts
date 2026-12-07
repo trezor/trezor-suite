@@ -13,6 +13,7 @@ import {
     handleYieldApproveSuccessTxidThunk,
     pushSendFormTransactionThunk,
     selectIsMevProtectionEnabled,
+    selectSendReviewRevision,
     selectYieldSession,
     sendFormActions,
     signTransactionThunk,
@@ -113,6 +114,7 @@ export const useYieldApprovalReview = ({
     const [isSigningApproval, setIsSigningApproval] = useState(false);
     const [isSendingApproval, setIsSendingApproval] = useState(false);
 
+    const reviewRevision = useSelector(selectSendReviewRevision);
     const isApprovalSigned = useSelector(selectIsTransactionAlreadySigned);
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
@@ -164,6 +166,7 @@ export const useYieldApprovalReview = ({
                     formState,
                     precomposedTransaction,
                     selectedAccount: flowData.account,
+                    reviewRevision,
                 }),
             ),
         );
@@ -219,6 +222,7 @@ export const useYieldApprovalReview = ({
         isSigningApproval,
         reportApprovalReviewEvent,
         reviewTransaction,
+        reviewRevision,
         wasReviewCancelledByUser,
     ]);
 

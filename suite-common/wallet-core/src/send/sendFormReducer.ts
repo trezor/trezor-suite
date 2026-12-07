@@ -1,3 +1,5 @@
+import { isAnyOf } from '@reduxjs/toolkit';
+
 import {
     type AccountKey,
     type FormState,
@@ -25,6 +27,8 @@ export type SendFormDrafts = {
 export type SendState = {
     drafts: SendFormDrafts;
     sendRaw?: boolean;
+    // Survives cleanup so in-flight signing can detect a discarded review, even after a retry.
+    reviewRevision?: number;
     precomposedTx?: GeneralPrecomposedTransactionFinal;
     precomposedForm?: FormState; // Used to pass the form state to the review modal. Holds similar data as drafts, but drafts are not used in RBF form.
     signedTx?: BlockbookTransaction;
@@ -96,14 +100,6 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
             .addCase(sendFormActions.storeResolvedEthereumNonce, (state, { payload: nonce }) => {
                 state.resolvedEthereumNonce = nonce;
             })
-            .addCase(sendFormActions.discardTransaction, state => {
-                delete state.precomposedTx;
-                delete state.precomposedForm;
-                delete state.serializedTx;
-                delete state.signedTx;
-                delete state.accountKey;
-                delete state.resolvedEthereumNonce;
-            })
             .addCase(sendFormActions.clearSignedTransactionData, state => {
                 delete state.serializedTx;
                 delete state.signedTx;
@@ -116,18 +112,24 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
             })
             .addCase(sendFormActions.dispose, state => {
                 delete state.sendRaw;
-                delete state.precomposedTx;
-                delete state.precomposedForm;
-                delete state.serializedTx;
-                delete state.signedTx;
-                delete state.accountKey;
-                delete state.resolvedEthereumNonce;
             })
             .addCase(extra.actionTypes.storageLoad, extra.reducers.storageLoadFormDrafts)
             .addCase(accountsActions.removeAccount, (state, { payload }) => {
                 payload.forEach(account => {
                     delete state.drafts[account.key];
                 });
-            });
+            })
+            .addMatcher(
+                isAnyOf(sendFormActions.discardTransaction, sendFormActions.dispose),
+                state => {
+                    state.reviewRevision = (state.reviewRevision ?? 0) + 1;
+                    delete state.precomposedTx;
+                    delete state.precomposedForm;
+                    delete state.serializedTx;
+                    delete state.signedTx;
+                    delete state.accountKey;
+                    delete state.resolvedEthereumNonce;
+                },
+            );
     },
 );

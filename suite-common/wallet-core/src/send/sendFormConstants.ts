@@ -1,5 +1,11 @@
 export const SEND_MODULE_PREFIX = '@common/wallet-core/send';
 
+export const SIGNING_CANCELLED = {
+    error: 'sign-transaction-failed',
+    errorCode: 'Method_Cancel',
+    message: 'tx-cancelled',
+} as const;
+
 // SLIP-24 payment request review screens (provider + trade details) are emitted by firmware as
 // ButtonRequest_Other with these names. Unlike ConfirmOutput/SignTx they are not counted by default,
 // so on bitcoin-like networks the review modal would fall back to the generic confirm screen and the

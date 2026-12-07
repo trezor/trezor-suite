@@ -19,6 +19,11 @@ export const selectSendSignedTx = (state: SendRootState) => state.wallet.send.si
 export const selectSendFormDrafts = (state: SendRootState): SendFormDrafts =>
     state.wallet.send.drafts;
 export const selectSendFormAccountKey = (state: SendRootState) => state.wallet.send.accountKey;
+export const selectSendReviewRevision = (state: SendRootState) =>
+    state.wallet.send.reviewRevision ?? 0;
+export const selectIsSendReviewCancelled = (state: SendRootState, revision: number | undefined) =>
+    revision !== undefined && selectSendReviewRevision(state) !== revision;
+
 export const selectSendRaw = (state: SendRootState) => state.wallet.send.sendRaw;
 export const selectPrecomposedSendForm = (state: SendRootState) =>
     state.wallet.send.precomposedForm;

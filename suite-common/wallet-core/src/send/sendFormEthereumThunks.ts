@@ -53,7 +53,9 @@ import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { sendFormActions } from './sendFormActions';
-import { SEND_MODULE_PREFIX } from './sendFormConstants';
+import { SEND_MODULE_PREFIX, SIGNING_CANCELLED } from './sendFormConstants';
+import { type SendRootState } from './sendFormReducer';
+import { selectIsSendReviewCancelled, selectSendReviewRevision } from './sendFormSelectors';
 import {
     type ComposeFeeLevelsError,
     type ComposeTransactionThunkArguments,
@@ -562,7 +564,8 @@ export const ethereumGetCurrentNonceThunk = createThunk<
     },
 );
 
-export type SignEthereumSendFormTransactionThunkState = TransactionsRootState &
+export type SignEthereumSendFormTransactionThunkState = SendRootState &
+    TransactionsRootState &
     WalletSettingsRootState;
 
 export const signEthereumSendFormTransactionThunk = createThunk<
@@ -592,6 +595,7 @@ export const signEthereumSendFormTransactionThunk = createThunk<
         // the form was composed (e.g. another wallet/session spent it), so this returns the
         // next available nonce. When a custom nonce is provided, skip rbfParams so we get the
         // actual confirmed nonce for validation instead of the RBF nonce.
+        const reviewRevision = selectSendReviewRevision(getState());
         const customNonce = formState.ethereumNonce;
         const { nonce: resolvedNonce, confirmedNonce } = await dispatch(
             ethereumGetCurrentNonceThunk({
@@ -600,6 +604,9 @@ export const signEthereumSendFormTransactionThunk = createThunk<
                 fetchConfirmedNonce: true,
             }),
         ).unwrap();
+
+        if (selectIsSendReviewCancelled(getState(), reviewRevision))
+            return rejectWithValue(SIGNING_CANCELLED);
 
         let nonce = resolvedNonce;
         if (customNonce) {

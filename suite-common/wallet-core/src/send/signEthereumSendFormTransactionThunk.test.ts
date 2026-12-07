@@ -1,17 +1,20 @@
-import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import {
-    AddressDisplayOptions,
-    type FormState,
-    type RbfTransactionParams,
-} from '@suite-common/wallet-types';
+import { combineReducers } from '@reduxjs/toolkit';
+
+import { deviceInitialState } from '@suite-common/device';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type FormState, type RbfTransactionParams } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
+import { sendFormActions } from './sendFormActions';
+import { prepareSendFormReducer } from './sendFormReducer';
+import { signTransactionThunk } from './sendFormThunks';
+import { blockchainInitialState } from '../blockchain/blockchainReducer';
+import { initialWalletSettingsState } from '../settings/walletSettingsReducer';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 import { confirmedNonces, ethAccount, evmTx } from './__fixtures__/evmFixtures';
-import {
-    type SignEthereumSendFormTransactionThunkState,
-    signEthereumSendFormTransactionThunk,
-} from './sendFormEthereumThunks';
 
 const precomposedTransaction = {
     type: 'final',
@@ -21,8 +24,6 @@ const precomposedTransaction = {
     feePerByte: '20',
     token: undefined,
 } as any;
-
-const device = { path: '1', instance: 0, state: 'state@x:0', useEmptyPassphrase: true } as any;
 
 const ethereumRbf = (ethereumNonce: number) =>
     ({ type: 'ethereum', ethereumNonce }) as unknown as RbfTransactionParams;
@@ -35,32 +36,41 @@ const formState = (overrides?: Partial<FormState>): FormState =>
         ...overrides,
     }) as unknown as FormState;
 
-const initStore = (txs = confirmedNonces(6)) =>
-    createTestCompositionRoot<void, SignEthereumSendFormTransactionThunkState>({
-        preloadedState: {
-            wallet: {
-                transactions: { transactions: { [ethAccount.key]: txs } },
-                settings: { addressDisplayType: AddressDisplayOptions.ORIGINAL },
-            },
-        },
-    }).services.store;
+const sendReducer = prepareSendFormReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+    reducers: { storageLoadFormDrafts: mockReducer() },
+});
 
-const sign = (
-    store: TestCompositionStore<SignEthereumSendFormTransactionThunkState, void>,
-    form: FormState,
-) =>
+const initStore = (txs = confirmedNonces(6)) => {
+    const reducer = combineReducers({
+        device: () => ({ ...deviceInitialState, selectedDevice: mockSuiteDevice() }),
+        wallet: combineReducers({
+            accounts: () => [ethAccount],
+            blockchain: () => blockchainInitialState,
+            send: sendReducer,
+            transactions: () => ({
+                ...transactionsInitialState,
+                transactions: { [ethAccount.key]: txs },
+            }),
+            settings: () => initialWalletSettingsState,
+        }),
+    });
+
+    return createTestCompositionRoot<void, ReturnType<typeof reducer>>({ reducer }).services.store;
+};
+
+const sign = (store: ReturnType<typeof initStore>, form: FormState) =>
     store
         .dispatch(
-            signEthereumSendFormTransactionThunk({
+            signTransactionThunk({
                 formState: form,
                 precomposedTransaction,
                 selectedAccount: ethAccount,
-                device,
             }),
         )
         .unwrap();
 
-describe(signEthereumSendFormTransactionThunk.name, () => {
+describe('Ethereum send signing', () => {
     let signMock: jest.SpyInstance;
 
     beforeEach(() => {
@@ -76,6 +86,36 @@ describe(signEthereumSendFormTransactionThunk.name, () => {
     });
 
     afterEach(() => jest.restoreAllMocks());
+
+    it('skips signing when the review is discarded during nonce lookup', async () => {
+        const store = initStore();
+        jest.spyOn(TrezorBlockchain, 'getAccountInfo').mockImplementationOnce(() => {
+            store.dispatch(sendFormActions.discardTransaction());
+
+            return Promise.reject(new Error('backend unavailable'));
+        });
+
+        await expect(sign(store, formState())).rejects.toMatchObject({
+            errorCode: 'Method_Cancel',
+        });
+        expect(signMock).not.toHaveBeenCalled();
+    });
+
+    it('ignores a late device signature and allows the next review to sign', async () => {
+        const store = initStore();
+        const form = formState();
+        signMock.mockImplementationOnce(() => {
+            store.dispatch(sendFormActions.discardTransaction());
+
+            return Promise.resolve({ success: true, payload: { serializedTx: 'obsolete' } });
+        });
+
+        await expect(sign(store, form)).rejects.toMatchObject({ errorCode: 'Method_Cancel' });
+        expect(store.getState().wallet.send.serializedTx).toBeUndefined();
+
+        await sign(store, form);
+        expect(store.getState().wallet.send.serializedTx?.tx).toBe('0xsigned');
+    });
 
     it('rejects a custom nonce below the confirmed nonce', async () => {
         // confirmed 0..5 -> confirmed nonce 6, next 6

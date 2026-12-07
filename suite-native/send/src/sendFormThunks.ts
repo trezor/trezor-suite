@@ -1,4 +1,4 @@
-import { isRejected } from '@reduxjs/toolkit';
+import { isRejected, unwrapResult } from '@reduxjs/toolkit';
 
 import { getTransactionCreatedEventPayload, events as sharedEvents } from '@suite-common/analytics';
 import { type DeviceRootState, deviceActions, selectDevicePath } from '@suite-common/device';
@@ -14,6 +14,7 @@ import {
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
     type PushTransactionError,
+    SIGNING_CANCELLED,
     type SendRootState,
     type SignTransactionError,
     type SignTransactionThunkState,
@@ -24,6 +25,7 @@ import {
     selectIsMevProtectionEnabled,
     selectSendFormDraftByKey,
     selectSendFormDrafts,
+    selectSendReviewRevision,
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
@@ -87,14 +89,22 @@ export const signTransactionNativeThunk = createThunk<
                 message: 'Account or form draft not found.',
             });
 
+        const reviewRevision =
+            account.networkType === 'ethereum' ? selectSendReviewRevision(getState()) : undefined;
+
         // prepare transaction with select fee level
-        const precomposedTransaction = await dispatch(
+        const enhanced = await dispatch(
             enhancePrecomposedTransactionThunk({
                 transactionFormValues: formState,
                 precomposedTransaction: feeLevel,
                 selectedAccount: account,
+                reviewRevision,
             }),
-        ).unwrap();
+        );
+        if (isRejected(enhanced) && enhanced.payload?.message === SIGNING_CANCELLED.message) {
+            return rejectWithValue(SIGNING_CANCELLED);
+        }
+        const precomposedTransaction = unwrapResult(enhanced);
 
         if (!precomposedTransaction)
             return rejectWithValue({
@@ -107,6 +117,7 @@ export const signTransactionNativeThunk = createThunk<
                     formState,
                     precomposedTransaction,
                     selectedAccount: account,
+                    reviewRevision,
                 }),
             ),
         );

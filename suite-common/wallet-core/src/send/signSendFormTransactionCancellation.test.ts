@@ -24,7 +24,7 @@ jest.mock('./sendFormEthereumThunks', () => ({
 
 it('preserves a machine-readable cancellation code when translating the app cancellation marker', async () => {
     const { store } = createTestCompositionRoot<void, SignTransactionThunkState>({
-        preloadedState: {},
+        preloadedState: { wallet: { send: { drafts: {} } } },
     }).services;
 
     await expect(

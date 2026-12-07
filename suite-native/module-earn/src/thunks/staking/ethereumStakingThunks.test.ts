@@ -11,6 +11,7 @@ import {
     buildStakeData,
     buildUnstakeData,
     prepareSendFormReducer,
+    sendFormActions,
 } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -261,6 +262,46 @@ describe('signEthereumStakingTransactionThunk', () => {
             expect(signCall.transaction.to).toBe(to);
             expect(signCall.transaction.value).toBe(value);
             expect(signCall.transaction.data).toBe(buildCalldataForKind(stakeType));
+        },
+    );
+
+    it.each(['nonce', 'device'] as const)(
+        'discards a stake cancelled during the %s request',
+        async stage => {
+            const store = buildStore({
+                formDrafts: {
+                    [getFormDraftKey('stake', ETH_ACCOUNT_KEY)]: buildComposeFormDraft(
+                        'stake',
+                        '1',
+                    ),
+                },
+            });
+            if (stage === 'nonce') {
+                getAccountInfoMock.mockImplementationOnce(() => {
+                    store.dispatch(sendFormActions.discardTransaction());
+
+                    return Promise.resolve(VALID_LIVE_STAKING_POOL);
+                });
+            } else {
+                ethereumSignTransactionMock.mockImplementationOnce(() => {
+                    store.dispatch(sendFormActions.discardTransaction());
+
+                    return Promise.resolve({
+                        success: true,
+                        payload: { serializedTx: 'obsolete' },
+                    });
+                });
+            }
+
+            const result = await dispatchFlow(store, {
+                accountKey: ETH_ACCOUNT_KEY,
+                stakeType: 'stake',
+                precomposedTransaction: buildPrecomposedTransaction(),
+            });
+
+            expect(result).toMatchObject({ ok: false, error: { errorCode: 'Method_Cancel' } });
+            expect(ethereumSignTransactionMock).toHaveBeenCalledTimes(stage === 'nonce' ? 0 : 1);
+            expect(store.getState().wallet.send.serializedTx).toBeUndefined();
         },
     );
 
