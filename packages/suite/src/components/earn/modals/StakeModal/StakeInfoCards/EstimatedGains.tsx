@@ -2,14 +2,15 @@ import React, { useMemo } from 'react';
 
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
+import { estimateEarnRewards } from '@suite-common/earn';
 import {
     formatStakingAmount,
     selectStakeableStakingProductDescriptorBySymbol,
     useNetworkStakingRate,
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
-import { calculateGains } from '@suite-common/wallet-core';
 import { Column, Grid, Image, Paragraph, Text } from '@trezor/components';
+import { BigNumber } from '@trezor/utils';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
@@ -17,6 +18,14 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
 import { getCardanoEstimatedGainsBalance } from './getCardanoEstimatedGainsBalance';
+
+const GAINS_DECIMALS = 5;
+
+const getGains = (amount: string, rate: number | null, days: number) =>
+    new BigNumber(estimateEarnRewards({ amount, rate, days })).toFixed(
+        GAINS_DECIMALS,
+        BigNumber.ROUND_DOWN,
+    );
 
 export const EstimatedGains = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
@@ -64,15 +73,15 @@ export const EstimatedGains = () => {
     const gains = [
         {
             label: <Translation id="TR_STAKE_WEEKLY" />,
-            value: calculateGains(cryptoInput, apy, 365 / 52),
+            value: getGains(cryptoInput, apy, 365 / 52),
         },
         {
             label: <Translation id="TR_STAKE_MONTHLY" />,
-            value: calculateGains(cryptoInput, apy, 365 / 12),
+            value: getGains(cryptoInput, apy, 365 / 12),
         },
         {
             label: <Translation id="TR_STAKE_YEARLY" />,
-            value: calculateGains(cryptoInput, apy, 365),
+            value: getGains(cryptoInput, apy, 365),
         },
     ];
 

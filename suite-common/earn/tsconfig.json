@@ -9,6 +9,7 @@
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/utils" },
         { "path": "../earn-stablecoin-api" },
         { "path": "../earn-staking-common" },
         { "path": "../networks" },
@@ -20,7 +21,6 @@
         {
             "path": "../../networks/network-module/network-module-types"
         },
-        { "path": "../../packages/requirements" },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/requirements" }
     ]
 }

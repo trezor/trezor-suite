@@ -3,6 +3,7 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
+import { estimateEarnRewards } from '@suite-common/earn';
 import {
     TRON_UNLOCKS_REFRESH_INTERVAL_MS,
     formatStakingAmount,
@@ -21,7 +22,6 @@ import { type StakingOperation, getStakingEarningAmount } from '@suite-common/ea
 import { useFormatters } from '@suite-common/formatters';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
-import { calculateRewards } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Card, Column, Icon, Paragraph, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -282,7 +282,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         amount: getStakingEarningAmount(totals),
         networkSymbol: account.symbol,
     });
-    const currentRewards = calculateRewards(earningBalance, rate);
+    const currentRewards = estimateEarnRewards({ amount: earningBalance, rate });
 
     const potentialRewards = getEarnStakingPotentialRewards({
         currentRewards,
