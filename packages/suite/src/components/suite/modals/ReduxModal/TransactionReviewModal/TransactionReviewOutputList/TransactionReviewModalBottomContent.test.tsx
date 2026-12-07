@@ -20,6 +20,7 @@ import {
     type MockSuiteState,
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
+import { type TransactionReview } from '../utils';
 
 type RenderReviewParams = {
     txType?: 'yield';
@@ -50,6 +51,11 @@ const renderReview = ({ txType, tokenSymbol, outputs }: RenderReviewParams) => {
         hasCoinControlBeenOpened: false,
         selectedUtxos: [],
     };
+    const txInfoState = { precomposedTx, serializedTx: { tx: 'private-signed-tx', symbol } };
+    const review: TransactionReview =
+        txType === 'yield'
+            ? { source: 'yield', txInfoState }
+            : { source: 'send', txInfoState: { ...txInfoState, drafts: {} } };
     const analytics = mockDesktopAnalytics(mock<DesktopAnalyticsDep['analytics']['report']>());
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
@@ -75,7 +81,7 @@ const renderReview = ({ txType, tokenSymbol, outputs }: RenderReviewParams) => {
             onSend={mock()}
             onCancel={mock()}
             handleTryAgain={mock()}
-            txInfoState={{ precomposedTx, serializedTx: { tx: 'private-signed-tx', symbol } }}
+            review={review}
             actionTranslation={{ id: 'SEND_TRANSACTION' }}
             hasTxReviewExpired={false}
             deadline={0}

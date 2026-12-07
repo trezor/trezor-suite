@@ -1,7 +1,6 @@
 import { feedbackRatingSelectedEvent, feedbackSentEvent } from '@suite/analytics';
 import { messages } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { PROD_STAKING_SYMBOLS } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
@@ -28,11 +27,13 @@ const DEPOSIT_MAX_FEE = '0.00010840280031 ETH';
 const VAULT_CONTEXT = { networkSymbol: 'eth', vaultId: usdcPrime.id };
 const DEPOSIT_CONTEXT = { ...VAULT_CONTEXT, action: 'continue' };
 const APY_BREAKDOWN = usdcPrime.apyBreakdown.analyticsAttribute;
+// The mainnet staking networks the Earn dashboard offers on a device that supports them all.
+const AVAILABLE_STAKING_NETWORKS = ['eth', 'sol', 'ada', 'trx'];
 const DASHBOARD_CONTEXT = {
     hasStakingPosition: 'true',
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
-    availableStakingCount: String(PROD_STAKING_SYMBOLS.length),
+    availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
     hasShowMore: 'false',
 };
 

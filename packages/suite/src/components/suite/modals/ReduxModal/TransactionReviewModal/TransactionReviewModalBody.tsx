@@ -25,13 +25,13 @@ import { type Deferred } from '@trezor/utils';
 
 import { TransactionReviewModalBodyInner } from './TransactionReviewModalBodyInner';
 import { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
-import { type TxInfoState, isStakeState } from './utils';
+import { type TransactionReview } from './utils';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
 
 export type TransactionReviewModalBodyProps = {
     decision: Deferred<boolean, string | number | undefined> | undefined;
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     isRbfConfirmedError?: boolean;
@@ -40,7 +40,7 @@ export type TransactionReviewModalBodyProps = {
 
 export const TransactionReviewModalBody = ({
     decision,
-    txInfoState,
+    review,
     tryAgainSignTx,
     cancelSignTx,
     precomposedForm,
@@ -56,7 +56,7 @@ export const TransactionReviewModalBody = ({
     const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
     const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);
-    const { precomposedTx, serializedTx } = txInfoState;
+    const { precomposedTx, serializedTx } = review.txInfoState;
     const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
     const prevSerializedTxRef = useRef(serializedTx);
 
@@ -74,7 +74,7 @@ export const TransactionReviewModalBody = ({
 
     const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
         account,
-        txInfoState,
+        txInfoState: review.txInfoState,
         precomposedForm,
     });
 
@@ -144,7 +144,7 @@ export const TransactionReviewModalBody = ({
         !account ||
         !precomposedTx ||
         !precomposedForm ||
-        (account.networkType === 'cardano' && isStakeState(txInfoState))
+        (account.networkType === 'cardano' && review.source === 'stake')
     ) {
         // TODO: special case for Connect Popup
         return <ConfirmActionModal device={device} />;
@@ -168,7 +168,7 @@ export const TransactionReviewModalBody = ({
                 account={account}
                 outputs={outputs}
                 decision={decision}
-                txInfoState={txInfoState}
+                review={review}
                 tryAgainSignTx={tryAgainSignTx}
                 cancelSignTx={cancelSignTx}
                 precomposedForm={precomposedForm}

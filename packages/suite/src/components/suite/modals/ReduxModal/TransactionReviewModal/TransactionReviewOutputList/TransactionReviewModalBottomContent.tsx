@@ -23,7 +23,7 @@ import { type RbfTransactionType } from '@trezor/network-module-suite-common-typ
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
-import { type TxInfoState, hasTxValidityExpired, selectTxType } from '../utils';
+import { type TransactionReview, hasTxValidityExpired, selectTxType } from '../utils';
 
 const mapRbfTypeToReporting: Record<RbfTransactionType, TransactionCreatedEventAction> = {
     'bump-fee': 'replaced',
@@ -36,7 +36,7 @@ type TransactionReviewModalBottomContentProps = {
     onSend: (send: boolean) => void;
     onCancel: () => void;
     handleTryAgain: (close: boolean) => void;
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     actionTranslation: ExtendedMessageDescriptor;
     hasTxReviewExpired: boolean;
     deadline: number;
@@ -54,7 +54,7 @@ export const TransactionReviewModalBottomContent = ({
     onSend,
     onCancel,
     handleTryAgain,
-    txInfoState,
+    review,
     actionTranslation,
     hasTxReviewExpired,
     deadline,
@@ -65,14 +65,14 @@ export const TransactionReviewModalBottomContent = ({
 }: TransactionReviewModalBottomContentProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const connectPopupCall = useSelector(selectConnectPopupCall);
-    const { precomposedTx, serializedTx } = txInfoState;
+    const { precomposedTx, serializedTx } = review.txInfoState;
 
     const { networkType } = account;
     const { options } = precomposedForm;
 
     const isBroadcastEnabled = options.includes('broadcast');
     const txType = useSelector((state: YieldRootState) =>
-        selectTxType(state, txInfoState, precomposedForm),
+        selectTxType(state, review.source, precomposedForm),
     );
 
     const isCancelRbfAction = precomposedTx ? isRbfCancelTransaction(precomposedTx) : false;

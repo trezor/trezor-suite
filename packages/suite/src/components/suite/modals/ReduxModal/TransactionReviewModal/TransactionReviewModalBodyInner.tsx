@@ -42,7 +42,7 @@ import { TransactionReviewModalConfirmOnDevice } from './TransactionReviewOutput
 import { TransactionReviewModalContent } from './TransactionReviewOutputList/TransactionReviewModalContent';
 import { TransactionReviewOutputTimer } from './TransactionReviewOutputList/TransactionReviewOutputTimer';
 import { TransactionReviewSummary } from './TransactionReviewSummary';
-import { type TxInfoState } from './utils';
+import { type TransactionReview } from './utils';
 
 export const hasTxValidityExpired = (deadline: number) => deadline <= Date.now();
 
@@ -79,7 +79,7 @@ export type TransactionReviewModalBodyInnerProps = {
     outputs: TransactionReviewOutput[];
     account: Account;
     decision: Deferred<boolean, string | number | undefined> | undefined;
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     precomposedForm: FormState;
@@ -101,7 +101,7 @@ export const TransactionReviewModalBodyInner = ({
     decision,
     handleTryAgain,
     precomposedTx,
-    txInfoState,
+    review,
     isRbfConfirmedError,
     cancelSignTx,
     precomposedForm,
@@ -117,7 +117,7 @@ export const TransactionReviewModalBodyInner = ({
     const [areDetailsVisible, setAreDetailsVisible] = useState(false);
     const { symbol, networkType } = account;
     const { options } = precomposedForm;
-    const { serializedTx } = txInfoState;
+    const { serializedTx } = review.txInfoState;
     const routeName = useSelector(selectRouteName);
 
     const isApprovalTx = isEvmApprovalTx(precomposedForm.transactionData);
@@ -301,7 +301,7 @@ export const TransactionReviewModalBodyInner = ({
                             onSend={setIsSending}
                             onCancel={onCancel}
                             handleTryAgain={handleTryAgain}
-                            txInfoState={txInfoState}
+                            review={review}
                             actionTranslation={actionTranslation('button')}
                             hasTxReviewExpired={hasTxReviewExpired}
                             deadline={deadline}
