@@ -13,6 +13,7 @@ import {
 import { findAccountsByAddress } from '@suite-common/wallet-utils';
 import { Card, Column, DotIndicator, H4, Modal, Row } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
+import { type UiRequestButtonData } from '@trezor/connect-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 
@@ -30,6 +31,7 @@ const MessageText = styled.pre`
 interface SignMessageModalProps {
     device: TrezorDevice;
     message: string;
+    requestType: Extract<UiRequestButtonData, { type: 'message' }>['requestType'];
     coin?: string;
     serializedPath?: string;
 }
@@ -44,6 +46,7 @@ export const simplifyJSON = (object: any) =>
 export const SignMessageModal = ({
     device,
     message,
+    requestType,
     coin,
     serializedPath,
 }: SignMessageModalProps) => {
@@ -55,24 +58,31 @@ export const SignMessageModal = ({
         TrezorConnect.cancel();
     };
 
-    // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase)
-    const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
-    const eip712parsed = () => {
-        try {
-            return JSON.parse(message);
-        } catch {
-            return undefined;
-        }
-    };
-    const isEip712 =
-        eip712parsed()?.primaryType && eip712parsed()?.domain && eip712parsed()?.message;
-    const eip712ChainId = eip712parsed()?.domain?.chainId;
-    const network = eip712ChainId
-        ? getNetworkByEvmChainId(eip712ChainId)
-        : getNetwork(networkSymbol ?? 'eth');
+    // Connect sends typed data as JSON it serialized after validating it, so it always parses.
+    const typedData:
+        | {
+              types: { EIP712Domain: { name: string }[] };
+              domain: { chainId?: unknown };
+              message: unknown;
+          }
+        | undefined = requestType === 'ethereumSignTypedData' ? JSON.parse(message) : undefined;
 
+    // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase).
+    const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
+    const coinNetwork = getNetwork(networkSymbol ?? 'eth');
+    // Connect resolves the coin from the path only, which Base and OP share with Ethereum, so typed
+    // data takes its network from the chain id it signs. The device neither signs nor shows a domain
+    // value that EIP712Domain does not declare. A chain id Suite does not know shows no network
+    // rather than the coin, because the signature is bound to that chain.
+    const signedChainId = typedData?.types.EIP712Domain.some(({ name }) => name === 'chainId')
+        ? typedData.domain.chainId
+        : undefined;
+    const network =
+        signedChainId === undefined ? coinNetwork : getNetworkByEvmChainId(Number(signedChainId));
+
+    // The path derives the same address on every EVM chain, so it is found for an unknown chain too.
     const address = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectAddressByNetworkAndPath(state, network, serializedPath),
+        selectAddressByNetworkAndPath(state, network ?? coinNetwork, serializedPath),
     );
     const account =
         network && address
@@ -91,7 +101,7 @@ export const SignMessageModal = ({
             <Modal.ModalBase
                 width={600}
                 heading={
-                    isEip712 ? (
+                    typedData ? (
                         <Translation id="TR_SIGN_EIP712_TYPED_DATA" />
                     ) : (
                         <Translation id="TR_SIGN_MESSAGE" />
@@ -136,7 +146,7 @@ export const SignMessageModal = ({
                             </MessageText>
                         </Card>
                     )}
-                    {isEip712 && (
+                    {typedData && (
                         <Card
                             header={
                                 <Row gap={12}>
@@ -149,7 +159,7 @@ export const SignMessageModal = ({
                             paddingType="small"
                         >
                             <MessageText data-testid="@sign-message-modal/domain">
-                                {simplifyJSON(eip712parsed()?.domain)}
+                                {simplifyJSON(typedData.domain)}
                             </MessageText>
                         </Card>
                     )}
@@ -157,7 +167,7 @@ export const SignMessageModal = ({
                         header={
                             <Row gap={12}>
                                 <DotIndicator
-                                    isActive={buttonRequestsCount === (isEip712 ? 3 : 2)}
+                                    isActive={buttonRequestsCount === (typedData ? 3 : 2)}
                                 />
                                 <H4 margin={{ left: 4 }} typographyStyle="body-sm-strong">
                                     <Translation id="TR_MESSAGE" />
@@ -167,7 +177,7 @@ export const SignMessageModal = ({
                         paddingType="small"
                     >
                         <MessageText data-testid="@sign-message-modal/message">
-                            {isEip712 ? simplifyJSON(eip712parsed()?.message) : message}
+                            {typedData ? simplifyJSON(typedData.message) : message}
                         </MessageText>
                     </Card>
                 </Column>
