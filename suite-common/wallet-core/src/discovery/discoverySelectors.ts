@@ -43,6 +43,22 @@ export const selectHasRunningDiscovery = (state: DiscoveryRootState & DeviceRoot
 };
 
 /**
+ * The discovery of the selected device adds a passphrase wallet. Its passphrase steps show in
+ * the add-passphrase-wallet flow, not in a device modal.
+ */
+export const selectIsAddingPassphraseWallet = (
+    state: DiscoveryRootState & DeviceRootState,
+): boolean => {
+    const discovery = selectDiscoveryForSelectedDevice(state);
+
+    return (
+        isDiscoveryInProgress(discovery) &&
+        discovery.useScopedCallIds === true &&
+        discovery.isAddingHiddenWallet === true
+    );
+};
+
+/**
  * Helper selector called from components
  */
 export const selectIsDiscoveryStatusConfirmEmptyPassphrase = (

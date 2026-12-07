@@ -1,31 +1,14 @@
 import { selectSelectedDevice } from '@suite-common/device';
-import { selectDiscoveryByDevicePath } from '@suite-common/wallet-core';
-import { type DiscoveryStatus } from '@suite-common/wallet-types';
+import { selectIsAddingPassphraseWallet } from '@suite-common/wallet-core';
 
 import { PassphraseModal } from '#src/components/suite/modals/ReduxModal/DeviceContextModal/PassphraseModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-const HIDDEN_WALLET_TERMINAL_STATUSES: ReadonlySet<DiscoveryStatus['status']> = new Set([
-    'cancelled',
-    'failed',
-    'complete',
-]);
-
 export const AddPassphraseWalletFlow = () => {
     const device = useSelector(selectSelectedDevice);
-    const discovery = useSelector(state =>
-        device?.path ? selectDiscoveryByDevicePath(state, device.path) : undefined,
-    );
-
-    // `isAddingHiddenWallet` is the discovery-state flag that marks this run as an
-    // add-passphrase-wallet flow (set in startDiscovery), as opposed to a standard or
-    // background discovery. Together with `useScopedCallIds` it's how we know to mount
-    // the passphrase modal for *this* run only.
-    const isActive =
-        !!device &&
-        discovery?.useScopedCallIds === true &&
-        discovery?.isAddingHiddenWallet === true &&
-        !HIDDEN_WALLET_TERMINAL_STATUSES.has(discovery.status);
+    // Mount the passphrase modal only for a discovery that adds a passphrase wallet with scoped
+    // call ids, not for a standard or background discovery.
+    const isActive = useSelector(selectIsAddingPassphraseWallet);
 
     if (!isActive || !device) return null;
 
