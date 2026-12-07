@@ -326,6 +326,40 @@ describe('bootstrap (iframe mode)', () => {
         expect(requestStorageAccess).toHaveBeenCalledTimes(1);
     });
 
+    it('forwards a reply addressed to another page to its owner', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        (document as any).requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+
+        const promise = bootstrap();
+        startHandshake();
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        fakeBc.emit({
+            type: 'channel-handshake-confirm',
+            channel: {
+                here: '@trezor/connect-bootstrap-popup',
+                peer: '@trezor/connect-bootstrap-iframe',
+            },
+        });
+
+        await promise;
+
+        // Every page on the channel receives a reply, including one meant for another page.
+        const reply = {
+            type: 'channel-handshake-confirm',
+            channel: { here: '@trezor/connect-popup', peer: '@trezor/connect-web' },
+        };
+        mockParentWindow.postMessage.mockClear();
+        fakeBc.emit({ ...reply, pageId: 'another-page' });
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: reply.type, pageId: 'another-page' }),
+            OWNER_ORIGIN,
+        );
+    });
+
     it('handles requestStorageAccess failure', async () => {
         (document as any).requestStorageAccess = jest.fn().mockRejectedValue(new Error('denied'));
 
