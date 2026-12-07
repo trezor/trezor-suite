@@ -1,22 +1,23 @@
 ### 🚀 New features
 
-- Sign & verify added to the asset detail screen, so you no longer have to go through Account settings.
-- View options now include a Hidden tokens screen, listing your hidden and unrecognized tokens across all accounts.
-- Asset price chart added to the asset detail screen. Switch between time ranges to track price movements over time.
-- Balance and Earn sections added to asset detail screen. See your total holdings across accounts, along with available and staked balances, all in one place.
-- New asset-first global receive flow, with improved search and network filters that make finding the right asset or account simpler.
-- Sign transactions using Solana's newer v1 transaction format, with support for the latest firmware.
-- Import QR codes directly from your photo gallery, without needing to scan them with your camera.
-- Scan payment QR codes to automatically fill in the recipient address and amount when sending ETH or ERC-20 tokens.
+- View your Tron bandwidth and energy directly from your account overview, making it easier to monitor the resources available for transactions.
+- A new warning helps prevent accidental transfers to token contract addresses by reminding you that they aren't wallet receive addresses.
+- Protect your Solana transactions against front-running and sandwich attacks with MEV protection powered by Blink Labs.
+- Transaction simulation now supports Arc, helping you review potential outcomes and security risks before signing transactions.
+- Updated Refer-A-Friend program with a simpler referral experience, replacing the old integration.
 
 ### 🎨 Improvements
 
-- Arc now appears alongside other EVM networks in network settings, making it easier to find.
-- Network filters now support all available networks, making it easier to find and organise your assets.
+- Trezor Suite now suggests a suitable local currency when selling crypto, based on your country.
+- Improved Solana compatibility with updated transaction handling to align with changes to Solana's network finality, ensuring continued compatibility.
 
 ### 🔧 Bug fixes
 
-- Updated Zcash transaction signing to support the NU7 network upgrade, helping prevent transactions from being rejected.
-- Fixed an issue where passphrase-protected wallets could be incorrectly labelled as standard wallets when passphrase entry was enforced on the device.
-- Fixed an issue where the same standard wallet could appear multiple times when switching between wallets.
-- Minor bugs and usability improvements across the app.
+- Fixed an issue where crypto balances were abbreviated on the asset detail screen instead of showing the exact amount.
+- Corrected estimated transaction confirmation times to reflect the shorter block times introduced by the NU7 network upgrade, for more accurate Zcash transaction estimates.
+- Resolved an issue where the 'Fee' and 'Send max' buttons were flickering on the Stellar send form.
+- Fixed an issue that prevented connections to custom Ethereum RPC servers.
+- Crash fix for staking on Android that could occur after signing and broadcasting staking transactions.
+- Fixed an issue where the keyboard could remain visible after signing a yield transaction, obscuring the confirmation screen.
+- Fixed a crash affecting permission requests from previously connected apps with outdated permission records.
+- Minor bugs have been resolved, along with general usability enhancements for a more reliable and seamless experience.
