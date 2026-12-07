@@ -2,13 +2,17 @@
 // Babel runs out of heap on the multi-megabyte file.
 const baseConfig = require('../../../jest.config.base.swc');
 
+// A project entry cannot carry global options; the root config owns `coverageReporters`.
+const projectConfig = { ...baseConfig };
+delete projectConfig.coverageReporters;
+
 module.exports = {
-    ...baseConfig,
+    ...projectConfig,
     displayName: 'asmjs',
     testMatch: ['**/coinSelectionParity.test.ts', '**/coinSelectionScenarios.test.ts'],
-    globals: { ...baseConfig.globals, CARDANO_SERIALIZATION_LIB_BUILD: 'generated/csl-asmjs' },
+    globals: { ...projectConfig.globals, CARDANO_SERIALIZATION_LIB_BUILD: 'generated/csl-asmjs' },
     moduleNameMapper: {
-        ...baseConfig.moduleNameMapper,
+        ...projectConfig.moduleNameMapper,
         '^@emurgo/cardano-serialization-lib-(nodejs|browser)$':
             '<rootDir>/generated/csl-asmjs/cardano_serialization_lib.js',
     },

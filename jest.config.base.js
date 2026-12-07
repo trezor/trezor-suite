@@ -40,6 +40,10 @@ module.exports = {
 
     transformIgnorePatterns: ['node_modules/?!(uuid|react-intl|@formatjs/*|intl-messageformat)/'],
 
+    // Coverage is still collected and its thresholds enforced; only the text reporter's table is
+    // dropped from the output. The json/lcov artifacts are written as before.
+    coverageReporters: ['clover', 'json', 'lcov'],
+
     // An array of regexp patterns that are matched against all source file paths before re-running tests in watch mode
     watchPathIgnorePatterns: ['libDev', 'lib'],
 

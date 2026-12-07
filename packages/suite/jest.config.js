@@ -44,6 +44,8 @@ module.exports = {
     },
     moduleFileExtensions: ['js', 'ts', 'tsx'],
     coverageDirectory: './coverage',
+    // Print no coverage table; the collection and thresholds come from the base config.
+    coverageReporters: baseConfig.coverageReporters,
     collectCoverage: true,
     collectCoverageFrom: [
         '<rootDir>/src/actions/**',
