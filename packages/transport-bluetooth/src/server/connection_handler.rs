@@ -49,6 +49,9 @@ const MAX_IN_FLIGHT_MESSAGES: usize = 16;
 // A socket that has not sent its request headers by then is closed, so idle sockets without
 // the token cannot hold the connection slots. Also closes idle keep-alive sockets.
 const HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+// Refused by the websocket layer before a frame is read into memory.
+// Largest request is a 244-byte `write` (~1 KB of JSON); this leaves 60x headroom.
+const MAX_MESSAGE_SIZE: usize = 64 * 1024;
 
 async fn handle_ws_connection(
     peer: String,
@@ -193,7 +196,10 @@ async fn handle_http_request(
             *response.status_mut() = hyper::StatusCode::SERVICE_UNAVAILABLE;
             return Ok(response);
         };
-        let (response, websocket) = match hyper_tungstenite::upgrade(req, None) {
+        let websocket_config = hyper_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+            .max_message_size(Some(MAX_MESSAGE_SIZE))
+            .max_frame_size(Some(MAX_MESSAGE_SIZE));
+        let (response, websocket) = match hyper_tungstenite::upgrade(req, Some(websocket_config)) {
             Ok(r) => r,
             Err(e) => {
                 info!("Failed to upgrade WebSocket: {e:?}");
