@@ -99,6 +99,13 @@ export const waitForLoader = (text = /Loading/i) => {
 export const waitForRender = (delay = 1) =>
     act(() => new Promise(resolve => setTimeout(resolve, delay)));
 
+/**
+ * Flushes the state updates that async work started by the test schedules after act() has returned:
+ * a request or a revalidation a hook fires on mount, or a lazily imported module that finishes
+ * loading. Keeps them inside act() instead of warning that the update was not wrapped in it.
+ */
+export const settlePendingUpdates = () => act(async () => {});
+
 export function findByTestId(id: string): HTMLElement;
 export function findByTestId(id: RegExp): HTMLElement[];
 /**

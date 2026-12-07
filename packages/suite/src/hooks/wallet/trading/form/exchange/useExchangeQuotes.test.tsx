@@ -21,6 +21,7 @@ import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { settlePendingUpdates } from '#src/support/test-utils/hooksHelper';
 import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
 
 import { useExchangeQuotes } from './useExchangeQuotes';
@@ -457,7 +458,7 @@ describe('useExchangeQuotes', () => {
         await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
     });
 
-    it('switches a DEX selection with a provider to CEX when only CEX quotes are available', () => {
+    it('switches a DEX selection with a provider to CEX when only CEX quotes are available', async () => {
         const { result } = renderExchangeQuotes(
             {
                 ...VALID_DEFAULTS,
@@ -468,50 +469,62 @@ describe('useExchangeQuotes', () => {
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects DEX when the first quote is DEX for a non-EVM send asset', () => {
+    it('preselects DEX when the first quote is DEX for a non-EVM send asset', async () => {
         const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
             quotes: [DEX_QUOTE, CEX_QUOTE],
         });
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects CEX when the first quote is CEX for a non-EVM send asset', () => {
+    it('preselects CEX when the first quote is CEX for a non-EVM send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
             { quotes: [CEX_QUOTE, DEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects DEX when the first quote is DEX for a native EVM send asset', () => {
+    it('preselects DEX when the first quote is DEX for a native EVM send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: ETH_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects DEX when the first quote is DEX for an ERC-20 send asset', () => {
+    it('preselects DEX when the first quote is DEX for an ERC-20 send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: USDT_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', () => {
+    it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, provider: CEX_QUOTE.exchange },
             { quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
     });
 
     it('passes the DEX-only preset to the quotes request', async () => {
@@ -531,12 +544,14 @@ describe('useExchangeQuotes', () => {
         );
     });
 
-    it('keeps DEX without falling back to CEX when DEX-only finds no quotes', () => {
+    it('keeps DEX without falling back to CEX when DEX-only finds no quotes', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
             { isDexOnly: true },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 });
