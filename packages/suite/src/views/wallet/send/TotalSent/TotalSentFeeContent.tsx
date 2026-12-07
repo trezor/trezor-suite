@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
@@ -11,7 +12,6 @@ import {
 import { Column, Text } from '@trezor/components';
 import { type TokenInfo } from '@trezor/connect';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

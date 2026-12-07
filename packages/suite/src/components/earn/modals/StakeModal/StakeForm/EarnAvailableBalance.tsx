@@ -1,10 +1,10 @@
 import React from 'react';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { InfoItem, Row, Text } from '@trezor/components';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type EarnAvailableBalanceProps = {

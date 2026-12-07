@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetIcon } from '@suite/assets';
 import { TokenName } from '@suite/token';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -23,7 +24,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
 import { AssetDetailLink } from '#src/components/suite/AssetDetailLink/AssetDetailLink';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';

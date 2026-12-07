@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
@@ -21,7 +22,6 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';

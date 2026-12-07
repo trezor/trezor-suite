@@ -1,11 +1,10 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetValue } from '@suite/assets';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { asAmountUnit, findToken } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 type GlobalReceiveAccountAssetAmountProps = {
     account: Account;

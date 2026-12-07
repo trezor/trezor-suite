@@ -1,9 +1,9 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { selectAreFeesLoading } from '@suite-common/wallet-core';
 import { getFeeUnits } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { FeeCard, type FeeCardAppearance } from './FeeCard';

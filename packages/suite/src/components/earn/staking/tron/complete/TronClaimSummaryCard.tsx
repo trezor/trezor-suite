@@ -1,9 +1,9 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 import { useTronStakeContext } from '../TronStakeContext';

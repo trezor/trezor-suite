@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { useFormatters } from '@suite-common/formatters';
@@ -18,7 +19,6 @@ import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getEarnRouteParams } from '#src/components/earn/utils/getEarnRouteParams';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 
 import { EarnPositionCard } from '../EarnPositionCard';
 import { EarnRateBadge } from '../EarnRateBadge';

@@ -1,6 +1,7 @@
 import { type MouseEventHandler, type ReactNode } from 'react';
 
 import { Address, selectAddressLabel } from '@suite/address';
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import {
@@ -30,7 +31,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { ChangeIcon, ClockIcon, TagFilledIcon, TagIcon, XCircleIcon } from '@trezor/icons';
 import { injectDispatch, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type SolanaRewardsHistory } from '@suite-common/earn-staking-api/src/staking';
 import { type Account } from '@suite-common/wallet-types';
@@ -8,7 +9,6 @@ import { Card, Column, Grid, IconCircle, Row, Text } from '@trezor/components';
 import { PiggyBankIcon } from '@trezor/icons';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { Pagination } from '#src/components/wallet/Pagination';

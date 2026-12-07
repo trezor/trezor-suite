@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
@@ -9,7 +10,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { Banner, Card, Paragraph, Row } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type StakeRegistrationDepositCardProps = {

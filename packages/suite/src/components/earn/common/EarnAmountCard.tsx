@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { Translation, useTranslation } from '@suite/intl';
 import type { TranslationKey } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -9,7 +10,6 @@ import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { Banner, Card, Column, Row, Text } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { validateDecimals } from '#src/utils/suite/validation';
 

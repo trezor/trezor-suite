@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -13,7 +14,6 @@ import { Column, type FractionButtonProps, Text } from '@trezor/components';
 import { InputWithOptions } from '@trezor/product-components';
 
 import { type WithdrawalFormState } from '#src/components/earn/forms/StakeFormContext';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { useSelector } from '#src/hooks/suite/useSelector';

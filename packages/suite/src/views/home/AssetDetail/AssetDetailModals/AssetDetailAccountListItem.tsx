@@ -1,3 +1,4 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { ASSET_TABLE_LINE_GAP } from '@suite/assets';
 import { selectAccountAssetCryptoBalance } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -5,7 +6,6 @@ import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { CardList, Column, Text } from '@trezor/components';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

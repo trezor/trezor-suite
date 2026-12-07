@@ -1,4 +1,5 @@
 import { type JSX, type ReactElement } from 'react';
+import { useSelector } from 'react-redux';
 
 import type { FormatNumberOptions } from '@formatjs/intl';
 import styled from 'styled-components';
@@ -6,17 +7,23 @@ import styled from 'styled-components';
 import { HiddenPlaceholder, type HiddenPlaceholderProps } from '@suite/discreet-mode';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { useFormatters } from '@suite-common/formatters';
-import { selectIsSpecificCoinDefinitionKnown } from '@suite-common/token-definitions';
+import {
+    type CoinDefinitionsDataRootState,
+    selectIsSpecificCoinDefinitionKnown,
+} from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '@suite-common/trading';
 import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { selectBaseCurrency, selectFiatRateByAsset } from '@suite-common/wallet-core';
+import {
+    type FiatRatesRootState,
+    type WalletSettingsRootState,
+    selectBaseCurrency,
+    selectFiatRateByAsset,
+} from '@suite-common/wallet-core';
 import { type RateTypeWithoutHistoric, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type AmountUnit, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 // Do NOT use any prop from <HiddenPlaceholderProps>, its here just to fix types
 const SameWidthNums = styled.span<HiddenPlaceholderProps>`
@@ -85,27 +92,28 @@ export const BaseCurrencyValue = ({
     const resolvedTokenAddress = isNativeToken ? undefined : tokenAddress;
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     // A number stays equal across fetches with the same price; historic values skip the current rate.
-    const rate = useSelector(state =>
+    const rate = useSelector((state: FiatRatesRootState & WalletSettingsRootState) =>
         useHistoricRate
             ? historicRate
             : selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.rate,
     );
     // Read the fetch status only where it is shown, so other fetches don't re-render this.
     const isRateLoading = useSelector(
-        state =>
+        (state: FiatRatesRootState & WalletSettingsRootState) =>
             !!showLoadingSkeleton &&
             !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.isLoading,
     );
     const hasRateError = useSelector(
-        state =>
+        (state: FiatRatesRootState & WalletSettingsRootState) =>
             !!showLoadingSkeleton &&
             !!selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)?.error,
     );
-    const lastTickerTimestamp = useSelector(state =>
-        children && !historicRate
-            ? selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)
-                  ?.lastTickerTimestamp
-            : undefined,
+    const lastTickerTimestamp = useSelector(
+        (state: FiatRatesRootState & WalletSettingsRootState) =>
+            children && !historicRate
+                ? selectFiatRateByAsset(state, symbol, resolvedTokenAddress, rateType)
+                      ?.lastTickerTimestamp
+                : undefined,
     );
 
     const { BaseCurrencyAmountFormatter } = useFormatters();
@@ -118,7 +126,7 @@ export const BaseCurrencyValue = ({
 
     const WrapperComponent = disableHiddenPlaceholder ? SameWidthNums : HiddenPlaceholder;
 
-    const isTokenKnown = useSelector(state =>
+    const isTokenKnown = useSelector((state: CoinDefinitionsDataRootState) =>
         selectIsSpecificCoinDefinitionKnown(state, symbol, tokenAddress || ('' as TokenAddress)),
     );
 
