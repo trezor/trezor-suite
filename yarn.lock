@@ -12560,7 +12560,6 @@ __metadata:
   dependencies:
     "@sentry/core": "npm:10.75.2"
     "@suite-common/http-client": "workspace:*"
-    "@suite-common/query-keys": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
@@ -13007,13 +13006,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@suite-common/query-keys@workspace:*, @suite-common/query-keys@workspace:suite-common/query-keys":
+"@suite-common/query-keys@workspace:suite-common/query-keys":
   version: 0.0.0-use.local
   resolution: "@suite-common/query-keys@workspace:suite-common/query-keys"
   dependencies:
+    "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/react-query": "workspace:*"
-    "@suite-common/wallet-config": "workspace:*"
-    "@suite-common/wallet-types": "workspace:*"
   languageName: unknown
   linkType: soft
 
