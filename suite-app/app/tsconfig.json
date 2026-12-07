@@ -141,6 +141,9 @@
         { "path": "../../suite/tor" },
         { "path": "../../suite/trading" },
         {
+            "path": "../../suite/transaction-store"
+        },
+        {
             "path": "../../packages/blockchain-core"
         },
         { "path": "../../packages/components" },

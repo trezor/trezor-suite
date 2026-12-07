@@ -94,6 +94,7 @@
         "@suite/suite-sync": "workspace:*",
         "@suite/tor": "workspace:*",
         "@suite/trading": "workspace:*",
+        "@suite/transaction-store": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/connect": "workspace:*",

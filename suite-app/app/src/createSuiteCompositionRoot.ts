@@ -13,6 +13,14 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
+import {
+    createEnsureTransactionStore,
+    createStartTransactionStoreFeed,
+    createTransactionStoreWorker,
+    selectIsTransactionStoreActive,
+    selectTransactionStoreAccounts,
+    selectTransactionStoreKnownTokens,
+} from '@suite/transaction-store';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
@@ -93,6 +101,7 @@ const connectInitSettings: ConnectInitSettings = {
 export type StoreAPIDep = Pick<SuiteReduxStore, 'getState' | 'dispatch'>;
 
 export type SuiteAppDeps = StoreAPIDep &
+    Pick<SuiteReduxStore, 'subscribe'> &
     DbDep &
     DesktopApiDep &
     HistoryDep &
@@ -155,6 +164,20 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getAllLabelsForAccount: getCurrentAccountLabels,
         updateAddressLabel: suiteSync.labeling.updateAddressLabel,
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
+    });
+
+    // Lazy: the worker starts on the first use. The feed, started by the app's init, starts it
+    // only while its Debug settings switch is on.
+    const ensureTransactionStore = createEnsureTransactionStore({
+        getTrezorConnect: deps.getTrezorConnect,
+        createWorker: createTransactionStoreWorker,
+    });
+    const startTransactionStoreFeed = createStartTransactionStoreFeed({
+        ensureTransactionStore,
+        getAccounts: toGetter(deps.getState, selectTransactionStoreAccounts),
+        getKnownTokens: toGetter(deps.getState, selectTransactionStoreKnownTokens),
+        getIsEnabled: toGetter(deps.getState, selectIsTransactionStoreActive),
+        subscribe: deps.subscribe,
     });
 
     const referAFriend = createReferAFriendCompositionRoot({
@@ -224,6 +247,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         staking,
         queryClient,
         suiteSync,
+        ensureTransactionStore,
+        startTransactionStoreFeed,
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,

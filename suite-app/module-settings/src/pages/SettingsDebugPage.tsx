@@ -5,6 +5,7 @@ import {
     MessageSystemDebug,
 } from '@suite/message-system';
 import { SuiteSyncSettings, suiteSyncErrorHandler } from '@suite/suite-sync';
+import { TransactionStoreDebug } from '@suite/transaction-store';
 import { AppsEmbeddingSwitch } from '@suite-app/apps-embedding-demo';
 import { Context } from '@suite-common/message-system';
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
@@ -87,6 +88,12 @@ export const SettingsDebugPage = () => {
                 <DebugTriggerToast />
                 <TriggerActivityNotification />
                 <ReduxLogger />
+            </SettingsSection>
+            <SettingsSection
+                hasVerticalLayout={hasContentBelowTabletWidth}
+                title="Transaction store"
+            >
+                <TransactionStoreDebug />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Analytics">
                 <DebugAnalyticsLogging />

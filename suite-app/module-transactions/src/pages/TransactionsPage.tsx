@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { type SelectedAccountState, selectFullSelectedAccount } from '@suite/account';
+import { selectIsTransactionStoreActive } from '@suite/transaction-store';
 import {
     selectAccountTransactionsWithNulls,
     selectIsAccountTransactionListShown,
@@ -78,6 +79,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     const isTransactionListShown = useSelector(state =>
         selectIsAccountTransactionListShown(state, accountKey),
     );
+    const isTransactionStoreActive = useSelector(selectIsTransactionStoreActive);
 
     if (selectedAccount.status !== 'loaded') {
         return <Layout selectedAccount={selectedAccount} />;
@@ -113,7 +115,11 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
         );
     }
 
-    if (isTransactionListShown) {
+    // The store's list reads its own history and shows its own loading, so whether Redux happens
+    // to hold the account's transactions yet must not decide that there are none.
+    const hasStoredHistory = isTransactionStoreActive && !account.empty;
+
+    if (isTransactionListShown || hasStoredHistory) {
         return (
             <Layout selectedAccount={selectedAccount}>
                 <CardanoNewProviderCard account={account} />

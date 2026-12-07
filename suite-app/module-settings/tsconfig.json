@@ -42,6 +42,9 @@
         { "path": "../../suite/suite-sync" },
         { "path": "../../suite/tor-desktop" },
         { "path": "../../suite/tor-web" },
+        {
+            "path": "../../suite/transaction-store"
+        },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {

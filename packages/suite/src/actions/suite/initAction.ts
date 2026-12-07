@@ -30,6 +30,7 @@ import {
     selectSuiteLifecycleStatus,
     setConnectInitError,
 } from '@suite/suite-lifecycle';
+import { type StartTransactionStoreFeedDep } from '@suite/transaction-store';
 import * as trezorConnectActions from '@suite-common/connect-init';
 import { type ConnectInitThunkDeps, type ConnectInitThunkState } from '@suite-common/connect-init';
 import { type DeviceRootState } from '@suite-common/device';
@@ -96,7 +97,7 @@ type InitThunkDeps = ConnectInitThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
-    WithServices<InitThunkDesktopApiDep>;
+    WithServices<InitThunkDesktopApiDep & StartTransactionStoreFeedDep>;
 
 export type InitThunkDesktopApiDep = DesktopApiDep<
     | 'setAutomaticUpdateEnabled'
@@ -174,6 +175,10 @@ export const initThunk =
         const backendsInitialized = dispatch(initBlockchainThunk())
             .unwrap()
             .catch(err => console.error(err));
+
+        // 7b. feed the transaction store, which runs while its Debug settings switch is on. It
+        // fetches history through Connect, which is ready by now. Runs for the app's life.
+        extra.services.startTransactionStoreFeed();
 
         // Blockbook rates go through the backend connection, so they wait for the custom backends to be set.
         const initRates = async () => {
