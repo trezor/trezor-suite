@@ -55,7 +55,7 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
                     <IconButton
                         icon={CaretLeftIcon}
                         intent="neutral"
-                        priority="secondary"
+                        priority="tertiary"
                         size="large"
                         onClick={goBack}
                         data-testid="@account-subpage/back"

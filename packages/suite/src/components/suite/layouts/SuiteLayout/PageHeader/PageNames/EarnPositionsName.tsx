@@ -20,7 +20,7 @@ export const EarnPositionsName = () => {
             <IconButton
                 icon={CaretLeftIcon}
                 intent="neutral"
-                priority="secondary"
+                priority="tertiary"
                 size="large"
                 onClick={onBackButtonClick}
                 data-testid="@earn/positions/back"
