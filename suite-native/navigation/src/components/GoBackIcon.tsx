@@ -32,6 +32,7 @@ export const GoBackIcon = ({ closeActionType = 'back', closeAction, testID }: Go
             <ToolbarIconButton
                 testID={testID}
                 iconName={isBackAction ? 'caretLeft' : 'x'}
+                priority="tertiary"
                 accessibilityLabel={translate(
                     isBackAction ? 'generic.buttons.goBack' : 'generic.buttons.close',
                 )}
