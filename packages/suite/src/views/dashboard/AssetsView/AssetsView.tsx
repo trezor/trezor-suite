@@ -8,7 +8,6 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type AssetFiatBalance } from '@suite-common/assets';
 import { getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
-import { type NetworkSymbol, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
     selectBaseCurrency,
