@@ -1,4 +1,4 @@
-import { type FunctionComponent } from 'react';
+import { type FunctionComponent, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { String, object } from '@evolu/common';
@@ -9,7 +9,6 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     defaultAddressSelectErrorRenderers,
-    defaultFormatErrorRenderers,
     defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
 import {
@@ -17,7 +16,14 @@ import {
     type SignAddressesRootState,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { createOneOf } from '@trezor/form-validation';
+import {
+    clearFieldError,
+    createOneOf,
+    evoluFormOptions,
+    renderFieldTypeError,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
@@ -29,7 +35,6 @@ import {
     type BitcoinNetworkSymbol,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { EvoluField, createEvoluForm } from '@trezor/tanstack-form';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -49,12 +54,9 @@ const DEFAULT_VALUES: BitcoinSignInput = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignForm = createEvoluForm(bitcoinSignSchema, {
-    path: { BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path },
-    message: defaultMessageErrorRenderers,
-    signature: {},
-    format: defaultFormatErrorRenderers,
-});
+const pathErrorRenderers = {
+    BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path,
+};
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
@@ -69,104 +71,121 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = bitcoinSignForm.useForm({
+        const [isCompleted, setIsCompleted] = useState(false);
+
+        const form = useForm({
             defaultValues: DEFAULT_VALUES,
-            mode: 'blur',
-            reValidateMode: 'change',
-            onSubmit: async ({ value, setFieldValue }) => {
-                if (device === undefined) {
-                    return { type: 'DeviceCancelled' as const };
-                }
+            ...evoluFormOptions(bitcoinSignSchema, { mode: 'blur' }),
+            onSubmit: async ({ value, formApi }) => {
+                if (device === undefined) return;
+
+                const parsed = bitcoinSignSchema.fromUnknown(value, { errors: 'all' });
+
+                if (!parsed.ok) return;
 
                 const result = await deps.bitcoinSign(
                     { networkSymbol, accountType: account.accountType, device },
                     {
-                        path: value.path,
-                        message: value.message.text,
-                        hex: value.message.hex,
-                        format: value.format,
+                        path: parsed.value.path,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                        format: parsed.value.format,
                     },
                 );
 
-                if (!result.success) {
-                    return result.error;
-                }
+                if (!result.success) return;
 
-                setFieldValue('signature', result.payload.signature);
+                formApi.setFieldValue('signature', result.payload.signature);
+                setIsCompleted(true);
             },
         });
+
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
+        const isSubmitted = useStore(form.store, state => state.submissionAttempts > 0);
 
         return (
             <SignVerifyForm
                 isDeviceReady={device !== undefined}
                 page="sign"
-                isCompleted={form.isSubmitSuccessful}
-                isSubmitting={form.isSubmitting}
-                onSubmit={form.handleFormSubmit}
-                onClear={form.reset}
+                isCompleted={isCompleted}
+                isSubmitting={isSubmitting}
+                onSubmit={event => {
+                    event.preventDefault();
+                    void form.handleSubmit();
+                }}
+                onClear={() => {
+                    form.reset();
+                    setIsCompleted(false);
+                }}
             >
                 {formats.length > 1 && (
-                    <EvoluField form={form} name="format">
+                    <form.Field name="format">
                         {field => (
                             <BitcoinSignVerifyFormat
-                                value={field.value}
-                                onChange={field.onChange}
+                                value={field.state.value}
+                                onChange={field.handleChange}
                                 formats={formats}
-                                isCompleted={form.isSubmitSuccessful}
+                                isCompleted={isCompleted}
                             />
                         )}
-                    </EvoluField>
+                    </form.Field>
                 )}
-                <EvoluField form={form} name="path">
+                <form.Field name="path">
                     {field => (
                         <SignVerifyAddressSelect
-                            value={field.value}
-                            onBlur={field.onBlur}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={path => {
                                 // Before the first submit the form validates only on blur, so
                                 // picking an address would otherwise keep the empty picker's error.
-                                field.clearError();
-                                field.onChange(path);
+                                clearFieldError(field);
+                                field.handleChange(path);
                             }}
-                            error={field.renderError()}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                pathErrorRenderers,
+                            )}
                             addressGroups={addressGroups}
-                            isCompleted={form.isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
-                <EvoluField form={form} name="message">
+                </form.Field>
+                <form.Field name="message">
                     {field => (
                         <SignVerifyMessage
-                            value={field.value}
-                            onBlur={field.onBlur}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={message => {
-                                field.onChange(message);
+                                field.handleChange(message);
                                 // A typed message is checked right away, so its length and hex
                                 // validity show while typing.
                                 if (message.text !== '') {
-                                    field.validate();
-                                } else if (!form.isSubmitted) {
+                                    void field.validate('submit');
+                                } else if (!isSubmitted) {
                                     // Deleting the message drops its error; the empty field is
                                     // reported on blur or submit.
-                                    field.clearError();
+                                    clearFieldError(field);
                                 }
                             }}
-                            error={field.renderError()}
-                            isCompleted={form.isSubmitSuccessful}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
-                <EvoluField form={form} name="signature">
+                </form.Field>
+                <form.Field name="signature">
                     {field => (
                         <SignVerifySignature
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             page="sign"
-                            isCompleted={form.isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
+                </form.Field>
             </SignVerifyForm>
         );
     };

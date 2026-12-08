@@ -1,5 +1,4 @@
-import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type FunctionComponent, useState } from 'react';
 
 import { String, object } from '@evolu/common';
 
@@ -11,7 +10,13 @@ import {
     defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
 import { Message, type SignAddressGroup } from '@suite-common/sign-verify';
-import { createFormValidation } from '@trezor/form-validation-rhf';
+import {
+    clearFieldError,
+    evoluFormOptions,
+    renderFieldTypeError,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
@@ -23,13 +28,6 @@ const ethereumSignSchema = object({
 });
 
 type EthereumSignInput = typeof ethereumSignSchema.Input;
-type EthereumSignOutput = typeof ethereumSignSchema.Output;
-
-const { resolver, renderError } = createFormValidation(ethereumSignSchema, {
-    path: {},
-    message: defaultMessageErrorRenderers,
-    signature: {},
-});
 
 export type EthereumSignComponentDeps = EthereumSignDep;
 
@@ -43,99 +41,106 @@ export const createEthereumSignComponent =
             { addresses: [{ path: account.path, address: account.descriptor }] },
         ];
 
-        const form = useForm<EthereumSignInput, unknown, EthereumSignOutput>({
-            mode: 'onBlur',
-            reValidateMode: 'onChange',
-            resolver,
-            defaultValues: { path: account.path, message: { text: '', hex: false }, signature: '' },
+        const [isCompleted, setIsCompleted] = useState(false);
+
+        const defaultValues: EthereumSignInput = {
+            path: account.path,
+            message: { text: '', hex: false },
+            signature: '',
+        };
+
+        const form = useForm({
+            defaultValues,
+            ...evoluFormOptions(ethereumSignSchema, { mode: 'blur' }),
+            onSubmit: async ({ value, formApi }) => {
+                if (device === undefined) return;
+
+                const parsed = ethereumSignSchema.fromUnknown(value, { errors: 'all' });
+
+                if (!parsed.ok) return;
+
+                const result = await deps.ethereumSign(
+                    { networkSymbol, device },
+                    {
+                        path: parsed.value.path,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                    },
+                );
+
+                if (!result.success) return;
+
+                formApi.setFieldValue('signature', result.payload.signature);
+                setIsCompleted(true);
+            },
         });
 
-        const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
-
-        const sign = async (values: EthereumSignOutput) => {
-            if (device === undefined) {
-                // A plain return would count as a successful submit and show the form as completed.
-                form.setError('root', { type: 'DeviceCancelled' });
-
-                return;
-            }
-
-            const result = await deps.ethereumSign(
-                { networkSymbol, device },
-                {
-                    path: values.path,
-                    message: values.message.text,
-                    hex: values.message.hex,
-                },
-            );
-
-            if (!result.success) {
-                // The root error keeps the cancelled or failed signing from counting as a
-                // successful submit.
-                form.setError('root', { type: result.error.type });
-
-                return;
-            }
-            form.setValue('signature', result.payload.signature);
-        };
-
-        // A typed message is checked right away, so its length and hex validity show while typing.
-        const checkTypedMessage = (text: string) => {
-            if (text !== '') {
-                form.trigger('message');
-            } else if (!isSubmitted) {
-                // Deleting the message drops its error; the empty field is reported on blur or submit.
-                form.clearErrors('message');
-            }
-        };
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
+        const isSubmitted = useStore(form.store, state => state.submissionAttempts > 0);
 
         return (
             <SignVerifyForm
                 isDeviceReady={device !== undefined}
                 page="sign"
-                isCompleted={isSubmitSuccessful}
+                isCompleted={isCompleted}
                 isSubmitting={isSubmitting}
-                onSubmit={form.handleSubmit(sign)}
-                onClear={() => form.reset()}
+                onSubmit={event => {
+                    event.preventDefault();
+                    void form.handleSubmit();
+                }}
+                onClear={() => {
+                    form.reset();
+                    setIsCompleted(false);
+                }}
             >
-                <Controller
-                    control={form.control}
-                    name="path"
-                    render={({ field }) => (
+                <form.Field name="path">
+                    {field => (
                         <SignVerifyAddressSelect
-                            {...field}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             addressGroups={addressGroups}
                             isFixed
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="message"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="message">
+                    {field => (
                         <SignVerifyMessage
-                            {...field}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={message => {
-                                field.onChange(message);
-                                checkTypedMessage(message.text);
+                                field.handleChange(message);
+                                // A typed message is checked right away, so its length and hex
+                                // validity show while typing.
+                                if (message.text !== '') {
+                                    void field.validate('submit');
+                                } else if (!isSubmitted) {
+                                    // Deleting the message drops its error; the empty field is
+                                    // reported on blur or submit.
+                                    clearFieldError(field);
+                                }
                             }}
-                            error={renderError(field.name, fieldState.error)}
-                            isCompleted={isSubmitSuccessful}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="signature"
-                    render={({ field }) => (
+                </form.Field>
+                <form.Field name="signature">
+                    {field => (
                         <SignVerifySignature
-                            {...field}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             page="sign"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
+                </form.Field>
             </SignVerifyForm>
         );
     };

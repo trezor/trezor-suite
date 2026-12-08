@@ -1,4 +1,4 @@
-import { type FunctionComponent } from 'react';
+import { type FunctionComponent, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { String, object } from '@evolu/common';
@@ -15,10 +15,16 @@ import {
     SignVerifySignature,
     type WaitForDevice,
     defaultAddressSelectErrorRenderers,
-    defaultFormatErrorRenderers,
     defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createOneOf } from '@trezor/form-validation';
+import {
+    createOneOf,
+    evoluFormOptions,
+    renderFieldTypeError,
+    submitMeta,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
@@ -31,7 +37,6 @@ import {
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { EvoluField, createEvoluForm, submitMeta } from '@trezor/tanstack-form';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
@@ -51,12 +56,9 @@ const DEFAULT_VALUES: BitcoinSignInput = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignForm = createEvoluForm(bitcoinSignSchema, {
-    path: { BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path },
-    message: defaultMessageErrorRenderers,
-    signature: {},
-    format: defaultFormatErrorRenderers,
-});
+const pathErrorRenderers = {
+    BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path,
+};
 
 export type BitcoinSignComponentDeps = BitcoinSignDep & SignVerifyReporterDep;
 
@@ -71,34 +73,35 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = bitcoinSignForm.useForm({
+        const [isCompleted, setIsCompleted] = useState(false);
+
+        const form = useForm({
             defaultValues: DEFAULT_VALUES,
-            mode: 'submit',
-            reValidateMode: 'change',
+            ...evoluFormOptions(bitcoinSignSchema, { mode: 'submit' }),
             onSubmitMeta: submitMeta<WaitForDevice>(),
-            onSubmit: async ({ value, meta: waitForDevice, setFieldValue }) => {
-                if (waitForDevice === undefined) {
-                    return { type: 'DeviceCancelled' as const };
-                }
+            onSubmit: async ({ value, meta: waitForDevice, formApi }) => {
+                if (waitForDevice === undefined) return;
+
+                const parsed = bitcoinSignSchema.fromUnknown(value, { errors: 'all' });
+
+                if (!parsed.ok) return;
 
                 const readyDevice = await waitForDevice();
 
-                if (readyDevice === null) {
-                    // Backing out of the device prompt leaves the form as it was.
-                    return { type: 'DeviceCancelled' as const };
-                }
+                // Backing out of the device prompt leaves the form as it was.
+                if (readyDevice === null) return;
 
                 if (!readyDevice.success) {
                     deps.signVerifyReporter.reportSign(
                         {
                             networkSymbol,
-                            hex: value.message.hex,
-                            signatureFormat: formats.length > 1 ? value.format : undefined,
+                            hex: parsed.value.message.hex,
+                            signatureFormat: formats.length > 1 ? parsed.value.format : undefined,
                         },
                         readyDevice,
                     );
 
-                    return readyDevice.error;
+                    return;
                 }
 
                 const result = await deps.bitcoinSign(
@@ -108,83 +111,93 @@ export const createBitcoinSignComponent =
                         device: readyDevice.payload,
                     },
                     {
-                        path: value.path,
-                        message: value.message.text,
-                        hex: value.message.hex,
-                        format: value.format,
+                        path: parsed.value.path,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                        format: parsed.value.format,
                     },
                 );
 
-                if (!result.success) {
-                    return result.error;
-                }
+                if (!result.success) return;
 
-                setFieldValue('signature', result.payload.signature);
+                formApi.setFieldValue('signature', result.payload.signature);
+                setIsCompleted(true);
             },
         });
+
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
 
         return (
             <SignVerifyForm
                 page="sign"
-                isCompleted={form.isSubmitSuccessful}
-                isSubmitting={form.isSubmitting}
+                isCompleted={isCompleted}
+                isSubmitting={isSubmitting}
                 getSubmitHandler={waitForDevice => () => form.handleSubmit(waitForDevice)}
-                onClear={form.reset}
+                onClear={() => {
+                    form.reset();
+                    setIsCompleted(false);
+                }}
             >
                 {formats.length > 1 && (
-                    <EvoluField form={form} name="format">
+                    <form.Field name="format">
                         {field => (
                             <BitcoinSignVerifyFormat
-                                value={field.value}
-                                onChange={field.onChange}
+                                value={field.state.value}
+                                onChange={field.handleChange}
                                 formats={formats}
-                                isCompleted={form.isSubmitSuccessful}
+                                isCompleted={isCompleted}
                             />
                         )}
-                    </EvoluField>
+                    </form.Field>
                 )}
-                <EvoluField form={form} name="path">
+                <form.Field name="path">
                     {field => (
                         <SignVerifyAddressSelect
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
-                            error={field.renderError()}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                pathErrorRenderers,
+                            )}
                             addressGroups={addressGroups}
-                            isCompleted={form.isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
-                <EvoluField form={form} name="message">
+                </form.Field>
+                <form.Field name="message">
                     {field => (
                         <SignVerifyMessage
-                            value={field.value}
-                            onBlur={field.onBlur}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={message => {
-                                const didToggleHex = message.hex !== field.value.hex;
-                                field.onChange(message);
+                                const didToggleHex = message.hex !== field.state.value.hex;
+                                field.handleChange(message);
                                 // Switching Hex rechecks a typed message at once.
                                 if (didToggleHex && message.text !== '') {
-                                    field.validate();
+                                    void field.validate('submit');
                                 }
                             }}
-                            error={field.renderError()}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
                             page="sign"
-                            isCompleted={form.isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
-                <EvoluField form={form} name="signature">
+                </form.Field>
+                <form.Field name="signature">
                     {field => (
                         <SignVerifySignature
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             page="sign"
-                            isCompleted={form.isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                </EvoluField>
+                </form.Field>
             </SignVerifyForm>
         );
     };

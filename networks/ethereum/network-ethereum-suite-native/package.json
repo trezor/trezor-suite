@@ -17,13 +17,12 @@
         "@evolu/common": "8.30.0",
         "@suite-common/sign-verify": "workspace:*",
         "@suite-native/sign-verify": "workspace:*",
-        "@trezor/form-validation-rhf": "workspace:*",
+        "@trezor/form-tanstack": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-ethereum-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-suite-native-types": "workspace:*",
-        "react": "19.3.0",
-        "react-hook-form": "^7.91.0"
+        "react": "19.3.0"
     },
     "devDependencies": {
         "@types/react": "19.3.0"

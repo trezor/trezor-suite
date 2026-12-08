@@ -8,10 +8,7 @@
         { "path": "../../../suite/intl" },
         { "path": "../../../suite/sign-verify" },
         {
-            "path": "../../../packages/form-validation"
-        },
-        {
-            "path": "../../../packages/form-validation-rhf"
+            "path": "../../../packages/form-tanstack"
         },
         {
             "path": "../network-cardano-suite-common"

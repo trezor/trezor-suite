@@ -1,5 +1,4 @@
-import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type FunctionComponent, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { String, object } from '@evolu/common';
@@ -11,7 +10,6 @@ import {
     SignVerifyPublicKey,
     SignVerifySignature,
     defaultAddressSelectErrorRenderers,
-    defaultFormatErrorRenderers,
     defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
 import {
@@ -21,8 +19,14 @@ import {
     createPath,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
-import { createOneOf } from '@trezor/form-validation';
-import { createFormValidation } from '@trezor/form-validation-rhf';
+import {
+    clearFieldError,
+    createOneOf,
+    evoluFormOptions,
+    renderFieldTypeError,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
@@ -43,7 +47,6 @@ const cardanoSignSchema = object({
 });
 
 type CardanoSignInput = typeof cardanoSignSchema.Input;
-type CardanoSignOutput = typeof cardanoSignSchema.Output;
 
 const DEFAULT_VALUES: CardanoSignInput = {
     path: '',
@@ -52,14 +55,6 @@ const DEFAULT_VALUES: CardanoSignInput = {
     pubKey: '',
     format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
 };
-
-const { resolver, renderError } = createFormValidation(cardanoSignSchema, {
-    path: defaultAddressSelectErrorRenderers,
-    message: defaultMessageErrorRenderers,
-    signature: {},
-    pubKey: {},
-    format: defaultFormatErrorRenderers,
-});
 
 export type CardanoSignComponentDeps = CardanoSignDep;
 
@@ -71,13 +66,6 @@ export const createCardanoSignComponent =
         const addressGroups = useSelector((state: SignAddressesRootState) =>
             selectAccountSignAddresses(state, account),
         );
-
-        const form = useForm<CardanoSignInput, unknown, CardanoSignOutput>({
-            mode: 'onBlur',
-            reValidateMode: 'onChange',
-            resolver,
-            defaultValues: DEFAULT_VALUES,
-        });
         const stakeGroup: SignAddressGroup = {
             category: 'stake',
             addresses: [
@@ -88,119 +76,129 @@ export const createCardanoSignComponent =
             ],
         };
 
-        const { isSubmitSuccessful, isSubmitting, isSubmitted } = form.formState;
+        const [isCompleted, setIsCompleted] = useState(false);
 
-        const sign = async (values: CardanoSignOutput) => {
-            if (device === undefined) {
-                // A plain return would count as a successful submit and show the form as completed.
-                form.setError('root', { type: 'DeviceCancelled' });
+        const form = useForm({
+            defaultValues: DEFAULT_VALUES,
+            ...evoluFormOptions(cardanoSignSchema, { mode: 'blur' }),
+            onSubmit: async ({ value, formApi }) => {
+                if (device === undefined) return;
 
-                return;
-            }
+                const parsed = cardanoSignSchema.fromUnknown(value, { errors: 'all' });
 
-            const result = await deps.cardanoSign(
-                {
-                    networkSymbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                    device,
-                },
-                {
-                    path: values.path,
-                    message: values.message.text,
-                    hex: values.message.hex,
-                    format: values.format,
-                },
-            );
+                if (!parsed.ok) return;
 
-            if (!result.success) {
-                // The root error keeps the cancelled or failed signing from counting as a
-                // successful submit.
-                form.setError('root', { type: result.error.type });
+                const result = await deps.cardanoSign(
+                    {
+                        networkSymbol,
+                        accountIndex: account.index,
+                        accountType: account.accountType,
+                        device,
+                    },
+                    {
+                        path: parsed.value.path,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                        format: parsed.value.format,
+                    },
+                );
 
-                return;
-            }
-            form.setValue('signature', result.payload.signature);
-            form.setValue('pubKey', result.payload.pubKey);
-        };
+                if (!result.success) return;
 
-        // A typed message is checked right away, so its length and hex validity show while typing.
-        const checkTypedMessage = (text: string) => {
-            if (text !== '') {
-                form.trigger('message');
-            } else if (!isSubmitted) {
-                // Deleting the message drops its error; the empty field is reported on blur or submit.
-                form.clearErrors('message');
-            }
-        };
+                formApi.setFieldValue('signature', result.payload.signature);
+                formApi.setFieldValue('pubKey', result.payload.pubKey);
+                setIsCompleted(true);
+            },
+        });
+
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
+        const isSubmitted = useStore(form.store, state => state.submissionAttempts > 0);
 
         return (
             <SignVerifyForm
                 isDeviceReady={device !== undefined}
                 page="sign"
-                isCompleted={isSubmitSuccessful}
+                isCompleted={isCompleted}
                 isSubmitting={isSubmitting}
-                onSubmit={form.handleSubmit(sign)}
-                onClear={() => form.reset()}
+                onSubmit={event => {
+                    event.preventDefault();
+                    void form.handleSubmit();
+                }}
+                onClear={() => {
+                    form.reset();
+                    setIsCompleted(false);
+                }}
             >
-                <Controller
-                    control={form.control}
-                    name="format"
-                    render={({ field }) => (
-                        <CardanoSignVerifyFormat {...field} isCompleted={isSubmitSuccessful} />
+                <form.Field name="format">
+                    {field => (
+                        <CardanoSignVerifyFormat
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            isCompleted={isCompleted}
+                        />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="path"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="path">
+                    {field => (
                         <SignVerifyAddressSelect
-                            {...field}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={path => {
                                 // Before the first submit the form validates only on blur, so
                                 // picking an address would otherwise keep the empty picker's error.
-                                form.clearErrors('path');
-                                field.onChange(path);
+                                clearFieldError(field);
+                                field.handleChange(path);
                             }}
-                            error={renderError(field.name, fieldState.error)}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultAddressSelectErrorRenderers,
+                            )}
                             addressGroups={[stakeGroup, ...addressGroups]}
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="message"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="message">
+                    {field => (
                         <SignVerifyMessage
-                            {...field}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={message => {
-                                field.onChange(message);
-                                checkTypedMessage(message.text);
+                                field.handleChange(message);
+                                // A typed message is checked right away, so its length and hex
+                                // validity show while typing.
+                                if (message.text !== '') {
+                                    void field.validate('submit');
+                                } else if (!isSubmitted) {
+                                    // Deleting the message drops its error; the empty field is
+                                    // reported on blur or submit.
+                                    clearFieldError(field);
+                                }
                             }}
-                            error={renderError(field.name, fieldState.error)}
-                            isCompleted={isSubmitSuccessful}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="signature"
-                    render={({ field }) => (
+                </form.Field>
+                <form.Field name="signature">
+                    {field => (
                         <SignVerifySignature
-                            {...field}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             page="sign"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="pubKey"
-                    render={({ field }) => (
-                        <SignVerifyPublicKey value={field.value} isCompleted={isSubmitSuccessful} />
+                </form.Field>
+                <form.Field name="pubKey">
+                    {field => (
+                        <SignVerifyPublicKey value={field.state.value} isCompleted={isCompleted} />
                     )}
-                />
+                </form.Field>
             </SignVerifyForm>
         );
     };

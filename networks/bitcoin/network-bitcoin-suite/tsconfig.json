@@ -8,7 +8,7 @@
         { "path": "../../../suite/intl" },
         { "path": "../../../suite/sign-verify" },
         {
-            "path": "../../../packages/form-validation"
+            "path": "../../../packages/form-tanstack"
         },
         {
             "path": "../network-bitcoin-suite-common"
@@ -16,9 +16,6 @@
         { "path": "../network-bitcoin-types" },
         {
             "path": "../../network-module/suite/suite-types"
-        },
-        {
-            "path": "../../../packages/tanstack-form"
         }
     ]
 }
