@@ -24,6 +24,9 @@ export const DEVICE = {
     CHANGED: 'device-changed',
     FIRMWARE_VERSION_CHANGED: 'device-firmware_version_changed',
     TREZOR_PUSH_NOTIFICATION: 'device-trezor_push_notification',
+    // A device call takes its device until it answers, also while it waits for the device.
+    CALL_START: 'device-call_start',
+    CALL_END: 'device-call_end',
 
     // This event is triggered every time, the device provides the THP credentials to the Suite.
     // This happens on two occasions:
@@ -112,6 +115,8 @@ export type DeviceEvent =
     | { type: typeof DEVICE.CONNECT_UNACQUIRED; payload: Device }
     | { type: typeof DEVICE.CHANGED; payload: Device }
     | { type: typeof DEVICE.DISCONNECT; payload: Device }
+    | { type: typeof DEVICE.CALL_START; payload: Device }
+    | { type: typeof DEVICE.CALL_END; payload: Device }
     | DeviceButtonRequest
     | DeviceThpCredentialsChanged
     | DeviceThpPairingStatusChanged

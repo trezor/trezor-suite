@@ -101,10 +101,14 @@ const selectDevice = ({ deviceList }: CoreContext, methodCallDevice?: DeviceIden
     return device;
 };
 
-// Selects the device of a call. When it can't select a device, answers the call with the error.
+// Selects the device of a call and announces that the call takes it. When it can't select a
+// device, answers the call with the error.
 const takeDevice = (context: CoreContext, responseID: string, identity?: DeviceIdentity) => {
     try {
-        return selectDevice(context, identity);
+        const device = selectDevice(context, identity);
+        context.sendCoreMessage(createDeviceMessage(DEVICE.CALL_START, device.toMessageObject()));
+
+        return device;
     } catch (error) {
         // TODO: this should not be returned here before user agrees on "read" perms...
         context.sendCoreMessage(createResponseMessage(responseID, false, { error }));
@@ -264,6 +268,8 @@ const onCallDevice = async (
 
     // Answered while waiting, like a cancelled call.
     if (!callMethods.includes(method)) {
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, device.toMessageObject()));
+
         return;
     }
 
@@ -329,6 +335,7 @@ const onCallDevice = async (
         }
     } finally {
         // Work done
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, device.toMessageObject()));
 
         if (
             method.keepSession &&
@@ -377,7 +384,8 @@ const onFirmwareUpdate = async (
     // Wait for an earlier firmware update, as the device reboots during it.
     await context.getFirmwareUpdate();
 
-    // Waits for the calls before it on its device, like a device call (@see onCallDevice).
+    // Like a device call, the update takes its device until it answers, also while it waits for the
+    // calls before it on the device (@see onCallDevice).
     const device = takeDevice(context, message.id, { path: message.payload.device?.path });
     while (device.currentRun) {
         await device.currentRun;
@@ -386,6 +394,7 @@ const onFirmwareUpdate = async (
     // The transport can stop while the update waits for its device.
     if (!deviceList.isConnected()) {
         const error = ERRORS.TypedError('Transport_Missing');
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, device.toMessageObject()));
         sendCoreMessage(createResponseMessage(message.id, false, { error }));
         throw error;
     }
@@ -394,6 +403,7 @@ const onFirmwareUpdate = async (
     // the device they ran on.
     const answer = (success: boolean, payload: unknown) => {
         const endDevice = deviceList.getOnlyDevice(device.descriptor.apiType) ?? device;
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, endDevice.toMessageObject()));
         sendCoreMessage(
             createResponseMessage(message.id, success, payload, getDeviceIdentity(endDevice)),
         );
