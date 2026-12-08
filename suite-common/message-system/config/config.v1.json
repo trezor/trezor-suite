@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-12-01T13:25:58+00:00",
-    "sequence": 175,
+    "timestamp": "2026-12-08T08:30:42+00:00",
+    "sequence": 176,
     "actions": [
         {
             "conditions": [
@@ -3593,6 +3593,38 @@
                 "feature": [
                     {
                         "domain": "demoAccountQuestionnaire",
+                        "flag": false
+                    }
+                ]
+            }
+        },
+        {
+            "conditions": [
+                {
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    }
+                }
+            ],
+            "message": {
+                "id": "c253ac45-7e22-47fc-9aa6-8c6954bb76b1",
+                "priority": 1,
+                "dismissible": false,
+                "variant": "info",
+                "category": "feature",
+                "content": {
+                    "en": "Placehodler",
+                    "cs": "Placehodler",
+                    "es": "Placehodler",
+                    "de": "Placehodler",
+                    "fr": "Placehodler",
+                    "pt": "Placehodler"
+                },
+                "feature": [
+                    {
+                        "domain": "referAFriend",
                         "flag": false
                     }
                 ]
