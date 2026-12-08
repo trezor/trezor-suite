@@ -8,13 +8,18 @@ import { useExchangeSignTransaction } from '../../../hooks/exchange/useExchangeS
 
 export type ExchangePreviewContinueButtonProps = {
     isDisabled: boolean;
+    isLoading?: boolean;
     onSignTransactionNavigation: () => void;
 };
 
 const EXCHANGE_PREVIEW_CONTINUE_BUTTON_TEST_ID = '@trading/exchange-preview/continue-button';
 
 export const ExchangePreviewContinueButton = memo(
-    ({ isDisabled, onSignTransactionNavigation }: ExchangePreviewContinueButtonProps) => {
+    ({
+        isDisabled,
+        isLoading = false,
+        onSignTransactionNavigation,
+    }: ExchangePreviewContinueButtonProps) => {
         const {
             handleSignTransaction,
             isSignDataFlow,
@@ -35,7 +40,7 @@ export const ExchangePreviewContinueButton = memo(
                 <Button
                     onPress={handleSignTransaction}
                     isDisabled={isDisabled}
-                    isLoading={isSigningPreparationLoading}
+                    isLoading={isSigningPreparationLoading || isLoading}
                     testID={EXCHANGE_PREVIEW_CONTINUE_BUTTON_TEST_ID}
                 >
                     <Translation id="generic.buttons.continue" />
