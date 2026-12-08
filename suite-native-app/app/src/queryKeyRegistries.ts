@@ -1,4 +1,4 @@
-// One registry per scope: each name must equal its registry's scope, which the test checks.
+// One registry per scope: each name must equal its registry's scope, which `queryKeys` checks.
 export { earnStablecoinApiQueryKeys as earnStablecoinApi } from '@suite-common/earn-stablecoin-api';
 export { earnStakingQueryKeys as earnStaking } from '@suite-common/earn-staking';
 export { earnStakingApiQueryKeys as earnStakingApi } from '@suite-common/earn-staking-api';

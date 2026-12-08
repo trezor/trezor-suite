@@ -22,6 +22,7 @@ export {
     skipToken,
 } from '@tanstack/react-query';
 export { createQueryKeys } from '@lukemorales/query-key-factory';
+export { type ScopedQueryKeyRegistries } from './scopedQueryKeyRegistries';
 export {
     createQueryClient,
     injectQueryClient,
