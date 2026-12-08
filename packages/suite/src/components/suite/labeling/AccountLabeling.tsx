@@ -3,7 +3,7 @@ import { selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { isSelectedDevice } from '@suite-common/suite-utils';
 import { type Account as WalletAccount } from '@suite-common/wallet-types';
 import { findAccountDevice } from '@suite-common/wallet-utils';
-import { type BadgeProps, type FlexProps } from '@trezor/components';
+import { type BadgeProps, type FlexProps, Row, Text } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -50,14 +50,18 @@ export const AccountLabeling = ({
         // account is not associated with selected device, add wallet label
         const accountDevice = findAccountDevice(firstAccount, devices);
         if (accountDevice) {
+            // One inline row, so it fits single-line containers such as the transaction target
+            // label and still flows inside translated sentences in toasts.
             return (
-                <span>
-                    <WalletLabeling
-                        device={accountDevice}
-                        shouldUseDeviceLabel={!isSelectedDevice(device, accountDevice)}
-                    />
+                <Row as="span" display="inline-flex" gap={4} maxWidth="100%">
+                    <Text typographyStyle={typographyStyle} ellipsisLineCount={1}>
+                        <WalletLabeling
+                            device={accountDevice}
+                            shouldUseDeviceLabel={!isSelectedDevice(device, accountDevice)}
+                        />
+                    </Text>
                     {accountLabel}
-                </span>
+                </Row>
             );
         }
     }
