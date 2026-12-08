@@ -3,6 +3,31 @@ const { suiteVersion } = require('../../packages/suite/package.json');
 
 const isCodesignBuild = process.env.IS_CODESIGN_BUILD === 'true';
 
+const commonFiles = [
+    // defaults are https://www.electron.build/configuration#files
+    'build/**/*', // Electron renderer process
+    'dist/**/*.{js,wasm}', // Electron main+preload process
+    '!**/*.{md,js.map}', // exclude files unnecessary for runtime
+    'build/release-notes.md', // this one is dynamically loaded in runtime
+    '!build/static/**/{favicon,icons,bin,browsers}', // copied as extraResources instead, some are platform-specific
+    // usb-legacy is usb@2.17.0, which ships the whole libusb source tree next to its prebuilds.
+    '!node_modules/usb-legacy/**/{libusb,libusb_config,src}', // exclude files unnecessary for runtime
+    // node-hid ships the hidapi source tree next to its prebuilds.
+    '!node_modules/node-hid/**/{hidapi,src}',
+    '!node_modules/@trezor/**', // no @trezor package is a runtime dependency of this app; webpack bundles them.
+];
+
+// These libs ship .node prebuilds for every platform & architecture → keep only those that the target loads.
+// `${arch}` is the Electron arch, equal to the Node arch for x64 and arm64, the only archs we build.
+// The patterns depend on the target, so each platform section defines the complete `files` and there is no
+// top-level `files`: platform `files` strings become the main app matcher, and if they held only these
+// exclusions, electron-builder would add `**/*` to it and package the whole app directory.
+const getFiles = ({ nodeHid, usbLegacy }) => [
+    ...commonFiles,
+    `!node_modules/node-hid/prebuilds/!(${nodeHid.join('|')})/**`,
+    `!node_modules/usb-legacy/prebuilds/!(${usbLegacy})/**`,
+];
+
 // to be able to use patterns like ${author} and ${arch}
 module.exports = {
     // distinguish between dev and prod builds
@@ -25,19 +50,6 @@ module.exports = {
     nativeModules: {
         npmRebuild: false,
     },
-    files: [
-        // defaults are https://www.electron.build/configuration#files
-        'build/**/*', // Electron renderer process
-        'dist/**/*.{js,wasm}', // Electron main+preload process
-        '!**/*.{md,js.map}', // exclude files unnecessary for runtime
-        'build/release-notes.md', // this one is dynamically loaded in runtime
-        '!build/static/**/{favicon,icons,bin,browsers}', // copied as extraResources instead, some are platform-specific
-        // usb-legacy is usb@2.17.0, which ships the whole libusb source tree next to its prebuilds.
-        '!node_modules/usb-legacy/**/{libusb,libusb_config,src}', // exclude files unnecessary for runtime
-        // node-hid ships the hidapi source tree next to its prebuilds.
-        '!node_modules/node-hid/**/{hidapi,src}',
-        '!node_modules/@trezor/**', // no @trezor package is a runtime dependency of this app; webpack bundles them.
-    ],
     extraResources: [
         {
             from: 'build/static/images/desktop/512x512.png',
@@ -91,7 +103,13 @@ module.exports = {
             entitlementsInherit: 'entitlements.mac.inherit.plist',
             hardenedRuntime: isCodesignBuild,
         },
-        files: ['entitlements.mac.inherit.plist'],
+        files: [
+            'entitlements.mac.inherit.plist',
+            ...getFiles({
+                nodeHid: ['HID-darwin-${arch}'],
+                usbLegacy: 'darwin-x64+arm64',
+            }),
+        ],
         extraResources: [
             {
                 // macOS 26+ reads the Dock icon from this catalog. The legacy icns has no
@@ -138,8 +156,11 @@ module.exports = {
                 to: 'bin/coinjoin',
             },
             {
-                from: 'build/static/bin/win_hello.node',
-                to: 'bin/win_hello.node',
+                // A directory with a filter, not a single-file mapping: electron-builder copies single files
+                // without the transformer which signs them.
+                from: 'build/static/bin',
+                to: 'bin',
+                filter: ['win_hello.node'],
             },
             {
                 from: 'build/static/bin/bluetooth/win-${arch}',
@@ -149,7 +170,10 @@ module.exports = {
         icon: 'build/static/images/desktop/512x512.png',
         artifactName: 'Trezor-Suite-${version}-win-${arch}.${ext}',
         target: ['nsis'],
-        signExts: ['.exe', '.dll'],
+        files: getFiles({
+            nodeHid: ['HID-win32-${arch}'],
+            usbLegacy: 'win32-${arch}',
+        }),
         // Not just exe, but all binaries have to be signed, because Smart App Control blocks all unsigned PE images.
         signExts: ['.exe', '.dll', '.node'],
         sign: {
@@ -180,6 +204,11 @@ module.exports = {
         ],
         icon: 'build/static/images/desktop/512x512.png',
         artifactName: 'Trezor-Suite-${version}-linux-${arch}.${ext}',
+        // node-hid loads HID_hidraw on Linux; musl prebuilds load only on Alpine, which Electron does not support.
+        files: getFiles({
+            nodeHid: ['HID-linux-${arch}', 'HID_hidraw-linux-${arch}'],
+            usbLegacy: 'linux-${arch}',
+        }),
         executableName: 'trezor-suite',
         category: 'Utility',
         target: ['AppImage'],
