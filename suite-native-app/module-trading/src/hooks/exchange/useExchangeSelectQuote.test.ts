@@ -3,6 +3,7 @@ import React from 'react';
 import { type Store } from '@reduxjs/toolkit';
 import type { ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { tradingExchangeActions } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep, events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -27,7 +28,10 @@ import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeSelectQuote } from './useExchangeSelectQuote';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -55,8 +59,9 @@ jest.mock('@react-navigation/native', () => ({
 
 type ReportSpy = jest.SpyInstance;
 
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & QueryClientDep = {
     analytics: mockNativeAnalytics(),
+    queryClient: createTradingTestQueryClient(),
 };
 
 const useExchangeSelectQuoteWithReportSpy = (exchangeForm: ExchangeFormType) => {

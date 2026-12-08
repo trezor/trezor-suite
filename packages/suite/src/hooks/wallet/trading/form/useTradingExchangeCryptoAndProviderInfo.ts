@@ -9,8 +9,8 @@ import {
     type TradingExchangeFormProps,
     type TradingExchangeType,
     type TradingRootState,
-    selectTradingExchangeProviders,
     selectTradingExchangeSelectedQuote,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 
 import { useTradingFormContext } from './useTradingCommonForm';
@@ -20,7 +20,7 @@ type GetTradingExchangeCryptoInfoParams = {
         Pick<TradingExchangeFormProps, 'sendCryptoSelect' | 'receiveCryptoSelect' | 'selectedFee'>
     >;
     quoteExchange: ExchangeTrade['exchange'];
-    exchangeProviders: ReturnType<typeof selectTradingExchangeProviders>;
+    exchangeProviders: ReturnType<typeof useTradingExchangeProviders>;
 };
 
 export const getTradingExchangeCryptoInfo = ({
@@ -59,7 +59,7 @@ export const useTradingExchangeCryptoAndProviderInfo = () => {
     const quoteExchange = useSelector(
         (state: TradingRootState) => selectTradingExchangeSelectedQuote(state)?.exchange,
     );
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const exchangeProviders = useTradingExchangeProviders();
 
     const getCryptoInfo = useCallback(
         () =>

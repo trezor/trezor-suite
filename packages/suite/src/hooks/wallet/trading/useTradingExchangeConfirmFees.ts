@@ -13,10 +13,10 @@ import {
     hasEip712SignDataType,
     selectTradingComposedTransactionInfo,
     selectTradingExchangeActiveTrade,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
     tradingActions,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import {
     type FeesRootState,
@@ -39,7 +39,7 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
         selectConvertedNetworkFeeInfo(state, account?.symbol),
     );
     const device = useSelector((state: DeviceRootState) => selectSelectedDevice(state));
-    const providers = useSelector(selectTradingExchangeProviders);
+    const providers = useTradingExchangeProviders();
     const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 

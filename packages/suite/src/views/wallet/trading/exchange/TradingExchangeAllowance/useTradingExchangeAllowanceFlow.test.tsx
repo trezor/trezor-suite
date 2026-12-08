@@ -4,6 +4,7 @@ import { type CryptoId, type ExchangeProviderInfo, type ExchangeTrade } from 'in
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { gotoThunk } from '@suite/router';
+import { QueryClientProvider } from '@suite-common/react-query';
 import {
     act,
     createTestCompositionRoot,
@@ -18,6 +19,7 @@ import {
     tradingExchangeActions,
     tradingExchangeReducer,
 } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
@@ -146,11 +148,6 @@ const renderAllowanceFlow = ({
                     selectedQuote,
                     allowance,
                     formValues: { selectedFee: 'normal' } as TradingExchangeFormProps,
-                    exchangeInfo: {
-                        providerInfos: { [PROVIDER.name]: PROVIDER },
-                        buyCryptoIds: [],
-                        sellCryptoIds: [],
-                    },
                 },
             },
         },
@@ -179,8 +176,21 @@ const renderAllowanceFlow = ({
         return Promise.resolve(true);
     });
 
+    const queryClient = mockTradingQueryClient({
+        exchangeCatalog: {
+            providerInfos: { [PROVIDER.name]: PROVIDER },
+            buyCryptoIds: new Set(),
+            sellCryptoIds: new Set(),
+        },
+    });
+
     return {
-        ...renderHookWithStoreProvider(() => useTradingExchangeAllowanceFlow(), { services }),
+        ...renderHookWithStoreProvider(() => useTradingExchangeAllowanceFlow(), {
+            services,
+            wrapper: ({ children }) => (
+                <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            ),
+        }),
         analytics,
         services,
     };

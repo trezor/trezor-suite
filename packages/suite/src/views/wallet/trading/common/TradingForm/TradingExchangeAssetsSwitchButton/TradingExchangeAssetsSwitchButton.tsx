@@ -11,8 +11,8 @@ import {
     type TradingAssetOption,
     type TradingExchangeType,
     canSwitchExchangeAssets,
-    selectTradingExchangeBuyCryptoIds,
-    selectTradingExchangeSellCryptoIds,
+    useTradingExchangeBuySupportedCryptoIds,
+    useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
 import { IconButton, Row } from '@trezor/components';
@@ -35,8 +35,8 @@ export const TradingExchangeAssetsSwitchButton = ({
     receiveAmount,
     onSwitch,
 }: TradingExchangeAssetsSwitchButtonProps) => {
-    const sellCryptoIds = useSelector(selectTradingExchangeSellCryptoIds);
-    const buyCryptoIds = useSelector(selectTradingExchangeBuyCryptoIds);
+    const sellCryptoIds = useTradingExchangeSellSupportedCryptoIds();
+    const buyCryptoIds = useTradingExchangeBuySupportedCryptoIds();
     const enabledNetworks = useSelector(selectEnabledNetworks);
 
     const [inactiveNetworkAsset, setInactiveNetworkAsset] = useState<TradingAssetOption | null>(

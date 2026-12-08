@@ -3,10 +3,12 @@ import { useSelector, useStore } from 'react-redux';
 
 import {
     type TradingRootStateWithDeviceAndAccounts,
+    type TradingType,
     prepareTradingHistoryCsv,
     selectDeviceHasTradingTrades,
     selectDeviceTradingTradesOrderedByDate,
     useTradingBuyCatalogQuery,
+    useTradingExchangeCatalogQuery,
     useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { useAlert } from '@suite-native/alerts';
@@ -26,8 +28,14 @@ export const TradingHistoryExportButton = () => {
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const { data: sellCatalog } = useTradingSellCatalogQuery();
+    const trades = useSelector(selectDeviceTradingTradesOrderedByDate);
+    const hasTradesOfType = (tradeType: TradingType) =>
+        trades.some(trade => trade.tradeType === tradeType);
+    const { data: buyCatalog } = useTradingBuyCatalogQuery({ enabled: hasTradesOfType('buy') });
+    const { data: sellCatalog } = useTradingSellCatalogQuery({ enabled: hasTradesOfType('sell') });
+    const { data: exchangeCatalog } = useTradingExchangeCatalogQuery({
+        enabled: hasTradesOfType('exchange'),
+    });
     const [isExporting, setIsExporting] = useState(false);
     const hasTrades = useSelector(selectDeviceHasTradingTrades);
     const columnLabels = useTradingHistoryCsvColumnLabels();
@@ -46,10 +54,10 @@ export const TradingHistoryExportButton = () => {
             await new Promise(resolve => setTimeout(resolve, 500));
 
             const state = store.getState();
-            const trades = selectDeviceTradingTradesOrderedByDate(state);
             const csvContent = prepareTradingHistoryCsv(columnLabels)(state, trades, {
                 buy: buyCatalog,
                 sell: sellCatalog,
+                exchange: exchangeCatalog,
             });
 
             result = await exportTradingHistoryCsv(csvContent);

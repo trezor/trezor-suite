@@ -1,47 +1,34 @@
-import { useCallback, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useEffect } from 'react';
 
-import { injectQueryClient } from '@suite-common/react-query';
 import {
-    TRADING_SECTION_CATALOGS,
-    TRADING_STORE_CATALOGS,
-    getTradingBuyCatalogQueryOptions,
-    getTradingSellCatalogQueryOptions,
-    selectIsTradingExchangeFullyLoaded,
+    hasTradingExchangeProviders,
     tradingThunks,
-    useTradingCatalogStatus,
+    useTradingExchangeCatalogQuery,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const useExchangeData = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { queryClient } = useServices(injectQueryClient);
-
-    const loadData = useCallback(
-        (forceReload = true) => {
-            queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined);
-            queryClient.query(getTradingSellCatalogQueryOptions()).catch(() => undefined);
-
-            return dispatch(
-                tradingThunks.loadTradingCatalogsThunk({
-                    // Every catalog, so that switching the trading tabs is instant.
-                    catalogs: TRADING_STORE_CATALOGS,
-                    forceReload,
-                }),
-            );
-        },
-        [dispatch, queryClient],
-    );
+    const {
+        data: hasProviders = false,
+        isPending,
+        isFetching,
+        refetch: refetchExchangeCatalog,
+    } = useTradingExchangeCatalogQuery({ select: hasTradingExchangeProviders });
 
     useEffect(() => {
-        loadData(false);
-    }, [loadData]);
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'] }));
+    }, [dispatch]);
 
-    const { isLoading, lastLoadedTimestamp } = useTradingCatalogStatus(
-        TRADING_SECTION_CATALOGS.exchange,
-    );
-    const isFullyLoaded = useSelector(selectIsTradingExchangeFullyLoaded);
+    const refetch = () => {
+        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'], forceReload: true }));
+        refetchExchangeCatalog();
+    };
 
-    return { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch: loadData };
+    return {
+        isLoading: !hasProviders && (isPending || isFetching),
+        hasProviders,
+        refetch,
+    };
 };

@@ -64,7 +64,12 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getBuyCatalog, getSellCatalog, getWalletState } from '@suite-native/trading-fixtures';
+import {
+    getBuyCatalog,
+    getExchangeCatalog,
+    getSellCatalog,
+    getWalletState,
+} from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import {
     type NativeSendRootState,
@@ -135,10 +140,14 @@ type TradingProviderOptions = {
 };
 
 /**
- * A query client holding the buy and sell catalogs, which their screens read from their queries.
+ * A query client holding the trading catalogs, which their screens read from their queries.
  */
 export const createTradingTestQueryClient = () =>
-    mockTradingQueryClient({ buyCatalog: getBuyCatalog(), sellCatalog: getSellCatalog() });
+    mockTradingQueryClient({
+        buyCatalog: getBuyCatalog(),
+        sellCatalog: getSellCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
+    });
 
 export const createTradingFeatureFlags = (
     overrides: Partial<FeatureFlagsState> = {},
@@ -153,7 +162,7 @@ export const createTradingPreloadedState = ({
 }: TradingProviderOptions = {}): TradingTestPreloadedState =>
     mergePreloadedState(createBaseTradingPreloadedState(tradeType), overrides);
 
-/** The services that the trading thunks read, such as the query client with the sell catalog. */
+/** The services that the trading thunks read, such as the query client with the catalogs. */
 export type TradingTestStoreServices = WithServices<QueryClientDep>;
 
 export const createTradingTestStore = (

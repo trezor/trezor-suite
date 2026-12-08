@@ -1,10 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type CryptoId,
-    type ExchangeProviderInfo,
-    type ExchangeTrade,
-    type ExchangeTradeQuoteRequest,
-} from 'invity-api';
+import { type ExchangeTrade, type ExchangeTradeQuoteRequest } from 'invity-api';
 
 import { transactionsActions } from '@suite-common/wallet-core';
 import { type AccountKey, type AllowanceStepVariant } from '@suite-common/wallet-types';
@@ -24,14 +19,7 @@ import {
 } from '../utils/exchange/approvalFlowUtils';
 import { isSameExchangeAllowanceKey } from '../utils/exchange/exchangeAllowanceUtils';
 
-export interface ExchangeInfo {
-    providerInfos: Record<string, ExchangeProviderInfo>;
-    buyCryptoIds: CryptoId[];
-    sellCryptoIds: CryptoId[];
-}
-
 export interface TradingExchangeState {
-    exchangeInfo?: ExchangeInfo;
     quotesRequest?: ExchangeTradeQuoteRequest;
     formValues?: TradingExchangeFormProps;
     quotes: ExchangeTrade[];
@@ -53,7 +41,6 @@ export interface TradingExchangeState {
 }
 
 export const exchangeInitialState: TradingExchangeState = {
-    exchangeInfo: undefined,
     transactionId: undefined,
     quotesRequest: undefined,
     formValues: undefined,
@@ -76,9 +63,6 @@ const tradingExchangeSlice = createSlice({
     name: TRADING_EXCHANGE_PREFIX,
     initialState: exchangeInitialState,
     reducers: {
-        saveExchangeInfo(state: TradingExchangeState, action: PayloadAction<ExchangeInfo>) {
-            state.exchangeInfo = action.payload;
-        },
         saveTransactionId(state: TradingExchangeState, action: PayloadAction<string | undefined>) {
             state.transactionId = action.payload;
         },

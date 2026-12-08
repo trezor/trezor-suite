@@ -25,7 +25,6 @@ import {
     selectBuyFormDefaultValues,
     selectBuyQuotesByPaymentMethodNative,
     selectBuySelectedReceiveAccount,
-    selectBuyTradeableAssets,
     selectValidTradingBuyQuotesNative,
 } from './buySelectors';
 
@@ -102,40 +101,6 @@ describe('buySelectors', () => {
             });
 
             expect(selectBuySelectedReceiveAccount(state)).toBeUndefined();
-        });
-    });
-
-    describe('selectBuyTradeableAssets', () => {
-        it('should select only coins with buy set to true', () => {
-            expect(selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies)).toEqual([
-                expect.objectContaining({ cryptoId: 'bitcoin' }),
-                expect.objectContaining({ cryptoId: 'ethereum' }),
-                expect.objectContaining({
-                    cryptoId: 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                }),
-                expect.objectContaining({
-                    cryptoId: 'base--0x0000000000000000000000000000000000000000',
-                }),
-            ]);
-        });
-
-        it('should be stable', () => {
-            const first = selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies);
-            const second = selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectBuyTradeableAssets(state, buyCatalog.supportedCryptoCurrencies)).toEqual(
-                [],
-            );
-        });
-
-        describe.skip('debug-only networks', () => {
-            // There are currently no debug only networks. Skipping
         });
     });
 

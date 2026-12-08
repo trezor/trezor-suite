@@ -14,7 +14,11 @@ import { type Account, type FeesState } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { type ComposeExchangeTradeFeeLevelsThunkState } from './composeExchangeTradeFeeLevelsThunk';
+import {
+    type ComposeExchangeTradeFeeLevelsThunkDeps,
+    type ComposeExchangeTradeFeeLevelsThunkState,
+} from './composeExchangeTradeFeeLevelsThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountEth } from '../../__fixtures__/utils';
 import { type TradingState, initialState } from '../../reducers/tradingCommonReducer';
@@ -131,7 +135,10 @@ const getDexQuote = (): ExchangeTrade => ({
 });
 
 const getStore = (tradingState?: Partial<TradingState>) =>
-    createTestCompositionRoot<void, ComposeExchangeTradeFeeLevelsThunkState>({
+    createTestCompositionRoot<
+        ComposeExchangeTradeFeeLevelsThunkDeps,
+        ComposeExchangeTradeFeeLevelsThunkState
+    >({
         reducer: combineReducers({
             wallet: combineReducers({
                 accounts: (): Account[] => [],
@@ -153,6 +160,7 @@ const getStore = (tradingState?: Partial<TradingState>) =>
             },
             device: { devices: [mockSuiteDevice()], selectedDevice: mockSuiteDevice() },
         },
+        services: () => ({ queryClient: mockTradingQueryClient() }),
     }).services.store;
 
 const getExchangeState = (selectedQuote: ExchangeTrade): Partial<TradingState> => ({

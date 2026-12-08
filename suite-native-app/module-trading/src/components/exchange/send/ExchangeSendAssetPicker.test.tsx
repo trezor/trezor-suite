@@ -9,6 +9,7 @@ import {
     mockNetworkModuleRepository,
     mockNetworksState,
 } from '@suite-common/networks/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
 import {
     type AccountsRootState,
@@ -40,7 +41,7 @@ import {
 import {
     type TradingRootState,
     exchangeActions,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     tradingSlice,
 } from '@suite-native/trading-state';
 import { type ExchangeFormType, type MyAsset } from '@suite-native/trading-types';
@@ -50,20 +51,22 @@ import { BigNumber } from '@trezor/utils';
 
 import { ExchangeSendAssetPicker } from './ExchangeSendAssetPicker';
 import { useExchangeForm } from '../../../hooks/exchange/useExchangeForm';
+import { createTradingTestQueryClient } from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
 const mockedSelectAccountsWithTokensToSellSectionListByTradingType =
-    selectAccountsWithTokensToSellSectionListByTradingType as unknown as jest.Mock;
+    selectAccountsWithTokensToSellSectionList as unknown as jest.Mock;
 const reportMock = jest.fn();
-const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = {
+const services: NativeAnalyticsDep & QueryClientDep & { networks: NetworkModuleRepositoryDep } = {
     analytics: mockNativeAnalytics(reportMock),
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
+    queryClient: createTradingTestQueryClient(),
 };
 
 const mockNavigate = jest.fn();

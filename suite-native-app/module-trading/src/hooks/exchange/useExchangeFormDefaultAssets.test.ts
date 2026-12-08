@@ -16,7 +16,7 @@ import {
 } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     selectExchangeSelectedSendAccount,
     tradingActions,
 } from '@suite-native/trading-state';
@@ -25,16 +25,19 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeFormDefaultAssets } from './useExchangeFormDefaultAssets';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
-const mockedSelectMyAssets = jest.mocked(selectAccountsWithTokensToSellSectionListByTradingType);
+const mockedSelectMyAssets = jest.mocked(selectAccountsWithTokensToSellSectionList);
 
 const reportMock = jest.fn();
 const services: NativeAnalyticsDep = {
@@ -78,7 +81,7 @@ describe('useExchangeFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store } },
+            { services: { ...services, store, queryClient: createTradingTestQueryClient() } },
         );
 
     beforeEach(() => {

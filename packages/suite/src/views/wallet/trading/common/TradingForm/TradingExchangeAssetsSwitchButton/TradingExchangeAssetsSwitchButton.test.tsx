@@ -14,6 +14,7 @@ import {
     type TradingExchangeFormProps,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -121,22 +122,23 @@ const renderSwitchButton = ({
                 trading: {
                     ...tradingInitialState,
                     info: { coins, platforms: {} as Platforms },
-                    exchange: {
-                        ...tradingInitialState.exchange,
-                        exchangeInfo: {
-                            providerInfos: {},
-                            buyCryptoIds: [BITCOIN_CRYPTO_ID, ETHEREUM_CRYPTO_ID, RIPPLE_CRYPTO_ID],
-                            sellCryptoIds,
-                        },
-                    },
                 },
             },
         } satisfies MockSuiteState,
     });
 
+    const queryClient = mockTradingQueryClient({
+        exchangeCatalog: {
+            providerInfos: {},
+            buyCryptoIds: new Set([BITCOIN_CRYPTO_ID, ETHEREUM_CRYPTO_ID, RIPPLE_CRYPTO_ID]),
+            sellCryptoIds: new Set(sellCryptoIds),
+        },
+    });
+
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
         <SwitchButtonHarness receiveAccount={receiveAccount} onSwitch={onSwitch} />,
+        { queryClient },
     );
 
     return { onSwitch, button: screen.getByTestId('@trading/form/switch-assets') };

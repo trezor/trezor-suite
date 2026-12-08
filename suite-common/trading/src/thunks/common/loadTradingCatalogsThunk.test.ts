@@ -53,12 +53,10 @@ describe('loadTradingCatalogsThunk', () => {
         const services = initServices();
         jest.mocked(tradeApi.getCurrentApiKey).mockReturnValue('buy-account-key');
 
-        await services.store
-            .dispatch(loadTradingCatalogsThunk({ catalogs: ['info', 'exchange'] }))
-            .unwrap();
+        await services.store.dispatch(loadTradingCatalogsThunk({ catalogs: ['info'] })).unwrap();
 
         expect(tradeApi.getInfo).toHaveBeenCalledTimes(1);
-        expect(tradeApi.getExchangeList).toHaveBeenCalledTimes(1);
+        expect(tradeApi.getExchangeList).not.toHaveBeenCalled();
         expect(tradeApi.getBuyList).not.toHaveBeenCalled();
         expect(tradeApi.getSellList).not.toHaveBeenCalled();
         expect(services.store.getState().wallet.trading.activeSection).toBe('buy');

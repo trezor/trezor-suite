@@ -4,7 +4,10 @@ import { type PreloadedStatePartial } from '@suite-native/test-utils-store';
 import { getWalletState, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 
 import { ExchangeProviderPicker, type ExchangeProviderPickerProps } from './ExchangeProviderPicker';
-import { type TradingTestPreloadedState } from '../../test-utils/tradingTestUtils';
+import {
+    type TradingTestPreloadedState,
+    createTradingTestQueryClient,
+} from '../../test-utils/tradingTestUtils';
 
 describe('ExchangeProviderPicker', () => {
     let preloadedState: PreloadedStatePartial<TradingTestPreloadedState>;
@@ -19,6 +22,7 @@ describe('ExchangeProviderPicker', () => {
             />,
             {
                 preloadedState,
+                services: { queryClient: createTradingTestQueryClient() },
             },
         );
 

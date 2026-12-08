@@ -86,9 +86,6 @@ export const isSellFiatTrade = (quote: TradingTradeType): quote is SellFiatTrade
 export const isExchangeTrade = (quote: TradingTradeType): quote is ExchangeTrade =>
     'sendStringAmount' in quote && 'receiveStringAmount' in quote;
 
-export const isExchangeProvider = (provider: TradingProviderInfo) =>
-    provider && 'kycPolicyType' in provider;
-
 export const parseCryptoId = (cryptoId: CryptoId): TradingParsedCryptoIdProps => {
     const parts = cryptoId.split(CRYPTO_PLATFORM_SEPARATOR);
 
