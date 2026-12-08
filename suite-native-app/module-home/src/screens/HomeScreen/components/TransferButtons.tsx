@@ -75,7 +75,7 @@ export const TransferButtons = () => {
 
     // Rendered disabled rather than hidden while loading, so the list below doesn't jump when discovery ends.
     return (
-        <HStack spacing="sp16" justifyContent="space-between" paddingHorizontal="sp16">
+        <HStack spacing="sp16" justifyContent="space-between">
             <ReceiveButton isDisabled={!areTransferButtonsEnabled} />
             <SendButton isDisabled={!areTransferButtonsEnabled} />
         </HStack>

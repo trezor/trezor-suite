@@ -16,6 +16,7 @@ import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/asset
 import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
+import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { exhaustive } from '@trezor/type-utils';
 
 import { PortfolioAssetListSeparator } from './PortfolioAssetListSeparator';
@@ -41,6 +42,10 @@ const getEntryKey = (entry: PortfolioAssetListEntry) => {
             return exhaustive(entry);
     }
 };
+
+const listContentStyle = prepareNativeStyle(utils => ({
+    paddingHorizontal: utils.spacings.sp16,
+}));
 
 const getEntryType = (entry: PortfolioAssetListEntry) => entry.type;
 
@@ -68,6 +73,7 @@ export const PortfolioAssetsContent = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { dispatch } = useServices(injectDispatch);
     const { scrollDivider, handleScroll } = useScrollDivider();
+    const { applyStyle } = useNativeStyles();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
         switch (entry.type) {
@@ -119,6 +125,7 @@ export const PortfolioAssetsContent = () => {
             {scrollDivider}
             <FlashList
                 testID="@home/portfolio-assets"
+                contentContainerStyle={applyStyle(listContentStyle)}
                 data={entries}
                 renderItem={renderEntry}
                 keyExtractor={getEntryKey}

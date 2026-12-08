@@ -35,7 +35,6 @@ export const FeatureFeedbackAlert = ({
 
     return (
         <AnimatedBannerFull
-            marginHorizontal="sp16"
             iconName="smiley"
             title={
                 <Translation

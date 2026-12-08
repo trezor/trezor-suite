@@ -37,7 +37,6 @@ export const PortfolioAssetsNewBanner = () => {
     return (
         <CollapsibleBox
             isCollapsed={isClosed}
-            paddingHorizontal="sp16"
             paddingBottom="sp16"
             testID="@home/portfolio-assets/new-banner"
         >

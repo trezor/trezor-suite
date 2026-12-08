@@ -13,14 +13,12 @@ import { TrezorSafe7PromoBanner } from './TrezorSafe7PromoBanner';
 
 type CarouselWrapperStyleProps = {
     hasNegativeVerticalMargin: boolean;
-    hasHorizontalMargin: boolean;
 };
 
 const carouselWrapperStyle = prepareNativeStyle<CarouselWrapperStyleProps>(
-    (utils, { hasNegativeVerticalMargin, hasHorizontalMargin }) => ({
+    (utils, { hasNegativeVerticalMargin }) => ({
         //  This is needed to compensate the vertical margin of the parent component.
         marginVertical: hasNegativeVerticalMargin ? -utils.spacings.sp8 : 0,
-        marginHorizontal: hasHorizontalMargin ? utils.spacings.sp16 : 0,
     }),
 );
 
@@ -42,25 +40,16 @@ const BANNER_COMPONENTS: Record<VisiblePromoBannerKey, React.ReactElement> = {
 
 type PromoBannersProps = {
     hasNegativeVerticalMargin?: boolean;
-    hasHorizontalMargin?: boolean;
 };
 
-export const PromoBanners = ({
-    hasNegativeVerticalMargin = true,
-    hasHorizontalMargin = false,
-}: PromoBannersProps) => {
+export const PromoBanners = ({ hasNegativeVerticalMargin = true }: PromoBannersProps) => {
     const { applyStyle } = useNativeStyles();
     const visiblePromoBanners = useSelector(selectVisiblePromoBanners);
 
     if (visiblePromoBanners.length === 0) return null;
 
     return (
-        <View
-            style={applyStyle(carouselWrapperStyle, {
-                hasNegativeVerticalMargin,
-                hasHorizontalMargin,
-            })}
-        >
+        <View style={applyStyle(carouselWrapperStyle, { hasNegativeVerticalMargin })}>
             <PromoBannerCarousel items={visiblePromoBanners.map(key => BANNER_COMPONENTS[key])} />
         </View>
     );

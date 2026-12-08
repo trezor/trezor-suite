@@ -40,7 +40,6 @@ export const SuiteSyncFirmwareUpdateAlert = () => {
             description={<Translation id="moduleHome.suiteSyncFirmwareUpdateAlert.description" />}
             primaryButtonLabel={<Translation id="moduleHome.suiteSyncFirmwareUpdateAlert.button" />}
             onPressPrimaryButton={handleUpdateFirmware}
-            marginHorizontal="sp16"
         />
     );
 };

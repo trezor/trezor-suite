@@ -8,7 +8,6 @@ import { AssetsGetSvg } from '../../../../assets/AssetsGetSvg';
 const ILLUSTRATION_SIZE = 120;
 
 const containerStyle = prepareNativeStyle(({ spacings }) => ({
-    marginHorizontal: spacings.sp16,
     padding: spacings.sp24,
     alignItems: 'center',
     justifyContent: 'center',
