@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 
 import { TradingTransactionRow } from './transactionRow';
 import { step } from '../../common';
+import { expect } from '../../testExtends/customMatchers';
 
 type TradingTransactionsTab = 'all' | 'exchange' | 'buy' | 'sell';
 
@@ -33,6 +34,12 @@ export class TradingTransactionsSection {
         this.showAllTradesButton = page.getByTestId('@trading/transactions/show-all-trades');
         this.exportButton = page.getByTestId('@trading/transactions/export-button');
         this.tab = tradeType => page.getByTestId(`@trading/transactions/tab/${tradeType}`);
+    }
+
+    @step()
+    async open() {
+        await this.menuButton.click();
+        await expect(this.heading).toHaveTranslation('TR_TRADING_LAST_TRANSACTIONS');
     }
 
     transactionRow(orderId: string): TradingTransactionRow {
