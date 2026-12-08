@@ -7,6 +7,10 @@ import { Banner } from '@trezor/components';
 import { HELP_CENTER_XLM_URL, HELP_CENTER_XRP_URL } from '@trezor/urls';
 import { BigNumber } from '@trezor/utils';
 
+export const isAccountBelowReserve = (account: Account) =>
+    (account.networkType === 'ripple' || account.networkType === 'stellar') &&
+    new BigNumber(account.balance).isLessThan(account.misc.reserve);
+
 interface ReserveBannerProps {
     account: Account | undefined;
 }
@@ -25,10 +29,7 @@ export const ReserveBanner = ({ account }: ReserveBannerProps) => {
             return null;
     }
 
-    const bigBalance = new BigNumber(account.balance);
-    const bigReserve = new BigNumber(account.misc.reserve);
-
-    return bigBalance.isLessThan(bigReserve) ? (
+    return isAccountBelowReserve(account) ? (
         <Banner
             intent="warning"
             rightContent={

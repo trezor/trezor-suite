@@ -131,6 +131,7 @@ export { AssetDetailBalanceSkeleton } from './src/views/home/AssetDetail/AssetDe
 export { AssetDetailEarn } from './src/views/home/AssetDetail/AssetDetailEarn';
 export { AssetDetailHiddenBanner } from './src/views/home/AssetDetail/AssetDetailHiddenBanner';
 export { AssetDetailMarketPrice } from './src/views/home/AssetDetail/AssetDetailMarketPrice';
+export { AssetDetailReserveBanner } from './src/views/home/AssetDetail/AssetDetailReserveBanner';
 export { AssetDetailStakingBanner } from './src/views/home/AssetDetail/AssetDetailStakingBanner';
 export { AssetDetailTransactions } from './src/views/home/AssetDetail/AssetDetailTransactions';
 export { AssetDetailYieldBanner } from './src/views/home/AssetDetail/AssetDetailYieldBanner';
