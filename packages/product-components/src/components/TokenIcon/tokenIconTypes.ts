@@ -16,7 +16,6 @@ export interface TokenIconProps extends AllowedFrameProps {
     placeholderWithTooltip?: boolean;
     placeholder?: string;
     'data-testid'?: string;
-    customLogoUrl?: string;
     isBordered?: boolean;
     isTransparent?: boolean;
     /**
