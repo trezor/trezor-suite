@@ -19,7 +19,7 @@ import {
 } from '@suite-native/trading-provider-utils';
 import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
 
-import { ExchangeEIP712InfoRow } from './ExchangeEIP712InfoRow';
+import { ExchangeEIP712Info } from './ExchangeEIP712Info';
 import { useExchangeSwapAssets } from '../../../hooks/exchange/useExchangeSwapAssets';
 import { LastErrorMessage } from '../../general/Error/LastErrorMessage';
 import { ProviderInfoRow } from '../../general/TradeInfo/ProviderInfoRow';
@@ -67,7 +67,7 @@ export const ExchangeFlowSwapStepContent = ({
             {!!payAsset && <TradingHistoryDetailAssetRow asset={payAsset} side="pay" />}
             {!!getAsset && <TradingHistoryDetailAssetRow asset={getAsset} side="get" />}
             <ProviderInfoRow exchange={quote?.exchange} tradingType="exchange" />
-            {isEip712Order && <ExchangeEIP712InfoRow />}
+            {isEip712Order && <ExchangeEIP712Info />}
             {isFeeRowVisible && (
                 <TradeFeeInfoRow
                     trade={quote}
