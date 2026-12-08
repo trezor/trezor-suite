@@ -75,7 +75,6 @@ export const NonNativeTokenIcon = ({
     shouldTryToFetch = true,
     placeholderWithTooltip = true,
     placeholder = '',
-    customLogoUrl,
     isBordered = true,
     isTransparent = false,
     'data-testid': dataTestId,
@@ -125,17 +124,6 @@ export const NonNativeTokenIcon = ({
 
         const result: LogoCandidate[] = [];
 
-        if (
-            customLogoUrl &&
-            !failedAddressesCache.has(makeAddressKey(coingeckoIdLogo, customLogoUrl))
-        ) {
-            result.push({
-                address: customLogoUrl,
-                src: customLogoUrl,
-                srcSet: customLogoUrl,
-            });
-        }
-
         if (!canonicalAddresses.length) return result;
 
         const filtered = canonicalAddresses.filter(
@@ -184,7 +172,7 @@ export const NonNativeTokenIcon = ({
         }
 
         return result;
-    }, [shouldTryToFetch, canonicalAddresses, coingeckoIdLogo, size, customLogoUrl]);
+    }, [shouldTryToFetch, canonicalAddresses, coingeckoIdLogo, size]);
 
     const hasCandidates = candidates.length > 0;
     const hasValidIndex = candidateIndex >= 0 && candidateIndex < candidates.length;
