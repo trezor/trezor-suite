@@ -101,11 +101,12 @@ const selectDevice = ({ deviceList }: CoreContext, methodCallDevice?: DeviceIden
     return device;
 };
 
-// Selects the device of a call and waits until it's free: after the calls before this one, in their
-// order, and after the first run of a device which didn't finish loading
-// (@see DeviceList._createAndSaveDevice).
+// Selects the device of a call, announces that the call takes it, and waits until it's free: after
+// the calls before this one, in their order, and after the first run of a device which didn't finish
+// loading (@see DeviceList._createAndSaveDevice).
 const takeDevice = async (context: CoreContext, identity?: DeviceIdentity) => {
     const device = selectDevice(context, identity);
+    context.sendCoreMessage(createDeviceMessage(DEVICE.CALL_START, device.toMessageObject()));
     while (device.currentRun) {
         await device.currentRun;
     }
@@ -272,8 +273,13 @@ const onCallDevice = async (
 
     const device = tempDevice;
 
+    const endCall = () =>
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, device.toMessageObject()));
+
     // Answered while waiting, like a cancelled call.
     if (!callMethods.includes(method)) {
+        endCall();
+
         return;
     }
 
@@ -339,6 +345,7 @@ const onCallDevice = async (
         }
     } finally {
         // Work done
+        endCall();
 
         if (
             method.keepSession &&
@@ -384,7 +391,8 @@ const onFirmwareUpdate = async (
 ) => {
     const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
 
-    // Like a device call, the update waits for the calls before it on its device.
+    // Like a device call, the update takes its device until it answers, also while it waits for the
+    // calls before it on the device.
     let tempDevice: Device | undefined;
     try {
         tempDevice = await takeDevice(context, { path: message.payload.device?.path });
@@ -411,6 +419,9 @@ const onFirmwareUpdate = async (
             uiPromises,
         },
     })
+        .finally(() => {
+            sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, getEndDevice().toMessageObject()));
+        })
         .then(payload => {
             sendCoreMessage(
                 createResponseMessage(message.id, true, payload, getDeviceIdentity(getEndDevice())),
