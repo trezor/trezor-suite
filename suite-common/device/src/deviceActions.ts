@@ -85,6 +85,17 @@ const addButtonRequest = createAction(
     (payload: { path: DeviceUniquePath; buttonRequest: ButtonRequest }) => ({ payload }),
 );
 
+/**
+ * The device has moved on from a prompt it showed within a Connect call. Connect sends no event for
+ * that, only one `CLOSE_UI_WINDOW` at the end of the whole call, so a flow that keeps the next
+ * prompt of its call to itself reports it. The desktop device modal drops the prompt of that call
+ * if it still shows it, whatever its `preserve` flags say: those belong to the transaction review.
+ */
+const devicePromptAnswered = createAction(
+    `${DEVICE_MODULE_PREFIX}/devicePromptAnswered`,
+    (payload: { callId: string }) => ({ payload }),
+);
+
 const requestDeviceReconnect = createAction(`${DEVICE_MODULE_PREFIX}/requestDeviceReconnect`);
 
 type SelectDeviceMeta = {
@@ -151,6 +162,7 @@ export const deviceActions = {
     setTemporaryRememberedDevice,
     forgetDevice,
     addButtonRequest,
+    devicePromptAnswered,
     requestDeviceReconnect,
     selectDevice,
     updateSelectedDevice,

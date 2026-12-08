@@ -1,8 +1,13 @@
-import { selectDeviceButtonRequests } from '@suite-common/device';
+import { deviceActions } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import TrezorConnect, { UI_EVENT, UI_EVENTS, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
-import type { PopupEventMessage, UiEventMessage, UiRequestMessage } from '@trezor/connect-common';
-import { createThunk } from '@trezor/redux-utils';
+import { UI_EVENT, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
+import type {
+    PopupEventMessage,
+    TrezorConnectPrivilegedAPI,
+    UiEventMessage,
+    UiRequestMessage,
+} from '@trezor/connect-common';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { DISCOVERY_MODULE_PREFIX, discoveryActions } from './discoveryActions';
 import { isDiscoveryInProgress, selectDiscoveryByDevicePath } from './discoverySelectors';
@@ -27,8 +32,14 @@ type RunPassphraseWalletAddingDiscoveryThunkParams = {
 
 type RunPassphraseWalletAddingDiscoveryThunkState = RunDiscoveryThunkState;
 
+/** The part of Connect the flow listens on, taken from the services so a test can emit to it. */
+export type GetConnectUiEventsDep = {
+    getTrezorConnect: () => Pick<TrezorConnectPrivilegedAPI, 'on' | 'off'>;
+};
+
 export type RunPassphraseWalletAddingDiscoveryThunkDeps = RunDiscoveryThunkDeps &
-    DefaultTrezorUIEventHandlerThunkDeps;
+    DefaultTrezorUIEventHandlerThunkDeps &
+    WithServices<GetConnectUiEventsDep>;
 
 // The "run" step. Exported because for a *new* hidden wallet the run is deferred from
 // start — called from PassphraseWalletIsNotExistFlow's "Next" once the user confirms
@@ -42,8 +53,9 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
     }
 >(
     `${DISCOVERY_MODULE_PREFIX}/runPassphraseWalletAddingDiscovery`,
-    async ({ device }, { dispatch, getState }) => {
+    async ({ device }, { dispatch, getState, extra }) => {
         const callId = crypto.randomUUID();
+        const connect = extra.services.getTrezorConnect();
         const onUiEvent = (message: UiEventMessage | PopupEventMessage | UiRequestMessage) => {
             const { event: _, ...action } = message;
             if (!('callId' in action) || !action.callId) return;
@@ -60,11 +72,12 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
                     );
                 }
 
-                // Closing the global UI window allows the PassphraseModal to be visible.
-                const buttonRequests = selectDeviceButtonRequests(getState());
-                if (buttonRequests.length > 0) {
-                    dispatch({ type: UI_EVENTS.CLOSE_UI_WINDOW });
-                }
+                // By asking for the passphrase, the device has left whatever it showed before in
+                // this call, such as the PIN of a locked device. Connect sends no "close" event for
+                // a prompt once it is answered, only one CLOSE_UI_WINDOW at the end of the whole
+                // call. A device modal is therefore only ever replaced by the next event, and this
+                // one is kept out of it, so nothing else would let PassphraseModal show.
+                dispatch(deviceActions.devicePromptAnswered({ callId }));
 
                 return;
             }
@@ -74,13 +87,13 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
 
         // Claim this callId so the global handler defers its events to the scoped listener.
         registerScopedCallId(callId);
-        TrezorConnect.on(UI_EVENT, onUiEvent);
-        TrezorConnect.on(UI_REQUEST, onUiEvent);
+        connect.on(UI_EVENT, onUiEvent);
+        connect.on(UI_REQUEST, onUiEvent);
         try {
             await dispatch(runDiscoveryThunk({ device, callId })).unwrap();
         } finally {
-            TrezorConnect.off(UI_EVENT, onUiEvent);
-            TrezorConnect.off(UI_REQUEST, onUiEvent);
+            connect.off(UI_EVENT, onUiEvent);
+            connect.off(UI_REQUEST, onUiEvent);
             unregisterScopedCallId(callId);
         }
     },
