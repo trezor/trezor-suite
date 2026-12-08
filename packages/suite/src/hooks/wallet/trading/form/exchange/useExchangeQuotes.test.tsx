@@ -56,6 +56,7 @@ const mockSaveSelectedQuote = jest.fn();
 const mockAddressValidator = {
     getAddressType: jest.fn(),
     isAddressValid: jest.fn(() => true),
+    autocorrectAddress: jest.fn(),
 };
 
 jest.mock('@suite-common/trading', () => {
