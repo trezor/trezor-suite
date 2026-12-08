@@ -18,7 +18,8 @@ export const ApproximateInstantEthAmount = ({
     if (!hasDecimals) {
         return (
             <Row>
-                ~<FormattedCryptoAmount value={value} networkSymbol={symbol} />
+                ≈&nbsp;
+                <FormattedCryptoAmount value={value} networkSymbol={symbol} />
             </Row>
         );
     }
@@ -28,7 +29,8 @@ export const ApproximateInstantEthAmount = ({
     return (
         <Tooltip content={<FormattedCryptoAmount value={value} networkSymbol={symbol} />}>
             <Row>
-                ~<FormattedCryptoAmount value={trimmedAmount} networkSymbol={symbol} />
+                ≈&nbsp;
+                <FormattedCryptoAmount value={trimmedAmount} networkSymbol={symbol} />
             </Row>
         </Tooltip>
     );

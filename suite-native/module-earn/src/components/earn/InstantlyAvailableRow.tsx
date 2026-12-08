@@ -51,9 +51,9 @@ export const InstantlyAvailableRow = ({
                         networkSymbol={account.symbol}
                         size="extraSmall"
                     />
-                    <HStack alignItems="center" spacing={0}>
+                    <HStack alignItems="center" spacing="sp2">
                         <Text variant="body-sm" color="contentPrimary">
-                            ~
+                            ≈
                         </Text>
                         <CompactCryptoAmountFormatter
                             value={approximatedAmount}
