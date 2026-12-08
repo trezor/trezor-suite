@@ -346,6 +346,7 @@ export const useComposeEarnFees = ({
         !isComposingFeeLevels &&
         !hasFeeEstimationError &&
         isFinalPrecomposedTransaction(selectedFeeLevel);
+    const feeInBaseUnits = isFeeReady ? selectedFeeLevel.fee : null;
     const retryWithAnalytics = useEarnFeeAnalytics({
         contextKey: formDraftKey,
         flow: formDraftPrefix,
@@ -358,6 +359,7 @@ export const useComposeEarnFees = ({
     });
 
     return {
+        feeInBaseUnits,
         formDraft,
         formDraftKey,
         hasFeeEstimationError,

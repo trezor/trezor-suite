@@ -250,9 +250,11 @@ describe('useComposeEarnFees recovery', () => {
 
     it('does not restart composition after publishing its own fee levels and draft', async () => {
         const { result } = await renderFees();
+        expect(result.current.feeInBaseUnits).toBeNull();
 
         await settleDebounce();
         expect(result.current.isFeeReady).toBe(true);
+        expect(result.current.feeInBaseUnits).toBe(FEE_LEVELS.normal.fee);
         expect(mockCompose).toHaveBeenCalledTimes(1);
 
         await act(() => jest.advanceTimersByTimeAsync(3000));
