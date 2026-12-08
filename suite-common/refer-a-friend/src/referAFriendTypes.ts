@@ -11,6 +11,7 @@ export type ReferralProgramData = {
     periodDurationMonths: number;
     cardWaitingPeriodDays: number;
     otherWaitingPeriodDays: number;
+    termsUrl: string;
 };
 
 export type ReferralAccountLoadStatus = ReferralRequestStatus | 'keyMissing';

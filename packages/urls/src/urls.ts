@@ -33,7 +33,6 @@ export const DOCS_ANALYTICS_URL: Url = withPlatformUtm(
 );
 
 export const TREZOR_TOS_URL: Url = 'https://trezor.io/terms-of-use';
-export const TREZOR_TOS_REFER_A_FRIEND_URL: Url = 'https://trezor.io/terms-of-use#refer-a-friend';
 export const TREZOR_SUITE_TOS_URL: Url = 'https://trezor.io/documents/suite_terms_of_use.pdf';
 export const TREZOR_TRADING_LEARN_MORE_URL: Url = 'https://trezor.io/trade-features';
 export const TREZOR_TRADING_DEX_SLIPPAGE_URL: Url =

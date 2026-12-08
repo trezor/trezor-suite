@@ -76,7 +76,7 @@ const program: ReferralProgram = {
     friendDiscountPercentage: 10,
     minimumOrderAmount: 49,
     redemptionLimit: 50,
-    termsUrl: 'https://trezor.io/refer-a-friend/terms',
+    termsUrl: 'https://trezor.io/terms-of-use#refer-a-friend',
 };
 
 const availableVoucher: ReferralVoucher = {
@@ -164,6 +164,7 @@ describe(selectReferralProgramData.name, () => {
             periodDurationMonths: 12,
             cardWaitingPeriodDays: 35,
             otherWaitingPeriodDays: 30,
+            termsUrl: 'https://trezor.io/terms-of-use#refer-a-friend',
         });
     });
 });
