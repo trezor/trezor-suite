@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
@@ -37,6 +38,7 @@ import type { Output } from '@suite-common/wallet-types';
 import {
     checkIsAddressNotUsedNotChecksummed,
     convertAmountSubunitsToUnits,
+    convertAmountUnitsToSubunits,
     isProgramDerivedAccount,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
@@ -84,6 +86,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const { device } = useDevice();
     const {
         account,
+        network,
         removeOutput,
         composeTransaction,
         register,
@@ -105,6 +108,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         injectGetNamedAddressSupport,
     );
     const { descriptor, networkType, symbol } = account;
+    const { shouldSendInSats } = useBitcoinAmountUnit(symbol);
     // Every backend call below rides the sending account's connection, so a recipient lookup
     // cannot be correlated across accounts through the shared default one.
     const identity = tryGetAccountIdentity(account);
@@ -267,7 +271,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             }
         } else {
             if (result.payload.amount) {
-                setValue(amountInputName, result.payload.amount, { shouldValidate: true });
+                // BIP-21 amounts are always in whole coins; the field follows the sats setting.
+                const amount = shouldSendInSats
+                    ? convertAmountUnitsToSubunits(result.payload.amount, network.decimals)
+                    : result.payload.amount;
+                setValue(amountInputName, amount, { shouldValidate: true });
             }
             if (result.payload.label) {
                 setValue(`outputs.${outputId}.label`, result.payload.label, {
@@ -284,8 +292,10 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         composeTransaction,
         dispatch,
         inputName,
+        network.decimals,
         outputId,
         setValue,
+        shouldSendInSats,
         symbol,
         addressValidator,
         getState,
