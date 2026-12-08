@@ -12,7 +12,6 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@evolu/common": "8.30.0",
-        "react-hook-form": "^7.91.0"
+        "@evolu/common": "8.30.0"
     }
 }

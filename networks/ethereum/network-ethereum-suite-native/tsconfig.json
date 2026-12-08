@@ -9,7 +9,7 @@
             "path": "../../../suite-native/sign-verify"
         },
         {
-            "path": "../../../packages/form-validation"
+            "path": "../../../packages/form-validation-rhf"
         },
         {
             "path": "../network-ethereum-suite-common"

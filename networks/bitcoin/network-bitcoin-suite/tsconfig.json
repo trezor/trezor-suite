@@ -16,6 +16,9 @@
         { "path": "../network-bitcoin-types" },
         {
             "path": "../../network-module/suite/suite-types"
+        },
+        {
+            "path": "../../../packages/tanstack-form"
         }
     ]
 }

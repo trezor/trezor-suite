@@ -13,7 +13,7 @@ import {
     defaultSignatureErrorRenderers,
 } from '@suite/sign-verify';
 import { Message, createAddress } from '@suite-common/sign-verify';
-import { createFormValidation } from '@trezor/form-validation';
+import { createFormValidation } from '@trezor/form-validation-rhf';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,

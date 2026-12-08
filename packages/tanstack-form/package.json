@@ -1,0 +1,24 @@
+{
+    "name": "@trezor/tanstack-form",
+    "version": "1.0.0",
+    "private": true,
+    "license": "See LICENSE.md in repo root",
+    "sideEffects": false,
+    "main": "src/index",
+    "scripts": {
+        "test:unit": "yarn g:jest",
+        "depcheck": "yarn g:depcheck",
+        "type-check": "yarn g:tsc --build",
+        "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
+    },
+    "dependencies": {
+        "@evolu/common": "8.30.0",
+        "@tanstack/react-form": "1.33.5",
+        "@trezor/form-validation": "workspace:*",
+        "react": "19.3.0"
+    },
+    "devDependencies": {
+        "@testing-library/react": "^16.3.3",
+        "@types/react": "19.3.0"
+    }
+}

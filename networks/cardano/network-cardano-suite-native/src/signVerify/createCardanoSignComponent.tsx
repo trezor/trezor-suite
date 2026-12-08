@@ -21,7 +21,8 @@ import {
     defaultFormatErrorRenderers,
     defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createFormValidation, createOneOf } from '@trezor/form-validation';
+import { createOneOf } from '@trezor/form-validation';
+import { createFormValidation } from '@trezor/form-validation-rhf';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,

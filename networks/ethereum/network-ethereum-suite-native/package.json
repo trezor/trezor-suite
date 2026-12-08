@@ -17,7 +17,7 @@
         "@evolu/common": "8.30.0",
         "@suite-common/sign-verify": "workspace:*",
         "@suite-native/sign-verify": "workspace:*",
-        "@trezor/form-validation": "workspace:*",
+        "@trezor/form-validation-rhf": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-ethereum-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",

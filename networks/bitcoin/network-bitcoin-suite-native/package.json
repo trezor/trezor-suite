@@ -23,8 +23,8 @@
         "@trezor/network-bitcoin-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-suite-native-types": "workspace:*",
+        "@trezor/tanstack-form": "workspace:*",
         "react": "19.3.0",
-        "react-hook-form": "^7.91.0",
         "react-redux": "9.3.1"
     },
     "devDependencies": {

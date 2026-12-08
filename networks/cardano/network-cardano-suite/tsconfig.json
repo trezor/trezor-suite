@@ -11,6 +11,9 @@
             "path": "../../../packages/form-validation"
         },
         {
+            "path": "../../../packages/form-validation-rhf"
+        },
+        {
             "path": "../network-cardano-suite-common"
         },
         { "path": "../network-cardano-types" },

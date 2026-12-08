@@ -1,5 +1,4 @@
 import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 
 import { object } from '@evolu/common';
 
@@ -14,7 +13,6 @@ import {
     defaultMessageErrorRenderers,
     defaultNetworkSignatureErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createFormValidation } from '@trezor/form-validation';
 import {
     type BitcoinVerifyDep,
     bitcoinValidator,
@@ -23,6 +21,7 @@ import {
 import { type BitcoinLikeAddress, type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
+import { EvoluField, createEvoluForm, submitMeta } from '@trezor/tanstack-form';
 
 const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
     object({
@@ -34,7 +33,6 @@ const createBitcoinVerifySchema = (networkSymbol: BitcoinNetworkSymbol) =>
     });
 
 type BitcoinVerifyInput = ReturnType<typeof createBitcoinVerifySchema>['Input'];
-type BitcoinVerifyOutput = ReturnType<typeof createBitcoinVerifySchema>['Output'];
 
 const DEFAULT_VALUES: BitcoinVerifyInput = {
     address: '',
@@ -42,8 +40,8 @@ const DEFAULT_VALUES: BitcoinVerifyInput = {
     signature: '',
 };
 
-const createBitcoinVerifyValidation = (networkSymbol: BitcoinNetworkSymbol) =>
-    createFormValidation(createBitcoinVerifySchema(networkSymbol), {
+const createBitcoinVerifyForm = (networkSymbol: BitcoinNetworkSymbol) =>
+    createEvoluForm(createBitcoinVerifySchema(networkSymbol), {
         address: defaultAddressErrorRenderers,
         message: defaultMessageErrorRenderers,
         signature: defaultNetworkSignatureErrorRenderers,
@@ -56,118 +54,101 @@ export type BitcoinVerifyComponent = FunctionComponent<SignVerifyProps<BitcoinNe
 export const createBitcoinVerifyComponent =
     (deps: BitcoinVerifyComponentDeps): BitcoinVerifyComponent =>
     ({ networkSymbol }) => {
-        const { resolver, renderError } = createBitcoinVerifyValidation(networkSymbol);
+        const bitcoinVerifyForm = createBitcoinVerifyForm(networkSymbol);
 
-        const form = useForm<BitcoinVerifyInput, unknown, BitcoinVerifyOutput>({
-            mode: 'onSubmit',
-            reValidateMode: 'onChange',
-            resolver,
+        const form = bitcoinVerifyForm.useForm({
             defaultValues: DEFAULT_VALUES,
+            mode: 'submit',
+            reValidateMode: 'change',
+            onSubmitMeta: submitMeta<WaitForDevice>(),
+            onSubmit: async ({ value, meta: waitForDevice }) => {
+                if (waitForDevice === undefined) {
+                    return { type: 'DeviceCancelled' as const };
+                }
+
+                const readyDevice = await waitForDevice();
+
+                if (readyDevice === null) {
+                    // Backing out of the device prompt leaves the form as it was.
+                    return { type: 'DeviceCancelled' as const };
+                }
+
+                if (!readyDevice.success) {
+                    deps.signVerifyReporter.reportVerify(
+                        { networkSymbol, hex: value.message.hex },
+                        readyDevice,
+                    );
+
+                    return readyDevice.error;
+                }
+
+                const result = await deps.bitcoinVerify(
+                    { networkSymbol, device: readyDevice.payload },
+                    {
+                        address: value.address,
+                        signature: value.signature,
+                        message: value.message.text,
+                        hex: value.message.hex,
+                    },
+                );
+
+                if (!result.success) {
+                    return result.error;
+                }
+            },
         });
 
-        const { isSubmitSuccessful, isSubmitting, errors } = form.formState;
         // Cancelling on the device leaves the form as it was: nothing failed to verify.
         const hasFailedVerification =
-            errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
-
-        const verify = async (values: BitcoinVerifyOutput, waitForDevice: WaitForDevice) => {
-            const readyDevice = await waitForDevice();
-
-            if (readyDevice === null) {
-                // Backing out of the device prompt leaves the form as it was.
-                form.setError('root', { type: 'DeviceCancelled' });
-
-                return;
-            }
-
-            if (!readyDevice.success) {
-                deps.signVerifyReporter.reportVerify(
-                    { networkSymbol, hex: values.message.hex },
-                    readyDevice,
-                );
-                form.setError('root', { type: readyDevice.error.type });
-
-                return;
-            }
-
-            const result = await deps.bitcoinVerify(
-                { networkSymbol, device: readyDevice.payload },
-                {
-                    address: values.address,
-                    signature: values.signature,
-                    message: values.message.text,
-                    hex: values.message.hex,
-                },
-            );
-
-            if (!result.success) {
-                // The root error keeps the submit from counting as successful and marks a failed
-                // verification; editing a value leaves it.
-                form.setError('root', { type: result.error.type });
-            }
-        };
+            form.submitError !== undefined && form.submitError.type !== 'DeviceCancelled';
 
         return (
             <SignVerifyForm
                 page="verify"
-                isCompleted={isSubmitSuccessful}
+                isCompleted={form.isSubmitSuccessful}
                 hasFailedVerification={hasFailedVerification}
-                isSubmitting={isSubmitting}
-                getSubmitHandler={waitForDevice =>
-                    form.handleSubmit(values => verify(values, waitForDevice))
-                }
-                onClear={() => form.reset()}
+                isSubmitting={form.isSubmitting}
+                getSubmitHandler={waitForDevice => () => form.handleSubmit(waitForDevice)}
+                onClear={form.reset}
             >
-                <Controller
-                    control={form.control}
-                    name="address"
-                    render={({ field, fieldState }) => (
+                <EvoluField form={form} name="address">
+                    {field => (
                         <SignVerifyAddressInput
-                            {...field}
-                            onChange={value => {
-                                form.clearErrors('root');
-                                field.onChange(value);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
-                            isCompleted={isSubmitSuccessful}
+                            value={field.value}
+                            onBlur={field.onBlur}
+                            onChange={field.onChange}
+                            error={field.renderError()}
+                            isCompleted={form.isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="message"
-                    render={({ field, fieldState }) => (
+                </EvoluField>
+                <EvoluField form={form} name="message">
+                    {field => (
                         <SignVerifyMessage
-                            {...field}
-                            onChange={message => {
-                                form.clearErrors('root');
-                                field.onChange(message);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
+                            value={field.value}
+                            onBlur={field.onBlur}
+                            onChange={field.onChange}
+                            error={field.renderError()}
                             page="verify"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={form.isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="signature"
-                    render={({ field, fieldState }) => (
+                </EvoluField>
+                <EvoluField form={form} name="signature">
+                    {field => (
                         <SignVerifySignature
-                            {...field}
-                            onChange={value => {
-                                form.clearErrors('root');
-                                field.onChange(value);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
+                            value={field.value}
+                            onBlur={field.onBlur}
+                            onChange={field.onChange}
+                            error={field.renderError()}
                             page="verify"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={form.isSubmitSuccessful}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
+                </EvoluField>
             </SignVerifyForm>
         );
     };

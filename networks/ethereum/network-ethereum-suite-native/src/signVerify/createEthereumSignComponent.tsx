@@ -12,7 +12,7 @@ import {
     type WaitForDevice,
     defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createFormValidation } from '@trezor/form-validation';
+import { createFormValidation } from '@trezor/form-validation-rhf';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';

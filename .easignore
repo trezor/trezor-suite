@@ -57,6 +57,7 @@
 !/packages/env-utils
 !/packages/eslint
 !/packages/form-validation
+!/packages/form-validation-rhf
 !/packages/icons
 !/packages/ipc-proxy
 !/packages/jsonl
@@ -73,6 +74,7 @@
 !/packages/schema-utils
 !/packages/styles-common
 !/packages/styles-native
+!/packages/tanstack-form
 !/packages/theme
 !/packages/transport
 !/packages/transport-common

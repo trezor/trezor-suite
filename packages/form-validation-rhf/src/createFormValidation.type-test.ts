@@ -2,9 +2,9 @@ import { String, type TypeError, createType, err, minLength, object, ok } from '
 
 import { createFormValidation } from './createFormValidation';
 
-interface CodeError extends TypeError<'Code'> {
+type CodeError = TypeError<'Code'> & {
     readonly reason: 'TooShort' | 'NotDigits';
-}
+};
 
 const Code = createType(
     'Code',

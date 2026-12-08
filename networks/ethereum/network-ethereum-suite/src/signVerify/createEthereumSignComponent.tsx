@@ -11,7 +11,7 @@ import {
     defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
 import { Message, type SignAddressGroup } from '@suite-common/sign-verify';
-import { createFormValidation } from '@trezor/form-validation';
+import { createFormValidation } from '@trezor/form-validation-rhf';
 import { type EthereumSignDep } from '@trezor/network-ethereum-suite-common';
 import { type EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
