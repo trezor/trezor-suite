@@ -612,6 +612,9 @@ export const prepareDeviceReducer = createReducerWithExtraDeps(
             .addCase(deviceActions.removeButtonRequests, (state, { payload }) => {
                 removeButtonRequests(state, payload.path);
             })
+            .addCase(deviceActions.deviceCallEnd, (state, { payload }) => {
+                removeButtonRequests(state, payload.path);
+            })
             .addCase(deviceActions.requestDeviceReconnect, state => {
                 requestDeviceReconnect(state);
             })
