@@ -152,6 +152,7 @@ const renderClaim = (operations: StakingOperation[] = ['stake', 'unstake', 'with
 };
 
 const createFeeState = (): ReturnType<typeof useComposeEarnFees> => ({
+    feeInBaseUnits: null,
     formDraft: undefined,
     formDraftKey: 'claim-account',
     hasFeeEstimationError: false,
