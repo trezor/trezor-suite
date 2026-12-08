@@ -44,6 +44,16 @@ const deviceChanged = createAction(DEVICE.CHANGED, (payload: Device) => ({
     payload,
 }));
 
+// Connect has a call on the device, also while the call waits for it.
+const deviceCallStart = createAction(DEVICE.CALL_START, (payload: Device) => ({
+    payload,
+}));
+
+// The call has freed the device, right before it answers.
+const deviceCallEnd = createAction(DEVICE.CALL_END, (payload: Device) => ({
+    payload,
+}));
+
 const devicePushNotification = createAction(
     DEVICE.TREZOR_PUSH_NOTIFICATION,
     (payload: DecodedTrezorPushNotification & { device: Device }) => ({
@@ -142,6 +152,8 @@ export const deviceActions = {
     createDeviceInstance,
     connectUnacquiredDevice,
     deviceChanged,
+    deviceCallStart,
+    deviceCallEnd,
     setDeviceState,
     addAuthorizedDevice,
     deviceDisconnect,
