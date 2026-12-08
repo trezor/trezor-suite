@@ -21,6 +21,7 @@ import {
     DeviceModelInternal,
     getFirmwareOrBootloaderVersionArray,
     getFirmwareVersionArray,
+    getThpColorVariant,
     models,
 } from '@trezor/device-utils';
 import type { CreateLogger, Logger } from '@trezor/logger';
@@ -911,7 +912,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private updateNameAndColor() {
         const { internal_model, model_variant } = this.thp?.properties ?? {};
         const internalModel = this._features?.internal_model ?? internal_model;
-        const unitColor = this._features?.unit_color ?? (model_variant ?? 0) % 256;
+        const unitColor = this._features?.unit_color ?? getThpColorVariant(model_variant);
 
         const deviceInfo = models[internalModel] ?? {
             name: `Unknown ${internalModel}`,
