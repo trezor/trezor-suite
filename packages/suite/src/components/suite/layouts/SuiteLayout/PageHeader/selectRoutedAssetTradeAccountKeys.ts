@@ -1,3 +1,4 @@
+import { type HiddenAccountsRootState, selectSelectedDeviceHiddenAccountIds } from '@suite/account';
 import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
 import {
     type AssetAccount,
@@ -6,6 +7,7 @@ import {
 } from '@suite-common/assets';
 import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown, getIsAccountHidden } from '@suite-common/suite-sync';
 import {
     type TokenDefinitionsRootState,
     selectTokenDefinitions,
@@ -21,7 +23,10 @@ import {
     selectRoutedAssetKey,
 } from '#src/views/home/AssetDetail/selectRoutedAssetKey';
 
-type RoutedAssetTradeState = RoutedAssetState & DebugRootState & TokenDefinitionsRootState;
+type RoutedAssetTradeState = RoutedAssetState &
+    DebugRootState &
+    TokenDefinitionsRootState &
+    HiddenAccountsRootState;
 
 type RoutedAssetTradeAccountKeys = {
     buy: AccountKey | undefined;
@@ -47,6 +52,7 @@ export const selectRoutedAssetTradeAccountKeys = createMemoizedSelector(
         selectRoutedAssetKey,
         (state: RoutedAssetTradeState) =>
             selectListedWalletAssetNetworkSymbol(state, selectRoutedAssetKey(state)),
+        selectSelectedDeviceHiddenAccountIds,
     ],
     (
         assetAccounts,
@@ -58,21 +64,26 @@ export const selectRoutedAssetTradeAccountKeys = createMemoizedSelector(
         tokenDefinitions,
         assetKey,
         networkSymbol,
+        hiddenAccountIds,
     ): RoutedAssetTradeAccountKeys => {
         const routedAssetAccounts = assetAccounts.filter(
             assetAccount => assetAccount.assetKey === assetKey,
         );
 
+        // A hidden account is offered to buy into only when its network has no other account.
         const [buyAccount] =
             networkSymbol === undefined
                 ? []
-                : filterReceiveAccounts({
-                      accounts,
-                      supportedNetworks,
-                      deviceState: deviceState ?? undefined,
-                      symbol: networkSymbol,
-                      isDebug,
-                  });
+                : filterOutHiddenAccountsIfAnyShown(
+                      filterReceiveAccounts({
+                          accounts,
+                          supportedNetworks,
+                          deviceState: deviceState ?? undefined,
+                          symbol: networkSymbol,
+                          isDebug,
+                      }),
+                      hiddenAccountIds,
+                  );
 
         const sellableAssetAccounts = routedAssetAccounts.flatMap(
             (assetAccount): SellableAssetAccount[] => {
@@ -93,9 +104,16 @@ export const selectRoutedAssetTradeAccountKeys = createMemoizedSelector(
                       getCryptoId(assetAccount.networkSymbol, assetAccount.contractAddress),
                   );
 
+        // A hidden account is preselected to sell from only when no shown account can sell.
+        const sellAccount =
+            sellableAssetAccounts.find(
+                sellable =>
+                    canSell(sellable) && !getIsAccountHidden(sellable.account, hiddenAccountIds),
+            ) ?? sellableAssetAccounts.find(canSell);
+
         return {
             buy: buyAccount?.key,
-            sell: sellableAssetAccounts.find(canSell)?.account.key,
+            sell: sellAccount?.account.key,
         };
     },
 );

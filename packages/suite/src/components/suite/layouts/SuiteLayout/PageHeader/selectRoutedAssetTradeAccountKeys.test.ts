@@ -41,6 +41,7 @@ const buildState = (
         debug: { showDebugMenu: false },
         tokenDefinitions: knownUsdc,
         router: { params },
+        suiteSettings: { experimental: undefined },
     }) as unknown as MockSuiteState;
 
 const account = (symbol: NetworkSymbol, index: number, overrides: Partial<Account> = {}) =>

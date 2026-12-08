@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
 
+import {
+    selectSelectedDeviceHiddenAccountIds,
+    selectSelectedDevicePickableAccounts,
+} from '@suite/account';
 import { type TokenDtoV2, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { getIsAccountHidden } from '@suite-common/suite-sync';
 import { type TokenInfoBranded, toTokenSymbol } from '@suite-common/tokens';
 import { getNetworkByYieldXyzId, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -144,6 +149,11 @@ export const useYieldTableData = ({
     visibleAccountSymbols,
 }: UseYieldTableDataProps) => {
     const allNetworkSymbols = useSelector(selectSupportedNetworkSymbols);
+    const pickableAccounts = useSelector(state =>
+        selectSelectedDevicePickableAccounts(state, visibleAccounts),
+    );
+    // shallowEqual sees no keys on a Set, so it would never notice the hidden accounts change.
+    const hiddenAccountIds = useSelector(selectSelectedDeviceHiddenAccountIds, Object.is);
     const availableVaultCount = useMemo(
         () =>
             availableVaults.filter(
@@ -179,12 +189,16 @@ export const useYieldTableData = ({
         });
 
         const activeOpportunities: YieldAccountOpportunity[] = [];
-        const depositableOpportunities: YieldAccountOpportunity[] = [];
+        const allDepositableOpportunities: YieldAccountOpportunity[] = [];
         const noBalanceOpportunities: YieldAccountOpportunity[] = [];
+        const pickableAccountSet = new Set(pickableAccounts);
+        const isHidden = (opportunity: YieldAccountOpportunity) =>
+            !!opportunity.account && getIsAccountHidden(opportunity.account, hiddenAccountIds);
 
         allOpportunities.forEach(opportunity => {
             const hasDepositableBalance = new BigNumber(opportunity.additionalDepositAmount).gt(0);
 
+            // A hidden account keeps its position.
             if (opportunity.hasVaultPosition) {
                 activeOpportunities.push(opportunity);
 
@@ -192,13 +206,30 @@ export const useYieldTableData = ({
             }
 
             if (hasDepositableBalance) {
-                depositableOpportunities.push(opportunity);
+                allDepositableOpportunities.push(opportunity);
 
+                return;
+            }
+
+            // A hidden account without funds shows only when its network has no shown account.
+            if (opportunity.account && !pickableAccountSet.has(opportunity.account)) {
                 return;
             }
 
             noBalanceOpportunities.push(opportunity);
         });
+
+        // A hidden account is offered to deposit from only when no shown account can deposit
+        // into the same vault.
+        const vaultIdsWithShownDeposit = new Set(
+            allDepositableOpportunities
+                .filter(opportunity => !isHidden(opportunity))
+                .map(opportunity => opportunity.vault.id),
+        );
+        const depositableOpportunities = allDepositableOpportunities.filter(
+            opportunity =>
+                !isHidden(opportunity) || !vaultIdsWithShownDeposit.has(opportunity.vault.id),
+        );
 
         return [
             ...activeOpportunities
@@ -218,7 +249,14 @@ export const useYieldTableData = ({
                 compareEarnByNetworkTokenOrder(toNetworkTokenSortKey, allNetworkSymbols),
             ),
         ];
-    }, [availableVaults, allNetworkSymbols, visibleAccountSymbols, visibleAccounts]);
+    }, [
+        availableVaults,
+        allNetworkSymbols,
+        hiddenAccountIds,
+        pickableAccounts,
+        visibleAccountSymbols,
+        visibleAccounts,
+    ]);
 
     const deviceSupportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
     const yieldInactiveVaultOpportunities = useMemo<YieldInactiveVaultOpportunity[]>(() => {

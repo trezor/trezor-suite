@@ -4,10 +4,15 @@ import { useSelector } from 'react-redux';
 
 import { type CryptoId } from 'invity-api';
 
-import { selectSelectedAccountKey } from '@suite/account';
+import {
+    type HiddenAccountsRootState,
+    selectHiddenAccountIds,
+    selectSelectedAccountKey,
+} from '@suite/account';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { selectSelectedDevice } from '@suite-common/device';
 import { injectAddressValidator, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import {
     type TradingType,
     cryptoIdToNetworkSymbol,
@@ -51,6 +56,9 @@ export const useTradingReceiveAddress = ({
     const accounts = useSelector(selectAccounts);
     const walletSelectedAccountKey = useSelector(selectSelectedAccountKey);
     const device = useSelector(selectSelectedDevice);
+    const hiddenAccountIds = useSelector((state: HiddenAccountsRootState) =>
+        selectHiddenAccountIds(state, device?.state?.staticSessionId ?? null),
+    );
     const sendAccountKey = useSelector(selectTradingExchangeAccountKey);
 
     const persistedExchangeReceiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
@@ -89,17 +97,47 @@ export const useTradingReceiveAddress = ({
         network => network.symbol === symbol,
     );
 
-    const suiteReceiveAccounts = useMemo(
-        () =>
-            filterReceiveAccounts({
-                accounts,
-                supportedNetworks,
-                deviceState: device?.state?.staticSessionId,
-                symbol,
-                isDebug,
-            }),
-        [accounts, symbol, device?.state?.staticSessionId, isDebug, supportedNetworks],
-    );
+    const suiteReceiveAccounts = useMemo(() => {
+        const receiveAccounts = filterReceiveAccounts({
+            accounts,
+            supportedNetworks,
+            deviceState: device?.state?.staticSessionId,
+            symbol,
+            isDebug,
+        });
+        // Hidden accounts are offered only when the network has no other one to receive to.
+        const pickableAccounts = filterOutHiddenAccountsIfAnyShown(
+            receiveAccounts,
+            hiddenAccountIds,
+        );
+
+        if (pickableAccounts === receiveAccounts) return receiveAccounts;
+
+        // An account the user chose stays even when hidden: the persisted receive account (set
+        // when trading starts from an account), the account they came from, and a swap's own
+        // send account, so a swap can still receive into it.
+        const chosenAccountKeys = new Set([
+            persistedReceiveAccountKey,
+            walletSelectedAccountKey,
+            type === 'exchange' ? sendAccountKey : undefined,
+        ]);
+        const pickableAccountKeys = new Set(pickableAccounts.map(account => account.key));
+
+        return receiveAccounts.filter(
+            account => pickableAccountKeys.has(account.key) || chosenAccountKeys.has(account.key),
+        );
+    }, [
+        accounts,
+        hiddenAccountIds,
+        symbol,
+        device?.state?.staticSessionId,
+        isDebug,
+        supportedNetworks,
+        persistedReceiveAccountKey,
+        walletSelectedAccountKey,
+        sendAccountKey,
+        type,
+    ]);
 
     const canAddSuiteAccount = isSupportedNetwork;
     const canUseNonSuiteAccount = nonSuiteAccount;

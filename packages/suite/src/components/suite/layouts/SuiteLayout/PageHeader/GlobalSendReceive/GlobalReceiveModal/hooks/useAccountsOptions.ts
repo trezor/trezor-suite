@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
+import { selectPickableAccounts } from '@suite/account';
 import { selectDeviceStaticSessionId } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
@@ -11,8 +12,11 @@ import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export function useAccountsOptions() {
-    const baseAccounts = useSelector(selectAllAccountsToList);
+    const listedAccounts = useSelector(selectAllAccountsToList);
     const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const baseAccounts = useSelector(state =>
+        selectPickableAccounts(state, listedAccounts, deviceStaticSessionId),
+    );
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>
         selectAccountsWithSuiteSyncLabel(state, baseAccounts, deviceStaticSessionId),

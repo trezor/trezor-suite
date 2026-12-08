@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 
+import { selectSelectedDeviceHiddenAccountIds } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { sortByCoin } from '@suite-common/wallet-utils';
@@ -33,24 +35,32 @@ export const WalletConnectSwitchAccountModal = ({
     const sessions = useSelector(selectSessions);
     const session = sessions.find(s => s.topic === sessionTopic);
     const accounts = useSelector(selectAllAccountsToList);
+    // shallowEqual sees no keys on a Set, so it would never notice the hidden accounts change.
+    const hiddenAccountIds = useSelector(selectSelectedDeviceHiddenAccountIds, Object.is);
 
     const selectableAccounts = useMemo<Account[]>(
         () =>
             session
                 ? sortByCoin(
-                      getSessionNetworks(session)
-                          .filter(network => network.status === 'active')
-                          .flatMap(network =>
-                              accounts.filter(
-                                  account =>
-                                      account.symbol === network.symbol &&
-                                      isWalletConnectSupportedAccount(account),
-                              ),
+                      [
+                          // Hidden accounts are offered only for a network with no other account.
+                          ...filterOutHiddenAccountsIfAnyShown(
+                              getSessionNetworks(session)
+                                  .filter(network => network.status === 'active')
+                                  .flatMap(network =>
+                                      accounts.filter(
+                                          account =>
+                                              account.symbol === network.symbol &&
+                                              isWalletConnectSupportedAccount(account),
+                                      ),
+                                  ),
+                              hiddenAccountIds,
                           ),
+                      ],
                       supportedNetworks,
                   )
                 : [],
-        [accounts, session, supportedNetworks],
+        [accounts, hiddenAccountIds, session, supportedNetworks],
     );
     const [selectedDefaultAccount, setSelectedDefaultAccount] = useState<Account | null>(
         selectableAccounts.find(account => account.key === session?.lastAccount?.key) ??

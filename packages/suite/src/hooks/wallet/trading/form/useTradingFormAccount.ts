@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 
 import {
     type TradingType,
+    getTradingFormCryptoId,
     selectTradingAccountKeyByTradeType,
-    selectTradingFormAccount,
-    selectTradingFormCryptoId,
     selectTradingPrefilledFromAccount,
     tradingActions,
     tradingBuyActions,
@@ -16,13 +15,15 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { selectShownTradingFormAccount } from './selectShownTradingFormAccount';
+
 export const useTradingFormAccount = (tradingType: TradingType) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const account = useSelector(state => selectTradingFormAccount(state, tradingType));
-    const cryptoId = useSelector(state => selectTradingFormCryptoId(state, tradingType));
+    const account = useSelector(state => selectShownTradingFormAccount(state, tradingType));
     const accountKey = useSelector(state => selectTradingAccountKeyByTradeType(state, tradingType));
     const prefilled = useSelector(selectTradingPrefilledFromAccount);
+    const cryptoId = getTradingFormCryptoId(account, prefilled, tradingType);
     const [defaultCryptoId, setDefaultCryptoId] = useState(cryptoId);
 
     if (!defaultCryptoId && cryptoId) {

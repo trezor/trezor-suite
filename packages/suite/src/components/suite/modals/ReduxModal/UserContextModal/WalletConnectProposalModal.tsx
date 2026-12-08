@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 
 import styled from 'styled-components';
 
+import { selectSelectedDeviceHiddenAccountIds } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { TxSimulationBanner } from '@suite/tx-simulation/src/common';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import { useDappScan } from '@suite-common/tx-simulation';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -54,21 +56,29 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const pendingProposal = useSelector(selectPendingProposal);
     const accounts = useSelector(selectAllAccountsToList);
+    // shallowEqual sees no keys on a Set, so it would never notice the hidden accounts change.
+    const hiddenAccountIds = useSelector(selectSelectedDeviceHiddenAccountIds, Object.is);
     const selectableAccounts = useMemo<Account[]>(
         () =>
             sortByCoin(
-                pendingProposal?.networks
-                    .filter(network => network.status === 'active')
-                    .flatMap(network =>
-                        accounts.filter(
-                            account =>
-                                account.symbol === network.symbol &&
-                                isWalletConnectSupportedAccount(account),
-                        ),
-                    ) ?? [],
+                [
+                    // Hidden accounts are offered only for a network with no other account.
+                    ...filterOutHiddenAccountsIfAnyShown(
+                        pendingProposal?.networks
+                            .filter(network => network.status === 'active')
+                            .flatMap(network =>
+                                accounts.filter(
+                                    account =>
+                                        account.symbol === network.symbol &&
+                                        isWalletConnectSupportedAccount(account),
+                                ),
+                            ) ?? [],
+                        hiddenAccountIds,
+                    ),
+                ],
                 supportedNetworks,
             ),
-        [accounts, pendingProposal?.networks, supportedNetworks],
+        [accounts, hiddenAccountIds, pendingProposal?.networks, supportedNetworks],
     );
     const requestedNetworks = useMemo(
         () =>

@@ -19,6 +19,7 @@ import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-co
 import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
 import {
     type TokenDefinitionsRootState,
+    type TokenDefinitionsState,
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -72,7 +73,10 @@ import { bestQuotePerPaymentMethodProjection } from './utils/quotePerPaymentMeth
 import { type BuyInfo } from '../reducers/buyReducer';
 import { type ExchangeInfo } from '../reducers/exchangeReducer';
 import { type SellInfo } from '../reducers/sellReducer';
-import type { TradingRootState } from '../reducers/tradingCommonReducer';
+import type {
+    TradingPrefilledFromAccount,
+    TradingRootState,
+} from '../reducers/tradingCommonReducer';
 import {
     type SelectedTradingAsset,
     type TradingBuyPaymentMethodProps,
@@ -1177,7 +1181,7 @@ export const selectTradingExchangeActiveTrade = (
     );
 };
 
-const selectPreferredTradingAccount = (
+export const selectPreferredTradingAccount = (
     state: TradingFormAccountRootState,
     tradingType: TradingType,
 ) => {
@@ -1185,6 +1189,84 @@ const selectPreferredTradingAccount = (
     const prefilled = selectTradingPrefilledFromAccount(state);
 
     return selectAccountByKey(state, accountKey ?? prefilled.key);
+};
+
+type GetTradingFormAccountParams = {
+    accounts: readonly Account[];
+    tokenDefinitions: TokenDefinitionsState;
+    prefilled: TradingPrefilledFromAccount;
+    preferredAccount: Account | null | undefined;
+    tradingType: TradingType;
+};
+
+/** Picks the trading form account from `accounts`, by the rules `selectTradingFormAccount` lists. */
+export const getTradingFormAccount = ({
+    accounts,
+    tokenDefinitions,
+    prefilled,
+    preferredAccount,
+    tradingType,
+}: GetTradingFormAccountParams): Account | undefined => {
+    const eligibilityCryptoId = prefilled.key ? prefilled.cryptoId : undefined;
+
+    const isEligible = (account: Account, cryptoId?: CryptoId) =>
+        isAccountEligibleForTrade(account, tradingType, tokenDefinitions, cryptoId);
+
+    if (preferredAccount && isEligible(preferredAccount, eligibilityCryptoId)) {
+        return preferredAccount;
+    }
+
+    const sameSymbolAccount = accounts.find(
+        account =>
+            account.symbol === preferredAccount?.symbol && isEligible(account, eligibilityCryptoId),
+    );
+
+    if (sameSymbolAccount) {
+        return sameSymbolAccount;
+    }
+
+    const defaultSymbol =
+        tradingType === 'exchange'
+            ? cryptoIdToNetworkSymbol(TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID)
+            : TRADING_DEFAULT_CRYPTO_CURRENCY;
+    const defaultSymbolAccounts = accounts.filter(account => account.symbol === defaultSymbol);
+
+    // With no account able to trade, the one the user chose before stays rather than the first.
+    const preferredDefaultSymbolAccount =
+        preferredAccount?.symbol === defaultSymbol ? preferredAccount : undefined;
+
+    return (
+        defaultSymbolAccounts.find(account => isEligible(account)) ??
+        preferredDefaultSymbolAccount ??
+        defaultSymbolAccounts[0] ??
+        (tradingType === 'buy' ? accounts[0] : undefined)
+    );
+};
+
+/** Picks the asset the trading form starts with for the form account. */
+export const getTradingFormCryptoId = (
+    account: Account | undefined,
+    prefilled: TradingPrefilledFromAccount,
+    tradingType: TradingType,
+): CryptoId | undefined => {
+    if (!account) {
+        return undefined;
+    }
+
+    if (prefilled.key && prefilled.cryptoId && account.key === prefilled.key) {
+        return prefilled.cryptoId;
+    }
+
+    if (
+        tradingType === 'exchange' &&
+        !prefilled.key &&
+        !prefilled.cryptoId &&
+        account.symbol === cryptoIdToNetworkSymbol(TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID)
+    ) {
+        return TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID;
+    }
+
+    return (getNetwork(account.symbol).tradeCryptoId ?? 'bitcoin') as CryptoId;
 };
 
 /*
@@ -1199,7 +1281,8 @@ const selectPreferredTradingAccount = (
  * 1) Preferred account (selected trading account key OR prefilled.key) if eligible.
  * 2) First account with the same symbol as the preferred account that is eligible.
  * 3) Default symbol account (USDT network for exchange, otherwise TRADING_DEFAULT_CRYPTO_CURRENCY):
- *    the first eligible one, otherwise the first one regardless of balance.
+ *    the first eligible one, otherwise the preferred account when it is of that symbol, otherwise
+ *    the first one regardless of balance.
  * 4) buy: first visible account — buy always needs an account and cannot render empty.
  * 5) Otherwise undefined — no account of the default symbol exists, the form renders empty.
  */
@@ -1211,46 +1294,14 @@ export const selectTradingFormAccount = createMemoizedFormAccountSelector(
         selectPreferredTradingAccount,
         (_state: TradingFormAccountRootState, tradingType: TradingType) => tradingType,
     ],
-    (
-        visibleDeviceAccounts,
-        tokenDefinitions,
-        prefilled,
-        preferredAccount,
-        tradingType,
-    ): Account | undefined => {
-        const eligibilityCryptoId = prefilled.key ? prefilled.cryptoId : undefined;
-
-        const isEligible = (account: Account, cryptoId?: CryptoId) =>
-            isAccountEligibleForTrade(account, tradingType, tokenDefinitions, cryptoId);
-
-        if (preferredAccount && isEligible(preferredAccount, eligibilityCryptoId)) {
-            return preferredAccount;
-        }
-
-        const sameSymbolAccount = visibleDeviceAccounts.find(
-            account =>
-                account.symbol === preferredAccount?.symbol &&
-                isEligible(account, eligibilityCryptoId),
-        );
-
-        if (sameSymbolAccount) {
-            return sameSymbolAccount;
-        }
-
-        const defaultSymbol =
-            tradingType === 'exchange'
-                ? cryptoIdToNetworkSymbol(TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID)
-                : TRADING_DEFAULT_CRYPTO_CURRENCY;
-        const defaultSymbolAccounts = visibleDeviceAccounts.filter(
-            account => account.symbol === defaultSymbol,
-        );
-
-        return (
-            defaultSymbolAccounts.find(account => isEligible(account)) ??
-            defaultSymbolAccounts[0] ??
-            (tradingType === 'buy' ? visibleDeviceAccounts[0] : undefined)
-        );
-    },
+    (accounts, tokenDefinitions, prefilled, preferredAccount, tradingType) =>
+        getTradingFormAccount({
+            accounts,
+            tokenDefinitions,
+            prefilled,
+            preferredAccount,
+            tradingType,
+        }),
 );
 
 export const selectTradingFormCryptoId = createMemoizedFormAccountSelector(
@@ -1259,26 +1310,7 @@ export const selectTradingFormCryptoId = createMemoizedFormAccountSelector(
         selectTradingPrefilledFromAccount,
         (_state: TradingFormAccountRootState, tradingType: TradingType) => tradingType,
     ],
-    (account, prefilled, tradingType): CryptoId | undefined => {
-        if (!account) {
-            return undefined;
-        }
-
-        if (prefilled.key && prefilled.cryptoId && account.key === prefilled.key) {
-            return prefilled.cryptoId;
-        }
-
-        if (
-            tradingType === 'exchange' &&
-            !prefilled.key &&
-            !prefilled.cryptoId &&
-            account.symbol === cryptoIdToNetworkSymbol(TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID)
-        ) {
-            return TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID;
-        }
-
-        return (getNetwork(account.symbol).tradeCryptoId ?? 'bitcoin') as CryptoId;
-    },
+    getTradingFormCryptoId,
 );
 
 const selectTradingActiveTradeSendAccount = (

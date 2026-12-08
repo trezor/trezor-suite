@@ -1,3 +1,4 @@
+import { suiteSettingsInitialState } from '@suite/settings';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
@@ -195,6 +196,7 @@ describe(useYieldTableData.name, () => {
             preloadedState: {
                 device: { selectedDevice: undefined },
                 networks: mockNetworksState([ethSymbol]),
+                suiteSettings: suiteSettingsInitialState,
             },
         });
         const { result } = renderHookWithStoreProvider(
@@ -234,6 +236,7 @@ describe(useYieldTableData.name, () => {
             preloadedState: {
                 device: { selectedDevice: undefined },
                 networks: mockNetworksState([ethSymbol]),
+                suiteSettings: suiteSettingsInitialState,
             },
         });
         const { result } = renderHookWithStoreProvider(
