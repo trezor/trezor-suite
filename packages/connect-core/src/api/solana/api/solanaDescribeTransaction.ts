@@ -11,12 +11,16 @@ import { BigNumber } from '@trezor/utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
+import { decodeSolanaTokenDefinition, getSolanaTokenDefinition } from '../solanaDefinitions';
 
 type Params = {
     serializedTx: string;
     serialize: boolean;
     tokenAccountsInfos: SolanaTxTokenAccountInfo[];
 };
+
+// The amount of a token transfer is in the units of its token.
+type TokenTransfer = { amount: string; token: TokenInfo };
 
 export default class SolanaDescribeTransaction extends AbstractMethod<
     'solanaDescribeTransaction',
@@ -40,6 +44,16 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
         return [];
     }
 
+    // The device knows a token by the definition solanaSignTransaction sends it, which is the one
+    // of its first token account. Without the device, the definition is of the default version.
+    private async getTokenDefinition(mint: string) {
+        if (this.params.tokenAccountsInfos[0]?.tokenMint !== mint) return;
+
+        const encodedDefinition = await getSolanaTokenDefinition({ mintAddress: mint });
+
+        return encodedDefinition && decodeSolanaTokenDefinition(encodedDefinition);
+    }
+
     async run() {
         const { serializedTx, serialize, tokenAccountsInfos } = this.params;
         const { getDecompiledMessage } = await solana();
@@ -48,32 +62,25 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
             throw ERRORS.TypedError('Runtime', 'Transaction cannot be decoded offline');
         }
 
-        const { message, baseFee, priorityFee, instructions } = decompiledMessage;
+        const { message, baseFee, priorityFee, computeUnitPrice, computeUnitLimit, instructions } =
+            decompiledMessage;
         const outputs = [];
-        let feePerUnit = new BigNumber(0);
-        let feeLimit = new BigNumber(0);
+        let solAmount = new BigNumber(0);
+        let hasSolTransfer = false;
         let rent = new BigNumber(0);
-        let sendAmount = new BigNumber(0);
-        let token: TokenInfo | undefined;
+        let tokenTransfer: TokenTransfer | undefined;
         for (const instruction of instructions) {
             const { type, parsed } = instruction;
 
             switch (type) {
-                case 'unit-price': {
-                    feePerUnit = new BigNumber(parsed.data.microLamports.toString());
-                    break;
-                }
-                case 'unit-limit': {
-                    feeLimit = new BigNumber(parsed.data.units.toString());
-                    break;
-                }
                 case 'transfer-sol': {
                     outputs.push({
                         address: parsed.accounts.destination.address,
                         amount: parsed.data.amount.toString(),
                         script_type: 'PAYTOADDRESS' as const,
                     });
-                    sendAmount = sendAmount.plus(parsed.data.amount.toString());
+                    solAmount = solAmount.plus(parsed.data.amount.toString());
+                    hasSolTransfer = true;
                     break;
                 }
                 case 'create-account': {
@@ -86,29 +93,32 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
                     break;
                 }
                 case 'transfer-checked': {
+                    if (tokenTransfer) {
+                        throw ERRORS.TypedError(
+                            'Runtime',
+                            'Multiple token transfers in a single transaction are not supported',
+                        );
+                    }
                     const destinationATA = parsed.accounts.destination.address;
                     const tokenAccountInfo = tokenAccountsInfos.find(
                         accountInfo =>
                             accountInfo.tokenAccount === destinationATA &&
                             accountInfo.tokenMint === parsed.accounts.mint.address,
                     );
-                    if (!sendAmount.isZero()) {
-                        throw ERRORS.TypedError(
-                            'Runtime',
-                            'Multiple token transfers in a single transaction are not supported',
-                        );
-                    }
+                    const amount = parsed.data.amount.toString();
                     outputs.push({
                         address: tokenAccountInfo?.baseAddress || destinationATA,
-                        amount: parsed.data.amount.toString(),
+                        amount,
                         script_type: 'PAYTOADDRESS' as const,
                     });
-                    sendAmount = new BigNumber(parsed.data.amount.toString());
-                    token = {
-                        standard: 'SPL',
-                        contract: parsed.accounts.mint.address,
-                        decimals: parsed.data.decimals,
-                        symbol: tokenAccountInfo?.symbol,
+                    tokenTransfer = {
+                        amount,
+                        token: {
+                            standard: 'SPL',
+                            contract: parsed.accounts.mint.address,
+                            decimals: parsed.data.decimals,
+                            symbol: tokenAccountInfo?.symbol,
+                        },
                     };
                     break;
                 }
@@ -120,23 +130,37 @@ export default class SolanaDescribeTransaction extends AbstractMethod<
         if (outputs.length === 0) {
             throw ERRORS.TypedError('Runtime', 'No outputs decoded');
         }
+        // The amount spent by a token transfer is in the units of its token, which the lamports
+        // of a SOL transfer cannot be added to.
+        if (tokenTransfer && hasSolTransfer) {
+            throw ERRORS.TypedError(
+                'Runtime',
+                'SOL and token transfers in a single transaction are not supported',
+            );
+        }
 
-        const fee = baseFee.plus(priorityFee ?? feePerUnit.multipliedBy(feeLimit).dividedBy(1e6));
-        const totalSpent = sendAmount.plus(rent).plus(fee);
+        const fee = baseFee.plus(priorityFee);
+        const tokenDefinition =
+            tokenTransfer && (await this.getTokenDefinition(tokenTransfer.token.contract));
 
         return {
             type: 'final' as const,
             inputs: [],
-            outputsPermutation: [0],
+            outputsPermutation: Array.from(outputs.keys()),
             outputs,
-            totalSpent: token ? sendAmount.toString() : totalSpent.toString(),
+            // The fee and rent of a token transfer are paid in SOL.
+            totalSpent: tokenTransfer?.amount ?? solAmount.plus(rent).plus(fee).toString(),
             fee: fee.toString(),
-            feePerByte: feePerUnit.toString(),
-            feeLimit: feeLimit.toString(),
+            feePerByte: (computeUnitPrice ?? 0n).toString(),
+            feeLimit: (computeUnitLimit ?? 0).toString(),
             bytes: 0,
             max: undefined,
-            isTokenKnown: false,
-            token,
+            isTokenKnown: !!tokenDefinition,
+            // The device shows a known token by the symbol of its definition.
+            token: tokenTransfer && {
+                ...tokenTransfer.token,
+                symbol: tokenDefinition?.symbol ?? tokenTransfer.token.symbol,
+            },
             // Countdown for blockhash-constrained transactions
             createdTimestamp:
                 'blockhash' in message.lifetimeConstraint ? new Date().getTime() : undefined,
