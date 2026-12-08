@@ -86,7 +86,9 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
     const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
-    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(
+        null,
+    );
     const { device } = useDevice();
     const {
         account,
