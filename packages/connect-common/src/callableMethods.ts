@@ -30,6 +30,7 @@ export const connectManagementMethods = [
     // Suite's own Solana transactions.
     'solanaDescribeTransaction',
     // Suite's own Ethereum transactions.
+    'ethereumComposeTransaction',
     'ethereumDescribeTransaction',
 ] as const;
 

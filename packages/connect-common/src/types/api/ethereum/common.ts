@@ -1,8 +1,14 @@
+import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import type { Static } from '@trezor/schema-utils';
 import { Type } from '@trezor/schema-utils';
 
+import { FeeLevel } from '../../fees';
 import { DerivationPath } from '../../params';
+import type {
+    PrecomposeResultFinal,
+    PrecomposeResultNonFinal,
+} from '../bitcoin/composeTransaction';
 
 // ethereumSignMessage
 
@@ -79,6 +85,81 @@ export const EthereumSignTransaction = Type.Object({
     transaction: Type.Union([EthereumTransaction, EthereumTransactionEIP1559]),
     chunkify: Type.Optional(Type.Boolean()),
 });
+
+// ethereumDescribeTransaction
+
+const EthereumToken = Type.Unsafe<TokenInfo>(Type.Object({ contract: Type.String() }));
+
+// Describes a transaction given as to ethereumSignTransaction.
+export type EthereumDescribeTransaction = Static<typeof EthereumDescribeTransaction>;
+export const EthereumDescribeTransaction = Type.Object({
+    path: DerivationPath,
+    transaction: Type.Union([EthereumTransaction, EthereumTransactionEIP1559]),
+    // The tokens of the account, which name a transferred token without a definition.
+    tokens: Type.Optional(Type.Array(EthereumToken)),
+});
+
+// ethereumComposeTransaction
+
+// An output whose amount, or all the balance, goes to its address, once it has one. As in
+// composeTransaction, a payment may leave out its type.
+export type EthereumComposeOutput = Static<typeof EthereumComposeOutput>;
+export const EthereumComposeOutput = Type.Union([
+    Type.Object({
+        type: Type.Optional(Type.Literal('payment')),
+        address: Type.String(),
+        amount: Type.String(),
+    }),
+    Type.Object({ type: Type.Literal('payment-noaddress'), amount: Type.String() }),
+    Type.Object({ type: Type.Literal('send-max'), address: Type.String() }),
+    Type.Object({ type: Type.Literal('send-max-noaddress') }),
+]);
+
+// Composes the transaction of an output at each fee level, given in Gwei.
+export type EthereumComposeTransaction = Static<typeof EthereumComposeTransaction>;
+export const EthereumComposeTransaction = Type.Object({
+    output: EthereumComposeOutput,
+    feeLevels: Type.Array(FeeLevel),
+    // The token the output transfers.
+    token: Type.Optional(EthereumToken),
+    // The balances paying for the transaction, in their smallest units, checked only if given.
+    account: Type.Optional(
+        Type.Object({
+            availableBalance: Type.String(),
+            tokenBalance: Type.Optional(Type.String()),
+        }),
+    ),
+    // What sending all the balance leaves in the account, in wei.
+    reserve: Type.Optional(Type.String()),
+    // The calldata of the transaction.
+    data: Type.Optional(Type.String()),
+});
+
+// What the device signs, but for the chain, nonce and payment request the signing adds.
+export type EthereumComposedTransaction =
+    | Omit<EthereumTransaction, 'chainId' | 'nonce' | 'payment_req'>
+    | Omit<EthereumTransactionEIP1559, 'chainId' | 'nonce' | 'payment_req'>;
+
+type EthereumComposeResultFees = {
+    max: string | undefined;
+    feeLimit?: string;
+    maxFeePerGas?: string;
+    maxPriorityFeePerGas?: string;
+    token?: TokenInfo;
+};
+
+// The transaction at a fee level, or why the account cannot afford it.
+export type EthereumComposeResult =
+    | {
+          type: 'error';
+          error:
+              | 'AMOUNT_IS_NOT_ENOUGH'
+              | 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE'
+              | 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT';
+      }
+    | (PrecomposeResultNonFinal & EthereumComposeResultFees)
+    | (PrecomposeResultFinal &
+          EthereumComposeResultFees & { transaction?: EthereumComposedTransaction });
 
 /**
  * Signed EIP-7702 authorization returned by the device. Together with the `chainId`,

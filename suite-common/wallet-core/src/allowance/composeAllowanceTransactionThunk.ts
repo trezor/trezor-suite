@@ -8,13 +8,14 @@ import {
 } from '@suite-common/wallet-types';
 import { findToken, getAccountIdentity } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber, typedObjectFromEntries } from '@trezor/utils';
 
 import { ALLOWANCE_MODULE_PREFIX } from './allowanceConstants';
-import { buildAllowanceTransaction } from './buildAllowanceTransaction';
 import { ETHEREUM_ADJUST_GAS_LIMIT } from '../fees/feesUtils';
+import { getEthereumFeeAmount } from '../send/sendFormEthereumThunks';
 import { type ComposeFeeLevelsError } from '../send/sendFormTypes';
 
 export interface ComposeAllowanceTransactionThunkParams {
@@ -92,18 +93,43 @@ export const composeAllowanceTransactionThunk = createThunk<
             });
         }
 
+        // The approval moves no tokens, so only the fee is checked against the balance.
+        const response = await TrezorConnect.ethereumComposeTransaction({
+            output: { type: 'payment', address: contract, amount: '0' },
+            feeLevels: predefinedLevels,
+            token,
+            account: { availableBalance: account.availableBalance },
+            data,
+        });
+
+        if (!response.success) {
+            return rejectWithValue({
+                error: 'fee-levels-compose-failed',
+                message: response.error.message,
+            });
+        }
+
         const levels = typedObjectFromEntries(
-            predefinedLevels.map(level => [
-                level.label,
-                buildAllowanceTransaction(
-                    account.availableBalance,
-                    contract,
-                    level,
-                    getNetworkDisplaySymbol(account.symbol),
-                    token,
-                    adjustedGasLimit.toFixed(0),
-                ),
-            ]),
+            response.payload.map((tx, index) => {
+                // @ts-expect-error: indexing with noUncheckedIndexedAccess
+                const level: (typeof predefinedLevels)[number] = predefinedLevels[index];
+
+                return [
+                    level.label,
+                    tx.type === 'error'
+                        ? {
+                              ...tx,
+                              errorMessage: {
+                                  id: tx.error,
+                                  values: {
+                                      feeAmount: getEthereumFeeAmount(level),
+                                      networkDisplaySymbol: getNetworkDisplaySymbol(account.symbol),
+                                  },
+                              },
+                          }
+                        : { ...tx, estimatedFeeLimit: adjustedGasLimit.toFixed(0) },
+                ];
+            }),
         );
 
         return levels;

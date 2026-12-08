@@ -21,7 +21,6 @@ import type {
     Account,
     AccountKey,
     BaseCurrencyOption,
-    EthTransactionData,
     ExternalOutput,
     FeeInfo,
     FormState,
@@ -38,14 +37,7 @@ import {
     baseCurrencies,
     isBaseCurrencyCode,
 } from '@trezor/blockchain-link-types';
-import {
-    type ComposeOutput,
-    type EthereumTransaction,
-    type EthereumTransactionEIP1559,
-    type FeeLevel,
-    type PROTO,
-    type TokenInfo,
-} from '@trezor/connect';
+import { type ComposeOutput, type FeeLevel, type PROTO, type TokenInfo } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
@@ -55,8 +47,8 @@ import {
     networkAmountToSmallestUnit,
 } from './amountUtils';
 import { isBaseCurrencyWithSats } from './baseCurrency';
-import { fromEther, fromGwei, fromIntegerString, fromWei } from './ethConverter';
-import { isEip1559, isEvmApprovalTx, sanitizeHex, strip } from './ethUtils';
+import { fromEther, fromIntegerString, fromWei } from './ethConverter';
+import { isEip1559, strip } from './ethUtils';
 
 export const calculateTotal = (amount: string, fee: string): string => {
     try {
@@ -179,59 +171,6 @@ export const getGasLimitWithBuffer = (estimatedGasLimit: string | undefined) => 
         .multipliedBy(ETH_ESTIMATED_GAS_LIMIT_MULTIPLIER)
         .integerValue(BigNumber.ROUND_CEIL)
         .toFixed();
-};
-
-export const prepareEthereumTransaction = (
-    txInfo: EthTransactionData,
-): EthereumTransaction | EthereumTransactionEIP1559 => {
-    let result: EthereumTransaction | EthereumTransactionEIP1559;
-
-    const commonTxData = {
-        to: txInfo.to,
-        value: getSerializedAmount(txInfo.amount),
-        chainId: txInfo.chainId,
-        nonce: fromIntegerString(txInfo.nonce).toHex(),
-        gasLimit: fromIntegerString(txInfo.gasLimit).toHex(),
-        payment_req: txInfo.payment_req,
-    };
-
-    if (txInfo.maxFeePerGas) {
-        result = {
-            ...commonTxData,
-            gasPrice: undefined,
-            maxFeePerGas: fromGwei(txInfo.maxFeePerGas).toWei('hex'),
-            maxPriorityFeePerGas: fromGwei(txInfo.maxPriorityFeePerGas || '0').toWei('hex'),
-        } satisfies EthereumTransactionEIP1559;
-    } else if (txInfo.gasPrice) {
-        result = {
-            ...commonTxData,
-            gasPrice: fromGwei(txInfo.gasPrice).toWei('hex'),
-            maxFeePerGas: undefined,
-            maxPriorityFeePerGas: undefined,
-        } satisfies EthereumTransaction;
-    } else {
-        throw new Error('No gas price or maxFeePerGas and maxPriorityFeePerGas provided');
-    }
-
-    if (!txInfo.token && txInfo.data) {
-        result.data = sanitizeHex(txInfo.data);
-    }
-
-    if (txInfo.token) {
-        const isApprovalTx = isEvmApprovalTx(txInfo.data);
-
-        if (txInfo.data && txInfo.data !== '0x' && !isApprovalTx) {
-            result.data = sanitizeHex(txInfo.data);
-        } else {
-            result.data = isApprovalTx
-                ? txInfo.data
-                : getSerializedErc20Transfer(txInfo.token, txInfo.to, txInfo.amount);
-            result.to = txInfo.token.contract;
-        }
-        result.value = '0x00';
-    }
-
-    return result;
 };
 
 type GetConvertedOrDefaultFeeLevelsProps = {
