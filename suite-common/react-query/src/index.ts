@@ -21,7 +21,7 @@ export {
     partialMatchKey,
     skipToken,
 } from '@tanstack/react-query';
-export { createQueryKeys } from '@lukemorales/query-key-factory';
+export { createQueryKeys, type QueryKeyRegistry, type QueryKeySchema } from './createQueryKeys';
 export { type ScopedQueryKeyRegistries } from './scopedQueryKeyRegistries';
 export {
     createQueryClient,
