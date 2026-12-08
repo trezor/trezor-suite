@@ -147,7 +147,6 @@ export const Feature = {
     // Feature flags implemented only for mobile app
     firmwareUpdate: 'device.firmware.update',
     inAppRating: 'inAppRating',
-    demoAccountQuestionnaire: 'demoAccountQuestionnaire',
     activityCenter: 'activityCenter',
 } as const;
 
