@@ -34,25 +34,28 @@ import {
     selectAccountStakeTypeTransactionsWithTokenTransfers,
     selectAccountYieldVaultTransactionsWithTokenTransfers,
 } from '@suite-native/tokens';
+import {
+    OlderHistoryStatus,
+    TransactionListEmptyState,
+    TransactionListGroupTitle,
+    TransactionListItem,
+    TransactionsListFooter,
+    getNextRequestedTransactionCount,
+    getOlderHistoryPage,
+    transactionsToTokenMetadataSources,
+    useFetchMissingTransactionFiatRates,
+    useRefreshAccounts,
+} from '@suite-native/transactions';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { exhaustive } from '@trezor/type-utils';
 import { arrayPartition } from '@trezor/utils';
 
-import { useFetchMissingTransactionFiatRates } from '../hooks/useFetchMissingTransactionFiatRates';
-import { useRefreshAccounts } from '../hooks/useRefreshAccounts';
-import { transactionsToTokenMetadataSources } from '../transactionsToTokenMetadataSources';
-import { getNextRequestedTransactionCount, getOlderHistoryPage } from '../utils';
-import { OlderHistoryStatus } from './OlderHistoryStatus';
-import { TransactionListEmptyState } from './TransactionListEmptyState';
-import { TransactionListGroupTitle } from './TransactionListGroupTitle';
-import { TransactionListItem } from './TransactionListItem';
-import { TransactionsListFooter } from './TransactionsListFooter';
+type EarnTransactionListItem = WalletAccountTransaction | MonthKey;
 
-type TransactionListItem = WalletAccountTransaction | MonthKey;
-
-type TransactionListFilter = { type: 'staking' } | { type: 'yield'; vaultContract: TokenAddress };
+type EarnTransactionListFilter =
+    { type: 'staking' } | { type: 'yield'; vaultContract: TokenAddress };
 
 const YIELD_AUTO_FILL_PAGE_LIMIT = 4;
 
@@ -83,19 +86,19 @@ const sortPendingTransactions = (a: WalletAccountTransaction, b: WalletAccountTr
     return a.blockTime - b.blockTime;
 };
 
-type AccountTransactionProps = {
+type EarnTransactionListProps = {
     listHeaderComponent: JSX.Element;
     account: Account;
-    filter: TransactionListFilter;
+    filter: EarnTransactionListFilter;
     onRefresh?: () => Promise<unknown>;
 };
 
-export const TransactionList = ({
+export const EarnTransactionList = ({
     listHeaderComponent,
     account,
     filter,
     onRefresh,
-}: AccountTransactionProps) => {
+}: EarnTransactionListProps) => {
     const accountKey = account.key;
     const { dispatch } = useServices(injectDispatch);
     const { bottom } = useBannerAwareSafeAreaInsets();
@@ -218,7 +221,7 @@ export const TransactionList = ({
         }
     }, [isInitialPageLoaded, handleOnLoadMore]);
 
-    const data = useMemo((): TransactionListItem[] => {
+    const data = useMemo((): EarnTransactionListItem[] => {
         // groupTransactionsByDate now sorts also pending transactions, if they have blockTime set.
         // This is here to keep the original behavior of having pending transactions in one group
         // at the beginning of the list.
@@ -292,7 +295,7 @@ export const TransactionList = ({
     });
 
     const renderItem = useCallback(
-        ({ item, index }: { item: TransactionListItem; index: number }) => {
+        ({ item, index }: { item: EarnTransactionListItem; index: number }) => {
             if (typeof item === 'string') {
                 return <TransactionListGroupTitle monthKey={item} />;
             }
@@ -313,7 +316,7 @@ export const TransactionList = ({
         <TokenMetadataProvider sources={transactionsToTokenMetadataSources(transactions)}>
             <Box flex={1}>
                 {scrollDivider}
-                <FlashList<TransactionListItem>
+                <FlashList<EarnTransactionListItem>
                     data={data}
                     renderItem={renderItem}
                     contentContainerStyle={applyStyle(sectionListContainerStyle)}

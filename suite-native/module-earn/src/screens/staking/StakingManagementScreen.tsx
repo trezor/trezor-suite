@@ -12,11 +12,11 @@ import {
 } from '@suite-common/wallet-core';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { type RootStackParamList, type RootStackRoutes, Screen } from '@suite-native/navigation';
-import { TransactionList } from '@suite-native/transactions';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { EarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfolioTrackerGuard';
+import { EarnTransactionList } from '../../components/earn/EarnTransactionList';
 import { SolanaStakingRewardsList } from '../../components/staking/SolanaStakingRewardsList';
 import { StakingManagementListHeader } from '../../components/staking/StakingManagementListHeader';
 import { StakingManagementScreenHeader } from '../../components/staking/StakingManagementScreenHeader';
@@ -65,7 +65,7 @@ export const StakingManagementScreen = () => {
                             onRefresh={refreshProductInfoNow}
                         />
                     ) : (
-                        <TransactionList
+                        <EarnTransactionList
                             account={account}
                             onRefresh={refreshProductInfoNow}
                             listHeaderComponent={listHeaderComponent}

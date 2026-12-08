@@ -385,23 +385,27 @@ export const getTransactionDateGroupKey = (
     return keyFormatter(new Date(transaction.blockTime * 1000));
 };
 
-export type GroupedTransactionsByDate = Record<string, WalletAccountTransaction[]>;
+export type GroupedTransactionsByDate<
+    T extends WalletAccountTransaction = WalletAccountTransaction,
+> = Record<string, T[]>;
 /**
  * Returns object with transactions grouped by a date. Key is a string in YYYY-MM-DD format.
  *
- * @param {WalletAccountTransaction[]} transactions
+ * @param {T[]} transactions
  */
-export const groupTransactionsByDate = (
-    transactions: WalletAccountTransaction[],
+export const groupTransactionsByDate = <
+    T extends WalletAccountTransaction = WalletAccountTransaction,
+>(
+    transactions: T[],
     groupBy: 'day' | 'month' = 'day',
-): GroupedTransactionsByDate =>
+): GroupedTransactionsByDate<T> =>
     // Note: We should use ts-belt for sorting this array but currently, there can be undefined inside
     // Built-in sort doesn't include undefined elements but ts-belt does so there will be some refactoring involved.
     [...transactions]
         // There could be some undefined/null in array, not sure how it happens. Maybe related to pagination?
         .filter(transaction => !!transaction)
         .sort(sortByBlockHeight)
-        .reduce<GroupedTransactionsByDate>((r, item) => {
+        .reduce<GroupedTransactionsByDate<T>>((r, item) => {
             // pending txs are grouped as 'no-blocktime' only if blockTime is unavailable (otherwise sorted by blockTime)
             const key = getTransactionDateGroupKey(item, groupBy);
             const group = r[key];
