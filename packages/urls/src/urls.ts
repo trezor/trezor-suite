@@ -311,10 +311,6 @@ export const NETWORK_RESERVE_URL: Url = withPlatformUtm(
     'https://trezor.io/learn/supported-assets/ethereum-layer-2-EVM/network-reserve-for-base-optimism-and-solana',
 );
 
-export const HELP_CENTER_T3W1_INTRODUCTION_URL: Url = withPlatformUtm(
-    'https://trezor.io/trezor-safe-7',
-);
-
 // =====================
 // 🛠️ SERVICES
 // =====================
@@ -354,14 +350,6 @@ export const DASHBOARD_BANNER_HOLIDAY_DEALS_URL: Url = 'https://trezor.io/holida
 
 export const ESHOP_KEEP_METAL_MULTI_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-multi-share',
-);
-
-export const ESHOP_WHAT_IS_A_HARDWARE_WALLET_URL: Url = withPlatformUtm(
-    'https://trezor.io/what-is-a-hardware-wallet',
-);
-
-export const ESHOP_WHY_TREZOR_IS_SECURE_URL: Url = withPlatformUtm(
-    'https://trezor.io/why-trezor-is-secure',
 );
 
 // =====================
