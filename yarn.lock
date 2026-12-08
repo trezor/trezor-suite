@@ -13787,7 +13787,6 @@ __metadata:
     "@suite-native-app/module-authenticity-checks": "workspace:*"
     "@suite-native-app/module-authorize-device": "workspace:*"
     "@suite-native-app/module-connect-popup": "workspace:*"
-    "@suite-native-app/module-demo-account-questionnaire": "workspace:*"
     "@suite-native-app/module-dev-utils": "workspace:*"
     "@suite-native-app/module-device-onboarding": "workspace:*"
     "@suite-native-app/module-device-settings": "workspace:*"
@@ -14353,28 +14352,6 @@ __metadata:
     react-native: "npm:0.88.1"
     react-native-reanimated: "npm:4.7.1"
     react-redux: "npm:9.3.1"
-  languageName: unknown
-  linkType: soft
-
-"@suite-native-app/module-demo-account-questionnaire@workspace:*, @suite-native-app/module-demo-account-questionnaire@workspace:suite-native-app/module-demo-account-questionnaire":
-  version: 0.0.0-use.local
-  resolution: "@suite-native-app/module-demo-account-questionnaire@workspace:suite-native-app/module-demo-account-questionnaire"
-  dependencies:
-    "@react-navigation/native": "npm:7.1.31"
-    "@react-navigation/native-stack": "npm:7.12.0"
-    "@suite-native/analytics": "workspace:*"
-    "@suite-native/atoms": "workspace:*"
-    "@suite-native/icons": "workspace:*"
-    "@suite-native/intl": "workspace:*"
-    "@suite-native/link": "workspace:*"
-    "@suite-native/navigation": "workspace:*"
-    "@trezor/dependency-injection": "workspace:*"
-    "@trezor/requirements": "workspace:*"
-    "@trezor/styles-native": "workspace:*"
-    "@trezor/urls": "workspace:*"
-    react: "npm:19.3.0"
-    react-native: "npm:0.88.1"
-    react-native-reanimated: "npm:4.7.1"
   languageName: unknown
   linkType: soft
 

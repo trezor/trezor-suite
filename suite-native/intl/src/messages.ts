@@ -5202,44 +5202,6 @@ export const messages = {
             searchInputPlaceholder: 'Search state',
         },
     },
-    moduleDemoAccountQuestionnaire: {
-        intro: {
-            title: 'Help improve Trezor Suite',
-            subtitle: 'Answer two quick questions to help us improve your experience.',
-            note: "It's anonymous and takes less than a minute.",
-            primaryCta: 'Sure, continue',
-            secondaryCta: "I'm not interested",
-        },
-        reason: {
-            title: 'What made you choose Trezor Suite?',
-            options: {
-                considering: "I'm considering a hardware wallet",
-                ad: 'I saw an ad online',
-                friend: 'A friend told me about Trezor',
-            },
-        },
-        suiteAction: {
-            title: 'What did you want to do in Trezor Suite?',
-            options: {
-                explore: 'I wanted to explore the app, its interactions, and its design.',
-                transaction: 'I wanted to send and receive crypto.',
-                hardwareWallet: 'I wanted to learn how a hardware wallet works with Trezor Suite.',
-            },
-        },
-        noneOption: 'None of the above',
-        success: {
-            title: 'Thanks for your help.',
-            subtitle:
-                'Your responses will help us prepare the best mobile experience for users like you.',
-            recommendationsHeading: 'You may also be interested in:',
-            recommendations: {
-                hardwareWallet: 'What is a hardware wallet?',
-                trezorSecurity: 'What makes Trezor secure?',
-                trezorSafe7: 'Introducing the new Trezor Safe 7',
-            },
-            backCta: 'Back to Dashboard',
-        },
-    },
     moduleClipboard: {
         copiedToClipboard: 'Copied to clipboard',
     },

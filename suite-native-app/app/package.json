@@ -77,7 +77,6 @@
         "@suite-native-app/module-authenticity-checks": "workspace:*",
         "@suite-native-app/module-authorize-device": "workspace:*",
         "@suite-native-app/module-connect-popup": "workspace:*",
-        "@suite-native-app/module-demo-account-questionnaire": "workspace:*",
         "@suite-native-app/module-dev-utils": "workspace:*",
         "@suite-native-app/module-device-onboarding": "workspace:*",
         "@suite-native-app/module-device-settings": "workspace:*",
