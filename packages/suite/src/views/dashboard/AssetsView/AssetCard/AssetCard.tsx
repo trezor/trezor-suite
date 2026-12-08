@@ -20,7 +20,7 @@ import {
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
 import { useIsTradingBuyAvailableForNetworkSymbol } from '@suite-common/trading';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
 import { type AmountUnit, isPositiveBalance } from '@suite-common/wallet-utils';

@@ -6,9 +6,8 @@ import {
     type FiatCurrenciesProps,
 } from 'invity-api';
 
-import { type NetworkSymbol } from '@suite-common/networks';
 import { renderHookWithQueryClient } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type TradingBuyCatalog,
