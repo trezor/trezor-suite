@@ -107,7 +107,9 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         resolvedAddress,
     });
 
-    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(
+        null,
+    );
 
     const correctAddress = (value: string): string => {
         if (!symbol) return value;
