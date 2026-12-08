@@ -1,12 +1,14 @@
 import type { CryptoId, ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { exchangeInitialState, initialState as tradingInitialState } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { useTradingExchangeTradeActions } from './useTradingExchangeTradeActions';
 import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
@@ -184,7 +186,13 @@ describe('cancelling a swap on the device', () => {
     });
 
     it('reports the cancellation once and nothing else', async () => {
-        const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
+        const { services } = createTestCompositionRoot<
+            WithServices<QueryClientDep>,
+            MockSuiteState
+        >({
+            preloadedState,
+            services: () => ({ queryClient: mockTradingQueryClient() }),
+        });
         const { result } = renderHookWithStoreProvider(() => useTradingExchangeTradeActions(), {
             services,
         });

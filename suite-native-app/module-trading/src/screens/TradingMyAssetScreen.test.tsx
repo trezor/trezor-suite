@@ -10,8 +10,12 @@ import {
     TradingStackRoutes,
 } from '@suite-native/navigation';
 import { fireEvent } from '@suite-native/test-utils-store';
-import { btc1NormalAccount } from '@suite-native/trading-fixtures';
-import { selectAccountsWithTokensToSellSectionListByTradingType } from '@suite-native/trading-state';
+import {
+    btc1NormalAccount,
+    getExchangeCatalog,
+    getSellCatalog,
+} from '@suite-native/trading-fixtures';
+import { selectAccountsWithTokensToSellSectionList } from '@suite-native/trading-state';
 import { type MyAsset } from '@suite-native/trading-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
@@ -44,7 +48,7 @@ jest.mock('@react-navigation/native', () => ({
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
 jest.mock('@suite-common/trading', () => ({
@@ -67,9 +71,7 @@ describe('TradingMyAssetScreen', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        jest.mocked(selectAccountsWithTokensToSellSectionListByTradingType).mockReturnValue(
-            sections,
-        );
+        jest.mocked(selectAccountsWithTokensToSellSectionList).mockReturnValue(sections);
     });
 
     it.each(['sell', 'exchange'] as const)(
@@ -86,11 +88,12 @@ describe('TradingMyAssetScreen', () => {
 
             await fireEvent.press(getByText('BTC'));
 
-            expect(selectAccountsWithTokensToSellSectionListByTradingType).toHaveBeenCalledWith(
+            expect(selectAccountsWithTokensToSellSectionList).toHaveBeenCalledWith(
                 expect.anything(),
-                tradingType,
-                // Only the sell section reads the sell catalog.
-                tradingType === 'sell' ? expect.any(Set) : undefined,
+                // Each section sends what its own catalog lists.
+                tradingType === 'sell'
+                    ? getSellCatalog().supportedCryptoCurrencies
+                    : getExchangeCatalog().sellCryptoIds,
             );
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,

@@ -1,5 +1,6 @@
 import type { CryptoId } from 'invity-api';
 
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -8,6 +9,7 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import {
+    getExchangeCatalog,
     getWalletState,
     invityDexQuote,
     mercuryoFixedWorstQuote,
@@ -16,8 +18,11 @@ import {
 import { useExchangeAnalyticReportCallback } from './useExchangeAnalyticReportCallback';
 
 const reportMock = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & {
+    queryClient: ReturnType<typeof mockTradingQueryClient>;
+} = {
     analytics: mockNativeAnalytics(reportMock),
+    queryClient: mockTradingQueryClient({ exchangeCatalog: getExchangeCatalog() }),
 };
 
 describe('useExchangeAnalyticReportCallback', () => {

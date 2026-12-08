@@ -11,10 +11,10 @@ import {
     type TradingSellType,
     type TradingSignAndPushError,
     type TradingSignAndPushSendFormTransactionProps,
+    getCachedTradingExchangeProviders,
     getCachedTradingSellCatalog,
     getSignAndPushRejectionError,
     parseCryptoId,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
     selectTradingSellSelectedQuote,
@@ -157,7 +157,7 @@ export const composeTradingTransactionThunk = createThunk<
 
             const providers =
                 tradeType === 'exchange'
-                    ? (selectTradingExchangeProviders(getState()) ?? {})
+                    ? (getCachedTradingExchangeProviders(extra.services.queryClient) ?? {})
                     : (getCachedTradingSellCatalog(extra.services.queryClient)?.providerInfos ??
                       {});
 

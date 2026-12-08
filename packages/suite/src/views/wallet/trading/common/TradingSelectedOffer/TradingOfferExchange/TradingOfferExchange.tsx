@@ -17,12 +17,12 @@ import {
     selectTradingExchangeActiveTrade,
     selectTradingExchangeFormStep,
     selectTradingExchangeIsLoading,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
     selectTradingExchangeSelectedQuoteTimestamp,
     useDexExchangeTxSimulation,
     useExchangeIssue,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -55,7 +55,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     const { handleClick, disabled } = useAsyncClickHandler();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const formStep = useSelector(selectTradingExchangeFormStep);
-    const providers = useSelector(selectTradingExchangeProviders);
+    const providers = useTradingExchangeProviders();
     const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
     const receiveAccount = useSelector(
         (state: AccountsRootState) => selectAccountByKey(state, receiveAccountKey) ?? undefined,

@@ -17,18 +17,19 @@ import {
     type TradingFormAccountRootState,
     getExchangeFromAddress,
     hasEip712SignDataType,
+    hasTradingExchangeProviders,
     requiresTokenApproval,
     selectTradingComposedTransactionInfo,
     selectTradingExchangeAmountLimits,
     selectTradingExchangeFormValues,
     selectTradingExchangeIsLoading,
-    selectTradingExchangeProviders,
     selectTradingExchangeSelectedQuote,
     selectTradingSelectedQuoteByFormValues,
     selectTradingSendAccount,
     selectTradingVerifiedAddress,
     tradingExchangeActions,
     tradingThunks,
+    useTradingExchangeCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
@@ -77,7 +78,8 @@ export const useTradingExchangeForm = ({
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const { data: exchangeCatalog, isError: hasExchangeCatalogFailed } =
+        useTradingExchangeCatalogQuery();
     const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
@@ -144,8 +146,8 @@ export const useTradingExchangeForm = ({
     const formIsValid = Object.keys(formState.errors).length === 0;
     const hasValues = !!outputAmount && !!receiveCryptoSelect && !!sendCryptoSelect;
     const isAmountEmpty = outputAmount === '';
-    const noProviders = Object.keys(exchangeProviders ?? {}).length === 0;
-    const isInitialDataLoading = !exchangeProviders;
+    const noProviders = !hasTradingExchangeProviders(exchangeCatalog);
+    const isInitialDataLoading = !exchangeCatalog && !hasExchangeCatalogFailed;
 
     const setAmountLimits = useCallback(
         (limits: TradingExchangeAmountLimitProps | undefined) => {
@@ -238,7 +240,7 @@ export const useTradingExchangeForm = ({
 
     useTradingFormReset({
         // The default assets are built from the coin info, which can arrive after the swap catalog.
-        isInfoReady: !!exchangeProviders && isCoinInfoSettled,
+        isInfoReady: (!!exchangeCatalog || hasExchangeCatalogFailed) && isCoinInfoSettled,
         reset,
         defaultValues: initialValues,
     });

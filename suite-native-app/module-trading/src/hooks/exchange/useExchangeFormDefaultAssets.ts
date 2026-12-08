@@ -1,8 +1,6 @@
-import { useSelector } from 'react-redux';
-
-import { selectExchangeBuyTradeableAssets } from '@suite-native/trading-state';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 
+import { useExchangeBuyTradeableAssets } from './useExchangeCatalogSelectors';
 import { useExchangeReceiveAssetChange } from './useExchangeReceiveAssetChange';
 import { useExchangeSendAssetChange } from './useExchangeSendAssetChange';
 import { resetExchangeForm } from '../../utils/exchange/exchangeFormResetUtils';
@@ -13,7 +11,7 @@ import {
 import { useTradingFormResetRequest } from '../general/form/useTradingFormResetRequest';
 
 export const useExchangeFormDefaultAssets = (form: ExchangeFormType) => {
-    const tradeableReceiveAssets = useSelector(selectExchangeBuyTradeableAssets);
+    const tradeableReceiveAssets = useExchangeBuyTradeableAssets();
     const sendSide = useExchangeSendAssetChange(form);
     const receiveSide = useExchangeReceiveAssetChange(form);
 

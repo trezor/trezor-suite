@@ -1,11 +1,7 @@
 import { type CryptoId, type ExchangeProviderInfo, type ExchangeTrade } from 'invity-api';
 
 import { type TradingExchangeAmountLimitProps } from '../../types';
-import {
-    type ExchangeInfo,
-    exchangeInitialState,
-    tradingExchangeActions,
-} from '../exchangeReducer';
+import { exchangeInitialState, tradingExchangeActions } from '../exchangeReducer';
 
 export const exchange: ExchangeProviderInfo = {
     name: 'test',
@@ -22,14 +18,6 @@ export const exchange: ExchangeProviderInfo = {
     supportUrl: 'https://support.test.io',
     kycPolicy: 'KYC is required',
     kycPolicyType: 'KYC-required',
-};
-
-const exchangeInfo: ExchangeInfo = {
-    providerInfos: {
-        test: exchange,
-    },
-    buyCryptoIds: ['bitcoin'] as CryptoId[],
-    sellCryptoIds: ['ethereum'] as CryptoId[],
 };
 
 const quotesRequest = {
@@ -73,20 +61,6 @@ const amountLimits: TradingExchangeAmountLimitProps = {
 };
 
 export const exchangeTradingFixtures = [
-    {
-        description: 'should save exchange info',
-        initialState: exchangeInitialState,
-        actions: [
-            {
-                type: tradingExchangeActions.saveExchangeInfo.type,
-                payload: exchangeInfo,
-            },
-        ],
-        result: {
-            ...exchangeInitialState,
-            exchangeInfo,
-        },
-    },
     {
         description: 'should save transaction id',
         initialState: exchangeInitialState,

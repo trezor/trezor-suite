@@ -16,10 +16,10 @@ import {
     type TradingExchangeFormProps,
     type TradingExchangeType,
     type TradingFormAccountRootState,
-    selectTradingExchangeBuyCryptoIds,
-    selectTradingExchangeSellCryptoIds,
     selectTradingSendAccount,
     useTradingCatalogStatus,
+    useTradingExchangeBuySupportedCryptoIds,
+    useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
 import { useFetchFees } from '@suite-common/wallet-core';
 import { Box, Column, Row, Skeleton, Text, Tooltip } from '@trezor/components';
@@ -127,8 +127,8 @@ export const TradingExchangeFormInputs = () => {
             setAmountLimits,
         });
 
-    const exchangeBuySupportedCryptoIds = useSelector(selectTradingExchangeBuyCryptoIds);
-    const exchangeSellSupportedCryptoIds = useSelector(selectTradingExchangeSellCryptoIds);
+    const exchangeBuySupportedCryptoIds = useTradingExchangeBuySupportedCryptoIds();
+    const exchangeSellSupportedCryptoIds = useTradingExchangeSellSupportedCryptoIds();
 
     const sendAmountError = errors.outputs?.[0]?.amount;
     const fillSendAmountLimit = useTradingAmountLimitFill({

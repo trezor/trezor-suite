@@ -11,7 +11,7 @@ import { type SectionListData } from '@suite-native/trading-atoms';
 import { ethAsset, getBtcAccount, getEthAccount } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     selectSellSelectedSendAccount,
     selectTradingFormResetRequestedFor,
     tradingActions,
@@ -27,11 +27,10 @@ type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
-const mockedSelectMyAssets =
-    selectAccountsWithTokensToSellSectionListByTradingType as unknown as jest.Mock;
+const mockedSelectMyAssets = selectAccountsWithTokensToSellSectionList as unknown as jest.Mock;
 
 const reportMock = jest.fn();
 const services: NativeAnalyticsDep = {

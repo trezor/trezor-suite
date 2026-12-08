@@ -1,6 +1,8 @@
 import { type BuyTrade, type Coins, type CryptoId, type SellFiatTrade } from 'invity-api';
 
 import coins from '../__fixtures__/coins.json';
+import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import {
     type TradingTransaction,
@@ -286,12 +288,34 @@ describe('tradeHistoryExportUtils', () => {
             const csv = prepareTradingHistoryCsv(labels)(state, [sellTrade], {
                 buy: undefined,
                 sell: undefined,
+                exchange: undefined,
             });
             const [, row] = csv.split('\n');
 
             // BTC ticker resolved from state coins, provider name falls back to the raw exchange id.
             expect(row).toBe(
                 'sell-order,2025-01-01T20:12:25.042Z,sell,1.22,BTC,Bitcoin,sell-send-hash,100,USD,,btcdirect-sell,SUCCESS,,sell-payment',
+            );
+        });
+
+        it('resolves the swap provider name from the exchange catalog', () => {
+            const exchangeCatalog: TradingExchangeCatalog = {
+                providerInfos: {
+                    changelly: { ...exchangeProvider, name: 'changelly', companyName: 'Changelly' },
+                },
+                buyCryptoIds: new Set(),
+                sellCryptoIds: new Set(),
+            };
+
+            const csv = prepareTradingHistoryCsv(labels)(state, [exchangeTrade], {
+                buy: undefined,
+                sell: undefined,
+                exchange: exchangeCatalog,
+            });
+            const [, row] = csv.split('\n');
+
+            expect(row).toBe(
+                'exchange-order,2025-02-12T20:11:03.042Z,swap,10.1232,USDC,Ethereum,exchange-send-hash,0.462586,BTC,Bitcoin,Changelly,SUCCESS,exchange-receive-hash,',
             );
         });
     });

@@ -1,13 +1,8 @@
 import { type RefObject, useCallback, useRef } from 'react';
 import { type TextInputInstance } from 'react-native';
-import { useSelector } from 'react-redux';
 
 import { type Account } from '@suite-common/wallet-types';
 import { HStack } from '@suite-native/atoms';
-import {
-    type CombinedSelectorsRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
-} from '@suite-native/trading-state';
 import { type TradeableAsset } from '@suite-native/trading-types';
 
 import { ExchangeSendAccountCryptoBalance } from './ExchangeSendAccountCryptoBalance';
@@ -17,6 +12,7 @@ import { useExchangeFormContext } from '../../../hooks/exchange/useExchangeFormC
 import { useExchangeSendAssetChange } from '../../../hooks/exchange/useExchangeSendAssetChange';
 import { useAssetSelectInputFocus } from '../../../hooks/general/useAssetSelectInputFocus';
 import { useMyAssetPickerNavigation } from '../../../hooks/general/useMyAssetPickerNavigation';
+import { useTradingMyAssets } from '../../../hooks/general/useTradingMyAssets';
 import { TradeableAssetButton } from '../../general/TradeableAssetButton';
 
 const ASSET_PICKER_TEST_ID = '@trading/exchange/asset-send-button';
@@ -26,9 +22,7 @@ export const ExchangeSendAssetPicker = () => {
     const baseCurrencyInputRef = useRef<TextInputInstance>(null);
     const form = useExchangeFormContext();
     const { requestInputFocus, focusRequestedInput } = useAssetSelectInputFocus();
-    const myAssets = useSelector((state: CombinedSelectorsRootState) =>
-        selectAccountsWithTokensToSellSectionListByTradingType(state, 'exchange'),
-    );
+    const myAssets = useTradingMyAssets('exchange');
     const { selectedAsset: selectedValue, changeAsset } = useExchangeSendAssetChange(form);
 
     const onAssetSelect = useCallback(

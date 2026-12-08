@@ -1,14 +1,15 @@
 import { isRejected } from '@reduxjs/toolkit';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { buildExchangeComposeInputs } from './buildExchangeComposeInputs';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingExchangeActiveTrade,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
@@ -27,13 +28,18 @@ export type ComposeExchangeTradeFeeLevelsThunkProps = {
 
 export type ComposeExchangeTradeFeeLevelsThunkState = ComposeTradingTransactionThunkState;
 
+export type ComposeExchangeTradeFeeLevelsThunkDeps = WithServices<QueryClientDep>;
+
 export const composeExchangeTradeFeeLevelsThunk = createThunk<
     string[] | undefined,
     ComposeExchangeTradeFeeLevelsThunkProps,
-    { state: ComposeExchangeTradeFeeLevelsThunkState }
+    {
+        state: ComposeExchangeTradeFeeLevelsThunkState;
+        extra: ComposeExchangeTradeFeeLevelsThunkDeps;
+    }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/composeTradeFeeLevels`,
-    async ({ account, decimals, shouldSendInSats }, { dispatch, getState, signal }) => {
+    async ({ account, decimals, shouldSendInSats }, { dispatch, getState, signal, extra }) => {
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const activeTrade = selectTradingExchangeActiveTrade(getState());
         const selectedTrade = activeTrade?.data ?? selectedQuote;
@@ -62,7 +68,7 @@ export const composeExchangeTradeFeeLevelsThunk = createThunk<
                 setMaxOutputId: undefined,
                 tradingFormState: getTradingFormState({
                     activeSection: 'exchange',
-                    providers: selectTradingExchangeProviders(getState()),
+                    providers: getCachedTradingExchangeProviders(extra.services.queryClient),
                     trade,
                     isSlip24Active: false,
                     sendAccountKey: account.key,

@@ -166,6 +166,7 @@ describe('TradeApi', () => {
     describe.each([
         ['getBuyList' as const, 'buy', tradeApiFixtures.buyList],
         ['getSellList' as const, 'sell', tradeApiFixtures.sellList],
+        ['getExchangeList' as const, 'exchange', tradeApiFixtures.exchangeList],
     ])('%s', (method, service, listFixture) => {
         it(`should get ${service} list`, async () => {
             (global.fetch as jest.Mock).mockResolvedValueOnce({
@@ -182,36 +183,6 @@ describe('TradeApi', () => {
             await expect(tradeApi[method]()).rejects.toBe(error);
         });
     });
-
-    describe.each([['getExchangeList' as const, 'exchange', tradeApiFixtures.exchangeList, []]])(
-        '%s',
-        (method, service, listFixture, returnValue) => {
-            it(`should get ${service} list`, async () => {
-                (global.fetch as jest.Mock).mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve(listFixture),
-                });
-
-                const list = await tradeApi[method]();
-                expect(list).toEqual(listFixture);
-            });
-
-            it(`should handle get ${service} list when the response is undefined`, async () => {
-                (global.fetch as jest.Mock).mockRejectedValueOnce(error);
-
-                const list = await tradeApi[method]();
-                expect(list).toEqual(returnValue);
-            });
-
-            it(`should handle get ${service} list when there is error`, async () => {
-                (global.fetch as jest.Mock).mockRejectedValueOnce(error);
-
-                const list = await tradeApi[method]();
-                expect(consoleSpy).toHaveBeenCalledWith(`[${method}]`, error);
-                expect(list).toEqual(returnValue);
-            });
-        },
-    );
 
     describe.each([
         [

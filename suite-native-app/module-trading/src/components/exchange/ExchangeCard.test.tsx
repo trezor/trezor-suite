@@ -1,6 +1,7 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
 import { TradingTokenMetadataProvider } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
@@ -11,7 +12,12 @@ import {
     renderWithStoreProvider,
     within,
 } from '@suite-native/test-utils-store';
-import { btcAsset, ethOnBaseAsset, usdcAsset } from '@suite-native/trading-fixtures';
+import {
+    btcAsset,
+    ethOnBaseAsset,
+    getExchangeCatalog,
+    usdcAsset,
+} from '@suite-native/trading-fixtures';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
 
@@ -30,28 +36,21 @@ const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = 
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
 };
 
+const createExchangeQueryClient = () =>
+    mockTradingQueryClient({
+        exchangeCatalog: { ...getExchangeCatalog(), buyCryptoIds: new Set() },
+    });
+
 describe('ExchangeCard', () => {
     let form: ExchangeFormType;
+    let queryClient: ReturnType<typeof createExchangeQueryClient>;
 
-    const preloadedState = createTradingPreloadedState({
-        tradeType: 'exchange',
-        overrides: {
-            wallet: {
-                trading: {
-                    exchange: {
-                        exchangeInfo: {
-                            buyCryptoIds: [],
-                        },
-                    },
-                },
-            },
-        },
-    });
+    const preloadedState = createTradingPreloadedState({ tradeType: 'exchange' });
 
     const renderForm = () =>
         renderHookWithStoreProvider(() => useExchangeForm(), {
             preloadedState,
-            services,
+            services: { ...services, queryClient },
         });
 
     const renderExchangeCard = () =>
@@ -60,6 +59,7 @@ describe('ExchangeCard', () => {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
+                queryClient,
             },
             wrapper: ({ children }) => (
                 <TradingTokenMetadataProvider>
@@ -69,6 +69,7 @@ describe('ExchangeCard', () => {
         });
 
     beforeEach(async () => {
+        queryClient = createExchangeQueryClient();
         const { result } = await renderForm();
         form = result.current;
     });
@@ -124,13 +125,6 @@ describe('ExchangeCard', () => {
             overrides: {
                 wallet: {
                     settings: { bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI },
-                    trading: {
-                        exchange: {
-                            exchangeInfo: {
-                                buyCryptoIds: [],
-                            },
-                        },
-                    },
                 },
             },
         });
@@ -149,6 +143,7 @@ describe('ExchangeCard', () => {
                 services: {
                     ...services,
                     networks: { networkIcon: mockNetworkIcon(), ...services.networks },
+                    queryClient,
                 },
                 wrapper: ({ children }) => (
                     <TradingTokenMetadataProvider>

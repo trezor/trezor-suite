@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import type { BuyTrade, CryptoId } from 'invity-api';
+import type { BuyTrade } from 'invity-api';
 
 import {
     type TradingBuyCatalog,
@@ -13,7 +13,6 @@ import {
     nonSanctionedRegional,
     selectTradingBuyAccountKey,
     selectTradingBuyReceiveAddress,
-    selectTradingBuySupportedCryptoIds,
     selectTradingCoins,
     selectValidTradingBuyQuotes,
 } from '@suite-common/trading';
@@ -22,14 +21,10 @@ import {
     selectAccountByKey,
     selectBaseCurrency,
 } from '@suite-common/wallet-core';
-import { FeatureFlag, selectIsFeatureFlagEnabled } from '@suite-native/feature-flags';
-import {
-    coinInfoToTradeableAsset,
-    getReceiveAccountFromAccountAndAddressString,
-} from '@suite-native/trading-atoms';
+import { getReceiveAccountFromAccountAndAddressString } from '@suite-native/trading-atoms';
 import { type BuyFormValues, type FiatCurrencyItem } from '@suite-native/trading-types';
 
-import { getAssetByEnabledNetworksFilter, getDefaultFiatCurrency } from '../utils';
+import { getDefaultFiatCurrency } from '../utils';
 import {
     selectTradingResidenceCountry,
     selectTradingResidenceCountrySubdivision,
@@ -39,7 +34,6 @@ import {
     createMemoizedSelector,
     createMemoizedSelectorWithAccounts,
     createMemoizedSelectorWithWalletSettings,
-    createTradingWithFeatureFlagsMemoizedSelector,
 } from '../reducers';
 
 const selectBuyReceiveAccount = (state: TradingRootState & AccountsRootState) => {
@@ -56,38 +50,6 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
         }
 
         return getReceiveAccountFromAccountAndAddressString(account, receiveAddress);
-    },
-);
-
-/**
- * The assets of the buy catalog's crypto ids that the coin info lists on an enabled network.
- */
-export const selectBuyTradeableAssets = createTradingWithFeatureFlagsMemoizedSelector(
-    [
-        (state, buyCatalogCryptoIds: ReadonlySet<CryptoId> | undefined) =>
-            selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds),
-        selectTradingCoins,
-        state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
-        state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreExperimentalOnlyNetworksEnabled),
-    ],
-    (cryptoIds, coins, areDebugOnlyNetworksEnabled, areExperimentalOnlyNetworksEnabled) => {
-        if (!coins || !cryptoIds) {
-            return [];
-        }
-
-        return cryptoIds
-            .flatMap(cryptoId => {
-                const coinInfo = coins[cryptoId];
-                if (!coinInfo) return [];
-
-                return [coinInfoToTradeableAsset(cryptoId, coinInfo)];
-            })
-            .filter(
-                getAssetByEnabledNetworksFilter(
-                    areDebugOnlyNetworksEnabled,
-                    areExperimentalOnlyNetworksEnabled,
-                ),
-            );
     },
 );
 

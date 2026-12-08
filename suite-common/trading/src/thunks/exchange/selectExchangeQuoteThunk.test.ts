@@ -4,10 +4,15 @@ import { type CryptoId, type ExchangeTradeQuoteRequest } from 'invity-api';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type SelectExchangeQuoteThunkState } from './selectExchangeQuoteThunk';
+import {
+    type SelectExchangeQuoteThunkDeps,
+    type SelectExchangeQuoteThunkState,
+} from './selectExchangeQuoteThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '../../constants';
-import { type ExchangeInfo, type TradingExchangeState } from '../../reducers/exchangeReducer';
+import { type TradingExchangeCatalog } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
+import { type TradingExchangeState } from '../../reducers/exchangeReducer';
 import { type QuoteRefetchingState, initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 
@@ -33,9 +38,9 @@ describe('selectExchangeQuoteThunk', () => {
         const send = quote.send as CryptoId;
         const receive = quote.receive as CryptoId;
 
-        const exchangeInfo: ExchangeInfo = {
-            buyCryptoIds: [send],
-            sellCryptoIds: [receive],
+        const exchangeCatalog: TradingExchangeCatalog = {
+            buyCryptoIds: new Set([send]),
+            sellCryptoIds: new Set([receive]),
 
             providerInfos: {
                 [quoteExchange]: {
@@ -70,8 +75,8 @@ describe('selectExchangeQuoteThunk', () => {
 
         return {
             quote,
+            exchangeCatalog,
             state: {
-                exchangeInfo,
                 quotesRequest,
             },
         };
@@ -80,8 +85,13 @@ describe('selectExchangeQuoteThunk', () => {
     const getMocks = (
         initialExchangeState?: Partial<TradingExchangeState>,
         refetchQuotesOverride?: Partial<QuoteRefetchingState>,
+        // `null` leaves the exchange catalog unloaded.
+        exchangeCatalog: TradingExchangeCatalog | null = getDataMocks().exchangeCatalog,
     ) => {
-        const { store } = createTestCompositionRoot<void, SelectExchangeQuoteThunkState>({
+        const { store } = createTestCompositionRoot<
+            SelectExchangeQuoteThunkDeps,
+            SelectExchangeQuoteThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -102,6 +112,11 @@ describe('selectExchangeQuoteThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({
+                    exchangeCatalog: exchangeCatalog ?? undefined,
+                }),
+            }),
         }).services;
 
         const mockNextStep = jest.fn();
@@ -214,12 +229,9 @@ describe('selectExchangeQuoteThunk', () => {
     });
 
     describe('should not be possible to save selected quote', () => {
-        it('when exchangeInfo is undefined', async () => {
+        it('when the exchange catalog is not loaded', async () => {
             const { quote, state } = getDataMocks();
-            const { store, mockNextStep } = getMocks({
-                ...state,
-                exchangeInfo: undefined,
-            });
+            const { store, mockNextStep } = getMocks(state, undefined, null);
 
             await store
                 .dispatch(

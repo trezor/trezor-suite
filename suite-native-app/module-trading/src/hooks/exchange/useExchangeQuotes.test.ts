@@ -1,6 +1,7 @@
 import { type Store } from '@reduxjs/toolkit';
 import { type BtcSwapComposeTemplate, type CryptoId } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type HandleExchangeRequestThunkProps,
     type MinimalExchangeFormProps,
@@ -28,13 +29,17 @@ import { PROTO } from '@trezor/connect';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeQuotes } from './useExchangeQuotes';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 const mockReport = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & QueryClientDep = {
     analytics: mockNativeAnalytics(mockReport),
+    queryClient: createTradingTestQueryClient(),
 };
 
 jest.mock('@trezor/react-utils', () => {

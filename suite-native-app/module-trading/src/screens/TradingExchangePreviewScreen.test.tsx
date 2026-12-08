@@ -37,7 +37,10 @@ import {
 } from './TradingExchangePreviewScreen';
 import { useDexExchangeTxSimulation } from '../hooks/exchange/useDexExchangeTxSimulation';
 import { useExchangeIssue } from '../hooks/exchange/useExchangeIssue';
-import { createTradingTestStore } from '../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -192,6 +195,7 @@ describe('TradingExchangePreviewScreen', () => {
                     ...services,
                     store: testStore,
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
             },
         );

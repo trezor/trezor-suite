@@ -2,6 +2,7 @@ import {
     type BuyTrade,
     type Coins,
     type CryptoId,
+    type ExchangeProviderInfo,
     type ExchangeTrade,
     type Platforms,
     type SellFiatTrade,
@@ -25,14 +26,11 @@ import {
     type TradingFormAccountRootState,
     type TradingRootStateWithDeviceAndAccounts,
     type TradingTxRootState,
-    type TradingTypeWithStoreCatalog,
     bestBuyQuotePerPaymentMethodProjection,
     bestSellQuotePerPaymentMethodProjection,
     selectDeviceHasTradingTrades,
     selectDeviceTradingTradesOrderedByDate,
     selectGroupedExchangeQuotes,
-    selectGroupedTradingExchangeQuotes,
-    selectIsTradingExchangeFullyLoaded,
     selectIsTradingNetworkFeeMissing,
     selectTradedAccountKeys,
     selectTradingAccountAccordingActiveSection,
@@ -51,26 +49,22 @@ import {
     selectTradingBuyQuotesRequest,
     selectTradingBuyReceiveAccount,
     selectTradingBuySelectedQuote,
-    selectTradingBuySupportedCryptoIds,
+    selectTradingCatalogSupportedCryptoIds,
     selectTradingCoinInfoByCryptoId,
     selectTradingCoinSymbolByCryptoId,
     selectTradingComposedTransactionInfo,
     selectTradingDisplayComposedFee,
-    selectTradingExchange,
     selectTradingExchangeActiveTrade,
     selectTradingExchangeAllowance,
     selectTradingExchangeAmountLimits,
-    selectTradingExchangeBuyCryptoIds,
     selectTradingExchangeCexQuotes,
     selectTradingExchangeDexQuoteApprovalPrefetchLoadingByQuoteId,
     selectTradingExchangeDexQuotes,
     selectTradingExchangeFormStep,
     selectTradingExchangeFormValues,
-    selectTradingExchangeInfo,
     selectTradingExchangeIsFromRedirect,
     selectTradingExchangeIsLoading,
     selectTradingExchangeLastErrorMessage,
-    selectTradingExchangeProviders,
     selectTradingExchangeQuoteToEstimate,
     selectTradingExchangeQuotes,
     selectTradingExchangeQuotesRequest,
@@ -78,7 +72,6 @@ import {
     selectTradingExchangeSelectedQuoteAllowance,
     selectTradingExchangeSelectedQuoteIsDex,
     selectTradingExchangeSelectedQuoteSwapSlippage,
-    selectTradingExchangeSellCryptoIds,
     selectTradingFormAccount,
     selectTradingFormCryptoId,
     selectTradingIsSlip24Allowed,
@@ -88,9 +81,7 @@ import {
     selectTradingPaymentMethodsByType,
     selectTradingPlatformByCryptoId,
     selectTradingPrefilledFromAccount,
-    selectTradingProviderByNameAndTradeType,
     selectTradingProviderMetadata,
-    selectTradingProvidersByTradeType,
     selectTradingQuotesByType,
     selectTradingQuotesPerPaymentMethodByType,
     selectTradingSelectedPaymentMethodByType,
@@ -109,8 +100,6 @@ import {
     selectTradingSellQuotesPerPaymentMethod,
     selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
-    selectTradingSellSupportedCryptoIds,
-    selectTradingSupportedSymbols,
     selectTradingSymbolAndContractAddressByCryptoId,
     selectTradingTradeByOrderId,
     selectTradingTrades,
@@ -130,9 +119,10 @@ import {
     TRADING_EXCHANGE_FORM_DEX,
     TRADING_SLIP24_SUPPORTED_NETWORK_TYPES,
 } from '../constants';
+import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
 import { getProviderMetadataFixture } from '../reducers/__fixtures__/providerMetadata';
 import { type TradingBuyState } from '../reducers/buyReducer';
-import { type ExchangeInfo, exchangeInitialState } from '../reducers/exchangeReducer';
+import { exchangeInitialState } from '../reducers/exchangeReducer';
 import { sellInitialState } from '../reducers/sellReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import type { TradingTransactionExchange, TradingTransactionSell, TradingType } from '../types';
@@ -241,23 +231,6 @@ describe('tradingSelectors', () => {
         ] as SellFiatTrade[],
     });
 
-    const getExchangeState = () => ({
-        ...initialState.exchange,
-        exchangeInfo: {
-            providerInfos: { test: tradeApiFixtures.buyList[0] },
-            buyCryptoIds: ['bitcoin'] as CryptoId[],
-            sellCryptoIds: [
-                'eos',
-                'bitcoin',
-                'bitcoin', // seems that there can be duplicated values
-                'ethereum',
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-                'ethereum--0xWithoutObjectInCoinsInfo', // there are values not presented in info.coins map
-            ] as CryptoId[],
-        },
-    });
-
     const getState = () =>
         ({
             wallet: {
@@ -270,7 +243,6 @@ describe('tradingSelectors', () => {
                     },
                     exchange: {
                         ...exchangeInitialState,
-                        ...getExchangeState(),
                         tradingAccountKey: accountEth.key,
                     },
                     sell: {
@@ -356,77 +328,6 @@ describe('tradingSelectors', () => {
 
     beforeEach(() => {
         state = { ...getState(), networks: mockNetworksState(supportedCoins) };
-    });
-
-    describe('selectTradingExchange', () => {
-        it('should return correct data', () => {
-            const expectedState = getExchangeState() as Record<string, any>;
-            expectedState.exchangeInfo.buyCryptoIds = new Set(['bitcoin']);
-            expectedState.exchangeInfo.sellCryptoIds = new Set([
-                'eos',
-                'bitcoin',
-                'ethereum',
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-                'ethereum--0xWithoutObjectInCoinsInfo',
-            ]);
-            expectedState.tradingAccountKey = accountEth.key;
-
-            expect(selectTradingExchange(state)).toEqual(expectedState);
-        });
-
-        it('should be stable', () => {
-            expect(selectTradingExchange(state)).toBe(selectTradingExchange(state));
-        });
-    });
-
-    describe('selectTradingExchangeInfo', () => {
-        it('should return correct data', () => {
-            expect(selectTradingExchangeInfo(state)).toEqual({
-                providerInfos: { test: expect.objectContaining({ name: 'test' }) },
-                buyCryptoIds: new Set(['bitcoin']),
-                sellCryptoIds: new Set([
-                    'eos',
-                    'bitcoin',
-                    'ethereum',
-                    'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                    'base--0x0000000000000000000000000000000000000000',
-                    'ethereum--0xWithoutObjectInCoinsInfo',
-                ]),
-            });
-        });
-
-        const stateExchangeWithUndefinedInfo = {
-            wallet: {
-                trading: {
-                    exchange: {},
-                },
-            },
-        } as TradingRootState;
-
-        it('should return undefined', () => {
-            expect(selectTradingExchangeInfo(stateExchangeWithUndefinedInfo)).toEqual(undefined);
-        });
-
-        it('should be stable', () => {
-            expect(selectTradingExchangeInfo(stateExchangeWithUndefinedInfo)).toBe(
-                selectTradingExchangeInfo(stateExchangeWithUndefinedInfo),
-            );
-        });
-    });
-
-    describe('selectTradingExchangeProviders', () => {
-        it('should return correct data', () => {
-            expect(selectTradingExchangeProviders(state)).toEqual(
-                state.wallet.trading.exchange.exchangeInfo?.providerInfos,
-            );
-        });
-
-        it('should be stable', () => {
-            expect(selectTradingExchangeProviders(state)).toBe(
-                selectTradingExchangeProviders(state),
-            );
-        });
     });
 
     it('selectTradingBuyQuotesRequest should return correct data', () => {
@@ -936,9 +837,9 @@ describe('tradingSelectors', () => {
         });
     });
 
-    describe('selectTradingBuySupportedCryptoIds', () => {
-        // There can be duplicates and ids that the coin info does not list.
-        const buyCatalogCryptoIds = new Set([
+    describe('selectTradingCatalogSupportedCryptoIds', () => {
+        // There can be ids that the coin info does not list.
+        const catalogCryptoIds = new Set([
             'eos',
             'bitcoin',
             'ethereum',
@@ -947,8 +848,8 @@ describe('tradingSelectors', () => {
             'ethereum--0xWithoutObjectInCoinsInfo',
         ] as CryptoId[]);
 
-        it('should select only coins presented in the buy catalog and info', () => {
-            expect(selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds)).toEqual([
+        it('should select only coins presented in the catalog and info', () => {
+            expect(selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds)).toEqual([
                 'bitcoin',
                 'ethereum',
                 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
@@ -963,7 +864,7 @@ describe('tradingSelectors', () => {
                 'bitcoin',
             ] as CryptoId[]);
 
-            expect(selectTradingBuySupportedCryptoIds(state, cryptoIds)).toEqual([
+            expect(selectTradingCatalogSupportedCryptoIds(state, cryptoIds)).toEqual([
                 'bitcoin',
                 'ethereum',
                 'base--0x0000000000000000000000000000000000000000',
@@ -971,137 +872,39 @@ describe('tradingSelectors', () => {
         });
 
         it('should be stable', () => {
-            const first = selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds);
-            const second = selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds);
+            const first = selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds);
+            const second = selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds);
 
             expect(first).toBe(second);
+        });
+
+        it('should keep the result of each catalog stable when called for another catalog', () => {
+            const otherCatalogCryptoIds = new Set(['bitcoin'] as CryptoId[]);
+
+            const first = selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds);
+            const other = selectTradingCatalogSupportedCryptoIds(state, otherCatalogCryptoIds);
+
+            expect(other).toEqual(['bitcoin']);
+            expect(selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds)).toBe(first);
+            expect(selectTradingCatalogSupportedCryptoIds(state, otherCatalogCryptoIds)).toBe(
+                other,
+            );
         });
 
         it('should be empty array when platforms are not set', () => {
             state.wallet.trading.info.platforms = undefined;
 
-            expect(selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds)).toEqual([]);
+            expect(selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds)).toEqual([]);
         });
 
         it('should be empty array when coins are not set', () => {
             state.wallet.trading.info.coins = undefined;
 
-            expect(selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds)).toEqual([]);
+            expect(selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds)).toEqual([]);
         });
 
-        it('should be empty array when supportedCryptoCurrencies are not set', () => {
-            expect(selectTradingBuySupportedCryptoIds(state, undefined)).toEqual([]);
-        });
-    });
-
-    describe('selectTradingSellSupportedCryptoIds', () => {
-        // There can be ids that the coin info does not list.
-        const sellCatalogCryptoIds = new Set([
-            'eos',
-            'bitcoin',
-            'ethereum',
-            'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-            'base--0x0000000000000000000000000000000000000000',
-            'ethereum--0xWithoutObjectInCoinsInfo',
-        ] as CryptoId[]);
-
-        it('should select only coins presented in the sell catalog and info', () => {
-            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([
-                'bitcoin',
-                'ethereum',
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-            ]);
-        });
-
-        it('should be stable', () => {
-            const first = selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds);
-            const second = selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when platforms are not set', () => {
-            state.wallet.trading.info.platforms = undefined;
-
-            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([]);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds)).toEqual([]);
-        });
-
-        it('should be empty array before the sell catalog loads', () => {
-            expect(selectTradingSellSupportedCryptoIds(state, undefined)).toEqual([]);
-        });
-    });
-
-    describe('selectTradingExchangeSellCryptoIds', () => {
-        it('should select only coins presented in exchangeInfo and info', () => {
-            expect(selectTradingExchangeSellCryptoIds(state)).toEqual([
-                'bitcoin',
-                'ethereum',
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-            ]);
-        });
-
-        it('should be stable', () => {
-            const first = selectTradingExchangeSellCryptoIds(state);
-            const second = selectTradingExchangeSellCryptoIds(state);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when platforms are not set', () => {
-            state.wallet.trading.info.platforms = undefined;
-
-            expect(selectTradingExchangeSellCryptoIds(state)).toEqual([]);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectTradingExchangeSellCryptoIds(state)).toEqual([]);
-        });
-
-        it('should be empty array when sellCryptoIds are not set', () => {
-            state.wallet.trading.exchange.exchangeInfo = undefined;
-
-            expect(selectTradingExchangeSellCryptoIds(state)).toEqual([]);
-        });
-    });
-
-    describe('selectTradingExchangeBuyCryptoIds', () => {
-        it('should select only coins presented in exchangeInfo and info', () => {
-            expect(selectTradingExchangeBuyCryptoIds(state)).toEqual(['bitcoin']);
-        });
-
-        it('should be stable', () => {
-            const first = selectTradingExchangeBuyCryptoIds(state);
-            const second = selectTradingExchangeBuyCryptoIds(state);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when platforms are not set', () => {
-            state.wallet.trading.info.platforms = undefined;
-
-            expect(selectTradingExchangeBuyCryptoIds(state)).toEqual([]);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectTradingExchangeBuyCryptoIds(state)).toEqual([]);
-        });
-
-        it('should be empty array when buyCryptoIds are not set', () => {
-            state.wallet.trading.exchange.exchangeInfo = undefined;
-
-            expect(selectTradingExchangeBuyCryptoIds(state)).toEqual([]);
+        it('should be empty array before the catalog loads', () => {
+            expect(selectTradingCatalogSupportedCryptoIds(state, undefined)).toEqual([]);
         });
     });
 
@@ -1240,63 +1043,13 @@ describe('tradingSelectors', () => {
         );
     });
 
-    describe('selectGroupedTradingExchangeQuotes', () => {
-        beforeEach(() => {
-            state.wallet.trading.exchange.exchangeInfo = {
-                providerInfos: {
-                    'fixed-provider': { isFixedRate: true },
-                    'float-provider': { isFixedRate: false },
-                },
-                buyCryptoIds: ['bitcoin'] as CryptoId[],
-                sellCryptoIds: ['ethereum'] as CryptoId[],
-            } as unknown as ExchangeInfo;
-            state.wallet.trading.exchange.quotes = [
-                {
-                    ...tradeApiFixtures.exchangeTrade,
-                    quoteId: 'fixed-quote',
-                    exchange: 'fixed-provider',
-                    isDex: false,
-                },
-                {
-                    ...tradeApiFixtures.exchangeTrade,
-                    quoteId: 'float-quote',
-                    exchange: 'float-provider',
-                    isDex: false,
-                },
-                {
-                    ...tradeApiFixtures.exchangeTrade,
-                    quoteId: 'dex-quote',
-                    exchange: 'dex-provider',
-                    isDex: true,
-                },
-            ];
-        });
-
-        it('should group exchange quotes into fixed, float, and dex buckets', () => {
-            expect(selectGroupedTradingExchangeQuotes(state)).toEqual({
-                fixed: [expect.objectContaining({ quoteId: 'fixed-quote' })],
-                float: [expect.objectContaining({ quoteId: 'float-quote' })],
-                dex: [expect.objectContaining({ quoteId: 'dex-quote' })],
-            });
-        });
-
-        it('should be stable', () => {
-            expect(selectGroupedTradingExchangeQuotes(state)).toBe(
-                selectGroupedTradingExchangeQuotes(state),
-            );
-        });
-    });
-
     describe('selectGroupedExchangeQuotes', () => {
+        const exchangeProviders: Record<string, ExchangeProviderInfo> = {
+            'fixed-provider': { ...exchangeProvider, name: 'fixed-provider', isFixedRate: true },
+            'float-provider': { ...exchangeProvider, name: 'float-provider', isFixedRate: false },
+        };
+
         beforeEach(() => {
-            state.wallet.trading.exchange.exchangeInfo = {
-                providerInfos: {
-                    'fixed-provider': { isFixedRate: true },
-                    'float-provider': { isFixedRate: false },
-                },
-                buyCryptoIds: ['bitcoin'] as CryptoId[],
-                sellCryptoIds: ['ethereum'] as CryptoId[],
-            } as unknown as ExchangeInfo;
             state.wallet.trading.exchange.quotes = [
                 {
                     ...tradeApiFixtures.exchangeTrade,
@@ -1320,7 +1073,7 @@ describe('tradingSelectors', () => {
         });
 
         it('should group quotes into fixed and float only, treating unrecognized providers as float', () => {
-            expect(selectGroupedExchangeQuotes(state)).toEqual({
+            expect(selectGroupedExchangeQuotes(state, exchangeProviders)).toEqual({
                 fixed: [expect.objectContaining({ quoteId: 'fixed-quote' })],
                 float: [
                     expect.objectContaining({ quoteId: 'float-quote' }),
@@ -1329,18 +1082,26 @@ describe('tradingSelectors', () => {
             });
         });
 
+        it('should group every quote as float before the exchange catalog loads', () => {
+            expect(selectGroupedExchangeQuotes(state, undefined)).toEqual({
+                fixed: [],
+                float: [
+                    expect.objectContaining({ quoteId: 'fixed-quote' }),
+                    expect.objectContaining({ quoteId: 'float-quote' }),
+                    expect.objectContaining({ quoteId: 'dex-quote' }),
+                ],
+            });
+        });
+
         it('should be stable', () => {
-            expect(selectGroupedExchangeQuotes(state)).toBe(selectGroupedExchangeQuotes(state));
+            expect(selectGroupedExchangeQuotes(state, exchangeProviders)).toBe(
+                selectGroupedExchangeQuotes(state, exchangeProviders),
+            );
         });
     });
 
     describe('selectTradingExchangeDexQuotes', () => {
         it('should return dex exchange quotes only', () => {
-            state.wallet.trading.exchange.exchangeInfo = {
-                providerInfos: {},
-                buyCryptoIds: ['bitcoin'] as CryptoId[],
-                sellCryptoIds: ['ethereum'] as CryptoId[],
-            } as unknown as ExchangeInfo;
             state.wallet.trading.exchange.quotes = [
                 {
                     ...tradeApiFixtures.exchangeTrade,
@@ -1362,14 +1123,6 @@ describe('tradingSelectors', () => {
 
     describe('selectTradingExchangeCexQuotes', () => {
         it('should return non-dex exchange quotes only', () => {
-            state.wallet.trading.exchange.exchangeInfo = {
-                providerInfos: {
-                    'fixed-provider': { isFixedRate: true },
-                    'float-provider': { isFixedRate: false },
-                },
-                buyCryptoIds: ['bitcoin'] as CryptoId[],
-                sellCryptoIds: ['ethereum'] as CryptoId[],
-            } as unknown as ExchangeInfo;
             state.wallet.trading.exchange.quotes = [
                 {
                     ...tradeApiFixtures.exchangeTrade,
@@ -1485,14 +1238,6 @@ describe('tradingSelectors', () => {
 
         describe('exchange', () => {
             beforeEach(() => {
-                state.wallet.trading.exchange.exchangeInfo = {
-                    providerInfos: {
-                        'fixed-provider': { isFixedRate: true },
-                        'float-provider': { isFixedRate: false },
-                    },
-                    buyCryptoIds: ['bitcoin'] as CryptoId[],
-                    sellCryptoIds: ['ethereum'] as CryptoId[],
-                } as unknown as ExchangeInfo;
                 state.wallet.trading.exchange.quotes = [
                     {
                         ...tradeApiFixtures.exchangeTrade,
@@ -2294,37 +2039,6 @@ describe('tradingSelectors', () => {
         });
     });
 
-    describe('selectIsTradingExchangeFullyLoaded', () => {
-        it('should be false when trading info is empty', () => {
-            state.wallet.trading.exchange = {
-                ...initialState.exchange,
-                exchangeInfo: {
-                    providerInfos: {},
-                    buyCryptoIds: [],
-                    sellCryptoIds: [],
-                },
-            };
-
-            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be false when trading exchangeInfo is empty', () => {
-            state.wallet.trading.exchange.exchangeInfo = undefined;
-
-            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be false when providers info is empty', () => {
-            state.wallet.trading.exchange.exchangeInfo!.providerInfos = {};
-
-            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(false);
-        });
-
-        it('should be true otherwise', () => {
-            expect(selectIsTradingExchangeFullyLoaded(state)).toBe(true);
-        });
-    });
-
     describe('selectTradingSellQuotes', () => {
         it('should return quotes from trading sell state', () => {
             expect(selectTradingSellQuotes(state)).toBe(state.wallet.trading.sell.quotes);
@@ -2447,79 +2161,6 @@ describe('tradingSelectors', () => {
 
         it('should return an empty array for exchange type', () => {
             expect(selectTradingQuotesPerPaymentMethodByType(state, 'exchange')).toEqual([]);
-        });
-    });
-
-    describe('selectTradingProvidersByTradeType', () => {
-        it.each([['exchange', () => state.wallet.trading.exchange.exchangeInfo?.providerInfos]] as [
-            TradingTypeWithStoreCatalog,
-            () => unknown,
-        ][])('should return the providers for %s', (type, expected) => {
-            expect(selectTradingProvidersByTradeType(state, type)).toEqual(expected());
-        });
-
-        it('should throw an error for an invalid trade type', () => {
-            expect(() =>
-                selectTradingProvidersByTradeType(state, 'invalid' as TradingTypeWithStoreCatalog),
-            ).toThrow('Unreachable case: ["invalid"]');
-        });
-    });
-
-    describe('selectTradingProviderByNameAndTradeType', () => {
-        it('should return the correct provider for exchange trade type', () => {
-            const providerName = 'provider2';
-            state.wallet.trading.exchange.exchangeInfo = {
-                ...state.wallet.trading.exchange.exchangeInfo,
-                providerInfos: {
-                    [providerName]: { name: providerName },
-                },
-            } as unknown as ExchangeInfo;
-
-            const result = selectTradingProviderByNameAndTradeType(state, providerName, 'exchange');
-            expect(result).toEqual({ name: providerName });
-        });
-
-        it('should return undefined if provider name is not provided', () => {
-            const result = selectTradingProviderByNameAndTradeType(state, undefined, 'exchange');
-            expect(result).toBeUndefined();
-        });
-
-        it('should return undefined if provider is not found', () => {
-            const result = selectTradingProviderByNameAndTradeType(
-                state,
-                'nonexistent',
-                'exchange',
-            );
-            expect(result).toBeUndefined();
-        });
-
-        it('should throw an error for an invalid trade type', () => {
-            expect(() =>
-                selectTradingProviderByNameAndTradeType(state, 'provider1', 'invalid' as any),
-            ).toThrow('Unreachable case: ["invalid"]');
-        });
-    });
-
-    describe('selectTradingSupportedSymbols', () => {
-        const supportedSymbols = [
-            'bitcoin',
-            'ethereum',
-            'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-            'base--0x0000000000000000000000000000000000000000',
-        ];
-
-        it('should return supported symbols of the sell catalog for sell', () => {
-            const sellCatalogCryptoIds = new Set([...supportedSymbols, 'eos'] as CryptoId[]);
-
-            expect(selectTradingSupportedSymbols(state, 'sell', sellCatalogCryptoIds)).toEqual(
-                supportedSymbols,
-            );
-        });
-
-        it('should return supported symbols for exchange', () => {
-            expect(selectTradingSupportedSymbols(state, 'exchange', undefined)).toEqual(
-                supportedSymbols,
-            );
         });
     });
 

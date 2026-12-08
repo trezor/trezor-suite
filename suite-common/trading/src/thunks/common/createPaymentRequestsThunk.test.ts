@@ -21,6 +21,7 @@ import { getNonceThunk } from './getNonce';
 import { getPurchaseAddressThunk } from './getPurchaseAddress';
 import { getRefundAddressThunk } from './getRefundAddress';
 import { mockTradingQueryClient } from '../../../mocks';
+import { type TradingExchangeCatalog } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
@@ -124,7 +125,7 @@ describe('createPaymentRequestsThunk', () => {
         ],
     } as any;
 
-    const mockExchangeInfo = {
+    const mockExchangeCatalog: TradingExchangeCatalog = {
         providerInfos: {
             changelly: {
                 name: 'changelly',
@@ -143,6 +144,8 @@ describe('createPaymentRequestsThunk', () => {
                 kycPolicyType: 'KYC-required',
             },
         },
+        buyCryptoIds: new Set(),
+        sellCryptoIds: new Set(),
     };
 
     const mockSellQuote = {
@@ -253,7 +256,10 @@ describe('createPaymentRequestsThunk', () => {
                 },
             },
             services: () => ({
-                queryClient: mockTradingQueryClient({ sellCatalog: mockSellCatalog }),
+                queryClient: mockTradingQueryClient({
+                    sellCatalog: mockSellCatalog,
+                    exchangeCatalog: mockExchangeCatalog,
+                }),
             }),
         }).services.store;
 
@@ -307,7 +313,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: mockExchangeQuote,
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: mockAccount.key,
                     receiveAddress: mockExchangeQuote.receiveAddress,
                 },
@@ -335,7 +340,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: mockExchangeQuote,
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: mockAccount.key,
                     receiveAddress: mockExchangeQuote.receiveAddress,
                 },
@@ -370,7 +374,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: { ...mockExchangeQuote, orderId: undefined },
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: mockAccount.key,
                     receiveAddress: mockExchangeQuote.receiveAddress,
                 },
@@ -396,7 +399,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: mockExchangeQuote,
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: undefined, // missing
                 },
             });
@@ -423,7 +425,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: mockExchangeQuote,
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: mockAccount.key,
                     receiveAddress: mockExchangeQuote.receiveAddress,
                 },
@@ -457,7 +458,6 @@ describe('createPaymentRequestsThunk', () => {
                     selectedQuote: {
                         ...mockExchangeQuote,
                     },
-                    exchangeInfo: mockExchangeInfo,
                     receiveAccountKey: mockAccount.key,
                     receiveAddress: mockExchangeQuote.receiveAddress,
                 },
@@ -789,7 +789,6 @@ describe('createPaymentRequestsThunk', () => {
             const store = createMockStore({
                 exchange: {
                     selectedQuote: mockExchangeQuote,
-                    exchangeInfo: mockExchangeInfo,
                 },
             });
 

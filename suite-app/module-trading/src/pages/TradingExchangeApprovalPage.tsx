@@ -5,7 +5,7 @@ import {
     TradingTokenMetadataProvider,
     parseCryptoId,
     selectTradingExchangeFormValues,
-    selectTradingExchangeProviders,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { Column } from '@trezor/components';
 import { FlowStep, FlowStepList } from '@trezor/product-components';
@@ -23,7 +23,7 @@ export const TradingExchangeApprovalPage = () => {
     const { account, quote, steps, spender, pendingApprovalTxid, currentAllowance, isFlowMissing } =
         useTradingExchangeApprovalFlow();
     const formValues = useSelector(selectTradingExchangeFormValues);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const exchangeProviders = useTradingExchangeProviders();
 
     if (isFlowMissing || !account || !quote?.send) {
         return null;

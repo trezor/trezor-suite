@@ -24,11 +24,7 @@ jest.mock('@suite-common/device', () => ({
 }));
 
 jest.mock('../../hooks/exchange/useExchangeData', () => ({
-    useExchangeData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
+    useExchangeData: () => ({ isLoading: false, hasProviders: true }),
 }));
 
 jest.mock('@suite-native/trading-state', () => ({
