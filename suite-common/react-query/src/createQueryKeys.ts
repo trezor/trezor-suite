@@ -92,10 +92,8 @@ const createEntries = (base: readonly unknown[], schema: QueryKeySchema): object
  * Typed query keys of one feature, each prefixed with the feature's scope and the key's name,
  * so `_def` of a registry or a key is the prefix that matches every query under it.
  *
- * There is deliberately no `mergeQueryKeys`: an app exposes its registries as one namespace
- * (`import * as registries`) typed with `ScopedQueryKeyRegistries`, which gives the same shape
- * from a single list and keeps the emitted declaration small, where a merged object's type would
- * have to be written out by hand.
+ * There is deliberately no `mergeQueryKeys`: code imports each registry from the package that
+ * owns it.
  */
 export const createQueryKeys = <const Scope extends string, Schema extends QueryKeySchema>(
     scope: Scope,
