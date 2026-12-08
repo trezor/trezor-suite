@@ -87,13 +87,6 @@ export const goto = [
         hash: '/btc/0',
         result: '/accounts',
     },
-    {
-        description: `ui locked`,
-        state: {
-            locks: { ui: 1 },
-        },
-        url: 'wallet-index',
-    },
 ];
 
 export const initialRedirection = [

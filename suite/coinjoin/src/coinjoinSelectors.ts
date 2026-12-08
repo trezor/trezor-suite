@@ -1,5 +1,5 @@
 import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/account';
-import { type LocksRootState, selectIsDeviceOrUiLocked } from '@suite/locks';
+import { type LocksRootState, selectIsDeviceLocked } from '@suite/locks';
 import { type SuiteLifecycleRootState, selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
 import { type DeviceRootState, selectDeviceStatus } from '@suite-common/device';
@@ -456,7 +456,7 @@ export const selectCoinjoinSessionBlockerByAccountKey = (
     if (account?.backendType === 'coinjoin' && account?.status === 'out-of-sync') {
         return 'ACCOUNT_OUT_OF_SYNC';
     }
-    if (selectIsDeviceOrUiLocked(state)) {
+    if (selectIsDeviceLocked(state)) {
         return 'DEVICE_LOCKED';
     }
     if (selectHasAnonymitySetError(state)) {

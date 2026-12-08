@@ -1,7 +1,7 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
-import { lockUI, locksReducer, selectIsRouterOrUiLocked } from '@suite/locks';
-import { modalReducer } from '@suite/modal';
+import { lockRouter, locksReducer, selectIsRouterLocked } from '@suite/locks';
+import { modalReducer, openModal } from '@suite/modal';
 import { type GotoThunkDeps, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { routes } from '@suite/router-config';
@@ -208,7 +208,7 @@ describe(createAutomationTools.name, () => {
         it('answers locked when navigation is locked', async () => {
             const store = createTestStore();
             const deps = createDeps(store);
-            store.dispatch(lockUI(true));
+            store.dispatch(openModal({ type: 'pin-mismatch' }));
 
             await expect(
                 getTool(deps, 'suite.goto').execute({ routeName: 'settings-index' }),
@@ -261,10 +261,10 @@ describe(createAutomationTools.name, () => {
 
             expect(
                 getTool(deps, 'suite.dispatch').execute({
-                    action: { type: lockUI.type, payload: true, meta: { origin: 'test' } },
+                    action: { type: lockRouter.type, payload: true, meta: { origin: 'test' } },
                 }),
             ).toEqual({ ok: true });
-            expect(selectIsRouterOrUiLocked(store.getState())).toBe(true);
+            expect(selectIsRouterLocked(store.getState())).toBe(true);
         });
 
         it('rejects an action without a type', () => {
