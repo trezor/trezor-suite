@@ -5,6 +5,8 @@ import { ContextMessage } from '@suite/message-system';
 import { selectTradeServerEnvironment } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
 import { Button, Column } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
 
 import { BuyContinueButton } from './components/BuyContinueButton';
 import { BuyDetails } from './components/BuyDetails';
@@ -18,6 +20,8 @@ import {
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAddress,
 } from './state/buyFormSelectors';
+import { buyFormActions } from './state/buyFormSlice';
+import { openBuyFormThunk } from './state/buyFormThunks';
 import { FormCard } from '../../components/FormCard/FormCard';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 import { TradingEnvironmentWarning } from '../../components/TradingEnvironmentWarning/TradingEnvironmentWarning';
@@ -32,15 +36,16 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
     const isSubmittable = useBuyFormSelector(selectBuyFormIsSubmittable);
     const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
-    const { open, close, submit } = useBuyFormActions();
+    const { submit } = useBuyFormActions();
+    const { dispatch } = useServices(injectDispatch);
 
     useEffect(() => {
-        open();
+        dispatch(openBuyFormThunk());
 
         return () => {
-            close();
+            dispatch(buyFormActions.closed());
         };
-    }, [open, close]);
+    }, [dispatch]);
 
     return (
         <ReceiveContextProvider onOpenDestinationTagGuide={onOpenDestinationTagGuide}>

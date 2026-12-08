@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
@@ -24,10 +23,7 @@ export const useBaseCurrencyRate = (ticker: TickerId | undefined) => {
             : undefined,
     );
 
-    const missingRateTickers = useMemo(
-        () => (ticker && rate === undefined ? [ticker] : NO_MISSING_TICKERS),
-        [ticker, rate],
-    );
+    const missingRateTickers = ticker && rate === undefined ? [ticker] : NO_MISSING_TICKERS;
 
     useMissingRateTickersQuery({ missingRateTickers, baseCurrencyCode: baseCurrency });
 

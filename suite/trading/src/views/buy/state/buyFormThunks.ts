@@ -1,11 +1,14 @@
 import { type AddressValidatorDep } from '@suite-common/networks';
 import {
+    type LoadInitialDataThunkDeps,
+    type LoadInitialDataThunkState,
     cryptoIdToNetworkSymbol,
     isReceiveAddressValid,
     selectTradingBuyExtraField,
     selectTradingBuyReceiveAccountKey,
     selectTradingBuyReceiveAddress,
     tradingBuyActions,
+    tradingThunks,
 } from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
@@ -86,3 +89,18 @@ export const submitBuyFormThunk = createThunk<void, void, { state: SubmitBuyForm
         dispatch(tradingBuyActions.setExtraField(selectBuyFormReceiveExtraField(getState())));
     },
 );
+
+export type OpenBuyFormThunkState = RestoreBuyFormReceiveAddressThunkState &
+    LoadInitialDataThunkState;
+
+export type OpenBuyFormThunkDeps = RestoreBuyFormReceiveAddressThunkDeps & LoadInitialDataThunkDeps;
+
+export const openBuyFormThunk = createThunk<
+    void,
+    void,
+    { state: OpenBuyFormThunkState; extra: OpenBuyFormThunkDeps }
+>(`${actionPrefix}/open`, (_, { dispatch }) => {
+    dispatch(buyFormActions.opened());
+    dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'buy' }));
+    dispatch(restoreBuyFormReceiveAddressThunk());
+});
