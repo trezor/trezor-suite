@@ -5,7 +5,12 @@ import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getTokensFixtures } from './__fixtures__/tokenUtils';
-import { enhanceTokensWithRates, getTokens, sortTokensWithRates } from './tokenUtils';
+import {
+    enhanceTokensWithRates,
+    getTokenFiatAmount,
+    getTokens,
+    sortTokensWithRates,
+} from './tokenUtils';
 
 describe('getTokens', () => {
     getTokensFixtures.forEach(
@@ -104,5 +109,66 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
     it('returns nothing for an account without tokens', () => {
         expect(sortTokens(undefined)).toEqual([]);
         expect(sortTokens([])).toEqual([]);
+    });
+});
+
+describe('getTokenFiatAmount', () => {
+    const SOL = asNetworkSymbol('sol');
+    const CONTRACT = toTokenAddress('So11111111111111111111111111111111111111112');
+    const token = mockAccountToken({
+        name: 'Hidden',
+        symbol: 'HID',
+        contract: CONTRACT,
+        balance: '10',
+    });
+
+    const createRateEntry = (overrides: Partial<RatesByKey[string]> = {}) => ({
+        lastTickerTimestamp: asTimestamp(0),
+        lastSuccessfulFetchTimestamp: asTimestamp(0),
+        isLoading: false,
+        error: null,
+        ticker: { symbol: SOL, tokenAddress: CONTRACT },
+        ...overrides,
+    });
+
+    it('returns the fiat amount when the token has a positive numeric rate', () => {
+        const [enhanced] = enhanceTokensWithRates([token], 'usd', SOL, {
+            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 2.5 }),
+        });
+
+        expect(getTokenFiatAmount(enhanced!)?.toFixed()).toBe('25');
+    });
+
+    it('returns null when the rate entry failed or is still loading without a numeric rate', () => {
+        const [failed] = enhanceTokensWithRates([token], 'usd', SOL, {
+            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({
+                error: 'Error: Missing token definition',
+            }),
+        });
+        const [loading] = enhanceTokensWithRates([token], 'usd', SOL, {
+            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ isLoading: true }),
+        });
+
+        expect(getTokenFiatAmount(failed!)).toBeNull();
+        expect(getTokenFiatAmount(loading!)).toBeNull();
+    });
+
+    it('returns null when the rate is zero, missing, or produces NaN', () => {
+        const [zeroRate] = enhanceTokensWithRates([token], 'usd', SOL, {
+            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 0 }),
+        });
+        const [missingRate] = enhanceTokensWithRates([token], 'usd', SOL, {});
+        const [nanBalance] = enhanceTokensWithRates(
+            [{ ...token, balance: 'not-a-number' }],
+            'usd',
+            SOL,
+            {
+                [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 2 }),
+            },
+        );
+
+        expect(getTokenFiatAmount(zeroRate!)).toBeNull();
+        expect(getTokenFiatAmount(missingRate!)).toBeNull();
+        expect(getTokenFiatAmount(nanBalance!)).toBeNull();
     });
 });

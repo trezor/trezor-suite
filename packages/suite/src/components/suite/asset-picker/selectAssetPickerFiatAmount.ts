@@ -3,9 +3,10 @@ import {
     type WalletSettingsRootState,
     selectFiatFromCryptoValue,
 } from '@suite-common/wallet-core';
-import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
+
+import { getTokenFiatAmount } from '#src/utils/wallet/tokenUtils';
 
 import { type AssetRowOption } from './types';
 
@@ -27,7 +28,7 @@ export const selectAssetPickerFiatAmount = (
     if (!cryptoAmount) return null;
 
     if (item.type === 'token') {
-        return item.token.fiatRate ? asBaseCurrencyAmount(item.token.fiatValue) : null;
+        return getTokenFiatAmount(item.token);
     }
 
     return selectFiatFromCryptoValue(state, cryptoAmount, item.account.symbol);

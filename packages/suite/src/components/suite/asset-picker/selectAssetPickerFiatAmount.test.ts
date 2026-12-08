@@ -64,7 +64,7 @@ describe('selectAssetPickerFiatAmount', () => {
         ).toBe(fiatAmount);
     });
 
-    it('returns the token fiat value only when the token has a rate', () => {
+    it('returns the token fiat value only when the token has a positive numeric rate', () => {
         expect(
             selectAssetPickerFiatAmount(state, createTokenOption(account, token), '2')?.toFixed(),
         ).toBe('8');
@@ -73,6 +73,33 @@ describe('selectAssetPickerFiatAmount', () => {
                 state,
                 createTokenOption(account, { ...token, balance: '0', fiatRate: undefined }),
                 '0',
+            ),
+        ).toBeNull();
+        expect(
+            selectAssetPickerFiatAmount(
+                state,
+                createTokenOption(account, {
+                    ...token,
+                    fiatRate: {
+                        ...fiatRate,
+                        rate: undefined,
+                        usdRate: undefined,
+                        error: 'Error: Missing token definition',
+                    },
+                    fiatValue: new BigNumber(0),
+                }),
+                '2',
+            ),
+        ).toBeNull();
+        expect(
+            selectAssetPickerFiatAmount(
+                state,
+                createTokenOption(account, {
+                    ...token,
+                    fiatRate: { ...fiatRate, rate: 0, usdRate: 0 },
+                    fiatValue: new BigNumber(0),
+                }),
+                '2',
             ),
         ).toBeNull();
     });

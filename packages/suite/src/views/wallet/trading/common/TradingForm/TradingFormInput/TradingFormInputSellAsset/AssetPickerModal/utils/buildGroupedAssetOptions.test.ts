@@ -140,8 +140,24 @@ describe('buildGroupedAssetOptions', () => {
             account,
             createToken({ fiatRate: undefined, fiatValue: new BigNumber('0') }),
         );
+        const failedRateTokenRow = createTokenOption(
+            account,
+            createToken({
+                fiatRate: {
+                    lastTickerTimestamp: asTimestamp(0),
+                    lastSuccessfulFetchTimestamp: asTimestamp(0),
+                    isLoading: false,
+                    error: 'Error: Missing token definition',
+                    ticker: { symbol: asNetworkSymbol('eth') },
+                },
+                fiatValue: new BigNumber('0'),
+            }),
+        );
 
-        expect(buildOptions({ assetRows: [tokenRow] })).toEqual([tokenRow]);
+        expect(buildOptions({ assetRows: [tokenRow, failedRateTokenRow] })).toEqual([
+            tokenRow,
+            failedRateTokenRow,
+        ]);
     });
 
     it('keeps a native coin without a fiat rate in the regular list', () => {

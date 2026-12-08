@@ -2,7 +2,13 @@ import { type TranslationId } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type GetTokensOutputType, getTokens } from '@suite-common/wallet-core';
-import { type Account, type Rate, type RatesByKey } from '@suite-common/wallet-types';
+import {
+    type Account,
+    type BaseCurrencyAmount,
+    type Rate,
+    type RatesByKey,
+    asBaseCurrencyAmount,
+} from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
@@ -60,6 +66,11 @@ export const enhanceTokensWithRates = (
 };
 
 export type EnahncedTokenInfoWithFiat = ReturnType<typeof enhanceTokensWithRates>[number];
+
+export const getTokenFiatAmount = (token: TokensWithRates): BaseCurrencyAmount | null =>
+    token.fiatRate?.rate && token.fiatRate.rate > 0 && !token.fiatValue.isNaN()
+        ? asBaseCurrencyAmount(token.fiatValue)
+        : null;
 
 export const getTokenAddressTranslationId = (networkType: NetworkType): TranslationId => {
     switch (networkType) {
