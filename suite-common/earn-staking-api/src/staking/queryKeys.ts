@@ -1,10 +1,11 @@
 import { createQueryKeys } from '@suite-common/react-query';
-import type { Account, AccountDescriptor, AccountKey } from '@suite-common/wallet-types';
+import type { AccountDescriptor, AccountKey } from '@suite-common/wallet-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { type StakingStatsNetworkSymbol, getSolanaRewardsTotal } from './services';
 
 export const earnStakingApiQueryKeys = createQueryKeys('earnStakingApi', {
-    solanaRewardsTotal: (symbol: Account['symbol'], descriptor: AccountDescriptor) => ({
+    solanaRewardsTotal: (symbol: NetworkSymbol, descriptor: AccountDescriptor) => ({
         queryKey: [symbol, descriptor],
         queryFn: async () => {
             const { total } = await getSolanaRewardsTotal({ routeParams: { address: descriptor } });
@@ -14,7 +15,7 @@ export const earnStakingApiQueryKeys = createQueryKeys('earnStakingApi', {
         staleTime: 1000 * 60 * 60, // 1 hour
     }),
     solanaRewards: (
-        symbol: Account['symbol'],
+        symbol: NetworkSymbol,
         descriptor: AccountDescriptor,
         offset: number,
         limit: number,

@@ -21,12 +21,12 @@
         "@suite-common/react-query": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@trezor/zod": "workspace:*",
         "react": "19.3.0"
     },
     "devDependencies": {
-        "@trezor/network-module-types": "workspace:*",
         "orval": "8.46.0",
         "prettier": "^3.10.1"
     }
