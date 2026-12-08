@@ -164,11 +164,12 @@ export const useYieldPendingTransactionTracking = ({
     const claimCompletionTxidRef = useRef<string | null>(null);
     const accountSymbol = account?.symbol;
 
-    const pendingTxStatus = useYieldPendingTxStatus({
+    const { status: pendingTxStatus, confirmedReceiptAmount } = useYieldPendingTxStatus({
         account,
         flowType,
         flowKey,
         pendingTransaction,
+        receiptToken: vault?.outputToken,
     });
 
     const isPendingTransactionUnresolved = pendingTxStatus === 'pending';
@@ -306,6 +307,9 @@ export const useYieldPendingTransactionTracking = ({
                 yieldActions.completeAction({
                     ...sessionParams,
                     amount: pendingTransaction.amount,
+                    ...(confirmedReceiptAmount !== null && {
+                        receiptAmount: confirmedReceiptAmount,
+                    }),
                 }),
             );
 
@@ -331,6 +335,7 @@ export const useYieldPendingTransactionTracking = ({
     }, [
         accountSymbol,
         analytics,
+        confirmedReceiptAmount,
         dispatch,
         flowKey,
         flowType,

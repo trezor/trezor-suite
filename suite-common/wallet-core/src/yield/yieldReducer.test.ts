@@ -514,6 +514,46 @@ describe('yieldReducer', () => {
             expect(getSession(state, 'deposit')?.result.completedAmount).toBe('10');
         });
 
+        describe('completed receipt amount', () => {
+            const pendingDepositWithEstimate = () =>
+                yieldReducer(
+                    initSession('deposit'),
+                    yieldActions.setPendingTx({
+                        flowType: 'deposit',
+                        flowKey: FLOW_KEY,
+                        tx: { type: 'deposit', txid: '0xdeposittxid', amount: '10' },
+                        receiptAmount: '9.5',
+                    }),
+                );
+
+            it('completes a deposit with the receipt amount the transaction minted', () => {
+                const state = yieldReducer(
+                    pendingDepositWithEstimate(),
+                    yieldActions.completeAction({
+                        flowType: 'deposit',
+                        flowKey: FLOW_KEY,
+                        amount: '10',
+                        receiptAmount: '9.4',
+                    }),
+                );
+
+                expect(getSession(state, 'deposit')?.result.completedReceiptAmount).toBe('9.4');
+            });
+
+            it('keeps the pre-signing estimate when the minted amount is unknown', () => {
+                const state = yieldReducer(
+                    pendingDepositWithEstimate(),
+                    yieldActions.completeAction({
+                        flowType: 'deposit',
+                        flowKey: FLOW_KEY,
+                        amount: '10',
+                    }),
+                );
+
+                expect(getSession(state, 'deposit')?.result.completedReceiptAmount).toBe('9.5');
+            });
+        });
+
         it('completes claim from the action step', () => {
             const state = yieldReducer(
                 initSession('claim'),
