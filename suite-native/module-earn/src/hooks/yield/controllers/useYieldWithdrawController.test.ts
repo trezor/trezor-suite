@@ -76,7 +76,7 @@ const tokenContract = toTokenAddress('0xtoken');
 
 // Omit thunk internals from the fee mock.
 const withdrawFees = {
-    fee: undefined,
+    feeInBaseUnits: null,
     formDraft: null,
     formDraftKey: '',
     hasFeeEstimationError: false,

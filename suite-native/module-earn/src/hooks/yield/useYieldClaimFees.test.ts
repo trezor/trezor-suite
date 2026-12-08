@@ -215,7 +215,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
             maxFeePerGas: '2000000000',
             maxPriorityFeePerGas: '1000000000',
         });
-        expect(result.current.feePreview?.fee).toBe('42000000000000');
+        expect(result.current.feeInBaseUnits).toBe('42000000000000');
         expect(result.current.isComposingFeeLevels).toBe(false);
     });
 
@@ -377,7 +377,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         expect(result.current.preparedAction?.unsignedTransaction).toMatchObject({
             maxFeePerGas: '4000000000',
         });
-        expect(result.current.feePreview?.fee).toBe('84000000000000');
+        expect(result.current.feeInBaseUnits).toBe('84000000000000');
         await settle();
         expect(estimateFeeMock).toHaveBeenCalledTimes(1);
     });
@@ -429,7 +429,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
                 ),
             );
             expect(result.current.selectedFee).toBe('custom');
-            expect(result.current.feePreview?.fee).toBe('126000000000000');
+            expect(result.current.feeInBaseUnits).toBe('126000000000000');
             estimateFeeMock.mockResolvedValueOnce({
                 success: true,
                 payload: { feeLimit: gasLimit, feePerUnit: '1' },
