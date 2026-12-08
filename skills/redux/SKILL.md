@@ -191,7 +191,7 @@ const account = useSelector(selectAccountByKey(key));
 
 ## Thunks
 
-Do not write new thunks. New application logic is a service with explicit dependencies, wired in a
+Do not write new thunks. New orchestration logic is a service with explicit dependencies, wired in a
 composition root, as decided in
 [ADR-005](../../docs/adr/005-dependency-injection.md) and described in the
 [Dependency injection](../dependency-injection/SKILL.md) skill. Services dispatch plain actions and

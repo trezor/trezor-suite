@@ -15,8 +15,8 @@ Read before a matching task:
   [deferring background work](skills/performance-scheduling/SKILL.md),
   [lazy loading](skills/performance-code-splitting/SKILL.md).
 - State/services: [Redux](skills/redux/SKILL.md),
-  [Dependency injection](skills/dependency-injection/SKILL.md) for all new logic: services, never
-  thunks ([ADR-005](docs/adr/005-dependency-injection.md)).
+  [Dependency injection](skills/dependency-injection/SKILL.md) for all new orchestration logic:
+  services, never thunks ([ADR-005](docs/adr/005-dependency-injection.md)).
 - Tests: [Test conventions](skills/tests/SKILL.md).
 - Setup/verification: [Development commands](skills/development-commands/SKILL.md),
   [Troubleshooting](skills/common-issues/SKILL.md).
