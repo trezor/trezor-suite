@@ -883,7 +883,7 @@ describe('TradingExchangePreviewScreen', () => {
 
         it('should lock both pickers until the refreshed quote is confirmed', async () => {
             let resolveQuotes: (quotes: ExchangeTrade[]) => void = () => {};
-            const { bridgeSpeedPicker, slippagePicker } = await renderAndSwitchToFast(
+            const { bridgeSpeedPicker, slippagePicker, getByTestId } = await renderAndSwitchToFast(
                 new Promise(resolve => {
                     resolveQuotes = resolve;
                 }),
@@ -891,6 +891,7 @@ describe('TradingExchangePreviewScreen', () => {
 
             expect(bridgeSpeedPicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
             expect(slippagePicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+            expect(getByTestId('@trading/exchange-preview/continue-button')).toBeDisabled();
 
             await act(() => {
                 resolveQuotes([{ ...standardQuote, bridgeSpeed: 'fast' }]);

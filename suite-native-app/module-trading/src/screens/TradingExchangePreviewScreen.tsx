@@ -51,6 +51,7 @@ export const TradingExchangePreviewScreen = ({
     const footer = (
         <ExchangePreviewFooter
             isContinueDisabled={!!errorString}
+            isContinueLoading={isConfirmingTrade}
             onSignTransactionNavigation={onSignTransactionNavigation}
         />
     );
