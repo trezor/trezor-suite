@@ -58,12 +58,17 @@ export function useSolanaRewardsHistory(
 ) {
     // The flags follow the current account rather than the one the response was fetched for.
     const selectRewardsHistory = useCallback(
-        ({ rewards, totalCount }: SolRewardsHistory) => ({
-            rewards,
-            totalCount,
-            notAvailableYet: offset === 0 && areSolanaRewardsNotAvailableYet(account, rewards),
-            outOfSync: offset === 0 && getSolanaRewardsSyncStatus(account, rewards).isOutOfSync,
-        }),
+        ({ rewards, totalCount }: SolRewardsHistory) => {
+            const syncStatus = getSolanaRewardsSyncStatus(account, rewards);
+
+            return {
+                rewards,
+                totalCount,
+                notAvailableYet: offset === 0 && areSolanaRewardsNotAvailableYet(account, rewards),
+                outOfSync: offset === 0 && syncStatus.isOutOfSync,
+                syncStatus,
+            };
+        },
         [account, offset],
     );
 
@@ -89,10 +94,7 @@ export function useSolanaRewardsHistory(
     useEffect(() => {
         // Placeholder rewards belong to the previously shown account.
         if (data?.outOfSync && !isPlaceholderData) {
-            reportSolanaRewardsOutOfSync(
-                account,
-                getSolanaRewardsSyncStatus(account, data.rewards),
-            );
+            reportSolanaRewardsOutOfSync(account, data.syncStatus);
         }
     }, [account, data, isPlaceholderData]);
 
