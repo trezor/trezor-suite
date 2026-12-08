@@ -1,0 +1,112 @@
+import { type QueryFunction, queryOptions } from '@tanstack/react-query';
+
+import { createQueryKeys } from './createQueryKeys';
+
+type Branded = string & { __brand: 'Branded' };
+const branded = 'id' as Branded;
+
+type Equal<A, B> =
+    (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const expectType = <T extends true>(_: T) => _;
+
+const keys = createQueryKeys('feature', {
+    all: null,
+    detail: (id: Branded, page: number | undefined) => [id, page],
+    history: (id: Branded) => ({
+        queryKey: [id],
+        contextQueries: {
+            chart: (range: '1d' | '1w') => [range],
+            price: (currency: 'usd' | 'eur') => ({
+                queryKey: [currency],
+                queryFn: () => Promise.resolve(1),
+            }),
+        },
+    }),
+    total: (id: Branded) => ({
+        queryKey: [id],
+        queryFn: () => Promise.resolve(`total of ${id}`),
+    }),
+});
+
+describe('createQueryKeys', () => {
+    it('prefixes every key with the scope and the key name', () => {
+        expect(keys._def).toEqual(['feature']);
+        expect(keys.all).toEqual({ _def: ['feature', 'all'], queryKey: ['feature', 'all'] });
+        expect(keys.detail._def).toEqual(['feature', 'detail']);
+        expect(keys.detail(branded, 2)).toEqual({ queryKey: ['feature', 'detail', 'id', 2] });
+    });
+
+    it('nests child keys under the key of their parent', () => {
+        const history = keys.history(branded);
+
+        expect(history.queryKey).toEqual(['feature', 'history', 'id']);
+        expect(history._ctx.chart._def).toEqual(['feature', 'history', 'id', 'chart']);
+        expect(history._ctx.chart('1w').queryKey).toEqual([
+            'feature',
+            'history',
+            'id',
+            'chart',
+            '1w',
+        ]);
+    });
+
+    it('keeps the query function of a key', async () => {
+        const total = keys.total(branded);
+
+        expect(total.queryKey).toEqual(['feature', 'total', 'id']);
+        await expect(
+            total.queryFn({ queryKey: total.queryKey } as Parameters<typeof total.queryFn>[0]),
+        ).resolves.toBe('total of id');
+
+        const price = keys.history(branded)._ctx.price('usd');
+        expect(price.queryKey).toEqual(['feature', 'history', 'id', 'price', 'usd']);
+        await expect(
+            price.queryFn({ queryKey: price.queryKey } as Parameters<typeof price.queryFn>[0]),
+        ).resolves.toBe(1);
+    });
+
+    it('types each key as the exact tuple of its parts', () => {
+        expectType<Equal<typeof keys._def, readonly ['feature']>>(true);
+        expectType<
+            Equal<
+                ReturnType<typeof keys.detail>['queryKey'],
+                readonly ['feature', 'detail', Branded, number | undefined]
+            >
+        >(true);
+        expectType<
+            Equal<
+                ReturnType<ReturnType<typeof keys.history>['_ctx']['chart']>['queryKey'],
+                readonly ['feature', 'history', Branded, 'chart', '1d' | '1w']
+            >
+        >(true);
+
+        expectType<
+            Equal<
+                ReturnType<typeof keys.total>['queryFn'],
+                QueryFunction<string, readonly ['feature', 'total', Branded]>
+            >
+        >(true);
+        expectType<
+            Equal<
+                ReturnType<ReturnType<typeof keys.history>['_ctx']['price']>['queryFn'],
+                QueryFunction<
+                    number,
+                    readonly ['feature', 'history', Branded, 'price', 'usd' | 'eur']
+                >
+            >
+        >(true);
+        const totalOptions = queryOptions({ ...keys.total(branded) });
+        expect(totalOptions.queryKey).toEqual(['feature', 'total', 'id']);
+        expectType<
+            Equal<
+                typeof totalOptions extends { queryFn?: QueryFunction<infer Data, any> }
+                    ? Data
+                    : never,
+                string
+            >
+        >(true);
+
+        // @ts-expect-error a plain string is not the branded parameter
+        keys.detail('id', 1);
+    });
+});
