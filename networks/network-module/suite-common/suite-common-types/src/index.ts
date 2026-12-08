@@ -6,7 +6,6 @@ export type {
     AddressType,
     AddressValidator,
     AppliedAddressCorrection,
-    ResolvedAddressValidator,
 } from './addressValidator/AddressValidator';
 export type {
     NamedAddressResolveOptions,

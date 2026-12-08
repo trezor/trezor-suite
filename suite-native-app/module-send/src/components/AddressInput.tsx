@@ -113,9 +113,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         if (!symbol) return value;
 
         const correction = addressValidator.autocorrectAddress(symbol, value);
-        if (correction.type !== 'unchanged') {
-            setAddressCorrection(correction);
-        }
+        setAddressCorrection(correction.type === 'unchanged' ? null : correction);
 
         return correction.address;
     };

@@ -24,12 +24,5 @@ export type AddressValidator<TNetworkSymbol extends string> = {
 
     getAddressType: (networkSymbol: TNetworkSymbol, address: string) => AddressType | undefined;
 
-    /** Only for networks that accept an address in a form Trezor does not. */
     autocorrectAddress?: (networkSymbol: TNetworkSymbol, address: string) => AddressCorrection;
 };
-
-/** A network module's validator, with the default `autocorrectAddress` filled in. */
-export type ResolvedAddressValidator<TNetworkSymbol extends string> =
-    AddressValidator<TNetworkSymbol> & {
-        autocorrectAddress: (networkSymbol: TNetworkSymbol, address: string) => AddressCorrection;
-    };

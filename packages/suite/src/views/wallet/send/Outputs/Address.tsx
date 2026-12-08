@@ -386,6 +386,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         onChange: () => {
             composeTransaction(amountInputName);
             setHasAddressChecksummed(false);
+            setAddressCorrection(null);
             setValue(resolvedAddressInputName, undefined);
         },
         required: translationString('RECIPIENT_IS_NOT_SET'),
@@ -400,15 +401,19 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             },
             addressCorrection: (value: string) => {
                 const correction = addressValidator.autocorrectAddress(symbol, value);
-                if (correction.type !== 'unchanged') {
-                    setValue(inputName, correction.address, { shouldValidate: true });
-                    composeTransaction();
-                    setAddressCorrection(correction);
+                if (correction.type === 'unchanged') return;
 
-                    return true;
-                }
+                // The rules below still get the uncorrected value and skip it; `shouldValidate`
+                // runs them again on the corrected one.
+                setValue(inputName, correction.address, { shouldValidate: true });
+                composeTransaction();
+                setAddressCorrection(correction);
+
+                return true;
             },
             valid: (value: string) => {
+                if (getValues(inputName) !== value) return;
+
                 // Named inputs (e.g. ENS) are validated asynchronously in evmChecks
                 if (namedAddress.isSupported && namedAddress.isNameLike(value)) {
                     return;
@@ -419,6 +424,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             },
             evmChecks: async (checkedAddress: string) => {
                 if (networkType !== 'ethereum' && networkType !== 'tron') return;
+                if (getValues(inputName) !== checkedAddress) return;
 
                 // Every check below reads `checkedAddress`, never the `address` watch value:
                 // `watch` is scoped to the last render, while validation runs with the value the
@@ -580,14 +586,6 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             };
         }
 
-        // Shown until the address changes, so the user has time to read it.
-        if (addressCorrection?.address === address) {
-            return {
-                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
-                icon: <Icon as={InfoIcon} size={16} intent="info" />,
-            };
-        }
-
         if (isResolvingNamedAddress) {
             return { text: <Translation id="TR_ENS_RESOLVING" /> };
         }
@@ -617,6 +615,15 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 text: (
                     <Translation id="TR_ENS_PRIMARY_NAME" values={{ name: reverseResolvedName }} />
                 ),
+            };
+        }
+
+        // Shown until the address changes, so the user has time to read it; the hints above
+        // say more about the recipient.
+        if (addressCorrection?.address === address) {
+            return {
+                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
+                icon: <Icon as={InfoIcon} size={16} intent="info" />,
             };
         }
 

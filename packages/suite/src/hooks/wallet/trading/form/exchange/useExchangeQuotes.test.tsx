@@ -5,6 +5,7 @@ import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type AddressValidatorDep } from '@suite-common/networks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -53,11 +54,7 @@ const mockHandleRequest = jest.fn((payload: unknown) => {
     return Object.assign(thunk, { payload });
 });
 const mockSaveSelectedQuote = jest.fn();
-const mockAddressValidator = {
-    getAddressType: jest.fn(),
-    isAddressValid: jest.fn(() => true),
-    autocorrectAddress: jest.fn(),
-};
+const addressValidator = mockAddressValidator({ isAddressValid: jest.fn(() => true) });
 
 jest.mock('@suite-common/trading', () => {
     const actual = jest.requireActual('@suite-common/trading');
@@ -209,7 +206,7 @@ const renderExchangeQuotes = (
             },
         },
         services: () => ({
-            networks: { addressValidator: mockAddressValidator },
+            networks: { addressValidator },
             analytics: mockDesktopAnalytics(report),
         }),
     });
