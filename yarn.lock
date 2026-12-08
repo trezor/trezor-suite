@@ -12977,7 +12977,6 @@ __metadata:
     "@suite-common/tokens": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
-    "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
@@ -15496,7 +15495,9 @@ __metadata:
     "@suite-native/test-utils-store": "workspace:*"
     "@suite-native/tokens": "workspace:*"
     "@suite-native/transactions": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"

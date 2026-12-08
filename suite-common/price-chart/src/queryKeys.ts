@@ -1,25 +1,19 @@
 import { createQueryKeys } from '@suite-common/react-query';
 import type { TokenAddress } from '@suite-common/tokens';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import type { BackendType } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import type { AssetPriceChartRange } from './config/assetPriceChartRange';
 
 export const priceChartQueryKeys = createQueryKeys('priceChart', {
-    // The parent key is the prefix that refreshes both the chart and the price of one asset.
-    priceHistory: (symbol: NetworkSymbol | undefined, tokenAddress: TokenAddress | undefined) => ({
+    // The parent key is the prefix that refreshes every chart of one asset.
+    priceHistory: (symbol: NetworkSymbol, tokenAddress: TokenAddress | undefined) => ({
         queryKey: [symbol, tokenAddress],
         contextQueries: {
             chart: (fiatCurrency: BaseCurrencyCode, range: AssetPriceChartRange) => [
                 fiatCurrency,
                 range,
             ],
-            price: (
-                isErc4626Token: boolean,
-                fiatCurrency: BaseCurrencyCode,
-                backendType: BackendType | undefined,
-            ) => [isErc4626Token, fiatCurrency, backendType],
         },
     }),
 });

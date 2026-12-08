@@ -8,3 +8,4 @@ export * from './components/WalletAssetListItem';
 export * from './components/WalletAssetCardSegment';
 export * from './hooks/useAssetPrice';
 export * from './hooks/useAssetSymbolText';
+export { assetsQueryKeys } from './queryKeys';

@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
 import { fetchErc4626UnderlyingAsset } from '@suite-common/fiat-services';
-import { priceChartQueryKeys } from '@suite-common/price-chart';
 import { SILENT_QUERY_META, useQuery } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -22,6 +21,7 @@ import { getFiatRateKey, isErc4626, isTestnet } from '@suite-common/wallet-utils
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
+import { assetsQueryKeys } from '../queryKeys';
 import { fetchLastWeekAssetPrice } from '../utils/fetchLastWeekAssetPrice';
 import { getAssetTicker } from '../utils/getAssetTicker';
 
@@ -84,9 +84,9 @@ export const useAssetPrice = ({
 
     const { data } = useQuery({
         enabled: !!networkSymbol,
-        queryKey: priceChartQueryKeys
-            .priceHistory(networkSymbol ?? undefined, tokenContract)
-            ._ctx.price(isErc4626Token, fiatCurrencyCode, backendType).queryKey,
+        queryKey: assetsQueryKeys
+            .assetPrice(networkSymbol ?? undefined, tokenContract)
+            ._ctx.weekAgo(isErc4626Token, fiatCurrencyCode, backendType).queryKey,
         refetchInterval: REFRESH_INTERVAL,
         // The screen just hides a missing seven day change, so a failed fetch is not worth logging.
         meta: SILENT_QUERY_META,

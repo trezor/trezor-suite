@@ -19,6 +19,7 @@ import {
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useRefreshAssetPrice } from './useRefreshAssetPrice';
+import { assetsQueryKeys } from '../queryKeys';
 
 jest.mock('@suite-common/fiat-services', () => ({
     fetchCurrentFiatRates: jest.fn(),
@@ -52,9 +53,9 @@ describe('useRefreshAssetPrice', () => {
         const { result } = await renderHookWithStoreProvider(
             () => {
                 useQuery({
-                    queryKey: priceChartQueryKeys
-                        .priceHistory(ethSymbol, undefined)
-                        ._ctx.price(false, 'eur', undefined).queryKey,
+                    queryKey: assetsQueryKeys
+                        .assetPrice(ethSymbol, undefined)
+                        ._ctx.weekAgo(false, 'eur', undefined).queryKey,
                     queryFn: fetchSevenDayChange,
                 });
                 useQuery({

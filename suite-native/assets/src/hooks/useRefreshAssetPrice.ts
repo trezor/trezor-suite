@@ -11,6 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { assetsQueryKeys } from '../queryKeys';
 import { getAssetTicker } from '../utils/getAssetTicker';
 
 type UseRefreshAssetPriceParams = {
@@ -45,6 +46,10 @@ export const useRefreshAssetPrice = ({
                     fetchAttemptTimestamp: asTimestamp(Date.now()),
                 }),
             ),
+            queryClient.refetchQueries({
+                queryKey: assetsQueryKeys.assetPrice(networkSymbol, tokenContract).queryKey,
+                type: 'active',
+            }),
             queryClient.refetchQueries({
                 queryKey: priceChartQueryKeys.priceHistory(networkSymbol, tokenContract).queryKey,
                 type: 'active',
