@@ -1,4 +1,4 @@
-import { type FiatCurrencyCode } from 'invity-api';
+import type { FiatCurrencyCode } from 'invity-api';
 
 import { type TradingSellCatalog } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
