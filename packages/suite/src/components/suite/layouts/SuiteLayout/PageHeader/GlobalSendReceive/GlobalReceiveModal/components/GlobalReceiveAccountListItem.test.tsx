@@ -3,7 +3,7 @@ import '@suite-common/test-utils/globalOverrides';
 import { initialMetadataState } from '@suite/metadata';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
-import { ReceiveTokenMetadataProvider } from '@suite-common/receive';
+import { ReceiveTokenMetadataProvider, receiveQueryKeys } from '@suite-common/receive';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type RankedTokenStructure } from '@suite-common/token-definitions';
@@ -19,7 +19,6 @@ import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { queryKeys } from '#src/constants/queryKeys';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { GlobalReceiveAccountListItem } from './GlobalReceiveAccountListItem';
@@ -99,7 +98,7 @@ const renderListItem = (asset?: TradingAssetOption) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
     const queryClient = new QueryClient();
     queryClient.setQueryData(
-        queryKeys.receive.rankedTokenDefinitions.queryKey,
+        receiveQueryKeys.rankedTokenDefinitions.queryKey,
         rankedTokenDefinitions,
     );
 

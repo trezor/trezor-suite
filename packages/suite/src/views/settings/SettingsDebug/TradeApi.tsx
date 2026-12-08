@@ -1,11 +1,10 @@
 import { selectTradeServerEnvironment, suiteSettingsActions } from '@suite/settings';
 import { injectQueryClient } from '@suite-common/react-query';
-import { type TradeServerEnvironment, tradeApi } from '@suite-common/trading';
+import { type TradeServerEnvironment, tradeApi, tradingQueryKeys } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { queryKeys } from '#src/constants/queryKeys';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const TradeApi = () => {
@@ -28,7 +27,7 @@ export const TradeApi = () => {
          * and tells the catalog status hooks to read the catalogs of the new server.
          */
         queryClient.invalidateQueries({
-            queryKey: queryKeys.trading.catalog._def,
+            queryKey: tradingQueryKeys.catalog._def,
             refetchType: 'none',
         });
     };
