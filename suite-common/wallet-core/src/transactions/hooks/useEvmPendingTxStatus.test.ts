@@ -94,11 +94,13 @@ describe('useEvmPendingTxStatus', () => {
             status: 'pending',
             nonce: undefined,
             speedUpTx: undefined,
+            transaction: undefined,
         });
         expect(renderTracking([speedUp], NONCE).result.current).toEqual({
             status: 'pending',
             nonce: NONCE,
             speedUpTx: speedUp,
+            transaction: speedUp,
         });
     });
 
@@ -110,7 +112,12 @@ describe('useEvmPendingTxStatus', () => {
             services.store.dispatch(setTransactions([speedUp]));
         });
 
-        expect(result.current).toEqual({ status: 'confirmed', nonce: NONCE, speedUpTx: speedUp });
+        expect(result.current).toEqual({
+            status: 'confirmed',
+            nonce: NONCE,
+            speedUpTx: speedUp,
+            transaction: speedUp,
+        });
     });
 
     it('prefers the persisted nonce over the nonce of the listed original', () => {
@@ -141,6 +148,7 @@ describe('useEvmPendingTxStatus', () => {
             status: 'failed',
             nonce: NONCE,
             speedUpTx: undefined,
+            transaction: cancellation,
         });
     });
 });

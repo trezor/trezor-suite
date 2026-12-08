@@ -732,6 +732,11 @@ const yieldSlice = createSlice({
             action: PayloadAction<
                 YieldSessionActionPayload & {
                     amount: string;
+                    /**
+                     * The receipt amount the confirmed transaction credited. Without
+                     * it the estimate made before signing stays the completed value.
+                     */
+                    receiptAmount?: string;
                 }
             >,
         ) {
@@ -740,7 +745,8 @@ const yieldSlice = createSlice({
                     session.result.completedRewards = session.action.review.rewards;
                 } else {
                     session.result.completedAmount = action.payload.amount;
-                    session.result.completedReceiptAmount = session.action.pendingReceiptAmount;
+                    session.result.completedReceiptAmount =
+                        action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
                 }
 
                 session.action.pendingTransaction = null;

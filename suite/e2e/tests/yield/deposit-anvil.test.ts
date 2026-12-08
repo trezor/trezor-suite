@@ -1,8 +1,9 @@
-import { erc20Abi, erc4626Abi, parseEther, parseUnits } from 'viem';
+import { erc20Abi, erc4626Abi, formatUnits, parseEther, parseUnits } from 'viem';
 
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { toCompactAmount } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
 import {
     USDC_CONTRACT,
@@ -27,8 +28,6 @@ const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Va
 // Suite learns about confirmations by polling, so the clock is moved on until it sees one.
 const CONFIRMATION_FAST_FORWARD = '00:30';
 const CONFIRMATION_TIMEOUT = 60_000;
-// 10 USDC at the mocked pricePerShare (1.005607422297114), as tests/yield/deposit.test.ts shows it.
-const MOCKED_PRICE_RECEIVED_SHARES = '9.94';
 
 test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic } });
@@ -247,7 +246,9 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 expect(sharesAfter, 'vault should mint shares for the deposit').toBeGreaterThan(
                     sharesBefore,
                 );
-                const { symbol } = await anvil.readErc20Metadata(YIELD_USDC_VAULT_ADDRESS);
+                const { symbol, decimals } =
+                    await anvil.readErc20Metadata(YIELD_USDC_VAULT_ADDRESS);
+                const mintedShares = formatUnits(sharesAfter - sharesBefore, decimals);
 
                 await expect(async () => {
                     await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
@@ -263,11 +264,12 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     `${depositAmount} USDC`,
                 );
-                // Suite estimates the received shares before signing, from the vault's price per
-                // share in the (mocked) yield metadata, so this follows yieldMock, not the minted
-                // amount asserted on chain above. The symbol is the vault's own, read from chain.
+                // The vault mints shares at its real on-chain price, which differs from the price
+                // per share in the (mocked) yield metadata Suite estimated with before signing.
+                // The completed deposit shows the minted amount from the confirmed transaction,
+                // not that estimate (#35873). The symbol is the vault's own, read from chain.
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
-                    `${MOCKED_PRICE_RECEIVED_SHARES} ${symbol}`,
+                    `${toCompactAmount(mintedShares, { tokenDecimals: decimals })} ${symbol}`,
                 );
             });
 

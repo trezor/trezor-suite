@@ -9,6 +9,7 @@ import {
     type YieldRootState,
     getYieldSessionKey,
     initialStablecoinYieldState,
+    selectYieldSession,
     yieldActions,
     yieldReducer,
 } from '@suite-common/wallet-core';
@@ -21,15 +22,20 @@ import { useYieldPendingTransactionTracking } from './useYieldPendingTransaction
 
 const mockReport = jest.fn();
 const mockGetPendingTxStatus = jest.fn<string | null, []>();
+const mockGetConfirmedReceiptAmount = jest.fn<string | null, []>(() => null);
 
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
-    useYieldPendingTxStatus: () => mockGetPendingTxStatus(),
+    useYieldPendingTxStatus: () => ({
+        status: mockGetPendingTxStatus(),
+        confirmedReceiptAmount: mockGetConfirmedReceiptAmount(),
+    }),
 }));
 
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 
 const SUBMITTED_AGO_MS = 60_000;
+const PENDING_RECEIPT_ESTIMATE = '99.5';
 
 const pendingDeposit = (): YieldPendingTransactionState => ({
     type: 'deposit',
@@ -57,7 +63,10 @@ const renderTracking = (
                     ...initialStablecoinYieldState,
                     [flowType]: {
                         [getYieldSessionKey(flowKey)]: mockYieldSessionState({
-                            action: { pendingTransaction },
+                            action: {
+                                pendingTransaction,
+                                pendingReceiptAmount: PENDING_RECEIPT_ESTIMATE,
+                            },
                         }),
                     },
                 },
@@ -76,8 +85,10 @@ const renderTracking = (
         renderHookWithStoreProvider(() => useYieldPendingTransactionTracking(props), { services });
     const setPendingTransaction = (tx: YieldPendingTransactionState) =>
         store.dispatch(yieldActions.setPendingTx({ flowType, flowKey, tx }));
+    const getCompletedReceiptAmount = () =>
+        selectYieldSession(store.getState(), flowType, flowKey).result.completedReceiptAmount;
 
-    return { ...remount(), store, remount, setPendingTransaction };
+    return { ...remount(), store, remount, setPendingTransaction, getCompletedReceiptAmount };
 };
 
 const getReportedDurationMs = (type: string) =>
@@ -244,4 +255,14 @@ it('lets a reopened claim finish independently of the old page analytics dedupli
     expect(mockReport).toHaveBeenCalledTimes(1);
     expect(store.getActions().filter(yieldActions.completeAction.match)).toHaveLength(1);
     reopened.unmount();
+});
+
+it('completes a deposit with the receipt amount the confirmed transaction credited', () => {
+    mockReport.mockClear();
+    mockGetPendingTxStatus.mockReturnValue('confirmed');
+    mockGetConfirmedReceiptAmount.mockReturnValueOnce('98.25');
+
+    const { getCompletedReceiptAmount } = renderTracking(pendingDeposit());
+
+    expect(getCompletedReceiptAmount()).toBe('98.25');
 });

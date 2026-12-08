@@ -29,6 +29,7 @@ interface TrackedNonce {
 }
 
 export interface EvmPendingTxTracking {
+    transaction?: WalletAccountTransaction;
     speedUpTx?: WalletAccountTransaction;
     status: EvmPendingTxStatus | null;
     nonce: number | undefined;
@@ -92,5 +93,5 @@ export const useEvmPendingTxStatus = (
             ? trackedTransaction.transaction
             : undefined;
 
-    return { status, nonce, speedUpTx };
+    return { status, nonce, speedUpTx, transaction: trackedTransaction?.transaction };
 };
