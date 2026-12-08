@@ -35,7 +35,8 @@ export const setBridgeSpeedThunk = createThunk<
 
         dispatch(tradingExchangeActions.saveQuoteRequest({ ...quotesRequest, bridgeSpeed }));
 
-        const result = await dispatch(fetchSelectedProviderQuoteThunk());
+        // the exchange form below the preview would prefetch the approval of a re-selected quote
+        const result = await dispatch(fetchSelectedProviderQuoteThunk({ shouldSaveQuotes: false }));
 
         if (!fetchSelectedProviderQuoteThunk.fulfilled.match(result)) {
             dispatch(tradingExchangeActions.saveQuoteRequest(quotesRequest));
