@@ -18574,6 +18574,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/send@workspace:*, @suite/send@workspace:suite/send":
+  version: 0.0.0-use.local
+  resolution: "@suite/send@workspace:suite/send"
+  dependencies:
+    "@suite-common/tokens": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@suite/amount": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/sentry@workspace:*, @suite/sentry@workspace:suite/sentry":
   version: 0.0.0-use.local
   resolution: "@suite/sentry@workspace:suite/sentry"
@@ -21282,6 +21299,7 @@ __metadata:
     "@suite/recovery": "workspace:*"
     "@suite/regions": "workspace:*"
     "@suite/router": "workspace:*"
+    "@suite/send": "workspace:*"
     "@suite/sentry": "workspace:*"
     "@suite/settings": "workspace:*"
     "@suite/suite-lifecycle": "workspace:*"

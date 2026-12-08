@@ -227,6 +227,7 @@
         { "path": "../../suite/recovery" },
         { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
+        { "path": "../../suite/send" },
         { "path": "../../suite/sentry" },
         { "path": "../../suite/settings" },
         { "path": "../../suite/suite-lifecycle" },

@@ -25,7 +25,7 @@ import { Outputs } from './Outputs/Outputs';
 import { SendFees } from './SendFees';
 import { SendHeader } from './SendHeader';
 import { SendRaw } from './SendRaw';
-import { TotalSent } from './TotalSent/TotalSent';
+import { SendTotalSent } from './TotalSent/SendTotalSent';
 
 const FormGrid = styled.div`
     gap: 16px;
@@ -115,7 +115,7 @@ export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
                                 />
                             )}
 
-                            <TotalSent />
+                            <SendTotalSent />
                         </FormGrid>
                     </Column>
 
