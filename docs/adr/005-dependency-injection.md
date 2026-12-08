@@ -51,7 +51,7 @@ Most Suite orchestration logic lives in Redux thunks. Thunks give us five recurr
 2. 🪆 they make every caller responsible for the dependencies of everything below it,
 3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
 4. 🎒 they force a feature to expose its private services to the whole app,
-5. 🔗 and they make orchestration logic depend on Redux, although Redux only needs its results to update the UI.
+5. 🔗 and they make Redux call orchestration logic, although orchestration logic should only call Redux to store its results.
 
 ### 🔩 Problem 1: A thunk depends on its child's implementation, so tests must mock modules
 
@@ -296,17 +296,20 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-### 🔗 Problem 5: Orchestration logic depends on Redux
+### 🔗 Problem 5: Redux calls orchestration logic
 
-Orchestration logic should be independent of Redux. Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Only the results and intermediate results of orchestration logic are dispatched to the store as plain actions, so that the UI shows them. It reads the data it needs through getters.
+Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more.
+
+Orchestration logic may call state logic: it dispatches its results and intermediate results as plain actions, so that the UI shows them, and reads data through getters. That is the [impureim sandwich](#terminology), and it is fine. The opposite direction is the problem: state logic must never call orchestration logic.
 
 #### 🔴 Thunks
 
-The orchestration logic of a thunk is written (kinda) "in Redux":
+A thunk inverts the direction. Its orchestration logic runs inside Redux, so `dispatch`, the entry point of state logic, starts impure code:
 
 - **It runs only through `dispatch`.** Its inputs come from `dispatch`, `getState` and `extra`, and its result comes back as the payload of an action. Callers need `.unwrap()` just to get results and errors back out.
 - **Errors become actions.** `createAsyncThunk` catches what the thunk throws and dispatches a `rejected` action instead. A caller that awaits `dispatch` without `.unwrap()` never sees the failure.
 - **Every call is a series of actions.** Each thunk dispatches `pending` and `fulfilled` or `rejected` actions. Many middlewares and reducers listen to them, so these lifecycle actions became an implicit public API of the thunk.
+- **Actions start orchestration logic.** Middlewares listen to actions and dispatch thunks in reaction, so a state change starts impure code.
 
 ```ts
 // Called through `dispatch`, the result comes back as an action.
