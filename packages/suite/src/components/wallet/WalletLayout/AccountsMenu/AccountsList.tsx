@@ -1,15 +1,15 @@
-import { type ReactNode, type RefObject, memo, useCallback, useMemo } from 'react';
+import { type ReactNode, type RefObject, memo, useCallback, useMemo, useState } from 'react';
 
-import { getDefaultAccountLabel } from '@suite/account';
+import { getDefaultAccountLabel, selectSelectedDeviceHiddenAccountIds } from '@suite/account';
 import { selectCoinjoinIsPreloading } from '@suite/coinjoin';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectAccountLabelsLegacy } from '@suite/metadata';
 import { type RouteParams, selectRouterParams } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
-import { selectAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
+import { getIsAccountHidden, selectAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { getAccountShownTokens, selectAllAccountsToList } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { accountSearchFn, getAccountTypeName } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type BaseItemProps, VirtualizedList } from '@trezor/components';
@@ -23,6 +23,7 @@ import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryO
 import { AccountItemSkeleton } from './AccountItemSkeleton';
 import { AccountSection } from './AccountSection';
 import { AccountsMenuNotice } from './AccountsMenuNotice';
+import { HiddenAccountsToggle } from './HiddenAccountsToggle';
 
 const SECTION_GAP = 4;
 const OVERSCAN_SECTION_COUNT = 8;
@@ -35,6 +36,7 @@ const LIST_PADDING = { horizontal: 8, bottom: 20 } as const;
 const ESTIMATED_SECTION_HEIGHT = 58;
 
 const SKELETON_ITEM_KEY = 'coinjoin-preloading-skeleton';
+const HIDDEN_ACCOUNTS_TOGGLE_ITEM_KEY = 'hidden-accounts-toggle';
 
 type AccountsListItem = BaseItemProps &
     (
@@ -42,9 +44,18 @@ type AccountsListItem = BaseItemProps &
               kind: 'account';
               account: Account;
               tokens: TokenInfo[];
+              isHidden: boolean;
           }
         | { kind: 'skeleton' }
+        | { kind: 'hidden-accounts-toggle'; hiddenAccountCount: number; isExpanded: boolean }
     );
+
+type AccountsListAccountItem = Extract<AccountsListItem, { kind: 'account' }>;
+
+const isRoutedAccount = (account: Account, params: RouteParams) =>
+    account.symbol === params?.symbol &&
+    account.accountType === params.accountType &&
+    account.index === params.accountIndex;
 
 type AccountsListProps = {
     scrollElementRef: RefObject<HTMLDivElement | null>;
@@ -73,6 +84,28 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
     const tokenDefinitions = useSelector(selectTokenDefinitions);
+    // shallowEqual sees no keys on a Set, so it would never notice the hidden accounts change.
+    const hiddenAccountIds = useSelector(selectSelectedDeviceHiddenAccountIds, Object.is);
+    const [areHiddenAccountsExpanded, setAreHiddenAccountsExpanded] = useState(false);
+
+    // The section opens whenever the user comes to a hidden account, so its row stays visible and
+    // highlighted; the user can still collapse it while there.
+    const routedHiddenAccountKey =
+        accounts.find(
+            account =>
+                isRoutedAccount(account, params) && getIsAccountHidden(account, hiddenAccountIds),
+        )?.key ?? null;
+    const [prevRoutedHiddenAccountKey, setPrevRoutedHiddenAccountKey] = useState<AccountKey | null>(
+        null,
+    );
+
+    if (routedHiddenAccountKey !== prevRoutedHiddenAccountKey) {
+        setPrevRoutedHiddenAccountKey(routedHiddenAccountKey);
+
+        if (routedHiddenAccountKey !== null) {
+            setAreHiddenAccountsExpanded(true);
+        }
+    }
 
     const filteredAccounts = useMemo(
         () =>
@@ -128,44 +161,106 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
         ],
     );
 
-    const isPreloadingSkeletonShown = coinjoinIsPreloading && !searchString && !coinFilter;
+    // The coin filter is a list, empty while no coin is picked.
+    const isFiltering = !!searchString || coinFilter.length > 0;
+    const isPreloadingSkeletonShown = coinjoinIsPreloading && !isFiltering;
 
     const items = useMemo((): AccountsListItem[] => {
-        const accountItems = filteredAccounts.map(({ account, tokens }): AccountsListItem => ({
+        const toAccountItem = ({
+            account,
+            tokens,
+        }: (typeof filteredAccounts)[number]): AccountsListAccountItem => ({
             kind: 'account',
             account,
             tokens,
+            isHidden: getIsAccountHidden(account, hiddenAccountIds),
             height: ESTIMATED_SECTION_HEIGHT,
-        }));
+        });
+
+        const accountItems = filteredAccounts.map(toAccountItem);
+        const shownAccountItems = accountItems.filter(item => !item.isHidden);
+        const hiddenAccountItems = accountItems.filter(item => item.isHidden);
+
+        const listItems: AccountsListItem[] = [...shownAccountItems];
 
         if (isPreloadingSkeletonShown) {
-            return [...accountItems, { kind: 'skeleton', height: ESTIMATED_SECTION_HEIGHT }];
+            listItems.push({ kind: 'skeleton', height: ESTIMATED_SECTION_HEIGHT });
         }
 
-        return accountItems;
-    }, [filteredAccounts, isPreloadingSkeletonShown]);
+        // The collapsed sidebar has no room for the toggle, so it leaves hidden accounts out.
+        if (hiddenAccountItems.length === 0 || isSidebarCollapsed) {
+            return listItems;
+        }
+
+        // A search or coin filter looks through hidden accounts too, and lists their matches
+        // without the toggle, which could not collapse them.
+        if (isFiltering) {
+            listItems.push(...hiddenAccountItems);
+
+            return listItems;
+        }
+
+        listItems.push({
+            kind: 'hidden-accounts-toggle',
+            hiddenAccountCount: hiddenAccountItems.length,
+            isExpanded: areHiddenAccountsExpanded,
+            height: ESTIMATED_SECTION_HEIGHT,
+        });
+
+        if (areHiddenAccountsExpanded) {
+            listItems.push(...hiddenAccountItems);
+        }
+
+        return listItems;
+    }, [
+        filteredAccounts,
+        hiddenAccountIds,
+        isPreloadingSkeletonShown,
+        isSidebarCollapsed,
+        isFiltering,
+        areHiddenAccountsExpanded,
+    ]);
 
     // Keying by account makes a measured section height survive searching and reordering.
-    const getItemKey = useCallback(
-        (item: AccountsListItem) =>
-            item.kind === 'account' ? item.account.key : SKELETON_ITEM_KEY,
-        [],
-    );
+    const getItemKey = useCallback((item: AccountsListItem) => {
+        switch (item.kind) {
+            case 'account':
+                return item.account.key;
+            case 'skeleton':
+                return SKELETON_ITEM_KEY;
+            case 'hidden-accounts-toggle':
+                return HIDDEN_ACCOUNTS_TOGGLE_ITEM_KEY;
+            default:
+                return exhaustive(item);
+        }
+    }, []);
 
     const renderItem = useCallback(
         (item: AccountsListItem) => {
             switch (item.kind) {
                 case 'account': {
-                    const { account, tokens } = item;
-                    const selected =
-                        account.symbol === params?.symbol &&
-                        account.accountType === params.accountType &&
-                        account.index === params.accountIndex;
+                    const { account, tokens, isHidden } = item;
+                    const selected = isRoutedAccount(account, params);
 
-                    return <AccountSection account={account} tokens={tokens} selected={selected} />;
+                    return (
+                        <AccountSection
+                            account={account}
+                            tokens={tokens}
+                            selected={selected}
+                            isHidden={isHidden}
+                        />
+                    );
                 }
                 case 'skeleton':
                     return <AccountItemSkeleton />;
+                case 'hidden-accounts-toggle':
+                    return (
+                        <HiddenAccountsToggle
+                            hiddenAccountCount={item.hiddenAccountCount}
+                            isExpanded={item.isExpanded}
+                            onToggle={() => setAreHiddenAccountsExpanded(isExpanded => !isExpanded)}
+                        />
+                    );
                 default:
                     return exhaustive(item);
             }

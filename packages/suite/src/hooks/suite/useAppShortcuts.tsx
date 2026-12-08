@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { selectSelectedAccount } from '@suite/account';
+import { selectAccountsWithoutHidden, selectSelectedAccount } from '@suite/account';
 import { useToggleDebugMode } from '@suite/debug';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { SettingsAnchor, closeModalAppThunk, gotoThunk } from '@suite/router';
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceStaticSessionId, selectSelectedDevice } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
@@ -40,7 +40,14 @@ export const useAppShortcuts = () => {
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
 
-    const accounts = useSelector(selectAllAccountsToList);
+    // Quick-switching steps over hidden accounts, as the sidebar keeps them out of its main list.
+    const accounts = useSelector(state =>
+        selectAccountsWithoutHidden(
+            state,
+            selectAllAccountsToList(state),
+            selectDeviceStaticSessionId(state),
+        ),
+    );
     const selectedAccount = useSelector(selectSelectedAccount);
     const currentTheme = useSelector(selectTheme);
     const autodetectTheme = useSelector(selectAutodetectTheme);

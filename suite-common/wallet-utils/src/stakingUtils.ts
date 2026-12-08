@@ -22,6 +22,7 @@ import { BigNumber, isArrayMember } from '@trezor/utils';
 
 import { asAmountSubunit } from './AmountTypes';
 import { formatNetworkAmount, subunitsToUnits } from './amountUtils';
+import { hasAccountAnyBalance } from './balanceUtils';
 import { fromWei } from './ethConverter';
 
 // Low-level staking accessors required by generic wallet-utils modules
@@ -152,6 +153,11 @@ export const getAccountTotalStakingBalance = (account: Account) =>
     isStakingNetworkType(account.networkType)
         ? STAKING_BALANCE_BY_TYPE[account.networkType]?.(account)
         : null;
+
+/** Whether the account holds any funds: its balance, a token balance or a staked amount. */
+export const hasAccountAnyFunds = (account: Account) =>
+    hasAccountAnyBalance(account) ||
+    new BigNumber(getAccountTotalStakingBalance(account) ?? '0').gt(0);
 
 const STAKE_SIGNATURE = '0x3a29dbae';
 const UNSTAKE_SIGNATURE = '0x76ec871c';

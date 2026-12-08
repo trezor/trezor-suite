@@ -1,6 +1,6 @@
 import { type JSX } from 'react';
 
-import { selectSelectedAccount } from '@suite/account';
+import { selectSelectedAccount, useAccountVisibility } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import {
@@ -8,7 +8,7 @@ import {
     isWalletConnectSupportedNetwork,
 } from '@suite-common/walletconnect';
 import { Dropdown, type DropdownMenuItemProps, type IconComponent } from '@trezor/components';
-import { PencilLineIcon, WalletConnectIcon } from '@trezor/icons';
+import { EyeIcon, EyeSlashIcon, PencilLineIcon, WalletConnectIcon } from '@trezor/icons';
 
 import { AppNavigationTooltip } from '#src/components/suite/AppNavigation/AppNavigationTooltip';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -31,6 +31,8 @@ type HeaderDropdownProps = {
 export const HeaderDropdown = ({ isDisabled, showSignVerify }: HeaderDropdownProps) => {
     const goToWithAnalytics = useGoToWithAnalytics();
     const account = useSelector(selectSelectedAccount);
+    const { canChangeVisibility, isHidden, toggleAccountVisibility, confirmationModal } =
+        useAccountVisibility(account ?? null);
 
     const additionalActions: ActionItem[] = [
         ...(showSignVerify
@@ -64,26 +66,36 @@ export const HeaderDropdown = ({ isDisabled, showSignVerify }: HeaderDropdownPro
                 !isWalletConnectSupportedNetwork(account.symbol) ||
                 !isWalletConnectSupportedAccount(account),
         },
+        {
+            id: 'account-visibility',
+            callback: toggleAccountVisibility,
+            title: <Translation id={isHidden ? 'TR_UNHIDE_ACCOUNT' : 'TR_HIDE_ACCOUNT'} />,
+            icon: isHidden ? EyeIcon : EyeSlashIcon,
+            isHidden: !canChangeVisibility,
+        },
     ];
 
     const visibleAdditionalActions = additionalActions?.filter(action => !action.isHidden);
 
     return (
-        visibleAdditionalActions?.length > 0 && (
-            <AppNavigationTooltip>
-                <Dropdown
-                    placement={{ position: 'bottom', alignment: 'start' }}
-                    isDisabled={isDisabled}
-                    data-testid="@wallet/menu/extra-dropdown"
-                    tooltip={{ content: <Translation id="TR_SHOW_MORE" />, placement: 'left' }}
-                    items={visibleAdditionalActions.map<DropdownMenuItemProps>(item => ({
-                        key: item.id,
-                        onClick: isDisabled ? undefined : item.callback,
-                        label: item.title,
-                        'data-testid': `@wallet/menu/${item.id}`,
-                    }))}
-                />
-            </AppNavigationTooltip>
-        )
+        <>
+            {confirmationModal}
+            {visibleAdditionalActions.length > 0 && (
+                <AppNavigationTooltip>
+                    <Dropdown
+                        placement={{ position: 'bottom', alignment: 'start' }}
+                        isDisabled={isDisabled}
+                        data-testid="@wallet/menu/extra-dropdown"
+                        tooltip={{ content: <Translation id="TR_SHOW_MORE" />, placement: 'left' }}
+                        items={visibleAdditionalActions.map<DropdownMenuItemProps>(item => ({
+                            key: item.id,
+                            onClick: isDisabled ? undefined : item.callback,
+                            label: item.title,
+                            'data-testid': `@wallet/menu/${item.id}`,
+                        }))}
+                    />
+                </AppNavigationTooltip>
+            )}
+        </>
     );
 };

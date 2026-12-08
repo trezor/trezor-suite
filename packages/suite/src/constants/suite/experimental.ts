@@ -104,4 +104,8 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             }
         },
     },
+    'hide-accounts': {
+        title: { id: 'TR_EXPERIMENTAL_HIDE_ACCOUNTS' },
+        description: { id: 'TR_EXPERIMENTAL_HIDE_ACCOUNTS_DESCRIPTION' },
+    },
 };
