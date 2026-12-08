@@ -58,6 +58,7 @@ export const selectReferralProgramData = createMemoizedSelector(
             friendDiscountPercentage,
             minimumOrderAmount,
             redemptionLimit,
+            termsUrl,
         } = data;
         const formatAmount = createFormatAmount(fiatCurrency);
 
@@ -70,6 +71,7 @@ export const selectReferralProgramData = createMemoizedSelector(
             periodDurationMonths: REDEMPTION_PERIOD_DURATION_MONTHS,
             cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
             otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
+            termsUrl,
         };
     },
 );

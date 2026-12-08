@@ -10,7 +10,7 @@ import { BannerFull, Box, Button, Text, TextButton, VStack } from '@suite-native
 import { Translation } from '@suite-native/intl';
 import { Link } from '@suite-native/link';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
-import { DATA_PRIVACY_URL, TREZOR_TOS_REFER_A_FRIEND_URL, TREZOR_TOS_URL } from '@trezor/urls';
+import { DATA_PRIVACY_URL, TREZOR_TOS_URL } from '@trezor/urls';
 
 import { FaqCollapsibleCard } from './FaqCollapsibleCard';
 import { HowItWorksCollapsibleCard } from './HowItWorksCollapsibleCard';
@@ -112,10 +112,7 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
                                     <TermsLink href={DATA_PRIVACY_URL} label={chunks} />
                                 ),
                                 programTerms: chunks => (
-                                    <TermsLink
-                                        href={TREZOR_TOS_REFER_A_FRIEND_URL}
-                                        label={chunks}
-                                    />
+                                    <TermsLink href={programData.termsUrl} label={chunks} />
                                 ),
                                 generalTerms: chunks => (
                                     <TermsLink href={TREZOR_TOS_URL} label={chunks} />
