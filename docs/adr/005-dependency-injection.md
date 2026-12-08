@@ -2,6 +2,47 @@
 
 This ADR adopts **Pure DI**, as defined by [Mark Seemann](https://blog.ploeh.dk/2014/06/10/pure-di/): "Pure DI is Dependency Injection without a DI Container." Dependencies are wired by hand in a [composition root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/), "a (preferably) unique location in an application where modules are composed together."
 
+## Terminology
+
+"Business logic" covers several different kinds of code. Before the problems and the decision, we define the terms this ADR uses, so that it is clear what we are talking about.
+
+- **Orchestration logic** decides what happens next and talks to the outside world. It calls the device, Trezor Connect and backends, awaits, waits for the user, runs over time, can be cancelled and holds SDK clients and timers. Discovery, sending a transaction and syncing labels are orchestration. It lives in **services**.
+- **State logic** is a pure function of the state. A reducer computes the next state from the current state and an action. A selector derives data for the UI from the state. It is synchronous and deterministic, with no I/O. It stays in **Redux**.
+- **Domain rules** are plain pure functions that both need, such as computing a fee or validating an address. Neither Redux nor services own them: reducers, selectors and services all call them.
+- **Redux** is a state management tool and nothing more. Its reducers and selectors are thin wrappers that apply domain rules to the state.
+
+To tell orchestration and state logic apart, ask what the code needs. If it needs only the state and an action, it is state logic. If it needs anything else, such as an `await`, a device, a backend, time or another service, it is orchestration logic.
+
+```ts
+// Domain rule: a plain pure function
+const isAccountEmpty = (account: Account) => account.history.total === 0;
+
+// State logic: the reducer stores results, the selector derives data for the UI
+const accountsReducer = createReducer(initialState, builder => {
+    builder.addCase(accountDiscovered, (state, action) => {
+        state.push(action.payload);
+    });
+});
+
+const selectUsedAccounts = (state: AccountsRootState) =>
+    state.accounts.filter(account => !isAccountEmpty(account));
+
+// Orchestration logic: a service that talks to the device and decides what happens next
+const createDiscoverAccounts = (deps: DiscoverAccountsDeps) => async (params: DiscoverParams) => {
+    for (const path of params.paths) {
+        const account = await deps.getAccountInfo({ device: params.device, path });
+        deps.dispatch(accountDiscovered(account));
+
+        if (isAccountEmpty(account)) break;
+    }
+};
+```
+
+This is the split that Gary Bernhardt calls [functional core, imperative shell](https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell) and Mark Seemann an [impureim sandwich](https://blog.ploeh.dk/2020/03/02/impureim-sandwich/): the impure orchestration gathers data, the pure core computes, and the orchestration acts on the result.
+
+> [!IMPORTANT]
+> This ADR is mainly about **orchestration logic**: how it is composed, where it lives and how it gets its dependencies. State logic and domain rules stay as they are.
+
 ## Context
 
 Most Suite logic lives in Redux thunks. Thunks give us five recurring problems:
@@ -10,7 +51,7 @@ Most Suite logic lives in Redux thunks. Thunks give us five recurring problems:
 2. 🪆 they make every caller responsible for the dependencies of everything below it,
 3. 🌍 they have no owner, so anything stateful that cannot go into Redux ends up as a module-level variable,
 4. 🎒 they force a feature to expose its private services to the whole app,
-5. 🔗 and they make business logic depend on Redux, although Redux only needs its results to update the UI.
+5. 🔗 and they make orchestration logic depend on Redux, although Redux only needs its results to update the UI.
 
 ### 🔩 Problem 1: A thunk depends on its child's implementation, so tests must mock modules
 
@@ -255,9 +296,9 @@ export const createPackageCompositionRoot = (deps: PlatformEncryptionDep) => {
 export { createPackageCompositionRoot } from './createPackageCompositionRoot';
 ```
 
-### 🔗 Problem 5: Business logic depends on Redux
+### 🔗 Problem 5: Orchestration logic depends on Redux
 
-Business logic should be independent of Redux. Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Only the results and intermediate results of the logic are dispatched to the store as plain actions, so that the UI shows them. The logic reads the data it needs through getters.
+Orchestration logic should be independent of Redux. Redux is observable state: a store of data with rules for changing it (reducers), ways to read it (selectors) and a way to be notified when it changes (subscriptions). Nothing more. Only the results and intermediate results of the logic are dispatched to the store as plain actions, so that the UI shows them. The logic reads the data it needs through getters.
 
 #### 🔴 Thunks
 
@@ -311,7 +352,7 @@ Until [Revisit](#revisit) 2, "independent of Redux" means: the logic never reads
 ## Decision
 
 > [!IMPORTANT]
-> Application logic is composed from **services** with explicit dependencies, wired once in **composition roots**. New logic is not written as thunks.
+> [Orchestration logic](#terminology) is composed from **services** with explicit dependencies, wired once in **composition roots**. New logic is not written as thunks.
 
 ### Services
 
@@ -439,12 +480,13 @@ This follows from:
 ## Revisit
 
 1. **Observable services** will be needed, so that components reactively observe state that a service owns instead of Redux. Probably a new ADR. The refactoring of discovery will most likely need them.
-2. **Business logic needs to be decoupled from Redux.** Services then get no `getState` or `dispatch` at all.
+2. **Orchestration logic needs to be decoupled from Redux.** Services then get no `getState` or `dispatch` at all.
 3. **Composition roots** will need better organization as they grow. We may consider better tooling or a library.
 4. **Middlewares** react to thunk lifecycle actions today. How they work once thunks are gone is a topic for another ADR.
 5. **Lazy loading.** A root that imports every factory pulls all logic into the initial bundle, while thunks load with their lazily loaded pages. Loading a module's composition root per route and registering it into the app, like a plugin system, is a topic for another ADR. This ADR does not mean that everything is wired eagerly at startup.
 
 ## Sources
 
-- Mark Seemann: [Pure DI](https://blog.ploeh.dk/2014/06/10/pure-di/), [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/), [Service Locator is an Anti-Pattern](https://blog.ploeh.dk/2010/02/03/ServiceLocatorisanAnti-Pattern/), [Dependency rejection](https://blog.ploeh.dk/2017/02/02/dependency-rejection/)
+- Mark Seemann: [Pure DI](https://blog.ploeh.dk/2014/06/10/pure-di/), [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/), [Service Locator is an Anti-Pattern](https://blog.ploeh.dk/2010/02/03/ServiceLocatorisanAnti-Pattern/), [Dependency rejection](https://blog.ploeh.dk/2017/02/02/dependency-rejection/), [Impureim sandwich](https://blog.ploeh.dk/2020/03/02/impureim-sandwich/)
+- Gary Bernhardt: [Functional Core, Imperative Shell](https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell)
 - [Evolu: Dependency injection](https://www.evolu.dev/docs/dependency-injection)
