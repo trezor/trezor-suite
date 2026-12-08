@@ -18582,12 +18582,16 @@ __metadata:
     "@suite-common/wallet-core": "workspace:*"
     "@suite-common/wallet-utils": "workspace:*"
     "@suite/amount": "workspace:*"
+    "@suite/device": "workspace:*"
     "@suite/intl": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/connect": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
+    styled-components: "npm:^6.6.0"
   languageName: unknown
   linkType: soft
 

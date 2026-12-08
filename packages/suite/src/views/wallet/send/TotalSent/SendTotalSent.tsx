@@ -10,7 +10,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 import { CardanoSentTokenInfo } from './CardanoSentTokenInfo';
-import { ReviewButton } from './ReviewButton';
+import { SendReviewButton } from './SendReviewButton';
 import { TronFeeContent } from './TronFeeContent';
 
 const Container = styled.div`
@@ -53,7 +53,7 @@ export const SendTotalSent = () => {
                     ) : undefined
                 }
             >
-                <ReviewButton />
+                <SendReviewButton />
             </TotalSent>
         </Container>
     );

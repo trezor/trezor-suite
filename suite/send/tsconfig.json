@@ -10,11 +10,16 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../amount" },
+        { "path": "../device" },
         { "path": "../intl" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {
+            "path": "../../packages/dependency-injection"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
-        }
+        },
+        { "path": "../../packages/redux-utils" }
     ]
 }
