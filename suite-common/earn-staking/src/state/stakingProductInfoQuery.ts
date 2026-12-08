@@ -13,9 +13,9 @@ export const getStakingProductInfoQueryOptions = ({
     productId,
 }: StakingProductInfoQueryParams) =>
     queryOptions({
-        ...earnStakingQueryKeys.stakingProductInfo(productId),
-        queryFn: ({ queryKey: [, , id], signal }): Promise<StakingProductInfo> =>
-            stakingProductRepository.get(id).fetchProductInfo({ abortSignal: signal }),
+        queryKey: earnStakingQueryKeys.stakingProductInfo(productId).queryKey,
+        queryFn: ({ signal }): Promise<StakingProductInfo> =>
+            stakingProductRepository.get(productId).fetchProductInfo({ abortSignal: signal }),
         gcTime: Infinity,
         networkMode: 'always',
         meta: SILENT_QUERY_META,

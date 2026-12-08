@@ -1,4 +1,4 @@
-import { type QueryFunction, queryOptions } from '@tanstack/react-query';
+import { QueryClient, type QueryFunction, queryOptions } from '@tanstack/react-query';
 
 import { createQueryKeys } from './createQueryKeys';
 
@@ -50,19 +50,17 @@ describe('createQueryKeys', () => {
         ]);
     });
 
-    it('keeps the query function of a key', async () => {
+    it('fetches with the query function of a key and caches under its key', async () => {
+        const queryClient = new QueryClient();
         const total = keys.total(branded);
 
         expect(total.queryKey).toEqual(['feature', 'total', 'id']);
-        await expect(
-            total.queryFn({ queryKey: total.queryKey } as Parameters<typeof total.queryFn>[0]),
-        ).resolves.toBe('total of id');
+        await expect(queryClient.fetchQuery(total)).resolves.toBe('total of id');
+        expect(queryClient.getQueryData(total.queryKey)).toBe('total of id');
 
         const price = keys.history(branded)._ctx.price('usd');
         expect(price.queryKey).toEqual(['feature', 'history', 'id', 'price', 'usd']);
-        await expect(
-            price.queryFn({ queryKey: price.queryKey } as Parameters<typeof price.queryFn>[0]),
-        ).resolves.toBe(1);
+        await expect(queryClient.fetchQuery(price)).resolves.toBe(1);
     });
 
     it('types each key as the exact tuple of its parts', () => {
@@ -105,6 +103,10 @@ describe('createQueryKeys', () => {
                 string
             >
         >(true);
+
+        const cached = new QueryClient().getQueryData(keys.total(branded).queryKey);
+        expectType<Equal<typeof cached, string | undefined>>(true);
+        expect(cached).toBeUndefined();
 
         // @ts-expect-error a plain string is not the branded parameter
         keys.detail('id', 1);

@@ -1,8 +1,11 @@
+import { useCallback, useEffect } from 'react';
+
 import { captureException, withScope } from '@sentry/core';
 
 import { keepPreviousData, useQuery } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
 
+import { type SolRewardsHistory } from '../../api/types';
 import { earnStakingWorkerBaseUrl } from '../../context';
 import { earnStakingApiQueryKeys } from '../queryKeys';
 import { getSolanaRewardsHistory } from '../services';
@@ -53,33 +56,46 @@ export function useSolanaRewardsHistory(
     account: Account,
     { limit, offset }: UseSolanaRewardsProps,
 ) {
-    // Cache identity is account.symbol + account.descriptor (+ offset/limit), as a devnet account shares its address with its mainnet sibling; the queryFn only additionally reads account.misc to derive staleness & telemetry flags, which intentionally must not widen the key
-    return useQuery({
+    // The flags follow the current account rather than the one the response was fetched for.
+    const selectRewardsHistory = useCallback(
+        ({ rewards, totalCount }: SolRewardsHistory) => ({
+            rewards,
+            totalCount,
+            notAvailableYet: offset === 0 && areSolanaRewardsNotAvailableYet(account, rewards),
+            outOfSync: offset === 0 && getSolanaRewardsSyncStatus(account, rewards).isOutOfSync,
+        }),
+        [account, offset],
+    );
+
+    const rewardsHistory = useQuery({
         enabled: account.symbol === 'sol',
-        ...earnStakingApiQueryKeys.solanaRewards(account.symbol, account.descriptor, offset, limit),
-        queryFn: async ({ queryKey: [, , , descriptor, pageOffset, pageLimit] }) => {
-            const { rewards, totalCount } = await getSolanaRewardsHistory({
-                routeParams: { address: descriptor },
-                params: { limit: pageLimit, offset: pageOffset },
-            });
-
-            const notAvailableYet =
-                pageOffset === 0 && areSolanaRewardsNotAvailableYet(account, rewards);
-            const syncStatus = getSolanaRewardsSyncStatus(account, rewards);
-            const outOfSync = pageOffset === 0 && syncStatus.isOutOfSync;
-
-            if (outOfSync) await reportSolanaRewardsOutOfSync(account, syncStatus);
-
-            return {
-                rewards,
-                totalCount,
-                notAvailableYet,
-                outOfSync,
-            };
-        },
+        queryKey: earnStakingApiQueryKeys.solanaRewards(
+            account.symbol,
+            account.descriptor,
+            offset,
+            limit,
+        ).queryKey,
+        queryFn: () =>
+            getSolanaRewardsHistory({
+                routeParams: { address: account.descriptor },
+                params: { limit, offset },
+            }),
+        select: selectRewardsHistory,
         placeholderData: keepPreviousData,
         staleTime: 1000 * 60 * 60, // 1 hour
     });
+
+    const { data } = rewardsHistory;
+    useEffect(() => {
+        if (data?.outOfSync) {
+            reportSolanaRewardsOutOfSync(
+                account,
+                getSolanaRewardsSyncStatus(account, data.rewards),
+            );
+        }
+    }, [account, data]);
+
+    return rewardsHistory;
 }
 
 export type SolanaRewardsHistory = ReturnType<typeof useSolanaRewardsHistory>;

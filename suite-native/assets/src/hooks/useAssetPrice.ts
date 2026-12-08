@@ -90,27 +90,25 @@ export const useAssetPrice = ({
         refetchInterval: REFRESH_INTERVAL,
         // The screen just hides a missing seven day change, so a failed fetch is not worth logging.
         meta: SILENT_QUERY_META,
-        queryFn: async ({
-            queryKey: [, , symbol, contract, , isVaultShare, currencyCode, activeBackendType],
-        }): Promise<HistoricalAssetPriceQueryData> => {
-            if (!symbol) return NULL_HISTORICAL_ASSET_PRICE_QUERY_DATA;
+        queryFn: async (): Promise<HistoricalAssetPriceQueryData> => {
+            if (!networkSymbol) return NULL_HISTORICAL_ASSET_PRICE_QUERY_DATA;
 
             // Rate providers have no tickers for ERC4626 vault share tokens, so fetch the
             // historical rate of the underlying asset and scale it by the current vault
             // exchange rate. Historical share-to-asset ratios are not available.
             const underlyingAsset =
-                isVaultShare && contract
+                isErc4626Token && tokenContract
                     ? await fetchErc4626UnderlyingAsset({
-                          coin: symbol,
-                          contract,
+                          coin: networkSymbol,
+                          contract: tokenContract,
                       })
                     : null;
 
             const weekAgoFiatRate = await fetchLastWeekAssetPrice({
-                networkSymbol: symbol,
-                tokenContract: underlyingAsset?.contract ?? contract,
-                fiatCurrencyCode: currencyCode,
-                backendType: activeBackendType,
+                networkSymbol,
+                tokenContract: underlyingAsset?.contract ?? tokenContract,
+                fiatCurrencyCode,
+                backendType,
             });
             const weekAgoPrice = underlyingAsset
                 ? toVaultSharePrice(weekAgoFiatRate, underlyingAsset.exchangeRate)

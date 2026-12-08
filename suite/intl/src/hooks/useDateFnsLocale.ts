@@ -41,8 +41,8 @@ export const useDateFnsLocale = (locale: SuiteLocale) => {
     // A locale module never changes once its chunk is loaded, so it is cached forever rather than
     // refetched on focus/reconnect the way the provider defaults would.
     const { data: dateFnsLocale } = useQuery({
-        ...intlQueryKeys.dateFnsLocale(locale),
-        queryFn: ({ queryKey: [, , keyLocale] }) => loadDateFnsLocale(keyLocale),
+        queryKey: intlQueryKeys.dateFnsLocale(locale).queryKey,
+        queryFn: () => loadDateFnsLocale(locale),
         staleTime: Infinity,
         gcTime: Infinity,
     });

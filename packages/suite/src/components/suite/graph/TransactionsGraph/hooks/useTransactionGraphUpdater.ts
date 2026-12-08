@@ -51,7 +51,7 @@ export const useTransactionGraphUpdater = ({
     );
 
     useQuery({
-        ...suiteQueryKeys.accountGraphUpdate(accountKey, newestConfirmedTxids),
+        queryKey: suiteQueryKeys.accountGraphUpdate(accountKey, newestConfirmedTxids).queryKey,
         queryFn: async ({ signal }) => {
             await onRequestGraphUpdate?.(signal);
 

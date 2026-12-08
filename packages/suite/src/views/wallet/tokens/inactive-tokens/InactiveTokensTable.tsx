@@ -46,10 +46,10 @@ export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTo
         data: allInactiveTokens,
         isLoading,
         isError,
-        // Cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens and uses dispatch only for an error toast — neither the extra account fields nor the stable dispatch belong in the key
+        // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens and uses dispatch only for an error toast — neither the extra account fields nor the stable dispatch belong in the key
     } = useQuery({
         enabled: account.symbol === 'xlm',
-        ...suiteQueryKeys.inactiveTokens(account.symbol, account.key),
+        queryKey: suiteQueryKeys.inactiveTokens(account.symbol, account.key).queryKey,
         queryFn: () => {
             try {
                 return getStellarInactiveTokens(account);

@@ -34,7 +34,12 @@ export const useApproximateInstantUnstakeAmount = ({
         isPositiveBalance(amount);
 
     const { data, isSuccess, fetchStatus } = useQuery({
-        ...earnStakingQueryKeys.approximateInstantUnstakeAmount(descriptor, symbol, amount, source),
+        queryKey: earnStakingQueryKeys.approximateInstantUnstakeAmount(
+            descriptor,
+            symbol,
+            amount,
+            source,
+        ).queryKey,
         queryFn: canSimulate
             ? async ({ signal }) => {
                   await resolveAfter(DEBOUNCE_MS, signal);

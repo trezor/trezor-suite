@@ -19,14 +19,15 @@ export function useGetVaultByAddress({
 }: GetVaultByAddressProps): UseQueryResult<YieldDtoV2Output | null, Error> {
     return useQuery({
         enabled: Boolean(enabled && outputToken),
-        ...earnStablecoinApiQueryKeys.yieldOpportunitiesByAddress(outputToken, network),
-        async queryFn({ queryKey: [, , token, vaultNetwork], signal }) {
+        queryKey: earnStablecoinApiQueryKeys.yieldOpportunitiesByAddress(outputToken, network)
+            .queryKey,
+        async queryFn({ signal }) {
             const { items } = await getYields({
                 params: {
                     offset: 0,
                     limit: 1,
-                    outputTokens: [token!],
-                    network: vaultNetwork,
+                    outputTokens: [outputToken!],
+                    network,
                 },
                 signal,
             });

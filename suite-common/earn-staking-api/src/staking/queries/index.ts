@@ -36,9 +36,8 @@ const createStakingStatsQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            ...earnStakingApiQueryKeys.stakingStats(routeParams.networkSymbol),
-            queryFn: ({ queryKey: [, , networkSymbol] }) =>
-                getStakingStats({ routeParams: { networkSymbol } }),
+            queryKey: earnStakingApiQueryKeys.stakingStats(routeParams.networkSymbol).queryKey,
+            queryFn: () => getStakingStats({ routeParams }),
         });
 
 const createEthereumValidatorsQueueQuery =
@@ -47,9 +46,9 @@ const createEthereumValidatorsQueueQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            ...earnStakingApiQueryKeys.stakingValidatorsQueue(params?.timestamp ?? undefined),
-            queryFn: ({ queryKey: [, , timestamp] }) =>
-                getEthereumValidatorsQueue({ params: { timestamp } }),
+            queryKey: earnStakingApiQueryKeys.stakingValidatorsQueue(params?.timestamp ?? undefined)
+                .queryKey,
+            queryFn: () => getEthereumValidatorsQueue({ params }),
         });
 
 const createCardanoPoolsQuery =
@@ -58,12 +57,11 @@ const createCardanoPoolsQuery =
         createQueryWithSignal(queryClient, {
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            ...earnStakingApiQueryKeys.stakingCardanoPools(
+            queryKey: earnStakingApiQueryKeys.stakingCardanoPools(
                 params?.limit,
                 params?.offset ?? undefined,
-            ),
-            queryFn: ({ queryKey: [, , limit, offset] }) =>
-                getCardanoPools({ params: { limit, offset } }),
+            ).queryKey,
+            queryFn: () => getCardanoPools({ params }),
         });
 
 const createTronStakingStatsQuery =

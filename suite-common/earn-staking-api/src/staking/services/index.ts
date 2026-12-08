@@ -1,6 +1,5 @@
 import { createHttpClient } from '@suite-common/http-client';
 
-import { type StakingStatsNetworkSymbol } from '../queryKeys';
 import { getSuiteInfo } from './getSuiteInfo';
 import { resilientStakingBatchResponse } from './resilientStakingBatchResponse';
 import {
@@ -35,6 +34,8 @@ export const earnHttpClient = createHttpClient({
 });
 
 type RequestOptions = { signal?: AbortSignal };
+
+export type StakingStatsNetworkSymbol = 'eth' | 'sol';
 type StakingBatchNetwork = Exclude<StakingBatchParams['networks'], string | undefined>[number];
 type StakingBatchRequestParams = Omit<StakingBatchParams, 'networks'> & {
     networks?: StakingBatchParams['networks'] | readonly StakingBatchNetwork[];

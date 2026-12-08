@@ -19,12 +19,13 @@ export const useMissingRateTickersQuery = ({
     const { dispatch } = useServices(injectDispatch);
 
     return useQuery({
-        ...walletCoreQueryKeys.missingRateTickers(missingRateTickers, baseCurrencyCode),
-        queryFn: ({ queryKey: [, , tickers, currencyCode] }) =>
+        queryKey: walletCoreQueryKeys.missingRateTickers(missingRateTickers, baseCurrencyCode)
+            .queryKey,
+        queryFn: () =>
             dispatch(
                 updateFiatRatesThunk({
-                    tickers,
-                    baseCurrencyCode: currencyCode,
+                    tickers: missingRateTickers,
+                    baseCurrencyCode,
                     rateType: 'current',
                     fetchAttemptTimestamp: Date.now() as Timestamp,
                     forceFetchToken: true,

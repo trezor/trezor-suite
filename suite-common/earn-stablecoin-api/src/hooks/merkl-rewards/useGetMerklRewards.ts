@@ -18,11 +18,11 @@ export function useGetMerklRewards<Address extends string>(
     queryEntries: MerklRewardsParams<Address>[],
 ) {
     const queryResult = useQuery({
-        ...earnStablecoinApiQueryKeys.merklRewards(queryEntries),
+        queryKey: earnStablecoinApiQueryKeys.merklRewards(queryEntries).queryKey,
         staleTime: queriesStaleTime.getMerklRewards,
         enabled: queryEntries.length > 0,
-        queryFn({ queryKey: [, , entries], signal }) {
-            return getMerklUsersRewards({ body: entries, signal });
+        queryFn({ signal }) {
+            return getMerklUsersRewards({ body: queryEntries, signal });
         },
     });
 

@@ -1,4 +1,4 @@
-import type { QueryFunction } from '@tanstack/react-query';
+import type { DataTag, DefaultError, QueryFunction } from '@tanstack/react-query';
 
 type KeyParts = readonly [unknown, ...unknown[]];
 
@@ -22,11 +22,16 @@ type DynamicKey<Base extends readonly unknown[], Result> = Result extends KeyPar
       ? KeyOptions<readonly [...Base, ...Parts], Result>
       : never;
 
-type KeyOptions<Key extends readonly unknown[], Result> = { queryKey: Key } & (Result extends {
+// A key with a query function is tagged with its data type, as `queryOptions` tags it, so the
+// query client types `getQueryData` and `setQueryData` for it.
+type KeyOptions<Key extends readonly unknown[], Result> = (Result extends {
     queryFn: (...args: any[]) => infer Data;
 }
-    ? { queryFn: QueryFunction<Awaited<Data>, Key> }
-    : unknown) &
+    ? {
+          queryKey: DataTag<Key, Awaited<Data>, DefaultError>;
+          queryFn: QueryFunction<Awaited<Data>, Key>;
+      }
+    : { queryKey: Key }) &
     (Result extends { contextQueries: infer Children }
         ? { _ctx: QueryKeyEntries<Key, Children> }
         : unknown);

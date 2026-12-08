@@ -72,21 +72,22 @@ export const getResolveNamedAddressQueryOptions = ({
     const trimmedValue = value.trim();
     const support = getNamedAddressSupport(symbol);
 
-    // Cache identity is symbol + value; the resolver is the network module those two select, and a live object never belongs in a key. The backend identity picks the connection, not the answer, so accounts share one entry rather than each paying for the same lookup
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is symbol + value; the resolver is the network module those two select, and a live object never belongs in a key. The backend identity picks the connection, not the answer, so accounts share one entry rather than each paying for the same lookup
     return queryOptions({
-        ...walletCoreQueryKeys.resolveNamedAddress(symbol ?? undefined, trimmedValue),
-        queryFn: ({ queryKey: [, , keySymbol, keyValue] }) => {
-            const mode = getResolveMode(support, keyValue);
+        queryKey: walletCoreQueryKeys.resolveNamedAddress(symbol ?? undefined, trimmedValue)
+            .queryKey,
+        queryFn: () => {
+            const mode = getResolveMode(support, trimmedValue);
 
             // `enabled` keeps the hook off this path; a direct caller reaching it asked to
             // resolve something no resolver on this network can answer.
-            if (!support.isSupported || !keySymbol || mode === 'idle') {
+            if (!support.isSupported || !symbol || mode === 'idle') {
                 throw new Error(`Unsupported resolve mode: ${mode}`);
             }
 
             return mode === 'forward'
-                ? support.resolver.resolveNamedAddress(keySymbol, keyValue, { identity })
-                : support.resolver.reverseResolveAddress(keySymbol, keyValue, { identity });
+                ? support.resolver.resolveNamedAddress(symbol, trimmedValue, { identity })
+                : support.resolver.reverseResolveAddress(symbol, trimmedValue, { identity });
         },
         staleTime: STALE_TIME_MS,
         gcTime: GC_TIME_MS,

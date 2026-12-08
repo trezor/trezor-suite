@@ -53,13 +53,14 @@ export const useAccountsTransactions = ({
     const pageQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        ...suiteQueryKeys.transactionsPage(accountKeys, contractAddress, page, perPage),
-        queryFn: async ({ queryKey: [, , keys, contract, pageIndex, pageSize], signal }) => {
+        queryKey: suiteQueryKeys.transactionsPage(accountKeys, contractAddress, page, perPage)
+            .queryKey,
+        queryFn: async ({ signal }) => {
             await transactionRetriever.retrievePage({
-                accountKeys: keys,
-                contractAddress: contract,
-                page: pageIndex,
-                perPage: pageSize,
+                accountKeys,
+                contractAddress,
+                page,
+                perPage,
                 signal,
             });
 
@@ -71,9 +72,9 @@ export const useAccountsTransactions = ({
     const allQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        ...suiteQueryKeys.allTransactions(accountKeys),
-        queryFn: async ({ queryKey: [, , keys], signal }) => {
-            await transactionRetriever.retrieveAll({ accountKeys: keys, signal });
+        queryKey: suiteQueryKeys.allTransactions(accountKeys).queryKey,
+        queryFn: async ({ signal }) => {
+            await transactionRetriever.retrieveAll({ accountKeys, signal });
 
             return null;
         },

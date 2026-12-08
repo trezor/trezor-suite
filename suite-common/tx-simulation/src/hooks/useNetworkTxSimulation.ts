@@ -108,10 +108,10 @@ export function useNetworkTxSimulation(
     input: GetTxSimulationParams,
     { onSuccess }: UseTxSimulationProps = {},
 ) {
-    // Cache identity is input.params; onSuccess is a side-effect callback and input.method is derived from the same params — neither belongs in the key
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is input.params; onSuccess is a side-effect callback and input.method is derived from the same params — neither belongs in the key
     return useQuery({
         enabled: Boolean(input),
-        ...txSimulationQueryKeys.networkScan(input?.params),
+        queryKey: txSimulationQueryKeys.networkScan(input?.params).queryKey,
         queryFn: async () => {
             const result = await handleTxScan(input);
 

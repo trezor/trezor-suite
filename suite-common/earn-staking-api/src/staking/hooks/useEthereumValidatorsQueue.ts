@@ -30,8 +30,7 @@ export function useEthereumValidatorsQueue(
         staleTime: 60 * 1000, // 1 minute
         ...restQueryOptions,
         enabled,
-        ...earnStakingApiQueryKeys.validatorsQueue(account?.key, timestamp),
-        queryFn: ({ queryKey: [, , , queueTimestamp] }) =>
-            getEthereumValidatorsQueue({ params: { timestamp: queueTimestamp } }),
+        queryKey: earnStakingApiQueryKeys.validatorsQueue(account?.key, timestamp).queryKey,
+        queryFn: () => getEthereumValidatorsQueue({ params: { timestamp } }),
     });
 }

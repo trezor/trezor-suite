@@ -48,17 +48,17 @@ export const useEvmNonceInfo = (
     );
     const isEnabled = enabled && account !== undefined;
 
-    // Cache identity is symbol + descriptor + misc.nonce; tryGetAccountIdentity(account) only reads stable identity fields that don't widen the key
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is symbol + descriptor + misc.nonce; tryGetAccountIdentity(account) only reads stable identity fields that don't widen the key
     const { data, isLoading } = useQuery({
         // account.misc.nonce is included so a delayed store update (e.g. fetchAndUpdateAccountThunk
         // dispatches the tx-list update, then updates account.misc.nonce only after an `await` a few
         // lines later — see accountsThunks.ts) invalidates the query instead of leaving it stuck on
         // whatever nonce happened to be current when this hook's very first fetch fired.
-        ...walletCoreQueryKeys.evmConfirmedNonce(
+        queryKey: walletCoreQueryKeys.evmConfirmedNonce(
             account?.symbol,
             account?.descriptor,
             account?.misc.nonce,
-        ),
+        ).queryKey,
         queryFn: async () => {
             // Unreachable while disabled — `enabled` below is false whenever `account` is undefined.
             if (!account) throw new Error('useEvmNonceInfo: missing account');

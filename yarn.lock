@@ -12539,6 +12539,7 @@ __metadata:
     "@trezor/zod": "workspace:*"
     orval: "npm:8.46.0"
     prettier: "npm:^3.10.1"
+    react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
 

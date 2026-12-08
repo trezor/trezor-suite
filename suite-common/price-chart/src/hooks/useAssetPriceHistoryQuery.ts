@@ -18,19 +18,14 @@ export const useAssetPriceHistoryQuery = ({
         queryKey: priceChartQueryKeys
             .priceHistory(ticker.symbol, ticker.tokenAddress)
             ._ctx.chart(fiatCurrency, range).queryKey,
-        queryFn: ({
-            queryKey: [, , symbol, tokenAddress, , chartFiatCurrency, chartRange],
-            signal,
-        }) =>
-            symbol
-                ? fetchAssetPriceHistory(
-                      {
-                          ticker: { symbol, tokenAddress },
-                          fiatCurrency: chartFiatCurrency,
-                          range: chartRange,
-                      },
-                      signal,
-                  )
-                : null,
+        queryFn: ({ signal }) =>
+            fetchAssetPriceHistory(
+                {
+                    ticker: { symbol: ticker.symbol, tokenAddress: ticker.tokenAddress },
+                    fiatCurrency,
+                    range,
+                },
+                signal,
+            ),
         staleTime: ASSET_PRICE_HISTORY_STALE_TIME_MS,
     });

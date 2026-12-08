@@ -25,9 +25,9 @@ export const useEthereumCancelTxCompose = ({ account, tx }: UseEthereumCancelTxC
     const feeInfo = useSelector(state => selectConvertedNetworkFeeInfo(state, account.symbol));
     const ethereumAccount = account.networkType === 'ethereum' ? account : undefined;
 
-    // Cache identity is account.key + txid; feeInfo deliberately stays out of the key, recomposition is driven by refetches
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.key + txid; feeInfo deliberately stays out of the key, recomposition is driven by refetches
     const { data, error, isLoading } = useQuery({
-        ...suiteQueryKeys.composeEvmCancelTx(account.key, tx.txid),
+        queryKey: suiteQueryKeys.composeEvmCancelTx(account.key, tx.txid).queryKey,
         queryFn: async () => {
             // Unreachable while disabled — `enabled` below is false for non-ethereum accounts.
             if (!ethereumAccount) throw new Error('Not an ethereum account');

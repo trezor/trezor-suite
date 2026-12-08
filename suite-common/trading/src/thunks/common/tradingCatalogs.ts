@@ -88,7 +88,7 @@ const loadCatalog = async <TData>({
     let isFetched = false;
     const catalogData = await queryClient.query({
         ...CATALOG_QUERY_OPTIONS,
-        ...tradingQueryKeys.catalog(serverUrl, catalog),
+        queryKey: tradingQueryKeys.catalog(serverUrl, catalog).queryKey,
         // Saved before the cache reports the load as finished, so its loading status never runs ahead of the store.
         queryFn: async () => {
             const fetchedCatalog = await fetchCatalog();

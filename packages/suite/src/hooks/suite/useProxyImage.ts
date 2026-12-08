@@ -15,13 +15,13 @@ export const useProxyImage = (src?: string) => {
     const abortControllersRef = useRef(new Map<string, AbortController>());
     const proxyImageQuery = useQuery({
         enabled: Boolean(src),
-        ...suiteQueryKeys.proxyImage(src),
-        queryFn: async ({ queryKey: [, , imageSrc] }) => {
+        queryKey: suiteQueryKeys.proxyImage(src).queryKey,
+        queryFn: async () => {
             const abortController = new AbortController();
 
-            abortControllersRef.current.set(imageSrc!, abortController);
+            abortControllersRef.current.set(src!, abortController);
 
-            const res = await fetch(`${IMAGE_PROXY_API_URL}?url=${encodeURIComponent(imageSrc!)}`, {
+            const res = await fetch(`${IMAGE_PROXY_API_URL}?url=${encodeURIComponent(src!)}`, {
                 headers: {
                     Authorization: `Bearer ${IMAGE_PROXY_API_AUTH_BEARER}`,
                 },
@@ -34,7 +34,7 @@ export const useProxyImage = (src?: string) => {
 
             const blob = await res.blob();
 
-            abortControllersRef.current.delete(imageSrc!);
+            abortControllersRef.current.delete(src!);
 
             return URL.createObjectURL(blob);
         },

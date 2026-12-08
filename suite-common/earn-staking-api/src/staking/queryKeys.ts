@@ -1,13 +1,17 @@
 import { createQueryKeys } from '@suite-common/react-query';
 import type { Account, AccountDescriptor, AccountKey } from '@suite-common/wallet-types';
 
-export type StakingStatsNetworkSymbol = 'eth' | 'sol';
+import { type StakingStatsNetworkSymbol, getSolanaRewardsTotal } from './services';
 
 export const earnStakingApiQueryKeys = createQueryKeys('earnStakingApi', {
-    solanaRewardsTotal: (symbol: Account['symbol'], descriptor: AccountDescriptor) => [
-        symbol,
-        descriptor,
-    ],
+    solanaRewardsTotal: (symbol: Account['symbol'], descriptor: AccountDescriptor) => ({
+        queryKey: [symbol, descriptor],
+        queryFn: async () => {
+            const { total } = await getSolanaRewardsTotal({ routeParams: { address: descriptor } });
+
+            return total;
+        },
+    }),
     solanaRewards: (
         symbol: Account['symbol'],
         descriptor: AccountDescriptor,

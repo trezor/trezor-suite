@@ -6,10 +6,10 @@ import { txSimulationQueryKeys } from '../queryKeys';
 export const useDappScan = (url?: string) =>
     useQuery({
         enabled: Boolean(url),
-        ...txSimulationQueryKeys.dappScan(url),
-        queryFn: async ({ queryKey: [, , siteUrl] }) => {
+        queryKey: txSimulationQueryKeys.dappScan(url).queryKey,
+        queryFn: async () => {
             const client = await getBlockaidClient();
-            const scanResult = await client.site.scan({ url: siteUrl! });
+            const scanResult = await client.site.scan({ url: url! });
             const isMalicious = scanResult?.status === 'hit' && scanResult.is_malicious;
 
             return {

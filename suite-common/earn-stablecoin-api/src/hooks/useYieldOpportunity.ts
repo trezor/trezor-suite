@@ -15,10 +15,10 @@ export function useYieldOpportunity<
 >(vaultId: string | undefined, { select }: UseYieldOpportunityProps<T> = {}) {
     return useQuery({
         enabled: Boolean(vaultId),
-        ...earnStablecoinApiQueryKeys.yieldOpportunity(vaultId),
-        queryFn: ({ queryKey: [, , id], signal }) =>
+        queryKey: earnStablecoinApiQueryKeys.yieldOpportunity(vaultId).queryKey,
+        queryFn: ({ signal }) =>
             getYield({
-                routeParams: { vaultId: id! },
+                routeParams: { vaultId: vaultId! },
                 signal,
             }),
         select,

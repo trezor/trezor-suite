@@ -17,10 +17,10 @@ export const useAllYieldOpportunities = ({
     enabled = true,
 }: UseAllYieldOpportunitiesProps = {}): UseQueryResult<YieldDtoV2[], Error> =>
     useQuery({
-        ...earnStablecoinApiQueryKeys.yieldOpportunitiesList(limit),
-        queryFn: async ({ queryKey: [, , pageLimit], signal }) => {
+        queryKey: earnStablecoinApiQueryKeys.yieldOpportunitiesList(limit).queryKey,
+        queryFn: async ({ signal }) => {
             const { items } = await getYields({
-                params: { offset: 0, limit: pageLimit, sort: 'statusEnterDesc' },
+                params: { offset: 0, limit, sort: 'statusEnterDesc' },
                 signal,
             });
 

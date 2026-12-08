@@ -32,10 +32,10 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
     // hideSensitiveInfo never reuses devices redacted under the previous setting.
     const devicePaths = [...new Set(redactedApplicationInfo.devices.map(d => d.path))];
     const { data: telemetryByPath, isLoading } = useQuery({
-        ...loggerQueryKeys.deviceTelemetry(devicePaths),
-        queryFn: async ({ queryKey: [, , paths], signal }) => {
+        queryKey: loggerQueryKeys.deviceTelemetry(devicePaths).queryKey,
+        queryFn: async ({ signal }) => {
             const telemetryEntries: [string, PROTO.Telemetry][] = [];
-            for (const path of paths) {
+            for (const path of devicePaths) {
                 if (signal.aborted) break;
                 const telemetry = await TrezorConnect.telemetryGet({ device: { path } });
                 if (telemetry.success) telemetryEntries.push([path, telemetry.payload]);
