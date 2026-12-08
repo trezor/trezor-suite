@@ -150,6 +150,8 @@ module.exports = {
         artifactName: 'Trezor-Suite-${version}-win-${arch}.${ext}',
         target: ['nsis'],
         signExts: ['.exe', '.dll'],
+        // Not just exe, but all binaries have to be signed, because Smart App Control blocks all unsigned PE images.
+        signExts: ['.exe', '.dll', '.node'],
         sign: {
             type: 'signtool',
             publisherName: ['SatoshiLabs, s.r.o.', 'Trezor Company s.r.o.'],
