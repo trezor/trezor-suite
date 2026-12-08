@@ -5,7 +5,7 @@ import { type TradingCatalog } from '../../thunks/common/tradingCatalogs';
 import { tradeApi } from '../../tradeApi';
 
 /** The catalogs that live in their own query instead of the store. */
-export type TradingQueryCatalog = Extract<TradingCatalog, 'buy' | 'sell'>;
+export type TradingQueryCatalog = Extract<TradingCatalog, 'buy' | 'sell' | 'exchange'>;
 
 export type TradingCatalogQueryKey = ReturnType<typeof tradingQueryKeys.catalog>;
 
