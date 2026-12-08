@@ -27,7 +27,6 @@ import {
     type AppTabsRoutes,
     type AssetsStackRoutes,
     type AuthorizeDeviceStackRoutes,
-    type DemoAccountQuestionnaireStackRoutes,
     type DeviceAuthenticityStackRoutes,
     type DeviceAutoConnectStackRoutes,
     type DeviceCheckBackupStackRoutes,
@@ -219,13 +218,6 @@ export type WrappedNativeTokenStackParamList = {
 
 export type HomeStackParamList = {
     [HomeStackRoutes.Home]: undefined;
-};
-
-export type DemoAccountQuestionnaireStackParamList = {
-    [DemoAccountQuestionnaireStackRoutes.Intro]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.Reason]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.SuiteAction]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.Success]: undefined;
 };
 
 export type SettingsStackParamList = {
@@ -556,7 +548,6 @@ export type RootStackParamList = {
     [RootStackRoutes.DeviceOnboardingStack]: NavigatorScreenParams<DeviceOnboardingStackParamList>;
     [RootStackRoutes.AuthorizeDeviceStack]: NavigatorScreenParams<AuthorizeDeviceStackParamList>;
     [RootStackRoutes.AccountsImport]: NavigatorScreenParams<AccountsImportStackParamList>;
-    [RootStackRoutes.DemoAccountQuestionnaireStack]: NavigatorScreenParams<DemoAccountQuestionnaireStackParamList>;
     [RootStackRoutes.SignVerify]: { accountKey: AccountKey };
     [RootStackRoutes.SignVerifyStack]: undefined;
     [RootStackRoutes.TransactionDetailStack]: NavigatorScreenParams<TransactionDetailStackParamList>;

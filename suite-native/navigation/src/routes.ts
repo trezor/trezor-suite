@@ -40,7 +40,6 @@ export enum RootStackRoutes {
     BackupFailedModal = 'BackupFailedModal',
     BootloaderMode = 'BootloaderMode',
     TradingLocationModal = 'TradingLocationModal',
-    DemoAccountQuestionnaireStack = 'DemoAccountQuestionnaireStack',
     Storybook = 'Storybook',
     PassphraseStack = 'PassphraseStack',
     StellarManageTokenStack = 'StellarManageTokenStack',
@@ -235,13 +234,6 @@ export enum PassphraseStackRoutes {
 
 export enum HomeStackRoutes {
     Home = 'Home',
-}
-
-export enum DemoAccountQuestionnaireStackRoutes {
-    Intro = 'Intro',
-    Reason = 'Reason',
-    SuiteAction = 'SuiteAction',
-    Success = 'Success',
 }
 
 export enum AccountsStackRoutes {

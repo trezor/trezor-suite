@@ -42,7 +42,6 @@ import {
     WalletConnectSessionPopupScreen,
     WalletConnectSwitchAccountScreen,
 } from '@suite-native-app/module-connect-popup';
-import { DemoAccountQuestionnaireStackNavigator } from '@suite-native-app/module-demo-account-questionnaire';
 import {
     DevUtilsScreen,
     MessageSystemExperimentsScreen,
@@ -212,10 +211,6 @@ export const RootStackNavigator = () => {
             <RootStack.Screen
                 name={RootStackRoutes.SettingsScreenStack}
                 component={SettingsStackNavigator}
-            />
-            <RootStack.Screen
-                name={RootStackRoutes.DemoAccountQuestionnaireStack}
-                component={DemoAccountQuestionnaireStackNavigator}
             />
             <RootStack.Screen
                 name={RootStackRoutes.DeviceCompromisedModal}
