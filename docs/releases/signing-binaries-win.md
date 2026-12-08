@@ -4,7 +4,7 @@ The desktop build of Trezor Suite uses [electron-builder](https://github.com/ele
 
 In order to be able to sign all the binaries for windows in other operating systems [electron-builder] uses [osslsigncode](https://github.com/mtrojnar/osslsigncode).
 
-## Check if binaries are signed for windows in Linux
+## Windows Authenticode signature verification from Linux
 
 The installer `.exe` can be unpacked with `7za x Trezor-Suite-22.2.1-win-x64.exe` on Linux. The `chktrust` is from mono-develop package (Ubuntu LTS, other distros will have it under similar name).
 
@@ -16,6 +16,37 @@ After unpacked, test signatures:
 
 ```bash
 for I in **/*.exe **/*.dll; do echo "---Checking $I"---; chktrust "$I"; done
+```
+
+## Windows Authenticode signature verification natively
+
+Basic verification works on Linux, but for best reliability, check Authenticode natively on Windows in Powershell.
+
+Navigate to the Suite installation directory.
+
+Check a single file:
+
+```powershell
+Get-AuthenticodeSignature -ErrorAction SilentlyContinue -FilePath ".\Trezor Suite.exe" |
+    Select-Object Status,
+        @{n='Signer';e={ if ($_.SignerCertificate) { ($_.SignerCertificate.Subject -replace '.*CN=([^,]+).*','$1') } }},
+        @{n='TS';e={ [bool]$_.TimeStamperCertificate }},
+        @{n='Path';e={ Resolve-Path -Relative $_.Path }} |
+    Format-Table -AutoSize -Wrap
+```
+
+Check all files recursively:
+
+```powershell
+$r = Get-ChildItem -Path . -Recurse -File -Include *.exe,*.dll,*.node -ErrorAction SilentlyContinue |
+    Get-AuthenticodeSignature -ErrorAction SilentlyContinue
+$r | Sort-Object Status, Path |
+    Select-Object Status,
+        @{n='Signer';e={ if ($_.SignerCertificate) { ($_.SignerCertificate.Subject -replace '.*CN=([^,]+).*','$1') } }},
+        @{n='TS';e={ [bool]$_.TimeStamperCertificate }},
+        @{n='Path';e={ Resolve-Path -Relative $_.Path }} |
+    Format-Table -AutoSize -Wrap
+$r | Group-Object Status | Select-Object Count, Name | Format-Table -AutoSize
 ```
 
 ## CI signing details for windows
