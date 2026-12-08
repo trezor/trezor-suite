@@ -9,6 +9,7 @@ import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type CommonServices } from '@suite-common/extra-dependencies';
 import { type ReferAFriendDep } from '@suite-common/refer-a-friend';
 import { type TransactionRetrieverDep } from '@suite-common/wallet-core';
+import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { type GetSignVerifyDep } from '@trezor/network-module-suite-types';
 import { type DbDep } from '@trezor/suite';
 
@@ -24,4 +25,5 @@ export type SuiteServices = CommonServices &
     TransactionRetrieverDep &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
+    GetTrezorConnectPrivilegedDep &
     RequestPopupCallDep;
