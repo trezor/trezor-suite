@@ -133,6 +133,7 @@ export enum DeviceSettingsStackRoutes {
     DeviceAuthenticityStack = 'DeviceAuthenticityStack',
     WipeDevice = 'WipeDevice',
     WipeDeviceStack = 'WipeDeviceStack',
+    DeviceTutorialStack = 'DeviceTutorialStack',
 }
 
 export enum DeviceNameStackRoutes {
@@ -193,6 +194,11 @@ export enum DeviceAuthenticityStackRoutes {
     DeviceConnectionGuard = 'DeviceConnectionGuard',
     AuthenticityCheck = 'AuthenticityCheck',
     AuthenticitySuccess = 'AuthenticitySuccess',
+}
+
+export enum DeviceTutorialStackRoutes {
+    DeviceConnectionGuard = 'DeviceConnectionGuard',
+    ContinueOnTrezor = 'ContinueOnTrezor',
 }
 
 export enum WipeDeviceStackRoutes {
