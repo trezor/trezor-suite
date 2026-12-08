@@ -71,7 +71,7 @@ describe('setBridgeSpeedThunk', () => {
         jest.clearAllMocks();
     });
 
-    it('should request quotes with the new bridgeSpeed and select the refreshed quote', async () => {
+    it('should select the quote refreshed with the new bridgeSpeed and keep the stored quotes', async () => {
         jest.mocked(tradeApi.getExchangeQuotes).mockResolvedValue([refreshedQuote]);
 
         const store = buildStore();
@@ -85,6 +85,7 @@ describe('setBridgeSpeedThunk', () => {
         );
         expect(state.quotesRequest?.bridgeSpeed).toBe('fast');
         expect(state.selectedQuote).toEqual(refreshedQuote);
+        expect(state.quotes).toEqual([selectedQuote]);
         expect(selectTradingExchangeBridgeSpeed(store.getState())).toBe('fast');
         expect(quote).toEqual(refreshedQuote);
     });
