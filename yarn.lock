@@ -12978,6 +12978,7 @@ __metadata:
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
