@@ -7,6 +7,10 @@ const isNamed = (property: ObjectExpression['properties'][number], name: string)
     property.key.type === 'Identifier' &&
     property.key.name === name;
 
+// `fn as QueryFunction`, `fn satisfies QueryFunction` and `fn!` from the TypeScript parser.
+const isTypeWrapper = (node: { type: string }): node is { type: string; expression: Expression } =>
+    ['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression'].includes(node.type);
+
 const isInlineFunction = (expression: Expression): boolean => {
     switch (expression.type) {
         case 'ArrowFunctionExpression':
@@ -19,7 +23,7 @@ const isInlineFunction = (expression: Expression): boolean => {
         case 'LogicalExpression':
             return isInlineFunction(expression.left) || isInlineFunction(expression.right);
         default:
-            return false;
+            return isTypeWrapper(expression) && isInlineFunction(expression.expression);
     }
 };
 

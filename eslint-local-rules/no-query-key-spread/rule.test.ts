@@ -36,5 +36,9 @@ typescriptRuleTester.run('no-query-key-spread', noQueryKeySpreadRule, {
             code: 'useQuery({ ...keys.detail(id), queryFn: ready ? () => f(id) : skipToken });',
             errors: [{ messageId: 'spreadQueryKey' }],
         },
+        {
+            code: 'useQuery({ ...keys.detail(id), queryFn: (() => f(id)) as QueryFunction });',
+            errors: [{ messageId: 'spreadQueryKey' }],
+        },
     ],
 });

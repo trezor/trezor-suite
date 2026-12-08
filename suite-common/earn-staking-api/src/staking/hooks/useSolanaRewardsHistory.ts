@@ -85,15 +85,16 @@ export function useSolanaRewardsHistory(
         staleTime: 1000 * 60 * 60, // 1 hour
     });
 
-    const { data } = rewardsHistory;
+    const { data, isPlaceholderData } = rewardsHistory;
     useEffect(() => {
-        if (data?.outOfSync) {
+        // Placeholder rewards belong to the previously shown account.
+        if (data?.outOfSync && !isPlaceholderData) {
             reportSolanaRewardsOutOfSync(
                 account,
                 getSolanaRewardsSyncStatus(account, data.rewards),
             );
         }
-    }, [account, data]);
+    }, [account, data, isPlaceholderData]);
 
     return rewardsHistory;
 }
