@@ -57,6 +57,7 @@ const createSuiteSyncFixtures = ({
         accountDescriptor,
         networkSymbol,
         label: 'Evolu synced BTC account',
+        isHidden: null,
     }) as AccountSeed;
 
     const createAddressSeed = (address: string) =>
@@ -101,6 +102,7 @@ const createSuiteSyncFixtures = ({
         accountDescriptor,
         networkSymbol,
         label,
+        isHidden: null,
     });
     type BuildExpectedAddressParams<T extends string | null> = {
         address: string;

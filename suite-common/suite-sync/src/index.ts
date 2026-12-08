@@ -75,6 +75,14 @@ export {
 } from './data/account/selectAccountsWithSuiteSyncLabel';
 export { selectSuiteSyncAccountLabel } from './data/account/selectSuiteSyncAccountLabel';
 export {
+    NO_HIDDEN_ACCOUNT_IDS,
+    filterOutHiddenAccounts,
+    filterOutHiddenAccountsIfAnyShown,
+    getIsAccountHidden,
+    selectSuiteSyncHiddenAccountIds,
+} from './data/account/hiddenAccountSelectors';
+export { createHiddenAccountsSelectors } from './data/account/createHiddenAccountsSelectors';
+export {
     selectSuiteSyncAccountAddressesByAccount,
     selectSuiteSyncAddressLabel,
     selectSuiteSyncAddressLabels,

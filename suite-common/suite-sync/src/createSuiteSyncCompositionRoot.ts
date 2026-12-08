@@ -34,6 +34,8 @@ import { createEnsureSuiteSyncKeys } from './createEnsureSuiteSyncKeys';
 import { createSuiteSyncInternalErrorHandler } from './createSuiteSyncInternalErrorHandler';
 import { createTurnOffSuiteSync } from './createTurnOffSuiteSync';
 import { createTurnOnSuiteSync } from './createTurnOnSuiteSync';
+import { createUpdateAccountVisibility } from './data/account/visibility/createUpdateAccountVisibility';
+import { createWriteAccountVisibility } from './data/account/visibility/createWriteAccountVisibility';
 import { createEnsureSubscribedStorage } from './data/createEnsureSubscribedStorage';
 import { createSuiteSyncListener } from './data/createSuiteSyncListener';
 import { createUpdateAccountLabel } from './data/labeling/account/createUpdateAccountLabel';
@@ -221,6 +223,11 @@ export const createSuiteSyncCompositionRoot = (
         writeAddressLabel: writeLabels.writeAddressLabel,
     });
 
+    const updateAccountVisibility = createUpdateAccountVisibility({
+        ensureWalletSuiteSyncOn,
+        writeAccountVisibility: createWriteAccountVisibility(),
+    });
+
     const disconnectAllRelays = createDisconnectAllRelays({
         suiteSyncStorageRepository,
         getAllDeviceSessionIds,
@@ -269,5 +276,6 @@ export const createSuiteSyncCompositionRoot = (
             updateOutputLabel,
             updateAddressLabel,
         },
+        updateAccountVisibility,
     };
 };

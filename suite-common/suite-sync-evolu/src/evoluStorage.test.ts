@@ -147,8 +147,57 @@ describe(createEvoluStorageFactory.name, () => {
                     accountDescriptor: 'xpub123',
                     networkSymbol: 'btc',
                     label: 'My Bitcoin Account',
+                    isHidden: null,
                 },
             ],
+        ]);
+
+        unsubscribe();
+        await storage.dispose();
+    });
+
+    it('keeps the account label when hiding the account and keeps it hidden when relabeling', async () => {
+        await using run = await testCreateRunWithEvoluDeps({
+            createWebSocket: testCreateWebSocket({ throwOnCreate: true }),
+        });
+        const storage = await createTestStorage(run);
+        const accountDescriptor = asAccountDescriptor('xpub123');
+
+        const receivedAccounts: SuiteSyncAccount[][] = [];
+        const changes = [createDeferred<void>(), createDeferred<void>(), createDeferred<void>()];
+
+        const unsubscribe = storage.data.accounts.subscribe({
+            onChange: data => {
+                changes[receivedAccounts.length]?.resolve();
+                receivedAccounts.push(data);
+            },
+        });
+
+        storage.data.accounts.update({
+            accountDescriptor,
+            networkSymbol: btcSymbol,
+            label: 'Old taproot',
+        });
+        await changes[0]?.promise;
+
+        storage.data.accounts.update({
+            accountDescriptor,
+            networkSymbol: btcSymbol,
+            isHidden: true,
+        });
+        await changes[1]?.promise;
+
+        storage.data.accounts.update({
+            accountDescriptor,
+            networkSymbol: btcSymbol,
+            label: 'Empty taproot',
+        });
+        await changes[2]?.promise;
+
+        expect(receivedAccounts.map(([account]) => account)).toStrictEqual([
+            expect.objectContaining({ label: 'Old taproot', isHidden: null }),
+            expect.objectContaining({ label: 'Old taproot', isHidden: true }),
+            expect.objectContaining({ label: 'Empty taproot', isHidden: true }),
         ]);
 
         unsubscribe();

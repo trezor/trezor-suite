@@ -103,6 +103,15 @@ export {
     injectUpdateAccountLabel,
 } from './data/updateAccountLabel';
 export {
+    type UpdateAccountVisibility,
+    type UpdateAccountVisibilityDep,
+    type UpdateAccountVisibilityParams,
+    type WriteAccountVisibility,
+    type WriteAccountVisibilityDep,
+    type WriteAccountVisibilityParams,
+    injectUpdateAccountVisibility,
+} from './data/updateAccountVisibility';
+export {
     type UpdateAddressLabel,
     type UpdateAddressLabelDep,
     type UpdateAddressLabelParams,

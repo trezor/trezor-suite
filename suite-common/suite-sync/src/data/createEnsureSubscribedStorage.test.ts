@@ -200,6 +200,7 @@ describe(createEnsureSubscribedStorage.name, () => {
                     accountDescriptor: asAccountDescriptor('account-1'),
                     label: 'Account for Drugs',
                     networkSymbol: btcSymbol,
+                    isHidden: null,
                 },
             ]),
         );
@@ -211,6 +212,7 @@ describe(createEnsureSubscribedStorage.name, () => {
                     accountDescriptor: 'account-1',
                     label: 'Account for Drugs',
                     networkSymbol: btcSymbol,
+                    isHidden: null,
                 },
             ],
         );

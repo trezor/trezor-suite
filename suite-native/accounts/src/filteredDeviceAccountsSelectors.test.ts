@@ -116,6 +116,7 @@ const createSuiteSyncAccount = (account: Account, label: string): SuiteSyncAccou
     accountDescriptor: account.descriptor,
     networkSymbol: account.symbol,
     label,
+    isHidden: null,
 });
 
 const createSuiteSyncAccountsRecord = (accounts: SuiteSyncAccount[]) =>
