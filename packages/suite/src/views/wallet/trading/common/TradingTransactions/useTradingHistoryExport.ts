@@ -53,41 +53,44 @@ export const useTradingHistoryExport = () => {
     const queryClient = useQueryClient();
 
     const exportTradeHistory = async () => {
-        try {
-            const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
-            const hasBuyTrades = trades.some(trade => trade.tradeType === 'buy');
-            const [buyCatalog] = await Promise.all([
-                hasBuyTrades
-                    ? queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined)
-                    : undefined,
-                dispatch(
-                    tradingThunks.loadTradingCatalogsThunk({
-                        catalogs: unique(
-                            trades.flatMap(trade => TRADING_SECTION_CATALOGS[trade.tradeType]),
-                        ).filter(isTradingStoreCatalog),
-                    }),
-                ),
-            ]);
-
-            const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
-                store.getState(),
-                trades,
-                buyCatalog,
-            );
-
-            triggerWebDownloadFile(
-                new Blob([csvContent], { type: CSV_MIME_TYPE }),
-                getExportedFileName(CSV_FILE_NAME, 'csv'),
-            );
-        } catch {
+        const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
+        const hasBuyTrades = trades.some(trade => trade.tradeType === 'buy');
+        const [buyCatalog] = await Promise.all([
+            hasBuyTrades
+                ? queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined)
+                : undefined,
             dispatch(
-                notificationsActions.addToast({
-                    type: 'error',
-                    error: translationString('TR_EXPORT_FAIL'),
+                tradingThunks.loadTradingCatalogsThunk({
+                    catalogs: unique(
+                        trades.flatMap(trade => TRADING_SECTION_CATALOGS[trade.tradeType]),
+                    ).filter(isTradingStoreCatalog),
                 }),
-            );
-        }
+            ),
+        ]);
+
+        const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
+            store.getState(),
+            trades,
+            buyCatalog,
+        );
+
+        triggerWebDownloadFile(
+            new Blob([csvContent], { type: CSV_MIME_TYPE }),
+            getExportedFileName(CSV_FILE_NAME, 'csv'),
+        );
     };
 
-    return useMutation({ mutationFn: exportTradeHistory });
+    const showExportFailedToast = () =>
+        dispatch(
+            notificationsActions.addToast({
+                type: 'error',
+                error: translationString('TR_EXPORT_FAIL'),
+            }),
+        );
+
+    return useMutation({
+        mutationFn: exportTradeHistory,
+        onError: showExportFailedToast,
+        retry: false,
+    });
 };

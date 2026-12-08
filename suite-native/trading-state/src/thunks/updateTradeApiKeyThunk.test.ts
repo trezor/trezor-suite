@@ -4,10 +4,10 @@ import {
     tradeApi,
     tradingThunks,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { tradingInitialState } from '@suite-native/trading-consts';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { type UpdateTradeApiKeyThunkState, updateTradeApiKeyThunk } from './updateTradeApiKeyThunk';

@@ -5,7 +5,6 @@ import {
     type FiatCurrencyCode,
 } from 'invity-api';
 
-import { type NetworkSymbol } from '@suite-common/networks';
 import {
     type QueryClient,
     type UseQueryOptions,
@@ -13,6 +12,7 @@ import {
     tradingQueryKeys,
     useQuery,
 } from '@suite-common/react-query';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TRADE_API_RELOAD_DATA_AFTER_MS, TRADING_ANONYMOUS_ID } from '../../constants';
 import { tradeApi } from '../../tradeApi';
