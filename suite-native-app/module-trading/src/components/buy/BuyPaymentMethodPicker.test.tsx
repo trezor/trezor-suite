@@ -9,6 +9,7 @@ import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
 import { getTranslation, localeInitialState } from '@suite-native/intl';
+import { appSettingsInitialState } from '@suite-native/settings';
 import {
     type PreloadedStatePartial,
     act,
@@ -55,6 +56,7 @@ describe('BuyPaymentMethodPicker', () => {
         networks: createStaticReducer(mockNetworksState(mockGetSupportedNetworks())),
         device: createStaticReducer(deviceInitialState),
         locale: createStaticReducer(localeInitialState),
+        appSettings: createStaticReducer(appSettingsInitialState),
         wallet: combineReducers({
             settings: createStaticReducer(initialWalletSettingsState),
             accounts: createStaticReducer(getWalletState({ tradeType: 'buy' }).accounts),

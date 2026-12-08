@@ -27,3 +27,4 @@ export * from './utils';
 export { type OnSelectAccount } from './types';
 export * from './components/NetworkFilterButton';
 export * from './components/AccountsListWithFilter';
+export * from './hiddenAccountsSelectors';

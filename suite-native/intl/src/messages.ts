@@ -1684,6 +1684,11 @@ export const messages = {
                 description:
                     'View transaction details on your Trezor in a human-readable format before confirming.',
             },
+            hideAccounts: {
+                title: 'Hide accounts',
+                description:
+                    'Hide accounts you no longer use from account lists and pickers. Hidden accounts still count towards your balance. Requires Suite Sync, which syncs your hidden accounts across devices.',
+            },
             noneAvailable: {
                 title: 'None available',
                 subtitle: 'No experimental features currently available.',
@@ -2111,6 +2116,10 @@ export const messages = {
                 title: 'Filter by network',
                 showAccountsOnTitle: 'Show accounts on',
             },
+            hiddenAccounts: {
+                showButton: 'Show hidden accounts ({count})',
+                hideButton: 'Hide hidden accounts',
+            },
             title: 'My assets',
         },
         accountOverviewScreen: {
@@ -2167,6 +2176,13 @@ export const messages = {
             renameForm: {
                 title: 'Rename account',
                 coinLabel: 'Account label',
+            },
+            hideAccountButton: 'Hide account',
+            showAccountButton: 'Show account',
+            hideAccountAlert: {
+                title: 'Hide an account with funds?',
+                description:
+                    'This account still holds funds. Once hidden, it is left out of account lists and pickers, but its funds still count towards your balance. You can show it again anytime.',
             },
             removeAccountAlert: {
                 title: 'Remove this asset from Trezor Suite?',

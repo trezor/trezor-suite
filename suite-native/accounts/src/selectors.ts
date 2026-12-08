@@ -9,7 +9,9 @@ import {
 import { type StakingRootState } from '@suite-common/earn-staking';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
+    NO_HIDDEN_ACCOUNT_IDS,
     type SuiteSyncDataRootState,
+    filterOutHiddenAccountsIfAnyShown,
     selectAccountsWithSuiteSyncLabel,
     selectSuiteSyncAccountLabel,
 } from '@suite-common/suite-sync';
@@ -55,6 +57,11 @@ import {
     weakMapMemoize,
 } from '@trezor/redux-utils';
 
+import {
+    type NativeHiddenAccountsRootState,
+    selectAccountsWithoutHidden,
+    selectSelectedDeviceHiddenAccountIds,
+} from './hiddenAccountsSelectors';
 import { type NetworkFilterType } from './types';
 import {
     filterAccountsByLabelAndNetworkNames,
@@ -75,7 +82,8 @@ export type NativeAccountsRootState = AccountsRootState &
 export type NativeAccountsWithNetworksRootState = NativeAccountsRootState &
     NetworksRootState &
     SettingsSliceRootState &
-    FeatureFlagsRootState;
+    FeatureFlagsRootState &
+    NativeHiddenAccountsRootState;
 
 const createNetworkMemoizedSelector =
     createWeakMapSelector.withTypes<NativeAccountsWithNetworksRootState>();
@@ -88,6 +96,33 @@ const selectVisibleAccountsWithSuiteSyncLabel = (state: NativeAccountsRootState)
         selectVisibleDeviceAccounts(state),
         selectDeviceStaticSessionId(state),
     );
+
+/**
+ * Which hidden accounts a list shows: `pickable` for pickers, which offer the hidden accounts of a
+ * network with no other account; `excluded` and `included` for the list with the hidden toggle.
+ */
+export type HiddenAccountsMode = 'pickable' | 'excluded' | 'included';
+
+// A picker drops hidden accounts only after its own filters, as it offers them for a network
+// whose other accounts it leaves out.
+const selectAccountsWithSuiteSyncLabelByHiddenMode = (
+    state: NativeAccountsWithNetworksRootState,
+    hiddenAccountsMode: HiddenAccountsMode,
+) => {
+    if (hiddenAccountsMode !== 'excluded') return selectVisibleAccountsWithSuiteSyncLabel(state);
+
+    const deviceStaticSessionId = selectDeviceStaticSessionId(state);
+
+    return selectAccountsWithSuiteSyncLabel(
+        state,
+        selectAccountsWithoutHidden(
+            state,
+            selectVisibleDeviceAccounts(state),
+            deviceStaticSessionId,
+        ),
+        deviceStaticSessionId,
+    );
+};
 
 export const selectAccountLabel = (
     state: CombinedLabelingState,
@@ -127,7 +162,14 @@ export const selectAccountLabel = (
 // These are currently hidden in UI, but they should be made accessible in some way.
 const selectFilteredDeviceAccounts = createNetworkMemoizedSelector(
     [
-        selectVisibleAccountsWithSuiteSyncLabel,
+        (
+            state: NativeAccountsWithNetworksRootState,
+            _filterValue: string,
+            _isSendFlow: boolean = false,
+            _networkSymbols: NetworkSymbol[] = [],
+            _tokenContract?: TokenAddress,
+            hiddenAccountsMode: HiddenAccountsMode = 'pickable',
+        ) => selectAccountsWithSuiteSyncLabelByHiddenMode(state, hiddenAccountsMode),
         selectSupportedNetworkSymbols,
         (_state: NativeAccountsRootState, filterValue: string) => filterValue,
         (_state: NativeAccountsRootState, _filterValue: string, isSendFlow: boolean = false) =>
@@ -139,14 +181,29 @@ const selectFilteredDeviceAccounts = createNetworkMemoizedSelector(
             _networkSymbols: NetworkSymbol[] = [],
             tokenContract?: TokenAddress,
         ) => tokenContract,
+        (
+            state: NativeAccountsWithNetworksRootState,
+            _filterValue: string,
+            _isSendFlow: boolean = false,
+            _networkSymbols: NetworkSymbol[] = [],
+            _tokenContract?: TokenAddress,
+            hiddenAccountsMode: HiddenAccountsMode = 'pickable',
+        ) =>
+            hiddenAccountsMode === 'pickable'
+                ? selectSelectedDeviceHiddenAccountIds(state)
+                : NO_HIDDEN_ACCOUNT_IDS,
     ],
-    (accounts, supportedNetworks, filterValue, isSendFlow, tokenContract) => {
+    (accounts, supportedNetworks, filterValue, isSendFlow, tokenContract, hiddenAccountIds) => {
         const sortedAccounts = sortAccountsByNetworksAndAccountTypes(accounts, supportedNetworks);
         const sendFilteredAccounts = isSendFlow
             ? filterSendAvailableAccounts(sortedAccounts, tokenContract)
             : sortedAccounts;
+        const pickableAccounts = filterOutHiddenAccountsIfAnyShown(
+            sendFilteredAccounts,
+            hiddenAccountIds,
+        );
 
-        return filterAccountsByLabelAndNetworkNames(sendFilteredAccounts, filterValue);
+        return filterAccountsByLabelAndNetworkNames(pickableAccounts, filterValue);
     },
 );
 
@@ -215,11 +272,18 @@ const createNetworkFilterOption = weakMapMemoize(
 export const selectNetworkFilterOptions = createNetworkMemoizedSelector(
     [
         selectVisibleAccountsWithSuiteSyncLabel,
+        selectSelectedDeviceHiddenAccountIds,
         selectDiscoverySupportedNetworks,
         (_state: NativeAccountsRootState, type: NetworkFilterType) => type,
     ],
-    (accounts, supportedNetworks, type) => {
-        const filteredAccounts = type === 'send' ? filterSendAvailableAccounts(accounts) : accounts;
+    (accounts, hiddenAccountIds, supportedNetworks, type) => {
+        const flowAccounts = type === 'send' ? filterSendAvailableAccounts(accounts) : accounts;
+        // Counts the accounts the list shows once a network is picked: the Accounts screen then
+        // lists hidden accounts too, pickers keep a network's hidden ones only when it has no other.
+        const filteredAccounts =
+            type === 'accounts'
+                ? flowAccounts
+                : filterOutHiddenAccountsIfAnyShown(flowAccounts, hiddenAccountIds);
 
         const accountCounts = new Map<NetworkSymbol, number>();
         for (const { symbol } of filteredAccounts) {

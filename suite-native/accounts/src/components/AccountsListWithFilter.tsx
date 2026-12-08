@@ -6,10 +6,12 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AddCoinFlowType, type CloseActionType } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
+import { type HiddenAccountsMode } from '../selectors';
 import { type NetworkFilterType, type OnSelectAccount } from '../types';
 import { AccountsList } from './AccountsList/AccountsList';
 import { AccountsListEmptyPlaceholder } from './AccountsList/AccountsListEmptyPlaceholder';
 import { AccountsListFooter } from './AccountsListFooter';
+import { HiddenAccountsToggleButton } from './HiddenAccountsToggleButton';
 import { SearchableAccountsListHeader } from './SearchableAccountsListHeader';
 
 const EMPTY_NETWORKS_FILTER: NetworkSymbol[] = [];
@@ -26,6 +28,8 @@ type AccountsListWithFilterProps = {
     networkFilterType: NetworkFilterType;
     hideNetworkFilter?: boolean;
     noHeaderPaddingTop?: boolean;
+    /** Lets the user reveal hidden accounts; pickers leave them out without this. */
+    canShowHiddenAccounts?: boolean;
     children?: ReactNode;
 };
 
@@ -41,9 +45,11 @@ export const AccountsListWithFilter = ({
     networkFilterType,
     hideNetworkFilter = false,
     noHeaderPaddingTop,
+    canShowHiddenAccounts = false,
     children,
 }: AccountsListWithFilterProps) => {
     const [searchValue, setSearchValue] = useState('');
+    const [areHiddenAccountsShown, setAreHiddenAccountsShown] = useState(false);
     const [isSearchActive, setIsSearchActive] = useState(false);
     const [filteredNetworks, setFilteredNetworks] = useState<NetworkSymbol[]>(networksFilter);
     const networkFilter = {
@@ -78,6 +84,16 @@ export const AccountsListWithFilter = ({
         return () => unsubscribe();
     }, [navigation]);
 
+    const isFiltering = searchValue.length > 0 || filteredNetworks.length > 0;
+    const getHiddenAccountsMode = (): HiddenAccountsMode => {
+        if (!canShowHiddenAccounts) return 'pickable';
+
+        // A search or network filter looks through hidden accounts too.
+        return areHiddenAccountsShown || isFiltering ? 'included' : 'excluded';
+    };
+
+    const hiddenAccountsMode = getHiddenAccountsMode();
+
     const handleSelectAccount: OnSelectAccount = useCallback(
         params => {
             onSelectAccount(params);
@@ -106,18 +122,31 @@ export const AccountsListWithFilter = ({
                 networkFilter={filteredNetworks}
                 isSendFlow={networkFilterType === 'send'}
                 tokenContract={tokenContract}
+                hiddenAccountsMode={hiddenAccountsMode}
                 ListHeaderComponent={<>{children}</>}
                 ListEmptyComponent={
-                    <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
+                    <AccountsListEmptyPlaceholder
+                        isFilterEmpty={!searchValue.length}
+                        areHiddenAccountsExcluded={hiddenAccountsMode === 'excluded'}
+                    />
                 }
                 ListFooterComponent={
-                    hideNetworkFilter ? undefined : (
-                        <AccountsListFooter
-                            networkFilterType={networkFilterType}
-                            activeFilterCount={filteredNetworks.length}
-                            onClearFilters={() => setFilteredNetworks([])}
-                        />
-                    )
+                    <>
+                        {!hideNetworkFilter && (
+                            <AccountsListFooter
+                                networkFilterType={networkFilterType}
+                                activeFilterCount={filteredNetworks.length}
+                                onClearFilters={() => setFilteredNetworks([])}
+                            />
+                        )}
+                        {/* While filtering, the toggle could not collapse the matches. */}
+                        {canShowHiddenAccounts && !isFiltering && (
+                            <HiddenAccountsToggleButton
+                                areHiddenAccountsShown={areHiddenAccountsShown}
+                                onToggle={() => setAreHiddenAccountsShown(isShown => !isShown)}
+                            />
+                        )}
+                    </>
                 }
             />
         </>

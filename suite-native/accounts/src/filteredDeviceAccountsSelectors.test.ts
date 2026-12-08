@@ -1,5 +1,7 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { initialSuiteSyncState } from '@suite-common/suite-sync';
 import { type SuiteSyncAccount, createSuiteSyncAccountId } from '@suite-common/suite-sync-storage';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -127,6 +129,8 @@ const createSuiteSyncAccountsRecord = (accounts: SuiteSyncAccount[]) =>
     }, {});
 
 const createState = (accounts: Account[]): NativeAccountsWithNetworksRootState => ({
+    suiteSync: initialSuiteSyncState,
+    messageSystem: messageSystemInitialState,
     earn: { staking: mockStakingState() },
     networks: mockNetworksState(supportedNetworks),
     device: {
