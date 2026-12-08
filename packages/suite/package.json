@@ -149,6 +149,7 @@
         "@suite/recovery": "workspace:*",
         "@suite/regions": "workspace:*",
         "@suite/router": "workspace:*",
+        "@suite/send": "workspace:*",
         "@suite/sentry": "workspace:*",
         "@suite/settings": "workspace:*",
         "@suite/suite-lifecycle": "workspace:*",
