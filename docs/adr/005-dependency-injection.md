@@ -216,7 +216,10 @@ export const createClientAService = (deps: DispatchDep) => {
 
             return clientA;
         },
-        dispose: () => clientA?.dispose(),
+        dispose: () => {
+            clientA?.dispose();
+            clientA = undefined;
+        },
     };
 };
 
@@ -350,7 +353,7 @@ const result = await publicA();
 
 In a service, `dispatch` only passes a plain action to the reducers to update the UI, and its result is treated as `void`. Orchestration logic never awaits it, reads a result from it or reaches its dependencies through it.
 
-Until [Revisit](#revisit) 2, "independent of Redux" means: orchestration logic never reads its own results back from the store. A service computes with its arguments, its dependencies and the state it holds, and returns the result. If `dispatch` were a no-op, the service would still return the correct result. Getters read only data that someone else owns.
+Until [Revisit](#revisit) 2 decouples orchestration logic from Redux completely, the direction stays one-way: orchestration logic never reads its own results back from the store. A service computes with its arguments, its dependencies and the state it holds, and returns the result. If `dispatch` were a no-op, the service would still return the correct result. Getters read only data that someone else owns.
 
 ## Decision
 
@@ -447,7 +450,7 @@ Its dependencies are explicit and checked by the compiler, and one component can
 - **Module-level singletons with setters:** they remain superglobals, with implicit initialization order and shared state between stores and tests.
 - **Redux listener middleware or sagas:** they still coordinate orchestration logic through actions and a state snapshot.
 - **DI container with decorators (InversifyJS, TSyringe, TypeDI, NestJS):** their autowiring resolves class constructor parameters at runtime from `reflect-metadata`, so a missing dependency is found only at runtime. They can also register plain factories, but then the wiring is written by hand, as in Pure DI, behind a container API. Their decorators rely on TypeScript's legacy `experimentalDecorators` and `emitDecoratorMetadata`, because standard decorators have no parameter decorators, and React Native needs extra Babel plugins for them.
-- **DI container without decorators (Awilix, typed-inject, Brandi):** they work with plain factories and wire the graph automatically. For now, they add a library and a registration API on top of the same factories, and most of them check the wiring less strictly than the compiler checks a hand-written root (typed-inject is the exception). They are candidates once composition roots grow too large (see [Revisit](#revisit)).
+- **DI container without decorators (Awilix, typed-inject, Brandi, RSDI, iti):** they work with factories and wire the graph automatically, but they add a library and a registration API on top. Awilix finds a missing dependency only at runtime. typed-inject checks the wiring at compile time, but needs positional arguments and a static `inject` array instead of `createX(deps)`. Brandi needs a token for every dependency. RSDI and iti check the wiring at compile time and keep `createX(deps)` unchanged, so they are the candidates once composition roots grow too large (see [Revisit](#revisit)). The comparison is in [#36030](https://github.com/trezor/trezor-suite/issues/36030).
 - **Effect (`Context`, `Layer`):** the compiler tracks every requirement in the type, and layers handle resource acquisition and release. It is a whole programming model with its own types for effects and errors, not only DI, and adopting it is a much larger change than this decision.
 - **React Context as the DI mechanism:** it is a service locator scoped to the component tree, and only components can use it. Services cannot, and the compiler does not check that a provider has what a component reads. `useServices` uses it only as a bridge from a composition root into React (see [Components](#components)).
 
@@ -483,7 +486,7 @@ This follows from:
 ## Revisit
 
 1. **Observable services** will be needed, so that components reactively observe state that a service owns instead of Redux. Probably a new ADR. The refactoring of discovery will most likely need them.
-2. **Orchestration logic needs to be decoupled from Redux.** Services then get no `getState` or `dispatch` at all.
+2. **Orchestration logic needs to be decoupled from Redux.** Services then get no `getState` or `dispatch` at all. Getters stay: they declare only a parameter and a return type, so something other than the store, such as an observable service, can back them.
 3. **Composition roots** will need better organization as they grow. We may consider better tooling or a library.
 4. **Middlewares** react to thunk lifecycle actions today. How they work once thunks are gone is a topic for another ADR.
 5. **Lazy loading.** A root that imports every factory pulls all orchestration logic into the initial bundle, while thunks load with their lazily loaded pages. Loading a module's composition root per route and registering it into the app, like a plugin system, is a topic for another ADR. This ADR does not mean that everything is wired eagerly at startup.
