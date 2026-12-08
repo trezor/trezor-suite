@@ -20,8 +20,10 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import {
+    type OpenBuyFormThunkDeps,
     type RestoreBuyFormReceiveAddressThunkState,
     type SubmitBuyFormThunkState,
+    openBuyFormThunk,
     restoreBuyFormReceiveAddressThunk,
     submitBuyFormThunk,
 } from './buyFormThunks';
@@ -51,6 +53,36 @@ const persistedAddress = 'rPersistedAddress';
 
 afterEach(() => {
     jest.clearAllMocks();
+});
+
+describe(openBuyFormThunk.typePrefix, () => {
+    const openDeps: OpenBuyFormThunkDeps = {
+        services: {
+            networks: {
+                addressValidator: {
+                    isAddressValid: jest.fn(),
+                    getAddressType: jest.fn(),
+                    autocorrectAddress: jest.fn(),
+                },
+            },
+            queryClient: {} as OpenBuyFormThunkDeps['services']['queryClient'],
+            getTradingEnvironment: jest.fn(),
+            getSelectedAccount: jest.fn(),
+        },
+    };
+
+    it('opens the form before loading its data', async () => {
+        const dispatch = jest.fn();
+
+        await openBuyFormThunk()(dispatch, jest.fn(), openDeps);
+
+        const dispatched = dispatch.mock.calls.map(([action]) => action);
+        const openedIndex = dispatched.findIndex(action => buyFormActions.opened.match(action));
+        const firstThunkIndex = dispatched.findIndex(action => typeof action === 'function');
+
+        expect(openedIndex).toBeGreaterThanOrEqual(0);
+        expect(openedIndex).toBeLessThan(firstThunkIndex);
+    });
 });
 
 describe(submitBuyFormThunk.typePrefix, () => {
