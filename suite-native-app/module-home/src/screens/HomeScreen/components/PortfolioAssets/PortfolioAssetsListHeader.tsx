@@ -1,4 +1,3 @@
-import { Box } from '@suite-native/atoms';
 import { AccountsRediscoveryNeededWarning } from '@suite-native/discovery';
 
 import { PortfolioAssetsHeader } from './PortfolioAssetsHeader';
@@ -17,9 +16,7 @@ export const PortfolioAssetsListHeader = ({
     <>
         <PortfolioAssetsHeader />
         <PortfolioAssetsSectionHeader onViewOptionsPress={onViewOptionsPress} />
-        <Box paddingHorizontal="sp16">
-            <AccountsRediscoveryNeededWarning marginBottom="sp16" />
-        </Box>
+        <AccountsRediscoveryNeededWarning marginBottom="sp16" />
         {isNewBannerVisible && <PortfolioAssetsNewBanner />}
     </>
 );

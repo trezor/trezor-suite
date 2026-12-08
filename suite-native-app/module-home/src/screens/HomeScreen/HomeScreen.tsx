@@ -70,15 +70,12 @@ export const HomeScreen = () => {
 
     useShowAutoEjectAlert();
 
-    const doesHomeContentHandleHorizontalPadding =
-        isPortfolioContentVisible || homeScreenState === 'noNetworkConfigured';
-
     return (
         <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
             <Screen
                 header={<DeviceManagerScreenHeader />}
                 isScrollable={isScrollable}
-                noHorizontalPadding={doesHomeContentHandleHorizontalPadding}
+                noHorizontalPadding={isPortfolioContentVisible}
                 noBottomPadding={!isScrollable}
             >
                 <HomeScreenContent homeScreenState={homeScreenState} />

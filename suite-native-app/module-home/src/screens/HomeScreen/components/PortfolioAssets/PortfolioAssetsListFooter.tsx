@@ -28,8 +28,6 @@ export const PortfolioAssetsListFooter = ({
             <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
         </Box>
         {!isListEmpty && <PortfolioAssetsFeedback />}
-        <Box marginHorizontal="sp16">
-            <ReferAFriendCard />
-        </Box>
+        <ReferAFriendCard />
     </VStack>
 );
