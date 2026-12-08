@@ -122,7 +122,7 @@ export const YieldClaimScreen = () => {
         isEnabled: !!account && isFocused && !isClaimPending,
     });
     const feeFiatAmount = useFiatFromCryptoValue({
-        cryptoValue: claimFee.feePreview?.fee ?? null,
+        cryptoValue: claimFee.feeInBaseUnits,
         symbol: account?.symbol ?? asNetworkSymbol('eth'),
         isBalance: false,
     });

@@ -174,7 +174,7 @@ describe('Yield withdraw fee selection', () => {
             fee: '1350000000000000',
         });
         expect(normal).toMatchObject({ feeLimit: '200000' });
-        expect(result.current.fee).toBe('1350000000000000');
+        expect(result.current.feeInBaseUnits).toBe('1350000000000000');
         await settle();
         expect(mockCompose).toHaveBeenCalledTimes(2);
     });
@@ -242,7 +242,7 @@ describe('Yield withdraw fee selection', () => {
                     ),
                 );
                 expect(result.current.isFeeUnavailable).toBe(false);
-                expect(result.current.fee).toBe('1600000000000000');
+                expect(result.current.feeInBaseUnits).toBe('1600000000000000');
             }
         },
     );
@@ -265,7 +265,7 @@ describe('Yield withdraw fee selection', () => {
     it('reprices a Standard fee when network rates change without preparing another transaction', async () => {
         const { result, store } = await renderFees();
         await settle();
-        expect(result.current.fee).toBe('2000000000000000');
+        expect(result.current.feeInBaseUnits).toBe('2000000000000000');
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
@@ -280,7 +280,7 @@ describe('Yield withdraw fee selection', () => {
             ),
         );
         await settle();
-        expect(result.current.fee).toBe('4000000000000000');
+        expect(result.current.feeInBaseUnits).toBe('4000000000000000');
         expect(result.current.formDraft?.feePerUnit).toBe('20');
         expect(mockCompose).toHaveBeenCalledTimes(1);
     });

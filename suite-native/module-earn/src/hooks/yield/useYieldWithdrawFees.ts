@@ -86,7 +86,7 @@ export const useYieldWithdrawFees = ({
     });
 
     return {
-        fee: fees.isFeeUnavailable ? null : (fees.preparedTx?.feePreview.fee ?? null),
+        feeInBaseUnits: fees.feeInBaseUnits,
         getCustomFeeLevel: fees.getCustomFeeLevel,
         formDraft: fees.formDraft,
         formDraftKey,

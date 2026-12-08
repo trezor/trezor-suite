@@ -337,6 +337,7 @@ export const usePreparedTxFees = <
         (isPreparingFee || !currentBaseActionContext);
     const canPrepareFee = canCompose && !!amount;
     const isFeeReady = isEnabled && preparedTx?.amount === amount && !isFeeUnavailable;
+    const feeInBaseUnits = isFeeReady && preparedTx ? preparedTx.feePreview.fee : null;
 
     useEffect(() => {
         const requestId = requestIdRef.current + 1;
@@ -435,6 +436,7 @@ export const usePreparedTxFees = <
     });
 
     return {
+        feeInBaseUnits,
         getCustomFeeLevel,
         formDraft: hasInvalidContext ? undefined : formDraft,
         formDraftKey,

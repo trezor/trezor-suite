@@ -130,7 +130,7 @@ export const useYieldWithdrawController = () => {
             !isAmountValidationErrorDisplayed,
     });
     const {
-        fee: withdrawFee,
+        feeInBaseUnits: withdrawFee,
         formDraft: withdrawFeeFormDraft,
         isWithdrawFeeReady,
         hasFeeEstimationError,
@@ -154,8 +154,7 @@ export const useYieldWithdrawController = () => {
             !amount ||
             isAmountValidationErrorDisplayed ||
             !withdrawFee ||
-            resolutionStatus !== 'resolved' ||
-            !isWithdrawFeeReady
+            resolutionStatus !== 'resolved'
         ) {
             return false;
         }
@@ -174,7 +173,6 @@ export const useYieldWithdrawController = () => {
         isAmountValidationErrorDisplayed,
         amountFiatConverters,
         feeFiatConverters,
-        isWithdrawFeeReady,
         resolutionStatus,
         withdrawFee,
     ]);
