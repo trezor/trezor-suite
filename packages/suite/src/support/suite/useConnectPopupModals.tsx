@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { selectIsConnectionModalOpen } from '@suite/device';
+import { selectIsDeviceLocked } from '@suite/locks';
 import {
     MODAL_CONTEXT_DEVICE,
     MODAL_CONTEXT_DEVICE_CONFIRMATION,
@@ -37,6 +38,7 @@ export const useConnectPopupModals = () => {
     const modalType = useSelector(selectModalType);
     const activeRoute = useSelector(selectRouteName);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
+    const isDeviceLocked = useSelector(selectIsDeviceLocked);
     useEffect(() => {
         const isConnectModal =
             modalContext === MODAL_CONTEXT_USER &&
@@ -57,10 +59,10 @@ export const useConnectPopupModals = () => {
         // CLOSE_UI_WINDOW is blocked by preserve, leaving the device modal
         // on screen.  We must allow connect modals to replace these stale
         // device modals, otherwise the error/loading modal never opens.
-        const isReplaceableByConnectModal =
-            isConnectModal ||
+        const isDeviceModal =
             modalContext === MODAL_CONTEXT_DEVICE ||
             modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION;
+        const isReplaceableByConnectModal = isConnectModal || isDeviceModal;
 
         const openIfNeeded = (
             type:
@@ -122,6 +124,13 @@ export const useConnectPopupModals = () => {
             }
             case 'error':
             case 'call-error': {
+                // While the device is busy, a device modal is live, not stale: e.g. T1B1 asks
+                // for PIN after the user reconnects it and picks a wallet in the select-device
+                // modal. Replacing it would hide the PIN matrix and leave the call stuck.
+                if (isDeviceModal && isDeviceLocked) {
+                    return;
+                }
+
                 return openIfNeeded('connect-error');
             }
             case 'deeplink-callback': {
@@ -172,7 +181,15 @@ export const useConnectPopupModals = () => {
                 return;
             }
         }
-    }, [popupCall?.state, modalType, modalContext, activeRoute, dispatch, isInDiscoveryFlow]);
+    }, [
+        popupCall?.state,
+        modalType,
+        modalContext,
+        activeRoute,
+        dispatch,
+        isInDiscoveryFlow,
+        isDeviceLocked,
+    ]);
 
     // Restart thunk once device is selected
     useEffect(() => {
