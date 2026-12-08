@@ -25,6 +25,7 @@ import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
 import {
+    type RecomposeAndSignTxThunkDeps,
     type RecomposeAndSignTxThunkProps,
     type RecomposeAndSignTxThunkState,
 } from '../common/recomposeAndSignTxThunk';
@@ -47,7 +48,8 @@ export type SendDexTransactionThunkState = TradingRootState &
     RecomposeAndSignTxThunkState &
     ConfirmExchangeTradeThunkState;
 
-export type SendDexTransactionThunkDeps = ConfirmExchangeTradeThunkDeps;
+export type SendDexTransactionThunkDeps = ConfirmExchangeTradeThunkDeps &
+    RecomposeAndSignTxThunkDeps;
 
 export const sendDexTransactionThunk = createThunk<
     undefined,

@@ -19,6 +19,7 @@ import {
     type SendDexTransactionThunkDeps,
     type SendDexTransactionThunkState,
 } from './sendDexTransactionThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountBtc, accountEth } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -82,6 +83,7 @@ describe('sendDexTransactionThunk', () => {
                 networks: {
                     addressValidator: mockAddressValidator(),
                 },
+                queryClient: mockTradingQueryClient(),
             }),
             reducer: combineReducers({
                 wallet: combineReducers({
