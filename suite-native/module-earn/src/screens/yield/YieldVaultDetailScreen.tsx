@@ -6,10 +6,10 @@ import { useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type RootStackParamList, type RootStackRoutes, Screen } from '@suite-native/navigation';
 import { type TokensRootState, selectAccountTokenInfo } from '@suite-native/tokens';
-import { TransactionList } from '@suite-native/transactions';
 
 import { YieldVaultDetailScreenContent } from './YieldVaultDetailScreenContent';
 import { EarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfolioTrackerGuard';
+import { EarnTransactionList } from '../../components/earn/EarnTransactionList';
 import { YieldVaultDetailScreenHeader } from '../../components/yield/YieldVaultDetailScreenHeader';
 
 export const YieldVaultDetailScreen = () => {
@@ -39,7 +39,7 @@ export const YieldVaultDetailScreen = () => {
                 hasBottomInset={false}
                 isScrollable={false}
             >
-                <TransactionList
+                <EarnTransactionList
                     account={account}
                     onRefresh={refetchYieldOpportunities}
                     listHeaderComponent={
