@@ -83,7 +83,7 @@ describe('Router thunks', () => {
 
     fixtures.goto.forEach(f => {
         it(`goto: ${f.description}`, () => {
-            const state = getInitialState(f.state);
+            const state = getInitialState();
             const { store, suiteRouterHistory } = initStore(state);
             suiteRouterHistory.navigate({ ...defaultLocation, hash: `#${f.hash}` });
             store.dispatch(onLocationChangeThunk(suiteRouterHistory.getLocation()));

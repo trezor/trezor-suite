@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectIsDeviceOrUiLocked } from '@suite/locks';
+import { selectIsDeviceLocked } from '@suite/locks';
 import { closeModalAppThunk, gotoThunk } from '@suite/router';
 import { selectDeviceThunk } from '@suite-common/device';
 import { type AcquiredDevice, type TrezorDevice } from '@suite-common/suite-types';
@@ -29,11 +29,11 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
         d => d.useEmptyPassphrase !== false && d.state,
     );
 
-    const isDeviceOrUiLocked = useSelector(selectIsDeviceOrUiLocked);
+    const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
     const isPassphraseProtectionEnabled = Boolean(device?.features?.passphrase_protection);
     const { dispatch } = useServices(injectDispatch);
-    const isLocked = !device || !device.connected || isDeviceOrUiLocked;
+    const isLocked = !device || !device.connected || isDeviceLocked;
     const isPassphraseAddDisabled = isLocked || !isAnyNetworkEnabled;
     const showNoNetworksTooltip = !isLocked && !isAnyNetworkEnabled;
     const [isPassphraseExpanded, setIsPassphraseExpanded] = useState(false);

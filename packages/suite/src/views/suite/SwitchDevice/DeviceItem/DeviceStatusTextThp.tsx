@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { selectConnectingDevices } from '@suite/bluetooth';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceOrUiLocked } from '@suite/locks';
+import { selectIsDeviceLocked } from '@suite/locks';
 import { selectKnownDeviceByDeviceId } from '@suite-common/bluetooth/src/bluetoothSelectors';
 import { selectDevices } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -26,14 +26,14 @@ export const DeviceStatusTextThp = ({ device, forceConnectionInfo }: DeviceStatu
     const bluetoothDevice = useSelector(state =>
         selectKnownDeviceByDeviceId(state, device.id ?? undefined),
     );
-    const isDeviceOrUiLocked = useSelector(selectIsDeviceOrUiLocked);
+    const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const isBtConnecting =
         !device.connected &&
         (bluetoothConnecting.some(btId => btId === bluetoothDevice?.id) ||
             bluetoothDevice?.connectionStatus?.type === 'connecting');
     const isThpAcquiring =
         !device.connected &&
-        isDeviceOrUiLocked &&
+        isDeviceLocked &&
         allDevices.some(
             dev =>
                 dev.descriptor.apiType === 'bluetooth' &&

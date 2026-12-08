@@ -1,6 +1,6 @@
 import { type PayloadAction, type Reducer, createAction, createSlice } from '@reduxjs/toolkit';
 
-import { type LocksRootState, selectIsRouterOrUiLocked } from '@suite/locks';
+import { type LocksRootState, selectIsRouterLocked } from '@suite/locks';
 import { type ModalRootState, selectHasActiveModal } from '@suite/modal';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -120,7 +120,7 @@ export const selectForegroundAppParams = (state: RouterRootState) =>
     selectRoute(state)?.isForegroundApp === true ? selectRouterParams(state) : undefined;
 
 export const selectCanNavigate = (state: LocksRootState & ModalRootState) =>
-    !selectIsRouterOrUiLocked(state) && !selectHasActiveModal(state);
+    !selectIsRouterLocked(state) && !selectHasActiveModal(state);
 
 /**
  * Under normal circumstances, after device is disconnected we want suite to select another existing device (either remembered or physically connected)

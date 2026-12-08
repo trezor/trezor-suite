@@ -2,7 +2,7 @@ import { isAnyOf } from '@reduxjs/toolkit';
 import type { MiddlewareAPI, Dispatch as ReduxDispatch, UnknownAction } from 'redux';
 
 import { type SelectedAccountRootState } from '@suite/account';
-import { type LocksRootState, lockDevice, selectIsDeviceOrUiLocked } from '@suite/locks';
+import { type LocksRootState, lockDevice, selectIsDeviceLocked } from '@suite/locks';
 import { type ModalRootState, selectModal } from '@suite/modal';
 import {
     type RouterRootState,
@@ -240,8 +240,7 @@ export const coinjoinMiddleware =
         // Device may be locked by another connect call, so check on LOCK_DEVICE action as well.
         if (routerLocationChange.match(action) || lockDevice.match(action)) {
             const state = api.getState();
-            const isDeviceOrUiLocked = selectIsDeviceOrUiLocked(state);
-            if (!isDeviceOrUiLocked) {
+            if (!selectIsDeviceLocked(state)) {
                 const previousRoute = selectSettingsBackRoute(state).name;
                 if (previousRoute === 'wallet-send') {
                     api.dispatch(coinjoinAccountActions.restorePausedCoinjoinSessionsThunk());

@@ -2,7 +2,7 @@ import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectIsDeviceOrUiLocked } from '@suite/locks';
+import { selectIsDeviceLocked } from '@suite/locks';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Button, Column, Row } from '@trezor/components';
 
@@ -48,7 +48,7 @@ export const SignVerifyForm = ({
     onClear,
     children,
 }: SignVerifyFormProps) => {
-    const isLocked = useSelector(selectIsDeviceOrUiLocked);
+    const isLocked = useSelector(selectIsDeviceLocked);
     const outcome = getOutcome({ isSignPage: page === 'sign', isCompleted, hasFailedVerification });
 
     // The same <button> becomes the submit button during the Clear click, so the click has to be
