@@ -65,11 +65,25 @@ type DeepTransformed<T, V> = T extends string
         ? { [K in keyof T]: DeepTransformed<T[K], V> }
         : T;
 
+// Trezor firmware draws only ASCII, plus a few Latin letters when a language pack is installed.
+// Any other character, typographic punctuation included, is shown as a placeholder glyph.
+// Other non-ASCII characters are kept: the device may be able to draw them.
+// https://github.com/trezor/trezor-suite/pull/21835
+const TYPOGRAPHIC_REPLACEMENTS: [RegExp, string][] = [
+    [/[\u2010-\u2015\u2212]/g, '-'], // hyphens, en and em dashes, horizontal bar, minus sign
+    [/[\u2018\u2019\u201A\u201B]/g, "'"],
+    [/[\u201C\u201D\u201E\u201F]/g, '"'],
+    [/\u2026/g, '...'],
+    [/[\p{Cc}\p{Z}]/gu, ' '], // control characters, NBSP and other unicode spaces
+];
+
 export const sanitizeString = (value?: string) => {
-    // replace special chars ’‘ displayed on Trezor
-    // https://github.com/trezor/trezor-suite/pull/21835
-    // https://satoshilabs.slack.com/archives/C078GRAK58U/p1756471857417049
     if (typeof value === 'string') {
-        return value.replace(/[\u2018\u2019]/g, "'");
+        return TYPOGRAPHIC_REPLACEMENTS.reduce(
+            (result, [pattern, replacement]) => result.replace(pattern, replacement),
+            value,
+        )
+            .replace(/ +/g, ' ')
+            .trim();
     }
 };
