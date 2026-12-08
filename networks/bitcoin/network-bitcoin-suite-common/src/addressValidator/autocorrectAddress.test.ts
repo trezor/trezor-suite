@@ -24,6 +24,12 @@ const autocorrectAddressCases: AutocorrectAddressCase[] = [
         expected: { address: 'ltc1q0lqwsyygg9frql6ujjfhevfculsxwledvv6yzc', type: 'lowercase' },
     },
     {
+        description: 'lowercases uppercase bech32 regtest address',
+        symbol: 'regtest',
+        address: 'BCRT1QKVWU9G3K2PDXEWFQR7SYZ89R3GJ557L374SG5V',
+        expected: { address: 'bcrt1qkvwu9g3k2pdxewfqr7syz89r3gj557l374sg5v', type: 'lowercase' },
+    },
+    {
         description: 'lowercases uppercase BCH CashAddr address',
         symbol: 'bch',
         address: 'BITCOINCASH:QP3WJPA3TJLJ042Z2WV7HAHSLDGWHWY0RQ9SYWJPYY',

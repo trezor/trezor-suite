@@ -1,5 +1,6 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import {
     composeSendFormTransactionFeeLevelsThunk,
     sendFormActions,
@@ -132,10 +133,7 @@ const renderUseSendForm = async () => {
             services: {
                 store: { ...store, dispatch },
                 networks: {
-                    addressValidator: {
-                        isAddressValid: () => true,
-                        autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
-                    },
+                    addressValidator: mockAddressValidator({ isAddressValid: () => true }),
                     getNamedAddressSupport: () => ({ isSupported: false, isNameLike: () => false }),
                 },
             },
@@ -278,11 +276,7 @@ const renderSendForm = ({ feeLevels = {}, onStoreFeeLevels }: RenderSendFormPara
         services: {
             store,
             networks: {
-                addressValidator: {
-                    isAddressValid: () => true,
-                    getAddressType: () => undefined,
-                    autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
-                },
+                addressValidator: mockAddressValidator({ isAddressValid: () => true }),
                 getNamedAddressSupport: () => ({ isNameLike: () => false }),
             },
         },

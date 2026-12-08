@@ -16,8 +16,6 @@ import { typedObjectKeys } from '@trezor/utils';
 import { bchValidator } from './bchAddressValidator';
 import * as bech32 from './bech32';
 import { hasBitcoinCashAddressPrefix } from './hasBitcoinCashAddressPrefix';
-import { isBech32AddressUppercase } from './isBech32AddressUppercase';
-import { isBitcoinCashAddressUppercase } from './isBitcoinCashAddressUppercase';
 
 type NetworkEnvironment = 'prod' | 'testnet' | 'regtest' | 'stake';
 type HashFunction = 'sha256' | 'blake256' | 'blake256keccak256' | 'keccak256';
@@ -358,26 +356,25 @@ export const isAddressValid = (
     return addrType !== undefined && addrType !== addressType.WITNESS_UNKNOWN;
 };
 
-// Bech32 and CashAddr addresses are valid as uppercase but are not accepted by Trezor.
-// BCH addresses require the `bitcoincash:` prefix.
+// Bech32 and CashAddr addresses are valid as uppercase but are not accepted by Trezor; a lowercased
+// base58 address fails its checksum, so it is never corrected. BCH addresses require the
+// `bitcoincash:` prefix.
 export const autocorrectAddress = (
     symbol: BitcoinNetworkSymbol,
     address: string,
 ): AddressCorrection => {
-    if (isBitcoinCashAddressUppercase(address) || isBech32AddressUppercase(address)) {
-        const lowercased = address.toLowerCase();
-
-        if (isAddressValid(symbol, lowercased)) {
-            return { address: lowercased, type: 'lowercase' };
-        }
-    }
+    const lowercased = address.toLowerCase();
 
     if (symbol === 'bch' && !hasBitcoinCashAddressPrefix(address)) {
-        const corrected = `bitcoincash:${address.toLowerCase()}`;
+        const corrected = `bitcoincash:${lowercased}`;
 
         if (isAddressValid(symbol, corrected)) {
             return { address: corrected, type: 'bchPrefix' };
         }
+    }
+
+    if (lowercased !== address && isAddressValid(symbol, lowercased)) {
+        return { address: lowercased, type: 'lowercase' };
     }
 
     return { address, type: 'unchanged' };

@@ -51,9 +51,7 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
         addressValidator: {
             isAddressValid: narrow(definition.addressValidator.isAddressValid),
             getAddressType: narrow(definition.addressValidator.getAddressType),
-            autocorrectAddress: autocorrectAddress
-                ? narrow(autocorrectAddress)
-                : (_networkSymbol, address) => ({ address, type: 'unchanged' }),
+            autocorrectAddress: autocorrectAddress && narrow(autocorrectAddress),
         },
         namedAddressResolver:
             namedAddressResolver &&

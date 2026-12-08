@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type AddressValidatorDep } from '@suite-common/networks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
@@ -88,13 +89,11 @@ describe('handleExchangeRequestThunk', () => {
             },
             services: () => ({
                 networks: {
-                    addressValidator: {
-                        getAddressType: jest.fn(),
+                    addressValidator: mockAddressValidator({
                         isAddressValid: jest.fn(
                             (symbol, address) => address === validEthAddress && symbol === 'eth',
                         ),
-                        autocorrectAddress: jest.fn(),
-                    },
+                    }),
                 },
             }),
         }).services;

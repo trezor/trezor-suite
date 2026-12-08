@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId } from 'invity-api';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
@@ -58,11 +59,7 @@ describe('signDataAndConfirmThunk', () => {
         >({
             services: () => ({
                 networks: {
-                    addressValidator: {
-                        getAddressType: jest.fn(),
-                        isAddressValid: jest.fn(),
-                        autocorrectAddress: jest.fn(),
-                    },
+                    addressValidator: mockAddressValidator(),
                 },
             }),
             reducer: combineReducers({

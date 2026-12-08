@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
@@ -78,13 +79,11 @@ describe('confirmApprovalThunk', () => {
             },
             services: () => ({
                 networks: {
-                    addressValidator: {
-                        getAddressType: jest.fn(),
+                    addressValidator: mockAddressValidator({
                         isAddressValid: jest.fn(
                             (symbol, address) => address === RECEIVE_ADDRESS && symbol === 'btc',
                         ),
-                        autocorrectAddress: jest.fn(),
-                    },
+                    }),
                 },
             }),
         }).services;
