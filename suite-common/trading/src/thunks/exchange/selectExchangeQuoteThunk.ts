@@ -1,11 +1,12 @@
 import { type ExchangeTrade } from 'invity-api';
 
-import { createThunk } from '@trezor/redux-utils';
+import { type QueryClientDep } from '@suite-common/react-query';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProvider } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import { selectTradingExchangeInfo } from '../../selectors/tradingSelectors';
 import { requiresTokenApproval } from '../../utils/exchange/exchangeUtils';
 
 export type SelectExchangeQuoteThunkProps = {
@@ -15,16 +16,14 @@ export type SelectExchangeQuoteThunkProps = {
 
 export type SelectExchangeQuoteThunkState = TradingRootState;
 
+export type SelectExchangeQuoteThunkDeps = WithServices<QueryClientDep>;
+
 export const selectExchangeQuoteThunk = createThunk<
     void,
     SelectExchangeQuoteThunkProps,
-    { state: SelectExchangeQuoteThunkState }
->(`${TRADING_EXCHANGE_THUNK_PREFIX}/selectQuote`, ({ quote, nextStep }, { dispatch, getState }) => {
-    const exchangeInfo = selectTradingExchangeInfo(getState());
-    const provider =
-        exchangeInfo?.providerInfos && quote.exchange
-            ? exchangeInfo?.providerInfos[quote.exchange]
-            : null;
+    { state: SelectExchangeQuoteThunkState; extra: SelectExchangeQuoteThunkDeps }
+>(`${TRADING_EXCHANGE_THUNK_PREFIX}/selectQuote`, ({ quote, nextStep }, { dispatch, extra }) => {
+    const provider = getCachedTradingExchangeProvider(extra.services.queryClient, quote.exchange);
 
     if (!provider || !quote.send || !quote.receive) {
         return;

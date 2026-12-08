@@ -38,11 +38,7 @@ jest.mock('../hooks/buy/useBuyData', () => ({
 }));
 
 jest.mock('../hooks/exchange/useExchangeData', () => ({
-    useExchangeData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
+    useExchangeData: () => ({ isLoading: false, hasProviders: true }),
 }));
 
 jest.mock('../components/concierge/ConciergeAlert', () => ({

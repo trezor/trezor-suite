@@ -20,6 +20,7 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { mockTradingQueryClient } from '../../mocks';
 import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import {
     type TradingState,
@@ -64,6 +65,8 @@ type RenderHookWithTradingStoreOptions<Props> = RenderHookOptions<Props> & {
     buyCatalog?: TradingBuyCatalog;
     /** The sell catalog in the query cache, which the sell screens read from its query. */
     sellCatalog?: TradingSellCatalog;
+    /** The exchange catalog in the query cache, which the exchange screens read from its query. */
+    exchangeCatalog?: TradingExchangeCatalog;
 };
 
 /**
@@ -131,15 +134,15 @@ export const createBuyCatalog = (providerInfos: Record<string, any> = {}): any =
 });
 
 /**
- * Creates a partial ExchangeInfo state for testing.
+ * Creates a partial exchange catalog for testing.
  *
  * @param providerInfos - Map of provider name to ExchangeProviderInfo (or Partial for testing)
- * @returns ExchangeInfo-like object for testing (with any type for flexibility)
+ * @returns An exchange catalog for testing (with any type for flexibility)
  */
-export const createExchangeInfoState = (providerInfos: Record<string, any> = {}): any => ({
+export const createExchangeCatalog = (providerInfos: Record<string, any> = {}): any => ({
     providerInfos,
-    buyCryptoIds: [],
-    sellCryptoIds: [],
+    buyCryptoIds: new Set(),
+    sellCryptoIds: new Set(),
 });
 
 /**
@@ -205,11 +208,12 @@ export const renderHookWithTradingStore = <Result, Props = unknown>(
         preloadedState,
         buyCatalog,
         sellCatalog,
+        exchangeCatalog,
         wrapper: Wrapper,
         ...options
     }: RenderHookWithTradingStoreOptions<Props> = {},
 ) => {
-    const queryClient = mockTradingQueryClient({ buyCatalog, sellCatalog });
+    const queryClient = mockTradingQueryClient({ buyCatalog, sellCatalog, exchangeCatalog });
 
     const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, State>({
         reducer: combineReducers({

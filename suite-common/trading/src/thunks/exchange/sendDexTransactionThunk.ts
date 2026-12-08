@@ -1,8 +1,9 @@
 import { isRejected } from '@reduxjs/toolkit';
 import { type ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { buildExchangeComposeInputs } from './buildExchangeComposeInputs';
 import {
@@ -11,11 +12,11 @@ import {
     confirmExchangeTradeThunk,
 } from './confirmExchangeTradeThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingExchangeAccountKey,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
@@ -49,7 +50,8 @@ export type SendDexTransactionThunkState = TradingRootState &
     ConfirmExchangeTradeThunkState;
 
 export type SendDexTransactionThunkDeps = ConfirmExchangeTradeThunkDeps &
-    RecomposeAndSignTxThunkDeps;
+    RecomposeAndSignTxThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const sendDexTransactionThunk = createThunk<
     undefined,
@@ -73,12 +75,12 @@ export const sendDexTransactionThunk = createThunk<
             triggerAnalyticsTradeConfirmation,
             signAndPushSendFormTransaction,
         },
-        { dispatch, getState, rejectWithValue },
+        { dispatch, getState, rejectWithValue, extra },
     ) => {
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const sendAccountKey = selectTradingExchangeAccountKey(getState());
         const receiveAccountKey = selectTradingExchangeReceiveAccountKey(getState());
-        const providers = selectTradingExchangeProviders(getState());
+        const providers = getCachedTradingExchangeProviders(extra.services.queryClient);
         const apiKey = tradeApi.getCurrentApiKey();
         const composeInputs =
             selectedQuote &&

@@ -1,9 +1,7 @@
-import { useSelector } from 'react-redux';
-
 import { HStack } from '@suite-native/atoms';
-import { selectExchangeBuyTradeableAssets } from '@suite-native/trading-state';
 
 import { ExchangeReceiveAmountInput } from './ExchangeReceiveAmountInput';
+import { useExchangeBuyTradeableAssets } from '../../../hooks/exchange/useExchangeCatalogSelectors';
 import { useExchangeFormContext } from '../../../hooks/exchange/useExchangeFormContext';
 import { useExchangeReceiveAssetChange } from '../../../hooks/exchange/useExchangeReceiveAssetChange';
 import { useTradeableAssetPickerNavigation } from '../../../hooks/general/useTradeableAssetPickerNavigation';
@@ -13,7 +11,7 @@ const ASSET_PICKER_TEST_ID = '@trading/exchange/asset-receive-button';
 
 export const ExchangeTradeableAssetPicker = () => {
     const form = useExchangeFormContext();
-    const assets = useSelector(selectExchangeBuyTradeableAssets);
+    const assets = useExchangeBuyTradeableAssets();
     const { selectedAsset: selectedValue, changeAsset: handleAssetSelect } =
         useExchangeReceiveAssetChange(form);
 

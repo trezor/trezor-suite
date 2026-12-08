@@ -1,3 +1,4 @@
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type NativeAnalyticsDep,
     type TradingExchangeAction,
@@ -10,6 +11,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
     banxaCreditCardSellQuote,
+    getExchangeCatalog,
     getWalletState,
     mercuryoFixedWorstQuote,
 } from '@suite-native/trading-fixtures';
@@ -17,8 +19,11 @@ import {
 import { useTradingAnalyticReportCallback } from './useTradingAnalyticReportCallback';
 
 const reportMock = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & {
+    queryClient: ReturnType<typeof mockTradingQueryClient>;
+} = {
     analytics: mockNativeAnalytics(reportMock),
+    queryClient: mockTradingQueryClient({ exchangeCatalog: getExchangeCatalog() }),
 };
 
 describe('useTradingAnalyticReportCallback', () => {

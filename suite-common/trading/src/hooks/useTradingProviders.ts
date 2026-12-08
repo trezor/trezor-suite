@@ -8,25 +8,33 @@ import {
     useTradingBuyCatalogQuery,
 } from '../queries/catalogs/useTradingBuyCatalogQuery';
 import {
+    type TradingExchangeCatalog,
+    useTradingExchangeCatalogBuyCryptoIds,
+    useTradingExchangeCatalogQuery,
+    useTradingExchangeCatalogSellCryptoIds,
+    useTradingExchangeProviders,
+} from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import {
     type TradingSellCatalog,
     useTradingSellCatalogCryptoIds,
     useTradingSellCatalogQuery,
 } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
 import {
-    selectTradingBuySupportedCryptoIds,
-    selectTradingProvidersByTradeType,
-    selectTradingSellSupportedCryptoIds,
+    selectGroupedExchangeQuotes,
+    selectTradingCatalogSupportedCryptoIds,
 } from '../selectors/tradingSelectors';
 import { type TradingType } from '../types';
 
-const getProviderInfos = (catalog: TradingBuyCatalog | TradingSellCatalog) => catalog.providerInfos;
+const getProviderInfos = (
+    catalog: TradingBuyCatalog | TradingSellCatalog | TradingExchangeCatalog,
+) => catalog.providerInfos;
 
 const getSupportedFiatCurrencies = (catalog: TradingBuyCatalog | TradingSellCatalog) =>
     catalog.supportedFiatCurrencies;
 
 /**
- * The providers of a section's catalog: the buy and sell catalogs come from their queries, the exchange one from the store.
+ * The providers of a section's catalog, from its query.
  */
 export const useTradingProvidersByTradeType = (type: TradingType | undefined) => {
     const { data: buyProviders } = useTradingBuyCatalogQuery({
@@ -37,17 +45,20 @@ export const useTradingProvidersByTradeType = (type: TradingType | undefined) =>
         select: getProviderInfos,
         enabled: type === 'sell',
     });
-    const exchangeProviders = useSelector((state: TradingRootState) =>
-        type === 'exchange' ? selectTradingProvidersByTradeType(state, type) : undefined,
-    );
+    const { data: exchangeProviders } = useTradingExchangeCatalogQuery({
+        select: getProviderInfos,
+        enabled: type === 'exchange',
+    });
 
     switch (type) {
         case 'buy':
             return buyProviders;
         case 'sell':
             return sellProviders;
-        default:
+        case 'exchange':
             return exchangeProviders;
+        default:
+            return undefined;
     }
 };
 
@@ -92,7 +103,7 @@ export const useTradingBuySupportedCryptoIds = () => {
     const buyCatalogCryptoIds = useTradingBuyCatalogCryptoIds();
 
     return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds),
+        selectTradingCatalogSupportedCryptoIds(state, buyCatalogCryptoIds),
     );
 };
 
@@ -103,6 +114,39 @@ export const useTradingSellSupportedCryptoIds = () => {
     const sellCatalogCryptoIds = useTradingSellCatalogCryptoIds();
 
     return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds),
+        selectTradingCatalogSupportedCryptoIds(state, sellCatalogCryptoIds),
+    );
+};
+
+/**
+ * The crypto ids that the exchange catalog lets the user send and the coin info lists on a supported network.
+ */
+export const useTradingExchangeSellSupportedCryptoIds = () => {
+    const exchangeCatalogSellCryptoIds = useTradingExchangeCatalogSellCryptoIds();
+
+    return useSelector((state: TradingRootState & NetworksRootState) =>
+        selectTradingCatalogSupportedCryptoIds(state, exchangeCatalogSellCryptoIds),
+    );
+};
+
+/**
+ * The crypto ids that the exchange catalog lets the user receive and the coin info lists on a supported network.
+ */
+export const useTradingExchangeBuySupportedCryptoIds = () => {
+    const exchangeCatalogBuyCryptoIds = useTradingExchangeCatalogBuyCryptoIds();
+
+    return useSelector((state: TradingRootState & NetworksRootState) =>
+        selectTradingCatalogSupportedCryptoIds(state, exchangeCatalogBuyCryptoIds),
+    );
+};
+
+/**
+ * The exchange quotes grouped by the rate type of their providers.
+ */
+export const useGroupedExchangeQuotes = () => {
+    const exchangeProviders = useTradingExchangeProviders();
+
+    return useSelector((state: TradingRootState) =>
+        selectGroupedExchangeQuotes(state, exchangeProviders),
     );
 };

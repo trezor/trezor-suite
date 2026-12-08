@@ -1,9 +1,12 @@
 import { useSelector } from 'react-redux';
 
 import { useTradingBuyCatalogCryptoIds, useTradingBuyCatalogQuery } from '@suite-common/trading';
-import { selectBuyFormDefaultValues, selectBuyTradeableAssets } from '@suite-native/trading-state';
+import {
+    selectBuyFormDefaultValues,
+    selectCatalogTradeableAssets,
+} from '@suite-native/trading-state';
 
-type BuyTradeableAssetsState = Parameters<typeof selectBuyTradeableAssets>[0];
+type CatalogTradeableAssetsState = Parameters<typeof selectCatalogTradeableAssets>[0];
 type BuyFormDefaultValuesState = Parameters<typeof selectBuyFormDefaultValues>[0];
 
 /**
@@ -12,7 +15,8 @@ type BuyFormDefaultValuesState = Parameters<typeof selectBuyFormDefaultValues>[0
 export const useSelectBuyTradeableAssets = () => {
     const buyCatalogCryptoIds = useTradingBuyCatalogCryptoIds();
 
-    return (state: BuyTradeableAssetsState) => selectBuyTradeableAssets(state, buyCatalogCryptoIds);
+    return (state: CatalogTradeableAssetsState) =>
+        selectCatalogTradeableAssets(state, buyCatalogCryptoIds);
 };
 
 export const useBuyTradeableAssets = () => {

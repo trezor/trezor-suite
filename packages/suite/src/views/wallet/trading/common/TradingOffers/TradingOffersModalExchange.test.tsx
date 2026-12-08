@@ -6,6 +6,7 @@ import { type CryptoId, type ExchangeProviderInfo, type ExchangeTrade } from 'in
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialState as tradingInitialState } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -80,11 +81,6 @@ const renderOffersModal = (exchangeQuotes: ExchangeTrade[]) => {
                     ...tradingInitialState,
                     exchange: {
                         ...tradingInitialState.exchange,
-                        exchangeInfo: {
-                            providerInfos,
-                            buyCryptoIds: [ETHEREUM_CRYPTO_ID],
-                            sellCryptoIds: [BITCOIN_CRYPTO_ID],
-                        },
                         quotes: exchangeQuotes,
                     },
                 },
@@ -92,7 +88,17 @@ const renderOffersModal = (exchangeQuotes: ExchangeTrade[]) => {
         } satisfies MockSuiteState,
     });
 
-    renderWithProviders(services, <TradingOffersModalExchange onClose={() => undefined} />);
+    const queryClient = mockTradingQueryClient({
+        exchangeCatalog: {
+            providerInfos,
+            buyCryptoIds: new Set([ETHEREUM_CRYPTO_ID]),
+            sellCryptoIds: new Set([BITCOIN_CRYPTO_ID]),
+        },
+    });
+
+    renderWithProviders(services, <TradingOffersModalExchange onClose={() => undefined} />, {
+        queryClient,
+    });
 };
 
 const getRenderedProviders = () =>

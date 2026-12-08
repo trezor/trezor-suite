@@ -22,10 +22,6 @@ import { type TradingType } from '../../types';
 
 export interface LoadInitialDataThunkProps {
     activeSection: TradingType;
-    /**
-     * The catalogs the caller reads, by default those of `activeSection` in `TRADING_SECTION_CATALOGS`
-     * that the store holds. The coin info and the swap catalog are megabytes each, so only their readers load them.
-     */
     catalogs?: readonly TradingStoreCatalog[];
     forcedAnonymousId?: string;
     forceReload?: boolean;

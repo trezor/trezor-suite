@@ -1,9 +1,18 @@
-import { type CryptoId, type ExchangeTrade, type ExchangeTradeQuoteRequest } from 'invity-api';
+import {
+    type CryptoId,
+    type ExchangeProviderInfo,
+    type ExchangeTrade,
+    type ExchangeTradeQuoteRequest,
+} from 'invity-api';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { type GotoThunkDeps } from '@suite/router';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { initialState as tradingInitialState } from '@suite-common/trading';
+import {
+    type SelectExchangeQuoteThunkDeps as SelectCommonExchangeQuoteThunkDeps,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -38,7 +47,9 @@ jest.mock('@suite-common/trading', () => ({
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
 
-type SelectExchangeQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectExchangeQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonExchangeQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 const ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
@@ -84,9 +95,6 @@ const buildStore = (
                     },
                     exchange: {
                         ...tradingInitialState.exchange,
-                        exchangeInfo: {
-                            providerInfos: { testExchange: { companyName: 'Test Exchange' } },
-                        },
                         quotesRequest,
                     },
                 },
@@ -101,6 +109,15 @@ const buildStore = (
                 back: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
+            queryClient: mockTradingQueryClient({
+                exchangeCatalog: {
+                    providerInfos: {
+                        testExchange: { companyName: 'Test Exchange' } as ExchangeProviderInfo,
+                    },
+                    buyCryptoIds: new Set(),
+                    sellCryptoIds: new Set(),
+                },
+            }),
         }),
     }).services.store;
 

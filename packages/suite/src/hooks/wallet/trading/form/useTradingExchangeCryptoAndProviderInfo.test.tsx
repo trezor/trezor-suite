@@ -1,5 +1,6 @@
 import { type CryptoId, type ExchangeProviderInfo, type ExchangeTrade } from 'invity-api';
 
+import { QueryClientProvider } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
@@ -8,6 +9,7 @@ import {
     type TradingExchangeFormProps,
     initialState,
 } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -73,19 +75,24 @@ const renderGetCryptoInfo = () => {
                 exchange: {
                     ...initialState.exchange,
                     selectedQuote,
-                    exchangeInfo: {
-                        providerInfos: { [provider.name]: provider },
-                        buyCryptoIds: [],
-                        sellCryptoIds: [],
-                    },
                 },
             },
         },
     };
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
+    const queryClient = mockTradingQueryClient({
+        exchangeCatalog: {
+            providerInfos: { [provider.name]: provider },
+            buyCryptoIds: new Set(),
+            sellCryptoIds: new Set(),
+        },
+    });
 
     return renderHookWithStoreProvider(() => useTradingExchangeCryptoAndProviderInfo(), {
         services,
+        wrapper: ({ children }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
     }).result;
 };
 
