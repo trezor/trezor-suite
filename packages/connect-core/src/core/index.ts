@@ -250,6 +250,16 @@ const onCallDevice = async (
     const { deviceList, callMethods, sendCoreMessage, logger } = context;
     const responseID = message.id;
 
+    // Wait for a firmware update, as the device reboots during it.
+    const firmwareUpdate = context.getFirmwareUpdate();
+    if (firmwareUpdate) {
+        await firmwareUpdate;
+        // Answered while waiting, like a cancelled call.
+        if (!callMethods.includes(method)) {
+            return;
+        }
+    }
+
     // find device
     let tempDevice: Device | undefined;
     try {
@@ -374,9 +384,10 @@ const onFirmwareUpdate = async (
 ) => {
     const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
 
+    // Like a device call, the update waits for the calls before it on its device.
     let tempDevice: Device | undefined;
     try {
-        tempDevice = selectDevice(context, { path: message.payload.device?.path });
+        tempDevice = await takeDevice(context, { path: message.payload.device?.path });
     } catch (error) {
         sendCoreMessage(createResponseMessage(message.id, false, { error }));
         throw error;
@@ -758,6 +769,7 @@ const initDeviceList = (context: CoreContext) => {
 export class Core extends EventEmitter {
     private abortController = new AbortController();
     private callMethods: AbstractMethod<any>[] = []; // generic type is irrelevant. only common functions are called at this level
+    private firmwareUpdate?: Promise<void>;
     private uiPromises = createUiPromiseManager();
 
     private createLogger: CreateLogger = noopCreateLogger;
@@ -785,6 +797,7 @@ export class Core extends EventEmitter {
             deviceList: this.deviceList,
             logger: this.coreLogger,
             callMethods: this.callMethods,
+            getFirmwareUpdate: () => this.firmwareUpdate,
             sendCoreMessage: this.sendCoreMessage.bind(this),
         };
     }
@@ -841,8 +854,17 @@ export class Core extends EventEmitter {
             // message from index
             case CORE_CALL:
                 if (isFirmwareUpdate(message)) {
-                    onFirmwareUpdate(this.getCoreContext(), message).catch(error => {
-                        this.coreLogger.error('onFirmwareUpdate', error);
+                    // Caught, as device calls wait for it (@see onCallDevice).
+                    const firmwareUpdate = onFirmwareUpdate(this.getCoreContext(), message).catch(
+                        error => {
+                            this.coreLogger.error('onFirmwareUpdate', error);
+                        },
+                    );
+                    this.firmwareUpdate = firmwareUpdate;
+                    firmwareUpdate.finally(() => {
+                        if (this.firmwareUpdate === firmwareUpdate) {
+                            this.firmwareUpdate = undefined;
+                        }
                     });
                 } else {
                     onCall(this.getCoreContext(), message).catch(error => {
