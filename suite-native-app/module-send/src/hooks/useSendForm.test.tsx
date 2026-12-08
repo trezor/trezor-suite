@@ -132,7 +132,10 @@ const renderUseSendForm = async () => {
             services: {
                 store: { ...store, dispatch },
                 networks: {
-                    addressValidator: { isAddressValid: () => true },
+                    addressValidator: {
+                        isAddressValid: () => true,
+                        autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
+                    },
                     getNamedAddressSupport: () => ({ isSupported: false, isNameLike: () => false }),
                 },
             },
@@ -275,7 +278,11 @@ const renderSendForm = ({ feeLevels = {}, onStoreFeeLevels }: RenderSendFormPara
         services: {
             store,
             networks: {
-                addressValidator: { isAddressValid: () => true, getAddressType: () => undefined },
+                addressValidator: {
+                    isAddressValid: () => true,
+                    getAddressType: () => undefined,
+                    autocorrectAddress: (_symbol: string, address: string) => ({ address, type: 'unchanged' }),
+                },
                 getNamedAddressSupport: () => ({ isNameLike: () => false }),
             },
         },

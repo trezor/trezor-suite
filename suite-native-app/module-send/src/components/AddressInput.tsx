@@ -301,7 +301,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                 />
             )}
             {/* Shown until the address changes, so the user has time to read it. */}
-            {addressCorrection && addressCorrection.address === address && (
+            {addressCorrection?.address === address && (
                 <AddressInfoMessage txId={autocorrectMessageKeys[addressCorrection.type]} />
             )}
             {isSolATA && (

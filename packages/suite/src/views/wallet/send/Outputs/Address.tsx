@@ -581,7 +581,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         }
 
         // Shown until the address changes, so the user has time to read it.
-        if (addressCorrection && addressCorrection.address === address) {
+        if (addressCorrection?.address === address) {
             return {
                 text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
                 icon: <Icon as={InfoIcon} size={16} intent="info" />,
