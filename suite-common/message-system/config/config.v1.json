@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-12-08T16:02:06+00:00",
-    "sequence": 178,
+    "timestamp": "2026-12-08T16:24:55+00:00",
+    "sequence": 179,
     "actions": [
         {
             "conditions": [
@@ -3845,6 +3845,38 @@
                 "feature": [
                     {
                         "domain": "referAFriend",
+                        "flag": false
+                    }
+                ]
+            }
+        },
+        {
+            "conditions": [
+                {
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    }
+                }
+            ],
+            "message": {
+                "id": "68f65f62-2c3c-4126-834e-fed03711efc5",
+                "priority": 1,
+                "dismissible": false,
+                "variant": "info",
+                "category": "feature",
+                "content": {
+                    "en": "Disables SLIP-24 trading.",
+                    "es": "Desactiva el trading SLIP-24.",
+                    "cs": "Vypíná SLIP-24 trading.",
+                    "de": "Deaktiviert SLIP-24-Trading.",
+                    "fr": "Désactive le trading SLIP-24.",
+                    "pt": "Desativa o trading SLIP-24."
+                },
+                "feature": [
+                    {
+                        "domain": "trading.slip24",
                         "flag": false
                     }
                 ]
