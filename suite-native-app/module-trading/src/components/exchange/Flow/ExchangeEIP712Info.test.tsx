@@ -1,11 +1,11 @@
 import { getTranslation } from '@suite-native/intl';
 import { renderWithBasicProvider, screen } from '@suite-native/test-utils';
 
-import { ExchangeEIP712InfoRow } from './ExchangeEIP712InfoRow';
+import { ExchangeEIP712Info } from './ExchangeEIP712Info';
 
-describe('ExchangeEIP712InfoRow', () => {
+describe('ExchangeEIP712Info', () => {
     it('renders all three bullet points', async () => {
-        await renderWithBasicProvider(<ExchangeEIP712InfoRow />);
+        await renderWithBasicProvider(<ExchangeEIP712Info />);
 
         expect(
             screen.getByText(

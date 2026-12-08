@@ -1,9 +1,8 @@
-import { BulletList, BulletListItem } from '@suite-native/atoms';
+import { Box, BulletList, BulletListItem } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { TradeInfoRow } from '@suite-native/trading-atoms';
 
-export const ExchangeEIP712InfoRow = () => (
-    <TradeInfoRow testID="@exchange-flow/swap/eip712-info" verticalPadding="sp18">
+export const ExchangeEIP712Info = () => (
+    <Box testID="@exchange-flow/swap/eip712-info" paddingHorizontal="sp16" paddingBottom="sp18">
         <BulletList textVariant="body-sm" spacing="sp8">
             <BulletListItem>
                 <Translation id="moduleTrading.tradingExchangePreviewScreen.eip712Info.bullet1" />
@@ -15,5 +14,5 @@ export const ExchangeEIP712InfoRow = () => (
                 <Translation id="moduleTrading.tradingExchangePreviewScreen.eip712Info.bullet3" />
             </BulletListItem>
         </BulletList>
-    </TradeInfoRow>
+    </Box>
 );
