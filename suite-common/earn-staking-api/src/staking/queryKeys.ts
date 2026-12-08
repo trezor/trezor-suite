@@ -11,6 +11,7 @@ export const earnStakingApiQueryKeys = createQueryKeys('earnStakingApi', {
 
             return total;
         },
+        staleTime: 1000 * 60 * 60, // 1 hour
     }),
     solanaRewards: (
         symbol: Account['symbol'],

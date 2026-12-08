@@ -19,9 +19,8 @@ export function useSolanaRewardsTotal(
     queryOptions?: SolanaRewardsTotalQueryOptions,
 ) {
     return useQuery({
-        staleTime: 1000 * 60 * 60, // 1 hour
-        ...queryOptions,
         ...earnStakingApiQueryKeys.solanaRewardsTotal(account.symbol, account.descriptor),
+        ...queryOptions,
         enabled: account.symbol === 'sol',
     });
 }

@@ -1,14 +1,28 @@
-import type { DataTag, DefaultError, QueryFunction } from '@tanstack/react-query';
+import {
+    type DataTag,
+    type DefaultError,
+    type QueryFunction,
+    type UseQueryOptions,
+    queryOptions,
+} from '@tanstack/react-query';
 
 type KeyParts = readonly [unknown, ...unknown[]];
 
+// Options a key may define next to its query function, as `queryOptions` takes them.
+type KeyQueryOptions = Partial<Omit<UseQueryOptions<any, any, any, any>, 'queryKey' | 'queryFn'>>;
+
 type DynamicKeyResult =
-    KeyParts | { queryKey: KeyParts; queryFn?: QueryFunction; contextQueries?: QueryKeySchema };
+    | KeyParts
+    | ({
+          queryKey: KeyParts;
+          queryFn?: QueryFunction;
+          contextQueries?: QueryKeySchema;
+      } & KeyQueryOptions);
 
 /**
- * `null` is a key without parameters; a function returns the parameters of its key, or an object
- * with them as `queryKey`, optionally with the key's `queryFn` and with child keys under it as
- * `contextQueries`.
+ * `null` is a key without parameters; a function returns the parameters of its key, or the key's
+ * query options with them as `queryKey`: its `queryFn` and defaults such as `staleTime`, and child
+ * keys under it as `contextQueries`.
  */
 export interface QueryKeySchema {
     [name: string]: null | ((...args: any[]) => DynamicKeyResult);
@@ -22,16 +36,18 @@ type DynamicKey<Base extends readonly unknown[], Result> = Result extends KeyPar
       ? KeyOptions<readonly [...Base, ...Parts], Result>
       : never;
 
-// A key with a query function is tagged with its data type, as `queryOptions` tags it, so the
-// query client types `getQueryData` and `setQueryData` for it.
-type KeyOptions<Key extends readonly unknown[], Result> = (Result extends {
-    queryFn: (...args: any[]) => infer Data;
-}
-    ? {
-          queryKey: DataTag<Key, Awaited<Data>, DefaultError>;
-          queryFn: QueryFunction<Awaited<Data>, Key>;
-      }
-    : { queryKey: Key }) &
+// Keys are built by `queryOptions`, which tags a key with a query function with its data type, so
+// the query client types `getQueryData` and `setQueryData` for it.
+type KeyOptions<Key extends readonly unknown[], Result> = Omit<
+    Result,
+    'queryKey' | 'queryFn' | 'contextQueries'
+> &
+    (Result extends { queryFn: (...args: any[]) => infer Data }
+        ? {
+              queryKey: DataTag<Key, Awaited<Data>, DefaultError>;
+              queryFn: QueryFunction<Awaited<Data>, Key>;
+          }
+        : { queryKey: Key }) &
     (Result extends { contextQueries: infer Children }
         ? { _ctx: QueryKeyEntries<Key, Children> }
         : unknown);
@@ -60,15 +76,12 @@ const createEntries = (base: readonly unknown[], schema: QueryKeySchema): object
                 const result = entry(...args);
                 if (!('queryKey' in result)) return { queryKey: [...key, ...result] };
 
-                const queryKey = [...key, ...result.queryKey];
+                const { queryKey: parts, contextQueries, ...options } = result;
+                const keyOptions = queryOptions({ ...options, queryKey: [...key, ...parts] });
 
-                return {
-                    queryKey,
-                    ...(result.queryFn && { queryFn: result.queryFn }),
-                    ...(result.contextQueries && {
-                        _ctx: createEntries(queryKey, result.contextQueries),
-                    }),
-                };
+                return contextQueries
+                    ? { ...keyOptions, _ctx: createEntries(keyOptions.queryKey, contextQueries) }
+                    : keyOptions;
             };
 
             return [name, Object.assign(createKey, { _def: key })];

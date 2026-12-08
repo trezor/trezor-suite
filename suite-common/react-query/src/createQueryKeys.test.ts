@@ -25,6 +25,7 @@ const keys = createQueryKeys('feature', {
     total: (id: Branded) => ({
         queryKey: [id],
         queryFn: () => Promise.resolve(`total of ${id}`),
+        staleTime: 1000,
     }),
 });
 
@@ -55,6 +56,7 @@ describe('createQueryKeys', () => {
         const total = keys.total(branded);
 
         expect(total.queryKey).toEqual(['feature', 'total', 'id']);
+        expect(total.staleTime).toBe(1000);
         await expect(queryClient.fetchQuery(total)).resolves.toBe('total of id');
         expect(queryClient.getQueryData(total.queryKey)).toBe('total of id');
 
@@ -93,6 +95,8 @@ describe('createQueryKeys', () => {
                 >
             >
         >(true);
+        expectType<Equal<ReturnType<typeof keys.total>['staleTime'], number>>(true);
+
         const totalOptions = queryOptions({ ...keys.total(branded) });
         expect(totalOptions.queryKey).toEqual(['feature', 'total', 'id']);
         expectType<
