@@ -17,6 +17,7 @@ import {
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { type NativeHiddenAccountsRootState, selectIsAccountHidden } from '@suite-native/accounts';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useBottomSheetModal, useBottomSheetModalControls } from '@suite-native/atoms';
@@ -41,7 +42,9 @@ import {
 type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.StakingManagement>;
 
 export const useStakingPromoNavigation = () => {
-    const store = useStore<AccountsRootState & StakingAccessRootState>();
+    const store = useStore<
+        AccountsRootState & StakingAccessRootState & NativeHiddenAccountsRootState
+    >();
     const navigation = useNavigation<NavigationProp>();
     const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
     const { showAlert, hideAlert } = useAlert();
@@ -223,6 +226,7 @@ export const useStakingPromoNavigation = () => {
                         : selectStakingProductAccess(state, descriptor.id).access,
                 accounts: selectVisibleDeviceAccounts(state),
                 isAccountStakingActive: account => selectIsStakingAccountActive(state, account.key),
+                isAccountHidden: account => selectIsAccountHidden(state, account),
                 isDeviceInViewOnlyMode,
             });
 

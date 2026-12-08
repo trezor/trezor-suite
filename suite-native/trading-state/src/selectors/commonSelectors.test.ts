@@ -26,6 +26,7 @@ import {
     type CurrentRatesByKey,
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
+import { type NativeHiddenAccountsRootState } from '@suite-native/accounts';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { localeInitialState } from '@suite-native/intl';
 import { appSettingsInitialState } from '@suite-native/settings';
@@ -90,6 +91,14 @@ const messageSystemState: MessageSystemState = {
     configSource: 'remote',
     manuallyAddedMessageIds: {},
     manuallyAddedExperimentIds: {},
+};
+
+// Slices the hidden-accounts filter reads; account hiding stays off with them.
+const hiddenAccountsState: Omit<NativeHiddenAccountsRootState, 'device'> = {
+    appSettings: appSettingsInitialState,
+    suiteSync: initialSuiteSyncState,
+    suiteSyncData: initialSuiteSyncDataState,
+    messageSystem: messageSystemState,
 };
 
 const getPreloadedState = ({
@@ -625,12 +634,16 @@ describe('commonSelectors', () => {
     });
 
     describe('selectAccountsWithTokensToSellSectionListByTradingType', () => {
-        let state: TradingRootState & AccountsRootState & NetworksRootState;
+        let state: TradingRootState &
+            AccountsRootState &
+            NetworksRootState &
+            Omit<NativeHiddenAccountsRootState, 'device'>;
 
         beforeEach(() => {
             state = {
                 networks,
                 wallet: getWalletState({ tradeType: 'exchange' }),
+                ...hiddenAccountsState,
             };
         });
 
@@ -667,6 +680,7 @@ describe('commonSelectors', () => {
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
             } as any;
 
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
@@ -707,6 +721,7 @@ describe('commonSelectors', () => {
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
             } as any;
 
             expect(
@@ -748,6 +763,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -809,6 +825,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -865,6 +882,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -919,6 +937,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -954,6 +973,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [btcAccount],
@@ -987,6 +1007,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [btcAccount],
@@ -1021,6 +1042,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: getWalletState({ tradeType: 'exchange', deviceState: testDeviceState }),
                 device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
                 tokenDefinitions: {},
@@ -1069,6 +1091,7 @@ describe('commonSelectors', () => {
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
             } as any;
 
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
@@ -1105,6 +1128,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -1182,6 +1206,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],
@@ -1248,6 +1273,7 @@ describe('commonSelectors', () => {
             const stateWithDevice = {
                 networks,
                 featureFlags: featureFlagsInitialState,
+                ...hiddenAccountsState,
                 wallet: {
                     trading: cleanState,
                     accounts: [ethAccount],

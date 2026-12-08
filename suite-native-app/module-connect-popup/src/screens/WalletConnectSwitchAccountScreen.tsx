@@ -11,7 +11,11 @@ import {
     switchSelectedAccountThunk,
     walletConnectActions,
 } from '@suite-common/walletconnect';
-import { AccountsListItem } from '@suite-native/accounts';
+import {
+    AccountsListItem,
+    type NativeHiddenAccountsRootState,
+    selectSelectedDevicePickableAccounts,
+} from '@suite-native/accounts';
 import { Card, TitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -34,7 +38,7 @@ export const WalletConnectSwitchAccountScreen = ({ route }: NavigationProps) => 
     const sessions = useSelector(selectSessions);
     const session = sessions.find(s => s.topic === sessionTopic);
     const accounts = useSelector(selectAllAccountsToList);
-    const selectableAccounts = useMemo<Account[]>(
+    const supportedAccounts = useMemo<Account[]>(
         () =>
             session
                 ? getSessionNetworks(session)
@@ -44,6 +48,9 @@ export const WalletConnectSwitchAccountScreen = ({ route }: NavigationProps) => 
                       )
                 : [],
         [accounts, session],
+    );
+    const selectableAccounts = useSelector((state: NativeHiddenAccountsRootState) =>
+        selectSelectedDevicePickableAccounts(state, supportedAccounts),
     );
 
     const handleSave = (account: Account) => {

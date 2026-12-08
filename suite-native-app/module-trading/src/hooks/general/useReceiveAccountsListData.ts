@@ -1,22 +1,17 @@
 import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
 
-import type { DeviceRootState } from '@suite-common/device';
-import { type NetworksRootState } from '@suite-common/networks';
-import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type SectionListData } from '@suite-native/trading-atoms';
-import { selectVisibleDeviceAccountsByNetworkSymbolSorted } from '@suite-native/trading-state';
 import { type ReceiveAccount } from '@suite-native/trading-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { usePickableReceiveAccounts } from './usePickableReceiveAccounts';
 
 type UseReceiveAccountsListDataProps = {
     symbol: NetworkSymbol;
 };
 
 export const useReceiveAccountsListData = ({ symbol }: UseReceiveAccountsListDataProps) => {
-    const accounts = useSelector((state: AccountsRootState & DeviceRootState & NetworksRootState) =>
-        selectVisibleDeviceAccountsByNetworkSymbolSorted(state, symbol),
-    );
+    const accounts = usePickableReceiveAccounts(symbol);
 
     return useMemo<SectionListData<ReceiveAccount>>(() => {
         const data = accounts.map(account => ({ account }));
