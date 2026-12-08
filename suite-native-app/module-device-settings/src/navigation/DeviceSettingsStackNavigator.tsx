@@ -14,6 +14,7 @@ import { DeviceAutoConnectStackNavigator } from './DeviceAutoConnectStackNavigat
 import { DeviceNameStackNavigator } from './DeviceNameStackNavigator';
 import { DevicePassphraseStackNavigator } from './DevicePassphraseStackNavigator';
 import { DevicePinProtectionStackNavigator } from './DevicePinProtectionStackNavigator';
+import { DeviceTutorialStackNavigator } from './DeviceTutorialStackNavigator';
 import { FirmwareLanguageStackNavigator } from './FirmwareLanguageStackNavigator';
 import { FirmwareUpdateStackNavigator } from './FirmwareUpdateStackNavigator';
 import { ForgetDeviceStackNavigator } from './ForgetDeviceStackNavigator';
@@ -106,6 +107,10 @@ export const DeviceSettingsStackNavigator = () => (
             <DeviceSettingsStack.Screen
                 name={DeviceSettingsStackRoutes.WipeDeviceStack}
                 component={WipeDeviceStackNavigator}
+            />
+            <DeviceSettingsStack.Screen
+                name={DeviceSettingsStackRoutes.DeviceTutorialStack}
+                component={DeviceTutorialStackNavigator}
             />
         </DeviceSettingsStack.Group>
     </DeviceSettingsStack.Navigator>

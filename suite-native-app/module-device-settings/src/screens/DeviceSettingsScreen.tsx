@@ -5,6 +5,7 @@ import {
     selectDeviceModel,
     selectDeviceName,
     selectIsDeviceInitialized,
+    selectIsDeviceTutorialSupported,
 } from '@suite-common/device';
 import { SUPPORTS_DEVICE_AUTHENTICITY_CHECK } from '@suite-common/device-authenticity';
 import { TitledSection, VStack } from '@suite-native/atoms';
@@ -17,6 +18,7 @@ import { DeviceConnectionCard } from '../components/DeviceConnectionCard';
 import { DeviceFirmwareCard } from '../components/DeviceFirmwareCard';
 import { DeviceInfo } from '../components/DeviceInfo';
 import { DevicePinProtectionCard } from '../components/DevicePinProtectionCard';
+import { DeviceTutorialCard } from '../components/DeviceTutorialCard';
 import { WipeDeviceCard } from '../components/WipeDeviceCard';
 import { useDeviceChangedCheck } from '../hooks/useDeviceChangedCheck';
 
@@ -29,6 +31,7 @@ export const DeviceSettingsScreen = () => {
     const deviceName = useSelector(selectDeviceName);
     const deviceLabel = useSelector(selectDeviceLabel);
     const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const isDeviceTutorialSupported = useSelector(selectIsDeviceTutorialSupported);
 
     if (!deviceModel || !deviceName) {
         return null;
@@ -45,6 +48,7 @@ export const DeviceSettingsScreen = () => {
                 >
                     <DeviceFirmwareCard />
                     <DeviceConnectionCard />
+                    {isDeviceInitialized && isDeviceTutorialSupported && <DeviceTutorialCard />}
                 </TitledSection>
                 <TitledSection
                     title={<Translation id="moduleDeviceSettings.sectionTitles.security" />}

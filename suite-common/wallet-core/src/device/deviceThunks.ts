@@ -664,7 +664,7 @@ export type ShowDeviceTutorialThunkState = DeviceRootState;
 export type ShowDeviceTutorialThunkDeps = WithServices<AnalyticsDep>;
 
 export const showDeviceTutorialThunk = createThunk<
-    void,
+    DeviceTutorialResult | undefined,
     ShowDeviceTutorialThunkParams,
     { state: ShowDeviceTutorialThunkState; extra: ShowDeviceTutorialThunkDeps }
 >(
@@ -688,5 +688,7 @@ export const showDeviceTutorialThunk = createThunk<
             type: events.deviceLaunchTutorialEvent.name,
             payload: { source, result },
         });
+
+        return result;
     },
 );
