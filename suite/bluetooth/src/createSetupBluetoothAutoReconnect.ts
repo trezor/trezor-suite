@@ -70,19 +70,6 @@ const attemptDeviceConnect = async (
         devicePolicy?.type !== 'autoconnect-disabled' &&
         !device.manufacturerData.filterPolicy?.pairing;
 
-    // NOTE
-    // linux is caching manufacturerData
-    // they will be always received as device is in pairing mode even if it not (until adapter reconnection)
-    // manufacturerData are updates are sent properly only if there are 2 apps paired with one trezor and both are enabled (desktop + mobile)
-    // TODO: in case of complains regarding auto reconnection on linux enable timeout based on recent disconnection timestamp
-    // if (
-    //     devicePolicy?.type === 'recently-disconnected' &&
-    //     knownDevice.manufacturerData.filterPolicy?.pairing &&
-    //     Date.now() - devicePolicy.timestamp < 10000
-    // ) {
-    //     isConnectable = false;
-    // }
-
     if (isConnectable) {
         await deps.connectDevice(device.id);
     }

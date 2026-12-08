@@ -13,6 +13,33 @@ import type {
     TrezorBluetoothSettings,
 } from './types';
 
+// Manufacturer data that was not advertised for longer than this is only a copy cached by the system.
+// Same silence as ADVERTISING_GAP_MS in device.rs (same silence, counted on advertisements).
+const MANUFACTURER_DATA_MAX_AGE_MS = 3000;
+// The system reports the cached data as soon as the device is heard, the advertisement may arrive a moment later.
+// The cached data is trusted for this long after the device started to advertise (discovered or powered on).
+const MANUFACTURER_DATA_ADVERTISING_GRACE_MS = 1000;
+// trezor-firmware ADV_FLAG_PAIRING. Only this bit makes a device connectable, the others describe its state.
+const ADV_FLAG_PAIRING = 0x01;
+
+const isPairingFlagSet = (data: number[]) => ((data[0] ?? 0) & ADV_FLAG_PAIRING) !== 0;
+
+// The system keeps the last seen manufacturer data and reports it even when the device advertises
+// nothing, so the flags byte (data[0]) of data that is no longer advertised cannot be trusted.
+// Only that byte is zeroed: the device color and model do not change, the cached copy stays valid.
+// Applied to the payload every consumer reads, not only for the callers of this client.
+const clearStaleFlags = (device: BluetoothDevice, now: number): BluetoothDevice => {
+    const isDataStale = now - device.dataTimestamp > MANUFACTURER_DATA_MAX_AGE_MS;
+    const isJustAdvertising =
+        now - device.advertisingSinceTimestamp <= MANUFACTURER_DATA_ADVERTISING_GRACE_MS;
+    if (!isDataStale || isJustAdvertising || device.data.length === 0) {
+        return device;
+    }
+
+    // every flag describes the state at the last advertisement, so all of them go
+    return { ...device, data: [0, ...device.data.slice(1)] };
+};
+
 /*
  * used in @suite-app/desktop-app-main nodejs (main) context
  * unavailable in browser (renderer) context
@@ -48,14 +75,18 @@ export class BluetoothIpc extends TypedEmitter<BluetoothIpcEvents> implements Bl
 
     // 1. suite knows the device but system may not. device could be removed manually from the system UI
     // 2. system knows the device (boolean on linux and windows, unknown on macos)
-    // 3. device is in pairing mode (data[0] > 0)
+    // 3. device is in pairing mode (ADV_FLAG_PAIRING), stale flags do not count
     private filterConnectableDevices(devices: BluetoothDevice[]) {
-        return devices.filter(
-            d =>
-                this.state.knownDevices.find(dev => d.macAddress === dev.macAddress) ||
-                d.paired ||
-                d.data[0],
-        );
+        const now = Date.now();
+
+        return devices
+            .map(d => clearStaleFlags(d, now))
+            .filter(
+                d =>
+                    this.state.knownDevices.find(dev => d.macAddress === dev.macAddress) ||
+                    d.paired ||
+                    isPairingFlagSet(d.data),
+            );
     }
 
     private failure(message: string): IpcFailure {
@@ -99,8 +130,9 @@ export class BluetoothIpc extends TypedEmitter<BluetoothIpcEvents> implements Bl
         api.on('device_disconnected', emitListUpdate);
         api.on('adapter_state_changed', emitAdapterState);
         api.on('device_updated', ({ id, devices }) => {
-            emitListUpdate({ devices });
-            const device = this.filterConnectableDevices(devices).find(d => d.id === id);
+            const connectableDevices = this.filterConnectableDevices(devices);
+            this.emit('device-list-update', connectableDevices);
+            const device = connectableDevices.find(d => d.id === id);
             if (device) {
                 this.emit('device-update', device);
             }
@@ -233,7 +265,7 @@ export class BluetoothIpc extends TypedEmitter<BluetoothIpcEvents> implements Bl
         // this is intentionally not wrapped in try/catch
         // we want to remove event listeners before error is returned
         const emitDeviceUpdate = ({ device }: { device: BluetoothDevice }) =>
-            this.emit('device-update', device);
+            this.emit('device-update', clearStaleFlags(device, Date.now()));
         api.on('device_connection_status', emitDeviceUpdate);
         const result = await api
             .send('connect_device', { id, timeout })
