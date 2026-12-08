@@ -20882,6 +20882,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@trezor/perf-dashboard@workspace:packages/perf-dashboard":
+  version: 0.0.0-use.local
+  resolution: "@trezor/perf-dashboard@workspace:packages/perf-dashboard"
+  dependencies:
+    "@trezor/eslint": "workspace:*"
+    "@trezor/perf-e2e": "workspace:*"
+    preact: "npm:11.2.0"
+    vite: "npm:^8.3.8"
+  languageName: unknown
+  linkType: soft
+
 "@trezor/perf-e2e@workspace:*, @trezor/perf-e2e@workspace:packages/perf-e2e":
   version: 0.0.0-use.local
   resolution: "@trezor/perf-e2e@workspace:packages/perf-e2e"
@@ -42063,6 +42074,18 @@ __metadata:
     picocolors: "npm:^1.1.1"
     source-map-js: "npm:^1.2.2"
   checksum: 10/89136a68865e151c06635707d04e147d0e13d61210927246acfef1ff189663dc6fdb77341a167bf0ac235c0683e7c2af21ac43672660795d22d759cb66134406
+  languageName: node
+  linkType: hard
+
+"preact@npm:11.2.0":
+  version: 11.2.0
+  resolution: "preact@npm:11.2.0"
+  peerDependencies:
+    preact-render-to-string: ">=6.7.0"
+  peerDependenciesMeta:
+    preact-render-to-string:
+      optional: true
+  checksum: 10/71a79a530273a059d9528c34da2c97aac52d584523c936b6809ccb34368f50b9f29b2a9ce90dc0c8e5e0864d767c06cd09e217b908b327a80fda7ed973e49f14
   languageName: node
   linkType: hard
 
