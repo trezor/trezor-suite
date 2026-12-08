@@ -162,13 +162,12 @@ const VALID_DEFAULTS: TradingExchangeFormProps = {
     selectedUtxos: [],
 };
 
+// The quote request is debounced by half a second; advancing fake timers keeps these tests from
+// sleeping through every debounce they exercise.
 const wait = (ms: number) =>
-    act(
-        () =>
-            new Promise<void>(resolve => {
-                setTimeout(resolve, ms);
-            }),
-    );
+    act(() => {
+        jest.advanceTimersByTime(ms);
+    });
 
 const renderExchangeQuotes = (
     defaultValues: TradingExchangeFormProps,
@@ -248,9 +247,14 @@ const renderExchangeQuotes = (
 
 describe('useExchangeQuotes', () => {
     beforeEach(() => {
+        jest.useFakeTimers();
         mockHandleRequest.mockClear();
         mockAbort.mockClear();
         mockSaveSelectedQuote.mockClear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it('dispatches a quotes request after the debounce when the form is valid', async () => {
@@ -336,11 +340,13 @@ describe('useExchangeQuotes', () => {
 
         expect(mockSaveSelectedQuote).not.toHaveBeenCalled();
 
-        act(() => {
+        await act(async () => {
             result.current.methods.setValue('receiveCryptoSelect', {
                 ...RECEIVE_CRYPTO_SELECT,
                 id: 'solana' as CryptoId,
             });
+            // Let the change's revalidation and quote request land inside this act().
+            await Promise.resolve();
         });
 
         await waitFor(() => expect(mockSaveSelectedQuote).toHaveBeenCalledWith(undefined));

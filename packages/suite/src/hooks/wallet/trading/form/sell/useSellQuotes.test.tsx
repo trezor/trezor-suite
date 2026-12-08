@@ -120,13 +120,12 @@ const VALID_DEFAULTS: TradingSellFormProps = {
 
 const NO_REFETCH_WAIT_MS = DEBOUNCE_DELAY_MS + 200;
 
+// The quote request is debounced by half a second; advancing fake timers keeps these tests from
+// sleeping through every debounce they exercise.
 const wait = (ms: number) =>
-    act(
-        () =>
-            new Promise<void>(resolve => {
-                setTimeout(resolve, ms);
-            }),
-    );
+    act(() => {
+        jest.advanceTimersByTime(ms);
+    });
 
 type RenderSellQuotesOptions = {
     resolver?: Resolver<TradingSellFormProps>;
@@ -191,9 +190,14 @@ const renderSellQuotes = (
 
 describe('useSellQuotes', () => {
     beforeEach(() => {
+        jest.useFakeTimers();
         mockHandleRequest.mockClear();
         mockAbort.mockClear();
         mockClearQuotes.mockClear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it('dispatches a quotes request after the debounce when the form is valid', async () => {
