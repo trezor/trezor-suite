@@ -207,11 +207,6 @@ export const messages = {
                 description: 'Sync your favorite assets and track balances with portfolio tracker.',
                 syncButton: 'Sync & Track',
             },
-            demoAccountQuestionnaire: {
-                title: "Don't have a Trezor yet?",
-                description: 'Help us shape a better experience for you.',
-                button: "I don't have a Trezor",
-            },
             getTrezorCta: {
                 title: "Don't have a Trezor yet?",
                 button: 'Get Trezor',
