@@ -8,7 +8,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { type SolRewardsHistory } from '../../api/types';
 import { earnStakingWorkerBaseUrl } from '../../context';
 import { earnStakingApiQueryKeys } from '../queryKeys';
-import { getSolanaRewardsHistory } from '../services';
 import {
     type SolanaRewardsSyncStatus,
     areSolanaRewardsNotAvailableYet,
@@ -73,21 +72,10 @@ export function useSolanaRewardsHistory(
     );
 
     const rewardsHistory = useQuery({
+        ...earnStakingApiQueryKeys.solanaRewards(account.symbol, account.descriptor, offset, limit),
         enabled: account.symbol === 'sol',
-        queryKey: earnStakingApiQueryKeys.solanaRewards(
-            account.symbol,
-            account.descriptor,
-            offset,
-            limit,
-        ).queryKey,
-        queryFn: () =>
-            getSolanaRewardsHistory({
-                routeParams: { address: account.descriptor },
-                params: { limit, offset },
-            }),
         select: selectRewardsHistory,
         placeholderData: keepPreviousData,
-        staleTime: 1000 * 60 * 60, // 1 hour
     });
 
     const { data, isPlaceholderData } = rewardsHistory;

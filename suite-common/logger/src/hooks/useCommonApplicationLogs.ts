@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useQuery } from '@suite-common/react-query';
-import TrezorConnect, { type PROTO } from '@trezor/connect';
+import { type PROTO } from '@trezor/connect';
 
 import {
     type LogsApplicationInfoRootState,
@@ -31,25 +31,9 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
     // The query caches only telemetry by path; devices are merged on render, so toggling
     // hideSensitiveInfo never reuses devices redacted under the previous setting.
     const devicePaths = [...new Set(redactedApplicationInfo.devices.map(d => d.path))];
-    const { data: telemetryByPath, isLoading } = useQuery({
-        queryKey: loggerQueryKeys.deviceTelemetry(devicePaths).queryKey,
-        queryFn: async ({ signal }) => {
-            const telemetryEntries: [string, PROTO.Telemetry][] = [];
-            for (const path of devicePaths) {
-                if (signal.aborted) break;
-                const telemetry = await TrezorConnect.telemetryGet({ device: { path } });
-                if (telemetry.success) telemetryEntries.push([path, telemetry.payload]);
-            }
-
-            return new Map(telemetryEntries);
-        },
-        staleTime: 60 * 1000,
-        /**
-         * The log falls back to unenriched devices, so a retry would hold it back through every
-         * backoff for an enrichment the reader may not even need.
-         */
-        retry: false,
-    });
+    const { data: telemetryByPath, isLoading } = useQuery(
+        loggerQueryKeys.deviceTelemetry(devicePaths),
+    );
     if (envInfo === null || isLoading) return null;
 
     return [

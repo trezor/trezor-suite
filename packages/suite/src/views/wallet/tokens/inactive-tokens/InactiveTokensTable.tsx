@@ -4,13 +4,9 @@ import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
 import { useQuery } from '@suite-common/react-query';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { type SelectedAccountLoaded, type StellarTokenInfo } from '@suite-common/wallet-types';
-import { getStellarInactiveTokens } from '@suite-common/wallet-utils';
 import { Button, Card, Row, Table, Text, Tooltip } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { TokenIcon } from '@trezor/product-components';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { Loading } from '#src/components/suite/Loading';
 import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
@@ -32,37 +28,24 @@ const DashedText = ({ children, ...props }: React.ComponentProps<typeof Text>) =
     </DashedTextWrapper>
 );
 
+const NO_INACTIVE_TOKENS: StellarTokenInfo[] = [];
+
 interface InactiveTokensTableProps {
     selectedAccount: SelectedAccountLoaded;
     searchQuery: string;
 }
 
 export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTokensTableProps) => {
-    const { dispatch } = useServices(injectDispatch);
     const { account } = selectedAccount;
     const [tokenToActivate, setTokenToActivate] = useState<StellarTokenInfo | null>(null);
 
     const {
-        data: allInactiveTokens,
+        data: allInactiveTokens = NO_INACTIVE_TOKENS,
         isLoading,
         isError,
-        // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.symbol + account.key; the queryFn passes the full account to getStellarInactiveTokens and uses dispatch only for an error toast — neither the extra account fields nor the stable dispatch belong in the key
     } = useQuery({
+        ...suiteQueryKeys.inactiveTokens(account),
         enabled: account.symbol === 'xlm',
-        queryKey: suiteQueryKeys.inactiveTokens(account.symbol, account.key).queryKey,
-        queryFn: () => {
-            try {
-                return getStellarInactiveTokens(account);
-            } catch (error) {
-                dispatch(
-                    notificationsActions.addToast({
-                        type: 'error',
-                        error: 'Failed to load inactive tokens. Please try again later.',
-                    }),
-                );
-                throw error;
-            }
-        },
         initialData: [],
     });
 

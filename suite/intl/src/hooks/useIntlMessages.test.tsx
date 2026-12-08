@@ -5,11 +5,12 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type Locale } from '@suite-common/locale';
 import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 
-import { intlQueryKeys } from '../queryKeys';
-import { type IntlMessages, useIntlMessages } from './useIntlMessages';
+import { type IntlMessages } from '../loadIntlMessages';
+import { useIntlMessages } from './useIntlMessages';
 import csMessages from '../../translations/cs-CZ.json';
 import deMessages from '../../translations/de-DE.json';
 import enMessages from '../../translations/en-US.json';
+import { intlQueryKeys } from '../queryKeys';
 
 describe(useIntlMessages.name, () => {
     type Props = { locale: Locale };

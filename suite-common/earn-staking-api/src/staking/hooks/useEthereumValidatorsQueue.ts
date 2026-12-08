@@ -4,7 +4,6 @@ import { type Account } from '@suite-common/wallet-types';
 
 import { type EthValidatorsQueue } from '../../api/types';
 import { earnStakingApiQueryKeys } from '../queryKeys';
-import { getEthereumValidatorsQueue } from '../services';
 
 interface UseEthereumValidatorsQueueProps {
     account: Account | null;
@@ -23,14 +22,12 @@ export function useEthereumValidatorsQueue(
             EthValidatorsQueue,
             ReturnType<typeof earnStakingApiQueryKeys.validatorsQueue>['queryKey']
         >,
-        'queryKey'
+        'queryKey' | 'queryFn'
     > = {},
 ) {
     return useQuery({
-        staleTime: 60 * 1000, // 1 minute
+        ...earnStakingApiQueryKeys.validatorsQueue(account?.key, timestamp),
         ...restQueryOptions,
         enabled,
-        queryKey: earnStakingApiQueryKeys.validatorsQueue(account?.key, timestamp).queryKey,
-        queryFn: () => getEthereumValidatorsQueue({ params: { timestamp } }),
     });
 }

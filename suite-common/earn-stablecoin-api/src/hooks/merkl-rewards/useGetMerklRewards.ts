@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@suite-common/react-query';
 import { useFreshRef } from '@trezor/react-utils';
 import { resolveAfter } from '@trezor/utils';
 
-import { queriesStaleTime } from '../../config';
 import { earnStablecoinApiQueryKeys } from '../../queryKeys';
 import { getMerklUsersRewards } from '../../services';
 
@@ -18,12 +17,8 @@ export function useGetMerklRewards<Address extends string>(
     queryEntries: MerklRewardsParams<Address>[],
 ) {
     const queryResult = useQuery({
-        queryKey: earnStablecoinApiQueryKeys.merklRewards(queryEntries).queryKey,
-        staleTime: queriesStaleTime.getMerklRewards,
+        ...earnStablecoinApiQueryKeys.merklRewards(queryEntries),
         enabled: queryEntries.length > 0,
-        queryFn({ signal }) {
-            return getMerklUsersRewards({ body: queryEntries, signal });
-        },
     });
 
     const queryClient = useQueryClient();

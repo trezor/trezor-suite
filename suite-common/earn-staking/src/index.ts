@@ -153,10 +153,7 @@ export {
     mergeAccountPositions,
     type StakingAccountPositions,
 } from './state/stakingPositionsReducer';
-export {
-    getCachedStakingProductInfo,
-    getStakingProductInfoQueryOptions,
-} from './state/stakingProductInfoQuery';
+export { getCachedStakingProductInfo } from './state/stakingProductInfoQuery';
 export {
     stakingActions,
     stakingInitialState,

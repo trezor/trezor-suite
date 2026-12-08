@@ -1,4 +1,10 @@
-import { QueryClient, type QueryFunction, queryOptions } from '@tanstack/react-query';
+import {
+    QueryClient,
+    type QueryFunction,
+    type SkipToken,
+    queryOptions,
+    skipToken,
+} from '@tanstack/react-query';
 
 import { createQueryKeys } from './createQueryKeys';
 
@@ -11,6 +17,10 @@ const expectType = <T extends true>(_: T) => _;
 
 const keys = createQueryKeys('feature', {
     all: null,
+    summary: {
+        queryFn: () => Promise.resolve({ count: 1 }),
+        staleTime: 500,
+    },
     detail: (id: Branded, page: number | undefined) => [id, page],
     history: (id: Branded) => ({
         queryKey: [id],
@@ -26,6 +36,10 @@ const keys = createQueryKeys('feature', {
         queryKey: [id],
         queryFn: () => Promise.resolve(`total of ${id}`),
         staleTime: 1000,
+    }),
+    injected: (id: Branded, deps?: { fetchName: (id: Branded) => Promise<string> }) => ({
+        queryKey: [id],
+        queryFn: deps ? () => deps.fetchName(id) : skipToken,
     }),
 });
 
@@ -60,9 +74,35 @@ describe('createQueryKeys', () => {
         await expect(queryClient.fetchQuery(total)).resolves.toBe('total of id');
         expect(queryClient.getQueryData(total.queryKey)).toBe('total of id');
 
+        expect(keys.summary._def).toEqual(['feature', 'summary']);
+        expect(keys.summary.staleTime).toBe(500);
+        await expect(queryClient.fetchQuery(keys.summary)).resolves.toEqual({ count: 1 });
+        expect(queryClient.getQueryData(keys.summary.queryKey)).toEqual({ count: 1 });
+
         const price = keys.history(branded)._ctx.price('usd');
         expect(price.queryKey).toEqual(['feature', 'history', 'id', 'price', 'usd']);
         await expect(queryClient.fetchQuery(price)).resolves.toBe(1);
+    });
+
+    it('leaves dependencies of the fetch out of the key and skips the fetch without them', async () => {
+        const queryClient = new QueryClient();
+        const deps = { fetchName: (id: Branded) => Promise.resolve(`name of ${id}`) };
+
+        expect(keys.injected(branded).queryKey).toEqual(['feature', 'injected', 'id']);
+        expect(keys.injected(branded).queryFn).toBe(skipToken);
+        await expect(queryClient.fetchQuery(keys.injected(branded, deps))).resolves.toBe(
+            'name of id',
+        );
+
+        const cached = queryClient.getQueryData(keys.injected(branded).queryKey);
+        expectType<Equal<typeof cached, string | undefined>>(true);
+        expect(cached).toBe('name of id');
+        expectType<
+            Equal<
+                ReturnType<typeof keys.injected>['queryFn'],
+                QueryFunction<string, readonly ['feature', 'injected', Branded]> | SkipToken
+            >
+        >(true);
     });
 
     it('types each key as the exact tuple of its parts', () => {
@@ -96,6 +136,9 @@ describe('createQueryKeys', () => {
             >
         >(true);
         expectType<Equal<ReturnType<typeof keys.total>['staleTime'], number>>(true);
+        const cachedSummary = new QueryClient().getQueryData(keys.summary.queryKey);
+        expectType<Equal<typeof cachedSummary, { count: number } | undefined>>(true);
+        expect(cachedSummary).toBeUndefined();
 
         const totalOptions = queryOptions({ ...keys.total(branded) });
         expect(totalOptions.queryKey).toEqual(['feature', 'total', 'id']);

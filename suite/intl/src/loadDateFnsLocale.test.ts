@@ -1,6 +1,6 @@
 import { LANGUAGES, type Locale as SuiteLocale } from '@suite-common/locale';
 
-import { loadDateFnsLocale } from './useDateFnsLocale';
+import { loadDateFnsLocale } from './loadDateFnsLocale';
 
 // Which date-fns locale a language maps to cannot be checked by the type system - pointing
 // 'ja-JP' at the Spanish subpath would compile fine - so the resolved code is pinned here.
