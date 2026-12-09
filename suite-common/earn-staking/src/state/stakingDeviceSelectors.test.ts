@@ -25,6 +25,7 @@ import {
     selectDeviceStakingPositionEntriesBySymbol,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
+    selectHasDeviceStakingWarningBySymbol,
 } from './stakingDeviceSelectors';
 import { mockStakingState } from '../../mocks';
 
@@ -406,6 +407,27 @@ describe('selectDeviceStakingEntryByWarning', () => {
         expect(selectDeviceStakingEntriesByWarning(state, 'outdated-provider')).toBe(
             selectDeviceStakingEntriesByWarning(state, 'missing-drep'),
         );
+    });
+
+    it('tells whether a coin or token of a network has an entry with the warning', () => {
+        const state = fundedState();
+        const adaSymbol = ada.networkSymbol;
+
+        expect(selectHasDeviceStakingWarningBySymbol(state, adaSymbol, 'outdated-provider')).toBe(
+            true,
+        );
+        expect(
+            selectHasDeviceStakingWarningBySymbol(state, eth.networkSymbol, 'outdated-provider'),
+        ).toBe(false);
+        expect(selectHasDeviceStakingWarningBySymbol(state, adaSymbol, 'missing-drep')).toBe(false);
+        expect(
+            selectHasDeviceStakingWarningBySymbol(
+                state,
+                adaSymbol,
+                'outdated-provider',
+                'asset1token',
+            ),
+        ).toBe(false);
     });
 
     it('is null without the warning', () => {
