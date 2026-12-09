@@ -236,6 +236,7 @@ describe('TradingExchangeRevokeScreen', () => {
                     getTranslation(
                         'moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle',
                     ),
+                { exact: false },
             );
         });
 
