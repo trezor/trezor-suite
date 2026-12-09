@@ -21,8 +21,8 @@ import {
     buildTradingFiatOption,
     getCryptoId,
     getSupportedFiatCurrencyWithFallback,
-    selectTradingCoins,
     useTradingAssets,
+    useTradingCoins,
 } from '@suite-common/trading';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import { selectBaseCurrency, selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
@@ -51,7 +51,7 @@ export const useTradingExchangeFormDefaultValues = (
     const { address, token } = resolveAddressAndToken(account, defaultAsset?.contractAddress);
 
     const { createAssetOptionFromCryptoId } = useTradingAssets();
-    const coins = useSelector(selectTradingCoins);
+    const coins = useTradingCoins();
     const hasDefaultReceiveAccount = useSelector(
         (state: Parameters<typeof selectVisibleDeviceAccounts>[0]) =>
             selectVisibleDeviceAccounts(state).some(

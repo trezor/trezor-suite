@@ -6,11 +6,15 @@ import { waitFor } from '@suite-native/test-utils-store';
 import {
     btc1NormalAccount,
     eth1NormalAccount,
+    getInfoCatalog,
     getInitializedTradingState,
 } from '@suite-native/trading-fixtures';
 
 import { useBitcoinExchangeMaxSpendableAmount } from './useBitcoinExchangeMaxSpendableAmount';
-import { renderHookWithTradingProvider } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    renderHookWithTradingProvider,
+} from '../../test-utils/tradingTestUtils';
 
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
@@ -40,12 +44,16 @@ describe('useBitcoinExchangeMaxSpendableAmount', () => {
                         trading: {
                             ...tradingState,
                             exchange: { ...tradingState.exchange, tradingAccountKey },
-                            info: {
-                                ...tradingState.info,
-                                config: { btcSwapComposeTemplate: BTC_SWAP_COMPOSE_TEMPLATE },
-                            },
                         },
                     },
+                },
+                services: {
+                    queryClient: createTradingTestQueryClient({
+                        infoCatalog: {
+                            ...getInfoCatalog(),
+                            config: { btcSwapComposeTemplate: BTC_SWAP_COMPOSE_TEMPLATE },
+                        },
+                    }),
                 },
             },
         );

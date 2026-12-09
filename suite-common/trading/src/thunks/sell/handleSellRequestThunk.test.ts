@@ -7,7 +7,11 @@ import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { convertAmountUnitsToSubunits } from '@suite-common/wallet-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type HandleSellRequestThunkState } from './handleSellRequestThunk';
+import {
+    type HandleSellRequestThunkDeps,
+    type HandleSellRequestThunkState,
+} from './handleSellRequestThunk';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '../../../mocks';
 import {
     type QuoteRefetchingState,
     REFETCH_QUOTES_MAX_COUNT,
@@ -38,7 +42,10 @@ describe('handleSellRequestThunk', () => {
     jest.mock('../../tradeApi');
 
     const getMocks = (refetchQuotesOverride?: Partial<QuoteRefetchingState>) => {
-        const { store } = createTestCompositionRoot<void, HandleSellRequestThunkState>({
+        const { store } = createTestCompositionRoot<
+            HandleSellRequestThunkDeps,
+            HandleSellRequestThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -48,21 +55,6 @@ describe('handleSellRequestThunk', () => {
                 wallet: {
                     trading: {
                         ...initialState,
-                        info: {
-                            ...initialState.info,
-                            coins: {
-                                bitcoin: {
-                                    symbol: 'btc',
-                                    name: 'Bitcoin',
-                                    coingeckoId: 'bitcoin',
-                                    services: {
-                                        buy: false,
-                                        sell: true,
-                                        exchange: false,
-                                    },
-                                },
-                            },
-                        },
                         quoteRefetchingState: {
                             ...initialState.quoteRefetchingState,
                             ...refetchQuotesOverride,
@@ -70,6 +62,24 @@ describe('handleSellRequestThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({
+                    infoCatalog: mockTradingInfoCatalog({
+                        coins: {
+                            bitcoin: {
+                                symbol: 'btc',
+                                name: 'Bitcoin',
+                                coingeckoId: 'bitcoin',
+                                services: {
+                                    buy: false,
+                                    sell: true,
+                                    exchange: false,
+                                },
+                            },
+                        },
+                    }),
+                }),
+            }),
         }).services;
 
         const mockComposeRequestCallback = jest.fn();

@@ -1,3 +1,5 @@
+import type { Coins, CryptoId } from 'invity-api';
+
 import {
     bnbAsset,
     btcAsset,
@@ -11,6 +13,7 @@ import {
 
 import {
     getAssetByEnabledNetworksFilter,
+    getCatalogTradeableAssets,
     getDefaultFiatCurrency,
     getFormDraftKeyByTradeType,
 } from './utils';
@@ -127,6 +130,61 @@ describe('utils', () => {
             const assetByEnabledNetworksFilter = getAssetByEnabledNetworksFilter(true, true);
 
             expect(assetByEnabledNetworksFilter(unknownAsset)).toBe(false);
+        });
+    });
+
+    describe('getCatalogTradeableAssets', () => {
+        const services = { buy: true, sell: true, exchange: true };
+        const coins: Coins = {
+            bitcoin: { symbol: 'btc', name: 'Bitcoin', coingeckoId: 'bitcoin', services },
+            ethereum: { symbol: 'eth', name: 'Ethereum', coingeckoId: 'ethereum', services },
+            tron: { symbol: 'trx', name: 'Tron', coingeckoId: 'tron', services },
+        };
+        const getAssets = (
+            cryptoIds: readonly CryptoId[],
+            { coinsInfo = coins, areDebugOnlyNetworksEnabled = false } = {},
+        ) =>
+            getCatalogTradeableAssets({
+                cryptoIds,
+                coins: coinsInfo,
+                areDebugOnlyNetworksEnabled,
+                areExperimentalOnlyNetworksEnabled: false,
+            });
+
+        it('returns the assets of the crypto ids in their order', () => {
+            expect(getAssets(['ethereum', 'bitcoin'] as CryptoId[])).toEqual([
+                expect.objectContaining({ cryptoId: 'ethereum' }),
+                expect.objectContaining({ cryptoId: 'bitcoin' }),
+            ]);
+        });
+
+        it('skips crypto ids that the coin info does not list', () => {
+            expect(getAssets(['bitcoin', 'litecoin'] as CryptoId[])).toEqual([
+                expect.objectContaining({ cryptoId: 'bitcoin' }),
+            ]);
+        });
+
+        it('returns no assets before the coin info loads', () => {
+            expect(
+                getCatalogTradeableAssets({
+                    cryptoIds: ['bitcoin'] as CryptoId[],
+                    coins: undefined,
+                    areDebugOnlyNetworksEnabled: true,
+                    areExperimentalOnlyNetworksEnabled: true,
+                }),
+            ).toEqual([]);
+        });
+
+        it('leaves out assets on a debug-only network unless it is enabled', () => {
+            const cryptoIds = ['bitcoin', 'tron'] as CryptoId[];
+
+            expect(getAssets(cryptoIds)).toEqual([
+                expect.objectContaining({ cryptoId: 'bitcoin' }),
+            ]);
+            expect(getAssets(cryptoIds, { areDebugOnlyNetworksEnabled: true })).toEqual([
+                expect.objectContaining({ cryptoId: 'bitcoin' }),
+                expect.objectContaining({ cryptoId: 'tron' }),
+            ]);
         });
     });
 

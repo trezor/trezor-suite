@@ -5,6 +5,7 @@ import {
     type TradingBuyState,
     type TradingExchangeCatalog,
     type TradingExchangeState,
+    type TradingInfoCatalog,
     type TradingSellCatalog,
     type TradingSellState,
     type TradingType,
@@ -26,6 +27,12 @@ import { exchangeQuotes } from './exchangeQuotes';
 import { platforms } from './platforms';
 import { sellBanxa, sellCexdirect, sellInvity, sellMercuryo, sellMoonpay } from './sellProviders';
 import { sellQuotes } from './sellQuotes';
+
+export const getInfoCatalog = (): TradingInfoCatalog => ({
+    coins: coins as Coins,
+    platforms: platforms as Platforms,
+    config: {},
+});
 
 export const getBuyCatalog = (): TradingBuyCatalog => ({
     buyInfo: {
@@ -133,10 +140,6 @@ export const getInitializedTradingState = (tradeType: TradingType = 'buy') =>
         buy: getInitializedBuyState(),
         exchange: getInitializedExchangeState(),
         sell: getInitializedSellState(),
-        info: {
-            coins: coins as Coins,
-            platforms: platforms as Platforms,
-        },
         trades: [{ tradeType, data: { orderId: 'trade-order-id-1' } }],
         activeTradingType: tradeType,
         residence: {

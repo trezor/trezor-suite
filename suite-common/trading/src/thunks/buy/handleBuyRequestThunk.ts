@@ -1,16 +1,15 @@
 import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Network } from '@suite-common/wallet-config';
 import { convertAmountSubunitsToUnits } from '@suite-common/wallet-utils';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_BUY_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import {
-    selectTradingBuyQuotesRequest,
-    selectTradingCoinSymbolByCryptoId,
-} from '../../selectors/tradingSelectors';
+import { selectTradingBuyQuotesRequest } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import type { HandleBuyRequestThunkProps, TradingBuyFormProps, TradingBuyType } from '../../types';
 import {
@@ -89,18 +88,21 @@ const getQuoteRequestData = ({
 
 export type HandleBuyRequestThunkState = TradingRootState;
 
+export type HandleBuyRequestThunkDeps = WithServices<QueryClientDep>;
+
 export const handleBuyRequestThunk = createThunk<
     BuyTrade[],
     HandleBuyRequestThunkProps,
     {
         rejectValue: string;
         state: HandleBuyRequestThunkState;
+        extra: HandleBuyRequestThunkDeps;
     }
 >(
     `${TRADING_BUY_THUNK_PREFIX}/handleRequest`,
     async (
         { formValues, network, shouldSendInSats },
-        { dispatch, getState, fulfillWithValue, rejectWithValue, signal },
+        { dispatch, getState, fulfillWithValue, rejectWithValue, signal, extra },
     ) => {
         const quotesRequest = selectTradingBuyQuotesRequest(getState());
 
@@ -144,7 +146,7 @@ export const handleBuyRequestThunk = createThunk<
         const quotesSuccess = tradingGetSuccessQuotes<TradingBuyType>(quotesDefault);
 
         const symbol =
-            selectTradingCoinSymbolByCryptoId(getState(), requestData.receiveCurrency) ??
+            getCachedTradingCoinSymbol(extra.services.queryClient, requestData.receiveCurrency) ??
             requestData.receiveCurrency;
         const limits = buyUtils.getAmountLimits({
             request: requestData,

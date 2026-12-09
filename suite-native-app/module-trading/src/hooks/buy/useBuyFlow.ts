@@ -3,12 +3,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { invariant } from '@suite-common/suite-utils';
-import {
-    type TradingRootState,
-    buyThunks,
-    selectTradingBuyIsLoading,
-    selectTradingCoinInfoByCryptoId,
-} from '@suite-common/trading';
+import { buyThunks, selectTradingBuyIsLoading, useTradingCoinInfo } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useWatch } from '@suite-native/forms';
 import {
@@ -48,9 +43,7 @@ export const useBuyFlow = (form: BuyFormType) => {
 
     const navigation = useNavigation<NavigationProps>();
 
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, candidateQuote?.receiveCurrency),
-    );
+    const coinInfo = useTradingCoinInfo(candidateQuote?.receiveCurrency);
 
     const canProceed = !isLoading && !!candidateQuote;
 

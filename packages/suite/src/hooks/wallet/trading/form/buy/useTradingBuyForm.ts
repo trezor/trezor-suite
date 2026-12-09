@@ -20,6 +20,7 @@ import {
     tradingBuyActions,
     tradingThunks,
     useTradingBuyCatalogQuery,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
@@ -31,7 +32,6 @@ import { type TradingBuyFormContextProps } from '#src/types/trading/tradingForm'
 
 import { useBuyQuotes } from './useBuyQuotes';
 import { useTradingBuyFormDefaultValues } from './useTradingBuyFormDefaultValues';
-import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFiatValues } from '../common/useTradingFiatValues';
 import { useTradingFormReset } from '../common/useTradingFormReset';
@@ -50,8 +50,8 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const type = 'buy';
     const { dispatch } = useServices(injectDispatch);
 
-    const { data: buyCatalog, isError: hasBuyCatalogFailed } = useTradingBuyCatalogQuery();
-    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
+    const { data: buyCatalog, isLoading: isBuyCatalogLoading } = useTradingBuyCatalogQuery();
+    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
     const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const savedFormValues = useSelector(selectTradingBuyFormValues);
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
@@ -140,7 +140,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     useTradingFormReset({
         // The default asset is built from the coin info, which can arrive after the buy catalog.
         // A failed buy catalog still lets the form reset, to the defaults that need no catalog.
-        isInfoReady: (!!buyCatalog || hasBuyCatalogFailed) && isCoinInfoSettled,
+        isInfoReady: !isBuyCatalogLoading && !isInfoCatalogLoading,
         reset,
         defaultValues: initialValues,
         getPreservedValues: () => ({ receiveAddress: getValues('receiveAddress') }),

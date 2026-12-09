@@ -1,17 +1,18 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import {
     type ValidateExchangeReceiveAddressThunkDeps,
     validateExchangeReceiveAddressThunk,
 } from './validateExchangeReceiveAddressThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeAccountKey,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
@@ -31,7 +32,8 @@ export type ConfirmApprovalThunkProps = {
 
 export type ConfirmApprovalThunkState = TradingRootState;
 
-export type ConfirmApprovalThunkDeps = ValidateExchangeReceiveAddressThunkDeps;
+export type ConfirmApprovalThunkDeps = ValidateExchangeReceiveAddressThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const confirmApprovalThunk = createThunk<
     ExchangeTrade | undefined,
@@ -39,9 +41,12 @@ export const confirmApprovalThunk = createThunk<
     { state: ConfirmApprovalThunkState; extra: ConfirmApprovalThunkDeps }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/confirmApproval`,
-    async ({ trade, receiveAddress, account, processResponseData }, { dispatch, getState }) => {
+    async (
+        { trade, receiveAddress, account, processResponseData },
+        { dispatch, getState, extra },
+    ) => {
         const getCoinSymbol = (cryptoId: CryptoId) =>
-            selectTradingCoinSymbolByCryptoId(getState(), cryptoId);
+            getCachedTradingCoinSymbol(extra.services.queryClient, cryptoId);
 
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const sendAccountKey = selectTradingExchangeAccountKey(getState());

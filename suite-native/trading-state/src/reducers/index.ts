@@ -1,6 +1,4 @@
-import { type NetworksRootState } from '@suite-common/networks';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
 import { type TradingRootState } from '@suite-native/trading-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -19,7 +17,4 @@ export const createMemoizedSelectorWithWalletSettings = createWeakMapSelector.wi
 >();
 export const createMemoizedSelectorWithAccounts = createWeakMapSelector.withTypes<
     TradingRootState & AccountsRootState
->();
-export const createTradingWithFeatureFlagsMemoizedSelector = createWeakMapSelector.withTypes<
-    TradingRootState & FeatureFlagsRootState & NetworksRootState
 >();

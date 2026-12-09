@@ -5,6 +5,7 @@ import buyQuotesNegativeCryptoMin from './buy/quotes-buy-crypto-below-min.json';
 const tradeApiUrl = 'https://exchange.trezor.io';
 
 export const tradeEndpoint = {
+    info: `${tradeApiUrl}/api/info`,
     swapList: `${tradeApiUrl}/api/v3/exchange/list`,
     swapQuotes: `${tradeApiUrl}/api/v3/exchange/quotes`,
     swapTrade: `${tradeApiUrl}/api/v3/exchange/trade`,

@@ -16,7 +16,8 @@ import {
     type UseChangeStringsExtractorParams,
     useChangeStringsExtractor,
 } from './useChangeStringsExtractor';
-import { createTradingTestState, renderHookWithTradingStore } from '../test-utils/testUtils';
+import { mockTradingInfoCatalog } from '../../mocks';
+import { renderHookWithTradingStore } from '../test-utils/testUtils';
 import type { TradingTradeType } from '../types';
 
 const FormattersProvider = ({ children }: PropsWithChildren) => (
@@ -83,7 +84,7 @@ describe('useChangeStringsExtractor', () => {
         params?: UseChangeStringsExtractorParams,
     ) =>
         renderHookWithTradingStore(() => useChangeStringsExtractor(trade, params), {
-            preloadedState: createTradingTestState({ info: { coins, platforms: undefined } }),
+            infoCatalog: mockTradingInfoCatalog({ coins }),
             wrapper: FormattersProvider,
         });
 

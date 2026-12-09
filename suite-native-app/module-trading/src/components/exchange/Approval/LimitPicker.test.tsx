@@ -12,7 +12,10 @@ import { mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
 import { LimitPicker } from './LimitPicker';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState;
 
@@ -38,6 +41,7 @@ describe('LimitPicker', () => {
                 services: {
                     store,
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
                 wrapper: TradingTokenMetadataProvider,
             },

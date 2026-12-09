@@ -13,6 +13,7 @@ import {
     type SignDataAndConfirmThunkDeps,
     type SignDataAndConfirmThunkState,
 } from './signDataAndConfirmThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountEth } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -55,6 +56,7 @@ describe('signDataAndConfirmThunk', () => {
             SignDataAndConfirmThunkState
         >({
             services: () => ({
+                queryClient: mockTradingQueryClient(),
                 networks: {
                     addressValidator: mockAddressValidator(),
                 },

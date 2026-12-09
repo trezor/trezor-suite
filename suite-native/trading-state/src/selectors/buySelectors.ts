@@ -13,7 +13,6 @@ import {
     nonSanctionedRegional,
     selectTradingBuyAccountKey,
     selectTradingBuyReceiveAddress,
-    selectTradingCoins,
     selectValidTradingBuyQuotes,
 } from '@suite-common/trading';
 import {
@@ -56,13 +55,12 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
 export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
         (_: TradingRootState, buyCatalog: TradingBuyCatalog | undefined) => buyCatalog,
-        selectTradingCoins,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
     ],
-    (buyCatalog, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
-        if (!buyCatalog || !coins) {
+    (buyCatalog, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
+        if (!buyCatalog) {
             return {};
         }
 

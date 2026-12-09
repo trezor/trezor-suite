@@ -25,9 +25,9 @@ import {
     type TradingType,
     getTradingPrefilledFromAccountData,
     getUnusedAddressFromAccount,
-    selectTradingCoins,
     toTokenCryptoId,
     tradingActions,
+    useTradingCoins,
 } from '@suite-common/trading';
 import { type Explorer, type Network } from '@suite-common/wallet-config';
 import {
@@ -116,8 +116,8 @@ const TokenRowBasicActions = ({
 
     const { address: unusedAddress } = getUnusedAddressFromAccount(account);
 
-    const coins = useSelector(selectTradingCoins);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const coins = useTradingCoins({ enabled: !isRegionRestricted });
     const isDeviceLocked = isLocked(true);
     const isDeviceCompromised = useSelector(selectIsDeviceCompromised);
 

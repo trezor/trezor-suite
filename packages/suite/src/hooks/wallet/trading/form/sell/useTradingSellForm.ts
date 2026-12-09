@@ -16,6 +16,7 @@ import {
     selectTradingSendAccount,
     tradingSellActions,
     tradingThunks,
+    useTradingInfoCatalogQuery,
     useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -31,7 +32,6 @@ import { type TradingSellFormContextProps } from '#src/types/trading/tradingForm
 import { useSellFormInputs } from './useSellFormInputs';
 import { useSellQuotes } from './useSellQuotes';
 import { useTradingSellFormDefaultValues } from './useTradingSellFormDefaultValues';
-import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
@@ -49,8 +49,8 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
-    const { data: sellCatalog, isError: hasSellCatalogFailed } = useTradingSellCatalogQuery();
-    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
+    const { data: sellCatalog, isLoading: isSellCatalogLoading } = useTradingSellCatalogQuery();
+    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
@@ -87,7 +87,6 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const hasValues = !!activeAmount;
     const isAmountEmpty = activeAmount === '';
     const noProviders = !hasTradingSellProviders(sellCatalog);
-    const isInitialDataLoading = !sellCatalog && !hasSellCatalogFailed;
 
     const setAmountLimits = (limits: TradingAmountLimitProps | undefined) => {
         dispatch(tradingSellActions.setAmountLimits(limits));
@@ -109,7 +108,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     });
 
     const isFormLoadingBase =
-        isInitialDataLoading || formState.isSubmitting || isLoading || isComposing;
+        isSellCatalogLoading || formState.isSubmitting || isLoading || isComposing;
     const isFormInvalid = !(formIsValid && hasValues);
 
     useTradingAmountUnitSync({
@@ -164,7 +163,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     useTradingFormReset({
         // The default asset is built from the coin info, which can arrive after the sell catalog.
-        isInfoReady: (!!sellCatalog || hasSellCatalogFailed) && isCoinInfoSettled,
+        isInfoReady: !isSellCatalogLoading && !isInfoCatalogLoading,
         reset,
         defaultValues: initialValues,
     });

@@ -19,13 +19,13 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { isNotNull } from '@trezor/utils';
 
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../constants';
+import { useTradingInfoCatalogQuery } from '../queries/catalogs/useTradingInfoCatalogQuery';
 import {
     type TradingAssetOption,
     type TradingAssetOptionNativeToken,
     type TradingAssetOptionWithContractAddress,
 } from '../types';
 import { cryptoIdToNetwork, getCryptoId, testnetToProdCryptoId } from '../utils';
-import { useCoinsAndPlatforms } from './useCoinsAndPlatforms';
 import { createAssetOption } from '../utils/createAssetOption';
 import {
     getTradingNativeCoinSymbolByCryptoId,
@@ -33,6 +33,8 @@ import {
 } from '../utils/infoUtils';
 
 const mainnets = new Set(getMainnets().map(network => network.symbol));
+const EMPTY_COINS: Coins = {};
+const EMPTY_PLATFORMS: Platforms = {};
 
 function hasSupportedAddressValidator(
     platforms: Platforms,
@@ -167,7 +169,9 @@ export function createAssetTokenOption<
  * Get flat array of all enabled, supported crypto currencies and their tokens sorted by market cap in descending order.
  */
 export function useTradingAssets() {
-    const getCoinsAndPlatforms = useCoinsAndPlatforms();
+    const { data: infoCatalog } = useTradingInfoCatalogQuery();
+    const coins = infoCatalog?.coins ?? EMPTY_COINS;
+    const platforms = infoCatalog?.platforms ?? EMPTY_PLATFORMS;
     const networkConfigs = useSelector(selectNetworkConfigs);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const supportedAddressValidatorSymbols = useMemo(
@@ -178,8 +182,6 @@ export function useTradingAssets() {
 
     const buildAssetOptions = useCallback(
         ({ includedCryptoIds = new Set() }: BuildAssetOptionsParams) => {
-            const { coins, platforms } = getCoinsAndPlatforms();
-
             const assets = Array.from(includedCryptoIds)
                 .filter(
                     cryptoId =>
@@ -219,13 +221,11 @@ export function useTradingAssets() {
                 networks,
             };
         },
-        [getCoinsAndPlatforms, networkConfigs, supportedAddressValidatorSymbols],
+        [coins, platforms, networkConfigs, supportedAddressValidatorSymbols],
     );
 
     const createAssetOptionFromCryptoId = useCallback<(cryptoId?: CryptoId) => TradingAssetOption>(
         cryptoId => {
-            const { coins, platforms } = getCoinsAndPlatforms();
-
             const network = cryptoIdToNetwork(cryptoId);
             const resolvedNetworkSymbol =
                 getNonTestnetNetworkSymbol(network) ?? TRADING_DEFAULT_CRYPTO_CURRENCY;
@@ -244,7 +244,7 @@ export function useTradingAssets() {
 
             return defaultAssetOption;
         },
-        [getCoinsAndPlatforms, networkConfigs],
+        [coins, platforms, networkConfigs],
     );
 
     const resolveAssetTokenOption = useCallback(
@@ -252,7 +252,6 @@ export function useTradingAssets() {
             networkSymbol: NetworkSymbol,
             token: Pick<TokenInfo, 'contract' | 'symbol' | 'name'>,
         ): TradingAssetOptionWithContractAddress => {
-            const { coins, platforms } = getCoinsAndPlatforms();
             const cryptoId = getCryptoId(networkSymbol, token.contract);
 
             if (coins?.[cryptoId]) {
@@ -270,7 +269,7 @@ export function useTradingAssets() {
 
             return createAssetTokenOption(networkSymbol, token);
         },
-        [getCoinsAndPlatforms, networkConfigs],
+        [coins, platforms, networkConfigs],
     );
 
     return { buildAssetOptions, createAssetOptionFromCryptoId, resolveAssetTokenOption };

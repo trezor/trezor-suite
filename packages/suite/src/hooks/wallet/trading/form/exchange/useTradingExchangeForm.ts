@@ -30,6 +30,7 @@ import {
     tradingExchangeActions,
     tradingThunks,
     useTradingExchangeCatalogQuery,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
@@ -48,7 +49,6 @@ import { useExchangeApproval } from './useExchangeApproval';
 import { useExchangeDexQuote } from './useExchangeDexQuote';
 import { useExchangeFormInputs } from './useExchangeFormInputs';
 import { useExchangeQuotes } from './useExchangeQuotes';
-import { useIsTradingCoinInfoSettled } from '../common/useIsTradingCoinInfoSettled';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
@@ -78,9 +78,9 @@ export const useTradingExchangeForm = ({
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
-    const { data: exchangeCatalog, isError: hasExchangeCatalogFailed } =
+    const { data: exchangeCatalog, isLoading: isExchangeCatalogLoading } =
         useTradingExchangeCatalogQuery();
-    const isCoinInfoSettled = useIsTradingCoinInfoSettled();
+    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
@@ -147,7 +147,6 @@ export const useTradingExchangeForm = ({
     const hasValues = !!outputAmount && !!receiveCryptoSelect && !!sendCryptoSelect;
     const isAmountEmpty = outputAmount === '';
     const noProviders = !hasTradingExchangeProviders(exchangeCatalog);
-    const isInitialDataLoading = !exchangeCatalog && !hasExchangeCatalogFailed;
 
     const setAmountLimits = useCallback(
         (limits: TradingExchangeAmountLimitProps | undefined) => {
@@ -177,7 +176,7 @@ export const useTradingExchangeForm = ({
             !selectedQuote,
     });
 
-    const isFormLoadingBase = isInitialDataLoading || formState.isSubmitting || isLoading;
+    const isFormLoadingBase = isExchangeCatalogLoading || formState.isSubmitting || isLoading;
     const isFormInvalid = !(formIsValid && hasValues) || !isReceiveAddressFormValid;
 
     useTradingAmountUnitSync({
@@ -240,7 +239,7 @@ export const useTradingExchangeForm = ({
 
     useTradingFormReset({
         // The default assets are built from the coin info, which can arrive after the swap catalog.
-        isInfoReady: (!!exchangeCatalog || hasExchangeCatalogFailed) && isCoinInfoSettled,
+        isInfoReady: !isExchangeCatalogLoading && !isInfoCatalogLoading,
         reset,
         defaultValues: initialValues,
     });

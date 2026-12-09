@@ -7,6 +7,7 @@ import { renderWithStoreProvider, userEvent } from '@suite-native/test-utils-sto
 import { getWalletState, mercuryoFixedBestQuote } from '@suite-native/trading-fixtures';
 
 import { LimitInfoRow } from './LimitInfoRow';
+import { createTradingTestQueryClient } from '../../../test-utils/tradingTestUtils';
 
 type LimitInfoRowProps = React.ComponentProps<typeof LimitInfoRow>;
 
@@ -37,7 +38,10 @@ describe('LimitInfoRow', () => {
 
         return renderWithStoreProvider(<LimitInfoRow {...defaultProps} {...props} />, {
             preloadedState,
-            services: { networks: mockNetworksServices() },
+            services: {
+                networks: mockNetworksServices(),
+                queryClient: createTradingTestQueryClient(),
+            },
             wrapper: TradingTokenMetadataProvider,
         });
     };

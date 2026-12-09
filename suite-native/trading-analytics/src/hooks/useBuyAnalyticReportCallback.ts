@@ -3,11 +3,7 @@ import { useSelector } from 'react-redux';
 
 import type { BuyTrade } from 'invity-api';
 
-import {
-    type TradingRootState,
-    selectTradingBuySelectedQuote,
-    selectTradingCoinInfoByCryptoId,
-} from '@suite-common/trading';
+import { selectTradingBuySelectedQuote, useTradingCoinInfo } from '@suite-common/trading';
 import {
     type TradingBuyAction,
     type TradingBuyStep,
@@ -30,9 +26,7 @@ export const useBuyAnalyticReportCallback = (
     const persistedQuote = useSelector(selectTradingBuySelectedQuote);
     const quote = candidateQuote || persistedQuote;
 
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, quote?.receiveCurrency),
-    );
+    const coinInfo = useTradingCoinInfo(quote?.receiveCurrency);
 
     const quoteAnalyticsData = getAnalyticsTradingBuyPayload({
         quote,

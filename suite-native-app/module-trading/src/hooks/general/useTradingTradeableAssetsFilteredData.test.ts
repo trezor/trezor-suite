@@ -1,6 +1,5 @@
 import { act } from '@suite-native/test-utils-store';
-import { btcAsset, ethAsset, getExchangeCatalog, usdcAsset } from '@suite-native/trading-fixtures';
-import { selectCatalogTradeableAssets } from '@suite-native/trading-state';
+import { btcAsset, ethAsset, usdcAsset } from '@suite-native/trading-fixtures';
 
 import { useTradingTradeableAssetsFilteredData } from './useTradingTradeableAssetsFilteredData';
 import { renderHookWithTradingProvider } from '../../test-utils/tradingTestUtils';
@@ -20,21 +19,18 @@ jest.mock('../exchange/useExchangeFormContext', () => ({
 }));
 
 describe('useTradingTradeableAssetsFilteredData', () => {
-    const exchangeCatalogBuyCryptoIds = getExchangeCatalog().buyCryptoIds;
-    const selectTradeableAssets = (state: Parameters<typeof selectCatalogTradeableAssets>[0]) =>
-        selectCatalogTradeableAssets(state, exchangeCatalogBuyCryptoIds);
+    const assets = [btcAsset, ethAsset, usdcAsset];
 
     const renderUseTradingTradeableAssetsFilteredData = () =>
-        renderHookWithTradingProvider(
-            () => useTradingTradeableAssetsFilteredData(selectTradeableAssets),
-            { tradeType: 'exchange' },
-        );
+        renderHookWithTradingProvider(() => useTradingTradeableAssetsFilteredData(assets), {
+            tradeType: 'exchange',
+        });
 
     beforeEach(() => {
         jest.clearAllMocks();
     });
 
-    it('returns assets selected by the supplied selector', async () => {
+    it('returns the supplied assets', async () => {
         mockUseWatch.mockReturnValue(undefined);
 
         const { result } = await renderUseTradingTradeableAssetsFilteredData();

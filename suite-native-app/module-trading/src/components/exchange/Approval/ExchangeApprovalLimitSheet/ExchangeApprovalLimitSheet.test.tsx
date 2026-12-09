@@ -6,6 +6,7 @@ import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/tradin
 
 import { ExchangeApprovalLimitSheet } from './ExchangeApprovalLimitSheet';
 import {
+    createTradingTestQueryClient,
     createTradingTestStore,
     renderWithTradingProvider,
 } from '../../../../test-utils/tradingTestUtils';
@@ -75,6 +76,7 @@ describe('ExchangeApprovalLimitSheet', () => {
                         overrides: { wallet: { accounts: [checksummedUsdcAccount] } },
                     }),
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
             },
         );

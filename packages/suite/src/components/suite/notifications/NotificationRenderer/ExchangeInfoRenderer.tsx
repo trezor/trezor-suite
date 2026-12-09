@@ -2,7 +2,7 @@ import { AccountLabeling } from '@suite/account';
 import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { selectTradingCoinSymbolByCryptoId } from '@suite-common/trading';
+import { useTradingCoinSymbol } from '@suite-common/trading';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 import { ExchangeInfoNotification } from '@trezor/product-components';
 
@@ -17,12 +17,8 @@ type ExchangeInfoRendererProps = Omit<NotificationViewProps, 'messageValues'> &
 export const ExchangeInfoRenderer = ({ render: View, ...props }: ExchangeInfoRendererProps) => {
     const { send, receive } = props.notification.metadata;
 
-    const sendSymbol = useSelector(state =>
-        selectTradingCoinSymbolByCryptoId(state, send.cryptoId),
-    );
-    const receiveSymbol = useSelector(state =>
-        selectTradingCoinSymbolByCryptoId(state, receive.cryptoId),
-    );
+    const sendSymbol = useTradingCoinSymbol(send.cryptoId);
+    const receiveSymbol = useTradingCoinSymbol(receive.cryptoId);
 
     const sendAccount = useSelector(state => selectAccountByKey(state, send.accountKey));
     const receiveAccount = useSelector(state => selectAccountByKey(state, receive.accountKey));

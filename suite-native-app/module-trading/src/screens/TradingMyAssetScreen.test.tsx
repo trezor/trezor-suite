@@ -2,6 +2,7 @@ import { type RouteProp } from '@react-navigation/native';
 import type { CryptoId } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import {
     AppTabsRoutes,
@@ -13,6 +14,7 @@ import { fireEvent } from '@suite-native/test-utils-store';
 import {
     btc1NormalAccount,
     getExchangeCatalog,
+    getInfoCatalog,
     getSellCatalog,
 } from '@suite-native/trading-fixtures';
 import { selectAccountsWithTokensToSellSectionList } from '@suite-native/trading-state';
@@ -82,6 +84,15 @@ describe('TradingMyAssetScreen', () => {
                 {
                     services: {
                         networks: mockNetworksServices(),
+                        // The swap lists only bitcoin, so each section is seen to send its own list.
+                        queryClient: mockTradingQueryClient({
+                            infoCatalog: getInfoCatalog(),
+                            sellCatalog: getSellCatalog(),
+                            exchangeCatalog: {
+                                ...getExchangeCatalog(),
+                                sellCryptoIds: new Set(['bitcoin' as CryptoId]),
+                            },
+                        }),
                     },
                 },
             );
@@ -90,10 +101,14 @@ describe('TradingMyAssetScreen', () => {
 
             expect(selectAccountsWithTokensToSellSectionList).toHaveBeenCalledWith(
                 expect.anything(),
-                // Each section sends what its own catalog lists.
+                // The ids its own catalog lists that the coin info has on a supported network.
                 tradingType === 'sell'
-                    ? getSellCatalog().supportedCryptoCurrencies
-                    : getExchangeCatalog().sellCryptoIds,
+                    ? [
+                          'bitcoin',
+                          'ethereum',
+                          'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+                      ]
+                    : ['bitcoin'],
             );
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,
