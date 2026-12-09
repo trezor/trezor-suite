@@ -1,4 +1,10 @@
-import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+import type {
+    FullConfig,
+    FullResult,
+    Reporter,
+    TestCase,
+    TestResult,
+} from '@playwright/test/reporter';
 import chalk from 'chalk';
 
 import {
@@ -21,6 +27,8 @@ import { BASELINES, LIMITS } from './budgets';
 import { LIGHTHOUSE_PROFILED_ANNOTATION } from './lighthouseConfig';
 import { writeHistoryFile } from './perfHistory';
 import { publishPerfReport } from './perfReportPublisher';
+import { budgetsFor, targetOf } from './platformBudgets';
+import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
 
 const BUDGETS_MODULE_PATH = 'suite/e2e/performance/budgets.ts';
 
@@ -118,6 +126,13 @@ const annotateOverLimit = (measurements: string[], profiled: boolean) => {
 class PerfReporter implements Reporter {
     private readonly reports: MeasuredRun[] = [];
 
+    // One config runs one target, so every project shares it.
+    private target = PlaywrightTarget.Web;
+
+    onBegin(config: FullConfig) {
+        this.target = targetOf(config.projects[0]?.use);
+    }
+
     onTestEnd(test: TestCase, result: TestResult) {
         // A scenario is measured once per device model, and a retry repeats the very same test, so
         // only the test and its project together say which runs are samples of one another.
@@ -141,6 +156,9 @@ class PerfReporter implements Reporter {
         if (this.reports.length === 0) {
             return;
         }
+
+        const isWeb = this.target === PlaywrightTarget.Web;
+        const { baselines, limits } = budgetsFor(this.target);
 
         // Aggregate retries: one median comparison per measurement (a test may run 2-3× on CI).
         // Grouping by scenario alone would average a slow device model with a fast one and hide a
@@ -170,8 +188,8 @@ class PerfReporter implements Reporter {
                 const comparison = compareScenario(
                     scenario,
                     median,
-                    resolveBudget(BASELINES, scenario, project),
-                    resolveBudget(LIMITS, scenario, project),
+                    resolveBudget(baselines, scenario, project),
+                    resolveBudget(limits, scenario, project),
                 );
 
                 return {
@@ -188,8 +206,11 @@ class PerfReporter implements Reporter {
 
         const overLimit = scenarios.filter(entry => entry.report.overLimit);
         const hasProfiled = scenarios.some(entry => entry.profiled);
+        const hasNoLimits = scenarios.every(entry => entry.report.unlimited);
         // Chalk keeps its colors in GitHub Actions logs, so a failure is visible at a glance.
-        const headerStyle = overLimit.length > 0 ? chalk.bold.red : chalk.bold.green;
+        // Green would claim a pass nobody set limits for.
+        const passStyle = hasNoLimits ? chalk.bold : chalk.bold.green;
+        const headerStyle = overLimit.length > 0 ? chalk.bold.red : passStyle;
 
         const lines: string[] = [
             '',
@@ -233,6 +254,8 @@ class PerfReporter implements Reporter {
                     `Result: over limit — ${overLimit.map(e => measurementKey(e.scenario, e.project)).join(', ')}. Reported only, the run is not failed.`,
                 ),
             );
+        } else if (hasNoLimits) {
+            lines.push(chalk.bold('Result: reported only, no limits set.'));
         } else {
             lines.push(chalk.bold.green('Result: within limits.'));
         }
@@ -249,8 +272,9 @@ class PerfReporter implements Reporter {
         // Nothing is removed, only added to: a run that covers one device model must not delete the
         // scenario-wide entry the other one still falls back to, and CI is free to measure the models
         // in separate jobs whose reports are pasted one after the other.
-        // Never from a profiled measurement: tracing overhead must not become the budget.
-        const unprofiled = measured.filter(entry => !entry.profiled);
+        // Never from a profiled measurement: tracing overhead must not become the budget. Never from
+        // web, whose numbers would land among desktop's.
+        const unprofiled = isWeb ? [] : measured.filter(entry => !entry.profiled);
         const updatedBaselines: Baselines = {
             ...BASELINES,
             ...Object.fromEntries(unprofiled.map(entry => [entry.key, entry.median])),
@@ -260,23 +284,31 @@ class PerfReporter implements Reporter {
         );
         const updatedLimits: Limits = { ...LIMITS, ...suggestedLimits };
 
-        lines.push(
-            ...(unprofiled.length === 0
-                ? [
-                      '',
-                      'No budgets paste for a profiled run: these numbers include Lighthouse',
-                      'tracing, and recording them as the budget would raise it by the overhead.',
-                  ]
-                : [
-                      '',
-                      `To record this run's numbers, run from the repo root then commit`,
-                      '(the baseline is reference only; a raised limit says the app may cost more):',
-                      '',
-                      `cat > ${BUDGETS_MODULE_PATH} <<'TS'`,
-                      formatBudgetsModule(updatedBaselines, updatedLimits),
-                      'TS',
-                  ]),
-        );
+        const pasteLines = () => {
+            if (isWeb) {
+                return [
+                    'No budgets paste for web: budgets.ts holds desktop numbers, and web has no',
+                    'limits of its own yet.',
+                ];
+            }
+            if (unprofiled.length === 0) {
+                return [
+                    'No budgets paste for a profiled run: these numbers include Lighthouse',
+                    'tracing, and recording them as the budget would raise it by the overhead.',
+                ];
+            }
+
+            return [
+                `To record this run's numbers, run from the repo root then commit`,
+                '(the baseline is reference only; a raised limit says the app may cost more):',
+                '',
+                `cat > ${BUDGETS_MODULE_PATH} <<'TS'`,
+                formatBudgetsModule(updatedBaselines, updatedLimits),
+                'TS',
+            ];
+        };
+
+        lines.push('', ...pasteLines());
 
         lines.push(headerStyle('━'.repeat(72)), '');
 

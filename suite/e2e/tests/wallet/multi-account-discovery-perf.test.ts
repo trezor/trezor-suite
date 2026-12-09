@@ -17,7 +17,7 @@ import { createTestAnnotation } from '../../support/reporters/annotations';
 test.describe('Performance', { tag: ['@T3W1', '@T3T1', '@perf'] }, () => {
     test.use({
         deviceSetup: { mnemonic: 'mnemonic_all' },
-        electronConf: { measurePerf: true },
+        measurePerf: true,
     });
 
     test.beforeEach(async ({ onboardingPage, settingsPage }) => {

@@ -295,6 +295,22 @@ const overLimitSummary = (overLimit: readonly ReportedMeasurement[]) => {
     return `🔴 <strong>Over limit</strong> — ${listed.join('; ')} — reported only, the run is not failed.`;
 };
 
+/** Web has no limits of its own yet: "within limits" would claim a verdict nobody set. */
+const NO_LIMITS_SUMMARY = '⚪️ <strong>Following e2e flows have no limits set</strong>:';
+
+const hasNoLimits = (measurements: readonly ReportedMeasurement[]) =>
+    measurements.length > 0 && measurements.every(measurement => measurement.report.unlimited);
+
+const reportSummary = (measurements: readonly ReportedMeasurement[]) => {
+    const overLimit = measurements.filter(measurement => measurement.report.overLimit);
+
+    if (overLimit.length > 0) {
+        return overLimitSummary(overLimit);
+    }
+
+    return hasNoLimits(measurements) ? NO_LIMITS_SUMMARY : WITHIN_LIMITS_SUMMARY;
+};
+
 /**
  * Reads the table for anyone who has not seen this report before. Each clause is added only when the
  * table actually contains what it explains, so a passing run stays one sentence.
@@ -325,7 +341,7 @@ export const formatMarkdownReport = (
         // Folded away when there is nothing to answer for, so a pull request carrying several of
         // these reads as a list of verdicts; unfolded the moment one is asking for a decision.
         overLimit.length > 0 ? '<details open>' : '<details>',
-        `<summary>${overLimit.length > 0 ? overLimitSummary(overLimit) : WITHIN_LIMITS_SUMMARY}</summary>`,
+        `<summary>${reportSummary(measurements)}</summary>`,
         '',
         `<sub>${legend(measurements)}</sub>`,
         '',
@@ -344,11 +360,11 @@ export const formatCommentSection = (
 ): string => {
     const withinLimits = measurements.filter(measurement => !measurement.report.overLimit).length;
     const title = runUrl ? `[${heading}](${runUrl})` : heading;
+    const verdict = hasNoLimits(measurements)
+        ? `${measurements.length} flow${measurements.length === 1 ? '' : 's'} measured, no limits set`
+        : `${withinLimits}/${measurements.length} flows within limits`;
 
-    return [
-        `- ${title}: ${withinLimits}/${measurements.length} flows within limits`,
-        encodeMeasurements(measurements),
-    ].join('\n');
+    return [`- ${title}: ${verdict}`, encodeMeasurements(measurements)].join('\n');
 };
 
 export const perfReportSection = ({
