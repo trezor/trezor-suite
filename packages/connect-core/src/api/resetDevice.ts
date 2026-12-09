@@ -63,6 +63,8 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
                 : ERRORS.TypedError('Failure_EntropyCheck', error.message);
         };
 
+        // Get xpubs at the given BIP43 derivation paths, all in the format of legacy Bitcoin P2PKH `xpub`
+        // regardless of path, so that every network, including Ethereum, is handled the same way.
         const getXPubs = async () => {
             const xpubs: XPubsPerBip43Path = {};
             for (const { path, address_n } of parsedPaths) {
