@@ -59,10 +59,9 @@ family's functions and properties that shared code uses, in
    MAY pause or slow fetching for app reasons.
 8. The headless API MUST NOT read app state or import React. App-owned services, such as Trezor
    Connect, analytics and notifications, MUST be injected.
-9. A module MAY ship only its headless package, with no React or `@suite*` imports, and Suite MUST
-   be able to register it. It gets the lego default of a feature that needs nothing beyond the
-   headless API; a feature that needs network-specific UI stays absent until the family has a
-   component.
+9. A module MAY ship only its headless package, with no React or `@suite*` imports. Shared code
+   that needs only the headless API, such as WalletConnect or Trading, can use it; a feature that
+   needs a component is absent until the family ships one.
 10. A family's components MUST call the same headless functions for anything shared code can also
     do, so a screen and a service sign through one path.
 11. Shared code MUST NOT choose behavior by comparing a network's identity (`networkType`, symbol,
