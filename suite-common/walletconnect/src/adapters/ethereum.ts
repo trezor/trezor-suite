@@ -2,7 +2,7 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
@@ -28,6 +28,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isAscii, isHex, throwError } from '@trezor/utils';
 
+import { pickSigningAccountAndDevice } from './pickSigningAccountAndDevice';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -68,17 +69,20 @@ const ethereumRequestThunk = createThunk<
     },
     { state: EthereumRequestThunkState; extra: EthereumRequestThunkDeps }
 >(`${WALLETCONNECT_MODULE}/ethereumRequest`, async ({ event }, { dispatch, getState, extra }) => {
-    const device = selectSelectedDevice(getState());
     const isMevProtectionEnabled = selectIsMevProtectionEnabled(getState());
     const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
 
-    const getAccount = (address: string, chainId?: number) =>
-        selectAccounts(getState()).find(
-            a =>
-                a.descriptor.toLowerCase() === address.toLowerCase() &&
-                a.networkType === 'ethereum' &&
-                (!chainId || getNetwork(a.symbol).chainId === chainId),
-        ) || throwError('Account not found');
+    const getSigningAccountAndDevice = (address: string, chainId?: number) =>
+        pickSigningAccountAndDevice(
+            selectDevices(getState()),
+            selectAccounts(getState()).filter(
+                a =>
+                    a.descriptor.toLowerCase() === address.toLowerCase() &&
+                    a.networkType === 'ethereum' &&
+                    (!chainId || getNetwork(a.symbol).chainId === chainId),
+            ),
+            selectSelectedDevice(getState()),
+        ) ?? throwError('Account not found');
 
     const session = selectSessionByTopic(getState(), event.topic);
     if (!session) {
@@ -98,7 +102,7 @@ const ethereumRequestThunk = createThunk<
     switch (event.params.request.method) {
         case 'personal_sign': {
             const [message, address] = event.params.request.params;
-            const account = getAccount(address);
+            const { account, device } = getSigningAccountAndDevice(address);
             const messageDecoded = message.startsWith('0x')
                 ? Buffer.from(message.slice(2), 'hex').toString('utf8')
                 : message;
@@ -113,6 +117,7 @@ const ethereumRequestThunk = createThunk<
                     path: account.path,
                     message: isReadable ? messageDecoded : messageHex,
                     hex: !isReadable,
+                    device,
                 },
             });
             if (!response.success) {
@@ -124,7 +129,7 @@ const ethereumRequestThunk = createThunk<
         }
         case 'eth_signTypedData_v4': {
             const [address, data] = event.params.request.params;
-            const account = getAccount(address);
+            const { account, device } = getSigningAccountAndDevice(address);
             const parsedData = JSON.parse(data);
 
             // EIP-712 hashes for T1B1 are computed by @trezor/connect internally
@@ -138,7 +143,7 @@ const ethereumRequestThunk = createThunk<
             const response = await extra.services.requestPopupCall({
                 ...popupCallCommonParams,
                 method: 'ethereumSignTypedData',
-                payload,
+                payload: { ...payload, device },
             });
             if (!response.success) {
                 console.error('eth_signTypedData_v4 error', response);
@@ -150,7 +155,7 @@ const ethereumRequestThunk = createThunk<
         case 'eth_sendTransaction': {
             const chainId = Number(event.params.chainId.replace('eip155:', ''));
             const transaction = event.params.request.params[0];
-            const account = getAccount(transaction.from, chainId);
+            const { account, device } = getSigningAccountAndDevice(transaction.from, chainId);
             if (account.networkType !== 'ethereum') {
                 throw new Error('Account is not Ethereum');
             }
