@@ -1,4 +1,4 @@
-import { createQueryClient } from '@suite-common/react-query';
+import { type QueryClient, createQueryClient } from '@suite-common/react-query';
 
 import {
     type TradingBuyCatalog,
@@ -9,12 +9,16 @@ import {
     getTradingExchangeCatalogQueryOptions,
 } from '../src/queries/catalogs/useTradingExchangeCatalogQuery';
 import {
+    type TradingInfoCatalog,
+    getTradingInfoCatalogQueryOptions,
+} from '../src/queries/catalogs/useTradingInfoCatalogQuery';
+import {
     type TradingSellCatalog,
     getTradingSellCatalogQueryOptions,
 } from '../src/queries/catalogs/useTradingSellCatalogQuery';
-import { type LoadInitialDataThunkDeps } from '../src/thunks/common/loadInitialDataThunk';
 
 type MockTradingQueryClientParams = {
+    infoCatalog?: TradingInfoCatalog;
     buyCatalog?: TradingBuyCatalog;
     sellCatalog?: TradingSellCatalog;
     exchangeCatalog?: TradingExchangeCatalog;
@@ -22,11 +26,16 @@ type MockTradingQueryClientParams = {
 
 // A new client per store, so no test reuses a catalog that another test loaded.
 export const mockTradingQueryClient = ({
+    infoCatalog,
     buyCatalog,
     sellCatalog,
     exchangeCatalog,
-}: MockTradingQueryClientParams = {}): LoadInitialDataThunkDeps['services']['queryClient'] => {
+}: MockTradingQueryClientParams = {}): QueryClient => {
     const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
+
+    if (infoCatalog) {
+        queryClient.setQueryData(getTradingInfoCatalogQueryOptions().queryKey, infoCatalog);
+    }
 
     if (buyCatalog) {
         queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, buyCatalog);
