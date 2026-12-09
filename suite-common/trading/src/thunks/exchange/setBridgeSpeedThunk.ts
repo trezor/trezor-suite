@@ -6,7 +6,10 @@ import { fetchSelectedProviderQuoteThunk } from './fetchSelectedProviderQuoteThu
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
-import { selectTradingExchangeQuotesRequest } from '../../selectors/tradingSelectors';
+import {
+    selectTradingExchangeQuotesRequest,
+    selectTradingExchangeSelectedQuoteSwapSlippage,
+} from '../../selectors/tradingSelectors';
 import { type TradingError } from '../../types';
 
 const setBridgeSpeedRejectedValue: TradingError = {
@@ -28,6 +31,7 @@ export const setBridgeSpeedThunk = createThunk<
     `${TRADING_EXCHANGE_THUNK_PREFIX}/setBridgeSpeed`,
     async ({ bridgeSpeed }, { dispatch, getState, rejectWithValue, fulfillWithValue }) => {
         const quotesRequest = selectTradingExchangeQuotesRequest(getState());
+        const swapSlippage = selectTradingExchangeSelectedQuoteSwapSlippage(getState());
 
         if (!quotesRequest) {
             return rejectWithValue(setBridgeSpeedRejectedValue);
@@ -44,8 +48,13 @@ export const setBridgeSpeedThunk = createThunk<
             return rejectWithValue(setBridgeSpeedRejectedValue);
         }
 
-        dispatch(tradingExchangeActions.saveSelectedQuote(result.payload));
+        const freshQuote = {
+            ...result.payload,
+            swapSlippage: swapSlippage ?? result.payload.swapSlippage,
+        };
 
-        return fulfillWithValue(result.payload);
+        dispatch(tradingExchangeActions.saveSelectedQuote(freshQuote));
+
+        return fulfillWithValue(freshQuote);
     },
 );
