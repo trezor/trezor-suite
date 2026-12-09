@@ -7,5 +7,4 @@ export * from './connectPopupPromiseManager';
 export * from './createRequestPopupCall';
 export type * from './requestPopupCallTypes';
 export * from './permissions';
-export { isDeviceRequested } from './requestedDevice';
 export * from './hooks/useTxSimulationPopupCall';

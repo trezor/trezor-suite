@@ -1,7 +1,6 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
 import { selectDevices, selectSelectedDevice } from '@suite-common/device';
-import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, {
     type CallMethodAnyResponse,
@@ -58,8 +57,6 @@ export type PopupFlowParams<M extends HostMethodKeys> = {
     source: ConnectCallSource;
     /** Id of the popup call the flow runs for, see `requestPopupCall`. */
     callId?: string;
-    /** Wallet the user has picked for the call when it is run again, see `bindDevice`. */
-    deviceKey?: DeviceKey;
 };
 
 export type PopupFlowThunkApi = {
@@ -106,20 +103,18 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
     protected readonly payload: PopupFlowPayload<M>;
     protected readonly source: ConnectCallSource;
     protected readonly callId: string | undefined;
-    private readonly pickedDeviceKey: DeviceKey | undefined;
     protected readonly dispatch: Dispatch;
     protected readonly getState: () => any;
     protected readonly signal: AbortSignal;
 
     constructor(
-        { method, payload, source, callId, deviceKey }: PopupFlowParams<M>,
+        { method, payload, source, callId }: PopupFlowParams<M>,
         { dispatch, getState, signal }: PopupFlowThunkApi,
     ) {
         this.method = method;
         this.payload = withCallId(payload, callId);
         this.source = source;
         this.callId = callId;
-        this.pickedDeviceKey = deviceKey;
         this.dispatch = dispatch;
         this.getState = getState;
         this.signal = signal;
@@ -193,7 +188,7 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
 
         this.validate();
         const requestedDevice = this.getRequestedDevice();
-        this.bindDevice(requestedDevice);
+        if (requestedDevice) this.bindRequestedDevice(requestedDevice);
         await this.requestPermissions(methodInfo.requiredPermissions);
         await this.enableNetworks(consentPermissions);
         if (requestedDevice) await this.waitForRequestedDevice(requestedDevice);
@@ -335,8 +330,8 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         return requestedDevice;
     }
 
-    // A caller who names only the device, e.g. by its path, leaves the choice of its wallet to the
-    // user, so the wallet selected in Suite wins when it is among the matches.
+    // A caller who names only the device, e.g. by its path, does not say which of its wallets it
+    // means, so the wallet selected in Suite is used when it is among the matches.
     private findRequestedDevices(requestedDevice: RequestedDevice) {
         const devices = findRequestedDevices(selectDevices(this.getState()), requestedDevice);
         const selectedKey = selectSelectedDevice(this.getState())?.key;
@@ -345,27 +340,14 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         return selectedMatch ? [selectedMatch] : devices;
     }
 
-    // Binds the call before the user is asked for consent, so that the permission screen names its
-    // wallet: the one the caller has named, when Suite has it, or else the one the user has picked
-    // for the call. Otherwise it is bound later, see `waitForRequestedDevice` and `waitForDevice`.
-    // Once bound, the call never follows the wallet selected in Suite.
-    private bindDevice(requestedDevice: RequestedDevice | undefined) {
-        if (!requestedDevice && !this.pickedDeviceKey) return;
-
-        const devices = selectDevices(this.getState());
-        if (requestedDevice) {
-            const [device, ...otherDevices] = this.findRequestedDevices(requestedDevice);
-            if (device && !otherDevices.length)
-                this.dispatch(connectPopupActions.setCallDeviceKey(device.key));
-
-            return;
-        }
-
-        const pickedDevice = devices.find(({ key }) => key === this.pickedDeviceKey);
-        // The wallet the user has picked is gone, so they pick again instead of the call running on
-        // whichever wallet is selected now.
-        if (!pickedDevice) throw TypedError('Device_Disconnected');
-        this.dispatch(connectPopupActions.setCallDeviceKey(pickedDevice.key));
+    // Binds the call before the user is asked for consent, so that the permission screen names the
+    // wallet the caller has named, when Suite has it. Otherwise the call is bound later, see
+    // `waitForRequestedDevice` and `waitForDevice`. Once bound, it never follows the wallet selected
+    // in Suite.
+    private bindRequestedDevice(requestedDevice: RequestedDevice) {
+        const [device, ...otherDevices] = this.findRequestedDevices(requestedDevice);
+        if (device && !otherDevices.length)
+            this.dispatch(connectPopupActions.setCallDeviceKey(device.key));
     }
 
     // Runs only once the user has consented: until then, the caller must not learn whether Suite

@@ -284,7 +284,7 @@ type ConnectPopupCallDeviceMeta = {
     // Device the call runs on, so cancel can clear its button requests.
     devicePath?: DeviceUniquePath;
     // Wallet the call runs on and the popup names. Chosen once per run of the call, see
-    // `CommonPopupFlow.bindDevice`.
+    // `CommonPopupFlow.run`.
     deviceKey?: DeviceKey;
 };
 

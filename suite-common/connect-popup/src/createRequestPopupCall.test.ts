@@ -406,8 +406,8 @@ describe('createRequestPopupCall', () => {
         if (failedCall?.state !== 'call-error') throw new Error('Expected a call error');
         expect(await isAnswered(response)).toBe(false);
 
-        // The way the error modal retries the call, on the wallet the user picks there.
-        store.dispatch(connectPopupCallInnerThunk({ ...failedCall, deviceKey: fakeDevice.key }));
+        // The way the error modal retries the call.
+        store.dispatch(connectPopupCallInnerThunk({ ...failedCall }));
         await flush();
         deviceCalls[1]!.answer(signed('after the retry'));
 
