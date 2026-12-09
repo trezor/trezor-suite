@@ -21,6 +21,7 @@ import { type EverstakePool, everstakePoolSchema } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
 import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
+import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -165,17 +166,6 @@ export const getEverstakePoolBalances = ({
     return { staked, pending, unstaking, withdrawable, rewards };
 };
 
-type IsStakingOperationPendingParams = {
-    operation: StakingOperation;
-    pendingTransactions: StakingPositionPendingTransaction[];
-};
-
-export const isStakingOperationPending = ({
-    operation,
-    pendingTransactions,
-}: IsStakingOperationPendingParams) =>
-    pendingTransactions.some(transaction => transaction.operation === operation);
-
 type GetPositionStatusParams = {
     balances: StakingPositionBalances;
     isStakePending: boolean;
@@ -184,15 +174,8 @@ type GetPositionStatusParams = {
 export const getPositionStatus = ({
     balances,
     isStakePending,
-}: GetPositionStatusParams): StakingPosition['status'] => {
-    const positionStatus = getStakingPositionStatus({ balances });
-
-    if (positionStatus === 'inactive' && isStakePending) {
-        return 'activating';
-    }
-
-    return positionStatus;
-};
+}: GetPositionStatusParams): StakingPosition['status'] =>
+    getStakingPositionStatus({ balances, isStakePending });
 
 type GetPositionOperationsParams = {
     balances: StakingPositionBalances;

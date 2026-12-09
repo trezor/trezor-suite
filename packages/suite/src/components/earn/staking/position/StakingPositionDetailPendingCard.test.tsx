@@ -21,12 +21,14 @@ import { StakingPositionDetailProvider } from './useStakingPositionDetail';
 import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
 import {
     ETH,
+    TRX,
     ZERO_BALANCES,
     amount,
     createEarnStakingTableState,
     ethProduct,
     mockAccount,
     mockStakedPosition,
+    trxProduct,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
 const CARD = '@earn/staking-position/pending-card';
@@ -114,6 +116,40 @@ describe('StakingPositionDetailPendingCard', () => {
         expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
             messages.TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS.defaultMessage,
         );
+    });
+
+    it('shows a confirming first Tron freeze with its transaction step alone, and nothing once the chain has it', () => {
+        const trxAccount = mockAccount({ symbol: TRX, descriptor: 'TRX' });
+
+        const { unmount } = renderCard({
+            account: trxAccount,
+            descriptor: trxProduct,
+            position: mockStakedPosition(trxProduct.id, '0', {
+                status: 'activating',
+                operations: [],
+                pendingTransactions: [{ txid: 'freeze-txid', operation: 'stake' }],
+            }),
+        });
+
+        expect(screen.getByTestId(`${CARD}/transaction-step`)).toHaveTextContent(
+            messages.TR_TX_CONFIRMING.defaultMessage,
+        );
+        expect(screen.queryByTestId(`${CARD}/entry-step`)).not.toBeInTheDocument();
+        expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
+            messages.TR_EARN_TRON_STAKED.defaultMessage,
+        );
+
+        unmount();
+        // The chain reports the stake before the transaction confirms, so the balance takes over.
+        renderCard({
+            account: trxAccount,
+            descriptor: trxProduct,
+            position: mockStakedPosition(trxProduct.id, '100000000', {
+                pendingTransactions: [{ txid: 'freeze-txid', operation: 'stake' }],
+            }),
+        });
+
+        expect(screen.queryByTestId(CARD)).not.toBeInTheDocument();
     });
 
     it('shows a confirming stake the pool does not report as pending yet, with its steps open', () => {
