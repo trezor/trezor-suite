@@ -82,6 +82,14 @@ await TrezorConnect.signTransaction({
 
 Trezor Connect will automatically restore the correct passphrase wallet and sign using the intended account.
 
+### In Trezor Suite
+
+When Trezor Suite handles the call, it runs the call on the wallet with this `staticSessionId`:
+
+- If the wallet is open in Suite, the call runs on it, even when the user has another wallet selected.
+- If Suite has not opened any wallet of the device yet, as in Trezor Suite for web when the user has not opened the device there before, the user enters the passphrase and Trezor Connect checks that it unlocks this wallet. A passphrase of another wallet fails with `Device_InvalidState`, and the user can try again.
+- If Suite has opened other wallets of the device but not this one, the call fails with `Method_InvalidParameter`. Ask the user to open the passphrase wallet in Suite and try again.
+
 ## Summary
 
 - Each passphrase wallet has a unique `staticSessionId`.
@@ -89,4 +97,4 @@ Trezor Connect will automatically restore the correct passphrase wallet and sign
 - Store it with the account.
 - Provide it in `device.state.staticSessionId` payload for future operations.
 
-This removes the need for manual wallet switching and ensures actions always use the correct passphrase wallet.
+This removes the need for manual wallet switching and ensures actions always use the correct passphrase wallet. In Trezor Suite, the wallet must be open in Suite when Suite has opened other wallets of the device, see [In Trezor Suite](#in-trezor-suite).
