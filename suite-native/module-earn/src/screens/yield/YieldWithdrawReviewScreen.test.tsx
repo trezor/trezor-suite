@@ -124,7 +124,9 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operati
                     settings: createStaticReducer({ localCurrency: 'usd', bitcoinAmountUnit: 0 }),
                     stablecoinYield: yieldReducer,
                     fees: (
-                        state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                        state: FeesState = {
+                            [asNetworkSymbol('eth')]: { status: 'loaded' as const, data: feeInfo },
+                        },
                         action: UnknownAction,
                     ) => feesReducer(state, action),
                     formDrafts: formDraftReducer,
@@ -175,8 +177,8 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operati
         await act(() => {
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [asNetworkSymbol('eth')]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ label: 'normal', blocks: 1, feePerUnit: '20000000000' }],

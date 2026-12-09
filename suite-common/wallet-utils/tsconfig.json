@@ -5,7 +5,6 @@
     "references": [
         { "path": "../address" },
         { "path": "../fiat-services" },
-        { "path": "../legacy-network-config" },
         { "path": "../locale" },
         { "path": "../suite-constants" },
         { "path": "../suite-types" },

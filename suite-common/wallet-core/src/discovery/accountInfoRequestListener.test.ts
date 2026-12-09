@@ -6,6 +6,7 @@ import TrezorConnect, {
     type StaticSessionId,
     UI_RESPONSE,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { createAccountInfoRequestListener } from './accountInfoRequestListener';
@@ -34,8 +35,14 @@ const state: BlockchainRootState = {
     wallet: {
         blockchain: {
             ...blockchainInitialState,
-            btc: { ...blockchainInitialState.btc, backends: { gapLimit: 30 } },
-            eth: { ...blockchainInitialState.eth, backends: { selected: 'evm-rpc' } },
+            [asNetworkSymbol('btc')]: {
+                ...blockchainInitialState[asNetworkSymbol('btc')]!,
+                backends: { gapLimit: 30 },
+            },
+            [asNetworkSymbol('eth')]: {
+                ...blockchainInitialState[asNetworkSymbol('eth')]!,
+                backends: { selected: 'evm-rpc' },
+            },
         },
     },
 };

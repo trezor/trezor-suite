@@ -28,7 +28,7 @@ const btc = asNetworkSymbol('btc');
 const ltc = asNetworkSymbol('ltc');
 const regtest = asNetworkSymbol('regtest');
 const customRelayUrl = 'wss://relay.example';
-const customBackend: State['wallet']['blockchain']['btc']['backends'] = {
+const customBackend: NonNullable<State['wallet']['blockchain'][typeof btc]>['backends'] = {
     selected: 'electrum',
     urls: { electrum: ['unreachable.example:50001:t'] },
 };
@@ -43,9 +43,9 @@ const getInitialState = (): State => {
             settings: { ...wallet.settings, enabledNetworks: [btc] },
             blockchain: {
                 ...wallet.blockchain,
-                btc: { ...wallet.blockchain.btc, backends: customBackend },
+                [btc]: { ...wallet.blockchain[btc]!, backends: customBackend },
                 // custom backend of a disabled network
-                ltc: { ...wallet.blockchain.ltc, backends: customBackend },
+                [ltc]: { ...wallet.blockchain[ltc]!, backends: customBackend },
             },
         },
         suiteSync: {
@@ -94,8 +94,8 @@ describe('resetCustomServersThunk', () => {
         await store.dispatch(resetCustomServersThunk());
 
         const { blockchain } = store.getState().wallet;
-        expect(blockchain.btc.backends.selected).toBeUndefined();
-        expect(blockchain.ltc.backends.selected).toBeUndefined();
+        expect(blockchain[btc]?.backends.selected).toBeUndefined();
+        expect(blockchain[ltc]?.backends.selected).toBeUndefined();
         expect((await db.getItemByPK('backendSettings', btc))?.selected).toBeUndefined();
         expect((await db.getItemByPK('backendSettings', ltc))?.selected).toBeUndefined();
     });
@@ -117,6 +117,6 @@ describe('resetCustomServersThunk', () => {
 
         await store.dispatch(resetCustomServersThunk());
 
-        expect(store.getState().wallet.blockchain.regtest.backends.selected).toBe('blockbook');
+        expect(store.getState().wallet.blockchain[regtest]?.backends.selected).toBe('blockbook');
     });
 });

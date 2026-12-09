@@ -75,7 +75,9 @@ const feeInfo = {
         },
     ],
 };
-const initialFees: FeesState = { eth: { status: 'loaded', data: feeInfo } };
+const initialFees: FeesState = {
+    [asNetworkSymbol('eth')]: { status: 'loaded' as const, data: feeInfo },
+};
 const createAccountRewards = (amount = '100'): StablecoinYieldAccountRewards => ({
     account,
     rewards: [
@@ -314,7 +316,9 @@ describe('useYieldClaimFees with shared fee preparation', () => {
     it('waits for network rates before estimating gas', async () => {
         const pending = createDeferred<Awaited<ReturnType<typeof getNewFeeInfo>>>();
         fetchFeesMock.mockReturnValueOnce(pending.promise);
-        const { result } = await renderFees(initialProps, { eth: { status: 'loading' } });
+        const { result } = await renderFees(initialProps, {
+            [asNetworkSymbol('eth')]: { status: 'loading' as const },
+        });
         await settle();
         expect(result.current.isComposingFeeLevels).toBe(true);
         expect(result.current.hasFeeEstimationError).toBe(false);
@@ -323,7 +327,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         expect(result.current.preparedAction).not.toBeNull();
     });
 
-    it.each([{}, { eth: { status: 'error' } }] as FeesState[])(
+    it.each([{}, { [asNetworkSymbol('eth')]: { status: 'error' as const } }] as FeesState[])(
         'fetches missing rates again on retry without manually repairing the store: %j',
         async fees => {
             fetchFeesMock.mockResolvedValueOnce(undefined);
@@ -363,8 +367,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [asNetworkSymbol('eth')]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ ...feeInfo.levels[0]!, maxFeePerGas: '4000000000' }],
@@ -418,8 +422,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
             await act(() =>
                 store.dispatch(
                     feesActions.updateMultipleFees({
-                        eth: {
-                            status: 'loaded',
+                        [asNetworkSymbol('eth')]: {
+                            status: 'loaded' as const,
                             data: {
                                 ...feeInfo,
                                 levels: [{ ...feeInfo.levels[0]!, maxFeePerGas: '4000000000' }],
@@ -488,8 +492,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [asNetworkSymbol('eth')]: {
+                        status: 'loaded' as const,
                         data: { ...feeInfo, levels: feeInfo.levels.map(level => ({ ...level })) },
                     },
                 }),
@@ -509,7 +513,9 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         const current = result.current.preparedAction;
         await act(() =>
             store.dispatch(
-                feesActions.updateMultipleFees({ eth: { status: 'loading', data: feeInfo } }),
+                feesActions.updateMultipleFees({
+                    [asNetworkSymbol('eth')]: { status: 'loading' as const, data: feeInfo },
+                }),
             ),
         );
         expect(result.current.preparedAction).toBe(current);

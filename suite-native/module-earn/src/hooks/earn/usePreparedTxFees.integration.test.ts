@@ -180,7 +180,12 @@ describe.each(flows)('$name prepared fee affordability', flowCase => {
                             bitcoinAmountUnit: 0,
                         }),
                         fees: (
-                            state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                            state: FeesState = {
+                                [asNetworkSymbol('eth')]: {
+                                    status: 'loaded' as const,
+                                    data: feeInfo,
+                                },
+                            },
                             action: UnknownAction,
                         ) => feesReducer(state, action),
                         formDrafts: formDraftReducer,

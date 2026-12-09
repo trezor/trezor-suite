@@ -1,6 +1,5 @@
 import { type PayloadAction } from '@reduxjs/toolkit';
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { getNetworkOptional, networksCollection } from '@suite-common/wallet-config';
 import { type Blockchain, type BlockchainNetworks } from '@suite-common/wallet-types';
@@ -32,24 +31,44 @@ const initialStatePredefined: Partial<BlockchainState> = {};
 
 export type BlockchainRootState = { wallet: { blockchain: BlockchainState } };
 
+const createDefaultBlockchain = (symbol: NetworkSymbol): Blockchain => ({
+    connected: false,
+    blockHash: '0',
+    blockHeight: 0,
+    version: '0',
+    backends:
+        symbol === 'regtest'
+            ? {
+                  selected: 'blockbook',
+                  urls: {
+                      blockbook: ['http://localhost:19121'],
+                  },
+              }
+            : {},
+});
+
+const DEFAULT_BLOCKCHAIN: Blockchain = {
+    connected: false,
+    blockHash: '0',
+    blockHeight: 0,
+    version: '0',
+    backends: {},
+};
+
+const ensureBlockchain = (state: BlockchainState, symbol: NetworkSymbol): Blockchain => {
+    const existing = state[symbol];
+    if (existing) return existing;
+
+    const created = createDefaultBlockchain(symbol);
+    state[symbol] = created;
+
+    return created;
+};
+
 // fill initial state, those values will be changed by BLOCKCHAIN.UPDATE_FEE action
 export const blockchainInitialState: BlockchainNetworks = networksCollection.reduce(
     (state, network) => {
-        state[network.symbol as LegacyNetworkSymbol] = {
-            connected: false,
-            blockHash: '0',
-            blockHeight: 0,
-            version: '0',
-            backends:
-                network.symbol === 'regtest'
-                    ? {
-                          selected: 'blockbook',
-                          urls: {
-                              blockbook: ['http://localhost:19121'],
-                          },
-                      }
-                    : {},
-        };
+        state[network.symbol] = createDefaultBlockchain(network.symbol);
 
         return state;
     },
@@ -62,7 +81,7 @@ const writeIdentityConnection = (
     identity: string,
     data: Partial<NonNullable<Blockchain['identityConnections']>[string]>,
 ) => {
-    const blockchain = state[symbol as LegacyNetworkSymbol];
+    const blockchain = ensureBlockchain(state, symbol);
     const connections = blockchain.identityConnections ?? (blockchain.identityConnections = {});
     connections[identity] = {
         ...(connections[identity] ?? { connected: false }),
@@ -85,8 +104,8 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
         return;
     }
 
-    const prev = draft[network.symbol as LegacyNetworkSymbol];
-    draft[network.symbol as LegacyNetworkSymbol] = {
+    const prev = ensureBlockchain(draft, network.symbol);
+    draft[network.symbol] = {
         url: info.url,
         connected: true,
         blockHash: info.blockHash,
@@ -94,8 +113,8 @@ const connect = (draft: BlockchainState, info: BlockchainInfo) => {
         version: info.version,
         cardanoProtocolParameters: info.cardanoProtocolParameters ?? prev.cardanoProtocolParameters,
         consensusBranchId: info.consensusBranchId ?? prev.consensusBranchId,
-        backends: draft[network.symbol as LegacyNetworkSymbol].backends,
-        identityConnections: draft[network.symbol as LegacyNetworkSymbol].identityConnections,
+        backends: prev.backends,
+        identityConnections: prev.identityConnections,
     };
 };
 
@@ -116,13 +135,15 @@ const error = (draft: BlockchainState, payload: BlockchainError) => {
             errorCode,
         });
     } else {
-        draft[network.symbol as LegacyNetworkSymbol] = {
-            ...draft[network.symbol as LegacyNetworkSymbol],
+        const prev = ensureBlockchain(draft, network.symbol);
+        const next: Blockchain = {
+            ...prev,
             connected: false,
             error,
             errorCode,
         };
-        delete draft[network.symbol as LegacyNetworkSymbol].url;
+        delete next.url;
+        draft[network.symbol] = next;
     }
 };
 
@@ -130,8 +151,9 @@ const update = (draft: BlockchainState, block: BlockchainBlock) => {
     const network = getNetworkOptional(block.coin.shortcut.toLowerCase());
     if (!network) return;
 
-    draft[network.symbol as LegacyNetworkSymbol] = {
-        ...draft[network.symbol as LegacyNetworkSymbol],
+    const prev = ensureBlockchain(draft, network.symbol);
+    draft[network.symbol] = {
+        ...prev,
         blockHash: block.blockHash,
         blockHeight: block.blockHeight,
     };
@@ -146,8 +168,9 @@ const reconnecting = (draft: BlockchainState, payload: BlockchainReconnecting) =
             reconnectionTime: payload.time,
         });
     } else {
-        draft[network.symbol as LegacyNetworkSymbol] = {
-            ...draft[network.symbol as LegacyNetworkSymbol],
+        const prev = ensureBlockchain(draft, network.symbol);
+        draft[network.symbol] = {
+            ...prev,
             reconnectionTime: payload.time,
         };
     }
@@ -161,20 +184,20 @@ export const prepareBlockchainReducer = createReducerWithExtraDeps(
     (builder, extra: BlockchainReducerDeps) => {
         builder
             .addCase(blockchainActions.synced, (state, action) => {
-                state[action.payload.symbol as LegacyNetworkSymbol].syncTimeout =
-                    action.payload.timeout;
+                ensureBlockchain(state, action.payload.symbol).syncTimeout = action.payload.timeout;
             })
             .addCase(blockchainActions.setBackend, (state, action) => {
                 const { symbol, type } = action.payload;
+                const blockchain = ensureBlockchain(state, symbol);
                 if (type === 'default') {
-                    delete state[symbol as LegacyNetworkSymbol].backends.selected;
+                    delete blockchain.backends.selected;
                 } else if (!action.payload.urls.length) {
-                    delete state[symbol as LegacyNetworkSymbol].backends.selected;
-                    delete state[symbol as LegacyNetworkSymbol].backends.urls?.[type];
+                    delete blockchain.backends.selected;
+                    delete blockchain.backends.urls?.[type];
                 } else {
-                    state[symbol as LegacyNetworkSymbol].backends.selected = type;
-                    state[symbol as LegacyNetworkSymbol].backends.urls = {
-                        ...state[symbol as LegacyNetworkSymbol].backends.urls,
+                    blockchain.backends.selected = type;
+                    blockchain.backends.urls = {
+                        ...blockchain.backends.urls,
                         [type]: action.payload.urls,
                     };
                 }
@@ -182,16 +205,17 @@ export const prepareBlockchainReducer = createReducerWithExtraDeps(
             .addCase(blockchainActions.setCardanoProtocolParameters, (state, action) => {
                 const { symbol, cardanoProtocolParameters } = action.payload;
                 if (cardanoProtocolParameters) {
-                    state[symbol as LegacyNetworkSymbol].cardanoProtocolParameters =
+                    ensureBlockchain(state, symbol).cardanoProtocolParameters =
                         cardanoProtocolParameters;
                 }
             })
             .addCase(blockchainActions.setBackendGapLimit, (state, action) => {
                 const { symbol, gapLimit } = action.payload;
+                const blockchain = ensureBlockchain(state, symbol);
                 if (gapLimit === undefined) {
-                    delete state[symbol as LegacyNetworkSymbol].backends.gapLimit;
+                    delete blockchain.backends.gapLimit;
                 } else {
-                    state[symbol as LegacyNetworkSymbol].backends.gapLimit = gapLimit;
+                    blockchain.backends.gapLimit = gapLimit;
                 }
             })
             .addCase(extra.actionTypes.storageLoad, extra.reducers.storageLoadBlockchain)
@@ -228,15 +252,17 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
 
 export const selectBlockchainState = (state: BlockchainRootState) => state.wallet.blockchain;
 
-export const selectNetworkBlockchainInfo = (state: BlockchainRootState, symbol: NetworkSymbol) =>
-    state.wallet.blockchain[symbol as LegacyNetworkSymbol];
+export const selectNetworkBlockchainInfo = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+): Blockchain => state.wallet.blockchain[symbol] ?? DEFAULT_BLOCKCHAIN;
 
 export const selectBlockchainUrlBySymbol = (state: BlockchainRootState, symbol: NetworkSymbol) =>
-    selectNetworkBlockchainInfo(state, symbol)?.url;
+    selectNetworkBlockchainInfo(state, symbol).url;
 
 export const selectBlockchainHeightBySymbol = createMemoizedSelector(
     [selectNetworkBlockchainInfo],
-    blockchain => blockchain?.blockHeight ?? null,
+    blockchain => blockchain.blockHeight,
 );
 
 export const selectBlockchainBlockInfoBySymbol = createMemoizedSelector(
@@ -258,7 +284,7 @@ export const selectIsCustomBackendConfigured = createMemoizedSelector(
 );
 
 export const selectGapLimit = (state: BlockchainRootState, symbol: NetworkSymbol) =>
-    state.wallet.blockchain[symbol as LegacyNetworkSymbol]?.backends.gapLimit;
+    state.wallet.blockchain[symbol]?.backends.gapLimit;
 
 export const selectCardanoProtocolParameters = (
     state: BlockchainRootState,

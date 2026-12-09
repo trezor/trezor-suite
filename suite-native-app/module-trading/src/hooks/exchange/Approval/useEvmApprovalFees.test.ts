@@ -143,8 +143,8 @@ describe('useEvmApprovalFees', () => {
         const store = createStore({
             wallet: {
                 fees: {
-                    eth: {
-                        status: 'loaded',
+                    [asNetworkSymbol('eth')]: {
+                        status: 'loaded' as const,
                         data: {
                             blockHeight: 1000,
                             blockTime: 15,

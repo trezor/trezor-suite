@@ -70,8 +70,8 @@ const renderPendingTransaction = async ({
         wallet: {
             accounts: [account],
             fees: {
-                eth: {
-                    status: 'loaded',
+                [asNetworkSymbol('eth')]: {
+                    status: 'loaded' as const,
                     data: {
                         blockTime: 12,
                         blockHeight: 0,

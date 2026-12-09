@@ -79,7 +79,9 @@ const renderFees = async (overrides: Partial<typeof initialProps> = {}) => {
             wallet: combineReducers({
                 settings: createStaticReducer({ localCurrency: 'usd', bitcoinAmountUnit: 0 }),
                 fees: (
-                    state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                    state: FeesState = {
+                        [asNetworkSymbol('eth')]: { status: 'loaded' as const, data: feeInfo },
+                    },
                     action: UnknownAction,
                 ) => feesReducer(state, action),
                 formDrafts: formDraftReducer,
@@ -269,8 +271,8 @@ describe('Yield withdraw fee selection', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [asNetworkSymbol('eth')]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ label: 'normal', feePerUnit: '20000000000', blocks: 1 }],

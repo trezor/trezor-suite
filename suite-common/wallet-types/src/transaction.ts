@@ -1,4 +1,3 @@
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type {
     AccountAddress,
@@ -115,12 +114,15 @@ export interface FeeInfo {
 
 export type FeesStatus = 'preloaded' | 'loading' | 'loaded' | 'error';
 
-export type FeesState = {
-    [key in LegacyNetworkSymbol]?: {
-        status: FeesStatus;
-        data?: FeeInfo;
-    };
-};
+export type FeesState = Partial<
+    Record<
+        NetworkSymbol,
+        {
+            status: FeesStatus;
+            data?: FeeInfo;
+        }
+    >
+>;
 
 export type EthTransactionData = {
     token?: TokenInfo;

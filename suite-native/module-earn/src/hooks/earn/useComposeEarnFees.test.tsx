@@ -126,10 +126,10 @@ const createTestStore = (account = ACCOUNT, additionalAccounts: Account[] = []) 
                 accounts: (state = [account, ...additionalAccounts], action: UnknownAction) =>
                     refreshTestAccounts.match(action) ? action.payload : state,
                 fees: (
-                    state = {
+                    state: FeesState = {
                         ...FEES_STATE,
-                        [account.symbol]: FEES_STATE.eth,
-                        sol: FEES_STATE.eth,
+                        [account.symbol]: FEES_STATE[asNetworkSymbol('eth')],
+                        [asNetworkSymbol('sol')]: FEES_STATE[asNetworkSymbol('eth')],
                     },
                     action: UnknownAction,
                 ) => (refreshTestFees.match(action) ? action.payload : state),
@@ -415,8 +415,9 @@ describe('useComposeEarnFees recovery', () => {
         await settleDebounce();
         expect(result.current.isFeeReady).toBe(true);
 
+        const solSymbol = asNetworkSymbol('sol');
         const initialFees = store.getState().wallet.fees;
-        const initialSolFees = initialFees.sol!;
+        const initialSolFees = initialFees[solSymbol]!;
         const updatedFeeData = { ...initialSolFees.data!, blockHeight: 101 };
 
         await act(() => {
@@ -439,7 +440,7 @@ describe('useComposeEarnFees recovery', () => {
             store.dispatch(
                 refreshTestFees({
                     ...initialFees,
-                    sol: { ...initialSolFees, data: updatedFeeData },
+                    [solSymbol]: { ...initialSolFees, data: updatedFeeData },
                 }),
             );
         });
@@ -483,7 +484,7 @@ describe('useComposeEarnFees recovery', () => {
             store.dispatch(
                 refreshTestFees({
                     ...initialFees,
-                    sol: {
+                    [solSymbol]: {
                         ...initialSolFees,
                         data: {
                             ...updatedFeeData,

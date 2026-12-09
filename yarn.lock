@@ -13320,7 +13320,6 @@ __metadata:
   resolution: "@suite-common/test-utils@workspace:suite-common/test-utils"
   dependencies:
     "@reduxjs/toolkit": "npm:2.13.0"
-    "@suite-common/legacy-network-config": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
@@ -13623,7 +13622,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/wallet-types@workspace:suite-common/wallet-types"
   dependencies:
-    "@suite-common/legacy-network-config": "workspace:*"
     "@suite-common/metadata-types": "workspace:*"
     "@suite-common/tokens": "workspace:*"
     "@suite-common/wallet-constants": "workspace:*"
@@ -13649,7 +13647,6 @@ __metadata:
   dependencies:
     "@suite-common/address": "workspace:*"
     "@suite-common/fiat-services": "workspace:*"
-    "@suite-common/legacy-network-config": "workspace:*"
     "@suite-common/locale": "workspace:*"
     "@suite-common/suite-constants": "workspace:*"
     "@suite-common/suite-types": "workspace:*"

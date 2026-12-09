@@ -525,10 +525,10 @@ describe('usePreparedTxFees', () => {
             store.dispatch(
                 setFeeInfo({
                     ...FEES_STATE,
-                    eth: {
-                        ...FEES_STATE.eth!,
+                    [asNetworkSymbol('eth')]: {
+                        ...FEES_STATE[asNetworkSymbol('eth')]!,
                         data: {
-                            ...FEES_STATE.eth!.data!,
+                            ...FEES_STATE[asNetworkSymbol('eth')]!.data!,
                             levels: [{ label: 'normal', feePerUnit, blocks: 1 }],
                         },
                     },

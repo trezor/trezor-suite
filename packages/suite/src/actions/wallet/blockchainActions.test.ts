@@ -73,7 +73,7 @@ const { reducer: notificationsReducer } = createNotificationsReducer<Translation
 
 interface Args {
     accounts?: AccountsState;
-    blockchain?: Partial<BlockchainState>;
+    blockchain?: BlockchainState;
     fees?: Partial<FeesState>;
     transactions?: TransactionsState['transactions'];
 }
