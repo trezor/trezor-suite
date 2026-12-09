@@ -61,7 +61,11 @@ const fakeDevice = mockSuiteDevice({
     state: undefined,
     useEmptyPassphrase: true,
 });
-const fakeDeviceState: DeviceReducerState = { ...deviceInitialState, selectedDevice: fakeDevice };
+const fakeDeviceState: DeviceReducerState = {
+    ...deviceInitialState,
+    devices: [fakeDevice],
+    selectedDevice: fakeDevice,
+};
 
 // A UTXO `addressSelection: 'manual'` picker sitting in the address phase, with an empty candidate
 // list (the cold-cache drill-in). A *custom* account-type tab (no `accountType`) keeps the thunk on
@@ -82,6 +86,7 @@ const selectAccountState = {
     manualPhase: 'address',
     manualAccountIndex: 0,
     exported: false,
+    deviceKey: fakeDevice.key,
 };
 
 const usedAddress = (address: string) => ({

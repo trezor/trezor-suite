@@ -122,7 +122,7 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
         // The device only derives the descriptor, the account itself is read from the backend. Like
         // for Suite's accounts, SegWit and Taproot ones are described by `xpubSegwit`.
         const { xpub, xpubSegwit } = await TrezorConnect.getPublicKey({
-            device: this.getSelectedDevice(),
+            device: this.getCallDevice(),
             coin,
             path,
             callId,
