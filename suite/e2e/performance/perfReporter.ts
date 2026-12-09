@@ -206,9 +206,10 @@ class PerfReporter implements Reporter {
 
         const overLimit = scenarios.filter(entry => entry.report.overLimit);
         const hasProfiled = scenarios.some(entry => entry.profiled);
+        const hasNoLimits = scenarios.every(entry => entry.report.unlimited);
         // Chalk keeps its colors in GitHub Actions logs, so a failure is visible at a glance.
-        // Green would claim a pass web has no limits to give.
-        const passStyle = isWeb ? chalk.bold : chalk.bold.green;
+        // Green would claim a pass nobody set limits for.
+        const passStyle = hasNoLimits ? chalk.bold : chalk.bold.green;
         const headerStyle = overLimit.length > 0 ? chalk.bold.red : passStyle;
 
         const lines: string[] = [
@@ -253,8 +254,8 @@ class PerfReporter implements Reporter {
                     `Result: over limit — ${overLimit.map(e => measurementKey(e.scenario, e.project)).join(', ')}. Reported only, the run is not failed.`,
                 ),
             );
-        } else if (isWeb) {
-            lines.push(chalk.bold('Result: reported only, web has no limits yet.'));
+        } else if (hasNoLimits) {
+            lines.push(chalk.bold('Result: reported only, no limits set.'));
         } else {
             lines.push(chalk.bold.green('Result: within limits.'));
         }
