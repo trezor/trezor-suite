@@ -30,6 +30,27 @@ describe('utils/suite/formatTypedData', () => {
         expect(formatTypedData({ list: [], empty: {} })).toBe('list: []\nempty: {}');
     });
 
+    // The lines ignore `types`, which decides what Connect sends the device. These tests document
+    // the review showing what the device neither shows nor signs.
+    it('shows every key of the data, in the order of the data', () => {
+        expect(formatTypedData({ chainId: 1, version: '2', name: 'Permit' })).toBe(
+            'chainId: 1\nversion: 2\nname: Permit',
+        );
+    });
+
+    it('shows every item of an array, whatever size its type declares', () => {
+        expect(formatTypedData({ fixed: [1, 2, 3] })).toBe(
+            ['fixed:', '  - 1', '  - 2', '  - 3'].join('\n'),
+        );
+    });
+
+    it.each([
+        ['false', 'false'],
+        ['0', '0'],
+    ])('shows the bool %j as its text, %s', (approved, expected) => {
+        expect(formatTypedData({ approved })).toBe(`approved: ${expected}`);
+    });
+
     it('shows a value nested thousands of levels deep without throwing', () => {
         let message: Record<string, unknown> = { value: 0 };
         for (let level = 1; level < 3000; level++) {
