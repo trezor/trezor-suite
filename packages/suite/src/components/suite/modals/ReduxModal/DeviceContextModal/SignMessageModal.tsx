@@ -19,7 +19,7 @@ import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { simplifyJSON } from '#src/utils/suite/formatTypedData';
+import { formatTypedData } from '#src/utils/suite/formatTypedData';
 
 const MessageText = styled.pre`
     font-family: monospace;
@@ -157,7 +157,7 @@ export const SignMessageModal = ({
                             paddingType="small"
                         >
                             <MessageText data-testid="@sign-message-modal/domain">
-                                {simplifyJSON(typedData.domain)}
+                                {formatTypedData(typedData.domain)}
                             </MessageText>
                         </Card>
                     )}
@@ -175,7 +175,7 @@ export const SignMessageModal = ({
                         paddingType="small"
                     >
                         <MessageText data-testid="@sign-message-modal/message">
-                            {typedData ? simplifyJSON(typedData.message) : message}
+                            {typedData ? formatTypedData(typedData.message) : message}
                         </MessageText>
                     </Card>
                 </Column>
