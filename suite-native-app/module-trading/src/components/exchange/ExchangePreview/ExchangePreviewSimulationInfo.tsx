@@ -6,7 +6,8 @@ import {
     isCrossChainTrade,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
-import { AnimatedText, HStack, Loader, Text } from '@suite-native/atoms';
+import { AnimatedHStack, HStack, Loader, Text } from '@suite-native/atoms';
+import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
 import { useDexExchangeTxSimulation } from '../../../hooks/exchange/useDexExchangeTxSimulation';
@@ -35,8 +36,11 @@ export const ExchangePreviewSimulationInfo = () => {
     }
 
     return (
-        <AnimatedText variant="body-sm" entering={FadeIn}>
-            <Translation id="moduleTrading.transactionSimulation.title" />
-        </AnimatedText>
+        <AnimatedHStack spacing="sp4" alignItems="center" entering={FadeIn}>
+            <Icon name="shieldCheck" size="medium" />
+            <Text variant="body-sm">
+                <Translation id="moduleTrading.transactionSimulation.title" />
+            </Text>
+        </AnimatedHStack>
     );
 };
