@@ -75,10 +75,12 @@ const FEES_STATE = {
     },
 } as unknown as FeesState;
 
+const eth = asNetworkSymbol('eth');
+
 const composeReady = (unsignedTransaction = BASE_UNSIGNED_TX) => ({
     type: 'ready' as const,
     transaction: {
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         token: { contractAddress: null, decimals: 18, symbol: 'ETH' },
         unsignedTransaction,
     } satisfies ComposedTxBase,
@@ -130,7 +132,7 @@ const createProps = (overrides: Partial<HookProps> = {}): HookProps => ({
     formDraftKey: FORM_DRAFT_KEY,
     hasInvalidContext: false,
     isEnabled: true,
-    symbol: asNetworkSymbol('eth'),
+    symbol: eth,
     fallbackReason: 'fee-estimation-failed',
     ...overrides,
 });
@@ -525,10 +527,10 @@ describe('usePreparedTxFees', () => {
             store.dispatch(
                 setFeeInfo({
                     ...FEES_STATE,
-                    [asNetworkSymbol('eth')]: {
-                        ...FEES_STATE[asNetworkSymbol('eth')]!,
+                    [eth]: {
+                        ...FEES_STATE[eth]!,
                         data: {
-                            ...FEES_STATE[asNetworkSymbol('eth')]!.data!,
+                            ...FEES_STATE[eth]!.data!,
                             levels: [{ label: 'normal', feePerUnit, blocks: 1 }],
                         },
                     },

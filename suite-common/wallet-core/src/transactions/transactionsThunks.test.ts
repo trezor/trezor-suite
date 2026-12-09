@@ -426,8 +426,9 @@ describe('Solana fake pending transactions', () => {
     const SOL_FEE = '5000';
     const SOL_DEADLINE = BLOCK_HEIGHT + Math.ceil((3 * 60) / (SOLANA_SLOT_TIME_MS / 1000));
 
+    const sol = asNetworkSymbol('sol');
     const solanaAccount = mockWalletAccount(
-        { symbol: asNetworkSymbol('sol'), descriptor: SOL_DESCRIPTOR },
+        { symbol: sol, descriptor: SOL_DESCRIPTOR },
         networkSpecificDefaultSolana,
     );
 
@@ -435,8 +436,8 @@ describe('Solana fake pending transactions', () => {
         wallet: {
             blockchain: {
                 ...blockchainInitialState,
-                [asNetworkSymbol('sol')]: {
-                    ...blockchainInitialState[asNetworkSymbol('sol')]!,
+                [sol]: {
+                    ...blockchainInitialState[sol]!,
                     blockHeight: BLOCK_HEIGHT,
                 },
             },

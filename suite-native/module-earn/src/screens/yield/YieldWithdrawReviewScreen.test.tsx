@@ -35,9 +35,10 @@ import { type useEarnTransactionReview } from '../../hooks/earn/useEarnTransacti
 import { useYieldWithdrawFees } from '../../hooks/yield/useYieldWithdrawFees';
 import { useYieldWithdrawReview } from '../../hooks/yield/useYieldWithdrawReview';
 
+const eth = asNetworkSymbol('eth');
 const mockData = mockResolvedYieldFlowData({
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         availableBalance: '1000000000000000000',
     }),
 });
@@ -125,7 +126,7 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operati
                     stablecoinYield: yieldReducer,
                     fees: (
                         state: FeesState = {
-                            [asNetworkSymbol('eth')]: { status: 'loaded' as const, data: feeInfo },
+                            [eth]: { status: 'loaded' as const, data: feeInfo },
                         },
                         action: UnknownAction,
                     ) => feesReducer(state, action),
@@ -177,7 +178,7 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operati
         await act(() => {
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    [asNetworkSymbol('eth')]: {
+                    [eth]: {
                         status: 'loaded' as const,
                         data: {
                             ...feeInfo,

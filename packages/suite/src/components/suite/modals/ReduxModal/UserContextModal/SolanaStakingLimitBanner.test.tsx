@@ -56,14 +56,16 @@ const composedLevels = {
     normal: { type: 'final', outputs: [{ amount: '1500000000' }] },
 } as unknown as PrecomposedLevels;
 
+const sol = asNetworkSymbol('sol');
+
 const renderBanner = (deactivatedAccountCount: number) => {
     const { services } = createTestCompositionRoot<void, BlockchainRootState>({
         preloadedState: {
             wallet: {
                 blockchain: {
                     ...blockchainInitialState,
-                    [asNetworkSymbol('sol')]: {
-                        ...blockchainInitialState[asNetworkSymbol('sol')]!,
+                    [sol]: {
+                        ...blockchainInitialState[sol]!,
                         url: 'https://solana.example',
                     },
                 },

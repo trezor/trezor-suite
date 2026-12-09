@@ -31,16 +31,19 @@ const CALL_ID = 'discovery-call';
 const REQUEST_ID = 'request-id';
 const DEVICE_STATE: StaticSessionId = 'mmcGdEpTPqgQNRHqf3gmB5uDsEoPo2d3tp@device-id:0';
 
+const btc = asNetworkSymbol('btc');
+const eth = asNetworkSymbol('eth');
+
 const state: BlockchainRootState = {
     wallet: {
         blockchain: {
             ...blockchainInitialState,
-            [asNetworkSymbol('btc')]: {
-                ...blockchainInitialState[asNetworkSymbol('btc')]!,
+            [btc]: {
+                ...blockchainInitialState[btc]!,
                 backends: { gapLimit: 30 },
             },
-            [asNetworkSymbol('eth')]: {
-                ...blockchainInitialState[asNetworkSymbol('eth')]!,
+            [eth]: {
+                ...blockchainInitialState[eth]!,
                 backends: { selected: 'evm-rpc' },
             },
         },

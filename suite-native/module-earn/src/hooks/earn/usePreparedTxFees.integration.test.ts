@@ -121,11 +121,12 @@ describe.each(flows)('$name prepared fee affordability', flowCase => {
     ])(
         'checks $feeType Custom value plus fee at balance difference $balanceDifference',
         async ({ feeType, balanceDifference, isAffordable }) => {
+            const eth = asNetworkSymbol('eth');
             const isEip1559 = feeType === 'eip1559';
             const availableBalance = (flowCase.requiredBalance + balanceDifference).toString();
             const flow = mockResolvedYieldFlowData({
                 account: mockWalletAccount({
-                    symbol: asNetworkSymbol('eth'),
+                    symbol: eth,
                     availableBalance,
                 }),
             });
@@ -181,7 +182,7 @@ describe.each(flows)('$name prepared fee affordability', flowCase => {
                         }),
                         fees: (
                             state: FeesState = {
-                                [asNetworkSymbol('eth')]: {
+                                [eth]: {
                                     status: 'loaded' as const,
                                     data: feeInfo,
                                 },

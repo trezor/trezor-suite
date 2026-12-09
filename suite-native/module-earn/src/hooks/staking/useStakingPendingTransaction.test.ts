@@ -44,7 +44,8 @@ jest.mock('../earn/useEarnPendingTransactionSheet', () => ({
     }),
 }));
 
-const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const eth = asNetworkSymbol('eth');
+const account = mockWalletAccount({ symbol: eth });
 const accountKey = account.key;
 const pendingTransaction: StakingPendingTxParams = {
     amountInBaseUnits: '1000000000000000000',
@@ -70,7 +71,7 @@ const renderPendingTransaction = async ({
         wallet: {
             accounts: [account],
             fees: {
-                [asNetworkSymbol('eth')]: {
+                [eth]: {
                     status: 'loaded' as const,
                     data: {
                         blockTime: 12,

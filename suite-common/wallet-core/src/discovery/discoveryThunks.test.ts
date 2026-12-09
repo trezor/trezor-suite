@@ -368,11 +368,12 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
     };
 
     it('gives a discovered account the type of the custom backend', async () => {
+        const eth = asNetworkSymbol('eth');
         const state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet);
         state.wallet.blockchain = {
             ...blockchainInitialState,
-            [asNetworkSymbol('eth')]: {
-                ...blockchainInitialState[asNetworkSymbol('eth')]!,
+            [eth]: {
+                ...blockchainInitialState[eth]!,
                 backends: { selected: 'evm-rpc' },
             },
         };

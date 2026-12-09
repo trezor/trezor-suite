@@ -37,9 +37,10 @@ jest.mock('@suite-common/wallet-core', () => ({
     composeYieldWithdrawTransactionThunk: () => () => ({ unwrap: () => mockCompose() }),
 }));
 
+const eth = asNetworkSymbol('eth');
 const FLOW = mockResolvedYieldFlowData({
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         availableBalance: '1000000000000000000',
     }),
 });
@@ -80,7 +81,7 @@ const renderFees = async (overrides: Partial<typeof initialProps> = {}) => {
                 settings: createStaticReducer({ localCurrency: 'usd', bitcoinAmountUnit: 0 }),
                 fees: (
                     state: FeesState = {
-                        [asNetworkSymbol('eth')]: { status: 'loaded' as const, data: feeInfo },
+                        [eth]: { status: 'loaded' as const, data: feeInfo },
                     },
                     action: UnknownAction,
                 ) => feesReducer(state, action),
@@ -271,7 +272,7 @@ describe('Yield withdraw fee selection', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    [asNetworkSymbol('eth')]: {
+                    [eth]: {
                         status: 'loaded' as const,
                         data: {
                             ...feeInfo,

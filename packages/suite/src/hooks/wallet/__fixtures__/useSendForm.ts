@@ -82,12 +82,17 @@ const UTXO = {
     }),
 };
 
+const btc = asNetworkSymbol('btc');
+const eth = asNetworkSymbol('eth');
+const xrp = asNetworkSymbol('xrp');
+const sol = asNetworkSymbol('sol');
+
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
 export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Partial<Network> } = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('btc'),
+        symbol: btc,
         descriptor: asAccountDescriptor('xpub'),
         deviceState: '1stTestnetAddress@device_id:0',
         addresses: {
@@ -153,7 +158,7 @@ export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Pa
     }),
     network: {
         networkType: 'bitcoin',
-        symbol: asNetworkSymbol('btc'),
+        symbol: btc,
         decimals: 8,
         features: ['rbf'],
     },
@@ -162,7 +167,7 @@ export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Pa
 export const ETH_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         descriptor: asAccountDescriptor('0xdB09b793984B862C430b64B9ed53AcF867cC041F'),
         deviceState: '1stTestnetAddress@device_id:0',
         balance: '10000000000000000000', // 10 ETH
@@ -183,7 +188,7 @@ export const ETH_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
 export const XRP_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('xrp'),
+        symbol: xrp,
         descriptor: asAccountDescriptor('rAPERVgXZavGgiGv6xBgtiZurirW2yAmY'),
         deviceState: '1stTestnetAddress@device_id:0',
         balance: '100000000', // 100 XRP
@@ -217,7 +222,7 @@ const DEVICE = mockSuiteDevice({
 });
 
 const DEFAULT_FEES: FeesState = {
-    [asNetworkSymbol('btc')]: {
+    [btc]: {
         status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
@@ -228,7 +233,7 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '4', blocks: 1 }],
         },
     },
-    [asNetworkSymbol('eth')]: {
+    [eth]: {
         status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
@@ -246,7 +251,7 @@ const DEFAULT_FEES: FeesState = {
             ],
         },
     },
-    [asNetworkSymbol('xrp')]: {
+    [xrp]: {
         status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
@@ -257,7 +262,7 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '12', blocks: -1 }],
         },
     },
-    [asNetworkSymbol('sol')]: {
+    [sol]: {
         status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
@@ -1863,7 +1868,7 @@ export const feeChange: FeeChangeFixture[] = [
                 drafts: getDraft(),
             },
             fees: {
-                [asNetworkSymbol('btc')]: {
+                [btc]: {
                     status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,

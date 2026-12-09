@@ -25,6 +25,7 @@ const mockUseFetchFeesOnce = jest.requireMock('@suite-common/wallet-core').useFe
 const mockUseRefetchFees = jest.requireMock('@suite-common/wallet-core').useRefetchFees;
 const mockSelectAreFeesLoading = jest.requireMock('@suite-common/wallet-core').selectAreFeesLoading;
 const btcSymbol = asNetworkSymbol('btc');
+const ethSymbol = asNetworkSymbol('eth');
 
 describe('useFeesFetching', () => {
     const createMockState = (overrides: Partial<State> = {}): State => ({
@@ -32,7 +33,7 @@ describe('useFeesFetching', () => {
             ...getWalletState(),
             fees: {
                 [btcSymbol]: { status: 'loaded' as const },
-                [asNetworkSymbol('eth')]: { status: 'loaded' as const },
+                [ethSymbol]: { status: 'loaded' as const },
             },
         },
         ...overrides,

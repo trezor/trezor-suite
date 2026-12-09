@@ -88,7 +88,9 @@ jest.mock('@suite-common/wallet-core', () => ({
             .composeSolanaStakingTransactionFeeLevelsThunk,
     ),
 }));
-const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const eth = asNetworkSymbol('eth');
+const sol = asNetworkSymbol('sol');
+const ACCOUNT = mockWalletAccount({ symbol: eth });
 const FORM_STATE = buildEarnComposeFormState(
     '0x0000000000000000000000000000000000000001',
     '1',
@@ -128,8 +130,8 @@ const createTestStore = (account = ACCOUNT, additionalAccounts: Account[] = []) 
                 fees: (
                     state: FeesState = {
                         ...FEES_STATE,
-                        [account.symbol]: FEES_STATE[asNetworkSymbol('eth')],
-                        [asNetworkSymbol('sol')]: FEES_STATE[asNetworkSymbol('eth')],
+                        [account.symbol]: FEES_STATE[eth],
+                        [sol]: FEES_STATE[eth],
                     },
                     action: UnknownAction,
                 ) => (refreshTestFees.match(action) ? action.payload : state),
@@ -367,7 +369,7 @@ describe('useComposeEarnFees recovery', () => {
         ['claim', 'TR_STAKE_TX_PREPARATION_FAILED'],
         ['claim', 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID'],
     ] as const)('offers retry for Solana %s after %s and recovers', async (stakeType, error) => {
-        const account = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+        const account = mockWalletAccount({ symbol: sol });
         const analytics = mockNativeAnalytics();
         mockSolanaCompose.mockResolvedValueOnce(fulfilled({ normal: { type: 'error', error } }));
         const { result } = await renderHookWithStoreProvider(useComposeEarnFees, {
@@ -415,9 +417,8 @@ describe('useComposeEarnFees recovery', () => {
         await settleDebounce();
         expect(result.current.isFeeReady).toBe(true);
 
-        const solSymbol = asNetworkSymbol('sol');
         const initialFees = store.getState().wallet.fees;
-        const initialSolFees = initialFees[solSymbol]!;
+        const initialSolFees = initialFees[sol]!;
         const updatedFeeData = { ...initialSolFees.data!, blockHeight: 101 };
 
         await act(() => {
@@ -440,7 +441,7 @@ describe('useComposeEarnFees recovery', () => {
             store.dispatch(
                 refreshTestFees({
                     ...initialFees,
-                    [solSymbol]: { ...initialSolFees, data: updatedFeeData },
+                    [sol]: { ...initialSolFees, data: updatedFeeData },
                 }),
             );
         });
@@ -484,7 +485,7 @@ describe('useComposeEarnFees recovery', () => {
             store.dispatch(
                 refreshTestFees({
                     ...initialFees,
-                    [solSymbol]: {
+                    [sol]: {
                         ...initialSolFees,
                         data: {
                             ...updatedFeeData,
@@ -578,7 +579,7 @@ describe('useComposeEarnFees recovery', () => {
     it.each(['account', 'operation', 'amount'] as const)(
         'blocks Review for a changed %s before the next composition effect runs',
         async changedInput => {
-            const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+            const solAccount = mockWalletAccount({ symbol: sol });
             const store = createTestStore(ACCOUNT, [solAccount]);
             const onCommit = jest.fn();
             const props: FeeFlowProps = {
@@ -804,7 +805,7 @@ describe('useComposeEarnFees recovery', () => {
     it.each(['account', 'operation', 'amount'] as const)(
         'ignores a late Custom estimate after the %s changes through the real hook and thunk',
         async changedInput => {
-            const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+            const solAccount = mockWalletAccount({ symbol: sol });
             const store = createTestStore(ACCOUNT, [solAccount]);
             const props: FeeFlowProps = {
                 accountKey: ACCOUNT.key,

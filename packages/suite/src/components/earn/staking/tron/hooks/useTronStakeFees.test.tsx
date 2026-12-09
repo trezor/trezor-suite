@@ -38,9 +38,11 @@ const response: { success: true; payload: TronComposedTransaction } = {
         bandwidth: 300,
     },
 };
+const trx = asNetworkSymbol('trx');
+
 const account = mockWalletAccount(
     {
-        symbol: asNetworkSymbol('trx'),
+        symbol: trx,
         descriptor: asAccountDescriptor('TVDGpn4hCSzJ5nkHPLetk8KQBtwaTppnkr'),
         availableBalance: '1000000',
     },
@@ -53,7 +55,7 @@ const account = mockWalletAccount(
 const preloadedState: FeesRootState = {
     wallet: {
         fees: {
-            [asNetworkSymbol('trx')]: {
+            [trx]: {
                 status: 'loaded' as const,
                 data: {
                     blockHeight: 123,
