@@ -1,7 +1,7 @@
 /**
  * The descriptor without a trailing `#<checksum>`. Firmware's displayed descriptor, which Suite shows
  * and lets the user copy, ends with one computed over its `h` form, so it does not survive the
- * conversion to the canonical apostrophe form; the backend recomputes it.
+ * conversion to the canonical apostrophe form, and the backend does not need it.
  */
 export const withoutDescriptorChecksum = (descriptor: string) =>
     descriptor.split('#')[0] ?? descriptor;

@@ -9,6 +9,7 @@ import { asGetter, createMockDeps } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
+    type GetAccountInfoThunkState,
     type ImportAccountThunkDeps,
     type ImportAccountThunkState,
     getAccountInfoThunk,
@@ -108,18 +109,18 @@ describe('importAccountThunk', () => {
 
 describe('getAccountInfoThunk', () => {
     const requestAccountInfo = async (xpubAddress: string) => {
-        const symbol = asNetworkSymbol('btc');
-        const getState = () => buildState(symbol);
-        const extra = createMockDeps<ImportAccountThunkDeps>({
-            services: { getTokenDefinitionsEnabledNetworks: asGetter(() => []) },
-        });
-        const { dispatch } = createMockDispatch({ getState, extra });
+        const state: GetAccountInfoThunkState = {
+            wallet: { blockchain: blockchainInitialState },
+            tokenDefinitions: {},
+        };
+        const getState = () => state;
+        const { dispatch } = createMockDispatch({ getState });
 
         await getAccountInfoThunk({
-            symbol,
+            symbol: asNetworkSymbol('btc'),
             baseCurrencyCode: 'usd',
             xpubAddress,
-        })(dispatch, getState, extra);
+        })(dispatch, getState, {});
     };
 
     it('asks for the canonical descriptor without the firmware checksum the xpub sheet copies', async () => {

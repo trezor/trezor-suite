@@ -128,7 +128,7 @@ export const importAccountThunk = createThunk<
     },
 );
 
-type GetAccountInfoThunkState = UpdateFiatRatesThunkState;
+export type GetAccountInfoThunkState = UpdateFiatRatesThunkState;
 
 export const getAccountInfoThunk = createThunk<
     AccountInfo,
