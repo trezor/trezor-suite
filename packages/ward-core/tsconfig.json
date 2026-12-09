@@ -1,0 +1,12 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "skipLibCheck": false,
+        "outDir": "libDev"
+    },
+    "include": [
+        ".",
+        "src/ward-prover.json",
+        "src/__tests__/fixtures/*.json"
+    ]
+}
