@@ -7,6 +7,7 @@ import {
     type TradingComposedTransactionInfo,
     type TradingType,
     cryptoIdToNetwork,
+    getTradingReusableFeePerUnit,
     tradeApi,
 } from '@suite-common/trading';
 import { type Network, getNetworkType } from '@suite-common/wallet-config';
@@ -268,5 +269,5 @@ export const getRedirectFeeHash = (
         networkType === 'solana' || (networkType === 'tron' && selectedFee !== 'custom');
     const feeLimit = composed.feeLimit ? `/${composed.feeLimit}` : '';
 
-    return `/${isNormalFee ? 'normal' : 'custom'}/${composed.feePerByte}/${composed.maxFeePerGas}/${composed.maxPriorityFeePerGas}${feeLimit}`;
+    return `/${isNormalFee ? 'normal' : 'custom'}/${getTradingReusableFeePerUnit(networkType, composed)}/${composed.maxFeePerGas}/${composed.maxPriorityFeePerGas}${feeLimit}`;
 };
