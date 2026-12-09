@@ -21,11 +21,7 @@ export const StakingPositionDetail = () => {
     useRefreshStakingProductInfo();
 
     const redirectProductId =
-        descriptor !== null &&
-        descriptor.networkSymbol === account?.symbol &&
-        descriptor.id !== productId
-            ? descriptor.id
-            : null;
+        descriptor !== null && descriptor.id !== productId ? descriptor.id : null;
 
     // An open modal blocks every navigation, so the address waits for it to close.
     const canNavigate = useSelector(selectCanNavigate);
@@ -73,8 +69,7 @@ export const StakingPositionDetail = () => {
         );
     }
 
-    // A product of another network cannot hold a position of this account.
-    if (descriptor?.networkSymbol !== account.symbol) {
+    if (descriptor === null) {
         return (
             <EarnLayoutFallback layoutState={{ status: 'invalid', reason: 'missing-product' }} />
         );

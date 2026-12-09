@@ -123,8 +123,9 @@ describe('StakingPositionDetailPageHeader', () => {
         expect(screen.queryByTestId(HOW_IT_WORKS)).not.toBeInTheDocument();
     });
 
-    it('explains nothing of a product of another network than the account', () => {
-        renderHeader(adaAccount, ethProduct);
+    // The route resolves no product for one of another network than the account.
+    it('explains nothing without a product to show', () => {
+        renderHeader(adaAccount, null);
 
         expect(screen.queryByTestId(HOW_IT_WORKS)).not.toBeInTheDocument();
     });

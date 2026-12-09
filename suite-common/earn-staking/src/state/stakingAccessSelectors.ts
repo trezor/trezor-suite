@@ -235,9 +235,9 @@ export const selectIsStakingManageableSymbol = (
     );
 };
 
-// The product a rate or a period is asked for: the position's own while it is delegated somewhere,
-// else the one the network stakes on, which legacy promoted to a stake key without a pool.
-export const selectStakingAccountProductDescriptor = (
+// The product an account is quoted a rate or a period on: the position's own while it is delegated
+// somewhere, else the one the network stakes on, which legacy promoted to a stake key without a pool.
+export const selectStakingAccountRateProductDescriptor = (
     state: StakingAccountProductRootState,
     accountKey: AccountKey,
 ): StakingProductDescriptor | null => {
@@ -256,24 +256,25 @@ export const selectStakingAccountProductDescriptor = (
     return selectStakeableStakingProductDescriptorBySymbol(state, account.symbol);
 };
 
-// The product the staking of an account is shown on: its counted position's, else the product a
-// rate is asked for, so an account without a position still lands on the first stake.
+// The product the staking of an account is shown on. Navigation asks for none and the position page
+// for the one its link names, so both read the same rules and a page opened by navigation stays on
+// its product. Without a product asked for, it is the counted position's, else the one the account
+// is rated on, so an account without a position lands on the first stake. A product asked for stays
+// while the account holds it. Products that exclude each other on an account lead to the one the
+// account holds, so a link outlives a change of the provider; a product that holds nothing and takes
+// no new stake leads to the one the network stakes on, so the page can still offer the first stake.
 export const selectStakingAccountShownProductDescriptor = (
     state: StakingAccountProductRootState,
     accountKey: AccountKey,
-): StakingProductDescriptor | null =>
-    selectStakingAccountPositionEntry(state, accountKey)?.descriptor ??
-    selectStakingAccountProductDescriptor(state, accountKey);
-
-// The product a position screen of the account shows when it is asked for `productId`. Products
-// that exclude each other on an account lead to the one the account holds, so a link outlives a
-// change of the provider; a product that holds nothing and takes no new stake leads to the one
-// the network stakes on, so the screen can still offer the first stake.
-export const selectResolvedStakingProductDescriptor = (
-    state: StakingRootState,
-    accountKey: AccountKey,
-    productId: StakingProductId,
+    productId: StakingProductId | null = null,
 ): StakingProductDescriptor | null => {
+    if (productId === null) {
+        return (
+            selectStakingAccountPositionEntry(state, accountKey)?.descriptor ??
+            selectStakingAccountRateProductDescriptor(state, accountKey)
+        );
+    }
+
     const descriptor = selectStakingProductDescriptor(state, productId);
 
     if (descriptor === null || selectStakingPosition(state, accountKey, productId) !== null) {

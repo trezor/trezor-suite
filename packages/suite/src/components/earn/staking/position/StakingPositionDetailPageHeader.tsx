@@ -21,10 +21,7 @@ export const StakingPositionDetailPageHeader = () => {
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
     const { isBelowTablet } = useLayoutSize();
-    const { account, descriptor } = useStakingRouteProductDescriptor();
-
-    const shownDescriptor =
-        descriptor !== null && descriptor.networkSymbol === account?.symbol ? descriptor : null;
+    const { account, descriptor: shownDescriptor } = useStakingRouteProductDescriptor();
 
     const title =
         shownDescriptor !== null ? shownDescriptor.name : <Translation id="TR_EARN_STAKING" />;

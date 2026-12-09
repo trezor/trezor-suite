@@ -48,8 +48,8 @@ type GoToStakingPositionThunkParams = (
 };
 
 // Opens the staking position page of an account on the product its staking is shown on, as the
-// Earn dashboard does. An unknown account, or one of a network without a stakeable product, has no
-// page to open.
+// Earn dashboard does. The page resolves its link with the same selector, so it stays on that
+// product. An unknown account, or one of a network without a stakeable product, has no page to open.
 export const goToStakingPositionThunk = createThunk<
     void,
     GoToStakingPositionThunkParams,

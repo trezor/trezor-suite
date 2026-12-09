@@ -7,7 +7,7 @@ import { type StakingRateResult, useStakingRate } from './useStakingRate';
 import {
     type StakingAccountProductRootState,
     selectStakeableStakingProductDescriptorBySymbol,
-    selectStakingAccountProductDescriptor,
+    selectStakingAccountRateProductDescriptor,
 } from '../state/stakingAccessSelectors';
 
 export type UseNetworkStakingRateParams = {
@@ -24,7 +24,7 @@ export const useNetworkStakingRate = ({
         const accountProductId =
             accountKey === undefined
                 ? null
-                : (selectStakingAccountProductDescriptor(state, accountKey)?.id ?? null);
+                : (selectStakingAccountRateProductDescriptor(state, accountKey)?.id ?? null);
 
         if (accountProductId !== null || networkSymbol === null) {
             return accountProductId;
