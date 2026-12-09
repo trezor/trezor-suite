@@ -139,6 +139,7 @@ export {
     selectDeviceStakingPositionEntries,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
+    selectHasDeviceStakingWarningBySymbol,
     type StakingDeviceRootState,
 } from './state/stakingDeviceSelectors';
 export {
