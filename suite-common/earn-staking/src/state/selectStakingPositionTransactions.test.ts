@@ -26,16 +26,21 @@ const stake = transaction('0xstake');
 const transfer = transaction('0xtransfer');
 const unstake = transaction('0xunstake');
 
-const position = mockStakingPosition({
-    transactions: [
-        { txid: '0xunstake', operation: 'unstake' },
-        { txid: '0xstake', operation: 'stake' },
-        { txid: '0xmissing', operation: 'claim' },
-    ],
-});
+const history = [
+    { txid: '0xunstake', operation: 'unstake' as const },
+    { txid: '0xstake', operation: 'stake' as const },
+    { txid: '0xmissing', operation: 'claim' as const },
+];
+
+const position = mockStakingPosition();
 
 const state = {
-    earn: { staking: mockStakingState({ positions: { [account.key]: [position] } }) },
+    earn: {
+        staking: mockStakingState({
+            positions: { [account.key]: [position] },
+            transactions: { [account.key]: { [eth.id]: history } },
+        }),
+    },
     wallet: {
         accounts: accountsInitialState,
         transactions: {
@@ -46,7 +51,7 @@ const state = {
 };
 
 describe('selectStakingPositionTransactions', () => {
-    it('lists the transactions the position names, in the order the account holds them', () => {
+    it('lists the transactions the product names, in the order the account holds them', () => {
         expect(selectStakingPositionTransactions(state, account.key, eth.id)).toEqual([
             stake,
             unstake,
@@ -59,7 +64,23 @@ describe('selectStakingPositionTransactions', () => {
         );
     });
 
-    it('lists one empty list without a position', () => {
+    it('keeps the history of an account that closed its position', () => {
+        const closedState = {
+            ...state,
+            earn: {
+                staking: mockStakingState({
+                    transactions: { [account.key]: { [eth.id]: history } },
+                }),
+            },
+        };
+
+        expect(selectStakingPositionTransactions(closedState, account.key, eth.id)).toEqual([
+            stake,
+            unstake,
+        ]);
+    });
+
+    it('lists one empty list without a history', () => {
         const list = selectStakingPositionTransactions(state, otherAccountKey, eth.id);
 
         expect(list).toEqual([]);

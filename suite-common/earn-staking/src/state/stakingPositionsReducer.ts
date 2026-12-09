@@ -1,6 +1,10 @@
 import { type Draft, type PayloadAction, createSlice, isDraft, original } from '@reduxjs/toolkit';
 
-import type { StakingPosition, StakingProductId } from '@suite-common/earn-staking-common';
+import type {
+    StakingPosition,
+    StakingPositionTransaction,
+    StakingProductId,
+} from '@suite-common/earn-staking-common';
 import { accountsActions } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { deepEqual } from '@trezor/utils';
@@ -9,9 +13,15 @@ export type StakingAccountPositions = Partial<Record<StakingProductId, StakingPo
 
 export type StakingPositionsState = Partial<Record<AccountKey, StakingAccountPositions>>;
 
+/** The staking history of an account in each product, which the transactions slice keeps. */
+export type StakingAccountTransactions = Partial<
+    Record<StakingProductId, readonly StakingPositionTransaction[]>
+>;
+
 type PositionsSyncedPayload = {
     accountKey: AccountKey;
     positions: readonly StakingPosition[];
+    transactions: StakingAccountTransactions;
 };
 
 export const stakingPositionsInitialState: StakingPositionsState = {};

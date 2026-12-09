@@ -66,7 +66,6 @@ const emptyPosition: StakingPosition = {
     unlocks: [],
     targets: [],
     operations: ['stake'],
-    transactions: [],
     pendingTransactions: [],
     warnings: [],
     details: { kind: 'ethereum-pooled', instantFills: [] },
@@ -218,7 +217,6 @@ describe('getEthereumEverstakePooledProductPosition', () => {
         expect(position).toEqual({
             ...emptyPosition,
             status: 'activating',
-            transactions: [{ txid: '0x3a29dbae-pending', operation: 'stake' }],
             pendingTransactions: [{ txid: '0x3a29dbae-pending', operation: 'stake' }],
         });
         expect(stakingPositionSchema.safeParse(position).success).toBe(true);
@@ -279,13 +277,6 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 mockStakingTransaction({ txid: 'plain-pending', blockHeight: undefined }),
             ],
         });
-
-        expect(position?.transactions).toEqual([
-            { txid: '0x3a29dbae-pending', operation: 'stake' },
-            { txid: '0x76EC871C-0', operation: 'unstake' },
-            { txid: '0x33986ffa-pending', operation: 'withdraw' },
-            { txid: '0x3a29dbae-21000000', operation: 'stake' },
-        ]);
         expect(position?.pendingTransactions).toEqual([
             { txid: '0x3a29dbae-pending', operation: 'stake' },
             { txid: '0x76EC871C-0', operation: 'unstake' },

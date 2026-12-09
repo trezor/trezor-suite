@@ -136,7 +136,6 @@ describe('getCardanoProductPosition', () => {
                 },
             ],
             operations: ['unstake', 'claim', 'vote'],
-            transactions: [],
             pendingTransactions: [],
             warnings: [],
             details: {
@@ -271,7 +270,6 @@ describe('getCardanoProductPosition', () => {
                 },
             ],
             operations: ['unstake', 'claim', 'vote'],
-            transactions: [],
             pendingTransactions: [],
             warnings: [{ code: 'outdated-provider', providerId: 'fivebinaries' }],
             details: {
@@ -371,11 +369,6 @@ describe('getCardanoProductPosition', () => {
             account: mockCardanoStakingAccount('everstake'),
             transactions: [pendingDelegation, pendingSend, confirmedWithdrawal],
         });
-
-        expect(position?.transactions).toEqual([
-            { txid: 'pending-delegation', operation: 'stake' },
-            { txid: 'confirmed-withdrawal', operation: 'claim' },
-        ]);
         expect(position?.pendingTransactions).toEqual([
             { txid: 'pending-delegation', operation: 'stake' },
         ]);
@@ -496,7 +489,6 @@ describe('getCardanoProductPosition', () => {
                 unlocks: [],
                 targets: [],
                 operations: [],
-                transactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 pendingTransactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 warnings: [],
                 details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },

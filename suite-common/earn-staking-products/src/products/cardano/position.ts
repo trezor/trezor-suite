@@ -33,7 +33,6 @@ import {
 type GetPendingFirstStakePositionParams = {
     descriptor: StakingProductDescriptor;
     account: StakingAccount;
-    stakingTransactions: readonly StakingPositionTransaction[];
     pendingTransactions: readonly StakingPositionTransaction[];
 };
 
@@ -42,7 +41,6 @@ type GetPendingFirstStakePositionParams = {
 const getPendingFirstStakePosition = ({
     descriptor,
     account,
-    stakingTransactions,
     pendingTransactions,
 }: GetPendingFirstStakePositionParams): StakingPosition | null => {
     const availableBalance = getParsedCardanoAvailableBalance(account);
@@ -69,7 +67,6 @@ const getPendingFirstStakePosition = ({
         unlocks: [],
         targets: [],
         operations: [],
-        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
@@ -92,8 +89,10 @@ export const getCardanoProductPosition = ({
     ownsPool,
     ownsPendingFirstStake,
 }: GetCardanoProductPositionParams): StakingPosition | null => {
-    const { transactions: stakingTransactions, pendingTransactions } =
-        getStakingPositionTransactions({ transactions, getOperation: getCardanoStakingOperation });
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getCardanoStakingOperation,
+    });
 
     if (!isCardanoStakeKeyRegistered(account)) {
         if (!ownsPendingFirstStake) {
@@ -103,7 +102,6 @@ export const getCardanoProductPosition = ({
         return getPendingFirstStakePosition({
             descriptor,
             account,
-            stakingTransactions,
             pendingTransactions,
         });
     }
@@ -165,7 +163,6 @@ export const getCardanoProductPosition = ({
         unlocks: [],
         targets,
         operations,
-        transactions: stakingTransactions,
         pendingTransactions,
         warnings,
         details,

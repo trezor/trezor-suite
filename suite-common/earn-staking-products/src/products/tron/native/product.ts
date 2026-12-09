@@ -2,6 +2,7 @@ import type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -12,7 +13,7 @@ import { getTronNativeProductAmountBounds } from './amountBounds';
 import { createTronNativeProductDescriptor } from './descriptor';
 import { getTronNativeProductPosition } from './position';
 import { type TronNativeProductInfoDeps, fetchTronNativeProductInfo } from './productInfo';
-import { getTronSuperRepresentatives } from './utils';
+import { getTronNativeProductTransactions, getTronSuperRepresentatives } from './utils';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 
 export type TronNativeProductDeps = TronNativeProductInfoDeps;
@@ -43,10 +44,20 @@ export const createTronNativeProduct = ({
     const getPosition = (params: GetPositionParams) =>
         getTronNativeProductPosition({ ...params, descriptor, superRepresentatives });
 
+    const getTransactions = (params: GetTransactionsParams) =>
+        getTronNativeProductTransactions({ ...params, transactions: params.transactions });
+
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getTronNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

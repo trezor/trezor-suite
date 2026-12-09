@@ -93,7 +93,6 @@ describe('getSolanaProductPosition', () => {
                 },
             ],
             operations: ['stake', 'unstake'],
-            transactions: [],
             pendingTransactions: [],
             warnings: [],
             details: {
@@ -286,7 +285,6 @@ describe('getSolanaProductPosition', () => {
                 },
             ],
             operations: [],
-            transactions: [{ txid: 'pending-stake', operation: 'stake' }],
             pendingTransactions: [],
             warnings: [],
             details: {
@@ -375,13 +373,6 @@ describe('getSolanaProductPosition', () => {
             account: mockSolanaStakingAccount('active'),
             transactions,
         });
-
-        expect(position?.transactions).toEqual([
-            { txid: 'pending-stake', operation: 'stake' },
-            { txid: 'pending-unstake', operation: 'unstake' },
-            { txid: 'pending-claim', operation: 'withdraw' },
-            { txid: 'confirmed-stake', operation: 'stake' },
-        ]);
         expect(position?.pendingTransactions).toEqual([
             { txid: 'pending-stake', operation: 'stake' },
             { txid: 'pending-unstake', operation: 'unstake' },
@@ -403,11 +394,6 @@ describe('getSolanaProductPosition', () => {
                 }),
             ],
         });
-
-        expect(position?.transactions).toEqual([
-            { txid: 'pending-stake', operation: 'stake' },
-            { txid: 'confirmed-stake', operation: 'stake' },
-        ]);
         expect(position?.pendingTransactions).toEqual([]);
     });
 

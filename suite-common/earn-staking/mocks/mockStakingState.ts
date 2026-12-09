@@ -10,6 +10,7 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import type { AccountKey } from '@suite-common/wallet-types';
 
+import type { StakingAccountTransactions } from '../src/state/stakingPositionsReducer';
 import {
     type StakingState,
     stakingActions,
@@ -23,6 +24,7 @@ type MockStakingStateParams = {
     descriptors?: readonly StakingProductDescriptor[];
     providers?: readonly StakingProvider[];
     positions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
+    transactions?: Partial<Record<AccountKey, StakingAccountTransactions>>;
     sessions?: readonly StakingSession[];
 };
 
@@ -31,23 +33,26 @@ export const mockStakingState = ({
     descriptors = [mockStakingProductDescriptor()],
     providers = [mockStakingProvider()],
     positions = {},
+    transactions = {},
     sessions = [],
 }: MockStakingStateParams = {}): StakingState => {
     const withProducts = stakingReducer(
         stakingInitialState,
         stakingActions.productsRegistered({ platform, descriptors, providers }),
     );
-    const withPositions = Object.entries(positions).reduce(
-        (state, [accountKey, accountPositions]) =>
-            accountPositions === undefined
-                ? state
-                : stakingReducer(
-                      state,
-                      stakingActions.positionsSynced({
-                          accountKey: accountKey as AccountKey,
-                          positions: accountPositions,
-                      }),
-                  ),
+    const accountKeys = [
+        ...new Set([...Object.keys(positions), ...Object.keys(transactions)]),
+    ] as AccountKey[];
+    const withPositions = accountKeys.reduce(
+        (state, accountKey) =>
+            stakingReducer(
+                state,
+                stakingActions.positionsSynced({
+                    accountKey,
+                    positions: positions[accountKey] ?? [],
+                    transactions: transactions[accountKey] ?? {},
+                }),
+            ),
         withProducts,
     );
 

@@ -86,8 +86,6 @@ export const stakingPositionSchema = z.strictObject({
     unlocks: z.array(stakingPositionUnlockSchema).readonly(),
     targets: z.array(stakingPositionTargetSchema).readonly(),
     operations: z.array(stakingOperationSchema).readonly(),
-    /** Every staking transaction of the account the product reads, mined or pending. */
-    transactions: z.array(stakingPositionTransactionSchema).readonly(),
     pendingTransactions: z.array(stakingPositionPendingTransactionSchema).readonly(),
     warnings: z.array(stakingPositionWarningSchema).readonly(),
     details: stakingPositionDetailsSchema.nullable(),

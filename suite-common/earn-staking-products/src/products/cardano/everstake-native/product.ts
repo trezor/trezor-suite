@@ -2,6 +2,7 @@ import type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -11,6 +12,7 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getCardanoProductPosition } from '../position';
 import { type CardanoProductInfoDeps, fetchCardanoProductInfo } from '../productInfo';
+import { getCardanoProductTransactions } from '../utils';
 import { getCardanoEverstakeNativeProductAmountBounds } from './amountBounds';
 import { createCardanoEverstakeNativeProductDescriptor } from './descriptor';
 
@@ -52,10 +54,20 @@ export const createCardanoEverstakeNativeProduct = ({
             ownsPendingFirstStake: true,
         });
 
+    const getTransactions = (params: GetTransactionsParams) =>
+        getCardanoProductTransactions({ ...params, transactions: params.transactions });
+
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getCardanoEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

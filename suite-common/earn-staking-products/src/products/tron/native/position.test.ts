@@ -113,7 +113,6 @@ describe('getTronNativeProductPosition', () => {
                 },
             ],
             operations: ['stake', 'unstake', 'claim', 'vote'],
-            transactions: [],
             pendingTransactions: [],
             warnings: [],
             details: {
@@ -369,11 +368,6 @@ describe('getTronNativeProductPosition', () => {
             account: mockTronStakingAccount('votedLuganodes'),
             transactions: [pendingFreeze, pendingTransfer, confirmedVote],
         });
-
-        expect(position?.transactions).toEqual([
-            { txid: 'pending-freeze', operation: 'stake' },
-            { txid: 'confirmed-vote', operation: 'vote' },
-        ]);
         expect(position?.pendingTransactions).toEqual([
             { txid: 'pending-freeze', operation: 'stake' },
         ]);

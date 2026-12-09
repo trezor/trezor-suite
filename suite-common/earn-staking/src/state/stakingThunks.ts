@@ -1,6 +1,8 @@
 import {
     type GetPositionParams,
+    type GetTransactionsParams,
     type StakingPosition,
+    type StakingPositionTransaction,
     type StakingProductAdapter,
     type StakingProductId,
     assertStakingPosition,
@@ -16,8 +18,10 @@ import {
 import type { AccountKey } from '@suite-common/wallet-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { deepEqual } from '@trezor/utils';
 
 import type { StakingDep } from '../stakingServices';
+import type { StakingAccountTransactions } from './stakingPositionsReducer';
 import {
     getCachedStakingProductInfo,
     getStakingProductInfoQueryOptions,
@@ -45,6 +49,21 @@ const getAdapterPosition = (
         console.warn(`Staking position for ${adapter.descriptor.id} failed: ${reason}`);
 
         return null;
+    }
+};
+
+const getAdapterTransactions = (
+    adapter: StakingProductAdapter,
+    params: GetTransactionsParams,
+): readonly StakingPositionTransaction[] => {
+    try {
+        return adapter.getTransactions(params).transactions;
+    } catch (error) {
+        const reason = error instanceof Error ? error.name : 'unknown error';
+
+        console.warn(`Staking transactions for ${adapter.descriptor.id} failed: ${reason}`);
+
+        return [];
     }
 };
 
@@ -118,7 +137,33 @@ export const syncStakingPositionsThunk = createThunk<
             return [position];
         });
 
-        dispatch(stakingActions.positionsSynced({ accountKey, positions }));
+        // A product reads the history its own contracts wrote, so an account in two products of a
+        // network, as Ethereum with Everstake and Lido, keeps one list per product. The products of
+        // a native network read one and the same list, which they share by reference.
+        const stakingTransactions: StakingAccountTransactions = {};
+        const storedLists: (readonly StakingPositionTransaction[])[] = [];
+
+        adapters.forEach(adapter => {
+            const adapterTransactions = getAdapterTransactions(adapter, { transactions });
+
+            if (adapterTransactions.length === 0) return;
+
+            const sharedList = storedLists.find(list => deepEqual(list, adapterTransactions));
+
+            if (sharedList === undefined) {
+                storedLists.push(adapterTransactions);
+            }
+
+            stakingTransactions[adapter.descriptor.id] = sharedList ?? adapterTransactions;
+        });
+
+        dispatch(
+            stakingActions.positionsSynced({
+                accountKey,
+                positions,
+                transactions: stakingTransactions,
+            }),
+        );
 
         const revalidateAt = getPositionsRevalidateAt(positions);
 
