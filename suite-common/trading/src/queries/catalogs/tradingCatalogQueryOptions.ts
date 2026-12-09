@@ -4,13 +4,10 @@ import { TRADE_API_RELOAD_DATA_AFTER_MS, TRADING_ANONYMOUS_ID } from '../../cons
 import { type TradingCatalog } from '../../thunks/common/tradingCatalogs';
 import { tradeApi } from '../../tradeApi';
 
-/** The catalogs that live in their own query instead of the store. */
-export type TradingQueryCatalog = Extract<TradingCatalog, 'buy' | 'sell' | 'exchange'>;
-
 export type TradingCatalogQueryKey = ReturnType<typeof tradingQueryKeys.catalog>;
 
 export const getTradingCatalogQueryOptions = <TCatalog>(
-    catalog: TradingQueryCatalog,
+    catalog: TradingCatalog,
     fetchCatalog: () => Promise<TCatalog>,
 ) =>
     queryOptions({
