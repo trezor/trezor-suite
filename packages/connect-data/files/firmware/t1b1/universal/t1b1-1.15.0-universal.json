@@ -1,0 +1,13 @@
+{
+    "required": false,
+    "version": [1, 15, 0],
+    "min_bootloader_version": [1, 12, 0],
+    "min_firmware_version": [1, 12, 0],
+    "bootloader_version": [1, 12, 2],
+    "bootloader_hash": "827673121bcd7daa074f2dbe2bb569400c8b1d398116c44cf5e687c23cd5f009",
+    "firmware_revision": "ac0b9396ef4f54b5d546758159ab7bb6aeb2529b",
+    "url": "firmware/t1b1/trezor-t1b1-1.15.0.bin",
+    "fingerprint": "7f4cbf7434549f1f9ce3db0c2e5bbe1d99c453ca52f75acc240ba02fd90b2bbd",
+    "changelog": "* Disable downgrading firmware to lower versions.\n* Lowered the maximum auto-lock delay to 149 hours to match the core firmware.\n* Remove NEM support.\n* Remove Groestlcoin support.\n* Remove SmartCash support.\n* Disable multisig change detection for per-node derivation paths.\n* Disallow spending non-BTC coins from Bitcoin derivation paths.\n* Don't display XPUB with mismatched curve.\n* Improved USB request handling.",
+    "translations": {}
+}
