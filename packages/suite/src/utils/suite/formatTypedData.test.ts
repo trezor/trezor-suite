@@ -29,14 +29,14 @@ describe('utils/suite/formatTypedData', () => {
     });
 
     it.each([
-        ['\u202E0001', 'note: \u202E0001'],
-        ['a\u2066b\u2069', 'note: a\u2066b\u2069'],
-        ['a\u200Bb\uFEFF', 'note: a\u200Bb\uFEFF'],
-        ['a\u{E0041}b', 'note: a\u{E0041}b'],
-        ['a\u3164b', 'note: a\u3164b'],
-        ['a\uFE00b', 'note: a\uFE00b'],
-        ['a\u{E0100}b', 'note: a\u{E0100}b'],
-    ])('shows the format characters in %j raw, so they hide or reorder text', (note, expected) => {
+        ['\u202E0001', 'note: \\u202e0001'],
+        ['a\u2066b\u2069', 'note: a\\u2066b\\u2069'],
+        ['a\u200Bb\uFEFF', 'note: a\\u200bb\\ufeff'],
+        ['a\u{E0041}b', 'note: a\\udb40\\udc41b'],
+        ['a\u3164b', 'note: a\\u3164b'],
+        ['a\uFE00b', 'note: a\\ufe00b'],
+        ['a\u{E0100}b', 'note: a\\udb40\\udd00b'],
+    ])('escapes the format characters in %j that hide or reorder text', (note, expected) => {
         const types = mailTypes([{ name: 'note', type: 'string' }]);
 
         expect(formatTypedDataStruct(types, 'Mail', { note })).toBe(expected);
@@ -128,8 +128,8 @@ describe('utils/suite/formatTypedData', () => {
     it('shows a value that does not fit its type as its JSON, without escaping it again', () => {
         const types = mailTypes([{ name: 'to', type: 'Person' }]);
 
-        expect(formatTypedDataStruct(types, 'Mail', { to: ['say "hi"\n '] })).toBe(
-            'to: ["say \\"hi\\"\\n\\u2028"]',
+        expect(formatTypedDataStruct(types, 'Mail', { to: ['say "hi"\n \u2066'] })).toBe(
+            'to: ["say \\"hi\\"\\n\\u2028\\u2066"]',
         );
     });
 

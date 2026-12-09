@@ -1,11 +1,14 @@
 import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
 
-// A line break inside a value would start a line that reads as another field. The backslash is
-// escaped too, so that an escaped character and the same escape typed as text look different.
-const CHARACTERS_TO_ESCAPE = /[\\\p{Cc}\p{Zl}\p{Zp}]/gu;
+// A line break inside a value would start a line that reads as another field. A format character
+// is invisible or, as a bidi control, reorders the text after it, and a default-ignorable character
+// such as a variation selector or a Hangul filler renders as nothing, so the review would show
+// another value than the device signs. The backslash is escaped too, so that an escaped character
+// and the same escape typed as text look different.
+const CHARACTERS_TO_ESCAPE = /[\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu;
 // JSON.stringify escapes the backslash, the quote and the C0 controls itself. Escaping its escapes
 // again would show backslashes that the value does not hold.
-const CHARACTERS_TO_ESCAPE_IN_JSON = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+const CHARACTERS_TO_ESCAPE_IN_JSON = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu;
 
 const SHORT_ESCAPES: Record<string, string> = {
     '\\': '\\\\',
@@ -14,12 +17,17 @@ const SHORT_ESCAPES: Record<string, string> = {
     '\t': '\\t',
 };
 
+// A format character above U+FFFF, such as a tag character, is escaped as its surrogate pair.
+const toUnicodeEscape = (character: string) =>
+    Array.from(
+        { length: character.length },
+        (_, index) => `\\u${character.charCodeAt(index).toString(16).padStart(4, '0')}`,
+    ).join('');
+
 const escapeCharacters = (text: string, charactersToEscape = CHARACTERS_TO_ESCAPE) =>
     text.replace(
         charactersToEscape,
-        character =>
-            SHORT_ESCAPES[character] ??
-            `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        character => SHORT_ESCAPES[character] ?? toUnicodeEscape(character),
     );
 
 type TypedDataMembers = EthereumSignTypedDataTypes['EIP712Domain'];
