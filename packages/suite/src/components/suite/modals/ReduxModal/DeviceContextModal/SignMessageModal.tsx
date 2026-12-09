@@ -20,7 +20,11 @@ import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { formatTypedData } from '#src/utils/suite/formatTypedData';
+import {
+    type TypedData,
+    formatTypedDataStruct,
+    formatTypedMessage,
+} from '#src/utils/suite/formatTypedData';
 
 const MessageText = styled.pre`
     font-family: monospace;
@@ -53,13 +57,8 @@ export const SignMessageModal = ({
     };
 
     // Connect sends typed data as JSON it serialized after validating it, so it always parses.
-    const typedData:
-        | {
-              types: { EIP712Domain: { name: string }[] };
-              domain: { chainId?: unknown };
-              message: unknown;
-          }
-        | undefined = requestType === 'ethereumSignTypedData' ? JSON.parse(message) : undefined;
+    const typedData: TypedData | undefined =
+        requestType === 'ethereumSignTypedData' ? JSON.parse(message) : undefined;
 
     // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase).
     const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
@@ -153,7 +152,11 @@ export const SignMessageModal = ({
                             paddingType="small"
                         >
                             <MessageText data-testid="@sign-message-modal/domain">
-                                {formatTypedData(typedData.domain)}
+                                {formatTypedDataStruct(
+                                    typedData.types,
+                                    'EIP712Domain',
+                                    typedData.domain,
+                                )}
                             </MessageText>
                         </Card>
                     )}
@@ -171,7 +174,7 @@ export const SignMessageModal = ({
                         paddingType="small"
                     >
                         <MessageText data-testid="@sign-message-modal/message">
-                            {typedData ? formatTypedData(typedData.message) : message}
+                            {typedData ? formatTypedMessage(typedData) : message}
                         </MessageText>
                     </Card>
                 </Column>

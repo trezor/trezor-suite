@@ -1,3 +1,5 @@
+import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
+
 // A line break inside a value would start a line that reads as another field. The backslash is
 // escaped too, so that an escaped character and the same escape typed as text look different.
 const CHARACTERS_TO_ESCAPE = /[\\\p{Cc}\p{Zl}\p{Zp}]/gu;
@@ -20,54 +22,197 @@ const escapeCharacters = (text: string, charactersToEscape = CHARACTERS_TO_ESCAP
             `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
     );
 
-// Structs in typed data nest a few levels. Anything deeper can only sit in keys that `types` does not
-// declare, and it is shown as one line of JSON so that thousands of levels cannot exhaust the stack.
+type TypedDataMembers = EthereumSignTypedDataTypes['EIP712Domain'];
+
+export type TypedData = {
+    types: EthereumSignTypedDataTypes;
+    primaryType: string;
+    domain: { chainId?: unknown };
+    message: unknown;
+};
+
+// A leaf value is shown on its label's line, whole.
+type TypedDataType =
+    | { kind: 'array'; entryTypeName: string; size: number | undefined }
+    | { kind: 'struct'; members: TypedDataMembers }
+    | { kind: 'leaf'; typeName?: string };
+
+type DeclaredMember = { index: number; typeName: string; type: TypedDataType };
+
+// Each type and each struct's member lookup is resolved once, however many values of it the data
+// holds, so the work stays linear in the data.
+type TypedDataContext = {
+    types: EthereumSignTypedDataTypes;
+    memberTypes: Map<string, TypedDataType>;
+    declaredMembers: Map<TypedDataMembers, Map<string, DeclaredMember>>;
+};
+
+// A struct type may refer to itself, so typed data can nest as deep as its JSON does. Past this
+// depth a value is shown as one line of its JSON, undeclared keys included, so that thousands of
+// levels cannot exhaust the stack.
 const MAX_LINES_DEPTH = 32;
 
-const isNonEmptyObject = (value: unknown): value is object =>
-    typeof value === 'object' && value !== null && Object.keys(value).length > 0;
+const ARRAY_TYPE = /^(.*)\[([0-9]*)\]$/;
+const ATOMIC_TYPE = /^(u?int[0-9]*|bytes[0-9]*|string|bool|address)$/;
 
-const formatTypedDataLeaf = (value: unknown) => {
-    if (Array.isArray(value)) {
-        return '[]';
-    }
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
 
-    if (typeof value === 'object' && value !== null) {
-        return '{}';
-    }
+const getStructType = (types: EthereumSignTypedDataTypes, typeName: string): TypedDataType => {
+    const members = Object.hasOwn(types, typeName) ? types[typeName] : undefined;
 
-    return escapeCharacters(String(value));
+    return members ? { kind: 'struct', members } : { kind: 'leaf' };
 };
+
+// Connect resolves a member type in this order. The device asks only for the first n items of a
+// `Type[n]` array, while `Type[0]` counts as dynamic, as in Connect.
+const resolveMemberType = (types: EthereumSignTypedDataTypes, typeName: string): TypedDataType => {
+    const arrayMatch = ARRAY_TYPE.exec(typeName);
+    if (arrayMatch) {
+        return {
+            kind: 'array',
+            entryTypeName: arrayMatch[1] ?? '',
+            size: parseInt(arrayMatch[2] ?? '', 10) || undefined,
+        };
+    }
+
+    return ATOMIC_TYPE.test(typeName) ? { kind: 'leaf', typeName } : getStructType(types, typeName);
+};
+
+const getMemberType = (context: TypedDataContext, typeName: string) => {
+    const cachedType = context.memberTypes.get(typeName);
+    if (cachedType) {
+        return cachedType;
+    }
+
+    const memberType = resolveMemberType(context.types, typeName);
+    context.memberTypes.set(typeName, memberType);
+
+    return memberType;
+};
+
+const getDeclaredMembers = (context: TypedDataContext, members: TypedDataMembers) => {
+    const cachedMembers = context.declaredMembers.get(members);
+    if (cachedMembers) {
+        return cachedMembers;
+    }
+
+    const declaredMembers = new Map<string, DeclaredMember>();
+    members.forEach(({ name, type: typeName }, index) => {
+        const declaredMember = declaredMembers.get(name);
+        if (!declaredMember) {
+            declaredMembers.set(name, {
+                index,
+                typeName,
+                type: getMemberType(context, typeName),
+            });
+        } else if (declaredMember.typeName !== typeName) {
+            // Connect sends the device the value of a repeated name once for every declaration. Under
+            // one type it is shown once; under different types it is shown whole, as one line.
+            declaredMembers.set(name, { ...declaredMember, type: { kind: 'leaf' } });
+        }
+    });
+    context.declaredMembers.set(members, declaredMembers);
+
+    return declaredMembers;
+};
+
+// A value that does not fit its type is shown whole: Connect still sends the device something.
+const formatTypedDataLeaf = (value: unknown) =>
+    typeof value === 'object' && value !== null
+        ? escapeCharacters(JSON.stringify(value), CHARACTERS_TO_ESCAPE_IN_JSON)
+        : escapeCharacters(String(value));
 
 const indentLine = (line: string) => `  ${line}`;
 
+const toLines = (formattedValue: string | string[]) =>
+    typeof formattedValue === 'string' ? [formattedValue] : formattedValue;
+
 // Typed data is shown as `key: value` lines without JSON quotes and braces, as the device shows it.
-// Stripping that punctuation out of the JSON text also dropped it from inside the values, so the
-// lines are built from the parsed data instead.
-const getTypedDataLines = (value: unknown, depth = 0): string[] => {
-    if (!isNonEmptyObject(value)) {
-        return [formatTypedDataLeaf(value)];
+// The lines follow `types`, as Connect does when it sends the data to the device: a key that `types`
+// does not declare is neither signed nor shown there.
+// Returns the text that follows a value's label, or the lines shown under it.
+const formatTypedDataValue = (
+    context: TypedDataContext,
+    type: TypedDataType,
+    value: unknown,
+    depth: number,
+): string | string[] => {
+    // The device asks for no value of a struct without members, so what the data holds is not shown.
+    if (type.kind === 'struct' && type.members.length === 0) {
+        return '{}';
     }
 
-    if (depth > MAX_LINES_DEPTH) {
-        return [escapeCharacters(JSON.stringify(value), CHARACTERS_TO_ESCAPE_IN_JSON)];
+    // Connect sends the device a bool by its truthiness, so the string "false" is signed as true.
+    if (type.kind === 'leaf' && type.typeName === 'bool') {
+        return String(Boolean(value));
     }
 
-    if (Array.isArray(value)) {
-        return value.flatMap(item =>
-            getTypedDataLines(item, depth + 1).map((line, index) =>
-                index === 0 ? `- ${line}` : indentLine(line),
-            ),
-        );
+    if (depth > MAX_LINES_DEPTH || type.kind === 'leaf') {
+        return formatTypedDataLeaf(value);
     }
 
-    return Object.entries(value).flatMap(([key, item]) => {
-        const label = `${escapeCharacters(key)}:`;
+    if (type.kind === 'array') {
+        if (!Array.isArray(value) || value.length === 0) {
+            return formatTypedDataLeaf(value);
+        }
 
-        return isNonEmptyObject(item)
-            ? [label, ...getTypedDataLines(item, depth + 1).map(indentLine)]
-            : [`${label} ${formatTypedDataLeaf(item)}`];
-    });
+        const entryType = getMemberType(context, type.entryTypeName);
+
+        return value
+            .slice(0, type.size)
+            .flatMap(item =>
+                toLines(formatTypedDataValue(context, entryType, item, depth + 1)).map(
+                    (line, index) => (index === 0 ? `- ${line}` : indentLine(line)),
+                ),
+            );
+    }
+
+    if (!isPlainObject(value)) {
+        return formatTypedDataLeaf(value);
+    }
+
+    const declaredMembers = getDeclaredMembers(context, type.members);
+
+    // A declared member the data lacks is not shown either: Connect fails the call on it.
+    const lines = Object.keys(value)
+        .flatMap(name => {
+            const member = declaredMembers.get(name);
+
+            return member ? [{ name, ...member }] : [];
+        })
+        .toSorted((a, b) => a.index - b.index)
+        .flatMap(({ name, type: memberType }) => {
+            const label = `${escapeCharacters(name)}:`;
+            const formattedValue = formatTypedDataValue(
+                context,
+                memberType,
+                value[name],
+                depth + 1,
+            );
+
+            return typeof formattedValue === 'string'
+                ? [`${label} ${formattedValue}`]
+                : [label, ...formattedValue.map(indentLine)];
+        });
+
+    return lines.length > 0 ? lines : '{}';
 };
 
-export const formatTypedData = (value: unknown) => getTypedDataLines(value).join('\n');
+// Connect and the device take the domain and the primary type as struct names, whatever they
+// look like, so `uint256` or `Mail[]` there still names a struct.
+export const formatTypedDataStruct = (
+    types: EthereumSignTypedDataTypes,
+    typeName: string,
+    value: unknown,
+) => {
+    const context: TypedDataContext = { types, memberTypes: new Map(), declaredMembers: new Map() };
+
+    return toLines(formatTypedDataValue(context, getStructType(types, typeName), value, 0)).join(
+        '\n',
+    );
+};
+
+// With `EIP712Domain` as the primary type the device signs the domain alone and ignores the message.
+export const formatTypedMessage = ({ types, primaryType, message }: TypedData) =>
+    primaryType === 'EIP712Domain' ? '' : formatTypedDataStruct(types, primaryType, message);
