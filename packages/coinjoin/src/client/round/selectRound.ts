@@ -1,7 +1,11 @@
 import type { Logger } from '@trezor/logger';
 import { arrayPartition, arrayToDictionary } from '@trezor/utils';
 
-import { ROUND_SELECTION_MAX_OUTPUTS, ROUND_SELECTION_REGISTRATION_OFFSET } from '../../constants';
+import {
+    ROUND_MIN_OUTPUT_AMOUNT_SANITY,
+    ROUND_SELECTION_MAX_OUTPUTS,
+    ROUND_SELECTION_REGISTRATION_OFFSET,
+} from '../../constants';
 import { RoundPhase, SessionPhase, WabiSabiProtocolErrorCode } from '../../enums';
 import type { AliceGenerator, AliceShape } from '../../types/alice';
 import type { CoinjoinPrisonShape } from '../../types/prison';
@@ -39,6 +43,32 @@ const releaseRefusedBlameRound = ({ blameOf, prison, logger }: ReleaseRefusedBla
     prison.releaseBlameOfInmates(blameOf);
 };
 
+type IsRoundFeeAboveAccountLimitParams = {
+    round: CoinjoinRoundShape;
+    account: Pick<Account, 'accountKey' | 'maxFeePerKvbyte' | 'maxCoordinatorFeeRate'>;
+    logger: Logger;
+};
+
+// Fee limits of the account apply to regular and blame rounds alike, the skip is logged.
+const isRoundFeeAboveAccountLimit = ({
+    round,
+    account,
+    logger,
+}: IsRoundFeeAboveAccountLimitParams): boolean => {
+    const { MiningFeeRate, CoordinationFeeRate } = round.roundParameters;
+    const isFeeAboveLimit =
+        MiningFeeRate > account.maxFeePerKvbyte ||
+        CoordinationFeeRate.Rate > account.maxCoordinatorFeeRate;
+
+    if (isFeeAboveLimit) {
+        logger.info(
+            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees too high ${MiningFeeRate} ${CoordinationFeeRate.Rate}`,
+        );
+    }
+
+    return isFeeAboveLimit;
+};
+
 // Basic preselect CoinjoinRound candidates
 // reuse existing CoinjoinRounds or create new one
 export const getRoundCandidates = ({
@@ -70,9 +100,15 @@ export const getRoundCandidates = ({
             }
         })
         .filter(round => {
+            const { MinInputCountByRound, AllowedOutputAmounts } = round.roundParameters;
             // MinInputCountByRound is not part of the round id, so the filter only preselects
             // rounds, assertRoundInputs checks the actual inputs.
-            if (round.roundParameters.MinInputCountByRound >= minInputCount) return true;
+            if (
+                MinInputCountByRound >= minInputCount &&
+                AllowedOutputAmounts.Min < ROUND_MIN_OUTPUT_AMOUNT_SANITY
+            ) {
+                return true;
+            }
 
             // no round is created for these inputs, so nothing else would release them
             releaseRefusedBlameRound({ blameOf: round.blameOf, prison, logger });
@@ -288,9 +324,16 @@ const selectInputsForBlameRound = ({
 }: SelectInputsForRoundProps) =>
     roundCandidates.find(round => {
         const inputs: AliceShape[] = [];
+        let isRefusedByAccount = false;
         accountCandidates.forEach(account => {
             const utxos = account.blameOf ? account.blameOf[round.blameOf] : null;
             if (utxos && utxos.length > 0) {
+                if (isRoundFeeAboveAccountLimit({ round, account, logger })) {
+                    isRefusedByAccount = true;
+
+                    return;
+                }
+
                 logger.info(
                     `Found blame round for account ~~${account.accountKey}~~ with ${utxos.length} inputs`,
                 );
@@ -307,6 +350,12 @@ const selectInputsForBlameRound = ({
             logger.info(`Created blame round ~~${round.id}~~ with ${round.inputs.length} inputs`);
 
             return true;
+        }
+
+        // Refused by every account with inputs for it. Once some account joins the round,
+        // CoinjoinClient releases the inputs of the refusing ones together with the others.
+        if (isRefusedByAccount) {
+            releaseRefusedBlameRound({ blameOf: round.blameOf, prison: round.prison, logger });
         }
 
         return false;
@@ -370,17 +419,7 @@ export const selectInputsForRound = async ({
                         AnonymitySet: utxo.anonymityLevel as number,
                     }));
 
-                    // skip Round candidate if fees are greater than allowed by account
-                    if (
-                        roundParameters.MiningFeeRate > account.maxFeePerKvbyte ||
-                        roundParameters.CoordinationFeeRate.Rate > account.maxCoordinatorFeeRate
-                    ) {
-                        logger.info(
-                            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees too high ${roundParameters.MiningFeeRate} ${roundParameters.CoordinationFeeRate.Rate}`,
-                        );
-
-                        return [];
-                    }
+                    if (isRoundFeeAboveAccountLimit({ round, account, logger })) return [];
 
                     // ...finally call get liquidityClue and
                     // try to select the best utxos combination for given Round
