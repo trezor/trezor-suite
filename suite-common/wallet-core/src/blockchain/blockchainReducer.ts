@@ -27,15 +27,18 @@ import {
 
 export type BlockchainState = BlockchainNetworks;
 
-const initialStatePredefined: Partial<BlockchainState> = {};
-
 export type BlockchainRootState = { wallet: { blockchain: BlockchainState } };
 
-const createDefaultBlockchain = (symbol: NetworkSymbol): Blockchain => ({
+export const DEFAULT_BLOCKCHAIN: Readonly<Blockchain> = {
     connected: false,
     blockHash: '0',
     blockHeight: 0,
     version: '0',
+    backends: {},
+};
+
+const createDefaultBlockchain = (symbol: NetworkSymbol): Blockchain => ({
+    ...DEFAULT_BLOCKCHAIN,
     backends:
         symbol === 'regtest'
             ? {
@@ -46,14 +49,6 @@ const createDefaultBlockchain = (symbol: NetworkSymbol): Blockchain => ({
               }
             : {},
 });
-
-const DEFAULT_BLOCKCHAIN: Blockchain = {
-    connected: false,
-    blockHash: '0',
-    blockHeight: 0,
-    version: '0',
-    backends: {},
-};
 
 const ensureBlockchain = (state: BlockchainState, symbol: NetworkSymbol): Blockchain => {
     const existing = state[symbol];
@@ -66,14 +61,12 @@ const ensureBlockchain = (state: BlockchainState, symbol: NetworkSymbol): Blockc
 };
 
 // fill initial state, those values will be changed by BLOCKCHAIN.UPDATE_FEE action
-export const blockchainInitialState: BlockchainNetworks = networksCollection.reduce(
-    (state, network) => {
+export const blockchainInitialState: BlockchainNetworks =
+    networksCollection.reduce<BlockchainState>((state, network) => {
         state[network.symbol] = createDefaultBlockchain(network.symbol);
 
         return state;
-    },
-    initialStatePredefined as BlockchainState,
-);
+    }, {});
 
 const writeIdentityConnection = (
     state: BlockchainState,

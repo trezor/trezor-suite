@@ -80,8 +80,9 @@ export const NetworkList = ({
             {networks.map(network => {
                 const { symbol, name, support } = network;
                 const blockchainInfo = blockchain[symbol];
-                const hasCustomBackend = !!blockchainInfo?.backends.selected;
-                const backendStatus = getBackendStatus(blockchainInfo ?? { connected: false });
+                const backendStatus = blockchainInfo?.backends.selected
+                    ? getBackendStatus(blockchainInfo)
+                    : undefined;
 
                 const firmwareSupportRestriction =
                     deviceModelInternal && support?.[deviceModelInternal];
@@ -123,7 +124,7 @@ export const NetworkList = ({
                         <NetworkCard
                             symbol={symbol}
                             name={name}
-                            backendStatus={hasCustomBackend ? backendStatus : undefined}
+                            backendStatus={backendStatus}
                             isDisabled={isDisabled}
                             isEnabled={isEnabled}
                             isCardClickable={isCardClickable}

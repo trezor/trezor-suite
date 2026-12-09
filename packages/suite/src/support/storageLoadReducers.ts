@@ -35,7 +35,7 @@ import type { BioAuthState } from '../reducers/bioAuth/bioAuthReducer';
 export const storageLoadReducers = {
     storageLoadBlockchain: (state: BlockchainState, { payload }: StorageLoadAction) => {
         payload.backendSettings.forEach(backend => {
-            const blockchain = state[backend.key as keyof typeof state];
+            const blockchain = state[backend.key];
 
             if (blockchain) {
                 blockchain.backends = backend.value;

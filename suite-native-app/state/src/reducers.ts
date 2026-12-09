@@ -140,7 +140,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
 
     const blockchainPersistedReducer = preparePersistReducer({
         reducer: blockchainReducer,
-        // TODO(#32215): BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
+        // TODO: BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
         persistedKeys: deps.getSupportedNetworks(),
@@ -152,7 +152,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
 
     const explorerPersistedReducer = preparePersistReducer({
         reducer: explorerReducer,
-        // TODO(#32215): BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
+        // TODO: BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
         persistedKeys: deps.getSupportedNetworks() as readonly LegacyNetworkSymbol[],
