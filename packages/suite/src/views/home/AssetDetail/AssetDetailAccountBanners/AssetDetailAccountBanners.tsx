@@ -6,7 +6,7 @@ import {
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
-import { AccountBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/BackendDisconnected';
+import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/BackendDisconnected';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { ReserveBanner } from '#src/components/wallet/WalletLayout/AccountBanners/ReserveBanner';
@@ -17,7 +17,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { AssetDetailAccountName } from './AssetDetailAccountName';
 import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
 import { AssetDetailImportedBanner } from './AssetDetailImportedBanner';
-import { getAccountsByBackendConnection, isAccountHoldingAsset } from './assetDetailBannerAccounts';
+import { isAccountHoldingAsset } from './assetDetailBannerAccounts';
 
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
@@ -61,9 +61,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
 
     return (
         <>
-            {getAccountsByBackendConnection(accounts).map(account => (
-                <AccountBackendDisconnected key={account.key} account={account} />
-            ))}
+            <AccountsBackendDisconnected symbol={networkSymbol} accounts={accounts} />
             <DeviceUnavailable />
             {reserveAccounts.map(account => (
                 <ReserveBanner

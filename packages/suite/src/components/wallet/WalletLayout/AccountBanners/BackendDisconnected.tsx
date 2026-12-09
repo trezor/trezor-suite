@@ -13,25 +13,22 @@ import { useServices } from '@trezor/dependency-injection';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';
+import {
+    type BackendConnection,
+    useBackendsReconnection,
+} from '#src/hooks/settings/backends/useBackendReconnection';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type DisconnectedNotificationProps = {
     symbol: NetworkSymbol;
-    identity?: string;
-    resolveTime: number | undefined;
+    connections: readonly BackendConnection[];
 };
 
-const DisconnectedNotification = ({
-    symbol,
-    identity,
-    resolveTime,
-}: DisconnectedNotificationProps) => {
+const DisconnectedNotification = ({ symbol, connections }: DisconnectedNotificationProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
+    const { reconnect, isReconnecting, countdownSeconds } = useBackendsReconnection(
         symbol,
-        identity,
-        resolveTime,
+        connections,
     );
     const hasCustomBackend = useSelector(state => selectIsCustomBackendConfigured(state, symbol));
 
@@ -75,36 +72,44 @@ const DisconnectedNotification = ({
     );
 };
 
-type AccountBackendDisconnectedProps = {
-    account: Account;
+type AccountsBackendDisconnectedProps = {
+    symbol: NetworkSymbol;
+    /** Accounts of the `symbol` network. */
+    accounts: readonly Account[];
 };
 
-/** The notice for the backend one account is loaded from, wherever that account is shown. */
-export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnectedProps) => {
-    const networkBlockchain = useSelector(state =>
-        selectNetworkBlockchainInfo(state, account.symbol),
-    );
+/**
+ * One notice for the backend connections the accounts are loaded through, however many of them
+ * are down. Accounts without an identity share the network's connection.
+ */
+export const AccountsBackendDisconnected = ({
+    symbol,
+    accounts,
+}: AccountsBackendDisconnectedProps) => {
+    const networkBlockchain = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
     const online = useSelector(selectIsSuiteOnline);
 
     if (!online) return null;
 
-    // TODO handle non-standard backends differently
-    if (!isTrezorConnectBackendType(account.backendType)) return null;
+    const disconnected = new Map<string | undefined, BackendConnection>();
 
-    const identity = tryGetAccountIdentity(account);
+    accounts
+        // TODO handle non-standard backends differently
+        .filter(account => isTrezorConnectBackendType(account.backendType))
+        .forEach(account => {
+            const identity = tryGetAccountIdentity(account);
+            const chain =
+                (identity && networkBlockchain.identityConnections?.[identity]) ??
+                networkBlockchain;
 
-    const chain =
-        (identity && networkBlockchain.identityConnections?.[identity]) ?? networkBlockchain;
+            if (!chain.connected) {
+                disconnected.set(identity, { identity, resolveTime: chain.reconnectionTime });
+            }
+        });
 
-    if (chain.connected) return null;
+    if (disconnected.size === 0) return null;
 
-    return (
-        <DisconnectedNotification
-            symbol={account.symbol}
-            identity={identity}
-            resolveTime={chain.reconnectionTime}
-        />
-    );
+    return <DisconnectedNotification symbol={symbol} connections={[...disconnected.values()]} />;
 };
 
 export const BackendDisconnected = () => {
@@ -112,5 +117,10 @@ export const BackendDisconnected = () => {
 
     if (selectedAccount.status !== 'loaded') return null;
 
-    return <AccountBackendDisconnected account={selectedAccount.account} />;
+    return (
+        <AccountsBackendDisconnected
+            symbol={selectedAccount.account.symbol}
+            accounts={[selectedAccount.account]}
+        />
+    );
 };
