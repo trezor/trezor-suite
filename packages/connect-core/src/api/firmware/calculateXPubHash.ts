@@ -4,7 +4,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import type { XPubHashesPerBip43Path } from '@trezor/connect-common';
 
 /**
- * For cases where we want to store and compare xpubs to each other, it's better to hash them to ensure privacy.
+ * For cases where we want to store and compare xpubs to each other, we store their SHA256 hash instead to ensure privacy.
  * This function provides a conventional way to hash them.
  */
 export const calculateXPubHash = (xpub: string): string =>
