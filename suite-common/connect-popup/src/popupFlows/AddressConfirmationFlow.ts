@@ -42,13 +42,15 @@ export abstract class AddressConfirmationFlow<
         const bundledResponse = (
             Array.isArray(response.payload) ? response.payload : [response.payload]
         ) as (Address | PublicKey)[];
+        // Connect answers with the wallet it has exported from, see `connectPopupVerifyAddressThunk`.
+        const exportedDevice = 'device' in response ? response.device : undefined;
         const addresses = bundledResponse.map((item, index) => ({
             // `displayablePublicKey` is the string the device shows for the key, so the user
             // can compare it as is.
             address: 'address' in item ? item.address : item.displayablePublicKey,
             validated: 'not-started' as const,
             loading: false,
-            validatePayload: bundle ? bundle[index] : this.payload,
+            validatePayload: { ...(bundle ? bundle[index] : this.payload), device: exportedDevice },
         }));
 
         this.dispatch(connectPopupActions.confirmAddresses({ addresses, exported: false }));

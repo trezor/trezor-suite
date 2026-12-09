@@ -1,3 +1,4 @@
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { getNetwork } from '@suite-common/wallet-config';
 import { sendFormActions } from '@suite-common/wallet-core';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
@@ -28,15 +29,19 @@ jest.mock('@trezor/connect', () => ({
     default: { ethereumGetAddress: jest.fn(), ethereumDescribeTransaction: jest.fn() },
 }));
 
-jest.mock('@suite-common/device', () => ({
-    ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => ({ path: '1', instance: 0, useEmptyPassphrase: true }),
-}));
-
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
-    selectAccountForNetworkSymbolAndPath: () => ({ key: 'account-key', tokens: [accountToken] }),
+    selectAccountsByDeviceStateAndNetworkSymbol: () => [
+        { key: 'account-key', path: "m/44'/60'/0'/0/0", tokens: [accountToken] },
+    ],
 }));
+
+const device = mockSuiteDevice({
+    path: '1',
+    instance: 0,
+    useEmptyPassphrase: true,
+    state: { staticSessionId: 'descriptor@device-id:0' },
+});
 
 const mockedGetAddress = TrezorConnect.ethereumGetAddress as jest.Mock;
 const mockedDescribe = TrezorConnect.ethereumDescribeTransaction as jest.Mock;
@@ -52,7 +57,10 @@ const runPreCall = ({ payload, source, dispatch }: RunPreCallParams) => {
         { method: 'ethereumSignTransaction', payload, source },
         {
             dispatch,
-            getState: () => ({}),
+            getState: () => ({
+                device: { devices: [device] },
+                connectPopup: { activeCall: { deviceKey: device.key } },
+            }),
             signal: new AbortController().signal,
         },
     );

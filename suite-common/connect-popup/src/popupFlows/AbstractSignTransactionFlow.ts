@@ -1,7 +1,7 @@
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     accountsActions,
-    selectAccountForNetworkSymbolAndPath,
+    selectAccountsByDeviceStateAndNetworkSymbol,
     sendFormActions,
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
@@ -24,6 +24,7 @@ import {
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
+import { selectConnectPopupCallDevice } from '../connectPopupReducer';
 
 type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
@@ -64,9 +65,17 @@ export abstract class AbstractSignTransactionFlow<
 
     protected selectSigningAccount(path: DerivationPath, network: SigningAccountNetwork) {
         const bip43Path = getSerializedPath(validatePath(path)) as Bip43Path;
-        const existingAccount = network.isHidden
+        // An account of the wallet the call is bound to, which signs the transaction.
+        const deviceState = network.isHidden
             ? undefined
-            : selectAccountForNetworkSymbolAndPath(this.getState(), network.symbol, bip43Path);
+            : selectConnectPopupCallDevice(this.getState())?.state;
+        const existingAccount = deviceState
+            ? selectAccountsByDeviceStateAndNetworkSymbol(
+                  this.getState(),
+                  deviceState,
+                  network.symbol,
+              ).find(account => account.path === bip43Path)
+            : undefined;
         const account = existingAccount ?? this.createPlaceholderAccount(bip43Path, network);
 
         this.dispatch(
@@ -134,7 +143,7 @@ export abstract class AbstractSignTransactionFlow<
         path: DerivationPath,
     ) {
         if (this.source.type !== 'desktop-ws' && this.source.type !== 'web') {
-            const device = this.getSelectedDevice();
+            const device = this.getCallDevice();
             const accountAddress = await getAddress({ path, device, showOnTrezor: false });
             if (!accountAddress.success) throw new Error(accountAddress.error.message);
             this.dispatch(
