@@ -1,7 +1,10 @@
 import { type useNetworkStakingRate } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
-import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import {
+    mockStakingPosition,
+    mockStakingProductDescriptor,
+} from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -53,13 +56,24 @@ type RenderEarnSectionParams = {
     networkSymbol: NetworkSymbol;
     formattedBalance: string;
     stakingRate?: number;
+    hasOutdatedProvider?: boolean;
 };
 
 const renderEarnSection = ({
     networkSymbol,
     formattedBalance,
     stakingRate,
+    hasOutdatedProvider = false,
 }: RenderEarnSectionParams) => {
+    const account = mockWalletAccount({
+        symbol: networkSymbol,
+        deviceState: DEVICE_STATE,
+        formattedBalance,
+        // The warning asks for a transaction, so it needs a spendable balance.
+        availableBalance: hasOutdatedProvider ? '10000000' : '0',
+    });
+    const product = stakingProducts.find(descriptor => descriptor.networkSymbol === networkSymbol);
+
     mockRouteParams = { networkSymbol };
     mockUseNetworkStakingRate.mockImplementation(params => ({
         rate: stakingRate ?? null,
@@ -72,17 +86,28 @@ const renderEarnSection = ({
             device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
             networks: mockNetworksState([networkSymbol]),
             earn: {
-                staking: mockStakingState({ platform: 'mobile', descriptors: stakingProducts }),
+                staking: mockStakingState({
+                    platform: 'mobile',
+                    descriptors: stakingProducts,
+                    positions:
+                        hasOutdatedProvider && product
+                            ? {
+                                  [account.key]: [
+                                      mockStakingPosition({
+                                          productId: product.id,
+                                          warnings: [
+                                              {
+                                                  code: 'outdated-provider',
+                                                  providerId: product.providerId,
+                                              },
+                                          ],
+                                      }),
+                                  ],
+                              }
+                            : {},
+                }),
             },
-            wallet: {
-                accounts: [
-                    mockWalletAccount({
-                        symbol: networkSymbol,
-                        deviceState: DEVICE_STATE,
-                        formattedBalance,
-                    }),
-                ],
-            },
+            wallet: { accounts: [account] },
         },
     });
 };
@@ -128,6 +153,22 @@ describe('AssetDetailEarnSection', () => {
         expect(
             screen.getByText(getTranslation('moduleAssets.assetDetailScreen.earnSection.unstaked')),
         ).toBeTruthy();
+    });
+
+    it('warns that a Cardano stake with an outdated provider earns no rewards', async () => {
+        const bannerTitle = getTranslation(
+            'earn.stakingManagementScreen.cardanoNotEarningBanner.title',
+        );
+
+        await renderEarnSection({ networkSymbol: asNetworkSymbol('ada'), formattedBalance: '10' });
+        expect(screen.queryByText(bannerTitle)).toBeNull();
+
+        await renderEarnSection({
+            networkSymbol: asNetworkSymbol('ada'),
+            formattedBalance: '10',
+            hasOutdatedProvider: true,
+        });
+        expect(screen.getByText(bannerTitle)).toBeTruthy();
     });
 
     it('hides an asset with no balance', async () => {
