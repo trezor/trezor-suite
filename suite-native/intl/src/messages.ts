@@ -4386,6 +4386,7 @@ export const messages = {
             swapStep: {
                 title: 'Review your swap',
                 nextStepTitle: 'Swap',
+                approvalRequired: 'Approval required',
             },
         },
         tradingReviewOutputs: {

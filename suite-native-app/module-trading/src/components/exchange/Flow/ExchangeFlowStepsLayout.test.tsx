@@ -57,6 +57,7 @@ describe('ExchangeFlowStepsLayout', () => {
         ).toBeOnTheScreen();
         expect(screen.getByTestId('@step-cards/next')).toHaveTextContent(
             getTranslation('stepCards.stepper', { stepNumber: 3, stepCount: 3 }) + SWAP_NEXT_TITLE,
+            { exact: false },
         );
     });
 });
