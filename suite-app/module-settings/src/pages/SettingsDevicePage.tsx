@@ -8,6 +8,7 @@ import { setConnectionModal, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { isRecoveryInProgress } from '@suite/recovery';
+import { selectIsDeviceTutorialSupported } from '@suite-common/device';
 import { selectIsDeviceAuthenticityCheckSupported } from '@suite-common/device-authenticity';
 import { Context } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -89,6 +90,7 @@ export const SettingsDevicePage = () => {
     const bitcoinOnlyDevice = isBitcoinOnlyDevice(device);
     const shouldShowNoDeviceEshopBanner = useSelector(selectShouldShowNoDeviceEshopSettingsBanner);
     const supportsDeviceAuthentication = useSelector(selectIsDeviceAuthenticityCheckSupported);
+    const isDeviceTutorialSupported = useSelector(selectIsDeviceTutorialSupported);
 
     if (noTransportAvailable || deviceSettingsUnavailable(device)) {
         return (
@@ -145,7 +147,6 @@ export const SettingsDevicePage = () => {
         isNormalMode || (initializeMode && supportsDeviceAuthentication);
 
     const isThpDevice = device?.thp !== undefined;
-    const isDeviceTutorialSupported = !device.unavailableCapabilities?.tutorial;
 
     const bootloaderDescription = getHowToGetFromBootloaderInstructionsMap({ deviceModelInternal });
 
