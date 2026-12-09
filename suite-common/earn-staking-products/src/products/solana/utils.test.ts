@@ -1,8 +1,15 @@
-import { type StakingAccount } from '@suite-common/earn-staking-common';
-import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
+import { type StakingAccount, type StakingTransaction } from '@suite-common/earn-staking-common';
+import {
+    mockStakingAccount,
+    mockStakingTransaction,
+} from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getSolanaExpectedEpochReward, parseSolanaStakeAccounts } from './utils';
+import {
+    getSolanaExpectedEpochReward,
+    getSolanaStakingOperation,
+    parseSolanaStakeAccounts,
+} from './utils';
 import { toStakingAmount } from '../../utils/stakingAmounts';
 
 describe('utils', () => {
@@ -129,5 +136,20 @@ describe('utils', () => {
             expect(parseSolanaStakeAccounts(mockSolanaAccount({}))).toEqual([]);
             expect(parseSolanaStakeAccounts(mockSolanaAccount(undefined))).toEqual([]);
         });
+    });
+});
+
+describe('getSolanaStakingOperation', () => {
+    // A hostile backend could send a key of Object.prototype, which the store would freeze.
+    it('reads no operation for a stake type of Object.prototype', () => {
+        const transaction = mockStakingTransaction({
+            // The backend's data is not checked against the stake types it should send.
+            solanaSpecific: {
+                status: 'confirmed',
+                stakeOperation: { type: '__proto__', amount: '1' },
+            } as unknown as StakingTransaction['solanaSpecific'],
+        });
+
+        expect(getSolanaStakingOperation(transaction)).toBeUndefined();
     });
 });

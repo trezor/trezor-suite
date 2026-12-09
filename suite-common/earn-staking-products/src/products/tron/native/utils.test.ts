@@ -1,5 +1,8 @@
 import type { StakingAccount } from '@suite-common/earn-staking-common';
-import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
+import {
+    mockStakingAccount,
+    mockStakingTransaction,
+} from '@suite-common/earn-staking-common/mocks';
 import {
     MOCK_STAKING_NOW_SECONDS,
     MOCK_TRON_LUGANODES_SR,
@@ -8,7 +11,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getParsedTronStakingInfo } from './utils';
+import { getParsedTronStakingInfo, getTronStakingOperation } from './utils';
 
 type TronStakingInfo = NonNullable<
     NonNullable<NonNullable<StakingAccount['misc']>['tronResources']>['stakingInfo']
@@ -204,5 +207,14 @@ describe('utils', () => {
                 getParsedTronStakingInfo({ account: mockTronAccount(stakingInfo) }),
             ).toBeNull();
         });
+    });
+});
+
+describe('getTronStakingOperation', () => {
+    // A hostile backend could send a key of Object.prototype, which the store would freeze.
+    it('reads no operation for a contract type of Object.prototype', () => {
+        const transaction = mockStakingTransaction({ tronSpecific: { contractType: '__proto__' } });
+
+        expect(getTronStakingOperation(transaction)).toBeUndefined();
     });
 });

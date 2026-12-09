@@ -22,6 +22,7 @@ import {
     getCardanoDrepId,
 } from '@trezor/network-cardano-suite-common';
 import { exhaustive } from '@trezor/type-utils';
+import { getOwnValue } from '@trezor/utils';
 
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
@@ -92,7 +93,7 @@ export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => 
     }
 
     const drepId = getCardanoDrepId({ drepId: drep.id, hasScript: drep.hasScript });
-    const providerId = CARDANO_DREP_PROVIDER_IDS[drepId];
+    const providerId = getOwnValue(CARDANO_DREP_PROVIDER_IDS, drepId);
 
     switch (drepId) {
         case CARDANO_ALWAYS_ABSTAIN_DREP_ID:
@@ -112,7 +113,9 @@ export const getCardanoStakingOperation = ({
 }: StakingTransaction): StakingOperation | undefined => {
     const subtype = cardanoSpecific?.subtype;
 
-    return subtype === undefined ? undefined : CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype];
+    return subtype === undefined
+        ? undefined
+        : getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype);
 };
 
 const isLaterStakingTransaction = (a: StakingTransaction, b: StakingTransaction): boolean => {
@@ -159,7 +162,7 @@ export const getCardanoDelegatedAt = ({
     if (
         latest === null ||
         subtype === undefined ||
-        CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype] !== 'stake' ||
+        getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype) !== 'stake' ||
         !latest.blockTime
     ) {
         return null;
