@@ -20,6 +20,7 @@ import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { simplifyJSON } from '#src/utils/suite/formatTypedData';
 
 const MessageText = styled.pre`
     font-family: monospace;
@@ -35,13 +36,6 @@ interface SignMessageModalProps {
     coin?: string;
     serializedPath?: string;
 }
-
-export const simplifyJSON = (object: any) =>
-    JSON.stringify(object, null, 2)
-        .replace(/[{}",[\]]/g, '')
-        .replace(/^\s{2}/gm, '')
-        .replace(/\n\s*\n/gm, '\n')
-        .trim();
 
 export const SignMessageModal = ({
     device,
