@@ -5,14 +5,18 @@ import { installNavigationLock } from './navigationLock';
 
 const WEB_CONTENTS_ID = 7;
 const NAVIGATION_URL = 'https://example.com/';
+const APP_URL = 'file:///app/index.html';
 
 const setup = ({ isInAppBrowser = false } = {}) => {
-    const contents = Object.assign(new EventEmitter(), { id: WEB_CONTENTS_ID });
+    const contents = Object.assign(new EventEmitter(), {
+        id: WEB_CONTENTS_ID,
+        getURL: () => APP_URL,
+    });
     const deps = {
         isInAppBrowser: jest.fn(() => isInAppBrowser),
         logger: { error: jest.fn() },
     };
-    installNavigationLock(contents as unknown as Pick<WebContents, 'id' | 'on'>, deps);
+    installNavigationLock(contents as unknown as Pick<WebContents, 'id' | 'on' | 'getURL'>, deps);
 
     return { contents, deps };
 };
