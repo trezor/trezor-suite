@@ -1,10 +1,10 @@
-import { ImageBackground, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
 import { selectDeviceInternalModel } from '@suite-common/device';
 import { injectNativeAnalytics } from '@suite-native/analytics';
-import { Box, Button, HStack, IconButton, Text, VStack } from '@suite-native/atoms';
+import { Box, Button, HStack, IconButton, Image, Text, VStack } from '@suite-native/atoms';
 import { setIsOnboardingFeedbackBannerEnabled } from '@suite-native/banners';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
@@ -54,12 +54,12 @@ export const OnboardingFeedbackBanner = () => {
     };
 
     return (
-        <ImageBackground
-            source={require('../../../assets/onboardingSurveyBannerBackground.webp')}
-            resizeMode="cover"
-            style={applyStyle(containerStyle)}
-            fadeDuration={0}
-        >
+        <Box style={applyStyle(containerStyle)}>
+            <Image
+                source={require('../../../assets/onboardingSurveyBannerBackground.webp')}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+            />
             <Box style={applyStyle(overlayStyle)} />
             <HStack style={{ flexGrow: 1 }}>
                 <VStack flex={1} justifyContent="space-between" paddingTop="sp4">
@@ -95,6 +95,6 @@ export const OnboardingFeedbackBanner = () => {
                     />
                 </Box>
             </HStack>
-        </ImageBackground>
+        </Box>
     );
 };
