@@ -304,14 +304,14 @@ const test = suiteBaseTest.extend<Fixtures>({
         await evoluClient.dispose();
     },
     // The timespan must wrap measurePerformance, or opening it lands inside the measured time.
-    perf: async ({ page, measurePerf, lighthouseFlow }, use, testInfo) => {
+    perf: async ({ page, target, measurePerf, lighthouseFlow }, use, testInfo) => {
         if (!measurePerf) {
             throw new Error('perf.measure requires test.use({ measurePerf: true }).');
         }
         await use({
             measure: (scenario, interaction) =>
                 lighthouseFlow.recordStep(scenario, () =>
-                    measurePerformance(page, testInfo, scenario, interaction),
+                    measurePerformance(page, testInfo, target, scenario, interaction),
                 ),
         });
     },

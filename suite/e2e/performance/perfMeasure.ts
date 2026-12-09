@@ -14,7 +14,8 @@ import {
 } from '@trezor/perf-e2e';
 
 import { isLighthouseEnabled } from './lighthouseConfig';
-import { budgetsFor, targetOf } from './platformBudgets';
+import { budgetsFor } from './platformBudgets';
+import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
 
 /**
  * The ceiling on the wait for the page to settle, not the wait itself: the metrics are read as soon
@@ -38,6 +39,7 @@ const MAX_SETTLE_MS = 400;
 export const measurePerformance = async (
     page: Page,
     testInfo: TestInfo,
+    target: PlaywrightTarget,
     scenario: string,
     interaction: () => Promise<void>,
 ): Promise<PerfMetrics | null> => {
@@ -70,7 +72,7 @@ export const measurePerformance = async (
     const current = await page.evaluate(readPerfMetrics);
 
     const model = testInfo.project.name;
-    const { baselines, limits } = budgetsFor(targetOf(testInfo.project.use));
+    const { baselines, limits } = budgetsFor(target);
     const comparison = compareScenario(
         scenario,
         current,
