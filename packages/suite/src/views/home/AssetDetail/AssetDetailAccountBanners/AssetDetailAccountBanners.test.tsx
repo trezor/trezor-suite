@@ -25,7 +25,7 @@ const ADA = asNetworkSymbol('ada');
 
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
-const CARDANO_LEGACY_BANNER = '@asset-detail/cardano-legacy-banner';
+const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 
 type MockAccountParams = Pick<Account, 'index' | 'balance'> & Partial<Account>;

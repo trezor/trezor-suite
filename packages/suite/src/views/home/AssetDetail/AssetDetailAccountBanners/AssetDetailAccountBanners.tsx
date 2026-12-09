@@ -1,3 +1,4 @@
+import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import {
     selectListedWalletAssetContractAddress,
@@ -9,6 +10,7 @@ import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
 import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/BackendDisconnected';
+import { CardanoLegacyBanner } from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { ReserveBanner } from '#src/components/wallet/WalletLayout/AccountBanners/ReserveBanner';
@@ -16,8 +18,6 @@ import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { AssetDetailAccountName } from './AssetDetailAccountName';
-import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
 import { isAccountHoldingAsset } from './assetDetailBannerAccounts';
 
 type AssetDetailAccountBannersProps = {
@@ -54,11 +54,6 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     const reserveAccounts = isCoin ? holdingAccounts : [];
     // One notice for the asset, however many watch-only accounts hold it.
     const importedAccount = holdingAccounts.find(account => account.imported);
-    const cardanoLegacyAccounts = isCoin
-        ? holdingAccounts.filter(
-              account => account.networkType === 'cardano' && account.accountType === 'legacy',
-          )
-        : [];
     const isStellar = getNetwork(networkSymbol).networkType === 'stellar';
 
     return (
@@ -69,7 +64,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
                 <ReserveBanner
                     key={account.key}
                     account={account}
-                    title={<AssetDetailAccountName account={account} />}
+                    title={<AccountLabelText account={account} />}
                 />
             ))}
             <AccountImported
@@ -83,9 +78,8 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
                 }
             />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
-            {cardanoLegacyAccounts.length > 0 && (
-                <AssetDetailCardanoLegacyBanner legacyAccounts={cardanoLegacyAccounts} />
-            )}
+            {/* The copy asks to move ADA, so not on the page of a Cardano token. */}
+            {isCoin && <CardanoLegacyBanner assetAccounts={holdingAccounts} />}
             {isStellar && accounts.length > 0 && <StellarLimitedHistoryBanner />}
             <SolanaLimitedHistoryBanner accounts={accounts} />
         </>

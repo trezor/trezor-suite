@@ -16,6 +16,7 @@ export {
 } from './selectedAccountReducer';
 export { AccountTypeBadge } from './AccountTypeBadge';
 export { AccountLabel } from './labels/AccountLabel';
+export { AccountLabelText } from './labels/AccountLabelText';
 export { getDefaultAccountLabel } from './labels/getDefaultAccountLabel';
 export { selectAccountLabel, type SelectAccountLabelState } from './labels/selectAccountLabel';
 export { useAccountLabel } from './labels/useAccountLabel';
