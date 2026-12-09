@@ -1,5 +1,6 @@
 import type { TrezorDevice, TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type Device } from '@trezor/connect';
+import { type StaticSessionId, parseStaticSessionId } from '@trezor/device-utils';
 import { countBytesInString } from '@trezor/utils';
 
 import { PASSPHRASE_MAX_LENGTH } from './deviceConstants';
@@ -25,6 +26,17 @@ export const isApprovalFlowSupported = (device: TrezorDevice | undefined) =>
 
 export const isEvmClearSigningSupported = (device: TrezorDevice | undefined) =>
     !device?.unavailableCapabilities?.['evmClearSigning'];
+
+// The instance is ignored, the same wallet can be referenced through a different one after a reconnect.
+export const isSameWallet = (first: StaticSessionId, second: StaticSessionId) => {
+    const firstParts = parseStaticSessionId(first);
+    const secondParts = parseStaticSessionId(second);
+
+    return (
+        firstParts.walletDescriptor === secondParts.walletDescriptor &&
+        firstParts.deviceId === secondParts.deviceId
+    );
+};
 
 export const isTrezorDeviceWithState = (
     device: TrezorDevice | undefined,

@@ -13,10 +13,8 @@ import {
     type DeviceUniquePath,
     type Features,
     type KnownDevice,
-    type StaticSessionId,
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
-import { parseStaticSessionId } from '@trezor/device-utils';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -26,6 +24,7 @@ import { type Err } from '@trezor/type-utils';
 
 import { type DeviceStateActionPayload, deviceActions } from './deviceActions';
 import { PORTFOLIO_TRACKER_DEVICE_ID } from './deviceConstants';
+import { isSameWallet } from './deviceUtils';
 
 export type DeviceReducerState = {
     /**
@@ -76,17 +75,6 @@ const isUnlocked = (features: Features): boolean =>
 // A wallet created with a passphrase is available only while the passphrase protection is enabled.
 const getIsWalletAvailable = (useEmptyPassphrase: boolean | undefined, features: Features) =>
     !!useEmptyPassphrase || !!features.passphrase_protection;
-
-// The instance is ignored, the same wallet can be referenced through a different one after a reconnect.
-const isSameWallet = (first: StaticSessionId, second: StaticSessionId) => {
-    const firstParts = parseStaticSessionId(first);
-    const secondParts = parseStaticSessionId(second);
-
-    return (
-        firstParts.walletDescriptor === secondParts.walletDescriptor &&
-        firstParts.deviceId === secondParts.deviceId
-    );
-};
 
 /**
  * Local utility: get state in DeviceState format from AcquiredDevice in backwards compatible way
