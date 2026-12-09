@@ -2,7 +2,6 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { type ExchangeIssue, tradingExchangeActions } from '@suite-common/trading';
-import { getTranslation } from '@suite-native/intl';
 import { screen } from '@suite-native/test-utils-store';
 import { type TradingRootState } from '@suite-native/trading-state';
 
@@ -32,17 +31,14 @@ describe('ExchangeFlowSwapStepBanners', () => {
     let store: Store<TradingRootState>;
 
     const renderBanners = ({
-        exchange = 'mercuryo',
         txnErrorString = null,
         isErrorBannerVisible = false,
     }: {
-        exchange?: string;
         txnErrorString?: string | null;
         isErrorBannerVisible?: boolean;
     } = {}) =>
         renderWithTradingProvider(
             <ExchangeFlowSwapStepBanners
-                exchange={exchange}
                 txnErrorString={txnErrorString}
                 isErrorBannerVisible={isErrorBannerVisible}
                 onSignTransactionNavigation={jest.fn()}
@@ -100,15 +96,5 @@ describe('ExchangeFlowSwapStepBanners', () => {
         await renderBanners({ txnErrorString: 'Insufficient funds' });
 
         expect(screen.queryByTestId(BANNERS_TEST_ID)).not.toBeOnTheScreen();
-    });
-
-    it('renders the KYC policy warning', async () => {
-        await renderBanners({ exchange: 'cexdirect' });
-
-        expect(
-            screen.getByText(getTranslation('moduleTrading.kyc.kycRequired'), {
-                exact: false,
-            }),
-        ).toBeOnTheScreen();
     });
 });
