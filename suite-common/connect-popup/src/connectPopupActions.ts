@@ -1,5 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DeviceUniquePath, type PermissionRequest } from '@trezor/connect';
 
 import {
@@ -165,6 +166,11 @@ const setCallDevicePath = createAction(
     (payload: DeviceUniquePath) => ({ payload }),
 );
 
+const setCallDeviceKey = createAction(
+    `${ACTION_PREFIX}/setCallDeviceKey`,
+    (payload: DeviceKey) => ({ payload }),
+);
+
 export const connectPopupActions = {
     initiateCall,
     requestPermissions,
@@ -185,5 +191,6 @@ export const connectPopupActions = {
     setSelectedFee,
     switchDevice,
     setCallDevicePath,
+    setCallDeviceKey,
     clearCall,
 } as const;

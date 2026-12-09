@@ -1,6 +1,7 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDevices, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, {
     type CallMethodAnyResponse,
@@ -16,7 +17,11 @@ import { resolveAfter } from '@trezor/utils';
 
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
-import { selectConnectAppPermissions } from '../connectPopupReducer';
+import {
+    selectConnectAppPermissions,
+    selectConnectPopupCall,
+    selectConnectPopupCallDevice,
+} from '../connectPopupReducer';
 import {
     CALL_SOURCE_DEEPLINK,
     CALL_SOURCE_WALLETCONNECT,
@@ -32,6 +37,14 @@ import {
     permissionsAreCovered,
     sanitizeRequestedPermissions,
 } from '../permissions';
+import {
+    type RequestedDevice,
+    canRequestedDeviceTurnUp,
+    findRequestedDevice,
+    findRequestedDevices,
+    getConnectDevice,
+    parseRequestedDevice,
+} from '../requestedDevice';
 
 type DistributiveOmit<T, K extends keyof T> = T extends T ? Omit<T, K> : never;
 
@@ -46,6 +59,8 @@ export type PopupFlowParams<M extends HostMethodKeys> = {
     source: ConnectCallSource;
     /** Id of the popup call the flow runs for, see `requestPopupCall`. */
     callId?: string;
+    /** Wallet the user has picked for the call when it is run again, see `bindDevice`. */
+    deviceKey?: DeviceKey;
 };
 
 export type PopupFlowThunkApi = {
@@ -92,18 +107,20 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
     protected readonly payload: PopupFlowPayload<M>;
     protected readonly source: ConnectCallSource;
     protected readonly callId: string | undefined;
+    private readonly pickedDeviceKey: DeviceKey | undefined;
     protected readonly dispatch: Dispatch;
     protected readonly getState: () => any;
     protected readonly signal: AbortSignal;
 
     constructor(
-        { method, payload, source, callId }: PopupFlowParams<M>,
+        { method, payload, source, callId, deviceKey }: PopupFlowParams<M>,
         { dispatch, getState, signal }: PopupFlowThunkApi,
     ) {
         this.method = method;
         this.payload = withCallId(payload, callId);
         this.source = source;
         this.callId = callId;
+        this.pickedDeviceKey = deviceKey;
         this.dispatch = dispatch;
         this.getState = getState;
         this.signal = signal;
@@ -120,6 +137,14 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         return this.payload;
     }
 
+    /** The wallet the call is bound to, as Connect takes it. */
+    protected getCallDevice() {
+        const device = selectConnectPopupCallDevice(this.getState());
+        if (!device) throw TypedError('Device_Disconnected');
+
+        return getConnectDevice(device, parseRequestedDevice(this.payload));
+    }
+
     protected getSelectedDevice() {
         const device = selectSelectedDevice(this.getState());
         if (!device) throw TypedError('Device_Disconnected');
@@ -130,18 +155,20 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
     }
 
     /**
-     * Makes the call. Calls the Connect method on the selected device by default, a flow not
+     * Makes the call. Calls the Connect method on the wallet of the call by default, a flow not
      * backed by one makes the call itself.
      */
     protected async callMethod(payload: PopupFlowPayload<M>): Promise<PopupFlowAnswer> {
-        // refresh device state before call (could have changed during preCall)
-        const device = this.getSelectedDevice();
+        // Read when the call is made: the path and the state of the wallet may have changed since
+        // it was bound.
+        const device = this.getCallDevice();
 
         this.dispatch(connectPopupActions.setCallDevicePath(device.path));
 
         const response = await TrezorConnect.call({
-            device,
             ...payload,
+            // A device named by the caller is the wallet the call is bound to.
+            device,
             method: this.method,
         } as CallMethodParams<CoreMethodKeys>);
         response.id = undefined;
@@ -166,8 +193,11 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         const consentPermissions = this.initiateCall(methodInfo);
 
         this.validate();
+        const requestedDevice = this.getRequestedDevice();
+        this.bindDevice(requestedDevice);
         await this.requestPermissions(methodInfo.requiredPermissions);
         await this.enableNetworks(consentPermissions);
+        if (requestedDevice) await this.waitForRequestedDevice(requestedDevice);
         await this.waitForDevice();
 
         const { response, isPostCallOngoing } = await this.process();
@@ -281,21 +311,104 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         }
     }
 
-    private async waitForDevice() {
-        let device = selectSelectedDevice(this.getState());
-        let attempt = 0;
+    // Polls while a device may still be connecting. Resolves to undefined when nothing was found.
+    private async waitFor<T>(find: () => T | undefined) {
         // more time needed on mobile deeplink, less on desktop
         // todo: be smarter about the timeout based on actual connection events
         const maxAttempts = this.source.type === CALL_SOURCE_DEEPLINK ? 10 : 5;
-        // retry loop to wait for device to reconnect
-        while (!device?.connected) {
+
+        for (let attempt = 0; ; attempt++) {
+            // A cancelled call must not bind the call which has replaced it.
+            this.throwIfCancelled();
+            const found = find();
+            if (found || attempt === maxAttempts) return found;
+
             await resolveAfter(1000);
-            device = selectSelectedDevice(this.getState());
-            attempt++;
-            if (attempt > maxAttempts) {
-                throw TypedError('Device_Disconnected');
-            }
         }
+    }
+
+    private getRequestedDevice() {
+        const requestedDevice = parseRequestedDevice(this.payload);
+        if (requestedDevice === null) {
+            throw TypedError('Method_InvalidParameter', 'Parameter "device" is invalid');
+        }
+
+        return requestedDevice;
+    }
+
+    // Binds the call before the user is asked for consent, so that the permission screen names its
+    // wallet: the one the caller has named, when Suite has it, or else the one the user has picked
+    // for the call. Otherwise it is bound later, see `waitForRequestedDevice` and `waitForDevice`.
+    // Once bound, the call never follows the wallet selected in Suite.
+    private bindDevice(requestedDevice: RequestedDevice | undefined) {
+        if (!requestedDevice && !this.pickedDeviceKey) return;
+
+        const devices = selectDevices(this.getState());
+        if (requestedDevice) {
+            const device = findRequestedDevice(devices, requestedDevice);
+            if (device) this.dispatch(connectPopupActions.setCallDeviceKey(device.key));
+
+            return;
+        }
+
+        const pickedDevice = devices.find(({ key }) => key === this.pickedDeviceKey);
+        // The wallet the user has picked is gone, so they pick again instead of the call running on
+        // whichever wallet is selected now.
+        if (!pickedDevice) throw TypedError('Device_Disconnected');
+        this.dispatch(connectPopupActions.setCallDeviceKey(pickedDevice.key));
+    }
+
+    // Runs only once the user has consented: until then, the caller must not learn whether Suite
+    // has the wallet it named.
+    private async waitForRequestedDevice(requestedDevice: RequestedDevice) {
+        // Keeps the wallet bound before consent while it is still there. A device Suite does not
+        // remember gets another key when it reconnects, and the wallet is then looked up again.
+        if (selectConnectPopupCallDevice(this.getState())) return;
+
+        const [device, ...otherDevices] =
+            (await this.waitFor(() => {
+                const devices = findRequestedDevices(
+                    selectDevices(this.getState()),
+                    requestedDevice,
+                );
+
+                return devices.length ? devices : undefined;
+            })) ?? [];
+        if (device && otherDevices.length) {
+            throw TypedError(
+                'Method_InvalidParameter',
+                'Parameter "device" matches several wallets in Trezor Suite',
+            );
+        }
+        if (device) {
+            this.dispatch(connectPopupActions.setCallDeviceKey(device.key));
+
+            return;
+        }
+        // The user connects or unlocks the device and continues, and the wallet is looked up again.
+        if (canRequestedDeviceTurnUp(selectDevices(this.getState()), requestedDevice)) {
+            throw TypedError('Device_Disconnected');
+        }
+        throw TypedError(
+            'Method_InvalidParameter',
+            'Parameter "device" does not match any wallet in Trezor Suite',
+        );
+    }
+
+    private async waitForDevice() {
+        // Read once: the call is bound by now or gets bound below.
+        const isBound = !!selectConnectPopupCall(this.getState())?.deviceKey;
+        const device = await this.waitFor(() => {
+            const callDevice = isBound
+                ? selectConnectPopupCallDevice(this.getState())
+                : selectSelectedDevice(this.getState());
+
+            return callDevice?.connected ? callDevice : undefined;
+        });
+        if (!device) throw TypedError('Device_Disconnected');
+
+        // The wallet the popup has shown so far.
+        if (!isBound) this.dispatch(connectPopupActions.setCallDeviceKey(device.key));
     }
 
     private finishCall() {
