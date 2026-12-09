@@ -48,7 +48,8 @@ family's functions and properties that shared code uses, in
 4. Parameters and results MUST be serializable. Call controls, such as an `AbortSignal`, go in a
    separate options argument. Expected failures SHOULD be returned, not thrown.
 5. The headless API MUST be resolved for a context, as ADR-003 resolves features. The module reads
-   its backend and remote metadata itself.
+   its backend settings and remote metadata from injected services, not from app state or from each
+   caller.
 6. Each function and property MUST be reported as supported, unsupported, or unknown while a probe
    is pending. Remote configuration MAY disable what the release ships; executable code MUST ship
    in the release.
