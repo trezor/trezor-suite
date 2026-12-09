@@ -45,8 +45,8 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
 import type {
-    type AddressCorrectionType,
-    type AppliedAddressCorrection,
+    AddressCorrectionType,
+    AppliedAddressCorrection,
     Output,
 } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
