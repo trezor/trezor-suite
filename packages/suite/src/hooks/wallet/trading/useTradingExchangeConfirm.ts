@@ -7,7 +7,6 @@ import {
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeTransactionId,
     tradingExchangeActions,
-    tradingThunks,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -21,10 +20,6 @@ export const useTradingExchangeConfirm = () => {
     const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
     const isFromRedirect = useSelector(selectTradingExchangeIsFromRedirect);
     const transactionId = useSelector(selectTradingExchangeTransactionId);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'exchange' }));
-    }, [dispatch]);
 
     useEffect(() => {
         if (!quotesRequest) {
