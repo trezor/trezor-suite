@@ -164,7 +164,9 @@ flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
 
 ## Web
 
-The `@perf` tests set `measurePerf`, which installs the instrumentation on desktop and web alike.
+The `@perf` tests set `measurePerf`, which installs the instrumentation on desktop and web alike,
+and the web pull request run includes them on T3W1 as desktop's does, though it otherwise runs only
+`@webOnly` tests.
 A coverage-instrumented build, such as the web nightly's, is not measured: its counters inflate every
 number, so `perf.measure` logs why and runs the interaction unmeasured. Web is reported without
 limits, because `budgets.ts` holds desktop numbers: a web measurement is never over a limit and never

@@ -33,8 +33,12 @@ export const excludedFromFullPrRun = (): RegExp[] => [
     excludeUnlessEdited('(?=.*@optional)'),
 ];
 
-/** Web full PR run: only @webOnly tests, unless the PR edited the test's file. */
-export const notWebOnlyUnlessEdited = (): RegExp => excludeUnlessEdited('(?!.*@webOnly)');
+/**
+ * Web full PR run: only @webOnly tests, unless the PR edited the test's file. @perf tests run too, as on
+ * desktop, so a pull request records web numbers.
+ */
+export const notWebOnlyUnlessEdited = (): RegExp =>
+    excludeUnlessEdited('(?!.*@webOnly)(?!.*@perf\\b)');
 
 /** T3T1 full PR run: only tests no other model shares, unless the PR edited the test's file. */
 export const sharedWithOtherModelUnlessEdited = (): RegExp =>

@@ -10,7 +10,7 @@ import { createTestAnnotation } from '../../support/reporters/annotations';
  * while needing no passphrase and no THP so it still runs on Safe 5.
  *
  * Unlike the other scenarios, which ride along inside tests that exist anyway, this one is a test of
- * its own and therefore costs the desktop suite one extra run per device model it is tagged for. No
+ * its own and therefore costs one extra run per device model and target it runs on. No
  * existing test discovers several funded networks at once, and measuring a flow the suite does not
  * already perform is what that run buys.
  */

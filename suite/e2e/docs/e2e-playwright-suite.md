@@ -123,7 +123,7 @@ To summarize:
 
 Some tests are only applicable for Desktop app or Web and you can use this tag to notify the runner, that the test should be ignored when running against opposite Suite. This negative filtering is done on playwright-config level.
 
-Currently, we are also applying @webOnly as a positive filter on Web PR runs. This is done in the Web PR Playwright config. Meaning, Web PR runs execute only tests with @webOnly tag to reduce amount of test run daily and save quota on Currents, where we are paying extra for any test runs over 100 000. Test files the PR edits are the exception: they run on web even without @webOnly.
+Currently, we are also applying @webOnly as a positive filter on Web PR runs. This is done in the Web PR Playwright config. Meaning, Web PR runs execute only tests with @webOnly tag to reduce amount of test run daily and save quota on Currents, where we are paying extra for any test runs over 100 000. Test files the PR edits are the exception: they run on web even without @webOnly. So are @perf tests, which measure web as they do desktop.
 
 #### @skipOnPR
 
