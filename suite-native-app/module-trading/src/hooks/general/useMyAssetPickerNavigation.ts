@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { type TradingRootState, selectTradingCoinInfoByCryptoId } from '@suite-common/trading';
+import { useTradingCoinInfo } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import {
     type AppTabsParamList,
@@ -53,9 +52,7 @@ export const useMyAssetPickerNavigation = ({
             ),
         [accountSection, selectedMyAssetCryptoId],
     );
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, selectedAsset?.cryptoId),
-    );
+    const coinInfo = useTradingCoinInfo(selectedAsset?.cryptoId);
 
     useEffect(() => {
         if (

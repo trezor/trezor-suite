@@ -21,7 +21,10 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellFormDefaultAssets } from './useSellFormDefaultAssets';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -70,7 +73,7 @@ describe('useSellFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store } },
+            { services: { ...services, store, queryClient: createTradingTestQueryClient() } },
         );
 
     const mockMyAssets = (myAssets: SectionListData<MyAsset, Account>) =>

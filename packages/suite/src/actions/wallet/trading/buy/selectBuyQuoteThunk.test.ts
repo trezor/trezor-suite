@@ -13,7 +13,7 @@ import {
     getTradingBuyCatalogQueryOptions,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -54,7 +54,6 @@ type FixtureState = {
     wallet: {
         accounts: Account[];
         trading: {
-            info: { coins: Record<string, { name: string; symbol: string }> };
             buy: {
                 receiveAddress: string;
                 quotesRequest?: BuyTradeQuoteRequest;
@@ -97,10 +96,6 @@ const buildState = (
         accounts: [ACCOUNT],
         trading: {
             ...tradingInitialState,
-            info: {
-                ...tradingInitialState.info,
-                coins: { ethereum: { name: 'Ethereum', symbol: 'eth' } },
-            },
             buy: {
                 ...tradingInitialState.buy,
                 receiveAddress: '0xReceiveAddress',
@@ -124,7 +119,18 @@ const initStore = (report: jest.Mock, preloadedState: FixtureState) => {
     >({
         preloadedState,
         services: () => ({
-            queryClient: mockTradingQueryClient(),
+            queryClient: mockTradingQueryClient({
+                infoCatalog: mockTradingInfoCatalog({
+                    coins: {
+                        ethereum: {
+                            name: 'Ethereum',
+                            symbol: 'eth',
+                            coingeckoId: 'ethereum',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                    },
+                }),
+            }),
             desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
             analytics: mockAnalytics(report),
             suiteRouterHistory: {

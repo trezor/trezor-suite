@@ -1,12 +1,6 @@
-import { useSelector } from 'react-redux';
-
 import { type CryptoId } from 'invity-api';
 
-import {
-    type TradingRootState,
-    cryptoIdToNetworkAndContractAddress,
-    selectTradingCoinSymbolByCryptoId,
-} from '@suite-common/trading';
+import { cryptoIdToNetworkAndContractAddress, useTradingCoinSymbol } from '@suite-common/trading';
 import { type TextProps } from '@suite-native/atoms';
 import {
     ExactCryptoAmountFormatter,
@@ -24,9 +18,7 @@ export const TradingCoinAmountFormatter = ({
     cryptoId,
     ...textProps
 }: TradingCoinAmountFormatterProps) => {
-    const coinSymbol = useSelector((state: TradingRootState) =>
-        selectTradingCoinSymbolByCryptoId(state, cryptoId),
-    );
+    const coinSymbol = useTradingCoinSymbol(cryptoId);
 
     const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(cryptoId);
 

@@ -168,15 +168,12 @@ export class TradingPage {
     /**
      * The form resets to its defaults once its section's catalog and the coin info have landed,
      * roughly 2s after it becomes interactive, which clears anything typed before.
-     * The section's catalog lives in the query cache, out of the tests' reach, so its list
-     * response stands in for it.
+     * Both live in the query cache, out of the tests' reach, so their responses stand in for them.
      */
     @step()
-    async waitForFormReset(flow: keyof TradingResponses) {
+    async waitForFormReset(flow: Exclude<keyof TradingResponses, 'info'>) {
         await this.tradingResponses[flow].list();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins', {
-            timeout: 30_000,
-        });
+        await this.tradingResponses.info();
     }
 
     /**

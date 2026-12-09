@@ -10,6 +10,7 @@ import {
 } from '@suite-native/test-utils-store';
 import {
     getExchangeCatalog,
+    getInfoCatalog,
     getWalletState,
     invityDexQuote,
     mercuryoFixedWorstQuote,
@@ -22,7 +23,10 @@ const services: NativeAnalyticsDep & {
     queryClient: ReturnType<typeof mockTradingQueryClient>;
 } = {
     analytics: mockNativeAnalytics(reportMock),
-    queryClient: mockTradingQueryClient({ exchangeCatalog: getExchangeCatalog() }),
+    queryClient: mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
+    }),
 };
 
 describe('useExchangeAnalyticReportCallback', () => {

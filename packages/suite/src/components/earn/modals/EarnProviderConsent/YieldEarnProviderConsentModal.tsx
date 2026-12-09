@@ -8,14 +8,12 @@ import {
     type EarnProvider,
     type EarnYieldContext,
 } from '@suite-common/suite-types/src/staking';
-import { selectTradingCoinSymbolByCryptoId, toTokenCryptoId } from '@suite-common/trading';
+import { toTokenCryptoId, useTradingCoinSymbol } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { MORPHO_DISCLAIMER_URL, TREZOR_SUITE_TOS_URL } from '@trezor/urls';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnProviderConsentModalLayout } from './components/EarnProviderConsentModalLayout';
 import { YieldProviderConsentBanners } from './components/YieldProviderConsentBanners';
@@ -54,9 +52,7 @@ export const YieldEarnProviderConsentModal = ({
         ? toTokenCryptoId(account.symbol, normalizedTokenContractAddress)
         : undefined;
 
-    const tokenSymbolFromTrading = useSelector(state =>
-        selectTradingCoinSymbolByCryptoId(state, tokenCryptoId),
-    );
+    const tokenSymbolFromTrading = useTradingCoinSymbol(tokenCryptoId);
     const { proceedToEarnFlow, onCancelClick } = useEarnProviderConsentActions({
         flow: EarnFlow.Yield,
         onCancel,

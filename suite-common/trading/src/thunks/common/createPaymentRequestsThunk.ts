@@ -23,10 +23,10 @@ import { type GetPurchaseAddressThunkState, getPurchaseAddressThunk } from './ge
 import { type GetRefundAddressThunkState, getRefundAddressThunk } from './getRefundAddress';
 import { TRADING_THUNK_PREFIX } from '../../constants';
 import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { getCachedTradingSellProvider } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeReceiveAddress,
     selectTradingExchangeSelectedQuote,
@@ -91,8 +91,8 @@ export const createPaymentRequestsThunk = createThunk<
                 case 'exchange': {
                     const quote = selectTradingExchangeSelectedQuote(getState());
                     const providers = getCachedTradingExchangeProviders(extra.services.queryClient);
-                    const receiveDisplaySymbol = selectTradingCoinSymbolByCryptoId(
-                        getState(),
+                    const receiveDisplaySymbol = getCachedTradingCoinSymbol(
+                        extra.services.queryClient,
                         quote?.receive,
                     );
 
@@ -210,8 +210,8 @@ export const createPaymentRequestsThunk = createThunk<
                         });
                     }
 
-                    const sendDisplaySymbol = selectTradingCoinSymbolByCryptoId(
-                        getState(),
+                    const sendDisplaySymbol = getCachedTradingCoinSymbol(
+                        extra.services.queryClient,
                         quote.cryptoCurrency,
                     );
 

@@ -79,20 +79,6 @@ describe('sellSelectors', () => {
     describe('selectSellFormDefaultValues', () => {
         beforeEach(() => {
             sellCatalog = { ...sellCatalog, supportedFiatCurrencies: new Set(['usd', 'eur']) };
-
-            // Mock the coins info
-            state.wallet.trading.info.coins = {
-                bitcoin: {
-                    symbol: 'btc',
-                    name: 'Bitcoin',
-                    coingeckoId: 'bitcoin',
-                    services: {
-                        buy: true,
-                        sell: true,
-                        exchange: true,
-                    },
-                },
-            };
         });
 
         it('should return object with computed default values', () => {
@@ -161,12 +147,6 @@ describe('sellSelectors', () => {
 
         it('should return empty object before the sell catalog loads', () => {
             expect(selectSellFormDefaultValues(state, undefined)).toEqual({});
-        });
-
-        it('should return empty object when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectSellFormDefaultValues(state, sellCatalog)).toEqual({});
         });
 
         it('should not specify country if country is not in the list', () => {

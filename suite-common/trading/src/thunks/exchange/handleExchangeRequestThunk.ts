@@ -1,18 +1,17 @@
 import { type ExchangeTrade, type ExchangeTradeQuoteRequest } from 'invity-api';
 
 import { type AddressValidatorDep, injectAddressValidator } from '@suite-common/networks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Network } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { convertAmountSubunitsToUnits } from '@suite-common/wallet-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import {
-    selectTradingCoinSymbolByCryptoId,
-    selectTradingExchangeQuotesRequest,
-} from '../../selectors/tradingSelectors';
+import { selectTradingExchangeQuotesRequest } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import {
     type HandleExchangeRequestThunkProps,
@@ -79,7 +78,9 @@ export const getQuoteRequestData = ({
 
 export type HandleExchangeRequestThunkState = AccountsRootState & TradingRootState;
 
-type HandleExchangeRequestThunkDeps = WithServices<{ networks: AddressValidatorDep }>;
+export type HandleExchangeRequestThunkDeps = WithServices<
+    { networks: AddressValidatorDep } & QueryClientDep
+>;
 
 export const handleExchangeRequestThunk = createThunk<
     ExchangeTrade[],
@@ -176,7 +177,8 @@ export const handleExchangeRequestThunk = createThunk<
         }
 
         const currency =
-            selectTradingCoinSymbolByCryptoId(getState(), requestData.send) ?? requestData.send;
+            getCachedTradingCoinSymbol(extra.services.queryClient, requestData.send) ??
+            requestData.send;
         const limits = exchangeUtils.getAmountLimits({ quotes: allQuotes, currency });
 
         const successQuotes = addIdsToQuotes<TradingExchangeType>(

@@ -1,6 +1,8 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworksRootState } from '@suite-common/networks';
+import { type CryptoId } from 'invity-api';
+
+import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 
 import {
     type TradingBuyCatalog,
@@ -14,17 +16,16 @@ import {
     useTradingExchangeCatalogSellCryptoIds,
     useTradingExchangeProviders,
 } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { useTradingInfoCatalogQuery } from '../queries/catalogs/useTradingInfoCatalogQuery';
 import {
     type TradingSellCatalog,
     useTradingSellCatalogCryptoIds,
     useTradingSellCatalogQuery,
 } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
-import {
-    selectGroupedExchangeQuotes,
-    selectTradingCatalogSupportedCryptoIds,
-} from '../selectors/tradingSelectors';
+import { selectGroupedExchangeQuotes } from '../selectors/tradingSelectors';
 import { type TradingType } from '../types';
+import { getTradingCatalogSupportedCryptoIds } from '../utils/infoUtils';
 
 const getProviderInfos = (
     catalog: TradingBuyCatalog | TradingSellCatalog | TradingExchangeCatalog,
@@ -97,48 +98,45 @@ export const useTradingSupportedFiatCurrenciesByTradeType = (type: TradingType) 
 };
 
 /**
+ * The crypto ids of a trading catalog that the coin info lists on a supported network.
+ */
+export const useTradingCatalogSupportedCryptoIds = (
+    catalogCryptoIds: Iterable<CryptoId> | undefined,
+) => {
+    const { data: infoCatalog } = useTradingInfoCatalogQuery();
+    const supportedNetworkSymbols = useSelector(selectSupportedNetworkSymbols);
+
+    return getTradingCatalogSupportedCryptoIds({
+        catalogCryptoIds,
+        coins: infoCatalog?.coins,
+        platforms: infoCatalog?.platforms,
+        supportedNetworkSymbols,
+    });
+};
+
+/**
  * The crypto ids of the buy catalog that the coin info lists on a supported network.
  */
-export const useTradingBuySupportedCryptoIds = () => {
-    const buyCatalogCryptoIds = useTradingBuyCatalogCryptoIds();
-
-    return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingCatalogSupportedCryptoIds(state, buyCatalogCryptoIds),
-    );
-};
+export const useTradingBuySupportedCryptoIds = () =>
+    useTradingCatalogSupportedCryptoIds(useTradingBuyCatalogCryptoIds());
 
 /**
  * The crypto ids of the sell catalog that the coin info lists on a supported network.
  */
-export const useTradingSellSupportedCryptoIds = () => {
-    const sellCatalogCryptoIds = useTradingSellCatalogCryptoIds();
-
-    return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingCatalogSupportedCryptoIds(state, sellCatalogCryptoIds),
-    );
-};
+export const useTradingSellSupportedCryptoIds = () =>
+    useTradingCatalogSupportedCryptoIds(useTradingSellCatalogCryptoIds());
 
 /**
  * The crypto ids that the exchange catalog lets the user send and the coin info lists on a supported network.
  */
-export const useTradingExchangeSellSupportedCryptoIds = () => {
-    const exchangeCatalogSellCryptoIds = useTradingExchangeCatalogSellCryptoIds();
-
-    return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingCatalogSupportedCryptoIds(state, exchangeCatalogSellCryptoIds),
-    );
-};
+export const useTradingExchangeSellSupportedCryptoIds = () =>
+    useTradingCatalogSupportedCryptoIds(useTradingExchangeCatalogSellCryptoIds());
 
 /**
  * The crypto ids that the exchange catalog lets the user receive and the coin info lists on a supported network.
  */
-export const useTradingExchangeBuySupportedCryptoIds = () => {
-    const exchangeCatalogBuyCryptoIds = useTradingExchangeCatalogBuyCryptoIds();
-
-    return useSelector((state: TradingRootState & NetworksRootState) =>
-        selectTradingCatalogSupportedCryptoIds(state, exchangeCatalogBuyCryptoIds),
-    );
-};
+export const useTradingExchangeBuySupportedCryptoIds = () =>
+    useTradingCatalogSupportedCryptoIds(useTradingExchangeCatalogBuyCryptoIds());
 
 /**
  * The exchange quotes grouped by the rate type of their providers.

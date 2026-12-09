@@ -12,7 +12,7 @@ import {
     type SelectExchangeQuoteThunkDeps as SelectCommonExchangeQuoteThunkDeps,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -86,13 +86,6 @@ const buildStore = (
                 accounts: [ACCOUNT],
                 trading: {
                     ...tradingInitialState,
-                    info: {
-                        ...tradingInitialState.info,
-                        coins: {
-                            ethereum: { name: 'Ethereum', symbol: 'eth' },
-                            bitcoin: { name: 'Bitcoin', symbol: 'btc' },
-                        },
-                    },
                     exchange: {
                         ...tradingInitialState.exchange,
                         quotesRequest,
@@ -110,6 +103,22 @@ const buildStore = (
                 listen: jest.fn(() => jest.fn()),
             },
             queryClient: mockTradingQueryClient({
+                infoCatalog: mockTradingInfoCatalog({
+                    coins: {
+                        ethereum: {
+                            name: 'Ethereum',
+                            symbol: 'eth',
+                            coingeckoId: 'ethereum',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                        bitcoin: {
+                            name: 'Bitcoin',
+                            symbol: 'btc',
+                            coingeckoId: 'bitcoin',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                    },
+                }),
                 exchangeCatalog: {
                     providerInfos: {
                         testExchange: { companyName: 'Test Exchange' } as ExchangeProviderInfo,

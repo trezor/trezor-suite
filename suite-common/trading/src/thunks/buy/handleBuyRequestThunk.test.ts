@@ -1,11 +1,15 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type CryptoId } from 'invity-api';
+import { type Coins, type CryptoId } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type HandleBuyRequestThunkState } from './handleBuyRequestThunk';
+import {
+    type HandleBuyRequestThunkDeps,
+    type HandleBuyRequestThunkState,
+} from './handleBuyRequestThunk';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '../../../mocks';
 import { ALTERNATIVE_QUOTES } from '../../__fixtures__/buyUtils';
 import {
     type QuoteRefetchingState,
@@ -40,9 +44,12 @@ describe('handleBuyRequestThunk', () => {
 
     const getMocks = (
         refetchQuotesOverride?: Partial<QuoteRefetchingState>,
-        coinsOverride?: NonNullable<typeof initialState.info.coins>,
+        coinsOverride?: Coins,
     ) => {
-        const { store } = createTestCompositionRoot<void, HandleBuyRequestThunkState>({
+        const { store } = createTestCompositionRoot<
+            HandleBuyRequestThunkDeps,
+            HandleBuyRequestThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -52,22 +59,6 @@ describe('handleBuyRequestThunk', () => {
                 wallet: {
                     trading: {
                         ...initialState,
-                        info: {
-                            ...initialState.info,
-                            coins: {
-                                bitcoin: {
-                                    symbol: 'btc',
-                                    name: 'Bitcoin',
-                                    coingeckoId: 'bitcoin',
-                                    services: {
-                                        buy: true,
-                                        sell: false,
-                                        exchange: false,
-                                    },
-                                },
-                                ...coinsOverride,
-                            },
-                        },
                         quoteRefetchingState: {
                             ...initialState.quoteRefetchingState,
                             ...refetchQuotesOverride,
@@ -75,6 +66,25 @@ describe('handleBuyRequestThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({
+                    infoCatalog: mockTradingInfoCatalog({
+                        coins: {
+                            bitcoin: {
+                                symbol: 'btc',
+                                name: 'Bitcoin',
+                                coingeckoId: 'bitcoin',
+                                services: {
+                                    buy: true,
+                                    sell: false,
+                                    exchange: false,
+                                },
+                            },
+                            ...coinsOverride,
+                        },
+                    }),
+                }),
+            }),
         }).services;
 
         const formValues: TradingBuyFormProps = {

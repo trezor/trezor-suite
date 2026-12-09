@@ -33,7 +33,10 @@ import { BigNumber } from '@trezor/utils';
 
 import { SellSendAssetPicker } from './SellSendAssetPicker';
 import { useSellForm } from '../../../hooks/sell/useSellForm';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -99,7 +102,7 @@ describe('SellSendAssetPicker', () => {
 
     const renderSellForm = () =>
         renderHookWithStoreProvider(() => useSellForm(), {
-            services: { ...services, store },
+            services: { ...services, store, queryClient: createTradingTestQueryClient() },
         });
 
     const renderSellSendAssetPicker = () =>
@@ -107,6 +110,7 @@ describe('SellSendAssetPicker', () => {
             services: {
                 ...services,
                 store,
+                queryClient: createTradingTestQueryClient(),
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
             },
             wrapper: ({ children }) => <Form form={form}>{children}</Form>,

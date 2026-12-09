@@ -1,3 +1,5 @@
+import type { Coins, CryptoId } from 'invity-api';
+
 import {
     DEFAULT_FIAT_CURRENCY_FALLBACK,
     type TradingExchangeType,
@@ -5,6 +7,7 @@ import {
 } from '@suite-common/trading';
 import { getNetworkByCoingeckoId, getNetworkByTradeCryptoId } from '@suite-common/wallet-config';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
+import { coinInfoToTradeableAsset } from '@suite-native/trading-atoms';
 import { type TradeableAsset } from '@suite-native/trading-types';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -38,6 +41,37 @@ export const getAssetByEnabledNetworksFilter =
 
         return true;
     };
+
+type GetCatalogTradeableAssetsParams = {
+    cryptoIds: readonly CryptoId[];
+    coins: Coins | undefined;
+    areDebugOnlyNetworksEnabled: boolean;
+    areExperimentalOnlyNetworksEnabled: boolean;
+};
+
+export const getCatalogTradeableAssets = ({
+    cryptoIds,
+    coins,
+    areDebugOnlyNetworksEnabled,
+    areExperimentalOnlyNetworksEnabled,
+}: GetCatalogTradeableAssetsParams): TradeableAsset[] => {
+    if (!coins) {
+        return [];
+    }
+
+    return cryptoIds
+        .flatMap(cryptoId => {
+            const coinInfo = coins[cryptoId];
+
+            return coinInfo ? [coinInfoToTradeableAsset(cryptoId, coinInfo)] : [];
+        })
+        .filter(
+            getAssetByEnabledNetworksFilter(
+                areDebugOnlyNetworksEnabled,
+                areExperimentalOnlyNetworksEnabled,
+            ),
+        );
+};
 
 type GetDefaultFiatCurrencyParams = {
     baseCurrency: string;
