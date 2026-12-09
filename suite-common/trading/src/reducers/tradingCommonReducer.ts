@@ -29,7 +29,8 @@ export type TradingComposedTransactionInfo = {
         | 'token'
         | 'accountActivationFee'
         | 'burnedFee'
-    >;
+    > &
+        Partial<Pick<PrecomposedTransactionFinal, 'bytes'>>;
     selectedFee?: FeeLevel['label'];
 };
 

@@ -79,6 +79,23 @@ describe('sellUtils', () => {
             );
         });
 
+        it('should round the bitcoin fee rate down in the link', async () => {
+            expect(
+                await createQuoteLink(
+                    deps,
+                    QUOTE_REQUEST_CRYPTO,
+                    { ...mockAccount, networkType: 'bitcoin' } as Account,
+                    {
+                        selectedFee: 'normal',
+                        composed: { fee: '443', bytes: 518, feePerByte: '0.86' },
+                    },
+                    mockQuoteId,
+                ),
+            ).toStrictEqual(
+                `${window.location.origin}/coinmarket-redirect#sell-offers/btc/normal/1/p-qc/CZ/EUR/0.001/bitcoin/creditCard/quoteId/custom/0.85/undefined/undefined`,
+            );
+        });
+
         it('should create link for quote when account network type is solana', async () => {
             expect(
                 await createQuoteLink(
