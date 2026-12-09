@@ -28,7 +28,6 @@ import {
     selectTradingSendAccount,
     selectTradingVerifiedAddress,
     tradingExchangeActions,
-    tradingThunks,
     useTradingExchangeCatalogQuery,
     useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
@@ -231,10 +230,6 @@ export const useTradingExchangeForm = ({
     const { verifyAddress } = useExchangeApproval({ account });
 
     const { confirmTrade } = useTradingExchangeTradeActions();
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));
-    }, [dispatch]);
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 

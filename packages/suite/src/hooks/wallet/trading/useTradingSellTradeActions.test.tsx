@@ -20,10 +20,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { useTradingSellTradeActions } from './useTradingSellTradeActions';
 import { type MockSuiteState } from '../../../../mocks/mockInitialAppState';
 
-const mockLoadInitialDataThunk = jest.fn((args: unknown) =>
-    Object.assign(() => Promise.resolve(), { type: '@trading/loadInitialData', args }),
-);
-
 jest.mock('@suite/intl', () => ({
     ...jest.requireActual('@suite/intl'),
     useTranslation: () => ({ translationString: (id: string) => id }),
@@ -86,10 +82,6 @@ jest.mock('@suite-common/trading', () => {
     return {
         ...actual,
         selectTradingIsSlip24SellAllowed: () => false,
-        tradingThunks: {
-            ...actual.tradingThunks,
-            loadInitialDataThunk: (args: unknown) => mockLoadInitialDataThunk(args),
-        },
         sellThunks: {
             ...actual.sellThunks,
             confirmTradeThunk: (args: unknown) => mockConfirmTradeThunk(args),

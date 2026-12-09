@@ -502,6 +502,62 @@ describe('tradingMiddleware', () => {
         },
     );
 
+    it.each([
+        ['sell' as const, 'buy' as const, tradingMiddlewareFixtures.TRADING_SELL_CONFIRM_ROUTE],
+        [
+            'exchange' as const,
+            'buy' as const,
+            tradingMiddlewareFixtures.TRADING_EXCHANGE_DETAIL_ROUTE,
+        ],
+        ['buy' as const, 'exchange' as const, tradingMiddlewareFixtures.TRADING_BUY_DETAIL_ROUTE],
+    ])(
+        'should set activeSection to %s on the other routes of the section',
+        (section, previousSection, route) => {
+            const store = initStore(
+                getInitialState({ trading: { ...initialState, activeSection: previousSection } }),
+            );
+
+            store.dispatch(routerLocationChange({ ...route }));
+
+            expect(store.getState().wallet.trading.activeSection).toEqual(section);
+        },
+    );
+
+    it.each([
+        ['sell' as const, tradingMiddlewareFixtures.TRADING_SELL_ROUTE],
+        ['exchange' as const, tradingMiddlewareFixtures.TRADING_EXCHANGE_ROUTE],
+    ])('should set the API key of the selected account when the %s form is entered', (_, route) => {
+        const store = initStore(getInitialState());
+
+        store.dispatch(routerLocationChange({ ...route }));
+
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(
+            createSaltedTradeApiKey({
+                descriptor: ACCOUNT.descriptor,
+                salt: store.getState().wallet.trading.tradeApiInstallSalt ?? '',
+            }),
+        );
+    });
+
+    it('should set the anonymous API key when the swap form is entered without an account', () => {
+        const createAnonymousApiKey = jest.spyOn(tradeApi, 'createAnonymousApiKey');
+        const store = initStore(getInitialState({ selectedAccount: { status: 'none' } }));
+
+        store.dispatch(
+            routerLocationChange({ ...tradingMiddlewareFixtures.TRADING_EXCHANGE_ROUTE }),
+        );
+
+        expect(createAnonymousApiKey).toHaveBeenCalled();
+    });
+
+    it('should not set the API key on a route outside the trading sections', () => {
+        const store = initStore(getInitialState());
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(tradeApi.setApiKey).not.toHaveBeenCalled();
+    });
+
     it('should set buy trading and receive account keys from prefilled account on buy route', () => {
         const accountKey = mockAccountKey({ descriptor: 'prefilledaccountkey' });
         const store = initStore(
@@ -578,7 +634,7 @@ describe('tradingMiddleware', () => {
     it.each([
         ['exchange' as const, 1],
         ['sell' as const, 1],
-        ['buy' as const, 0],
+        ['buy' as const, 1],
     ])(
         'should create new invity API key when the %s section is bound to an account',
         (type, calls) => {

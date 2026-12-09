@@ -1,6 +1,5 @@
 import { saveAs } from 'file-saver';
 
-import { selectFullSelectedAccount } from '@suite/account';
 import { createAnalytics } from '@suite/analytics';
 import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity-checks';
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
@@ -274,7 +273,6 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         getDebugSettings: toGetter(deps.getState, selectDebugSettings),
         getBinFilesBaseUrl: deps.getBinFilesBaseUrl,
         getLanguage: toGetter(deps.getState, selectLanguage),
-        getSelectedAccount: toGetter(deps.getState, selectFullSelectedAccount),
         getIsWindowVisible: toGetter(deps.getState, selectIsWindowVisible),
         getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
         getThpSettings: toGetter(deps.getState, (state: AppState) => ({

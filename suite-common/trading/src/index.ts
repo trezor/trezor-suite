@@ -35,10 +35,6 @@ export type { SelectExchangeQuoteThunkDeps } from './thunks/exchange/selectExcha
 export type { HandleSellTradeThunkDeps } from './thunks/sell/handleSellTradeThunk';
 export type { SelectSellQuoteThunkDeps } from './thunks/sell/selectSellQuoteThunk';
 export { tradingThunks } from './thunks/common';
-export type {
-    LoadInitialDataThunkDeps,
-    LoadInitialDataThunkState,
-} from './thunks/common/loadInitialDataThunk';
 export type { LoadTradingCatalogsThunkDeps } from './thunks/common/loadTradingCatalogsThunk';
 export {
     TRADING_CATALOGS,

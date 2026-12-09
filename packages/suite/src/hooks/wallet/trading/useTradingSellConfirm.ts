@@ -10,7 +10,6 @@ import {
     selectTradingSellSelectedQuote,
     selectTradingSellTransactionId,
     tradingSellActions,
-    tradingThunks,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -26,10 +25,6 @@ export const useTradingSellConfirm = () => {
     const transactionId = useSelector(selectTradingSellTransactionId);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const isLoading = useSelector(selectTradingSellIsLoading);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'sell' }));
-    }, [dispatch]);
 
     useEffect(() => {
         if (!quotesRequest) {
