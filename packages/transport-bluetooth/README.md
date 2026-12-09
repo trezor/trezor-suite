@@ -97,6 +97,9 @@ and open `./packages/transport-bluetooth/build/index.html` in the browser
 Linux only. The container runs the `trezor-bluetooth` server against an emulated Bluetooth stack: a Bumble
 virtual controller is exposed to the kernel through `/dev/vhci`, so BlueZ inside the container sees a real
 adapter, and mock Trezor peripherals (`e2e/docker/peripheral.py`) share the same virtual radio link.
+To keep this off your own machine, run it in a throwaway Linux VM — `e2e/vm/` has a Lima config (Linux and
+macOS) and a KVM/cloud-init recipe; there the virtual controller is `hci0` and your host's Bluetooth is
+never touched.
 
 Host requirements:
 

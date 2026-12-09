@@ -1,0 +1,22 @@
+#cloud-config
+# Cloud-init for the KVM/libvirt alternative to lima.yaml, see README.md.
+# Assumes the default `ubuntu` user of the Ubuntu 24.04 cloud image.
+
+package_update: true
+packages:
+    - docker.io
+    - docker-compose-v2
+    - build-essential
+    - curl
+    - git
+
+runcmd:
+    - apt-get install -y "linux-modules-extra-$(uname -r)"
+    - echo hci_vhci > /etc/modules-load.d/hci_vhci.conf
+    - modprobe hci_vhci
+    - systemctl enable --now docker
+    - usermod -aG docker ubuntu
+    - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+    - apt-get install -y nodejs
+    - corepack enable
+    - sudo -u ubuntu curl -fsSL https://sh.rustup.rs | sudo -u ubuntu sh -s -- -y --profile minimal --default-toolchain 1.88.0
