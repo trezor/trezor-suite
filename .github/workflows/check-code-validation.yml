@@ -173,6 +173,66 @@ jobs:
       - name: Rust Tests
         run: cargo test --locked
 
+  bluetooth-e2e:
+    name: Bluetooth e2e
+    needs: changed-scopes
+    if: needs.changed-scopes.outputs.bluetooth == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Same toolchain as packages/transport-bluetooth/scripts/Dockerfile
+      RUSTUP_TOOLCHAIN: "1.88.0"
+      # The container mounts the server built below instead of the committed app-assets binary,
+      # so a change to the server is what these tests exercise.
+      TREZOR_BLUETOOTH_BIN: ${{ github.workspace }}/packages/transport-bluetooth/target/release/trezor-bluetooth
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - name: "Minimal yarn install"
+        uses: ./.github/actions/minimal-yarn-install
+        with:
+          disable-hardened-mode: "true"
+      - name: Install Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Cargo Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/transport-bluetooth/target
+          key: cargo-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('packages/transport-bluetooth/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-
+      - name: Build server
+        working-directory: packages/transport-bluetooth
+        run: |
+          mkdir -p build && touch build/index.html # include_str! of build/index.html
+          cargo build --release --locked
+      # The container needs a real HCI controller to put BlueZ on; hci_vhci provides it as /dev/vhci.
+      - name: Enable virtual Bluetooth controller
+        run: |
+          if ! sudo modprobe hci_vhci; then
+            sudo apt-get update -qq
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+            sudo modprobe hci_vhci
+          fi
+          sudo udevadm settle
+          ls -l /dev/vhci
+      - name: Start BLE emulator
+        working-directory: packages/transport-bluetooth
+        run: docker compose -f e2e/docker-compose.yml up -d --build --wait
+      - name: Run e2e tests
+        working-directory: packages/transport-bluetooth
+        run: yarn g:jest -c jest.config.e2e.cjs
+      - name: Emulator logs
+        if: failure()
+        working-directory: packages/transport-bluetooth
+        run: docker compose -f e2e/docker-compose.yml logs --no-color --tail=300
+      - name: Stop BLE emulator
+        if: always()
+        working-directory: packages/transport-bluetooth
+        run: docker compose -f e2e/docker-compose.yml down -v
+
   docs-checks:
     name: Docs checks
     needs: changed-scopes
