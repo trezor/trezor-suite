@@ -1,7 +1,6 @@
 import type { DeviceRootState } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -9,7 +8,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type AccountsRootState } from './accountsReducer';
 import {
-    selectAddressByNetworkAndPath,
+    selectAccountsByDeviceStateAndNetworkSymbol,
     selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex,
     selectVisibleDeviceAccountsMap,
 } from './accountsSelectors';
@@ -142,77 +141,23 @@ const getStateWithSelectedDevice = (
 });
 
 describe('accountsSelectors', () => {
-    describe(selectAddressByNetworkAndPath.name, () => {
-        it('returns unused address for BTC', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                getNetwork('btc'),
-                "m/84'/0'/0'/0/0",
-            );
-            expect(result).toBe('bc1unused');
+    describe('selectAccountsByDeviceStateAndNetworkSymbol', () => {
+        it('returns the accounts of the wallet on the network', () => {
+            expect(
+                selectAccountsByDeviceStateAndNetworkSymbol(mockState, BTC_DEVICE_SSID, btcSymbol),
+            ).toEqual([mockState.wallet.accounts[0]]);
         });
 
-        it('returns used address for BTC', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                getNetwork('btc'),
-                "m/84'/0'/0'/0/1",
-            );
-            expect(result).toBe('bc1used');
+        it('does not return an account of another wallet', () => {
+            expect(
+                selectAccountsByDeviceStateAndNetworkSymbol(mockState, ETH_DEVICE_SSID, btcSymbol),
+            ).toEqual([]);
         });
 
-        it('returns change address for BTC', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                getNetwork('btc'),
-                "m/84'/0'/0'/1/0",
-            );
-            expect(result).toBe('bc1change');
-        });
-
-        it('does not return address from another device', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, ETH_DEVICE),
-                getNetwork('btc'),
-                "m/84'/0'/0'/0/0",
-            );
-            expect(result).toBeUndefined();
-        });
-
-        it('returns descriptor for ETH', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, ETH_DEVICE),
-                getNetwork('eth'),
-                "m/44'/60'/0'/0",
-            );
-            expect(result).toBe('0xEthereumAddress');
-        });
-
-        it('returns undefined for unknown path', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                getNetwork('btc'),
-                "m/84'/0'/0'/9/9",
-            );
-            expect(result).toBeUndefined();
-        });
-
-        it('returns undefined if network is missing', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                undefined,
-                "m/84'/0'/0'/0/0",
-            );
-            expect(result).toBeUndefined();
-        });
-
-        it('returns undefined if path is missing', () => {
-            const result = selectAddressByNetworkAndPath(
-                getStateWithSelectedDevice(mockState, BTC_DEVICE),
-                getNetwork('btc'),
-                undefined,
-            );
-            expect(result).toBeUndefined();
+        it('returns no account if the network is missing', () => {
+            expect(
+                selectAccountsByDeviceStateAndNetworkSymbol(mockState, BTC_DEVICE_SSID, undefined),
+            ).toEqual([]);
         });
     });
 

@@ -25,6 +25,7 @@ import * as fixtures from './__fixtures__/accountUtils';
 import {
     accountSearchFn,
     enhanceAddresses,
+    findAccountAddressByPath,
     findAccountDevice,
     findAccountsByAddress,
     findTransactionSenderAccount,
@@ -180,6 +181,55 @@ describe('account utils', () => {
 
         expect(findAccountsByAddress(ethSymbol, '0xAccountAddress', [account])).toEqual([account]);
         expect(findAccountsByAddress(ethSymbol, '0xOtherAddress', [account])).toEqual([]);
+    });
+
+    describe(findAccountAddressByPath.name, () => {
+        const mockAddress = (address: string, path: string) => ({
+            address,
+            path,
+            transfers: 0,
+            balance: '0',
+            sent: '0',
+            received: '0',
+        });
+        const btcAccount = mockWalletAccount({
+            symbol: btcSymbol,
+            path: "m/84'/0'/0'",
+            addresses: {
+                unused: [mockAddress('bc1unused', "m/84'/0'/0'/0/0")],
+                used: [mockAddress('bc1used', "m/84'/0'/0'/0/1")],
+                change: [mockAddress('bc1change', "m/84'/0'/0'/1/0")],
+            },
+        });
+        const ethAccount = mockWalletAccount({
+            symbol: ethSymbol,
+            path: "m/44'/60'/0'/0/0",
+            descriptor: asAccountDescriptor('0xEthereumAddress'),
+        });
+        const accounts = [btcAccount, ethAccount];
+
+        it.each([
+            ["m/84'/0'/0'/0/0", 'bc1unused'],
+            ["m/84'/0'/0'/0/1", 'bc1used'],
+            ["m/84'/0'/0'/1/0", 'bc1change'],
+        ])('finds the address at %s in the address list', (path, address) => {
+            expect(findAccountAddressByPath(path, accounts)).toEqual({
+                account: btcAccount,
+                address,
+            });
+        });
+
+        it('finds the descriptor of an account without an address list at the account path', () => {
+            expect(findAccountAddressByPath("m/44'/60'/0'/0/0", accounts)).toEqual({
+                account: ethAccount,
+                address: '0xEthereumAddress',
+            });
+        });
+
+        it('finds nothing for an unknown or a missing path', () => {
+            expect(findAccountAddressByPath("m/84'/0'/0'/9/9", accounts)).toBeUndefined();
+            expect(findAccountAddressByPath(undefined, accounts)).toBeUndefined();
+        });
     });
 
     describe('findTransactionSenderAccount', () => {

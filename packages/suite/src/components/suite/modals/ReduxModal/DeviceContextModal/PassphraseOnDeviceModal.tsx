@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import styled from 'styled-components';
 
 import { Translation, messages } from '@suite/intl';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { getDeviceLabelOrName } from '@suite-common/device';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { selectIsDiscoveryStatusConfirmEmptyPassphrase } from '@suite-common/wallet-core';
 import { H2, Modal, Paragraph } from '@trezor/components';
@@ -29,7 +29,7 @@ interface PassphraseOnDeviceModalProps {
 export const PassphraseOnDeviceModal = ({ device }: PassphraseOnDeviceModalProps) => {
     const intl = useIntl();
     const confirmEmptyPassphrase = useSelector(selectIsDiscoveryStatusConfirmEmptyPassphrase);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const deviceLabel = getDeviceLabelOrName(device);
 
     const onCancel = () =>
         TrezorConnect.cancel({ reason: intl.formatMessage(messages.TR_CANCELLED) });
