@@ -1,9 +1,12 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import { useNetworkStakingRate } from '@suite-common/earn-staking';
+import { type StakingDeviceRootState, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
+import { selectHasOutdatedStakingProvider } from '@suite-native/earn';
 import { Translation, useTranslate } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
 
@@ -11,6 +14,9 @@ export const AssetDetailEarnStakingRate = () => {
     const { networkSymbol } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const { rate, rateKind, isPending } = useNetworkStakingRate({ networkSymbol });
+    const hasOutdatedStakingProvider = useSelector((state: StakingDeviceRootState) =>
+        selectHasOutdatedStakingProvider(state, networkSymbol),
+    );
     const { PercentageFormatter } = useFormatters();
     const { translate } = useTranslate();
 
@@ -22,7 +28,10 @@ export const AssetDetailEarnStakingRate = () => {
     const isApr = rateKind === 'apr';
 
     return (
-        <Text variant="body-sm" color="contentBrand">
+        <Text
+            variant="body-sm"
+            color={hasOutdatedStakingProvider ? 'contentWarning' : 'contentBrand'}
+        >
             {rate !== null && isApyAvailable(rate) ? (
                 <Translation
                     id={isApr ? 'earn.aprPercentage' : 'earn.apyPercentage'}

@@ -60,9 +60,6 @@
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/utils" },
-        {
-            "path": "../../suite-common/earn-staking-common"
-        },
         { "path": "../test-utils-store" }
     ]
 }

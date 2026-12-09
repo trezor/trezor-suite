@@ -45,6 +45,7 @@
         { "path": "../atoms" },
         { "path": "../icons" },
         { "path": "../intl" },
+        { "path": "../link" },
         { "path": "../navigation" },
         {
             "path": "../../packages/dependency-injection"
@@ -55,6 +56,7 @@
         {
             "path": "../../packages/styles-native"
         },
+        { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },

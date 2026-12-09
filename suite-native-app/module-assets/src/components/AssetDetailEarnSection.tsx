@@ -10,11 +10,13 @@ import {
     selectWalletAssetUnstakingAmount,
 } from '@suite-common/assets';
 import { isStakeInsideAccountBalance } from '@suite-common/earn-staking';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Divider, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
 
+import { AssetDetailCardanoOutdatedStakingBanner } from './AssetDetailCardanoOutdatedStakingBanner';
 import { AssetDetailEarnBalanceBar } from './AssetDetailEarnBalanceBar';
 import { AssetDetailEarnBalanceRow } from './AssetDetailEarnBalanceRow';
 import { AssetDetailEarnStakingRate } from './AssetDetailEarnStakingRate';
@@ -72,6 +74,9 @@ export const AssetDetailEarnSection = () => {
                 />
                 {isPositiveBalance(unstakingAmount) && (
                     <AssetDetailEarnBalanceRow amount={unstakingAmount} type="unstaking" />
+                )}
+                {getNetworkType(networkSymbol) === 'cardano' && (
+                    <AssetDetailCardanoOutdatedStakingBanner networkSymbol={networkSymbol} />
                 )}
             </VStack>
         </>

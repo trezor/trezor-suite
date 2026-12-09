@@ -1,8 +1,14 @@
 export { AssetYieldRateBadge } from './components/AssetYieldRateBadge';
+export { CardanoOutdatedStakingBanner } from './components/CardanoOutdatedStakingBanner';
 export { StakingApyBadge } from './components/StakingApyBadge';
 export { TokenYieldRateBadge } from './components/TokenYieldRateBadge';
 export { YieldBadge } from './components/YieldBadge';
 export { YieldDisabledAlert } from './components/YieldDisabledAlert';
+export {
+    selectHasOutdatedStakingProvider,
+    selectOutdatedStakingProviderExtent,
+    type OutdatedStakingProviderExtent,
+} from './outdatedStakingProviderSelectors';
 export { useAssetYieldRate } from './hooks/useAssetYieldRate';
 export type {
     AssetYieldRate,

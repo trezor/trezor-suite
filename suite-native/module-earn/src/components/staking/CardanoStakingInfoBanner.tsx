@@ -4,18 +4,15 @@ import { type StakingRootState, selectHasStakingAccountWarning } from '@suite-co
 import { selectAccountNetworkSymbol, useAccountsSelector } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
-import { BannerFull, BannerInline } from '@suite-native/atoms';
+import { BannerInline } from '@suite-native/atoms';
+import { CardanoOutdatedStakingBanner } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
-import { useOpenLink } from '@suite-native/link';
-import { HELP_CENTER_ADA_STAKING_UPDATE_PROVIDER } from '@trezor/urls';
 
 type CardanoStakingInfoBannerProps = {
     accountKey: AccountKey;
 };
 
 export const CardanoStakingInfoBanner = ({ accountKey }: CardanoStakingInfoBannerProps) => {
-    const openLink = useOpenLink();
-
     const networkSymbol = useAccountsSelector(state =>
         selectAccountNetworkSymbol(state, accountKey),
     );
@@ -24,27 +21,8 @@ export const CardanoStakingInfoBanner = ({ accountKey }: CardanoStakingInfoBanne
         selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
     );
 
-    const handleLearnMorePress = () => {
-        openLink(HELP_CENTER_ADA_STAKING_UPDATE_PROVIDER);
-    };
-
     if (hasOutdatedProvider) {
-        return (
-            <BannerFull
-                testID="@staking/cardano-not-earning-banner"
-                intent="warning"
-                title={
-                    <Translation id="earn.stakingManagementScreen.cardanoNotEarningBanner.title" />
-                }
-                description={
-                    <Translation id="earn.stakingManagementScreen.cardanoNotEarningBanner.description" />
-                }
-                primaryButtonLabel={
-                    <Translation id="earn.stakingManagementScreen.cardanoNotEarningBanner.button" />
-                }
-                onPressPrimaryButton={handleLearnMorePress}
-            />
-        );
+        return <CardanoOutdatedStakingBanner />;
     }
 
     if (!networkSymbol) {

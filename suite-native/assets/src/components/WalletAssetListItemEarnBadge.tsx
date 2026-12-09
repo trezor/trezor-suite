@@ -1,11 +1,8 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type StakingDeviceRootState,
-    selectHasDeviceStakingWarningBySymbol,
-} from '@suite-common/earn-staking';
+import { type StakingDeviceRootState } from '@suite-common/earn-staking';
 import { ZeroApyBadge } from '@suite-native/accounts';
-import { AssetYieldRateBadge } from '@suite-native/earn';
+import { AssetYieldRateBadge, selectHasOutdatedStakingProvider } from '@suite-native/earn';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type WalletAssetListItemEarnBadgeProps = {
@@ -21,10 +18,8 @@ export const WalletAssetListItemEarnBadge = ({
     tokenSymbol,
     tokenDecimals,
 }: WalletAssetListItemEarnBadgeProps) => {
-    const hasOutdatedStakingProvider = useSelector(
-        (state: StakingDeviceRootState) =>
-            contractAddress === undefined &&
-            selectHasDeviceStakingWarningBySymbol(state, networkSymbol, 'outdated-provider'),
+    const hasOutdatedStakingProvider = useSelector((state: StakingDeviceRootState) =>
+        selectHasOutdatedStakingProvider(state, networkSymbol, contractAddress),
     );
 
     if (hasOutdatedStakingProvider) {
