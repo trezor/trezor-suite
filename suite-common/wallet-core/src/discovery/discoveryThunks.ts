@@ -57,7 +57,13 @@ import {
     type UpdateDiscoveryThunkState,
     updateDiscoveryThunk,
 } from './discoveryStateThunks';
-import { getErrorCode, hasDiscoveryEnded, shouldFetchAssetsAfterDiscovery } from './discoveryUtils';
+import {
+    describesSameWallet,
+    findDuplicateWallet,
+    getErrorCode,
+    hasDiscoveryEnded,
+    shouldFetchAssetsAfterDiscovery,
+} from './discoveryUtils';
 import { type CreateAccountActionProps, accountsActions } from '../accounts/accountsActions';
 import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
 import {
@@ -110,13 +116,6 @@ function assertStaticSessionId(
         throw new Error('assertion error: device state does not contain static session id');
     }
 }
-
-const deviceStateEqualTo = (first: DeviceState) => {
-    const firstParsed = first.staticSessionId?.split(':')[0];
-
-    return (second?: DeviceState) =>
-        firstParsed ? firstParsed === second?.staticSessionId?.split(':')[0] : false;
-};
 
 type ApplyDeviceStatesThunkState = DeviceRootState & WalletSettingsRootState;
 
@@ -469,9 +468,7 @@ export const runDiscoveryThunk = createThunk<
 
             const { discovered } = device;
 
-            const duplicate = selectDevices(getState())
-                .map(d => d.state)
-                .find(deviceStateEqualTo(deviceState));
+            const duplicate = findDuplicateWallet(selectDevices(getState()), device, deviceState);
 
             if (duplicate?.staticSessionId) {
                 if (isAddingHiddenWallet) {
@@ -514,7 +511,7 @@ export const runDiscoveryThunk = createThunk<
                         callId,
                     });
 
-                    if (res.success && deviceStateEqualTo(deviceState)(res.payload.state)) {
+                    if (res.success && describesSameWallet(deviceState)(res.payload.state)) {
                         isAddingHiddenWallet = false;
                     }
                 }
@@ -733,7 +730,7 @@ export const runDiscoveryThunk = createThunk<
             }
 
             // todo: not sure about instance, now it looks that there are 2 devices created in connect
-            if (!deviceStateEqualTo(deviceState)(getDeviceState2Res.payload.state)) {
+            if (!describesSameWallet(deviceState)(getDeviceState2Res.payload.state)) {
                 dispatch(
                     updateDiscoveryThunk({
                         status: { status: 'passphrase-mismatch' },
