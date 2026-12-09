@@ -59,7 +59,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <ReserveBanner account={account} />
             <AccountImported account={account} />
             <AccountOutOfSync account={account} />
-            <EvmExplanationBanner account={account} />
+            <EvmExplanationBanner networkSymbol={account?.symbol} />
             <TaprootBanner account={account} />
             <CardanoLegacyBanner account={account} />
             {account?.networkType === 'stellar' && routeName === 'wallet-index' && (

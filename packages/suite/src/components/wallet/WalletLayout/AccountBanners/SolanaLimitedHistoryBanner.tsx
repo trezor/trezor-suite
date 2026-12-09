@@ -10,21 +10,22 @@ import { BannerPoints } from './BannerPoints';
 import { CloseableBanner } from './CloseableBanner';
 
 interface SolanaLimitedHistoryBannerProps {
-    account: Account;
+    /** The accounts whose history is on screen: one on an account page, all of an asset's on its detail. */
+    accounts: readonly Account[];
 }
 
 const SOLANA_TX_HISTORY_LIMIT = 100;
 
-export const SolanaLimitedHistoryBanner = ({ account }: SolanaLimitedHistoryBannerProps) => {
+const isHistoryLimited = (account: Account) =>
+    account.networkType === 'solana' && account.history.total > SOLANA_TX_HISTORY_LIMIT;
+
+export const SolanaLimitedHistoryBanner = ({ accounts }: SolanaLimitedHistoryBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const solanaLimitedHistoryBannerClosed = useSelector(state =>
         selectFlag(state, 'solanaLimitedHistoryBannerClosed'),
     );
 
-    const isSolanaAccount = account.networkType === 'solana';
-    const hasTxCountAboveLimit = account.history.total > SOLANA_TX_HISTORY_LIMIT;
-
-    if (solanaLimitedHistoryBannerClosed || !isSolanaAccount || !hasTxCountAboveLimit) {
+    if (solanaLimitedHistoryBannerClosed || !accounts.some(isHistoryLimited)) {
         return null;
     }
 
