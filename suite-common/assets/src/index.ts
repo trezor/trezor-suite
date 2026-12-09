@@ -5,6 +5,7 @@ export * from './assetAccountsSelectors';
 export * from './assetSelectors';
 export * from './assetDetailSelectors';
 export * from './assetDetailAccountKeysSelectors';
+export * from './assetDetailHistorySelectors';
 export * from './assetExplorerSelectors';
 export {
     calculateAssetsPercentage,
