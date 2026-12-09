@@ -17,9 +17,9 @@ import {
     getPositionTargets,
     getPositionUnlocks,
     isEverstakeStakeQueued,
-    isStakingOperationPending,
 } from './utils';
 import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
+import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 
 export type GetEthereumEverstakePooledPositionParams = GetPositionParams & {
     productId: StakingProductId;

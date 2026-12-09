@@ -45,4 +45,16 @@ describe('getStakingPositionStatus', () => {
     ])('is $expected when $name', ({ balances, expected }) => {
         expect(getStakingPositionStatus({ balances })).toBe(expected);
     });
+
+    it('activates a position whose balances say nothing yet while a stake is pending', () => {
+        expect(getStakingPositionStatus({ balances: getBalances({}), isStakePending: true })).toBe(
+            'activating',
+        );
+        expect(
+            getStakingPositionStatus({
+                balances: getBalances({ unstaking: AMOUNT }),
+                isStakePending: true,
+            }),
+        ).toBe('deactivating');
+    });
 });

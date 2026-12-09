@@ -2,6 +2,7 @@ import {
     type GetPositionParams,
     type StakingPosition,
     type StakingPositionDetails,
+    type StakingPositionTransaction,
     type StakingProductDescriptor,
 } from '@suite-common/earn-staking-common';
 
@@ -16,7 +17,8 @@ import {
 } from './utils';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
 import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
-import { isPositiveStakingAmount } from '../../../utils/stakingAmounts';
+import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
+import { ZERO_STAKING_AMOUNT, isPositiveStakingAmount } from '../../../utils/stakingAmounts';
 
 // The staking contract types of wallet-core tronStakingConstants.ts.
 // Blockbook truncates the unlock and withdraw times to seconds.
@@ -27,16 +29,67 @@ export type GetTronNativeProductPositionParams = GetPositionParams & {
     superRepresentatives: readonly TronSuperRepresentative[];
 };
 
+type GetPendingFirstFreezePositionParams = {
+    descriptor: StakingProductDescriptor;
+    pendingTransactions: readonly StakingPositionTransaction[];
+};
+
+const getPendingFirstFreezePosition = ({
+    descriptor,
+    pendingTransactions,
+}: GetPendingFirstFreezePositionParams): StakingPosition => {
+    const zeroByResource = { energy: ZERO_STAKING_AMOUNT, bandwidth: ZERO_STAKING_AMOUNT };
+
+    return {
+        productId: descriptor.id,
+        status: 'activating',
+        lockup: 'locked',
+        balances: {
+            staked: ZERO_STAKING_AMOUNT,
+            pending: ZERO_STAKING_AMOUNT,
+            unstaking: ZERO_STAKING_AMOUNT,
+            withdrawable: ZERO_STAKING_AMOUNT,
+            rewards: ZERO_STAKING_AMOUNT,
+        },
+        activations: [],
+        unlocks: [],
+        targets: [],
+        operations: [],
+        pendingTransactions,
+        warnings: [],
+        details: {
+            kind: 'tron-staking',
+            frozen: zeroByResource,
+            delegated: zeroByResource,
+            votingPower: ZERO_STAKING_AMOUNT,
+            unallocatedVotingPower: ZERO_STAKING_AMOUNT,
+            rewardClaimAvailableAt: null,
+        },
+        revalidateAt: null,
+    };
+};
+
 export const getTronNativeProductPosition = ({
     descriptor,
     superRepresentatives,
     account,
     transactions,
 }: GetTronNativeProductPositionParams): StakingPosition | null => {
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getTronStakingOperation,
+    });
+
+    // A first freeze confirms before the backend reports any frozen balance, so the pending
+    // transaction alone makes the position until then.
+    const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
+
     const stakingInfo = getParsedTronStakingInfo({ account });
 
     if (stakingInfo === null) {
-        return null;
+        return isStakePending
+            ? getPendingFirstFreezePosition({ descriptor, pendingTransactions })
+            : null;
     }
 
     const nowMs = Date.now();
@@ -55,9 +108,12 @@ export const getTronNativeProductPosition = ({
         expiredBatches,
     });
 
-    const status = getStakingPositionStatus({ balances });
+    const status = getStakingPositionStatus({ balances, isStakePending });
 
-    if (Object.values(balances).every(amount => !isPositiveStakingAmount(amount))) {
+    if (
+        !isStakePending &&
+        Object.values(balances).every(amount => !isPositiveStakingAmount(amount))
+    ) {
         return null;
     }
 
@@ -70,11 +126,6 @@ export const getTronNativeProductPosition = ({
 
     const targets = getPositionTargets({ votes: stakingInfo.votes, superRepresentatives });
     const unlocks = getPositionUnlocks({ pendingBatches });
-
-    const { pendingTransactions } = getStakingPositionTransactions({
-        transactions,
-        getOperation: getTronStakingOperation,
-    });
 
     const { rewardClaimAvailableAt } = stakingInfo;
 

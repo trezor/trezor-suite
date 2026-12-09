@@ -15,8 +15,9 @@ import { useStakingPositionDetail } from './useStakingPositionDetail';
 const TEST_ID = '@earn/staking-position/pending-card';
 
 // An Ethereum deposit waits in the validators queue and a Solana stake account warms up for an
-// epoch before either earns. Tron freezes at once and Cardano has an activation card of its own,
-// so neither shows this one.
+// epoch before either earns. Tron freezes at once, so it shows the card only while a first freeze
+// confirms and nothing is staked yet; the chain reports the stake before the transaction
+// confirms, and from then on the balance says it all. Cardano has an activation card of its own.
 export const StakingPositionDetailPendingCard = () => {
     const { account, descriptor, position } = useStakingPositionDetail();
 
@@ -34,8 +35,9 @@ export const StakingPositionDetailPendingCard = () => {
 
     const isEthereum = descriptor.networkType === 'ethereum';
     const isSolana = descriptor.networkType === 'solana';
+    const isTron = descriptor.networkType === 'tron';
 
-    if ((!isEthereum && !isSolana) || position === null) {
+    if ((!isEthereum && !isSolana && !isTron) || position === null) {
         return null;
     }
 
@@ -44,7 +46,10 @@ export const StakingPositionDetailPendingCard = () => {
     const hasPendingAmount = isPositiveBalance(pendingAmount);
     const isStakeConfirming = hasPendingStakingOperation(position, 'stake');
 
-    if (!hasPendingAmount && !isStakeConfirming) {
+    const isFirstTronFreezeConfirming =
+        isStakeConfirming && !isPositiveBalance(position.balances.staked);
+
+    if ((!hasPendingAmount && !isStakeConfirming) || (isTron && !isFirstTronFreezeConfirming)) {
         return null;
     }
 
@@ -87,15 +92,25 @@ export const StakingPositionDetailPendingCard = () => {
                     data-testid={`${TEST_ID}/transaction-step`}
                 />
 
-                <StepList.Item
-                    state={isStakeConfirming ? 'default' : 'active'}
-                    title={entryStepTitle}
-                    data-testid={`${TEST_ID}/entry-step`}
-                />
+                {!isTron && (
+                    <StepList.Item
+                        state={isStakeConfirming ? 'default' : 'active'}
+                        title={entryStepTitle}
+                        data-testid={`${TEST_ID}/entry-step`}
+                    />
+                )}
 
                 <StepList.Item
                     state="default"
-                    title={<Translation id="TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS" />}
+                    title={
+                        <Translation
+                            id={
+                                isTron
+                                    ? 'TR_EARN_TRON_STAKED'
+                                    : 'TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS'
+                            }
+                        />
+                    }
                     data-testid={`${TEST_ID}/earning-step`}
                 />
             </StepList>

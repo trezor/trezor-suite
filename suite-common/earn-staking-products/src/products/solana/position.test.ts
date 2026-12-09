@@ -380,6 +380,25 @@ describe('getSolanaProductPosition', () => {
         ]);
     });
 
+    it('derives an activating position for a first stake that is still pending, on the Everstake product alone', () => {
+        const transactions = [pendingStakeOperation('pending-stake', 'stake')];
+
+        const position = getEverstakePosition({
+            account: mockSolanaStakingAccount('none'),
+            transactions,
+        });
+
+        expect(position).toMatchObject({
+            status: 'activating',
+            balances: balances({}),
+            targets: [],
+            pendingTransactions: [{ txid: 'pending-stake', operation: 'stake' }],
+        });
+        expect(
+            getExternalPosition({ account: mockSolanaStakingAccount('none'), transactions }),
+        ).toBeNull();
+    });
+
     it('lists the staking history on the external position, which owns no pending operation', () => {
         const position = getExternalPosition({
             account: mockSolanaStakingAccount('externalOnly'),
