@@ -1,5 +1,6 @@
 import { createTransform } from 'redux-persist';
 
+import { DEFAULT_BLOCKCHAIN } from '@suite-common/wallet-core';
 import { type Blockchain } from '@suite-common/wallet-types';
 
 export const blockchainPersistTransform = createTransform<
@@ -8,10 +9,7 @@ export const blockchainPersistTransform = createTransform<
 >(
     ({ backends }) => (backends && Object.keys(backends).length > 0 ? { backends } : undefined),
     outboundState => ({
-        connected: false,
-        blockHash: '0',
-        blockHeight: 0,
-        version: '0',
+        ...DEFAULT_BLOCKCHAIN,
         backends: outboundState ? outboundState.backends : {},
     }),
 );

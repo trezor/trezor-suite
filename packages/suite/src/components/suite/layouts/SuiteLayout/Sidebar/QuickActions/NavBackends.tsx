@@ -20,7 +20,7 @@ type BackendRowProps = {
 
 const BackendRow = ({ backend: { symbol, type }, blockchain }: BackendRowProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const chain = blockchain[symbol as keyof typeof blockchain];
+    const chain = blockchain[symbol];
 
     return (
         <Box

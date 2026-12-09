@@ -13322,7 +13322,6 @@ __metadata:
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
-    "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
