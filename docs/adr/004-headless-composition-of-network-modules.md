@@ -50,9 +50,8 @@ family's functions and properties that shared code uses, in
 5. The headless API MUST be resolved for a context, as ADR-003 resolves features. The module reads
    its backend settings and remote metadata from injected services, not from app state or from each
    caller.
-6. Each function and property MUST be reported as supported, unsupported, or unknown while a probe
-   is pending. Remote configuration MAY disable what the release ships; executable code MUST ship
-   in the release.
+6. An absent function or property is unsupported. Remote configuration MAY disable what the release
+   ships; executable code MUST ship in the release.
 7. The module MUST state how its data can be followed: subscription or polling, and the shortest
    useful interval. Shared code MAY pause or slow fetching for app reasons.
 8. The headless API MUST NOT read app state or import React. App-owned services, such as Trezor
