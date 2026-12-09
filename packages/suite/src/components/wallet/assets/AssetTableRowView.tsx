@@ -1,15 +1,15 @@
 import { type ReactNode } from 'react';
 
 import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
-import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { Column, Icon, Row, Table, Text } from '@trezor/components';
-import { WarningIcon } from '@trezor/icons';
+import { Column, Table } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
+
+import { AssetFailedToLoad } from './AssetFailedToLoad';
 
 type AssetTableRowViewProps = {
     networkSymbol: NetworkSymbol;
@@ -70,19 +70,7 @@ export const AssetTableRowView = ({
                         balance={balance}
                     />
                 )}
-                {hasFailedAccount && (
-                    <Text
-                        intent="critical"
-                        typographyStyle="body-sm"
-                        textWrap="nowrap"
-                        data-testid="@asset-table/failed"
-                    >
-                        <Row gap={4}>
-                            <Icon as={WarningIcon} intent="critical" size={14} />
-                            <Translation id="TR_DASHBOARD_ASSET_FAILED" />
-                        </Row>
-                    </Text>
-                )}
+                {hasFailedAccount && <AssetFailedToLoad />}
             </Column>
         </Table.Cell>
     </Table.Row>

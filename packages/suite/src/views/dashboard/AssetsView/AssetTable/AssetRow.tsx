@@ -30,9 +30,9 @@ import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
 import { type AmountUnit, isPositiveBalance, isTestnet } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode, TokenInfo } from '@trezor/blockchain-link-types';
-import { Column, Icon, IconButton, Row, Table, Text } from '@trezor/components';
+import { Column, IconButton, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
+import { ArrowRightIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
@@ -40,6 +40,7 @@ import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
 import { TokenIconSetWrapper } from '#src/components/wallet/TokenIconSetWrapper';
+import { AssetFailedToLoad } from '#src/components/wallet/assets/AssetFailedToLoad';
 
 import { AssetActionButton } from '../AssetActionButton';
 import { AssetCoinLogo } from '../AssetCoinLogo';
@@ -188,12 +189,7 @@ export const AssetRow = memo(
                                 )}
                             </Column>
                         ) : (
-                            <Text intent="critical" typographyStyle="body-sm" textWrap="nowrap">
-                                <Row gap={4}>
-                                    <Icon as={WarningIcon} intent="critical" size={14} />
-                                    <Translation id="TR_DASHBOARD_ASSET_FAILED" />
-                                </Row>
-                            </Text>
+                            <AssetFailedToLoad />
                         )}
                     </Table.Cell>
                     <Table.Cell align="end" data-testid="@dashboard/asset/exchange-rate">
