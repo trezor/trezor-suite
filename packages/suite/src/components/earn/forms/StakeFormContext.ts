@@ -1,5 +1,6 @@
 import type { FormState as ReactHookFormState, UseFormReturn } from 'react-hook-form';
 
+import type { AmountLimitProps } from '@suite/amount';
 import type {
     Account,
     FeeInfo,
@@ -10,15 +11,6 @@ import type {
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type { FeeLevel } from '@trezor/connect';
 import type { Network, PrecomposedLevels } from '@trezor/network-module-suite-common-types';
-
-export interface AmountLimitsString {
-    currency: string;
-    minCrypto?: string;
-    maxCrypto?: string;
-
-    minFiat?: string;
-    maxFiat?: string;
-}
 
 export interface BaseStakeContextValues {
     account: Account;
@@ -41,7 +33,7 @@ export type StakeContextValues = UseFormReturn<StakeFormState> &
         formState: ReactHookFormState<StakeFormState>;
         removeDraft: (key: string) => void;
         isDraft: boolean;
-        amountLimits?: AmountLimitsString;
+        amountLimits?: AmountLimitProps;
         isAmountForWithdrawalWarningShown: boolean;
         isLessAmountForWithdrawalWarningShown: boolean;
         showAdviceBanner: boolean;

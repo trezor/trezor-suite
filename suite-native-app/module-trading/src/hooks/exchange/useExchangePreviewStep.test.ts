@@ -3,7 +3,6 @@ import type { ExchangeTrade } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { selectTradingExchangeSelectedQuote, tradingExchangeActions } from '@suite-common/trading';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act } from '@suite-native/test-utils-store';
@@ -15,6 +14,7 @@ import {
     oneInchFusionPlusWithEip712SignDataQuote,
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangePreviewStep } from './useExchangePreviewStep';
 import {
