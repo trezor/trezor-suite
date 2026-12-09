@@ -1,6 +1,7 @@
 import {
     type StakingOperation,
     type StakingPositionTransaction,
+    type StakingProductTransactions,
     type StakingTransaction,
     isPendingStakingTransaction,
 } from '@suite-common/earn-staking-common';
@@ -13,17 +14,12 @@ type GetStakingPositionTransactionsParams = {
     getOperation: GetStakingOperation;
 };
 
-export type StakingPositionTransactions = {
-    transactions: StakingPositionTransaction[];
-    pendingTransactions: StakingPositionTransaction[];
-};
-
 // The staking transactions of an account as the product reads them, in the order the account
 // lists them, and the pending ones among them.
 export const getStakingPositionTransactions = ({
     transactions,
     getOperation,
-}: GetStakingPositionTransactionsParams): StakingPositionTransactions => {
+}: GetStakingPositionTransactionsParams): StakingProductTransactions => {
     const stakingTransactions: StakingPositionTransaction[] = [];
     const pendingTransactions: StakingPositionTransaction[] = [];
 

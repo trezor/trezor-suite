@@ -73,10 +73,6 @@ export const stakingPositionTransactionSchema = z.strictObject({
 
 export type StakingPositionTransaction = z.infer<typeof stakingPositionTransactionSchema>;
 
-export const stakingPositionPendingTransactionSchema = stakingPositionTransactionSchema;
-
-export type StakingPositionPendingTransaction = StakingPositionTransaction;
-
 export const stakingPositionSchema = z.strictObject({
     productId: stakingProductIdSchema,
     status: z.enum(STAKING_POSITION_STATUSES),
@@ -86,7 +82,7 @@ export const stakingPositionSchema = z.strictObject({
     unlocks: z.array(stakingPositionUnlockSchema).readonly(),
     targets: z.array(stakingPositionTargetSchema).readonly(),
     operations: z.array(stakingOperationSchema).readonly(),
-    pendingTransactions: z.array(stakingPositionPendingTransactionSchema).readonly(),
+    pendingTransactions: z.array(stakingPositionTransactionSchema).readonly(),
     warnings: z.array(stakingPositionWarningSchema).readonly(),
     details: stakingPositionDetailsSchema.nullable(),
     /** When the position changes without new account data, as when an unlock or a claim cooldown ends. */

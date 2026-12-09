@@ -13,11 +13,11 @@ import {
     getPeriodEnd,
     getPositionActivations,
     getPositionOperations,
-    getPositionStatus,
     getPositionTargets,
     getPositionUnlocks,
     isEverstakeStakeQueued,
 } from './utils';
+import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
 import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 
@@ -49,7 +49,7 @@ export const getEthereumEverstakePooledProductPosition = ({
     }
 
     const balances = getEverstakePoolBalances({ pool });
-    const status = getPositionStatus({ balances, isStakePending });
+    const status = getStakingPositionStatus({ balances, isStakePending });
 
     const operations = getPositionOperations({ balances, pendingTransactions });
 

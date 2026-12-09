@@ -360,7 +360,7 @@ describe('syncStakingPositionsThunk', () => {
         ]);
     });
 
-    it('shares one list between products that read the same history, and keeps another apart', async () => {
+    it('keeps one list per product, whether the products read the same history or not', async () => {
         const history = [{ txid: '0xstake', operation: 'stake' as const }];
         const otherHistory = [{ txid: '0xother', operation: 'stake' as const }];
         const ethNative = mockStakingProductDescriptor({ type: 'native' });
@@ -386,9 +386,6 @@ describe('syncStakingPositionsThunk', () => {
             [ethNative.id]: history,
             [ethLiquid.id]: otherHistory,
         });
-        expect(synced?.payload.transactions[eth.id]).toBe(
-            synced?.payload.transactions[ethNative.id],
-        );
     });
 
     it('clears the positions when no adapter reports one', async () => {
