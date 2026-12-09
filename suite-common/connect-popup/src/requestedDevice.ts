@@ -56,6 +56,9 @@ export const parseRequestedDevice = (payload: unknown): RequestedDevice | null |
     return isRequestedDevice(requestedDevice) ? requestedDevice : null;
 };
 
+/** Whether the caller named the wallet of the call, so that the user does not pick it. */
+export const isDeviceRequested = (payload: unknown) => parseRequestedDevice(payload) !== undefined;
+
 // Suite does not know the id of a device it has not read yet, e.g. one locked with its PIN.
 const canBeDeviceOfWallet = ({ id, features }: TrezorDevice, staticSessionId: StaticSessionId) =>
     !features || id === parseStaticSessionId(staticSessionId).deviceId;

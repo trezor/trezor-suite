@@ -15,7 +15,15 @@ import { type ForegroundAppProps } from '#src/types/suite';
 import { DeviceItem } from './DeviceItem/DeviceItem';
 import { SwitchDeviceModal } from './SwitchDeviceModal';
 
-export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps) => {
+type SwitchDeviceContentProps = ForegroundAppProps & {
+    isDeviceListHidden?: boolean;
+};
+
+export const SwitchDeviceContent = ({
+    cancelable,
+    onCancel,
+    isDeviceListHidden,
+}: SwitchDeviceContentProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const bluetoothAdapterStatus = useSelector(selectAdapterStatus);
     const devices = useSelector(selectDevices);
@@ -43,14 +51,15 @@ export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps
 
     return (
         <Column gap={12}>
-            {sortedDevices.map(device => (
-                <DeviceItem
-                    key={`${device.path}-${device.id}-${device.instance}`}
-                    device={device}
-                    instances={deviceUtils.getDeviceInstances(device, devices)}
-                    onCancel={cancelable ? onCancel : undefined}
-                />
-            ))}
+            {!isDeviceListHidden &&
+                sortedDevices.map(device => (
+                    <DeviceItem
+                        key={`${device.path}-${device.id}-${device.instance}`}
+                        device={device}
+                        instances={deviceUtils.getDeviceInstances(device, devices)}
+                        onCancel={cancelable ? onCancel : undefined}
+                    />
+                ))}
             <Button
                 intent="neutral"
                 priority="secondary"
