@@ -3,11 +3,10 @@ import {
     type GetTransactionsParams,
     type StakingAccount,
     type StakingOperation,
-    type StakingPosition,
     type StakingPositionActivation,
     type StakingPositionBalances,
-    type StakingPositionPendingTransaction,
     type StakingPositionTarget,
+    type StakingPositionTransaction,
     type StakingPositionUnlock,
     type StakingProductTransactions,
     type StakingTransaction,
@@ -19,7 +18,6 @@ import { BigNumber, getOwnValue } from '@trezor/utils';
 import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
 import { type EverstakePool, everstakePoolSchema } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
-import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
 import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 import {
@@ -167,20 +165,9 @@ export const getEverstakePoolBalances = ({
     return { staked, pending, unstaking, withdrawable, rewards };
 };
 
-type GetPositionStatusParams = {
-    balances: StakingPositionBalances;
-    isStakePending: boolean;
-};
-
-export const getPositionStatus = ({
-    balances,
-    isStakePending,
-}: GetPositionStatusParams): StakingPosition['status'] =>
-    getStakingPositionStatus({ balances, isStakePending });
-
 type GetPositionOperationsParams = {
     balances: StakingPositionBalances;
-    pendingTransactions: StakingPositionPendingTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 export const getPositionOperations = ({

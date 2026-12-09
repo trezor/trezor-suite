@@ -1,7 +1,6 @@
 import type {
     GetAmountBoundsParams,
     GetPositionParams,
-    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -48,9 +47,6 @@ export const createCardanoExternalNativeProduct = ({
             ownsPendingFirstStake: false,
         });
 
-    const getTransactions = (params: GetTransactionsParams) =>
-        getCardanoProductTransactions({ ...params, transactions: params.transactions });
-
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getCardanoExternalNativeProductAmountBounds(params);
 
@@ -60,7 +56,7 @@ export const createCardanoExternalNativeProduct = ({
         descriptor,
         fetchProductInfo,
         getPosition,
-        getTransactions,
+        getTransactions: getCardanoProductTransactions,
         getAmountBounds,
         ...operations,
     };

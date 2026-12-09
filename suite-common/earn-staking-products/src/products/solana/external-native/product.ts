@@ -1,7 +1,6 @@
 import type {
     GetAmountBoundsParams,
     GetPositionParams,
-    GetTransactionsParams,
     StakingProductAdapter,
     StakingProvider,
 } from '@suite-common/earn-staking-common';
@@ -41,9 +40,6 @@ export const createSolanaExternalNativeProduct = ({
                 voteAccount === null || !managedVoteAccounts.includes(voteAccount),
         });
 
-    const getTransactions = (params: GetTransactionsParams) =>
-        getSolanaProductTransactions({ ...params, transactions: params.transactions });
-
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getSolanaExternalNativeProductAmountBounds(params);
 
@@ -53,7 +49,7 @@ export const createSolanaExternalNativeProduct = ({
         descriptor,
         fetchProductInfo,
         getPosition,
-        getTransactions,
+        getTransactions: getSolanaProductTransactions,
         getAmountBounds,
         ...operations,
     };

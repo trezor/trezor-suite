@@ -7,8 +7,8 @@ import {
     type StakingOperation,
     type StakingPositionActivation,
     type StakingPositionBalances,
-    type StakingPositionPendingTransaction,
     type StakingPositionTarget,
+    type StakingPositionTransaction,
     type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
@@ -240,7 +240,7 @@ type GetPositionOperationsParams = {
     operations: readonly StakingOperation[];
     rewards: StakingAmount;
     isWithdrawalBlocked: boolean;
-    pendingTransactions: StakingPositionPendingTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 export const getPositionOperations = ({

@@ -2,7 +2,6 @@ import type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
-    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -55,9 +54,6 @@ export const createSolanaEverstakeNativeProduct = ({
                 voteAccount !== null && voteAccounts.includes(voteAccount),
         });
 
-    const getTransactions = (params: GetTransactionsParams) =>
-        getSolanaProductTransactions({ ...params, transactions: params.transactions });
-
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getSolanaEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
@@ -67,7 +63,7 @@ export const createSolanaEverstakeNativeProduct = ({
         descriptor,
         fetchProductInfo,
         getPosition,
-        getTransactions,
+        getTransactions: getSolanaProductTransactions,
         getAmountBounds,
         ...operations,
     };

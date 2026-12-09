@@ -18,7 +18,6 @@ import {
 import type { AccountKey } from '@suite-common/wallet-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
-import { deepEqual } from '@trezor/utils';
 
 import type { StakingDep } from '../stakingServices';
 import type { StakingAccountTransactions } from './stakingPositionsReducer';
@@ -138,23 +137,15 @@ export const syncStakingPositionsThunk = createThunk<
         });
 
         // A product reads the history its own contracts wrote, so an account in two products of a
-        // network, as Ethereum with Everstake and Lido, keeps one list per product. The products of
-        // a native network read one and the same list, which they share by reference.
+        // network, as Ethereum with Everstake and Lido, keeps one list per product.
         const stakingTransactions: StakingAccountTransactions = {};
-        const storedLists: (readonly StakingPositionTransaction[])[] = [];
 
         adapters.forEach(adapter => {
             const adapterTransactions = getAdapterTransactions(adapter, { transactions });
 
-            if (adapterTransactions.length === 0) return;
-
-            const sharedList = storedLists.find(list => deepEqual(list, adapterTransactions));
-
-            if (sharedList === undefined) {
-                storedLists.push(adapterTransactions);
+            if (adapterTransactions.length > 0) {
+                stakingTransactions[adapter.descriptor.id] = adapterTransactions;
             }
-
-            stakingTransactions[adapter.descriptor.id] = sharedList ?? adapterTransactions;
         });
 
         dispatch(
