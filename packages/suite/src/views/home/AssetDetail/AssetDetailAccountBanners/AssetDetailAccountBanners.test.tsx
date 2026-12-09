@@ -24,7 +24,7 @@ const XLM = asNetworkSymbol('xlm');
 const ADA = asNetworkSymbol('ada');
 
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
-const IMPORTED_BANNER = '@asset-detail/imported-account-banner';
+const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@asset-detail/cardano-legacy-banner';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 
