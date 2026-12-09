@@ -7,9 +7,9 @@ import {
     ConfirmOnTrezorWrapper,
     useConfirmOnTrezorController,
 } from '@suite-native/confirm-on-trezor';
-import { DeviceManager } from '@suite-native/device-manager';
 
 import { AddressConfirmation } from './AddressConfirmation';
+import { ConnectHeader } from './ConnectHeader';
 
 export const AddressConfirmationScreenContent = () => {
     const popupCall = useSelector(selectConnectPopupCall);
@@ -34,9 +34,7 @@ export const AddressConfirmationScreenContent = () => {
             isCloseButtonDisabled
             controlRef={confirmOnTrezorRef}
         >
-            <Box>
-                <DeviceManager />
-            </Box>
+            <ConnectHeader />
             <Box paddingTop="sp16" flex={1}>
                 <AddressConfirmation />
             </Box>

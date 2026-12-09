@@ -5,8 +5,9 @@ import {
     connectPopupVerifyAddressThunk,
     getPermissionDeferred,
     selectConnectPopupCall,
+    selectConnectPopupDisplayDevice,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice, selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { getDeviceLabelOrName } from '@suite-common/device';
 import { Button, Card, HStack, IconButton, Text, TitleHeader, VStack } from '@suite-native/atoms';
 import { AddressFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
@@ -16,8 +17,9 @@ import { injectDispatch } from '@trezor/redux-utils';
 export const AddressConfirmation = () => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
-    const device = useSelector(selectSelectedDevice);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    // The wallet the addresses are exported from.
+    const device = useSelector(selectConnectPopupDisplayDevice);
+    const deviceLabel = getDeviceLabelOrName(device);
     // todo: only makes sense if device is already authorized (has state)
     const passphraseWalletLabel = device?.useEmptyPassphrase ? (
         <Translation id="deviceManager.wallet.standard" />
