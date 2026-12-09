@@ -25,10 +25,10 @@ describe('fetchTradingInfoCatalog', () => {
     });
 
     it('rejects when the request fails', async () => {
-        // getInfo catches a failed request and resolves without a response.
-        jest.spyOn(tradeApi, 'getInfo').mockResolvedValue(undefined);
+        const error = new Error('offline');
+        jest.spyOn(tradeApi, 'getInfo').mockRejectedValue(error);
 
-        await expect(fetchTradingInfoCatalog()).rejects.toThrow('Info catalog has no coins');
+        await expect(fetchTradingInfoCatalog()).rejects.toBe(error);
     });
 
     it('rejects an error body without coins', async () => {

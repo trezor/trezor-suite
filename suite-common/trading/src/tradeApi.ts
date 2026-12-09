@@ -195,22 +195,17 @@ class TradeApi {
         });
     }
 
-    getInfo = async (): Promise<TradingInfoResponse | undefined> => {
-        try {
-            const response = await this.request(this.INFO, {}, 'GET');
-            if (response) {
-                return {
-                    ...response,
-                    config: {
-                        btcSwapComposeTemplate: parseBtcSwapComposeTemplate(
-                            response.config?.btcSwapComposeTemplate,
-                        ),
-                    },
-                };
-            }
-        } catch (error) {
-            console.error('[getInfo]', error);
-        }
+    getInfo = async (): Promise<TradingInfoResponse> => {
+        const response = await this.request(this.INFO, {}, 'GET');
+
+        return {
+            ...response,
+            config: {
+                btcSwapComposeTemplate: parseBtcSwapComposeTemplate(
+                    response.config?.btcSwapComposeTemplate,
+                ),
+            },
+        };
     };
 
     getExchangeList = (): Promise<ExchangeListResponse> =>
