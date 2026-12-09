@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@suite-app/apps-embedding-demo": "workspace:*",
+        "@suite-common/device": "workspace:*",
         "@suite-common/device-authenticity": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/suite-sync-storage": "workspace:*",
