@@ -45,7 +45,8 @@ family's functions and properties that shared code uses, in
 3. The headless API MUST NOT describe UI. It returns results: a fee estimate, a transaction, an
    error. A value a family hands out and gets back, such as a chosen fee, MUST be opaque to shared
    code.
-4. Inputs and outputs MUST be serializable. Expected failures SHOULD be returned, not thrown.
+4. Parameters and results MUST be serializable. Call controls, such as an `AbortSignal`, go in a
+   separate options argument. Expected failures SHOULD be returned, not thrown.
 5. The headless API MUST be resolved for a context, as ADR-003 resolves features. The module reads
    its backend and remote metadata itself.
 6. Each function and property MUST be reported as supported, unsupported, or unknown while a probe
@@ -96,7 +97,10 @@ type SuiteCommonNetworkModule = {
             follow: 'subscription' | 'poll';
             minIntervalMs: number;
         };
-        estimateFeeLevels(symbol: NetworkSymbol): Promise<Result<FeeLevels, FeeError>>;
+        estimateFeeLevels(
+            symbol: NetworkSymbol,
+            options?: { signal?: AbortSignal }, // call controls, not serializable (rule 4)
+        ): Promise<Result<FeeLevels, FeeError>>;
     };
 };
 ```
@@ -167,8 +171,8 @@ export const getFeeLevelsQueryOptions = (
     return queryOptions({
         queryKey: ['fee-levels', symbol], // identity as an opaque key (rule 11)
         queryFn: fees
-            ? async () => {
-                  const result = await fees.estimateFeeLevels(symbol);
+            ? async ({ signal }) => {
+                  const result = await fees.estimateFeeLevels(symbol, { signal });
                   if (!result.success) throw new Error(result.error.message);
 
                   return result.payload;
