@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { type Account } from '@suite-common/wallet-types';
 import { type EvmPendingTxStatus, getReceivedTokenAmount } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getWrappedNativeOperation } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useEvmPendingTxStatus } from '../../transactions/hooks/useEvmPendingTxStatus';
@@ -41,6 +42,15 @@ export const useYieldPendingTxStatus = ({
         pendingTransaction?.txid ?? null,
         pendingTransaction?.type ?? '',
         pendingTransaction?.nonce,
+        pendingTransaction &&
+            account &&
+            (pendingTransaction.type === 'wrap' || pendingTransaction.type === 'unwrap')
+            ? getWrappedNativeOperation({
+                  networkSymbol: account.symbol,
+                  kind: pendingTransaction.type,
+                  amount: pendingTransaction.amount,
+              })
+            : undefined,
     );
 
     const txid = pendingTransaction?.txid;

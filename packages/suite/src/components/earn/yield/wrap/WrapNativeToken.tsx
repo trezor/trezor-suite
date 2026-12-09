@@ -25,6 +25,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { getWrappedNativeOperation } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -76,6 +77,13 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
         broadcast?.txid ?? null,
         'wrap',
         broadcast?.nonce,
+        broadcast && account
+            ? getWrappedNativeOperation({
+                  networkSymbol: account.symbol,
+                  kind: 'wrap',
+                  amount: broadcast.amount,
+              })
+            : undefined,
     );
     const isFlowComplete = !!broadcast && pendingTxStatus === 'confirmed';
 

@@ -14,6 +14,8 @@ export {
     isWrappedNativeToken,
 } from './wrappedNativeToken';
 
+export { getWrappedNativeOperation } from './wrappedNativeToken';
+
 export { networkConfigBySymbol } from './networkConfig';
 
 export { Calldata } from './calldata/calldata';

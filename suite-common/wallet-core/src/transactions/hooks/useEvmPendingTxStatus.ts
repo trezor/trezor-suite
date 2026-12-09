@@ -7,9 +7,11 @@ import {
     type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
+    type EvmOperation,
     type EvmPendingTxStatus,
     findTrackedEvmTransaction,
     getEvmPendingTxStatus,
+    getEvmReplacementTxid,
     getPollIntervalMs,
     getWalletEvmTransactionPurpose,
 } from '@suite-common/wallet-utils';
@@ -33,6 +35,8 @@ export interface EvmPendingTxTracking {
     speedUpTx?: WalletAccountTransaction;
     status: EvmPendingTxStatus | null;
     nonce: number | undefined;
+    // The hash that replaced the tracked one while making the expected call; the caller follows it.
+    replacementTxid: string | undefined;
 }
 
 export const useEvmPendingTxStatus = (
@@ -40,6 +44,8 @@ export const useEvmPendingTxStatus = (
     txid: string | null,
     expectedPurpose: EvmTransactionPurpose,
     persistedNonce?: number,
+    // When given, a same-nonce replacement has to make exactly this call to complete the flow.
+    expectedOperation?: EvmOperation,
 ): EvmPendingTxTracking => {
     const { dispatch } = useServices(injectDispatch);
 
@@ -72,8 +78,12 @@ export const useEvmPendingTxStatus = (
     const pollIntervalMs = getPollIntervalMs(feeInfo?.blockTime);
 
     const status = account
-        ? getEvmPendingTxStatus({ txid, trackedTransaction, expectedPurpose })
+        ? getEvmPendingTxStatus({ txid, trackedTransaction, expectedPurpose, expectedOperation })
         : null;
+    const replacementTxid =
+        expectedOperation === undefined
+            ? undefined
+            : getEvmReplacementTxid({ trackedTransaction, expectedOperation });
 
     useEffect(() => {
         if (status !== 'pending' || !account?.key) {
@@ -89,9 +99,17 @@ export const useEvmPendingTxStatus = (
 
     const speedUpTx =
         trackedTransaction?.isReplacement &&
-        getWalletEvmTransactionPurpose(trackedTransaction.transaction) === expectedPurpose
+        (expectedOperation
+            ? replacementTxid !== undefined
+            : getWalletEvmTransactionPurpose(trackedTransaction.transaction) === expectedPurpose)
             ? trackedTransaction.transaction
             : undefined;
 
-    return { status, nonce, speedUpTx, transaction: trackedTransaction?.transaction };
+    return {
+        status,
+        nonce,
+        speedUpTx,
+        transaction: trackedTransaction?.transaction,
+        replacementTxid,
+    };
 };

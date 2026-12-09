@@ -38,6 +38,7 @@ const receiptToken = { address: VAULT_ADDRESS, decimals: 18 };
 
 const createWrapTransaction = (
     transaction: Pick<WalletAccountTransaction, 'txid' | 'blockHeight' | 'fee'>,
+    value = '1000000000000000000',
 ): WalletAccountTransaction => {
     const { details } = testMocks.getWalletTransaction();
 
@@ -49,7 +50,7 @@ const createWrapTransaction = (
         details: {
             ...details,
             vin: [{ n: 0, isAddress: true, addresses: [account.descriptor] }],
-            vout: [{ n: 0, isAddress: true, addresses: [WETH_ADDRESS] }],
+            vout: [{ n: 0, isAddress: true, addresses: [WETH_ADDRESS], value }],
         },
     });
 };
@@ -185,6 +186,27 @@ describe('useYieldPendingTxStatus', () => {
         expect(result.current.status).toBe('confirmed');
         expect(getPendingTransaction()).toMatchObject({ txid: ORIGINAL_TXID, fee: '100' });
     });
+
+    it.each([
+        { blockHeight: 0, status: 'pending' },
+        { blockHeight: 1, status: 'failed' },
+    ])(
+        'does not follow a replacement that wraps a different amount ($status)',
+        ({ blockHeight, status }) => {
+            const { result, getPendingTransaction } = renderWrapTracking(
+                [
+                    createWrapTransaction(
+                        { txid: '0xchanged', blockHeight, fee: '250' },
+                        '2000000000000000000',
+                    ),
+                ],
+                NONCE,
+            );
+
+            expect(result.current.status).toBe(status);
+            expect(getPendingTransaction()).toMatchObject({ txid: ORIGINAL_TXID, fee: '100' });
+        },
+    );
 
     describe('confirmed receipt amount', () => {
         it('reads the shares the confirmed deposit minted', () => {

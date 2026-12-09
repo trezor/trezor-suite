@@ -10,6 +10,7 @@ import {
     type WrappedNativeTokenStackParamList,
     type WrappedNativeTokenStackRoutes,
 } from '@suite-native/navigation';
+import { getWrappedNativeOperation } from '@trezor/network-ethereum-suite-common';
 
 import { useWrappedNativeFlowAnalytics } from './useWrappedNativeFlowAnalytics';
 import { useWrappedNativeFlowResolutionAnalytics } from './useWrappedNativeFlowResolutionAnalytics';
@@ -58,6 +59,13 @@ export const useStandaloneWrappedNativeFlow = ({
         pendingParam?.txid ?? null,
         flowType,
         pendingParam?.nonce,
+        pendingParam && account
+            ? getWrappedNativeOperation({
+                  networkSymbol: account.symbol,
+                  kind: flowType,
+                  amount: pendingParam.amount,
+              })
+            : undefined,
     );
     const pendingTransaction = useMemo(
         () =>

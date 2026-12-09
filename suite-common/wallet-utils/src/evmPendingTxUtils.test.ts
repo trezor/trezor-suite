@@ -2,7 +2,11 @@ import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { getWrappedNativeAddress } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { findTrackedEvmTransaction, getEvmPendingTxStatus } from './evmPendingTxUtils';
+import {
+    findTrackedEvmTransaction,
+    getEvmPendingTxStatus,
+    getEvmReplacementTxid,
+} from './evmPendingTxUtils';
 
 const wrappedNativeAddress = getWrappedNativeAddress(asNetworkSymbol('eth'))!;
 const vaultAddress = '0x58d97b57bb95320f9a05dc918aef65434969c2b2';
@@ -18,6 +22,7 @@ type CreateTransactionParams = {
     data?: string;
     targetAddress?: string;
     rawRecipient?: string;
+    value?: string;
     blockHeight?: number;
     type?: WalletAccountTransaction['type'];
     signer?: string;
@@ -31,6 +36,7 @@ const createTransaction = ({
     data = '0xd0e30db0',
     targetAddress = wrappedNativeAddress,
     rawRecipient = targetAddress,
+    value = '0',
     blockHeight = 1,
     type = 'sent',
     signer = accountDescriptor,
@@ -43,7 +49,7 @@ const createTransaction = ({
         descriptor: accountDescriptor,
         details: {
             vin: [{ n: 0, isAddress: true, addresses: [signer] }],
-            vout: [{ n: 0, isAddress: true, addresses: [rawRecipient] }],
+            vout: [{ n: 0, isAddress: true, addresses: [rawRecipient], value }],
         },
         targets: [{ addresses: [targetAddress] }],
         internalTransfers: [],
@@ -267,6 +273,59 @@ describe('EVM pending transaction tracking', () => {
                     expectedPurpose,
                 }),
             ).toBe('failed');
+        },
+    );
+
+    it.each([
+        {
+            data: '0xABCDEF',
+            value: '10',
+            expectedStatus: 'confirmed',
+            expectedReplacement: 'replacement',
+        },
+        {
+            data: '0xABCDEF00',
+            value: '10',
+            expectedStatus: 'failed',
+            expectedReplacement: undefined,
+        },
+        { data: '0xABCDEF', value: '11', expectedStatus: 'failed', expectedReplacement: undefined },
+    ])(
+        'checks calldata and native value when a replacement must repeat the exact call ($data, $value)',
+        ({ data, value, expectedStatus, expectedReplacement }) => {
+            const txid = 'original';
+            const original = createTransaction({
+                txid,
+                nonce: 7,
+                data: '0xabcdef',
+                targetAddress: vaultAddress,
+                value: '10',
+                blockHeight: 0,
+            });
+            const replacement = createTransaction({
+                txid: 'replacement',
+                nonce: 7,
+                data,
+                targetAddress: vaultAddress,
+                value,
+            });
+            const trackedTransaction = findTrackedEvmTransaction({
+                transactions: [original, replacement],
+                txid,
+            });
+            const expectedOperation = { to: vaultAddress, data: 'abcdef', value: '0xa' };
+
+            expect(
+                getEvmPendingTxStatus({
+                    txid,
+                    trackedTransaction,
+                    expectedPurpose: 'deposit',
+                    expectedOperation,
+                }),
+            ).toBe(expectedStatus);
+            expect(getEvmReplacementTxid({ trackedTransaction, expectedOperation })).toBe(
+                expectedReplacement,
+            );
         },
     );
 
