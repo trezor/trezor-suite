@@ -134,7 +134,7 @@ const updateAccount = createAction(
     (
         account: Account,
         accountInfo: AccountInfo | null = null,
-    ): { payload: { account: Account } } => {
+    ): { payload: { account: Account; hasRefreshedTokens?: boolean } } => {
         if (accountInfo) {
             return {
                 payload: {
@@ -161,6 +161,7 @@ const updateAccount = createAction(
                             storedAccount: account,
                         }),
                     },
+                    hasRefreshedTokens: true,
                 },
             };
         }

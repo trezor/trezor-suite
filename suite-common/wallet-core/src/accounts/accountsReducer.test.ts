@@ -226,6 +226,45 @@ describe('Account Reducer', () => {
             ]);
         });
 
+        it('drops an NFT omitted by a backend refresh and retains locally tracked WETH', () => {
+            const nft = mockAccountToken({ standard: 'ERC721', contract: '0x1', balance: '1' });
+            const store = initStore({
+                preloadedState: {
+                    wallet: {
+                        accounts: [{ ...ethereumAccount, tokens: [wethAccountToken, nft] }],
+                    },
+                },
+            });
+
+            store.dispatch(accountsActions.updateAccount(ethereumAccount, accountInfo));
+
+            expect(store.getState().wallet.accounts[0]?.tokens).toEqual([wethAccountToken]);
+        });
+
+        it('preserves NFTs during duplicate account discovery without token data', () => {
+            const nft = mockAccountToken({ standard: 'ERC721', contract: '0x1', balance: '1' });
+            const rediscovery = accountsActions.createAccount(
+                { ...ethereumAccount, accountInfo: { ...accountInfo, tokens: undefined } },
+                [ethereumAccount.symbol],
+            );
+            const currentAccount = { ...rediscovery.payload.account, tokens: [nft] };
+            const store = initStore({ preloadedState: { wallet: { accounts: [currentAccount] } } });
+
+            store.dispatch(rediscovery);
+
+            expect(store.getState().wallet.accounts[0]?.tokens).toEqual([nft]);
+        });
+
+        it('preserves an NFT omitted by an update without a backend refresh', () => {
+            const nft = mockAccountToken({ standard: 'ERC1155', contract: '0x1', balance: '1' });
+            const currentAccount = { ...ethereumAccount, tokens: [nft] };
+            const store = initStore({ preloadedState: { wallet: { accounts: [currentAccount] } } });
+
+            store.dispatch(accountsActions.updateAccount(ethereumAccount));
+
+            expect(store.getState().wallet.accounts[0]?.tokens).toEqual([nft]);
+        });
+
         it('does not duplicate a tracked token once the update reports it itself', () => {
             const store = initStoreWithTrackedToken();
 
