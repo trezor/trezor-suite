@@ -52,8 +52,11 @@ family's functions and properties that shared code uses, in
    caller.
 6. An absent function or property is unsupported. Remote configuration MAY disable what the release
    ships; executable code MUST ship in the release.
-7. The module MUST state how its data can be followed: subscription or polling, and the shortest
-   useful interval. Shared code MAY pause or slow fetching for app reasons.
+7. The module MUST state how its data can be followed, such as fees or a broadcast transaction
+   until it confirms: subscription or polling, and the shortest useful interval, as plain values or
+   an async function that resolves them. The app owns the subscription and binds it, with the
+   module's headless functions, to its state, as with TanStack Query's `queryOptions`. Shared code
+   MAY pause or slow fetching for app reasons.
 8. The headless API MUST NOT read app state or import React. App-owned services, such as Trezor
    Connect, analytics and notifications, MUST be injected.
 9. A module MAY ship only its headless package, with no React or `@suite*` imports, and Suite MUST
