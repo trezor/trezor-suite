@@ -99,7 +99,7 @@ export const getEthereumEverstakePooledProductPosition = ({
         operations,
         pendingTransactions,
         warnings: [],
-        details: { kind: 'ethereum-pooled', instantFills },
+        details: { kind: 'everstake-pooled', instantFills },
         revalidateAt: null,
     };
 };

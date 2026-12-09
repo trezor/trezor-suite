@@ -142,7 +142,7 @@ describe('getCardanoProductPosition', () => {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_EVERSTAKE_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
-                vote: {
+                voteDelegation: {
                     kind: 'provider',
                     providerId: 'everstake',
                     drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
@@ -244,7 +244,7 @@ describe('getCardanoProductPosition', () => {
             warnings: [],
             details: {
                 drep: { id: 'drep_always_abstain', hasScript: false },
-                vote: { kind: 'abstain', drepId: 'drep_always_abstain' },
+                voteDelegation: { kind: 'abstain', drepId: 'drep_always_abstain' },
             },
         });
     });
@@ -276,7 +276,7 @@ describe('getCardanoProductPosition', () => {
                 kind: 'cardano-delegation',
                 poolId: MOCK_CARDANO_FIVE_BINARIES_POOL,
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
-                vote: {
+                voteDelegation: {
                     kind: 'provider',
                     providerId: 'everstake',
                     drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
@@ -318,7 +318,7 @@ describe('getCardanoProductPosition', () => {
             targets: [],
             operations: ['unstake', 'vote'],
             warnings: [{ code: 'no-stake-pool' }],
-            details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
+            details: { kind: 'cardano-delegation', poolId: null, drep: null, voteDelegation: null },
         });
     });
 
@@ -390,7 +390,7 @@ describe('getCardanoProductPosition', () => {
             availableAt: DELEGATED_AT_S * 1000 + 10 * DAY_MS,
         };
 
-        it('dates the whole stake from the mined delegation to the longest activation', () => {
+        it('dates the whole stake from the confirmed delegation to the longest activation', () => {
             const position = getEverstakePosition({
                 account: mockCardanoStakingAccount('everstakeNoRewards'),
                 transactions: [delegation],
@@ -516,7 +516,12 @@ describe('getCardanoProductPosition', () => {
                 operations: [],
                 pendingTransactions: [{ txid: 'pending-registration', operation: 'stake' }],
                 warnings: [],
-                details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
+                details: {
+                    kind: 'cardano-delegation',
+                    poolId: null,
+                    drep: null,
+                    voteDelegation: null,
+                },
                 revalidateAt: null,
             });
             expect(stakingPositionSchema.safeParse(position).success).toBe(true);

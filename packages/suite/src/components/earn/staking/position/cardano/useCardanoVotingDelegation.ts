@@ -5,7 +5,10 @@ import {
     isStakingOperationAvailable,
     useStakingAccess,
 } from '@suite-common/earn-staking';
-import { type CardanoVote, hasPendingStakingOperation } from '@suite-common/earn-staking-common';
+import {
+    type CardanoVoteDelegation,
+    hasPendingStakingOperation,
+} from '@suite-common/earn-staking-common';
 import { stakeActions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -15,8 +18,8 @@ import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSw
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 
 export type CardanoVotingDelegation = {
-    /** The vote the delegated DRep stands for; null without one. */
-    vote: CardanoVote | null;
+    /** The DRep the stake key delegates its vote to; null without one. */
+    voteDelegation: CardanoVoteDelegation | null;
     isChangeAvailable: boolean;
     votingMessageContent: string | null;
     openChangeDelegateModal: () => void;
@@ -29,7 +32,8 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
     const access = useStakingAccess(descriptor.id);
     const { message: votingMessageContent } = useStakingOperationSwitch(descriptor.id, 'vote');
 
-    const vote = getStakingPositionDetails(position, 'cardano-delegation')?.vote ?? null;
+    const voteDelegation =
+        getStakingPositionDetails(position, 'cardano-delegation')?.voteDelegation ?? null;
 
     // A pending transaction locks the change until it confirms, as the legacy dashboard does.
     const isChangeAvailable =
@@ -60,5 +64,5 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
         });
     };
 
-    return { vote, isChangeAvailable, votingMessageContent, openChangeDelegateModal };
+    return { voteDelegation, isChangeAvailable, votingMessageContent, openChangeDelegateModal };
 };

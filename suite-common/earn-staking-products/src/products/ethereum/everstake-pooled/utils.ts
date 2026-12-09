@@ -1,5 +1,5 @@
 import {
-    type EthereumInstantFill,
+    type EverstakeInstantFill,
     type GetTransactionsParams,
     type StakingAccount,
     type StakingOperation,
@@ -65,7 +65,7 @@ const isSameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCas
 const getEverstakeInstantFillOperation = (
     { from, to }: InternalTransfer,
     { accountAddress, poolAddress, withdrawTreasuryAddress }: EverstakeInstantFillAddresses,
-): EthereumInstantFill['operation'] | null => {
+): EverstakeInstantFill['operation'] | null => {
     if (!isSameAddress(from, poolAddress)) return null;
     if (isSameAddress(to, withdrawTreasuryAddress)) return 'stake';
     if (isSameAddress(to, accountAddress)) return 'unstake';
@@ -78,11 +78,12 @@ type GetEverstakeInstantFillsParams = EverstakeInstantFillAddresses & {
 };
 
 // The pool fills a stake or an unstake at once from the opposite queue when it can, which the
-// internal transfers of the mined transaction show; one fill per transaction, as legacy read it.
+// internal transfers of the confirmed transaction show; one fill per transaction, as legacy read
+// it.
 export const getEverstakeInstantFills = ({
     transactions,
     ...addresses
-}: GetEverstakeInstantFillsParams): EthereumInstantFill[] =>
+}: GetEverstakeInstantFillsParams): EverstakeInstantFill[] =>
     transactions.flatMap(({ txid, type, internalTransfers }) => {
         if (type !== 'sent') return [];
 

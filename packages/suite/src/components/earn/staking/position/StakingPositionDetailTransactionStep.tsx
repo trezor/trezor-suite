@@ -7,7 +7,7 @@ type StakingPositionDetailTransactionStepProps = {
 };
 
 // The first step of every staking timeline: the transaction that starts it, which spins until it
-// is mined.
+// is confirmed.
 export const StakingPositionDetailTransactionStep = ({
     isConfirming,
     'data-testid': dataTestId,

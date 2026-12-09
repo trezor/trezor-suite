@@ -30,9 +30,9 @@ export const TronUnassignedVotesBanner = () => {
     const { message: voteMessageContent } = useStakingOperationSwitch(descriptor.id, 'vote');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    // The votes stay unassigned until a vote mines and the account syncs, so a pending vote holds
-    // the button back rather than invite a second one. A vote the platform does not offer leaves the
-    // banner without a button, as the legacy dashboard left out its vote button.
+    // The votes stay unassigned until a vote confirms and the account syncs, so a pending vote
+    // holds the button back rather than invite a second one. A vote the platform does not offer
+    // leaves the banner without a button, as the legacy dashboard left out its vote button.
     const vote = getStakingPositionOperationState({ position, access, operation: 'vote' });
     const isVoteOffered = vote.availability !== 'unavailable';
     const isVotePending = position !== null && hasPendingStakingOperation(position, 'vote');

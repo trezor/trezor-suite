@@ -1,6 +1,6 @@
 import {
     type CardanoDrep,
-    type CardanoVote,
+    type CardanoVoteDelegation,
     type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
@@ -86,8 +86,10 @@ export const getParsedCardanoStakingInfo = ({
     };
 };
 
-// The backend may spell a DRep in the legacy CIP-105 form, so the vote reads the canonical id.
-export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => {
+// The backend may spell a DRep in the legacy CIP-105 form, so the delegation reads the canonical id.
+export const getCardanoVoteDelegation = (
+    drep: CardanoDrep | null,
+): CardanoVoteDelegation | null => {
     if (drep === null) {
         return null;
     }
@@ -102,7 +104,7 @@ export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => 
             return { kind: 'no-confidence', drepId };
         default:
             return providerId === undefined
-                ? { kind: 'drep', drepId }
+                ? { kind: 'custom', drepId }
                 : { kind: 'provider', providerId, drepId };
     }
 };
@@ -138,9 +140,10 @@ type GetCardanoDelegatedAtParams = {
     transactions: readonly StakingTransaction[];
 };
 
-// When the delegation a stake key waits on for its first reward mined: the latest confirmed staking
-// transaction, if it delegates. A later claim or deregistration dates nothing, since a claim empties
-// the reward balance of a delegation long active; a vote changes no delegation and is passed over.
+// When the delegation a stake key waits on for its first reward confirmed: the latest confirmed
+// staking transaction, if it delegates. A later claim or deregistration dates nothing, since a
+// claim empties the reward balance of a delegation long active; a vote changes no delegation and is
+// passed over.
 export const getCardanoDelegatedAt = ({
     transactions,
 }: GetCardanoDelegatedAtParams): number | null => {
@@ -176,10 +179,10 @@ type GetPositionActivationsParams = {
     delegatedAt: number | null;
 };
 
-// The chain dates no activation, so a delegation counts as activating from the time it mined until
-// its first reward, for the longest activation at most. The whole stake waits, as the delegation
-// covers the whole balance. The activation stays past `availableAt`, like a Tron unlock: a reader
-// settles it by the time.
+// The chain dates no activation, so a delegation counts as activating from the time it confirmed
+// until its first reward, for the longest activation at most. The whole stake waits, as the
+// delegation covers the whole balance. The activation stays past `availableAt`, like a Tron unlock:
+// a reader settles it by the time.
 export const getPositionActivations = ({
     staked,
     rewards,
