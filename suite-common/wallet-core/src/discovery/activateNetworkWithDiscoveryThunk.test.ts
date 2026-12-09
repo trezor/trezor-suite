@@ -8,11 +8,11 @@ import {
     type Account,
     type DiscoveryStatus,
     type DiscoveryTrigger,
-    asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { type StaticSessionId, asDeviceUniquePath } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';

@@ -2,8 +2,9 @@ import * as yup from 'yup';
 
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-types';
-import { type Account, type AccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type Result } from '@trezor/type-utils';
 
 export const bip329LabelTypeValues = [

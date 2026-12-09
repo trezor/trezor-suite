@@ -8,15 +8,8 @@ import {
     type AccountKey,
     type ChainedTransactions,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
-    type PrecomposedTransactionFinalCancelRbf,
     type RatesByTimestamps,
-    type RbfTransactionParamsBitcoin,
-    type RbfTransactionParamsEthereum,
     type Timestamp,
-    type WalletAccountTransaction,
     asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode, TokenStandard } from '@trezor/blockchain-link-types';
@@ -28,6 +21,15 @@ import {
     type TokenTransfer,
 } from '@trezor/connect';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type PrecomposedTransactionFinalCancelRbf,
+    type RbfTransactionParamsBitcoin,
+    type RbfTransactionParamsEthereum,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { SOLANA_BLOCKHASH_VALIDITY_MS } from '@trezor/network-solana/constants';
 import { type Branded } from '@trezor/type-utils';
 import { BigNumber, arrayPartition, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';

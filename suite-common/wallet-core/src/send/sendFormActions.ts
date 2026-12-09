@@ -1,12 +1,9 @@
 import { createAction } from '@reduxjs/toolkit';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type AccountKey,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
 import { type SerializedTx } from './sendFormTypes';

@@ -53,10 +53,8 @@ import {
     type Account,
     type AccountKey,
     type ComposeActionContext,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     isCardanoTx,
@@ -66,6 +64,10 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedTransactionFinal,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import * as stakeFormCardanoActions from './stake/stakeFormCardanoActions';

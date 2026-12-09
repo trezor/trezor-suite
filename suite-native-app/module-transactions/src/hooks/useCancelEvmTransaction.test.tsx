@@ -7,10 +7,10 @@ import {
     selectIsTransactionPending,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type EvmNonceInfo } from '@suite-common/wallet-utils';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useCancelEvmTransaction } from './useCancelEvmTransaction';

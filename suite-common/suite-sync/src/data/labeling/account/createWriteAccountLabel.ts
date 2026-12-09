@@ -1,7 +1,7 @@
 import { type WriteAccountLabel } from '@suite-common/suite-sync-types';
-import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { type WalletDescriptor, parseStaticSessionId } from '@trezor/device-utils';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {

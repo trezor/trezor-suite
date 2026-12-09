@@ -1,5 +1,6 @@
 import { testMocks } from '@suite-common/test-utils';
-import type { Account, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { Account } from '@suite-common/wallet-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 type MockTronUnfreezeTransactionParams = {
     account: Account;

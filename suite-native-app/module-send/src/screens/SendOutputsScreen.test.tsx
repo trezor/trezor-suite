@@ -1,10 +1,11 @@
 import { type PropsWithChildren } from 'react';
 
 import { DEFAULT_VALUES } from '@suite-common/wallet-constants';
-import { type FeeLevelLabel, type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
+import { type FeeLevelLabel } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { SendStackRoutes } from '@suite-native/navigation';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SendOutputsScreen } from './SendOutputsScreen';

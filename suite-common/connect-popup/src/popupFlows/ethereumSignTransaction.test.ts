@@ -1,8 +1,8 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { sendFormActions } from '@suite-common/wallet-core';
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { type PopupFlowPayload } from './CommonPopupFlow';
 import { EthereumSignTransaction } from './ethereumSignTransaction';

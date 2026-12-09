@@ -6,7 +6,7 @@ import {
     selectHistoricFiatRates,
     selectHistoricFiatRatesByTimestamp,
 } from '@suite-common/wallet-core';
-import { type Timestamp, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Timestamp } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatCardanoDeposit,
@@ -21,6 +21,7 @@ import {
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import { Table, Text } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { FormattedDate } from '#src/components/suite/FormattedDate';

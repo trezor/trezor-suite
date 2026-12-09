@@ -11,8 +11,9 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 
 import {

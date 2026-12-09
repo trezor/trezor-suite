@@ -11,14 +11,14 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-common/test-utils';
-import {
-    type PrecomposedLevels,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { buildApprovalTransactionData, isAllowanceUnlimited } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { mock } from '@trezor/dependency-injection';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

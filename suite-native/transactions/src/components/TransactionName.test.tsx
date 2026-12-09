@@ -1,5 +1,5 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { TransactionName } from './TransactionName';
 

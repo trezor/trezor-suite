@@ -12,18 +12,14 @@ import {
     composeAllowanceTransactionThunk,
     selectRawNetworkFeeInfo,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FeeLevelLabel,
-    type FormState,
-    type PrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeLevelLabel, type FormState } from '@suite-common/wallet-types';
 import {
     buildApprovalTransactionData,
     getConvertedOrDefaultFeeInfo,
 } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { useCurrentRef, useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

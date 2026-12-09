@@ -10,10 +10,10 @@ import {
     type Account,
     type StakeType,
     type SupportedCardanoNetworkSymbols,
-    type WalletAccountTransaction,
     supportedCardanoNetworkSymbols,
 } from '@suite-common/wallet-types';
 import { PROTO } from '@trezor/connect';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 

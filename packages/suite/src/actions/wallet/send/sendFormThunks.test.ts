@@ -13,9 +13,10 @@ import {
     sendFormActions,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import { type FormState, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type FormState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, mock } from '@trezor/dependency-injection';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 

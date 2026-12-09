@@ -8,7 +8,6 @@ import {
     tradingExchangeActions,
 } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { getTranslation } from '@suite-native/intl';
 import { act, renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import {
@@ -31,6 +30,7 @@ import {
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { createTradingTestStore } from '../../test-utils/tradingTestUtils';

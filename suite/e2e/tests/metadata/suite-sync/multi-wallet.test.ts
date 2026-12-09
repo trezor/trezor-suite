@@ -6,9 +6,9 @@ import {
     mnemonic12Fixtures,
 } from '@suite-common/e2e-evolu-client';
 import { asSuiteSyncOwnerSecretHex } from '@suite-common/suite-sync-storage';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { asWalletDescriptor } from '@trezor/device-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';

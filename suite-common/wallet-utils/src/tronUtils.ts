@@ -1,5 +1,5 @@
-import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import { type ResponseTypes, type TronAccountExtraData } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     TRON_BANDWIDTH_SUN_PRICE,

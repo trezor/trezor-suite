@@ -3,15 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { getChangedInternalTx, getInstantStakeType } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type StakeType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type StakeType } from '@suite-common/wallet-types';
 import { fromWei } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { type InternalTransfer } from '@trezor/connect';
 import { LightningIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 const getSubheadingTranslationId = (stakeType: StakeType) => {
     if (stakeType === 'stake') return 'TR_EARN_INSTANTLY_STAKED';

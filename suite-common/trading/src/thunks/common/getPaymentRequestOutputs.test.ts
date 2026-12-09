@@ -4,9 +4,9 @@ import { type DeviceReducerState, deviceInitialState } from '@suite-common/devic
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
-import { type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 import { validatePath } from '@trezor/connect-common';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import {
     type GetPaymentRequestOutputsThunkState,

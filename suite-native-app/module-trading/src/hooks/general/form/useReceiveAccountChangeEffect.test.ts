@@ -2,7 +2,6 @@ import { type Store, combineReducers } from '@reduxjs/toolkit';
 
 import { tradingExchangeActions } from '@suite-common/trading';
 import { type AccountsRootState, initialWalletSettingsState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { localeReducer } from '@suite-native/intl';
 import {
     act,
@@ -16,6 +15,7 @@ import {
     selectExchangeSelectedReceiveAccount,
     tradingSlice,
 } from '@suite-native/trading-state';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useReceiveAccountChangeEffect } from './useReceiveAccountChangeEffect';

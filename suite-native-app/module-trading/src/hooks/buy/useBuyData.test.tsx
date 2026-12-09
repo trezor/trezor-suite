@@ -17,7 +17,7 @@ import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '@suite-common/wallet-core';
-import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { type LocaleSliceRootState, localeReducer } from '@suite-native/intl';
 import {
     type PreloadedStatePartial,
@@ -29,6 +29,7 @@ import {
 import { getBtcAccount, getInitializedTradingState } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import { type TradingState } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

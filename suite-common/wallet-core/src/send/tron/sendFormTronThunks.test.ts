@@ -1,17 +1,15 @@
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
-import {
-    type Account,
-    AddressDisplayOptions,
-    type FormState,
-    type PrecomposedTransaction,
-    type PrecomposedTransactionError,
-} from '@suite-common/wallet-types';
+import { type Account, AddressDisplayOptions, type FormState } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getDefaultValues } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import {
+    type PrecomposedTransaction,
+    type PrecomposedTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 

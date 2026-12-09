@@ -14,13 +14,13 @@
         },
         { "path": "../../suite-common/icons" },
         { "path": "../../suite-common/trading" },
-        {
-            "path": "../../suite-common/wallet-types"
-        },
         { "path": "../intl" },
         { "path": "../router" },
         { "path": "../../packages/components" },
         { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         {
             "path": "../../packages/product-components"
         },

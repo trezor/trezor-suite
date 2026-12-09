@@ -22,6 +22,7 @@
         "@suite-common/wallet-utils": "workspace:^",
         "@trezor/blockchain-link-types": "workspace:^",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/react-utils": "workspace:^",
         "@trezor/utils": "workspace:^",

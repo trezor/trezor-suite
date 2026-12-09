@@ -1,13 +1,13 @@
 import { useSelector } from 'react-redux';
 
 import { selectAllLabelsForAccount } from '@suite-common/suite-sync';
-import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { useToast } from '@suite-native/toasts';
 import { type StaticSessionId, parseStaticSessionId } from '@trezor/device-utils';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 

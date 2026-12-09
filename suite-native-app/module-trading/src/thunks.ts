@@ -43,15 +43,7 @@ import {
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FeeInfo,
-    type FeeLevelLabel,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    type PrecomposedTransactionFinal,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo, type FeeLevelLabel } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData, getAllowanceAmount } from '@suite-common/wallet-utils';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import { type TokensRootState, selectAccountTokenInfo } from '@suite-native/tokens';
@@ -70,6 +62,12 @@ import {
 } from '@suite-native/transaction-management';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransactionFinal,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 

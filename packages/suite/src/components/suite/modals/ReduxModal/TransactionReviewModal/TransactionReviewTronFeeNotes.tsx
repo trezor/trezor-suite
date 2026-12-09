@@ -1,10 +1,11 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { getTronFeeLimitSun } from '@suite/fees';
 import { useTranslation } from '@suite/intl';
-import { type Account, type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { calculateTronFeeBreakdown } from '@suite-common/wallet-utils';
 import { Note } from '@trezor/components';
 import { ReceiptIcon } from '@trezor/icons';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 type TransactionReviewTronFeeNotesProps = {
     tx: GeneralPrecomposedTransactionFinal;

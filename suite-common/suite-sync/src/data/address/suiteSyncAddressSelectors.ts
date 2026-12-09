@@ -1,7 +1,7 @@
-import type { AccountDescriptor } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
 import type { WalletDescriptor } from '@trezor/device-utils';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import type { AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 

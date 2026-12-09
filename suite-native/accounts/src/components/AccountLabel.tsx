@@ -1,14 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type Account,
-    type AccountDescriptor,
-    type AccountKey,
-    createAccountKey,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { type StaticSessionId } from '@trezor/connect';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { selectAccountLabel } from '../selectors';

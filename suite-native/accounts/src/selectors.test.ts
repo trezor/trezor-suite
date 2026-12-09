@@ -10,12 +10,7 @@ import { toTokenAddress } from '@suite-common/tokens';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
 import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
-import {
-    type Account,
-    type CurrentRate,
-    type Timestamp,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import {
     mockAccountKey,
     mockAccountToken,
@@ -23,6 +18,7 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

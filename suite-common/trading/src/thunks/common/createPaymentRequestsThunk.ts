@@ -6,9 +6,10 @@ import {
 } from 'invity-api';
 
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
-import { type Account, type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { type PROTO } from '@trezor/connect';
 import { getSlip44ByPath, validatePath } from '@trezor/connect-common';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 

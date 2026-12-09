@@ -1,10 +1,7 @@
 import { getCryptoId } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 type GlobalReceiveTransactionHistory = Readonly<

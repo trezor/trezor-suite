@@ -5,11 +5,9 @@ import {
     composeEthereumCancelTransactionThunk,
     selectConvertedNetworkFeeInfo,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type WalletAccountTransactionWithRequiredRbfParams } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

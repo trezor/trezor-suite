@@ -5,8 +5,6 @@ import { WRAPPED_NATIVE_MIN_FIRMWARE } from '@suite-common/wallet-constants';
 import {
     type Account,
     type FormState,
-    type GeneralPrecomposedTransaction,
-    type GeneralPrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
     type TransactionReviewOutput,
@@ -22,6 +20,10 @@ import {
     getWrappedNativeSymbol,
     isEvmClearSigningTx,
 } from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransaction,
+    type GeneralPrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber, versionUtils } from '@trezor/utils';
 
 import { datetimeToLocktime } from './bitcoinUtils';

@@ -15,7 +15,6 @@ import {
     type AllowanceTransactionType,
     type EvmTransactionPurpose,
     type FormState,
-    type PrecomposedTransactionFinal,
     type TransactionReviewOutput,
     type TransactionReviewOutputState,
     type YieldClaimReward,
@@ -24,6 +23,7 @@ import {
     constructTransactionReviewOutputs,
     getEvmTransactionTextSignature,
 } from '@suite-common/wallet-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { buildYieldClaimRewards } from './yieldClaimReviewUtils';

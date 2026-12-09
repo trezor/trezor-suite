@@ -15,7 +15,8 @@ import {
 } from '@suite-common/trading';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
-import { type AccountKey, type FormState, type Output } from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
+import { type Output } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { type TradingSellFormDefaultValuesProps } from '#src/types/trading/tradingForm';

@@ -4,11 +4,7 @@ import { type EthValidatorsQueue } from '@suite-common/earn-staking-api';
 import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
-import {
-    type PrecomposedLevels,
-    type StakeType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type StakeType } from '@suite-common/wallet-types';
 import {
     fromEther,
     fromGwei,
@@ -33,6 +29,10 @@ import {
     Verifier,
     type VerifyIssue,
 } from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedLevels,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Ok, type PartialRecord, exhaustive } from '@trezor/type-utils';
 import { BigNumber, throwError } from '@trezor/utils';

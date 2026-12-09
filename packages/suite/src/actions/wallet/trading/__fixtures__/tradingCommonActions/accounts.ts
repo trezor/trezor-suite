@@ -1,6 +1,6 @@
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const BTC_ACCOUNT: Account = {

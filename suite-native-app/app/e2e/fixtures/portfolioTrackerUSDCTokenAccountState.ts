@@ -1,9 +1,6 @@
-import {
-    type AccountWithNetworkType,
-    asAccountDescriptor,
-    createAccountKey,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType, createAccountKey } from '@suite-common/wallet-types';
 import { type PreloadedState } from '@suite-native-app/state';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

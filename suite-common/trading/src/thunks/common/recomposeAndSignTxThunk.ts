@@ -4,13 +4,13 @@ import {
     type Account,
     type FormState,
     type FormStateTradingCryptoCurrency,
-    type GeneralPrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     isCompleteTradingForm,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Ok, exhaustive } from '@trezor/type-utils';
 import { BigNumber, isArrayMember } from '@trezor/utils';

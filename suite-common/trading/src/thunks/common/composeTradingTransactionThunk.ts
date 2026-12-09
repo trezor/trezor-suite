@@ -9,13 +9,11 @@ import {
     composeSendFormTransactionFeeLevelsThunk,
     selectConvertedNetworkFeeInfo,
 } from '@suite-common/wallet-core';
+import { type Account, type FormState, type FormStateTrading } from '@suite-common/wallet-types';
 import {
-    type Account,
-    type FormState,
-    type FormStateTrading,
     type GeneralPrecomposedLevels,
     type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

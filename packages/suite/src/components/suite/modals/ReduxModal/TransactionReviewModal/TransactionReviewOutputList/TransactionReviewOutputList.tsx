@@ -9,7 +9,6 @@ import { selectAccounts, selectSendFormReviewLastButtonCode } from '@suite-commo
 import type {
     Account,
     FormState,
-    GeneralPrecomposedTransactionFinal,
     StakeFormState,
     StakeType,
     TransactionReviewOutput as TransactionReviewOutputType,
@@ -22,6 +21,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { Column, H4 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import type { GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

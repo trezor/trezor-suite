@@ -17,13 +17,13 @@ import {
     type AccountKey,
     type BaseStakeType,
     type FormState,
-    type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

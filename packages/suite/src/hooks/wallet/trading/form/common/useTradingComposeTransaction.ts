@@ -24,13 +24,14 @@ import {
     selectAddressDisplayType,
     selectRawNetworkFeeInfo,
 } from '@suite-common/wallet-core';
-import { type AccountDescriptor, AddressDisplayOptions } from '@suite-common/wallet-types';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     getConvertedOrDefaultFeeInfo,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, noop } from '@trezor/utils';

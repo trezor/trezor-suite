@@ -1,11 +1,11 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { IconCircle, Link } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ShuffleIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

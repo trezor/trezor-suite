@@ -12,11 +12,9 @@ import {
 } from '@suite-common/wallet-constants';
 import {
     type Account,
-    type PrecomposedLevels,
     type StakeType,
     type StakingLimits,
     type StakingPoolExtended,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -31,6 +29,10 @@ import {
     signatureToStakeTypeMap,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
+import {
+    type PrecomposedLevels,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     MAX_SOL_AMOUNT_FOR_STAKING,

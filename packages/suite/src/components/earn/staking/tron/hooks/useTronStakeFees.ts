@@ -4,14 +4,10 @@ import { useFormState, useWatch } from 'react-hook-form';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { type TronStakeStepId, selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FeeInfo,
-    type PrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FeeInfo } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

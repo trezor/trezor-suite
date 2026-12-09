@@ -3,7 +3,6 @@ import { type Store } from '@reduxjs/toolkit';
 import { type DeviceRootState } from '@suite-common/device';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import {
@@ -14,6 +13,7 @@ import {
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type ReceiveAccount } from '@suite-native/trading-types';
 import { type StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountListItem } from './AccountListItem';

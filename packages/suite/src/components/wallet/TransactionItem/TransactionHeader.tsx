@@ -8,7 +8,7 @@ import {
     isSupportedEthStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { type StakeType, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type StakeType } from '@suite-common/wallet-types';
 import {
     getNativeWrapTxKind,
     getTxHeaderSymbol,
@@ -16,6 +16,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { BlurUrls } from '@trezor/components';
 import { type AccountTransaction } from '@trezor/connect';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type StellarOperationLabel,
     getStellarOperationLabel,

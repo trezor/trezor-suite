@@ -6,12 +6,7 @@ import { useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { type TokenAddress } from '@suite-common/tokens';
 import { AMOUNT_MAX_LENGTH, updateFiatRatesThunk } from '@suite-common/wallet-core';
-import {
-    type BaseCurrencyOption,
-    type FiatRatesResult,
-    type Output,
-    type Timestamp,
-} from '@suite-common/wallet-types';
+import { type FiatRatesResult, type Timestamp } from '@suite-common/wallet-types';
 import {
     buildCurrencyLongOption,
     buildCurrencyShortOption,
@@ -27,6 +22,7 @@ import {
 } from '@trezor/blockchain-link-types';
 import { Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type BaseCurrencyOption, type Output } from '@trezor/network-module-suite-common-types';
 import { NumberInput } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';

@@ -1,6 +1,6 @@
 import { Address } from '@suite/address';
 import { Translation } from '@suite/intl';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type ArrayElement, exhaustive } from '@trezor/type-utils';
 

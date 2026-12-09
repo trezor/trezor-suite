@@ -1,3 +1,4 @@
+export { asAccountDescriptor, type AccountDescriptor } from './AccountDescriptor';
 export { DEFAULT_ACCOUNT_SYNC_INTERVAL } from './AccountSyncInterval';
 export { addressType } from './addressValidator/AddressValidator';
 export type {
@@ -44,3 +45,30 @@ export {
     type Explorer,
     type NetworkAccount,
 } from './SuiteCommonNetworkConfig';
+export {
+    SUITE_NATIVE_PRECOMPOSE_ERRORS,
+    SUITE_PRECOMPOSE_ERRORS,
+    isFinalPrecomposedTransaction,
+    type BaseCurrencyOption,
+    type GeneralPrecomposedLevels,
+    type GeneralPrecomposedTransaction,
+    type GeneralPrecomposedTransactionFinal,
+    type Output,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransaction,
+    type PrecomposedTransactionCardano,
+    type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionError,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type PrecomposedTransactionFinalCancelRbf,
+    type PrecomposedTransactionFinalCardano,
+    type RbfTransactionParams,
+    type RbfTransactionParamsBitcoin,
+    type RbfTransactionParamsEthereum,
+    type RbfTransactionType,
+    type SolanaTxMeta,
+    type WalletAccountTransaction,
+    type WalletAccountTransactionWithRequiredRbfParams,
+} from './transaction';

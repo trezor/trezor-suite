@@ -1,5 +1,5 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 export type AllowanceTransactionStatus =
     | {

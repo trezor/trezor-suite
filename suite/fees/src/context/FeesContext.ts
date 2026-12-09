@@ -1,14 +1,13 @@
 import { createContext, useContext } from 'react';
 
 import { type NetworkType } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type FeeInfo,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo } from '@suite-common/wallet-types';
 import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
 import { type FeeLevel } from '@trezor/connect';
+import {
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { throwError } from '@trezor/utils';
 

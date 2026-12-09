@@ -2,10 +2,11 @@ import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discree
 import { useFormatters } from '@suite-common/formatters';
 import { type TronTxContractType } from '@suite-common/wallet-constants';
 import { getTxStakeType } from '@suite-common/wallet-core';
-import { type StakeType, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type StakeType } from '@suite-common/wallet-types';
 import { getNativeWrapTxKind, hasValueMovement } from '@suite-common/wallet-utils';
 import { Text, type TextProps } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type StellarOperationLabel,
     getStellarOperationLabel,

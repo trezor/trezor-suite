@@ -1,9 +1,6 @@
 import {
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type PrecomposedTransactionError,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
@@ -11,6 +8,11 @@ import { networkAmountToSmallestUnit } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+    type PrecomposedTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     MIN_SOL_AMOUNT_FOR_STAKING,

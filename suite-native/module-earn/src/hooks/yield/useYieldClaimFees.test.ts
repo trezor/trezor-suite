@@ -10,12 +10,7 @@ import {
     formDraftReducer,
     getNewFeeInfo,
 } from '@suite-common/wallet-core';
-import {
-    type FeesState,
-    asAccountDescriptor,
-    asBaseCurrencyAmount,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type FeesState, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -28,6 +23,10 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import {
+    asAccountDescriptor,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { BigNumber, createDeferred } from '@trezor/utils';

@@ -1,5 +1,6 @@
-import type { FormState, PrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import type { FormState } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import type { PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

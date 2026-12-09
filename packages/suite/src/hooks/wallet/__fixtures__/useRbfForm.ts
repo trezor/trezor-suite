@@ -3,11 +3,13 @@ import {
     type ChainedTransactions,
     type FeesState,
     type SelectedAccountLoaded,
+} from '@suite-common/wallet-types';
+import { type AccountUtxo } from '@trezor/connect';
+import {
     type WalletAccountTransaction,
     type WalletAccountTransactionWithRequiredRbfParams,
     asAccountDescriptor,
-} from '@suite-common/wallet-types';
-import { type AccountUtxo } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type DeepPartial } from '@trezor/type-utils';
 

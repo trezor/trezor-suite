@@ -1,10 +1,7 @@
 import { type ChainRewardsWithFiat } from '@suite-common/earn-stablecoin-api';
-import {
-    type Account,
-    asAccountDescriptor,
-    asBaseCurrencyAmount,
-} from '@suite-common/wallet-types';
+import { type Account, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { mockWalletAccount, networkSpecificDefaultCardano } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

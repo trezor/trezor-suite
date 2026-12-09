@@ -10,11 +10,11 @@ import {
     testMocks,
     waitFor,
 } from '@suite-common/test-utils';
+import { createAccountKey } from '@suite-common/wallet-types';
 import {
     type WalletAccountTransaction,
     asAccountDescriptor,
-    createAccountKey,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTransactionGraphUpdater } from './useTransactionGraphUpdater';

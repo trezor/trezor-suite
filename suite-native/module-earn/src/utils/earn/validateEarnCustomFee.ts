@@ -1,7 +1,7 @@
 import {
     type PrecomposedTransaction,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 export const validateEarnCustomFee = (fee: PrecomposedTransactionFinal): PrecomposedTransaction => {

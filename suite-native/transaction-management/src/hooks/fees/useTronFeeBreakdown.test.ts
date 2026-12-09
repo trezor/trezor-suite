@@ -1,10 +1,10 @@
-import type {
-    Account,
-    PrecomposedTransactionError,
-    PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import type { Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import type {
+    PrecomposedTransactionError,
+    PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTronFeeBreakdown } from './useTronFeeBreakdown';

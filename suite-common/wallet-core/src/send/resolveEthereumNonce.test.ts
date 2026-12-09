@@ -1,5 +1,5 @@
-import { type RbfTransactionParams } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type RbfTransactionParams } from '@trezor/network-module-suite-common-types';
 
 import { type EthAccount, FOREIGN_SIGNER, ethAccount, evmTx } from './__fixtures__/evmFixtures';
 import { resolveEthereumNonce } from './sendFormEthereumThunks';

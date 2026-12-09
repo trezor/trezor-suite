@@ -13,13 +13,13 @@ import { type YieldRootState } from '@suite-common/wallet-core';
 import {
     type Account,
     type FormState,
-    type RbfTransactionType,
     type TransactionReviewOutput,
 } from '@suite-common/wallet-types';
 import { isRbfCancelTransaction, isRbfTransaction } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { copyToClipboard, download } from '@trezor/dom-utils';
+import { type RbfTransactionType } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 

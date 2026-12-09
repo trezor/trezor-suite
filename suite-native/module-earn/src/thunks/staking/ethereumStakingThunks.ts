@@ -11,14 +11,11 @@ import {
     sendFormActions,
     verifyEthereumStakingLiveStateForSign,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type BaseStakeType,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type BaseStakeType } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';

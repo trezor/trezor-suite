@@ -3,12 +3,10 @@
  */
 import { useQuery } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import {
-    type AccountWithNetworkType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { evmTx } from './__fixtures__/evmFixtures';

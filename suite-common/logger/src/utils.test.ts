@@ -2,13 +2,10 @@ import { deviceActions } from '@suite-common/device';
 import { type PersistentDeviceData } from '@suite-common/suite-types';
 import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { accountsActions } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type DiscoveryStatus,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type DiscoveryStatus } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

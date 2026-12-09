@@ -5,12 +5,12 @@ import { selectAccountByKey, selectExplorer } from '@suite-common/wallet-core';
 import {
     type Account,
     type ChainedTransactions,
-    type WalletAccountTransaction,
     createAccountKey,
 } from '@suite-common/wallet-types';
 import { type PendingEvmNonceStatus } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 import { GaugeIcon, XIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

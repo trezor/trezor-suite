@@ -2,9 +2,9 @@ import { selectWalletAssetKey } from '@suite-common/assets';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectStellarContractTokenWatchingAccounts } from './selectStellarContractTokenWatchingAccounts';

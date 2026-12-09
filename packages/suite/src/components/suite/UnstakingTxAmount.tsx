@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 
 import { FormattedCryptoAmount } from '@suite/amount';
 import { getUnstakeAmountByEthereumDataHex } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { asAmountSubunit, isUnstakeTx, subunitsToUnits } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 interface UnstakingTxAmountProps {

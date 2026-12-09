@@ -3,7 +3,6 @@ import { useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { selectFiatFromCryptoValue, useDisplayBaseCurrency } from '@suite-common/wallet-core';
-import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import {
     type TronFeeBreakdown,
     convertAmountSubunitsToUnits,
@@ -11,6 +10,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
 import { type TokenInfo } from '@trezor/connect';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

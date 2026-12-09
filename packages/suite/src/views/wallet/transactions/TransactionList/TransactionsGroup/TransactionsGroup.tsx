@@ -3,11 +3,7 @@ import { type ReactNode } from 'react';
 import { isTokenDefinitionKnown, selectCoinDefinitions } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectHistoricFiatRates } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type Timestamp,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type Timestamp } from '@suite-common/wallet-types';
 import {
     getErc4626Contracts,
     getFiatRateKey,
@@ -18,6 +14,7 @@ import {
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { Column } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

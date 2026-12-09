@@ -9,7 +9,7 @@ import {
     selectFiatRatesByFiatRateKey,
     selectHistoricFiatRatesByTimestamp,
 } from '@suite-common/wallet-core';
-import { type Timestamp, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Timestamp } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { Card, Table, Td, Text, Th, Tr, VStack } from '@suite-native/atoms';
 import {
@@ -17,6 +17,7 @@ import {
     PercentageDifferenceFormatter,
 } from '@suite-native/formatters';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TransactionDetailSheet } from './TransactionDetailSheet';

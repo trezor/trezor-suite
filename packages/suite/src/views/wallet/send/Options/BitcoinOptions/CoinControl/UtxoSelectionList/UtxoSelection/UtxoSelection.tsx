@@ -12,7 +12,6 @@ import { openModal } from '@suite/modal';
 import { selectIsSuiteSyncEnabled, selectSuiteSyncOutputLabels } from '@suite-common/suite-sync';
 import { type SuiteSyncOutput } from '@suite-common/suite-sync-storage';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { formatNetworkAmount, getUtxoOutpoint } from '@suite-common/wallet-utils';
 import {
     Checkbox,
@@ -29,6 +28,7 @@ import {
 import { type AccountUtxo } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { ChangeIcon, ClockIcon, TagFilledIcon, TagIcon, XCircleIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';

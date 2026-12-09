@@ -1,12 +1,9 @@
-import type {
-    FeeLevelLabel,
-    FormState,
-    GeneralPrecomposedLevels,
-} from '@suite-common/wallet-types';
+import type { FeeLevelLabel, FormState } from '@suite-common/wallet-types';
 import {
     getDefaultValues,
     isClearSignedEvmTradingSwapTransaction,
 } from '@suite-common/wallet-utils';
+import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

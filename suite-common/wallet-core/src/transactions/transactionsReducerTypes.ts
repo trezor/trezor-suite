@@ -1,4 +1,5 @@
-import type { AccountKey, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { AccountKey } from '@suite-common/wallet-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import type { AccountsRootState } from '../accounts/accountsReducer';
 

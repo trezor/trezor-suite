@@ -3,11 +3,13 @@ import {
     type Account,
     type ComposeActionContext,
     type FormState,
-    type PrecomposedTransactionFinal,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import { type PROTO } from '@trezor/connect';
 import { type ERRORS as CONNECT_ERRORS } from '@trezor/connect-common/src/constants';
+import {
+    type PrecomposedTransactionFinal,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type SerializedTx = { tx: string; symbol: NetworkSymbol };

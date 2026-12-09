@@ -19,14 +19,14 @@ import {
     transactionsActions,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
+import type { AccountKey } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mock } from '@trezor/dependency-injection';
 import type {
-    AccountKey,
     PrecomposedTransactionFinalBumpFeeRbf,
     PrecomposedTransactionFinalCancelRbf,
     WalletAccountTransaction,
-} from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { mock } from '@trezor/dependency-injection';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

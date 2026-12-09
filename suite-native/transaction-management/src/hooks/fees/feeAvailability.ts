@@ -1,4 +1,5 @@
-import type { FeeLevelLabel, GeneralPrecomposedLevels } from '@suite-common/wallet-types';
+import type { FeeLevelLabel } from '@suite-common/wallet-types';
+import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 
 export type GetFeeAvailabilityParams = {
     feeLevels: GeneralPrecomposedLevels;

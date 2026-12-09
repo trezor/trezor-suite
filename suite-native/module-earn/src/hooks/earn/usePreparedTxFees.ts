@@ -11,12 +11,7 @@ import {
     selectConvertedNetworkFeeInfo,
     selectFormDraft,
 } from '@suite-common/wallet-core';
-import {
-    type FeeLevelLabel,
-    type FormState,
-    type GeneralPrecomposedLevels,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type FeeLevelLabel, type FormState } from '@suite-common/wallet-types';
 import {
     type CustomFeeLevelBuilder,
     type NativeSendRootState,
@@ -25,6 +20,10 @@ import {
     transactionManagementActions,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type GeneralPrecomposedLevels,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebounce, useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';

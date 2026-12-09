@@ -2,9 +2,10 @@ import { type PaymentRequestOutput } from 'invity-api';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import type { Network } from '@suite-common/wallet-config';
-import { type Account, type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import solana from '@trezor/network-solana/runtime';
 import { createThunk } from '@trezor/redux-utils';
 

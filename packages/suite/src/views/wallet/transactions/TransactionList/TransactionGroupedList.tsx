@@ -1,12 +1,13 @@
 import { TransactionTokenMetadataProvider } from '@suite-common/token';
 import { getNetwork } from '@suite-common/wallet-config';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import {
     type GroupedTransactionsByDate,
     getTransactionWithLowestNonce,
     groupJointTransactions,
 } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { CoinjoinBatchItem } from '#src/components/wallet/TransactionItem/CoinjoinBatchItem';
 import { TransactionItem } from '#src/components/wallet/TransactionItem/TransactionItem';

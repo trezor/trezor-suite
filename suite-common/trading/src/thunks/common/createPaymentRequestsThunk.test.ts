@@ -5,9 +5,10 @@ import { type DeviceReducerState, deviceInitialState } from '@suite-common/devic
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
-import { type Account, type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import TrezorConnect, { type Address, type PROTO } from '@trezor/connect';
 import { validatePath } from '@trezor/connect-common';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 

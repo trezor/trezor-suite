@@ -1,10 +1,11 @@
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import {
     type Target as BlockchainTarget,
     type InternalTransfer,
     type TokenTransfer,
     type Transaction,
 } from '@trezor/blockchain-link-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createTargets } from './createTargets';

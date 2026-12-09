@@ -1,4 +1,4 @@
-import { SUITE_PRECOMPOSE_ERRORS } from '@suite-common/wallet-types';
+import { SUITE_PRECOMPOSE_ERRORS } from '@trezor/network-module-suite-common-types';
 
 import { isTranslationKey } from './types';
 

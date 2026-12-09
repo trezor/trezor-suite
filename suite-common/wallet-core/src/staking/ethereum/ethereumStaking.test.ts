@@ -1,5 +1,4 @@
 import { type EthValidatorsQueue } from '@suite-common/earn-staking-api';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
     type BlockchainEstimatedFee,
@@ -7,6 +6,7 @@ import {
 } from '@trezor/blockchain-core';
 import { type AccountInfo, type InternalTransfer, type OkWithDevice } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type Err, type Ok, type Result } from '@trezor/type-utils';
 

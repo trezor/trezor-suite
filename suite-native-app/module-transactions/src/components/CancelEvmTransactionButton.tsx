@@ -1,7 +1,8 @@
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { BottomSheetModal, Button, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import { ConfirmOnTrezorAnimation } from '@suite-native/confirm-on-trezor';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { CancelTransactionFeeRow } from './CancelTransactionFeeRow';
 import { useCancelEvmTransaction } from '../hooks/useCancelEvmTransaction';

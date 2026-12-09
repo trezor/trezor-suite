@@ -9,7 +9,6 @@ import {
     type FormDraftRootState,
     formDraftActions,
 } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type SettingsSliceRootState } from '@suite-native/settings';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
@@ -17,6 +16,7 @@ import {
     getInitializedTradingStateWithQuotes,
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState, getFormDraftKeyByTradeType } from '@suite-native/trading-state';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useComposeTradingTransaction } from './useComposeTradingTransaction';
 import { createTradingTestStore } from '../../test-utils/tradingTestUtils';

@@ -4,10 +4,11 @@ import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { getInstantStakeType } from '@suite-common/wallet-core';
-import { type StakeType, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type StakeType } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { Badge, Row } from '@trezor/components';
 import { LightningIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const getTranslationId = (instantStakeType: StakeType) => {

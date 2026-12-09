@@ -1,10 +1,6 @@
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
 import { flattenEvmFees, parseEvmFeeHex } from '@suite-common/schemas/src/evm';
-import {
-    type EvmSelectedFee,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type EvmSelectedFee, type FormState } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
     fromHex,
@@ -16,6 +12,7 @@ import {
     type FeeLevel,
     type TokenInfo,
 } from '@trezor/connect-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

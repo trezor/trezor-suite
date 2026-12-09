@@ -4,8 +4,6 @@ import {
     AddressDisplayOptions,
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -25,6 +23,10 @@ import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { solanaUtils } from '@trezor/blockchain-link-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { SOL_COMPUTE_UNIT_LIMIT } from '@trezor/network-solana/constants';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';

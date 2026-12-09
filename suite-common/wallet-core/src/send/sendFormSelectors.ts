@@ -3,8 +3,9 @@ import { G } from '@mobily/ts-belt';
 import { type DeviceRootState, selectDeviceButtonRequests } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
-import { type AccountKey, type FormState, type Output } from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
+import { type Output } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 

@@ -13,13 +13,13 @@ import {
     deriveBitcoinSwapFromAddresses,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type PrecomposedLevels,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import {
+    type PrecomposedLevels,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';

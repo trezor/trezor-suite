@@ -1,5 +1,6 @@
 import { testMocks } from '@suite-common/test-utils';
-import type { Account, BaseStakeType, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { Account, BaseStakeType } from '@suite-common/wallet-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 const METHOD_ID_BY_STAKE_TYPE: Record<BaseStakeType, string> = {
     stake: '0x3a29dbae',

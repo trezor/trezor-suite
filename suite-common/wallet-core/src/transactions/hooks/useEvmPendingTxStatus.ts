@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type Account,
-    type EvmTransactionPurpose,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type EvmTransactionPurpose } from '@suite-common/wallet-types';
 import {
     type EvmPendingTxStatus,
     findTrackedEvmTransaction,
@@ -14,6 +10,7 @@ import {
     getWalletEvmTransactionPurpose,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { fetchAndUpdateAccountThunk } from '../../accounts/accountsThunks';

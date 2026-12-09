@@ -5,12 +5,7 @@ import { openDeferredModal } from '@suite/modal';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
-import {
-    type FiatRatesResult,
-    type Output,
-    type RatesByKey,
-    type Timestamp,
-} from '@suite-common/wallet-types';
+import { type FiatRatesResult, type RatesByKey, type Timestamp } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
@@ -20,6 +15,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, baseCurrencies } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type Output } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { unique } from '@trezor/utils';
 

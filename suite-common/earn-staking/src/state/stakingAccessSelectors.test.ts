@@ -17,8 +17,8 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import type { AccountsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 import type { VersionArray } from '@trezor/utils';
 

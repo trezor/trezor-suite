@@ -3,12 +3,12 @@ import { type CryptoId } from 'invity-api';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { type TradingAssetSellOption } from '@suite-common/trading';
 import { toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
-import { type BaseCurrencyOption } from '@suite-common/wallet-types';
 import {
     mockAccountKey,
     mockAccountToken,
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
+import { type BaseCurrencyOption } from '@trezor/network-module-suite-common-types';
 
 import { useTradingSendAssetBalance } from './useTradingSendAssetBalance';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';

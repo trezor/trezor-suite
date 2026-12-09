@@ -1,9 +1,5 @@
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    AddressDisplayOptions,
-    type PrecomposedLevelsCardano,
-    type PrecomposedTransactionCardano,
-} from '@suite-common/wallet-types';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     formatMaxOutputAmount,
     getUnusedChangeAddress,
@@ -17,6 +13,10 @@ import {
     getNetworkId,
     getProtocolMagic,
 } from '@trezor/network-cardano-suite-common';
+import {
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransactionCardano,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';

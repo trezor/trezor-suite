@@ -18,11 +18,7 @@ import {
     selectIsSuspiciousTransactionsBlurringEnabled,
     useDisplayBaseCurrency,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type Timestamp,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type Timestamp } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatNetworkAmount,
@@ -33,6 +29,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { Icon } from '@trezor/components';
 import { TagFilledIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 

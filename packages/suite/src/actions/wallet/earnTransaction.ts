@@ -36,13 +36,13 @@ import {
     type FeeLevelLabel,
     type FormState,
     type FormStateTxType,
-    type PrecomposedTransactionFinal,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
 import { getAccountIdentity } from '@suite-common/wallet-utils';
 import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { ERRORS, type EthereumSignTransaction, asCoinSymbol } from '@trezor/connect-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { err } from '@trezor/type-utils';
 
 export const PUSH_TRANSACTION_FAILED_CAUSE = 'PushTransactionFailed';

@@ -5,9 +5,9 @@ import {
     type RatesByTimestamps,
     type TickerResult,
     type Timestamp,
-    type WalletAccountTransaction,
     asTimestamp,
 } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

@@ -18,7 +18,6 @@ import type {
     FeeLevelLabel,
     FormDraftWithSendKeyPrefix,
     FormState,
-    GeneralPrecomposedTransaction,
     TransactionReviewOutputState,
     TransactionReviewStatefulOutput,
     TransactionReviewSummaryOutput,
@@ -31,6 +30,7 @@ import {
     getTransactionReviewOutputState,
     isClearSignedEvmTradingSwapTransaction,
 } from '@suite-common/wallet-utils';
+import type { GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';
 

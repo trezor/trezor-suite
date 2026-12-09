@@ -14,6 +14,7 @@
     "dependencies": {
         "@suite-common/earn-stablecoin-defs": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",
+        "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/device": "workspace:*",

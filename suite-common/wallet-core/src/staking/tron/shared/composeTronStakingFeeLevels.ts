@@ -1,9 +1,9 @@
+import { type Account } from '@suite-common/wallet-types';
+import { computeBandwidthFeeLevel } from '@suite-common/wallet-utils';
 import {
-    type Account,
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { computeBandwidthFeeLevel } from '@suite-common/wallet-utils';
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 type ComposeTronStakingFeeLevelsParams = {

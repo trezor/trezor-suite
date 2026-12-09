@@ -11,7 +11,6 @@ import {
     type ExportFileType,
     type RatesByTimestamps,
     type Timestamp,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
@@ -26,6 +25,7 @@ import {
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TransactionTarget } from '@trezor/connect';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     BigNumber,

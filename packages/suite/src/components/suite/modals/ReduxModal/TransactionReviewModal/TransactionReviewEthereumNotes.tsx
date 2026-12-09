@@ -11,10 +11,11 @@ import {
     selectTronStakeTxReview,
     selectYieldTxReview,
 } from '@suite-common/wallet-core';
-import { type Account, type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { getFee, hasEip1559MaxPriorityFee, isEip1559 } from '@suite-common/wallet-utils';
 import { Note, Text } from '@trezor/components';
 import { CheckCircleIcon, GasPumpIcon } from '@trezor/icons';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

@@ -1,6 +1,6 @@
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
-import { type AccountDescriptor } from '@suite-common/wallet-types';
 import type { StaticSessionId } from '@trezor/connect';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Result } from '@trezor/type-utils';
 

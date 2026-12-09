@@ -18,12 +18,9 @@ import {
     selectTransactionByAccountKeyAndTxid,
     selectTransactionTargets,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type Timestamp,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type Timestamp } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 

@@ -3,11 +3,7 @@ import {
     type Account,
     type AccountKey,
     type FormState,
-    type PrecomposedTransactionCardanoFinal,
-    type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
     type StakeType,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     calculateTronFeeBreakdown,
@@ -35,6 +31,12 @@ import { blockbookUtils } from '@trezor/blockchain-link-utils';
 import { type AccountInfo, type AccountTransaction, type TokenTransfer } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { LOVELACE_UNIT } from '@trezor/network-cardano/constants';
+import {
+    type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import {
     SOLANA_BLOCKHASH_VALIDITY_BLOCKS,
     SOLANA_SLOT_TIME_MS,

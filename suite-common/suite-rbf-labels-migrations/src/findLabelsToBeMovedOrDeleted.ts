@@ -1,6 +1,7 @@
 import { type RbfLabelsToBeUpdated } from '@suite-common/suite-rbf-labels-migrations-types';
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { findChainedTransactions, findTransactions } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 type FindLabelsToBeMovedOrDeletedThunkParams = {
     prevTxId: string;

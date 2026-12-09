@@ -1,5 +1,6 @@
-import { type Account, type PrecomposedLevels } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { buildWithdrawContract } from './withdrawContract';

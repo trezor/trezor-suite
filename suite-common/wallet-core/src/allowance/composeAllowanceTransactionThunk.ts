@@ -1,14 +1,10 @@
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
-import {
-    type Account,
-    type FeeInfo,
-    type FeeLevelLabel,
-    type PrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo, type FeeLevelLabel } from '@suite-common/wallet-types';
 import { findToken, getAccountIdentity } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber, typedObjectFromEntries } from '@trezor/utils';
 

@@ -11,16 +11,12 @@ import {
 } from '@suite-common/wallet-config';
 import {
     type Account,
-    type AccountDescriptor,
     type AccountKey,
     type AccountWithNetworkType,
     type BaseCurrencyAmount,
     type FailedAccount,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionFinal,
     type RatesByKey,
     type SuccessfulAccount,
-    type WalletAccountTransaction,
     asBaseCurrencyAmount,
     createAccountKey,
 } from '@suite-common/wallet-types';
@@ -43,6 +39,12 @@ import {
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path, Bip43PathTemplate } from '@trezor/crypto-utils';
 import { getDerivationType } from '@trezor/network-cardano-suite-common';
+import {
+    type AccountDescriptor,
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionFinal,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SYSTEM_PROGRAM_PUBLIC_KEY } from '@trezor/network-solana/constants';
 import { exhaustive } from '@trezor/type-utils';

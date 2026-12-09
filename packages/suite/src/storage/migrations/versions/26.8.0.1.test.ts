@@ -2,9 +2,9 @@ import { type IDBPDatabase, openDB } from 'idb';
 
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { installFakeIndexedDb } from '@suite-common/test-utils/fakeIndexedDb';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SuiteDBSchema } from '#src/storage/definitions';

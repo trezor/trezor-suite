@@ -22,6 +22,9 @@
         },
         { "path": "../../packages/icons" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         {

@@ -1,9 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedLevels,
-    type PrecomposedTransactionError,
-} from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import {
     AppTabsRoutes,
@@ -11,6 +6,11 @@ import {
     RootStackRoutes,
     TransactionDetailStackRoutes,
 } from '@suite-native/navigation';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedLevels,
+    type PrecomposedTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SendOutputsFormValues } from './sendOutputsFormSchema';

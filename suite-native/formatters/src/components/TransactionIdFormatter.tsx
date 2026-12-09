@@ -1,5 +1,5 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { Text, type TextProps } from '@suite-native/atoms';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type FormatterProps } from '../types';
 

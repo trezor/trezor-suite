@@ -1,6 +1,7 @@
 import { type TranslationKey } from '@suite/intl';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useCancelTxContext } from '#src/hooks/wallet/useCancelTxContext';

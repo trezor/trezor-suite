@@ -4,9 +4,9 @@ import {
     isSupportedEthStakingNetworkSymbol,
     selectIsSuspiciousTransactionsBlurringEnabled,
 } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { getTxHeaderSymbol } from '@suite-common/wallet-utils';
 import { BlurWrapper, Row, TextButton, Tooltip } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { HELP_CENTER_ZERO_VALUE_ATTACKS } from '@trezor/urls';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

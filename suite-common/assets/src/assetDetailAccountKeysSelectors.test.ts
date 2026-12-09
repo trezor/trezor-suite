@@ -8,13 +8,13 @@ import {
     getWalletAssetKey,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type WalletAccountTransaction,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

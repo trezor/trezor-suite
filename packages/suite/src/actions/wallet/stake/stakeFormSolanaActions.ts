@@ -22,10 +22,10 @@ import {
     type Account,
     AddressDisplayOptions,
     type ComposeActionContext,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type Dispatch as AppDispatch } from '@trezor/redux-utils';
 
 export type ComposeTransactionThunkState = BlockchainRootState & FetchAndUpdateAccountThunkState;

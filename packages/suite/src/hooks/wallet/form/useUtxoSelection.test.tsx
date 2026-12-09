@@ -8,16 +8,12 @@ import {
     testMocks,
 } from '@suite-common/test-utils';
 import { type TransactionsState } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type ExcludedUtxos,
-    type FormState,
-    type PrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type Account, type ExcludedUtxos, type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getUtxoOutpoint } from '@suite-common/wallet-utils';
 import { type AccountUtxo, type PROTO } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SendContextValues } from '#src/types/wallet/sendForm';

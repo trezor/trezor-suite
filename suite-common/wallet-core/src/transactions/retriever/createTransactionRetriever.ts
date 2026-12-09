@@ -1,13 +1,10 @@
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type Account,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType } from '@suite-common/wallet-utils';
 import { type AccountInfo } from '@trezor/connect';
 import { type Getter } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type TransactionsState } from '../transactionsReducerTypes';
 import {

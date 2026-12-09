@@ -2,7 +2,6 @@ import type { CryptoId } from 'invity-api';
 
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { AlertRenderer } from '@suite-native/alerts';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -12,6 +11,7 @@ import { getTranslation } from '@suite-native/intl';
 import { act, fireEvent, screen, waitFor } from '@suite-native/test-utils-store';
 import { bnbAsset, btcAsset, ethAsset, ethOnBaseAsset } from '@suite-native/trading-fixtures';
 import { type ExchangeFormValues, type TradeableAsset } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ExchangeAssetsSwitchButton } from './ExchangeAssetsSwitchButton';

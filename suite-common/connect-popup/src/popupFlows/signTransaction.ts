@@ -1,9 +1,10 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { selectConsensusBranchId } from '@suite-common/wallet-core';
-import { type FormOptions, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type FormOptions } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { getOriginalTxids, getPreviousTxids } from '@trezor/connect-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';

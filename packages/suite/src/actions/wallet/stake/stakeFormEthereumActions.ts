@@ -25,8 +25,6 @@ import {
     AddressDisplayOptions,
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedTransaction,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import {
@@ -36,6 +34,10 @@ import {
     getAccountIdentity,
 } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
+import {
+    type PrecomposedTransaction,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const calculateStakingTransaction = (

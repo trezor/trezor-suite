@@ -22,18 +22,14 @@ import type {
 import { type CountryCode } from '@suite-common/geolocation';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type SendFormError } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type BaseCurrencyOption,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionError,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
 import { type ERRORS } from '@trezor/connect-common';
 import {
+    type BaseCurrencyOption,
+    type GeneralPrecomposedTransactionFinal,
     type Network,
+    type PrecomposedTransactionError,
     type SuiteCommonNetworkConfig,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';

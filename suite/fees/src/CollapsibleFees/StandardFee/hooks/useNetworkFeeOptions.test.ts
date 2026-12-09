@@ -1,10 +1,10 @@
 import { renderHook } from '@testing-library/react';
 
+import { type FeeLevel } from '@trezor/connect';
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { type FeeLevel } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

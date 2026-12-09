@@ -1,15 +1,10 @@
 import { type CryptoId } from 'invity-api';
 
 import { toTokenAddress } from '@suite-common/tokens';
-import {
-    type Account,
-    type Rate,
-    type RatesByKey,
-    asAccountDescriptor,
-    asTimestamp,
-} from '@suite-common/wallet-types';
+import { type Account, type Rate, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { aggregateTradeableAssetBalances } from './tradeableAssetBalanceUtils';

@@ -2,8 +2,6 @@ import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import {
@@ -13,6 +11,10 @@ import {
     getExternalComposeOutput,
 } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import type { EstimatedFee } from '@trezor/network-solana/types';
 import { BigNumber } from '@trezor/utils';

@@ -9,9 +9,9 @@ import {
     transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { mockYieldVault } from '@suite-common/wallet-core/mocks';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldVaultDetailTransactions } from './YieldVaultDetailTransactions';

@@ -1,7 +1,8 @@
 import { Translation } from '@suite/intl';
 import { selectAccountNetworkType, selectIsPhishingTransaction } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction, createAccountKey } from '@suite-common/wallet-types';
+import { createAccountKey } from '@suite-common/wallet-types';
 import { Column, Divider } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

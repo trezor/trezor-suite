@@ -13,10 +13,11 @@ import {
     createAssetNativeTokenOption,
     createAssetTokenOption,
 } from '@suite-common/trading';
-import { type CurrentRate, type Timestamp, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

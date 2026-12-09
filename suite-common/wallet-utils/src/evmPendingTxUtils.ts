@@ -1,7 +1,5 @@
-import {
-    type EvmTransactionPurpose,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type EvmTransactionPurpose } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { getWalletEvmTransactionPurpose } from './ethUtils';

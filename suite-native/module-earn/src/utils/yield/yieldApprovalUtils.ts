@@ -8,9 +8,9 @@ import {
     type AllowanceLimitType,
     type FeeLevelLabel,
     type FormState,
-    type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { getAllowanceAmountForLimit, isAllowanceUnlimited } from '@suite-common/wallet-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 type BuildYieldAllowanceFormStateParams = {
     approvalModalState: YieldApproveModalState;

@@ -16,12 +16,12 @@ import {
     type TradingFiatRatesReturn,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '@suite-common/trading';
+import { type Account } from '@suite-common/wallet-types';
+import { type FeeLevel } from '@trezor/connect';
 import {
-    type Account,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
-import { type FeeLevel } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingSellExchangeFormProps } from '#src/types/trading/tradingForm';

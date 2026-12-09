@@ -9,12 +9,11 @@ import {
 import {
     type Account,
     type AccountBase,
-    type Output,
     type FormState as SendFormState,
-    asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import { type Output, asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 export const blockchainSubscription: Array<{

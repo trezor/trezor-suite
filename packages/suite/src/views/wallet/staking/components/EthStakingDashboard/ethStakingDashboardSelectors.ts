@@ -3,7 +3,7 @@ import {
     getTxStakeType,
     selectAccountStakeTypeTransactions,
 } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<TransactionsRootState>();

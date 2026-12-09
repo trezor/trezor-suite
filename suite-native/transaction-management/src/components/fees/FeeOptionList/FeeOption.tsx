@@ -15,11 +15,6 @@ import {
     selectConvertedNetworkFeeLevelTimeEstimate,
     selectNetworkFeeLevel,
 } from '@suite-common/wallet-core';
-import type {
-    GeneralPrecomposedTransaction,
-    GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
 import { getFeeUnits, isEip1559 } from '@suite-common/wallet-utils';
 import { AnimatedView, Box, HStack, Radio, Text, VStack } from '@suite-native/atoms';
 import {
@@ -29,6 +24,11 @@ import {
 } from '@suite-native/formatters';
 import { FormContext, useWatch } from '@suite-native/forms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import type {
+    GeneralPrecomposedTransaction,
+    GeneralPrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color } from '@trezor/theme';

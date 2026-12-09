@@ -10,17 +10,13 @@ import {
     selectIsPhishingTransaction,
     selectTransactionBlockTimeById,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type StakeType,
-    type TransactionType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type StakeType, type TransactionType } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
 import { Badge, Blur, Box, HStack, PressableOpacity, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useNavigateToTransactionDetail } from '@suite-native/navigation';
 import { type TypedTokenTransfer } from '@suite-native/tokens';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { InstantStakeBanner } from './InstantStakeBanner';

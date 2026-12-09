@@ -4,13 +4,14 @@ import {
     selectAccountByKey,
     selectSendFormDraftByKey,
 } from '@suite-common/wallet-core';
-import { type AccountKey, type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import {
     type AmountSubunit,
     getCardanoTokenSendMinAdaAmount,
     isCardanoTokenSendAdaInsufficient,
 } from '@suite-common/wallet-utils';
 import { type NativeSendRootState, selectFeeLevels } from '@suite-native/transaction-management';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 // Create memoized selector for complex computations

@@ -4,10 +4,10 @@ import {
     type Account,
     type CurrentRatesByKey,
     type WalletSettings,
-    asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { PROTO } from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { getBaseAccount, getBtcAccount, getEthAccount, getSolAccount } from './account';
 import { btc1NormalAccount, eth1NormalAccount, eth2legacyAccount } from './accounts';

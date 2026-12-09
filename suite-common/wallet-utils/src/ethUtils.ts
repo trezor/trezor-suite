@@ -1,11 +1,11 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type EvmTransactionPurpose,
-    type PrecomposedTransactionFinal,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type EvmTransactionPurpose } from '@suite-common/wallet-types';
 import { type EthereumSpecific, type TokenInfo } from '@trezor/blockchain-link-types';
 import { Calldata, isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedTransactionFinal,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

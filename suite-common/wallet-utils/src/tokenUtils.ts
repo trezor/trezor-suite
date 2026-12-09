@@ -6,13 +6,13 @@ import {
     getNetworkDisplaySymbol,
     getNetworkType,
 } from '@suite-common/wallet-config';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import {
     type EthereumSpecific,
     type TokenInfo,
     type TokenStandard,
     type TokenTransfer,
 } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

@@ -12,13 +12,14 @@ import { type FieldPath, type UseFormReturn } from 'react-hook-form';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectCurrentFiatRates } from '@suite-common/wallet-core';
-import { type FormOptions, type FormState, type Output } from '@suite-common/wallet-types';
+import { type FormOptions, type FormState } from '@suite-common/wallet-types';
 import {
     getFiatRateKey,
     parseBaseCurrencyToFormattedCrypto,
     parseCryptoToFormattedBaseCurrency,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode, TokenInfo } from '@trezor/blockchain-link-types';
+import { type Output } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

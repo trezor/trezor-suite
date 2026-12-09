@@ -31,6 +31,9 @@
         { "path": "../../packages/crypto-utils" },
         { "path": "../../packages/device-utils" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },

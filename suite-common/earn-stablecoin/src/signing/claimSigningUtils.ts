@@ -1,12 +1,9 @@
 import { type EvmFeeHex, type EvmHexString, parseEvmFeeHex } from '@suite-common/schemas/src/evm';
-import {
-    type FormState,
-    type PrecomposedTransactionFinal,
-    type YieldClaimReward,
-} from '@suite-common/wallet-types';
+import { type FormState, type YieldClaimReward } from '@suite-common/wallet-types';
 import { fromHex, fromIntegerString, sanitizeHex } from '@suite-common/wallet-utils';
 import { type EthereumSignTransaction, type FeeLevel } from '@trezor/connect-common';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 export type ClaimReward = {

@@ -9,14 +9,16 @@ import {
     type FeeInfo,
     type FormOptions,
     type FormState,
-    type Output,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
     type Rate,
     type UtxoSorting,
 } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode, TokenInfo } from '@trezor/blockchain-link-types';
 import { type AccountUtxo, type FeeLevel, type PROTO } from '@trezor/connect';
+import {
+    type Output,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+} from '@trezor/network-module-suite-common-types';
 
 export type HandleAmountChangeParams = {
     outputId: number;

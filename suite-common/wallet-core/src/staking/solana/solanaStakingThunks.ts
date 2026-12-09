@@ -2,8 +2,6 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
-    type PrecomposedLevels,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
@@ -11,6 +9,10 @@ import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { getSuiteVersion } from '@trezor/env-utils';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import solana from '@trezor/network-solana/runtime';
 import type {

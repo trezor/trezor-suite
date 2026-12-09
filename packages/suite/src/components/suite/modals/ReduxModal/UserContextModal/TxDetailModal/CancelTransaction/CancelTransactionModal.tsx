@@ -7,16 +7,14 @@ import {
     isComposeCancelTransactionAccount,
     selectTransactionConfirmations,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type ChainedTransactions,
-    type FormState,
-    type PrecomposedTransactionFinalCancelRbf,
-    type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
+import { type Account, type ChainedTransactions, type FormState } from '@suite-common/wallet-types';
 import { type PendingEvmNonceStatus } from '@suite-common/wallet-utils';
 import { Banner, Column, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type PrecomposedTransactionFinalCancelRbf,
+    type WalletAccountTransactionWithRequiredRbfParams,
+} from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

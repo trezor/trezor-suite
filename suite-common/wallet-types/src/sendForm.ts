@@ -1,10 +1,10 @@
 import { type CryptoId } from 'invity-api';
 
 import type { AccountUtxo, FeeLevel } from '@trezor/connect';
+import type { Output, RbfTransactionParams } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type AccountKey } from './account';
-import { type Output, type RbfTransactionParams } from './transaction';
 
 export type FormOptions =
     | 'broadcast'

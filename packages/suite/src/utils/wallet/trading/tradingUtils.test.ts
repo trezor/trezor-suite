@@ -1,8 +1,8 @@
 import { type TradingComposedTransactionInfo, getCryptoId } from '@suite-common/trading';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
