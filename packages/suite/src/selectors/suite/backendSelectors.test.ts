@@ -1,3 +1,4 @@
+import { type Blockchain } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { BLOCKCHAIN, type BlockchainCoin, type BlockchainError } from '@trezor/blockchain-core';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -17,7 +18,6 @@ import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDepend
 const walletReducers = createWalletReducer(mockExtraDependenciesForReducers);
 
 type State = { wallet: ReturnType<typeof walletReducers> };
-type Blockchain = State['wallet']['blockchain']['btc'];
 
 const btc = asNetworkSymbol('btc');
 const ltc = asNetworkSymbol('ltc');
@@ -39,7 +39,7 @@ const createState = (): State => {
             settings: { ...wallet.settings, enabledNetworks: [btc, ltc, eth] },
             blockchain: {
                 ...wallet.blockchain,
-                btc: { ...wallet.blockchain.btc, backends: customBackend },
+                [btc]: { ...wallet.blockchain[btc]!, backends: customBackend },
             },
         },
     };
@@ -49,15 +49,19 @@ const withBlockchain = (
     state: State,
     symbol: 'btc' | 'ltc' | 'eth',
     blockchain: Partial<Blockchain>,
-): State => ({
-    wallet: {
-        ...state.wallet,
-        blockchain: {
-            ...state.wallet.blockchain,
-            [symbol]: { ...state.wallet.blockchain[symbol], ...blockchain },
+): State => {
+    const networkSymbol = asNetworkSymbol(symbol);
+
+    return {
+        wallet: {
+            ...state.wallet,
+            blockchain: {
+                ...state.wallet.blockchain,
+                [networkSymbol]: { ...state.wallet.blockchain[networkSymbol]!, ...blockchain },
+            },
         },
-    },
-});
+    };
+};
 
 const reportBlockchainError = (
     state: State,

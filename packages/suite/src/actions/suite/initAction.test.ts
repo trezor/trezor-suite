@@ -400,7 +400,7 @@ describe('Suite init thunk', () => {
 });
 
 describe('Suite init thunk with a custom backend', () => {
-    type Backends = InitThunkState['wallet']['blockchain']['btc']['backends'];
+    type Backends = NonNullable<InitThunkState['wallet']['blockchain'][typeof btc]>['backends'];
 
     const btc = asNetworkSymbol('btc');
     const ltc = asNetworkSymbol('ltc');
@@ -429,8 +429,8 @@ describe('Suite init thunk with a custom backend', () => {
                 settings: { ...state.wallet.settings, enabledNetworks: [btc] },
                 blockchain: {
                     ...state.wallet.blockchain,
-                    btc: {
-                        ...state.wallet.blockchain.btc,
+                    [btc]: {
+                        ...state.wallet.blockchain[btc]!,
                         backends,
                         connected: isConnected,
                         error,
@@ -451,7 +451,7 @@ describe('Suite init thunk with a custom backend', () => {
             },
             blockchain: {
                 ...state.wallet.blockchain,
-                ltc: { ...state.wallet.blockchain.ltc, connected: true },
+                [ltc]: { ...state.wallet.blockchain[ltc]!, connected: true },
             },
         },
     });
@@ -544,8 +544,8 @@ describe('Suite init thunk with a custom backend', () => {
                     settings: { ...state.wallet.settings, enabledNetworks: [btc, ltc] },
                     blockchain: {
                         ...state.wallet.blockchain,
-                        ltc: {
-                            ...state.wallet.blockchain.ltc,
+                        [ltc]: {
+                            ...state.wallet.blockchain[ltc]!,
                             backends: customBackend,
                             error: 'connect failed',
                         },

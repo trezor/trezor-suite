@@ -1,6 +1,5 @@
 /* WARNING! This file should be imported ONLY in tests! */
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type Action, type GuideNode, type MessageSystem } from '@suite-common/suite-types';
 import { networksCollection } from '@suite-common/wallet-config';
 import {
@@ -465,7 +464,7 @@ const intlMock = {
 };
 
 const mockedBlockchainNetworks = networksCollection.reduce((result, network) => {
-    result[network.symbol as LegacyNetworkSymbol] = {
+    result[network.symbol] = {
         connected: false,
         blockHash: '0',
         blockHeight: 0,

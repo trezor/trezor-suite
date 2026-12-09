@@ -435,7 +435,10 @@ describe('Solana fake pending transactions', () => {
         wallet: {
             blockchain: {
                 ...blockchainInitialState,
-                sol: { ...blockchainInitialState.sol, blockHeight: BLOCK_HEIGHT },
+                [asNetworkSymbol('sol')]: {
+                    ...blockchainInitialState[asNetworkSymbol('sol')]!,
+                    blockHeight: BLOCK_HEIGHT,
+                },
             },
         },
     };

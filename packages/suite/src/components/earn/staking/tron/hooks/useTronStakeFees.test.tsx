@@ -53,8 +53,8 @@ const account = mockWalletAccount(
 const preloadedState: FeesRootState = {
     wallet: {
         fees: {
-            trx: {
-                status: 'loaded',
+            [asNetworkSymbol('trx')]: {
+                status: 'loaded' as const,
                 data: {
                     blockHeight: 123,
                     blockTime: 3,

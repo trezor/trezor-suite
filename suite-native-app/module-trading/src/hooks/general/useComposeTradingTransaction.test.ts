@@ -72,8 +72,8 @@ describe('useComposeTradingTransaction', () => {
                 wallet: {
                     accounts: [btcAccount],
                     fees: {
-                        btc: {
-                            status: 'loaded',
+                        [btcAccount.symbol]: {
+                            status: 'loaded' as const,
                             data: btcFeeInfo,
                         },
                     },

@@ -461,8 +461,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [asNetworkSymbol('btc')]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -541,8 +541,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [asNetworkSymbol('btc')]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -614,8 +614,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [asNetworkSymbol('btc')]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 4, // this is essential for this test
@@ -694,8 +694,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [asNetworkSymbol('btc')]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,

@@ -1,6 +1,5 @@
 import { createReducer } from '@reduxjs/toolkit';
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { formatDurationStrict } from '@suite-common/suite-utils';
 import { getNetworkType } from '@suite-common/wallet-config';
 import {
@@ -30,24 +29,24 @@ export const feesReducer = createReducer<FeesState>(feesInitialState, builder =>
     builder.addCase(updateFeeInfoThunk.pending, (state, action) => {
         const { networkSymbol } = action.meta.arg;
         // at this point, the object may not exist yet (if this is the first call of the thunk)
-        state[networkSymbol as LegacyNetworkSymbol] = {
-            ...state[networkSymbol as LegacyNetworkSymbol],
+        state[networkSymbol] = {
+            ...state[networkSymbol],
             status: 'loading',
         };
     });
     builder.addCase(updateFeeInfoThunk.fulfilled, (state, action) => {
         const { networkSymbol } = action.meta.arg;
         const data = action.payload;
-        state[networkSymbol as LegacyNetworkSymbol] = {
-            ...state[networkSymbol as LegacyNetworkSymbol],
+        state[networkSymbol] = {
+            ...state[networkSymbol],
             status: 'loaded',
             data,
         };
     });
     builder.addCase(updateFeeInfoThunk.rejected, (state, action) => {
         const { networkSymbol } = action.meta.arg;
-        state[networkSymbol as LegacyNetworkSymbol] = {
-            ...state[networkSymbol as LegacyNetworkSymbol],
+        state[networkSymbol] = {
+            ...state[networkSymbol],
             status: 'error',
         };
     });
@@ -67,7 +66,7 @@ export const selectConvertedNetworkFeeInfo = createMemoizedSelector(
     [
         selectRawNetworkFeeInfo,
         (state: FeesRootState, symbol?: NetworkSymbol) =>
-            symbol !== undefined && selectFees(state)[symbol as LegacyNetworkSymbol] !== undefined,
+            symbol !== undefined && selectFees(state)[symbol] !== undefined,
         (_state: FeesRootState, symbol?: NetworkSymbol) => symbol,
     ],
     (rawFeeInfo, hasFeeEntry, symbol): FeeInfo | null => {
@@ -136,7 +135,7 @@ export const selectConvertedNetworkFeeLevelFeePerUnit = createMemoizedSelector(
 export const selectNetworkFeeStatus = createMemoizedSelector(
     [selectFees, (_state: FeesRootState, symbol?: NetworkSymbol) => symbol],
     (fees, symbol): FeesStatus | null => {
-        const fee = symbol === undefined ? undefined : fees[symbol as LegacyNetworkSymbol];
+        const fee = symbol === undefined ? undefined : fees[symbol];
         if (!fee) return null;
 
         return fee.status;

@@ -378,7 +378,10 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
         const state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet);
         state.wallet.blockchain = {
             ...blockchainInitialState,
-            eth: { ...blockchainInitialState.eth, backends: { selected: 'evm-rpc' } },
+            [asNetworkSymbol('eth')]: {
+                ...blockchainInitialState[asNetworkSymbol('eth')]!,
+                backends: { selected: 'evm-rpc' },
+            },
         };
 
         expect(await discoverAccount({ symbol: 'eth' }, state)).toMatchObject({

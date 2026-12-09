@@ -217,8 +217,8 @@ const DEVICE = mockSuiteDevice({
 });
 
 const DEFAULT_FEES: FeesState = {
-    btc: {
-        status: 'loaded',
+    [asNetworkSymbol('btc')]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -228,8 +228,8 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '4', blocks: 1 }],
         },
     },
-    eth: {
-        status: 'loaded',
+    [asNetworkSymbol('eth')]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -246,8 +246,8 @@ const DEFAULT_FEES: FeesState = {
             ],
         },
     },
-    xrp: {
-        status: 'loaded',
+    [asNetworkSymbol('xrp')]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -257,8 +257,8 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '12', blocks: -1 }],
         },
     },
-    sol: {
-        status: 'loaded',
+    [asNetworkSymbol('sol')]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: -1,
@@ -1863,8 +1863,8 @@ export const feeChange: FeeChangeFixture[] = [
                 drafts: getDraft(),
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [asNetworkSymbol('btc')]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,

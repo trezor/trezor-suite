@@ -92,19 +92,19 @@ const btcFeeData = {
 };
 const fees: FeesState = {
     [accountBtc.symbol]: {
-        status: 'loaded',
+        status: 'loaded' as const,
         data: btcFeeData,
     },
     [trxSymbol]: {
-        status: 'loaded',
+        status: 'loaded' as const,
         data: btcFeeData,
     },
     [solSymbol]: {
-        status: 'loaded',
+        status: 'loaded' as const,
         data: btcFeeData,
     },
     [polSymbol]: {
-        status: 'loaded',
+        status: 'loaded' as const,
         data: btcFeeData,
     },
 };

@@ -1,4 +1,3 @@
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import type { CardanoProtocolParameters } from '@trezor/blockchain-link-types';
 import { type BackendType } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -48,4 +47,4 @@ export interface Blockchain extends ConnectionStatus {
     };
 }
 
-export type BlockchainNetworks = Record<LegacyNetworkSymbol, Blockchain>;
+export type BlockchainNetworks = Record<NetworkSymbol, Blockchain>;

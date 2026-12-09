@@ -1,4 +1,3 @@
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import {
     type BackendType,
     TREZOR_CONNECT_BACKENDS,
@@ -52,7 +51,7 @@ export const getCustomBackends = (
     supportedNetworks: readonly NetworkSymbol[],
 ): CustomBackend[] =>
     supportedNetworks
-        .map(symbol => ({ symbol, blockchain: blockchains[symbol as LegacyNetworkSymbol] }))
+        .map(symbol => ({ symbol, blockchain: blockchains[symbol] }))
         .filter(
             (entry): entry is { symbol: NetworkSymbol; blockchain: Blockchain } =>
                 !!entry.blockchain,

@@ -1,6 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
@@ -64,12 +63,12 @@ const initStore = (fees: FeesState = {}) =>
 
 describe(updateFeeInfoThunk.name, () => {
     it('fulfills with existing data for tron instead of fetching', async () => {
-        const store = initStore({ trx: { status: 'preloaded', data: tronFeeInfo } });
+        const store = initStore({ [trxSymbol]: { status: 'preloaded', data: tronFeeInfo } });
         const response = await store.dispatch(updateFeeInfoThunk({ networkSymbol: trxSymbol }));
 
         expect(response.meta.requestStatus).toBe('fulfilled');
         expect(response.payload).toEqual(tronFeeInfo);
-        expect(store.getState().wallet.fees[trxSymbol as LegacyNetworkSymbol]).toEqual({
+        expect(store.getState().wallet.fees[trxSymbol]).toEqual({
             status: 'loaded',
             data: tronFeeInfo,
         });
@@ -90,7 +89,7 @@ describe(getOrFetchRawFeeInfoThunk.name, () => {
     });
 
     it('returns stored fee info without fetching', async () => {
-        const store = initStore({ eth: { status: 'preloaded', data: ethFeeInfo } });
+        const store = initStore({ [ethSymbol]: { status: 'preloaded', data: ethFeeInfo } });
 
         const response = await store.dispatch(
             getOrFetchRawFeeInfoThunk({ networkSymbol: ethSymbol }),
@@ -121,9 +120,7 @@ describe(getOrFetchRawFeeInfoThunk.name, () => {
         expect(response.payload).toMatchObject({
             levels: [expect.objectContaining({ label: 'normal', feePerUnit: '3000000000' })],
         });
-        expect(store.getState().wallet.fees[ethSymbol as LegacyNetworkSymbol]?.status).toBe(
-            'loaded',
-        );
+        expect(store.getState().wallet.fees[ethSymbol]?.status).toBe('loaded');
     });
 
     it('returns undefined when fee info is missing and the fetch fails', async () => {
@@ -139,8 +136,6 @@ describe(getOrFetchRawFeeInfoThunk.name, () => {
 
         expect(response.meta.requestStatus).toBe('fulfilled');
         expect(response.payload).toBeUndefined();
-        expect(store.getState().wallet.fees[ethSymbol as LegacyNetworkSymbol]?.status).toBe(
-            'error',
-        );
+        expect(store.getState().wallet.fees[ethSymbol]?.status).toBe('error');
     });
 });

@@ -7,6 +7,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type BlockchainRootState, blockchainInitialState } from '@suite-common/wallet-core';
 import { type Account, type PrecomposedLevels } from '@suite-common/wallet-types';
 import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { MAX_CLAIM_ACCOUNTS } from '@trezor/network-solana/constants';
 
 import { SolanaStakingLimitBanner } from './SolanaStakingLimitBanner';
@@ -61,7 +62,10 @@ const renderBanner = (deactivatedAccountCount: number) => {
             wallet: {
                 blockchain: {
                     ...blockchainInitialState,
-                    sol: { ...blockchainInitialState.sol, url: 'https://solana.example' },
+                    [asNetworkSymbol('sol')]: {
+                        ...blockchainInitialState[asNetworkSymbol('sol')]!,
+                        url: 'https://solana.example',
+                    },
                 },
             },
         },

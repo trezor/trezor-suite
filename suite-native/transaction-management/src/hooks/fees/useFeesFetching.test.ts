@@ -31,8 +31,8 @@ describe('useFeesFetching', () => {
         wallet: {
             ...getWalletState(),
             fees: {
-                btc: { status: 'loaded' },
-                eth: { status: 'loaded' },
+                [btcSymbol]: { status: 'loaded' as const },
+                [asNetworkSymbol('eth')]: { status: 'loaded' as const },
             },
         },
         ...overrides,

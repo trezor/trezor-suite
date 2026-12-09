@@ -22,11 +22,7 @@ export const selectResettableCustomBackendSymbols = (
 ) =>
     selectCustomBackends(state)
         .map(({ symbol }) => symbol)
-        .filter(
-            symbol =>
-                blockchainInitialState[symbol as keyof typeof blockchainInitialState].backends
-                    .selected === undefined,
-        );
+        .filter(symbol => blockchainInitialState[symbol]?.backends.selected === undefined);
 
 export const selectHasCustomServers = (state: BlockchainRootState & NetworksRootState) =>
     selectResettableCustomBackendSymbols(state).length > 0;

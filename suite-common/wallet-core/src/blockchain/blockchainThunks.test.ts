@@ -35,8 +35,8 @@ const initStore = (enabledNetworks: NetworkSymbol[]) =>
             wallet: {
                 blockchain: {
                     ...blockchainInitialState,
-                    btc: {
-                        ...blockchainInitialState.btc,
+                    [asNetworkSymbol('btc')]: {
+                        ...blockchainInitialState[asNetworkSymbol('btc')]!,
                         backends: {
                             selected: 'electrum' as const,
                             urls: { electrum: [electrumUrl] },

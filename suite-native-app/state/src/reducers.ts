@@ -143,7 +143,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         // TODO(#32215): BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
-        persistedKeys: deps.getSupportedNetworks() as readonly LegacyNetworkSymbol[],
+        persistedKeys: deps.getSupportedNetworks(),
         key: 'blockchain',
         version: 1,
         transforms: [blockchainPersistTransform],
