@@ -51,15 +51,12 @@ export const useTransactionGraphUpdater = ({
     );
 
     useQuery({
-        queryKey: suiteQueryKeys.accountGraphUpdate(accountKey, newestConfirmedTxids).queryKey,
-        queryFn: async ({ signal }) => {
-            await onRequestGraphUpdate?.(signal);
-
-            // The graph data itself lives in redux, there is nothing to cache here — but `undefined`
-            // is not an allowed query result.
-            return null;
-        },
-        enabled: accountKey !== undefined && onRequestGraphUpdate !== undefined,
+        ...suiteQueryKeys.accountGraphUpdate(
+            accountKey,
+            newestConfirmedTxids,
+            onRequestGraphUpdate && { requestGraphUpdate: onRequestGraphUpdate },
+        ),
+        enabled: accountKey !== undefined,
         // Refetching is driven by new transactions, which arrive over the blockchain subscription
         // regardless of the window being focused, so a refetch on focus would only ever repeat the
         // very same update.

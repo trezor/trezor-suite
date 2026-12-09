@@ -2,6 +2,7 @@ import {
     type DataTag,
     type DefaultError,
     type QueryFunction,
+    type SkipToken,
     type UseQueryOptions,
     queryOptions,
 } from '@tanstack/react-query';
@@ -15,17 +16,24 @@ type DynamicKeyResult =
     | KeyParts
     | ({
           queryKey: KeyParts;
-          queryFn?: QueryFunction;
+          queryFn?: QueryFunction | SkipToken;
           contextQueries?: QueryKeySchema;
       } & KeyQueryOptions);
 
+type StaticKeyOptions = { queryFn: QueryFunction } & KeyQueryOptions;
+
 /**
- * `null` is a key without parameters; a function returns the parameters of its key, or the key's
- * query options with them as `queryKey`: its `queryFn` and defaults such as `staleTime`, and child
- * keys under it as `contextQueries`.
+ * A key without parameters is `null`, or its query options: its `queryFn` and defaults such as
+ * `staleTime`. A function returns the parameters of its key, or the key's query options with them
+ * as `queryKey`, and child keys under it as `contextQueries`.
+ *
+ * Dependencies of the fetch that do not identify the data, such as `dispatch` or an injected
+ * service, are trailing parameters left out of `queryKey`. Where code only reads the cache, they
+ * are optional and the entry returns `skipToken` without them, so the reader builds the same
+ * typed key.
  */
 export interface QueryKeySchema {
-    [name: string]: null | ((...args: any[]) => DynamicKeyResult);
+    [name: string]: null | StaticKeyOptions | ((...args: any[]) => DynamicKeyResult);
 }
 
 type StaticKey<Key extends readonly unknown[]> = { _def: Key; queryKey: Key };
@@ -42,11 +50,15 @@ type KeyOptions<Key extends readonly unknown[], Result> = Omit<
     Result,
     'queryKey' | 'queryFn' | 'contextQueries'
 > &
-    (Result extends { queryFn: (...args: any[]) => infer Data }
-        ? {
-              queryKey: DataTag<Key, Awaited<Data>, DefaultError>;
-              queryFn: QueryFunction<Awaited<Data>, Key>;
-          }
+    (Result extends { queryFn: infer Fetcher }
+        ? Exclude<Fetcher, SkipToken> extends (...args: any[]) => infer Data
+            ? {
+                  queryKey: DataTag<Key, Awaited<Data>, DefaultError>;
+                  queryFn:
+                      | QueryFunction<Awaited<Data>, Key>
+                      | (SkipToken extends Fetcher ? SkipToken : never);
+              }
+            : { queryKey: Key }
         : { queryKey: Key }) &
     (Result extends { contextQueries: infer Children }
         ? { _ctx: QueryKeyEntries<Key, Children> }
@@ -56,7 +68,9 @@ type QueryKeyEntry<Key extends readonly unknown[], Entry> = Entry extends null
     ? StaticKey<Key>
     : Entry extends (...args: infer Args) => infer Result
       ? ((...args: Args) => DynamicKey<Key, Result>) & { _def: Key }
-      : never;
+      : Entry extends StaticKeyOptions
+        ? { _def: Key } & KeyOptions<Key, Entry>
+        : never;
 
 type QueryKeyEntries<Base extends readonly unknown[], Schema> = {
     [Name in keyof Schema & string]: QueryKeyEntry<readonly [...Base, Name], Schema[Name]>;
@@ -71,6 +85,9 @@ const createEntries = (base: readonly unknown[], schema: QueryKeySchema): object
         Object.entries(schema).map(([name, entry]) => {
             const key = [...base, name];
             if (entry === null) return [name, { _def: key, queryKey: key }];
+            if (typeof entry !== 'function') {
+                return [name, { ...queryOptions({ ...entry, queryKey: key }), _def: key }];
+            }
 
             const createKey = (...args: unknown[]) => {
                 const result = entry(...args);

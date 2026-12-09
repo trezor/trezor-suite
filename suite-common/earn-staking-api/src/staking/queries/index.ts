@@ -8,10 +8,10 @@ import {
 
 import { earnStakingApiQueryKeys } from '../queryKeys';
 import {
-    getCardanoPools,
-    getEthereumValidatorsQueue,
-    getStakingStats,
-    getTronStakingStats,
+    type getCardanoPools,
+    type getEthereumValidatorsQueue,
+    type getStakingStats,
+    type getTronStakingStats,
 } from '../services';
 
 /**
@@ -34,44 +34,39 @@ const createStakingStatsQuery =
     (queryClient: QueryClient): typeof getStakingStats =>
     ({ routeParams, signal }) =>
         createQueryWithSignal(queryClient, {
+            ...earnStakingApiQueryKeys.stakingStats(routeParams.networkSymbol),
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: earnStakingApiQueryKeys.stakingStats(routeParams.networkSymbol).queryKey,
-            queryFn: () => getStakingStats({ routeParams }),
         });
 
 const createEthereumValidatorsQueueQuery =
     (queryClient: QueryClient): typeof getEthereumValidatorsQueue =>
     ({ params, signal } = {}) =>
         createQueryWithSignal(queryClient, {
+            ...earnStakingApiQueryKeys.stakingValidatorsQueue(params?.timestamp ?? undefined),
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: earnStakingApiQueryKeys.stakingValidatorsQueue(params?.timestamp ?? undefined)
-                .queryKey,
-            queryFn: () => getEthereumValidatorsQueue({ params }),
         });
 
 const createCardanoPoolsQuery =
     (queryClient: QueryClient): typeof getCardanoPools =>
     ({ params, signal } = {}) =>
         createQueryWithSignal(queryClient, {
-            ...SHARED_REQUEST_QUERY_OPTIONS,
-            signal,
-            queryKey: earnStakingApiQueryKeys.stakingCardanoPools(
+            ...earnStakingApiQueryKeys.stakingCardanoPools(
                 params?.limit,
                 params?.offset ?? undefined,
-            ).queryKey,
-            queryFn: () => getCardanoPools({ params }),
+            ),
+            ...SHARED_REQUEST_QUERY_OPTIONS,
+            signal,
         });
 
 const createTronStakingStatsQuery =
     (queryClient: QueryClient): typeof getTronStakingStats =>
     ({ signal } = {}) =>
         createQueryWithSignal(queryClient, {
+            ...earnStakingApiQueryKeys.tronStakingStats,
             ...SHARED_REQUEST_QUERY_OPTIONS,
             signal,
-            queryKey: earnStakingApiQueryKeys.tronStakingStats.queryKey,
-            queryFn: () => getTronStakingStats(),
         });
 
 export const createEthereumStakingApi = ({ queryClient }: QueryClientDep) => ({

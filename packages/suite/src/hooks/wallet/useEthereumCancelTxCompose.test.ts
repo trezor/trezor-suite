@@ -1,4 +1,4 @@
-import { useQuery } from '@suite-common/react-query';
+import { skipToken, useQuery } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     type Account,
@@ -97,7 +97,7 @@ describe('useEthereumCancelTxCompose', () => {
         it('is disabled for a non-ethereum account', () => {
             renderUseEthereumCancelTxCompose({ account: btcAccount });
 
-            expect(lastQueryOptions().enabled).toBe(false);
+            expect(lastQueryOptions().queryFn).toBe(skipToken);
         });
 
         it('is disabled while fee info is unavailable', () => {

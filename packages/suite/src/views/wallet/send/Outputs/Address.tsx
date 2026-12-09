@@ -30,8 +30,8 @@ import { isAmountPresent, parseTransferUri } from '@suite-common/transfer-uri';
 import {
     ADDRESS_MAX_LENGTH,
     NAMED_ADDRESS_RESOLVE_DEBOUNCE_MS,
-    getResolveNamedAddressQueryOptions,
     useResolveNamedAddress,
+    walletCoreQueryKeys,
 } from '@suite-common/wallet-core';
 import type { Output } from '@suite-common/wallet-types';
 import {
@@ -459,10 +459,8 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 const resolvedAddress = isNamedInput
                     ? await queryClient
                           .ensureQueryData(
-                              getResolveNamedAddressQueryOptions({
+                              walletCoreQueryKeys.resolveNamedAddress(symbol, checkedAddress, {
                                   getNamedAddressSupport,
-                                  value: checkedAddress,
-                                  symbol,
                                   identity,
                               }),
                           )

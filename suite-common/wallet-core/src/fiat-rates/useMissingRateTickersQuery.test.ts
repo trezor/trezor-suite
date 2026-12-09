@@ -6,6 +6,8 @@ import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-c
 import { toTokenAddress } from '@suite-common/tokens';
 import { type TickerId } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type DispatchDep } from '@trezor/redux-utils';
+import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { walletCoreQueryKeys } from '../queryKeys';
 import { updateFiatRatesThunk } from './fiatRatesThunks';
@@ -47,6 +49,9 @@ const renderUseMissingRateTickersQuery = (dispatch = jest.fn()) => {
     );
 };
 
+// The key leaves the dispatch out, so any dispatch builds the hook's key.
+const mockDispatchDep: DispatchDep = createMockDispatch({ getState: () => ({}), extra: undefined });
+
 describe('useMissingRateTickersQuery', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -66,7 +71,8 @@ describe('useMissingRateTickersQuery', () => {
 
         expect(mockUseQuery).toHaveBeenCalledWith(
             expect.objectContaining({
-                queryKey: walletCoreQueryKeys.missingRateTickers([], 'usd').queryKey,
+                queryKey: walletCoreQueryKeys.missingRateTickers([], 'usd', mockDispatchDep)
+                    .queryKey,
                 enabled: false,
             }),
         );

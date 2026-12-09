@@ -4,28 +4,15 @@ import { priceChartQueryKeys } from '../queryKeys';
 import {
     type AssetPricePoint,
     type FetchAssetPriceHistoryParams,
-    fetchAssetPriceHistory,
 } from '../services/fetchAssetPriceHistory';
-
-const ASSET_PRICE_HISTORY_STALE_TIME_MS = 5 * 60 * 1000;
 
 export const useAssetPriceHistoryQuery = ({
     ticker,
     fiatCurrency,
     range,
 }: FetchAssetPriceHistoryParams): UseQueryResult<AssetPricePoint[] | null> =>
-    useQuery({
-        queryKey: priceChartQueryKeys
+    useQuery(
+        priceChartQueryKeys
             .priceHistory(ticker.symbol, ticker.tokenAddress)
-            ._ctx.chart(fiatCurrency, range).queryKey,
-        queryFn: ({ signal }) =>
-            fetchAssetPriceHistory(
-                {
-                    ticker: { symbol: ticker.symbol, tokenAddress: ticker.tokenAddress },
-                    fiatCurrency,
-                    range,
-                },
-                signal,
-            ),
-        staleTime: ASSET_PRICE_HISTORY_STALE_TIME_MS,
-    });
+            ._ctx.chart(fiatCurrency, range),
+    );

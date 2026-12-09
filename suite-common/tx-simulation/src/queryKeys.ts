@@ -1,12 +1,25 @@
-import type { JsonRpcScanParams } from '@blockaid/client/resources/evm';
-import type { MessageScanParams } from '@blockaid/client/resources/solana/message';
-import type { TransactionScanParams as StellarScanParams } from '@blockaid/client/resources/stellar/transaction';
+import { createQueryKeys, skipToken } from '@suite-common/react-query';
 
-import { createQueryKeys } from '@suite-common/react-query';
-
-type TxSimulationScanParams = JsonRpcScanParams | MessageScanParams | StellarScanParams;
+import { getBlockaidClient } from './client';
+import { scanNetworkTx } from './scanNetworkTx';
+import type { GetTxSimulationParams } from './utils';
 
 export const txSimulationQueryKeys = createQueryKeys('txSimulation', {
-    networkScan: (params: TxSimulationScanParams | undefined) => [params],
-    dappScan: (url: string | undefined) => [url],
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the method is derived from the same params, so the params alone identify the scan
+    networkScan: (input: GetTxSimulationParams) => ({
+        queryKey: [input?.params],
+        queryFn: input ? () => scanNetworkTx(input) : skipToken,
+    }),
+    dappScan: (url: string | undefined) => ({
+        queryKey: [url],
+        queryFn: url
+            ? async () => {
+                  const client = await getBlockaidClient();
+                  const scanResult = await client.site.scan({ url });
+                  const isMalicious = scanResult?.status === 'hit' && scanResult.is_malicious;
+
+                  return { ...scanResult, isMalicious };
+              }
+            : skipToken,
+    }),
 });

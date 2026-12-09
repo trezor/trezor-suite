@@ -44,7 +44,7 @@ export const useAccountsTransactions = ({
     isAllRequested,
     onError,
 }: UseAccountsTransactionsParams) => {
-    const { transactionRetriever } = useServices(injectTransactionRetriever);
+    const deps = useServices(injectTransactionRetriever);
     const accountsTransactions = useSelector(state =>
         selectAccountsTransactions(state, accountKeys, contractAddress),
     );
@@ -53,31 +53,13 @@ export const useAccountsTransactions = ({
     const pageQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        queryKey: suiteQueryKeys.transactionsPage(accountKeys, contractAddress, page, perPage)
-            .queryKey,
-        queryFn: async ({ signal }) => {
-            await transactionRetriever.retrievePage({
-                accountKeys,
-                contractAddress,
-                page,
-                perPage,
-                signal,
-            });
-
-            // useQuery takes no undefined data; the transactions themselves are in the store.
-            return null;
-        },
+        ...suiteQueryKeys.transactionsPage(accountKeys, contractAddress, page, perPage, deps),
         enabled: !isAllRequested && !isPageReady,
     });
     const allQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        queryKey: suiteQueryKeys.allTransactions(accountKeys).queryKey,
-        queryFn: async ({ signal }) => {
-            await transactionRetriever.retrieveAll({ accountKeys, signal });
-
-            return null;
-        },
+        ...suiteQueryKeys.allTransactions(accountKeys, deps),
         enabled: isAllRequested && !accountsTransactions.isComplete,
     });
 

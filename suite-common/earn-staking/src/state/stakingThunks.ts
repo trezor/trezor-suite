@@ -17,11 +17,9 @@ import type { AccountKey } from '@suite-common/wallet-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { earnStakingQueryKeys } from '../queryKeys';
 import type { StakingDep } from '../stakingServices';
-import {
-    getCachedStakingProductInfo,
-    getStakingProductInfoQueryOptions,
-} from './stakingProductInfoQuery';
+import { getCachedStakingProductInfo } from './stakingProductInfoQuery';
 import { type StakingRootState, stakingActions } from './stakingReducer';
 import {
     selectIsStakingSupportedSymbol,
@@ -146,10 +144,7 @@ export const refreshStakingProductInfoThunk = createThunk<
 
             try {
                 await queryClient.query({
-                    ...getStakingProductInfoQueryOptions({
-                        stakingProductRepository: staking.stakingProductRepository,
-                        productId,
-                    }),
+                    ...earnStakingQueryKeys.stakingProductInfo(productId, staking),
                     staleTime: params?.force === true ? 0 : PRODUCT_INFO_MAX_AGE_MS,
                 });
 

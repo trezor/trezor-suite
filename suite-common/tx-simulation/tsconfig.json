@@ -20,7 +20,8 @@
             "path": "../../networks/stellar/network-stellar-types"
         },
         { "path": "../../packages/type-utils" },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/utils" },
+        { "path": "../test-utils" }
     ],
     "include": [".", "**/*.json"]
 }

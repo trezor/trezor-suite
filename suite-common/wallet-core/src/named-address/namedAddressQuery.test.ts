@@ -5,10 +5,8 @@ import {
 import { QueryClient } from '@suite-common/react-query';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
-import {
-    getResolveNamedAddressQueryOptions,
-    getSettledResolveDirection,
-} from './namedAddressQuery';
+import { walletCoreQueryKeys } from '../queryKeys';
+import { getSettledResolveDirection } from './namedAddressQuery';
 
 const mockResolveNamedAddress = jest.fn();
 const mockReverseResolveAddress = jest.fn();
@@ -34,11 +32,11 @@ const getNamedAddressSupport: GetNamedAddressSupport = symbol => {
 };
 
 const queryOptions = (value: string, symbol: NetworkSymbol | null, identity?: string) =>
-    getResolveNamedAddressQueryOptions({ getNamedAddressSupport, value, symbol, identity });
+    walletCoreQueryKeys.resolveNamedAddress(symbol, value, { getNamedAddressSupport, identity });
 
 const RESOLVED_HEX = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 
-describe('getResolveNamedAddressQueryOptions', () => {
+describe('walletCoreQueryKeys.resolveNamedAddress', () => {
     let queryClient: QueryClient;
 
     beforeEach(() => {

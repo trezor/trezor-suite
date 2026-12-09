@@ -4,7 +4,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebouncedValue } from '@trezor/react-utils';
 
-import { getResolveMode, getResolveNamedAddressQueryOptions } from './namedAddressQuery';
+import { walletCoreQueryKeys } from '../queryKeys';
+import { getResolveMode } from './namedAddressQuery';
 
 export const useResolveNamedAddress = (
     value: string,
@@ -25,10 +26,8 @@ export const useResolveNamedAddress = (
     const liveMode = getResolveMode(support, trimmedValue);
 
     const query = useQuery({
-        ...getResolveNamedAddressQueryOptions({
+        ...walletCoreQueryKeys.resolveNamedAddress(symbol, debouncedValue, {
             getNamedAddressSupport,
-            value: debouncedValue,
-            symbol,
             identity,
         }),
         // `enabled` guarantees a supported symbol whenever the query runs.
