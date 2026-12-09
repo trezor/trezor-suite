@@ -15,6 +15,9 @@ import { calculateXPubHashes } from './firmware/calculateXPubHash';
 type XPubsPerBip43Path = Record<string, string>; // used only internally, not exported
 
 export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.ResetDevice> {
+    // Whether params.entropy_check was explicitly requested (it defaults to true)
+    private readonly isEntropyCheckRequested: boolean;
+
     constructor(message: MethodMessage<'resetDevice'>) {
         const { payload } = message;
         // validate bundle type
@@ -36,6 +39,7 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
         };
 
         super(message, params);
+        this.isEntropyCheckRequested = payload.entropy_check === true;
         this.allowDeviceMode = [UI_EVENTS.DEVICE_NOT_INITIALIZED, UI_EVENTS.DEVICE_SEEDLESS];
         this.useDeviceState = false;
         this.skipFinalReload = false;
@@ -133,7 +137,13 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
 
     async run({ sendCoreMessage }: MethodContext) {
         if (this.params.entropy_check && this.getDevice().unavailableCapabilities['entropyCheck']) {
-            // entropy check requested but not supported by the firmware
+            if (this.isEntropyCheckRequested) {
+                throw ERRORS.TypedError(
+                    'Device_MissingCapability',
+                    'Entropy check is not supported by the device firmware',
+                );
+            }
+            // the default true value is dropped when the firmware does not support entropy check
             this.params.entropy_check = false;
         }
 
