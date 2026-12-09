@@ -55,10 +55,12 @@ export const getSolanaProductPosition = ({
         balances,
     });
 
-    // Every Solana product lists the account's staking history, which the backend reads with no
-    // validator, but only a product Suite operates on owns the stake operations Suite broadcasts.
-    const { transactions: stakingTransactions, pendingTransactions } =
-        getStakingPositionTransactions({ transactions, getOperation: getSolanaStakingOperation });
+    // The account's history is kept by the account; the position holds only the stake operations
+    // Suite broadcast and still waits on.
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getSolanaStakingOperation,
+    });
 
     const details: StakingPositionDetails = {
         kind: 'solana-stake-accounts',
@@ -82,7 +84,6 @@ export const getSolanaProductPosition = ({
         unlocks,
         targets,
         operations,
-        transactions: stakingTransactions,
         pendingTransactions: descriptor.operations.length === 0 ? [] : pendingTransactions,
         warnings: [],
         details,

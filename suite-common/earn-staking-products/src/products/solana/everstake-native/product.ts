@@ -2,6 +2,7 @@ import type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -11,6 +12,7 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getSolanaProductPosition } from '../position';
 import { type SolanaProductInfoDeps, fetchSolanaProductInfo } from '../productInfo';
+import { getSolanaProductTransactions } from '../utils';
 import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
 import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
 
@@ -53,10 +55,20 @@ export const createSolanaEverstakeNativeProduct = ({
                 voteAccount !== null && voteAccounts.includes(voteAccount),
         });
 
+    const getTransactions = (params: GetTransactionsParams) =>
+        getSolanaProductTransactions({ ...params, transactions: params.transactions });
+
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getSolanaEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

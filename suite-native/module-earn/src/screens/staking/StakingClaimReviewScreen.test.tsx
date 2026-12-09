@@ -220,7 +220,11 @@ describe('StakingClaimReviewScreen fee readiness', () => {
 
         await act(() => {
             store.dispatch(
-                stakingActions.positionsSynced({ accountKey: mockAccount.key, positions: [] }),
+                stakingActions.positionsSynced({
+                    accountKey: mockAccount.key,
+                    positions: [],
+                    transactions: {},
+                }),
             );
         });
 

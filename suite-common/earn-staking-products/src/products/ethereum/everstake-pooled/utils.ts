@@ -1,5 +1,6 @@
 import {
     type EthereumInstantFill,
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingOperation,
     type StakingPosition,
@@ -8,6 +9,7 @@ import {
     type StakingPositionPendingTransaction,
     type StakingPositionTarget,
     type StakingPositionUnlock,
+    type StakingProductTransactions,
     type StakingTransaction,
     isPendingStakingTransaction,
     stakingAmountSchema,
@@ -18,6 +20,7 @@ import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
 import { type EverstakePool, everstakePoolSchema } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -289,3 +292,8 @@ export const getPositionUnlocks = ({
 
     return [unlock];
 };
+
+export const getEthereumEverstakePooledProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getEverstakeOperation });

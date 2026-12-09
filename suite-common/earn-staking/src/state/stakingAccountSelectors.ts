@@ -19,20 +19,18 @@ import {
     type WalletSettingsRootState,
     selectAccountByKey,
     selectAccountTransactions,
+    selectAreAllAccountTransactionsLoaded,
     selectBaseCurrency,
     selectCurrentFiatRateByKey,
 } from '@suite-common/wallet-core';
-import type {
-    AccountKey,
-    BaseCurrencyAmount,
-    WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import type { AccountKey, BaseCurrencyAmount } from '@suite-common/wallet-types';
 import {
     getAccountBalanceWithStaking,
     getFiatRateKey,
     isPositiveBalance,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
@@ -44,7 +42,6 @@ import { BigNumber } from '@trezor/utils';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingAccountAmountOutsideBalance,
-    selectStakingPosition,
     selectStakingPositionsByAccount,
     selectStakingProductDescriptors,
 } from './stakingSelectors';
@@ -293,10 +290,13 @@ const selectStakingPositionTransactionEntries = (
     state: StakingRootState,
     accountKey: AccountKey,
     productId: StakingProductId,
-) => selectStakingPosition(state, accountKey, productId)?.transactions ?? null;
+) => state.earn.staking.transactions[accountKey]?.[productId] ?? null;
 
-// The staking transactions of a position as the account holds them: the product names them by id,
-// and the account lists them in its own order.
+// The staking transactions of an account in a product as the account holds them: the product
+// names them by id, and the account lists them in its own order. The history is the product's,
+// not the account's, since an account can stake in two products of a network that read different
+// transactions, as Ethereum with Everstake and Lido. It outlives a position the account closed,
+// so the page keeps it after a full exit.
 export const selectStakingPositionTransactions = createWeakMapSelector(
     [
         (state: StakingRootState & TransactionsRootState, accountKey: AccountKey) =>
@@ -313,3 +313,16 @@ export const selectStakingPositionTransactions = createWeakMapSelector(
         return returnStableArrayIfEmpty(accountTransactions.filter(({ txid }) => txids.has(txid)));
     },
 );
+
+// An account known never to have staked: its whole history is loaded, as far as the backend
+// reports it, and it holds no position and no staking transaction in any product. While the
+// history loads, the account may have staked before, so it is not known.
+export const selectHasAccountNeverStaked = (
+    state: StakingRootState & TransactionsRootState & AccountsRootState,
+    accountKey: AccountKey,
+): boolean =>
+    selectAreAllAccountTransactionsLoaded(state, accountKey) &&
+    selectStakingPositionsByAccount(state, accountKey).length === 0 &&
+    Object.values(state.earn.staking.transactions[accountKey] ?? {}).every(
+        transactions => transactions === undefined || transactions.length === 0,
+    );

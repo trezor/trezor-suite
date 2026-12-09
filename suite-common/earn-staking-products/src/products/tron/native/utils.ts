@@ -1,4 +1,5 @@
 import {
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
@@ -6,6 +7,7 @@ import {
     type StakingPositionBalances,
     type StakingPositionTarget,
     type StakingPositionUnlock,
+    type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
     stakingAmountSchema,
@@ -26,6 +28,7 @@ import {
     tronVoteSchema,
 } from './types';
 import { externalProvider } from '../../../providers/external';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -287,3 +290,8 @@ export const getPositionUnlocks = ({
     pendingBatches,
 }: GetPositionUnlocksParams): StakingPositionUnlock[] =>
     pendingBatches.map(({ amount, availableAt }) => ({ amount, availableAt }));
+
+export const getTronNativeProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getTronStakingOperation });

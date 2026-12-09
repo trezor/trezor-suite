@@ -1,4 +1,5 @@
 import {
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
@@ -6,6 +7,7 @@ import {
     type StakingPositionBalances,
     type StakingPositionTarget,
     type StakingPositionUnlock,
+    type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
     solanaStakeAccountStatusSchema,
@@ -16,6 +18,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { SOLANA_EPOCH_DAYS, SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE } from './constants';
 import { type ParsedSolanaStakeAccount } from './types';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -259,3 +262,8 @@ export const getSolanaStakingOperation = ({
 
     return stakeType === undefined ? undefined : SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE[stakeType];
 };
+
+export const getSolanaProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getSolanaStakingOperation });

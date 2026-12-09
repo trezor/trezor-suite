@@ -34,7 +34,10 @@ import { StakingPositionDetailProvider } from '../useStakingPositionDetail';
 
 type RewardsData = NonNullable<SolanaRewardsHistoryResult['data']>;
 
-const mockUseSolanaRewardsHistory = jest.fn<Partial<SolanaRewardsHistoryResult>, [Account]>();
+const mockUseSolanaRewardsHistory = jest.fn<
+    Partial<SolanaRewardsHistoryResult>,
+    [Account, { enabled?: boolean }]
+>();
 const mockFetchAllTransactions = jest.fn<{ type: string }, [unknown]>(() => ({
     type: 'test/fetchAllTransactions',
 }));
@@ -51,7 +54,8 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 jest.mock('@suite-common/earn-staking-api', () => ({
     ...jest.requireActual('@suite-common/earn-staking-api'),
-    useSolanaRewardsHistory: (account: Account) => mockUseSolanaRewardsHistory(account),
+    useSolanaRewardsHistory: (account: Account, options: { enabled?: boolean }) =>
+        mockUseSolanaRewardsHistory(account, options),
     useSolanaRewardsTotal: (): Partial<SolanaRewardsTotalQueryResult> => ({
         data: '0',
         isLoading: false,
@@ -163,6 +167,42 @@ describe('SolanaStakingHistory', () => {
 
         expect(screen.queryByText(NO_REWARDS)).not.toBeInTheDocument();
         expect(screen.queryByTestId(TRANSACTION_LIST)).not.toBeInTheDocument();
+    });
+
+    describe('rewards request', () => {
+        // An account whose loaded transactions reach the total its backend reports.
+        const withCompleteHistory = (total: number): Account => ({
+            ...solAccount,
+            history: { ...solAccount.history, total },
+        });
+        const isRewardsRequested = () =>
+            mockUseSolanaRewardsHistory.mock.calls.every(
+                ([, options]) => options.enabled !== false,
+            );
+
+        it('keeps the address of an account known never to have staked from the rewards API', () => {
+            renderHistory({ account: withCompleteHistory(0) });
+
+            expect(isRewardsRequested()).toBe(false);
+            expect(screen.queryByTestId(TRANSACTION_LIST)).not.toBeInTheDocument();
+        });
+
+        it('asks for the rewards of an account without a position while its history loads', () => {
+            renderHistory();
+
+            expect(isRewardsRequested()).toBe(true);
+        });
+
+        it('asks for the rewards of an account that left, as its history shows', () => {
+            renderHistory({
+                account: withCompleteHistory(1),
+                rewardCount: 1,
+                hasTransactions: true,
+            });
+
+            expect(isRewardsRequested()).toBe(true);
+            expect(screen.getAllByTestId(REWARD_ITEM)).toHaveLength(1);
+        });
     });
 
     it('tells an account with stake and no rewards yet to wait, without a switch', () => {

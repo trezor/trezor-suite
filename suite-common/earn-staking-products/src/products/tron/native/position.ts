@@ -71,8 +71,10 @@ export const getTronNativeProductPosition = ({
     const targets = getPositionTargets({ votes: stakingInfo.votes, superRepresentatives });
     const unlocks = getPositionUnlocks({ pendingBatches });
 
-    const { transactions: stakingTransactions, pendingTransactions } =
-        getStakingPositionTransactions({ transactions, getOperation: getTronStakingOperation });
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getTronStakingOperation,
+    });
 
     const { rewardClaimAvailableAt } = stakingInfo;
 
@@ -107,7 +109,6 @@ export const getTronNativeProductPosition = ({
         unlocks,
         targets,
         operations,
-        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details,

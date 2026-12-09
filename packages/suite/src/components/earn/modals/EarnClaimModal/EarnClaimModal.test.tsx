@@ -107,7 +107,11 @@ describe('EarnClaimModal', () => {
 
         act(() => {
             store.dispatch(
-                stakingActions.positionsSynced({ accountKey: solAccount.key, positions: [] }),
+                stakingActions.positionsSynced({
+                    accountKey: solAccount.key,
+                    positions: [],
+                    transactions: {},
+                }),
             );
         });
 

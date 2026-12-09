@@ -128,6 +128,7 @@ export {
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
+    selectHasAccountNeverStaked,
     selectStakingPositionTransactions,
     type StakingAccountFiatRootState,
     type StakingPositionEntry,
@@ -154,7 +155,9 @@ export { prepareStakingMiddleware, type StakingMiddlewareDeps } from './state/st
 export {
     mergeAccountPositions,
     type StakingAccountPositions,
+    type StakingAccountTransactions,
 } from './state/stakingPositionsReducer';
+export { type StakingTransactionsState } from './state/stakingTransactionsReducer';
 export {
     getCachedStakingProductInfo,
     getStakingProductInfoQueryOptions,

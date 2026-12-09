@@ -1,6 +1,7 @@
 import {
     type CardanoDrep,
     type CardanoVote,
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
@@ -8,6 +9,7 @@ import {
     type StakingPositionBalances,
     type StakingPositionPendingTransaction,
     type StakingPositionTarget,
+    type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
     cardanoPoolIdSchema,
@@ -26,6 +28,7 @@ import {
     CARDANO_DREP_PROVIDER_IDS,
     CARDANO_STAKING_OPERATIONS_BY_SUBTYPE,
 } from './constants';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 import { ZERO_STAKING_AMOUNT, isPositiveStakingAmount } from '../../utils/stakingAmounts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -294,3 +297,8 @@ export const getPositionBalances = ({
     withdrawable: ZERO_STAKING_AMOUNT,
     rewards,
 });
+
+export const getCardanoProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getCardanoStakingOperation });

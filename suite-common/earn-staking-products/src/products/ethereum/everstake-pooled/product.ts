@@ -2,6 +2,7 @@ import type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
@@ -14,6 +15,7 @@ import {
     type EthereumEverstakePooledProductInfoDeps,
     fetchEthereumEverstakePooledProductInfo,
 } from './productInfo';
+import { getEthereumEverstakePooledProductTransactions } from './utils';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 
 export type EthereumEverstakePooledProductDeps = EthereumEverstakePooledProductInfoDeps;
@@ -46,10 +48,23 @@ export const createEthereumEverstakePooledProduct = ({
             ...params,
         });
 
+    const getTransactions = (params: GetTransactionsParams) =>
+        getEthereumEverstakePooledProductTransactions({
+            ...params,
+            transactions: params.transactions,
+        });
+
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getEthereumEverstakePooledProductAmountBounds({ ...params, limits: descriptor.limits });
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

@@ -1,6 +1,7 @@
 import type {
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -11,6 +12,7 @@ import { externalProvider } from '../../../providers/external';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getCardanoProductPosition } from '../position';
 import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
+import { getCardanoProductTransactions } from '../utils';
 import { getCardanoExternalNativeProductAmountBounds } from './amountBounds';
 import { createCardanoExternalNativeProductDescriptor } from './descriptor';
 
@@ -46,10 +48,20 @@ export const createCardanoExternalNativeProduct = ({
             ownsPendingFirstStake: false,
         });
 
+    const getTransactions = (params: GetTransactionsParams) =>
+        getCardanoProductTransactions({ ...params, transactions: params.transactions });
+
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getCardanoExternalNativeProductAmountBounds(params);
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

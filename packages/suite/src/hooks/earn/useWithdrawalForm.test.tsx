@@ -100,6 +100,7 @@ const renderFormWithPositionSync = (staked: string) => {
                 stakingActions.positionsSynced({
                     accountKey: ethAccount.key,
                     positions: [stakedEthPosition(nextStaked)],
+                    transactions: {},
                 }),
             );
         });

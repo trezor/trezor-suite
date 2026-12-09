@@ -53,7 +53,11 @@ describe('stakingReducer', () => {
         it('keeps positions', () => {
             const synced = stakingReducer(
                 registered,
-                stakingActions.positionsSynced({ accountKey, positions: [mockStakingPosition()] }),
+                stakingActions.positionsSynced({
+                    accountKey,
+                    positions: [mockStakingPosition()],
+                    transactions: {},
+                }),
             );
             const state = stakingReducer(
                 synced,
@@ -73,7 +77,11 @@ describe('stakingReducer', () => {
         const solPosition = mockStakingPosition({ productId: sol.id, lockup: 'liquid' });
         const synced = stakingReducer(
             registered,
-            stakingActions.positionsSynced({ accountKey, positions: [ethPosition, solPosition] }),
+            stakingActions.positionsSynced({
+                accountKey,
+                positions: [ethPosition, solPosition],
+                transactions: {},
+            }),
         );
 
         it('stores positions by product', () => {
@@ -92,6 +100,7 @@ describe('stakingReducer', () => {
                         mockStakingPosition({ productId: sol.id, lockup: 'liquid' }),
                         mockStakingPosition(),
                     ],
+                    transactions: {},
                 }),
             );
 
@@ -106,6 +115,7 @@ describe('stakingReducer', () => {
                 stakingActions.positionsSynced({
                     accountKey,
                     positions: [mockStakingPosition(), changedSol],
+                    transactions: {},
                 }),
             );
 
@@ -119,7 +129,11 @@ describe('stakingReducer', () => {
         it('drops products that stop reporting a position', () => {
             const state = stakingReducer(
                 synced,
-                stakingActions.positionsSynced({ accountKey, positions: [ethPosition] }),
+                stakingActions.positionsSynced({
+                    accountKey,
+                    positions: [ethPosition],
+                    transactions: {},
+                }),
             );
 
             expect(Object.keys(state.positions[accountKey] ?? {})).toEqual([eth.id]);
@@ -128,7 +142,7 @@ describe('stakingReducer', () => {
         it('removes the account when no position is left', () => {
             const state = stakingReducer(
                 synced,
-                stakingActions.positionsSynced({ accountKey, positions: [] }),
+                stakingActions.positionsSynced({ accountKey, positions: [], transactions: {} }),
             );
 
             expect(state.positions).toEqual({});
@@ -140,6 +154,7 @@ describe('stakingReducer', () => {
                 stakingActions.positionsSynced({
                     accountKey: otherAccountKey,
                     positions: [ethPosition],
+                    transactions: {},
                 }),
             );
 
@@ -158,6 +173,7 @@ describe('stakingReducer', () => {
                     stakingActions.positionsSynced({
                         accountKey: account.key,
                         positions: [mockStakingPosition()],
+                        transactions: {},
                     }),
                 ),
             registered,
@@ -166,5 +182,36 @@ describe('stakingReducer', () => {
 
         expect(Object.keys(state.positions)).toEqual([kept.key]);
         expect(state.positions[kept.key]).toBe(synced.positions[kept.key]);
+    });
+
+    describe('staking transactions', () => {
+        const history = [{ txid: '0xstake', operation: 'stake' as const }];
+        const sync = (transactions: Record<string, typeof history>, key = accountKey) =>
+            stakingActions.positionsSynced({ accountKey: key, positions: [], transactions });
+
+        it('keeps the staking history of an account by product, with or without a position', () => {
+            const state = stakingReducer(registered, sync({ [eth.id]: history }));
+
+            expect(state.transactions).toEqual({ [accountKey]: { [eth.id]: history } });
+            expect(state.positions).toEqual({});
+        });
+
+        it('keeps the history by reference while nothing changes, and drops it once empty', () => {
+            const synced = stakingReducer(registered, sync({ [eth.id]: history }));
+            const same = stakingReducer(synced, sync({ [eth.id]: [...history] }));
+
+            expect(same.transactions[accountKey]).toBe(synced.transactions[accountKey]);
+
+            expect(stakingReducer(same, sync({})).transactions).toEqual({});
+        });
+
+        it('drops the history of a removed account', () => {
+            const removed = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+            const synced = stakingReducer(registered, sync({ [eth.id]: history }, removed.key));
+
+            expect(
+                stakingReducer(synced, accountsActions.removeAccount([removed])).transactions,
+            ).toEqual({});
+        });
     });
 });

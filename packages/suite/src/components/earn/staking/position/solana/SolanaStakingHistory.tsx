@@ -1,7 +1,10 @@
 import { useState } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectStakingPositionTransactions } from '@suite-common/earn-staking';
+import {
+    selectHasAccountNeverStaked,
+    selectStakingPositionTransactions,
+} from '@suite-common/earn-staking';
 import { useSolanaRewardsHistory } from '@suite-common/earn-staking-api';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { SubTabs } from '@trezor/components';
@@ -26,10 +29,13 @@ export const SolanaStakingHistory = () => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const [selectedTab, setSelectedTab] = useState<SolanaStakingHistoryTab>('rewards');
 
+    const hasNeverStaked = useSelector(state => selectHasAccountNeverStaked(state, account.key));
+
     // The first page, which the rewards history reads too, so both read one cached request.
     const rewardsQueryResult = useSolanaRewardsHistory(account, {
         limit: SOLANA_REWARDS_PAGE_SIZE,
         offset: 0,
+        enabled: !hasNeverStaked,
     });
     const hasRewards = rewardsQueryResult.isSuccess && rewardsQueryResult.data.rewards.length > 0;
 

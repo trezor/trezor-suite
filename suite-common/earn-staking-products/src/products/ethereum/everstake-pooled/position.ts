@@ -36,8 +36,11 @@ export const getEthereumEverstakePooledProductPosition = ({
     transactions,
 }: GetEthereumEverstakePooledPositionParams): StakingPosition | null => {
     const pool = findEverstakePoolByAccount(account);
-    const { transactions: stakingTransactions, pendingTransactions } =
-        getStakingPositionTransactions({ transactions, getOperation: getEverstakeOperation });
+
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getEverstakeOperation,
+    });
 
     const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
 
@@ -94,7 +97,6 @@ export const getEthereumEverstakePooledProductPosition = ({
         unlocks,
         targets,
         operations,
-        transactions: stakingTransactions,
         pendingTransactions,
         warnings: [],
         details: { kind: 'ethereum-pooled', instantFills },

@@ -137,10 +137,12 @@ export type {
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    GetTransactionsParams,
     PlanOperationParams,
     SignStepParams,
     StakingAmountBounds,
     StakingProductAdapter,
+    StakingProductTransactions,
     StakingStepParams,
 } from './stakingProductAdapter';
 export {
