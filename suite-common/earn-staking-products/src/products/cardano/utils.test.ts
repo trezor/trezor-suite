@@ -106,6 +106,24 @@ describe('utils', () => {
     });
 
     describe('getCardanoStakingOperation', () => {
+        it('reads the operation of a transaction this account sent', () => {
+            const transaction = mockStakingTransaction({
+                cardanoSpecific: { subtype: 'stake_delegation' },
+            });
+
+            expect(getCardanoStakingOperation(transaction)).toBe('stake');
+        });
+
+        // So the staking history lists no payment that delegates its sender's stake key.
+        it("reads no operation from a received transaction, whose certificates are its sender's", () => {
+            const transaction = mockStakingTransaction({
+                type: 'recv',
+                cardanoSpecific: { subtype: 'stake_delegation' },
+            });
+
+            expect(getCardanoStakingOperation(transaction)).toBeUndefined();
+        });
+
         it('reads no operation for a subtype of Object.prototype', () => {
             const transaction = mockStakingTransaction({
                 // The backend's data is not checked against the subtypes it should send.

@@ -445,6 +445,31 @@ describe('getCardanoProductPosition', () => {
             ).toEqual([activation]);
         });
 
+        // A payment to this account that also delegates its sender's stake key arrives as received.
+        it("passes over a received transaction, whose certificates are its sender's", () => {
+            const claim = mockStakingTransaction({
+                txid: 'confirmed-claim',
+                blockHeight: 101,
+                blockTime: DELEGATED_AT_S + 60,
+                cardanoSpecific: { subtype: 'withdrawal' },
+            });
+            const sendersDelegation = mockStakingTransaction({
+                txid: 'received-payment',
+                type: 'recv',
+                blockHeight: 102,
+                blockTime: DELEGATED_AT_S + 120,
+                cardanoSpecific: { subtype: 'stake_delegation' },
+            });
+
+            const position = getEverstakePosition({
+                account: mockCardanoStakingAccount('everstakeNoRewards'),
+                transactions: [sendersDelegation, claim, delegation],
+            });
+
+            // The account's own claim stays the latest, so the stake is not dated anew.
+            expect(position?.activations).toEqual([]);
+        });
+
         it('waits for a delegation that is still pending', () => {
             const pendingDelegation = mockStakingTransaction({
                 ...delegation,
@@ -524,6 +549,25 @@ describe('getCardanoProductPosition', () => {
             },
         ])('gives no position when $name', ({ transaction }) => {
             expect(getEverstakePosition({ account, transactions: [transaction] })).toBeNull();
+        });
+    });
+
+    describe('a received transaction', () => {
+        it('reads no staking from the certificates its sender added', () => {
+            const sendersRegistration = mockStakingTransaction({
+                txid: 'received-pending-payment',
+                type: 'recv',
+                blockHeight: undefined,
+                cardanoSpecific: { subtype: 'stake_registration' },
+            });
+
+            // Not a first stake of this account, which has no stake key registered.
+            expect(
+                getEverstakePosition({
+                    account: mockCardanoStakingAccount('notDelegated'),
+                    transactions: [sendersRegistration],
+                }),
+            ).toBeNull();
         });
     });
 
