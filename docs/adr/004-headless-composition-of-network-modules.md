@@ -62,8 +62,10 @@ family's functions and properties that shared code uses, in
 9. A module MAY ship only its headless package, with no React or `@suite*` imports. Shared code
    that needs only the headless API, such as WalletConnect or Trading, can use it; a feature that
    needs a component is absent until the family ships one.
-10. A family's components MUST call the same headless functions for anything shared code can also
-    do, so a screen and a service sign through one path.
+10. For anything shared code can also do, a family's headless function and its components MUST
+    call the same family function. The headless function fills in the family's default values
+    (rule 2), and a component MAY pass the family's own parameters, such as a signature format the
+    user picked. A screen and a service then reach the device through one path.
 11. Shared code MUST NOT choose behavior by comparing a network's identity (`networkType`, symbol,
     chain id) to a literal. It MAY use identity as an opaque key, for caches, settings, analytics,
     URLs and assets.
