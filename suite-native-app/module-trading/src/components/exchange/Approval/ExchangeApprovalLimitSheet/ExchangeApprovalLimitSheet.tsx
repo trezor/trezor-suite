@@ -19,18 +19,11 @@ export type ExchangeApprovalLimitSheetProps = {
     isVisible: boolean;
     onDismiss: () => void;
     onApprovalTypeSelect: (type: DexApprovalType) => void;
-    selectedApprovalType: DexApprovalType;
     quote: ExchangeTrade;
 };
 
 export const ExchangeApprovalLimitSheet = memo(
-    ({
-        isVisible,
-        onDismiss,
-        onApprovalTypeSelect,
-        selectedApprovalType,
-        quote,
-    }: ExchangeApprovalLimitSheetProps) => {
+    ({ isVisible, onDismiss, onApprovalTypeSelect, quote }: ExchangeApprovalLimitSheetProps) => {
         const { cryptoIdToCoinSymbol, cryptoIdToCoinName } = useTradingUtils();
         const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
@@ -77,7 +70,6 @@ export const ExchangeApprovalLimitSheet = memo(
                                       cryptoIdToCoinName(quote.send)
                                     : undefined
                             }
-                            isChecked={selectedApprovalType === 'MINIMAL'}
                             onChange={() => onApprovalTypeSelect('MINIMAL')}
                         />
                         <ExchangeApprovalLimitCard
@@ -93,7 +85,6 @@ export const ExchangeApprovalLimitSheet = memo(
                                       cryptoIdToCoinName(quote.send)
                                     : undefined
                             }
-                            isChecked={selectedApprovalType === 'INFINITE'}
                             onChange={() => onApprovalTypeSelect('INFINITE')}
                         >
                             <LimitPickerUnlimitedAlert cryptoId={quote.send} />

@@ -27,8 +27,6 @@ export const LimitPicker = ({ onApprovalTypeChange }: LimitPickerProps) => {
         [hideSheet, onApprovalTypeChange, quote],
     );
 
-    const approvalType = quote?.approvalType ?? 'MINIMAL';
-
     if (!quote?.send) {
         return null;
     }
@@ -40,7 +38,6 @@ export const LimitPicker = ({ onApprovalTypeChange }: LimitPickerProps) => {
                 isVisible={isSheetVisible}
                 onDismiss={hideSheet}
                 onApprovalTypeSelect={handleApprovalTypeChange}
-                selectedApprovalType={approvalType}
                 quote={quote}
             />
         </>
