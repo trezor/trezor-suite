@@ -47,7 +47,6 @@ export const BridgeSpeedBottomSheet = ({
 
     const handleSelect = (bridgeSpeed: ExchangeBridgeSpeed) => {
         closeModal();
-        onClose();
 
         if (bridgeSpeed !== selectedBridgeSpeed) {
             onSelect(bridgeSpeed);
