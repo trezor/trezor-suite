@@ -4,7 +4,6 @@ import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config
 import { accountsActions, blockchainInitialState } from '@suite-common/wallet-core';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type AccountInfo } from '@trezor/connect';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
@@ -118,7 +117,7 @@ describe('getAccountInfoThunk', () => {
 
         await getAccountInfoThunk({
             symbol,
-            baseCurrencyCode: 'usd' as BaseCurrencyCode,
+            baseCurrencyCode: 'usd',
             xpubAddress,
         })(dispatch, getState, extra);
     };
@@ -164,13 +163,13 @@ describe('importing an already imported account', () => {
         });
         const { actions, dispatch } = createMockDispatch({ getState, extra });
 
-        const { payload } = await getAccountInfoThunk({
+        const fetchedAccountInfo = await getAccountInfoThunk({
             symbol,
-            baseCurrencyCode: 'usd' as BaseCurrencyCode,
+            baseCurrencyCode: 'usd',
             xpubAddress: scanned,
-        })(dispatch, getState, extra);
+        })(dispatch, getState, extra).unwrap();
         await importAccountThunk({
-            accountInfo: { ...accountInfo, ...(payload as Pick<AccountInfo, 'descriptor'>) },
+            accountInfo: { ...accountInfo, descriptor: fetchedAccountInfo.descriptor },
             accountLabel: 'Imported',
             symbol,
         })(dispatch, getState, extra);
