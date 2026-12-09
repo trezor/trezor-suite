@@ -23,10 +23,7 @@ import {
     type ThpHostNameDep,
     type TransportsDep,
 } from '@suite-common/suite-types';
-import {
-    type GetTradedAccountKeysDep,
-    type SelectedAccountStatus,
-} from '@suite-common/wallet-types';
+import { type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
 import type { ThpSettings } from '@trezor/connect';
 import { type Getter } from '@trezor/dependency-injection';
 import type { CreateLoggerDep } from '@trezor/logger';
@@ -56,7 +53,6 @@ export type CommonServices = SuiteSyncDep &
         // See `toGetter`/`useGetter` in @trezor/dependency-injection.
         getTokenDefinitionsEnabledNetworks: Getter<[], NetworkSymbol[]>;
         getDebugSettings: Getter<[], any>;
-        getSelectedAccount: Getter<[], SelectedAccountStatus>;
         getThpSettings: Getter<[], ThpSettings>;
     } & ReportSecurityCheckDep &
     ReloadAppDep &

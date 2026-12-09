@@ -19,22 +19,6 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { useTradingExchangeConfirm } from './useTradingExchangeConfirm';
 
-const mockLoadInitialDataThunk = jest.fn((args: unknown) =>
-    Object.assign(() => Promise.resolve(), { type: '@trading/loadInitialData', args }),
-);
-
-jest.mock('@suite-common/trading', () => {
-    const actual = jest.requireActual('@suite-common/trading');
-
-    return {
-        ...actual,
-        tradingThunks: {
-            ...actual.tradingThunks,
-            loadInitialDataThunk: (args: unknown) => mockLoadInitialDataThunk(args),
-        },
-    };
-});
-
 const { tradingExchangeActions } = jest.requireActual('@suite-common/trading');
 
 const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
@@ -133,18 +117,6 @@ const exchangeActions = (actions: UnknownAction[]) =>
     actions.filter(action => action.type?.startsWith('@trading-exchange/'));
 
 describe('useTradingExchangeConfirm', () => {
-    beforeEach(() => {
-        mockLoadInitialDataThunk.mockClear();
-    });
-
-    describe('initialization', () => {
-        it('loads exchange initial data on mount', () => {
-            renderConfirm();
-
-            expect(mockLoadInitialDataThunk).toHaveBeenCalledWith({ activeSection: 'exchange' });
-        });
-    });
-
     describe('readiness guard', () => {
         it('does not redirect when the quotes request is present', () => {
             const { suiteRouterHistory } = renderConfirm();

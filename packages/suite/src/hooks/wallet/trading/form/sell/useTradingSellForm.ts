@@ -15,7 +15,6 @@ import {
     selectTradingSellIsLoading,
     selectTradingSendAccount,
     tradingSellActions,
-    tradingThunks,
     useTradingInfoCatalogQuery,
     useTradingSellCatalogQuery,
 } from '@suite-common/trading';
@@ -155,10 +154,6 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         register('outputs');
         register('setMaxOutputId');
     }, [register]);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));
-    }, [dispatch]);
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 

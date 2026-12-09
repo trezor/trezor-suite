@@ -18,7 +18,6 @@ import {
     selectTradingBuyQuotesRequest,
     selectTradingBuySelectedQuote,
     tradingBuyActions,
-    tradingThunks,
     useTradingBuyCatalogQuery,
     useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
@@ -130,10 +129,6 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
         setValue('receiveAddress', receiveAddress);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [receiveAddress]);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));
-    }, [dispatch]);
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 

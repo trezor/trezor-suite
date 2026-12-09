@@ -208,14 +208,6 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         ),
         getDebugSettings: toGetter(deps.getState, () => ({ transports })),
         getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
-        // This getter is not used in native app, but it is used in @suite-common/trading in loadInitialDataThunk.
-        getSelectedAccount: toGetter(deps.getState, () => ({
-            status: 'none',
-            loader: undefined,
-            account: undefined,
-            network: undefined,
-            params: undefined,
-        })),
         getThpSettings: toGetter(deps.getState, state => ({
             // On iOS 16 and newer, deviceName is set to "iPhone" without the correct entitlement.
             hostName: (Platform.OS === 'ios' ? Device.modelName : Device.deviceName) ?? undefined,

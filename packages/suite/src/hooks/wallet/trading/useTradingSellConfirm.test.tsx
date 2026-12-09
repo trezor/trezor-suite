@@ -27,22 +27,6 @@ jest.mock('#src/actions/wallet/trading/sell/requestSellTradeThunk', () => ({
     requestSellTradeThunk: (args: unknown) => mockRequestSellTradeThunk(args),
 }));
 
-const mockLoadInitialDataThunk = jest.fn((args: unknown) =>
-    Object.assign(() => Promise.resolve(), { type: '@trading/loadInitialData', args }),
-);
-
-jest.mock('@suite-common/trading', () => {
-    const actual = jest.requireActual('@suite-common/trading');
-
-    return {
-        ...actual,
-        tradingThunks: {
-            ...actual.tradingThunks,
-            loadInitialDataThunk: (args: unknown) => mockLoadInitialDataThunk(args),
-        },
-    };
-});
-
 const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
 const EURO_FIAT_CURRENCY = 'EUR' as FiatCurrencyCode;
@@ -116,16 +100,7 @@ const renderConfirm = (overrides?: StateOverrides) => {
 
 describe('useTradingSellConfirm', () => {
     beforeEach(() => {
-        mockLoadInitialDataThunk.mockClear();
         mockRequestSellTradeThunk.mockClear();
-    });
-
-    describe('initialization', () => {
-        it('loads sell initial data on mount', () => {
-            renderConfirm();
-
-            expect(mockLoadInitialDataThunk).toHaveBeenCalledWith({ activeSection: 'sell' });
-        });
     });
 
     describe('readiness guard', () => {
