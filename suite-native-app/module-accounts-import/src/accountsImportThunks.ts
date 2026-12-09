@@ -36,6 +36,7 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { convertTaprootXpub } from '@trezor/utils';
 import { getXpubOrDescriptorInfo } from '@trezor/utxo-lib';
 
+import { selectPortfolioTrackerAccountByDescriptorAndNetworkSymbol } from './accountsImportSelectors';
 import { paymentTypeToAccountType } from './constants';
 
 const ACCOUNTS_IMPORT_MODULE_PREFIX = '@suite-native/accountsImport';
@@ -89,8 +90,10 @@ export const importAccountThunk = createThunk<
             deviceState,
             symbol,
         );
-        const existingAccount = deviceNetworkAccounts.find(
-            account => account.descriptor === accountInfo.descriptor,
+        const existingAccount = selectPortfolioTrackerAccountByDescriptorAndNetworkSymbol(
+            getState(),
+            accountInfo.descriptor,
+            symbol,
         );
 
         if (existingAccount) {
