@@ -21,6 +21,9 @@
         {
             "path": "../../networks/network-module/network-module-types"
         },
+        {
+            "path": "../../networks/solana/network-solana-suite-common"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" },
         { "path": "../suite-types" },

@@ -12257,6 +12257,7 @@ __metadata:
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/device-utils": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/network-solana-suite-common": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     react-redux: "npm:9.3.1"
