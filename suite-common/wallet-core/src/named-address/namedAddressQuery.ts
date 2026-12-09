@@ -1,6 +1,8 @@
 import { type GetNamedAddressSupportDep, type NamedAddressSupport } from '@suite-common/networks';
-import { commonQueryKeys } from '@suite-common/react-query';
+import { queryOptions } from '@suite-common/react-query';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { walletCoreQueryKeys } from '../queryKeys';
 
 const STALE_TIME_MS = 10 * 60 * 1000;
 const GC_TIME_MS = 60 * 60 * 1000;
@@ -71,8 +73,9 @@ export const getResolveNamedAddressQueryOptions = ({
     const support = getNamedAddressSupport(symbol);
 
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is symbol + value; the resolver is the network module those two select, and a live object never belongs in a key. The backend identity picks the connection, not the answer, so accounts share one entry rather than each paying for the same lookup
-    return {
-        queryKey: commonQueryKeys.resolveNamedAddress(symbol ?? 'unknown', trimmedValue),
+    return queryOptions({
+        queryKey: walletCoreQueryKeys.resolveNamedAddress(symbol ?? undefined, trimmedValue)
+            .queryKey,
         queryFn: () => {
             const mode = getResolveMode(support, trimmedValue);
 
@@ -91,5 +94,5 @@ export const getResolveNamedAddressQueryOptions = ({
         retry: RETRY_COUNT,
         retryDelay: RETRY_DELAY_MS,
         refetchOnWindowFocus: false,
-    };
+    });
 };

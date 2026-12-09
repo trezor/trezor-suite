@@ -1,6 +1,6 @@
 import { isRejected } from '@reduxjs/toolkit';
 
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import {
     composeEthereumCancelTransactionThunk,
     selectConvertedNetworkFeeInfo,
@@ -12,6 +12,7 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface UseEthereumCancelTxComposeParams {
@@ -26,7 +27,7 @@ export const useEthereumCancelTxCompose = ({ account, tx }: UseEthereumCancelTxC
 
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.key + txid; feeInfo deliberately stays out of the key, recomposition is driven by refetches
     const { data, error, isLoading } = useQuery({
-        queryKey: desktopQueryKeys.composeEvmCancelTx(account.key, tx.txid),
+        queryKey: suiteQueryKeys.composeEvmCancelTx(account.key, tx.txid).queryKey,
         queryFn: async () => {
             // Unreachable while disabled — `enabled` below is false for non-ethereum accounts.
             if (!ethereumAccount) throw new Error('Not an ethereum account');

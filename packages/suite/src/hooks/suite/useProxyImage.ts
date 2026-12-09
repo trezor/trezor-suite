@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { useCurrentRef } from '@trezor/react-utils';
 import { IMAGE_PROXY_API_AUTH_BEARER, IMAGE_PROXY_API_URL } from '@trezor/urls';
+
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 
 /**
  * Load a remote image using proxy to preserve privacy of our users.
@@ -13,7 +15,7 @@ export const useProxyImage = (src?: string) => {
     const abortControllersRef = useRef(new Map<string, AbortController>());
     const proxyImageQuery = useQuery({
         enabled: Boolean(src),
-        queryKey: desktopQueryKeys.proxyImage(src),
+        queryKey: suiteQueryKeys.proxyImage(src).queryKey,
         queryFn: async () => {
             const abortController = new AbortController();
 

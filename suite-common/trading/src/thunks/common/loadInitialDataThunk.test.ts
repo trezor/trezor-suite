@@ -14,17 +14,20 @@ import {
     loadInitialDataThunk,
 } from './loadInitialDataThunk';
 import {
-    TRADING_CATALOGS,
     TRADING_CATALOG_STATUS_EVENT_TYPES,
     TRADING_SECTION_CATALOGS,
-    type TradingCatalog,
     getTradingCatalogStatus,
     subscribeToTradingCatalogs,
 } from './tradingCatalogs';
 import { mockTradingQueryClient } from '../../../mocks';
 import coinsFixture from '../../__fixtures__/coins.json';
 import platformsFixture from '../../__fixtures__/platforms.json';
-import { TRADE_API_RELOAD_DATA_AFTER_MS, TRADING_ANONYMOUS_ID } from '../../constants';
+import {
+    TRADE_API_RELOAD_DATA_AFTER_MS,
+    TRADING_ANONYMOUS_ID,
+    TRADING_CATALOGS,
+    type TradingCatalog,
+} from '../../constants';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { tradingSellActions } from '../../reducers/sellReducer';

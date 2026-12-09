@@ -3,10 +3,9 @@ import { useSyncExternalStore } from 'react';
 import { injectQueryClient } from '@suite-common/react-query';
 import { useServices } from '@trezor/dependency-injection';
 
+import { TRADING_CATALOGS, type TradingCatalog } from '../constants';
 import {
-    TRADING_CATALOGS,
     TRADING_CATALOG_STATUS_EVENT_TYPES,
-    type TradingCatalog,
     type TradingCatalogStatus,
     getTradingCatalogStatus,
     subscribeToTradingCatalogs,

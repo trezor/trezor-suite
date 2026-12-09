@@ -8,6 +8,8 @@ import type { Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { resolveAfter } from '@trezor/utils';
 
+import { earnStakingQueryKeys } from '../queryKeys';
+
 const DEBOUNCE_MS = 300;
 
 type UseApproximateInstantUnstakeAmountParams = {
@@ -32,7 +34,12 @@ export const useApproximateInstantUnstakeAmount = ({
         isPositiveBalance(amount);
 
     const { data, isSuccess, fetchStatus } = useQuery({
-        queryKey: ['approximate-instant-unstake-amount', descriptor, symbol, amount, source],
+        queryKey: earnStakingQueryKeys.approximateInstantUnstakeAmount(
+            descriptor,
+            symbol,
+            amount,
+            source,
+        ).queryKey,
         queryFn: canSimulate
             ? async ({ signal }) => {
                   await resolveAfter(DEBOUNCE_MS, signal);

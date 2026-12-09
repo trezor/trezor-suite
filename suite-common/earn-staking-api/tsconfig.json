@@ -6,10 +6,10 @@
         { "path": "../react-query" },
         { "path": "../wallet-types" },
         { "path": "../../packages/env-utils" },
-        { "path": "../../packages/utils" },
-        { "path": "../../packages/zod" },
         {
             "path": "../../networks/network-module/network-module-types"
-        }
+        },
+        { "path": "../../packages/utils" },
+        { "path": "../../packages/zod" }
     ]
 }

@@ -1,7 +1,8 @@
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { exhaustive } from '@trezor/type-utils';
 
 import { getBlockaidClient } from '../client';
+import { txSimulationQueryKeys } from '../queryKeys';
 import {
     type NetworkTxSimulationResult,
     type SolanaMessageScanResponse,
@@ -110,7 +111,7 @@ export function useNetworkTxSimulation(
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is input.params; onSuccess is a side-effect callback and input.method is derived from the same params — neither belongs in the key
     return useQuery({
         enabled: Boolean(input),
-        queryKey: commonQueryKeys.networkTxSimulation(input?.params),
+        queryKey: txSimulationQueryKeys.networkScan(input?.params).queryKey,
         queryFn: async () => {
             const result = await handleTxScan(input);
 

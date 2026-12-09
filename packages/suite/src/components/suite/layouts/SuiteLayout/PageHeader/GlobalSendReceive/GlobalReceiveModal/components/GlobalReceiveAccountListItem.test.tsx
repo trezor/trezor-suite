@@ -2,8 +2,8 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { initialMetadataState } from '@suite/metadata';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
-import { QueryClient, QueryClientProvider, desktopQueryKeys } from '@suite-common/react-query';
-import { ReceiveTokenMetadataProvider } from '@suite-common/receive';
+import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
+import { ReceiveTokenMetadataProvider, receiveQueryKeys } from '@suite-common/receive';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type RankedTokenStructure } from '@suite-common/token-definitions';
@@ -103,7 +103,10 @@ const state: MockSuiteState = {
 const renderListItem = (asset?: TradingAssetOption) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
     const queryClient = new QueryClient();
-    queryClient.setQueryData(desktopQueryKeys.rankedTokenDefinitions(), rankedTokenDefinitions);
+    queryClient.setQueryData(
+        receiveQueryKeys.rankedTokenDefinitions.queryKey,
+        rankedTokenDefinitions,
+    );
 
     // The receive modal provides the metadata of the tokens it lists to the account list.
     return renderWithProviders(

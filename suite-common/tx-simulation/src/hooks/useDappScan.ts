@@ -1,11 +1,12 @@
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 
 import { getBlockaidClient } from '../client';
+import { txSimulationQueryKeys } from '../queryKeys';
 
 export const useDappScan = (url?: string) =>
     useQuery({
         enabled: Boolean(url),
-        queryKey: commonQueryKeys.dappScan(url),
+        queryKey: txSimulationQueryKeys.dappScan(url).queryKey,
         queryFn: async () => {
             const client = await getBlockaidClient();
             const scanResult = await client.site.scan({ url: url! });

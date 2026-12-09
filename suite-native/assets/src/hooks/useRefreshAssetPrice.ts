@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
-import { commonQueryKeys, useQueryClient } from '@suite-common/react-query';
+import { priceChartQueryKeys } from '@suite-common/price-chart';
+import { useQueryClient } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectBaseCurrency, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { asTimestamp } from '@suite-common/wallet-types';
@@ -10,6 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { assetsQueryKeys } from '../queryKeys';
 import { getAssetTicker } from '../utils/getAssetTicker';
 
 type UseRefreshAssetPriceParams = {
@@ -45,7 +47,11 @@ export const useRefreshAssetPrice = ({
                 }),
             ),
             queryClient.refetchQueries({
-                queryKey: commonQueryKeys.assetPriceHistory(networkSymbol, tokenContract),
+                queryKey: assetsQueryKeys.assetPrice(networkSymbol, tokenContract).queryKey,
+                type: 'active',
+            }),
+            queryClient.refetchQueries({
+                queryKey: priceChartQueryKeys.priceHistory(networkSymbol, tokenContract).queryKey,
                 type: 'active',
             }),
         ]);

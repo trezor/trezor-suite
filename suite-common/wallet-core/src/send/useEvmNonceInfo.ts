@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import {
     type AccountWithNetworkType,
     type WalletAccountTransaction,
@@ -15,6 +15,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 
 import { type AccountsRootState } from '../accounts/accountsReducer';
+import { walletCoreQueryKeys } from '../queryKeys';
 import type { TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import { selectAccountTransactions } from '../transactions/transactionsSelectors';
 
@@ -53,11 +54,11 @@ export const useEvmNonceInfo = (
         // dispatches the tx-list update, then updates account.misc.nonce only after an `await` a few
         // lines later — see accountsThunks.ts) invalidates the query instead of leaving it stuck on
         // whatever nonce happened to be current when this hook's very first fetch fired.
-        queryKey: commonQueryKeys.evmConfirmedNonce(
-            account?.symbol ?? '',
-            account?.descriptor ?? '',
-            account?.misc.nonce ?? '',
-        ),
+        queryKey: walletCoreQueryKeys.evmConfirmedNonce(
+            account?.symbol,
+            account?.descriptor,
+            account?.misc.nonce,
+        ).queryKey,
         queryFn: async () => {
             // Unreachable while disabled — `enabled` below is false whenever `account` is undefined.
             if (!account) throw new Error('useEvmNonceInfo: missing account');

@@ -12,6 +12,9 @@
         },
         { "path": "../../suite-common/networks" },
         {
+            "path": "../../suite-common/price-chart"
+        },
+        {
             "path": "../../suite-common/react-query"
         },
         {
@@ -44,7 +47,13 @@
         { "path": "../tokens" },
         { "path": "../transactions" },
         {
+            "path": "../../packages/blockchain-link-types"
+        },
+        {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         {
             "path": "../../networks/network-module/network-module-types"

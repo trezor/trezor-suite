@@ -1,6 +1,7 @@
 import { type YieldDtoV2, type YieldDtoV2Output } from '@suite-common/earn-stablecoin-defs';
-import { type UseQueryResult, commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { type UseQueryResult, useQuery } from '@suite-common/react-query';
 
+import { earnStablecoinApiQueryKeys } from '../queryKeys';
 import { getYields } from '../services';
 
 interface GetVaultByAddressProps {
@@ -18,7 +19,8 @@ export function useGetVaultByAddress({
 }: GetVaultByAddressProps): UseQueryResult<YieldDtoV2Output | null, Error> {
     return useQuery({
         enabled: Boolean(enabled && outputToken),
-        queryKey: commonQueryKeys.yieldOpportunitiesByAddress({ outputToken, network }),
+        queryKey: earnStablecoinApiQueryKeys.yieldOpportunitiesByAddress(outputToken, network)
+            .queryKey,
         async queryFn({ signal }) {
             const { items } = await getYields({
                 params: {

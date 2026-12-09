@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { type QueryClientDep, tradingQueryKeys } from '@suite-common/react-query';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     act,
     createTestCompositionRoot,
@@ -10,11 +10,13 @@ import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
+import { type TradingCatalog } from '../constants';
 import { useTradingCatalogStatus } from './useTradingCatalogStatus';
 import { mockTradingQueryClient } from '../../mocks';
+import { tradingQueryKeys } from '../queryKeys';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../reducers/tradingReducer';
-import { type TradingCatalog, loadTradingCatalog } from '../thunks/common/tradingCatalogs';
+import { loadTradingCatalog } from '../thunks/common/tradingCatalogs';
 import { tradeApi } from '../tradeApi';
 
 jest.mock('../tradeApi');
@@ -156,7 +158,10 @@ describe('useTradingCatalogStatus', () => {
         const { result } = renderCatalogStatus(services, ['info']);
 
         act(() => {
-            services.queryClient.setQueryData(tradingQueryKeys.catalog(SERVER_URL, 'info'), info);
+            services.queryClient.setQueryData(
+                tradingQueryKeys.catalog(SERVER_URL, 'info').queryKey,
+                info,
+            );
         });
 
         expect(result.current).toEqual({ isLoading: false, lastLoadedTimestamp: LOADED_AT });
@@ -170,7 +175,7 @@ describe('useTradingCatalogStatus', () => {
 
         act(() => {
             services.queryClient.invalidateQueries({
-                queryKey: tradingQueryKeys.catalogs(),
+                queryKey: tradingQueryKeys.catalog._def,
                 refetchType: 'none',
             });
         });

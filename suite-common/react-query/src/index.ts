@@ -21,6 +21,7 @@ export {
     partialMatchKey,
     skipToken,
 } from '@tanstack/react-query';
+export { createQueryKeys, type QueryKeyRegistry, type QueryKeySchema } from './createQueryKeys';
 export {
     createQueryClient,
     injectQueryClient,
@@ -29,7 +30,5 @@ export {
     type QueryClientDep,
 } from './createQueryClient';
 export { createQueryWithSignal, type QueryWithSignalOptions } from './createQueryWithSignal';
-export * from './constants/queryKeys';
-export * from './constants/mutationKeys';
 // The query client providers are platform-specific React components, so they live in the
 // `./react` and `./react-native` entry points and this index stays importable from Node-only code.

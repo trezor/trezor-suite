@@ -1,7 +1,8 @@
 import { type Locale } from '@suite-common/locale';
-import { desktopQueryKeys, keepPreviousData, useQuery } from '@suite-common/react-query';
+import { keepPreviousData, useQuery } from '@suite-common/react-query';
 
 import enMessages from '../../translations/en-US.json';
+import { intlQueryKeys } from '../queryKeys';
 
 export type IntlMessages = Record<string, string>;
 
@@ -34,7 +35,7 @@ export const loadIntlMessages = async (locale: Locale): Promise<IntlMessages> =>
  */
 export const useIntlMessages = (locale: Locale): IntlMessages => {
     const { data: messages } = useQuery({
-        queryKey: desktopQueryKeys.intlMessages(locale),
+        queryKey: intlQueryKeys.messages(locale).queryKey,
         queryFn: () => loadIntlMessages(locale),
         // The English query starts resolved with the bundled catalog, so it never fetches and
         // the first render of the default locale is not followed by a second one.

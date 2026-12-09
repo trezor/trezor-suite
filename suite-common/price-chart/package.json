@@ -18,6 +18,7 @@
         "@suite-common/tokens": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "react": "19.3.0"
     }
 }

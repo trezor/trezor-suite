@@ -1,7 +1,8 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-defs';
-import { type UseQueryResult, commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { type UseQueryResult, useQuery } from '@suite-common/react-query';
 
 import { YIELD_OPPORTUNITIES_DEFAULT_LIMIT, queriesStaleTime } from '../config';
+import { earnStablecoinApiQueryKeys } from '../queryKeys';
 import { getYields } from '../services';
 
 type UseAllYieldOpportunitiesProps = {
@@ -16,7 +17,7 @@ export const useAllYieldOpportunities = ({
     enabled = true,
 }: UseAllYieldOpportunitiesProps = {}): UseQueryResult<YieldDtoV2[], Error> =>
     useQuery({
-        queryKey: commonQueryKeys.yieldOpportunitiesList({ limit }),
+        queryKey: earnStablecoinApiQueryKeys.yieldOpportunitiesList(limit).queryKey,
         queryFn: async ({ signal }) => {
             const { items } = await getYields({
                 params: { offset: 0, limit, sort: 'statusEnterDesc' },

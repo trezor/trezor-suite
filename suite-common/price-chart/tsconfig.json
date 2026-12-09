@@ -8,6 +8,9 @@
         { "path": "../wallet-types" },
         {
             "path": "../../packages/blockchain-link-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         }
     ]
 }

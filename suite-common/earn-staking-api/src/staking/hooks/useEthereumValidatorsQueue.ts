@@ -1,8 +1,9 @@
 import { type ResponseError, type ResponseValidationError } from '@suite-common/http-client';
-import { type UseQueryOptions, commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { type UseQueryOptions, useQuery } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
 
 import { type EthValidatorsQueue } from '../../api/types';
+import { earnStakingApiQueryKeys } from '../queryKeys';
 import { getEthereumValidatorsQueue } from '../services';
 
 interface UseEthereumValidatorsQueueProps {
@@ -16,7 +17,12 @@ export function useEthereumValidatorsQueue(
         enabled = Boolean(account),
         ...restQueryOptions
     }: Omit<
-        UseQueryOptions<EthValidatorsQueue, ResponseError | ResponseValidationError>,
+        UseQueryOptions<
+            EthValidatorsQueue,
+            ResponseError | ResponseValidationError,
+            EthValidatorsQueue,
+            ReturnType<typeof earnStakingApiQueryKeys.validatorsQueue>['queryKey']
+        >,
         'queryKey'
     > = {},
 ) {
@@ -24,10 +30,7 @@ export function useEthereumValidatorsQueue(
         staleTime: 60 * 1000, // 1 minute
         ...restQueryOptions,
         enabled,
-        queryKey: commonQueryKeys.validatorsQueue(account?.key, timestamp),
-        queryFn: () =>
-            getEthereumValidatorsQueue({
-                params: { timestamp },
-            }),
+        queryKey: earnStakingApiQueryKeys.validatorsQueue(account?.key, timestamp).queryKey,
+        queryFn: () => getEthereumValidatorsQueue({ params: { timestamp } }),
     });
 }

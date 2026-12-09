@@ -12541,6 +12541,7 @@ __metadata:
     "@trezor/zod": "workspace:*"
     orval: "npm:8.46.0"
     prettier: "npm:^3.10.1"
+    react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
 
@@ -12978,6 +12979,7 @@ __metadata:
     "@suite-common/tokens": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -15443,6 +15445,7 @@ __metadata:
     "@suite-common/fiat-services": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/networks": "workspace:*"
+    "@suite-common/price-chart": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/suite-utils": "workspace:*"
     "@suite-common/token": "workspace:*"
@@ -15462,7 +15465,9 @@ __metadata:
     "@suite-native/test-utils-store": "workspace:*"
     "@suite-native/tokens": "workspace:*"
     "@suite-native/transactions": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"

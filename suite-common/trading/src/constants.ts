@@ -103,3 +103,7 @@ export const CRYPTO_PLATFORM_SEPARATOR = '--';
 export const CONTRACT_ADDRESS_FOR_NATIVE_TOKEN = '0x0000000000000000000000000000000000000000';
 
 export const TRADING_BRIDGE_SPEEDS = ['fast', 'standard'] as const;
+
+export const TRADING_CATALOGS = ['info', 'buy', 'sell', 'exchange'] as const;
+
+export type TradingCatalog = (typeof TRADING_CATALOGS)[number];

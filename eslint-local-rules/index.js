@@ -13,6 +13,7 @@ const { enforceThunkContractsRule } = require('./named-contracts/thunks/rule');
 const { enforceNamedParameterTypesRule } = require('./named-parameter-types/rule');
 const { noOverrideDsComponentRule } = require('./no-override-ds-component/rule');
 const { noPackageDeepImportsRule } = require('./no-package-deep-imports/rule');
+const { noQueryKeySpreadRule } = require('./no-query-key-spread/rule');
 const { noSuiteImportsInSuiteCommonRule } = require('./no-suite-imports-in-suite-common/rule');
 const { noUnlimitedDisableRule } = require('./no-unlimited-disable/rule');
 const { noUnusedIntersectionMembersRule } = require('./no-unused-intersection-members/rule');
@@ -29,6 +30,7 @@ module.exports = {
     'enforce-thunk-names': enforceThunkNamesRule,
     'no-override-ds-component': noOverrideDsComponentRule,
     'no-package-deep-imports': noPackageDeepImportsRule,
+    'no-query-key-spread': noQueryKeySpreadRule,
     'no-suite-imports-in-suite-common': noSuiteImportsInSuiteCommonRule,
     'no-unlimited-disable': noUnlimitedDisableRule,
     'no-unused-intersection-members': noUnusedIntersectionMembersRule,

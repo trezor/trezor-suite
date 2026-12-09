@@ -1,4 +1,4 @@
-import { commonQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     injectTransactionRetriever,
@@ -8,6 +8,7 @@ import {
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type UseAccountsTransactionsParams = {
@@ -52,12 +53,8 @@ export const useAccountsTransactions = ({
     const pageQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        queryKey: commonQueryKeys.transactionsPage({
-            accountKeys,
-            contractAddress,
-            page,
-            perPage,
-        }),
+        queryKey: suiteQueryKeys.transactionsPage(accountKeys, contractAddress, page, perPage)
+            .queryKey,
         queryFn: async ({ signal }) => {
             await transactionRetriever.retrievePage({
                 accountKeys,
@@ -75,7 +72,7 @@ export const useAccountsTransactions = ({
     const allQuery = useQuery({
         ...QUERY_OPTIONS,
         retry: retryOrReport(onError),
-        queryKey: commonQueryKeys.allTransactions(accountKeys),
+        queryKey: suiteQueryKeys.allTransactions(accountKeys).queryKey,
         queryFn: async ({ signal }) => {
             await transactionRetriever.retrieveAll({ accountKeys, signal });
 

@@ -1,7 +1,9 @@
 import type { Locale as DateFnsLocale } from 'date-fns';
 
 import { type Locale as SuiteLocale } from '@suite-common/locale';
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
+
+import { intlQueryKeys } from '../queryKeys';
 
 type DateFnsLocaleLoader = () => Promise<DateFnsLocale>;
 
@@ -39,7 +41,7 @@ export const useDateFnsLocale = (locale: SuiteLocale) => {
     // A locale module never changes once its chunk is loaded, so it is cached forever rather than
     // refetched on focus/reconnect the way the provider defaults would.
     const { data: dateFnsLocale } = useQuery({
-        queryKey: desktopQueryKeys.dateFnsLocale(locale),
+        queryKey: intlQueryKeys.dateFnsLocale(locale).queryKey,
         queryFn: () => loadDateFnsLocale(locale),
         staleTime: Infinity,
         gcTime: Infinity,

@@ -1,10 +1,12 @@
-import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
+import { useQuery } from '@suite-common/react-query';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
+import { suiteQueryKeys } from '#src/constants/suite/queryKeys';
+
 export const useDefaultUrls = (symbol: NetworkSymbol) =>
     useQuery({
-        queryKey: desktopQueryKeys.defaultUrls(symbol),
+        queryKey: suiteQueryKeys.defaultUrls(symbol).queryKey,
         queryFn: async () => {
             const result = await TrezorBlockchain.getDefaultBackend({ coin: symbol });
 

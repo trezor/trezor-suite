@@ -34,6 +34,8 @@ export const earnHttpClient = createHttpClient({
 });
 
 type RequestOptions = { signal?: AbortSignal };
+
+export type StakingStatsNetworkSymbol = 'eth' | 'sol';
 type StakingBatchNetwork = Exclude<StakingBatchParams['networks'], string | undefined>[number];
 type StakingBatchRequestParams = Omit<StakingBatchParams, 'networks'> & {
     networks?: StakingBatchParams['networks'] | readonly StakingBatchNetwork[];
@@ -48,7 +50,7 @@ export const getStakingBatch: (
 });
 
 export const getStakingStats: (
-    options: RequestOptions & { routeParams: { networkSymbol: 'eth' | 'sol' } },
+    options: RequestOptions & { routeParams: { networkSymbol: StakingStatsNetworkSymbol } },
 ) => Promise<EthOrSolStats> = earnHttpClient('/:networkSymbol/stats', {
     method: 'GET',
     schema: stakingStatsResponse,
