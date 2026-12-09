@@ -14,7 +14,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { TRON_RESOURCES, TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE } from './constants';
 import {
@@ -253,7 +253,7 @@ export const getTronStakingOperation = ({
 
     return contractType === undefined
         ? undefined
-        : TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE[contractType];
+        : getOwnValue(TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE, contractType);
 };
 
 type GetPositionTargetsParams = {

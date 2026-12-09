@@ -14,7 +14,7 @@ import {
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { SOLANA_EPOCH_DAYS, SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE } from './constants';
 import { type ParsedSolanaStakeAccount } from './types';
@@ -260,7 +260,9 @@ export const getSolanaStakingOperation = ({
 }: StakingTransaction): StakingOperation | undefined => {
     const stakeType = solanaSpecific?.stakeOperation?.type;
 
-    return stakeType === undefined ? undefined : SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE[stakeType];
+    return stakeType === undefined
+        ? undefined
+        : getOwnValue(SOLANA_STAKING_OPERATIONS_BY_STAKE_TYPE, stakeType);
 };
 
 export const getSolanaProductTransactions = ({

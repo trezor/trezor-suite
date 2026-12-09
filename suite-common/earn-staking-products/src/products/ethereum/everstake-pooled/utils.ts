@@ -14,7 +14,7 @@ import {
     isPendingStakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
 import { type EverstakePool, everstakePoolSchema } from './types';
@@ -46,7 +46,7 @@ export const getEverstakeOperation = ({
 }: StakingTransaction): StakingOperation | undefined => {
     const methodId = ethereumSpecific?.parsedData?.methodId?.toLowerCase() ?? '';
 
-    return ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID[methodId];
+    return getOwnValue(ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID, methodId);
 };
 
 type EverstakeInstantFillAddresses = {
