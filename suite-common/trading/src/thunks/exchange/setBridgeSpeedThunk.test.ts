@@ -90,6 +90,29 @@ describe('setBridgeSpeedThunk', () => {
         expect(quote).toEqual(refreshedQuote);
     });
 
+    it('should keep the slippage of the selected quote', async () => {
+        jest.mocked(tradeApi.getExchangeQuotes).mockResolvedValue([
+            { ...refreshedQuote, swapSlippage: '0.5' },
+        ]);
+
+        const store = buildStore({ selectedQuote: { ...selectedQuote, swapSlippage: '2' } });
+        const quote = await store.dispatch(setBridgeSpeedThunk({ bridgeSpeed: 'fast' })).unwrap();
+
+        expect(quote.swapSlippage).toBe('2');
+        expect(store.getState().wallet.trading.exchange.selectedQuote?.swapSlippage).toBe('2');
+    });
+
+    it('should keep the slippage of the refreshed quote when none was selected', async () => {
+        jest.mocked(tradeApi.getExchangeQuotes).mockResolvedValue([
+            { ...refreshedQuote, swapSlippage: '0.5' },
+        ]);
+
+        const store = buildStore();
+        const quote = await store.dispatch(setBridgeSpeedThunk({ bridgeSpeed: 'fast' })).unwrap();
+
+        expect(quote.swapSlippage).toBe('0.5');
+    });
+
     it('should reject without fetching when quotesRequest is missing', async () => {
         const store = buildStore({ quotesRequest: undefined });
 
