@@ -1,5 +1,7 @@
 import type { WebContents } from 'electron';
 
+import { safeParseUrl } from '@trezor/utils';
+
 import type { ILogger } from './logger';
 
 type NavigationLockDeps = {
@@ -7,12 +9,18 @@ type NavigationLockDeps = {
     logger: Pick<ILogger, 'error'>;
 };
 
+// The DevTools frontend is Chromium's own UI, not a document of ours, and it loads extension
+// panels such as React DevTools into subframes. Decided by the URL `contents` already shows, so a
+// navigation of any other WebContents towards devtools: is still blocked.
+const isDevToolsFrontend = (contents: Pick<WebContents, 'getURL'>) =>
+    safeParseUrl(contents.getURL())?.protocol === 'devtools:';
+
 /**
  * Blocks every navigation of `contents` away from the loaded document.
  * See: https://www.electronjs.org/docs/latest/tutorial/security#13-disable-or-limit-navigation
  */
 export const installNavigationLock = (
-    contents: Pick<WebContents, 'id' | 'on'>,
+    contents: Pick<WebContents, 'id' | 'on' | 'getURL'>,
     { isInAppBrowser, logger }: NavigationLockDeps,
 ) => {
     /*
@@ -25,7 +33,7 @@ export const installNavigationLock = (
         event: { preventDefault: () => void },
         navigationUrl: string,
     ) => {
-        if (isInAppBrowser(contents.id)) {
+        if (isInAppBrowser(contents.id) || isDevToolsFrontend(contents)) {
             return;
         }
 
