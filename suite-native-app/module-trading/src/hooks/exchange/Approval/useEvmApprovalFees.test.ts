@@ -67,12 +67,14 @@ describe('useEvmApprovalFees', () => {
         }),
     };
 
+    const eth = asNetworkSymbol('eth');
+
     const baseOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
         wallet: {
             trading: {
                 exchange: {
                     tradingAccountKey: mockAccountKey({
-                        symbol: asNetworkSymbol('eth'),
+                        symbol: eth,
                         descriptor: 'eth1normal',
                     }),
                     selectedQuote: dexQuoteWithApprovalData as any,
@@ -143,7 +145,7 @@ describe('useEvmApprovalFees', () => {
         const store = createStore({
             wallet: {
                 fees: {
-                    [asNetworkSymbol('eth')]: {
+                    [eth]: {
                         status: 'loaded' as const,
                         data: {
                             blockHeight: 1000,

@@ -21,6 +21,7 @@ const walletSettingsReducer = prepareWalletSettingsReducer({
     reducers: { storageLoadWalletSettings: mockReducer() },
 });
 
+const btc = asNetworkSymbol('btc');
 const electrumUrl = '127.0.0.1:50001:t';
 
 const initStore = (enabledNetworks: NetworkSymbol[]) =>
@@ -35,8 +36,8 @@ const initStore = (enabledNetworks: NetworkSymbol[]) =>
             wallet: {
                 blockchain: {
                     ...blockchainInitialState,
-                    [asNetworkSymbol('btc')]: {
-                        ...blockchainInitialState[asNetworkSymbol('btc')]!,
+                    [btc]: {
+                        ...blockchainInitialState[btc]!,
                         backends: {
                             selected: 'electrum' as const,
                             urls: { electrum: [electrumUrl] },
@@ -61,9 +62,9 @@ describe(setCustomBackendThunk.name, () => {
         const reconnect = jest
             .spyOn(TrezorBlockchain, 'unsubscribeFiatRates')
             .mockResolvedValue({ success: true, payload: { subscribed: false } });
-        const store = initStore([asNetworkSymbol('btc')]);
+        const store = initStore([btc]);
 
-        await store.dispatch(setCustomBackendThunk(asNetworkSymbol('btc')));
+        await store.dispatch(setCustomBackendThunk(btc));
 
         expect(setCustomBackend).toHaveBeenCalledWith({
             coin: 'btc',
@@ -85,7 +86,7 @@ describe(setCustomBackendThunk.name, () => {
             .mockResolvedValue({ success: true, payload: { subscribed: false } });
         const store = initStore([]);
 
-        await store.dispatch(setCustomBackendThunk(asNetworkSymbol('btc')));
+        await store.dispatch(setCustomBackendThunk(btc));
 
         expect(setCustomBackend).toHaveBeenCalledWith({
             coin: 'btc',
