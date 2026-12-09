@@ -66,7 +66,7 @@ const createAccount = createAction(
         payload: { account: Account; supportedNetworks: readonly NetworkSymbol[] };
     } => {
         const { symbol, index, deviceState } = account;
-        const { descriptor, descriptorChecksum, legacyXpub } = accountInfo;
+        const { descriptor, legacyXpub } = accountInfo;
         const { empty, balance, availableBalance, addresses, history, utxo, tokens } = accountInfo;
 
         try {
@@ -78,7 +78,6 @@ const createAccount = createAction(
             const payload: Account = {
                 ...account,
                 descriptor: asAccountDescriptor(descriptor),
-                descriptorChecksum,
                 empty,
                 balance,
                 availableBalance,

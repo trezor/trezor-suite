@@ -358,8 +358,8 @@ export const getFirmwareDescriptor = (
     const firmwareDescriptor = toFirmwareDescriptor(descriptor.split('#')[0] ?? descriptor);
     if (!withChecksum || !firmwareDescriptor.includes('(')) return firmwareDescriptor;
 
-    // Computed rather than read from `account.descriptorChecksum`, which account refreshes by
-    // older versions erased.
+    // Computed: account refreshes by older versions erased the checksum discovery stored. It
+    // covers the `h` form, so it goes after the conversion and this call only brands the result.
     return toFirmwareDescriptor(addDescriptorChecksum(firmwareDescriptor));
 };
 
