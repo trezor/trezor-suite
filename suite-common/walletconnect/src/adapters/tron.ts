@@ -2,13 +2,15 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import type { TronContractInput } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { throwError } from '@trezor/utils';
 
+import { pickSigningAccountAndDevice } from './pickSigningAccountAndDevice';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import type {
@@ -136,15 +138,15 @@ const tronRequestThunk = createThunk<
 
             const { raw_data: rawData } = rawTransaction;
 
-            const accounts = selectAccounts(getState());
-            const account = accounts.find(
-                a => a.networkType === 'tron' && a.visible && a.descriptor === address,
-            );
-            if (!account) {
-                throw new Error(`Tron account not found: ${address}`);
-            }
+            const { account, device } =
+                pickSigningAccountAndDevice(
+                    selectDevices(getState()),
+                    selectAccounts(getState()).filter(
+                        a => a.networkType === 'tron' && a.visible && a.descriptor === address,
+                    ),
+                    selectSelectedDevice(getState()),
+                ) ?? throwError(`Tron account not found: ${address}`);
 
-            const device = selectSelectedDevice(getState());
             const { origin } = event.verifyContext.verified;
 
             const response = await extra.services.requestPopupCall({
