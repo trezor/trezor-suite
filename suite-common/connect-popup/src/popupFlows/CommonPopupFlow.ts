@@ -145,15 +145,6 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         return getConnectDevice(device, parseRequestedDevice(this.payload));
     }
 
-    protected getSelectedDevice() {
-        const device = selectSelectedDevice(this.getState());
-        if (!device) throw TypedError('Device_Disconnected');
-
-        const { path, instance, state, useEmptyPassphrase } = device;
-
-        return { path, instance, state, useEmptyPassphrase };
-    }
-
     /**
      * Makes the call. Calls the Connect method on the wallet of the call by default, a flow not
      * backed by one makes the call itself.
