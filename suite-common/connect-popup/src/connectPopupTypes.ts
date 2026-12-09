@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountType, getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey, type TxSimulationAction } from '@suite-common/wallet-types';
 import {
@@ -282,6 +283,9 @@ type ConnectPopupCallError = {
 type ConnectPopupCallDeviceMeta = {
     // Device the call runs on, so cancel can clear its button requests.
     devicePath?: DeviceUniquePath;
+    // Wallet the call runs on and the popup names. Chosen once per run of the call, see
+    // `CommonPopupFlow.bindDevice`.
+    deviceKey?: DeviceKey;
 };
 
 export type ConnectPopupCall = (ConnectPopupCallLoaded | ConnectPopupCallError) &

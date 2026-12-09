@@ -1,5 +1,6 @@
 import { type PayloadAction } from '@reduxjs/toolkit';
 
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { type ActionTypesDep, createReducerWithExtraDeps } from '@trezor/redux-utils';
 
 import { connectPopupActions } from './connectPopupActions';
@@ -9,6 +10,7 @@ import {
     CALL_SOURCE_WALLETCONNECT,
     type ConnectPopupCall,
     type ConnectPopupCallWithState,
+    isDeviceReconnectError,
 } from './connectPopupTypes';
 import {
     canRememberPermissions,
@@ -16,6 +18,11 @@ import {
     isEstablishedOrigin,
     isSameConnectApp,
 } from './permissions';
+import {
+    isDeviceRequested,
+    isRequestedWalletOrUnknown,
+    parseRequestedDevice,
+} from './requestedDevice';
 
 export type ConnectPopupState = {
     activeCall?: ConnectPopupCall;
@@ -290,12 +297,82 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
                 if (state.activeCall) {
                     state.activeCall.devicePath = payload;
                 }
+            })
+            .addCase(connectPopupActions.setCallDeviceKey, (state, { payload }) => {
+                if (state.activeCall) {
+                    state.activeCall.deviceKey = payload;
+                }
             });
     },
 );
 
 export const selectConnectPopupCall = (state: ConnectPopupStateRootState) =>
     state.connectPopup.activeCall;
+
+type ConnectPopupDeviceRootState = ConnectPopupStateRootState & DeviceRootState;
+
+/**
+ * The wallet the call is bound to. Undefined before it is bound, and when the wallet is gone,
+ * including when Suite has meanwhile authorized the device as another wallet than the caller named.
+ */
+export const selectConnectPopupCallDevice = (state: ConnectPopupDeviceRootState) => {
+    const activeCall = selectConnectPopupCall(state);
+    const deviceKey = activeCall?.deviceKey;
+    const device = deviceKey
+        ? selectDevices(state).find(({ key }) => key === deviceKey)
+        : undefined;
+    const requestedDevice =
+        activeCall && 'payload' in activeCall
+            ? parseRequestedDevice(activeCall.payload)
+            : undefined;
+
+    return device && isRequestedWalletOrUnknown(device, requestedDevice) ? device : undefined;
+};
+
+/**
+ * Whether the wallet selected in Suite is the one the call gets bound to: before the call is bound,
+ * and again while the user switches the wallet or after a device error, when the call is run again
+ * on the wallet the user picks then. Never for a call whose caller has named a wallet.
+ */
+export const selectCanSwitchConnectPopupDevice = (state: ConnectPopupDeviceRootState) => {
+    const activeCall = selectConnectPopupCall(state);
+    if (activeCall && 'payload' in activeCall && isDeviceRequested(activeCall.payload)) {
+        return false;
+    }
+
+    const isPickedAgain =
+        activeCall?.state === 'switch-device' ||
+        (activeCall?.state === 'call-error' && isDeviceReconnectError(activeCall.error.code));
+
+    return !activeCall?.deviceKey || isPickedAgain;
+};
+
+/** The wallet the popup names, which is the wallet the call runs on. */
+export const selectConnectPopupDisplayDevice = (state: ConnectPopupDeviceRootState) =>
+    selectCanSwitchConnectPopupDevice(state)
+        ? selectSelectedDevice(state)
+        : selectConnectPopupCallDevice(state);
+
+/**
+ * The wallet a device prompt, such as the passphrase, is for. While the call uses the device it is
+ * the wallet of the call, otherwise the one selected in Suite. A prompt of another device, such as
+ * one of Suite's own calls on the selected wallet, is not for the wallet of the call.
+ */
+export const selectConnectPopupPromptDevice = (
+    state: ConnectPopupDeviceRootState,
+    promptDevicePath?: string,
+) => {
+    const callState = selectConnectPopupCall(state)?.state;
+    const isCallOnDevice =
+        callState === 'ongoing' ||
+        callState === 'address-confirmation' ||
+        callState === 'select-account';
+    const callDevice = isCallOnDevice ? selectConnectPopupCallDevice(state) : undefined;
+    const isPromptOfCallDevice =
+        !!callDevice && (promptDevicePath === undefined || callDevice.path === promptDevicePath);
+
+    return isPromptOfCallDevice ? callDevice : selectSelectedDevice(state);
+};
 
 export const selectConnectPopupCallWithState = <CallState extends ConnectPopupCall['state']>(
     state: ConnectPopupStateRootState,
