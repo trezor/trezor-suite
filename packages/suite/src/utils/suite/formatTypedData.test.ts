@@ -28,6 +28,20 @@ describe('utils/suite/formatTypedData', () => {
         );
     });
 
+    it.each([
+        ['\u202E0001', 'note: \u202E0001'],
+        ['a\u2066b\u2069', 'note: a\u2066b\u2069'],
+        ['a\u200Bb\uFEFF', 'note: a\u200Bb\uFEFF'],
+        ['a\u{E0041}b', 'note: a\u{E0041}b'],
+        ['a\u3164b', 'note: a\u3164b'],
+        ['a\uFE00b', 'note: a\uFE00b'],
+        ['a\u{E0100}b', 'note: a\u{E0100}b'],
+    ])('shows the format characters in %j raw, so they hide or reorder text', (note, expected) => {
+        const types = mailTypes([{ name: 'note', type: 'string' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { note })).toBe(expected);
+    });
+
     it('shows an array of structs as items starting with "- "', () => {
         const types = {
             ...mailTypes([{ name: 'items', type: 'Item[]' }]),
