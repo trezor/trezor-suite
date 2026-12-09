@@ -22,6 +22,7 @@ export * from './hooks/useDexExchangeTxSimulation';
 export * from './hooks/usePreferredCurrencyUsdThreshold';
 export * from './hooks/useBoundTradingAccount';
 export * from './hooks/useTradingProviders';
+export * from './hooks/useIsTradingSectionCatalogLoading';
 export * from './tradeApi';
 export * from './reducers/buyReducer';
 export * from './reducers/exchangeReducer';
@@ -128,5 +129,17 @@ export {
     useTradingExchangeCatalogSellCryptoIds,
     useTradingExchangeProvider,
     useTradingExchangeProviders,
+    type TradingInfoCatalog,
+    getCachedTradingBtcSwapComposeTemplate,
+    getCachedTradingCoinInfo,
+    getCachedTradingCoinSymbol,
+    getCachedTradingInfoCatalog,
+    getCachedTradingSymbolAndContractAddress,
+    getTradingBtcSwapComposeTemplate,
+    getTradingInfoCatalogQueryOptions,
+    useTradingCoinInfo,
+    useTradingCoins,
+    useTradingCoinSymbol,
+    useTradingInfoCatalogQuery,
 } from './queries';
 export * from './utils/currencyUtils';

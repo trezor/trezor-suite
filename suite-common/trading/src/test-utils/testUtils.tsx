@@ -21,6 +21,7 @@ import { type WithServices } from '@trezor/redux-utils';
 import { mockTradingQueryClient } from '../../mocks';
 import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
 import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { type TradingInfoCatalog } from '../queries/catalogs/useTradingInfoCatalogQuery';
 import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import {
     type TradingState,
@@ -61,11 +62,9 @@ type State = {
 type RenderHookWithTradingStoreOptions<Props> = RenderHookOptions<Props> & {
     preloadedState?: (Partial<TradingTestStateWithWalletSettings> | Partial<TradingTestState>) &
         Partial<NetworksRootState>;
-    /** The buy catalog in the query cache, which the buy screens read from its query. */
+    infoCatalog?: TradingInfoCatalog;
     buyCatalog?: TradingBuyCatalog;
-    /** The sell catalog in the query cache, which the sell screens read from its query. */
     sellCatalog?: TradingSellCatalog;
-    /** The exchange catalog in the query cache, which the exchange screens read from its query. */
     exchangeCatalog?: TradingExchangeCatalog;
 };
 
@@ -206,6 +205,7 @@ export const renderHookWithTradingStore = <Result, Props = unknown>(
     callback: (props: Props) => Result,
     {
         preloadedState,
+        infoCatalog,
         buyCatalog,
         sellCatalog,
         exchangeCatalog,
@@ -213,7 +213,12 @@ export const renderHookWithTradingStore = <Result, Props = unknown>(
         ...options
     }: RenderHookWithTradingStoreOptions<Props> = {},
 ) => {
-    const queryClient = mockTradingQueryClient({ buyCatalog, sellCatalog, exchangeCatalog });
+    const queryClient = mockTradingQueryClient({
+        infoCatalog,
+        buyCatalog,
+        sellCatalog,
+        exchangeCatalog,
+    });
 
     const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, State>({
         reducer: combineReducers({
