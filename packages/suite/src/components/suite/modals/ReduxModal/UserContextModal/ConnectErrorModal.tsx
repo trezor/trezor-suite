@@ -3,7 +3,9 @@ import {
     connectPopupCallInnerThunk,
     connectPopupFinishCallThunk,
     isDeviceReconnectError,
+    isDeviceRequested,
     selectConnectPopupCall,
+    selectConnectPopupCallDevice,
 } from '@suite-common/connect-popup';
 import { selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { Card, Column, H3, Icon, Modal, Paragraph, Row } from '@trezor/components';
@@ -25,8 +27,14 @@ export const ConnectSelectDeviceModal = () => {
     const popupCall = useSelector(selectConnectPopupCall);
     const devices = useSelector(selectDevices);
     const selectedDevice = useSelector(selectSelectedDevice);
+    const callDevice = useSelector(selectConnectPopupCallDevice);
     const hasConnectedDevice = devices.some(d => d.connected);
-    const selectedDeviceConnected = selectedDevice?.connected;
+    // A wallet the caller has named is found again on Continue, so the device list, where a wallet
+    // would be picked, is hidden.
+    const isRequested = popupCall?.state === 'call-error' && isDeviceRequested(popupCall.payload);
+    const canResume = isRequested
+        ? (callDevice?.connected ?? hasConnectedDevice)
+        : !!selectedDevice?.connected;
     const { isDiscoveryRunning } = useDiscovery();
     const isLoading = isDiscoveryRunning;
 
@@ -34,17 +42,9 @@ export const ConnectSelectDeviceModal = () => {
         dispatch(connectPopupFinishCallThunk());
     };
     const onResume = () => {
+        // The call runs again on the wallet picked here, unless its caller has named one.
         if (popupCall?.state === 'call-error')
-            dispatch(
-                connectPopupCallInnerThunk({
-                    ...popupCall,
-                    payload: {
-                        ...popupCall.payload,
-                        // override previously selected device
-                        device: selectedDevice,
-                    },
-                }),
-            );
+            dispatch(connectPopupCallInnerThunk({ ...popupCall, deviceKey: selectedDevice?.key }));
     };
 
     return (
@@ -56,14 +56,14 @@ export const ConnectSelectDeviceModal = () => {
                 heading={
                     <Translation
                         id={
-                            hasConnectedDevice
+                            hasConnectedDevice && !isRequested
                                 ? 'TR_SELECT_TREZOR_TO_CONTINUE'
                                 : 'TR_CONNECT_UNLOCK_YOUR_DEVICE'
                         }
                     />
                 }
                 bottomContent={
-                    selectedDeviceConnected && (
+                    canResume && (
                         <Modal.Button onClick={onResume} size="medium" isLoading={isLoading}>
                             <Translation id="TR_CONTINUE" />
                         </Modal.Button>
@@ -72,7 +72,11 @@ export const ConnectSelectDeviceModal = () => {
             >
                 <Column gap={8}>
                     <ConnectCallSource />
-                    <SwitchDeviceContent cancelable={false} onCancel={() => {}} />
+                    <SwitchDeviceContent
+                        cancelable={false}
+                        onCancel={() => {}}
+                        isDeviceListHidden={isRequested}
+                    />
                 </Column>
             </Modal.ModalBase>
         </ConnectModalBackdrop>

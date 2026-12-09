@@ -20,7 +20,7 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectDeviceButtonRequestsByPath, selectDevicePath } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
 import {
     isDiscoveryInProgress,
     selectDiscoveryForSelectedDevice,
@@ -44,6 +44,7 @@ export const useConnectPopupModals = () => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
     const discovery = useSelector(selectDiscoveryForSelectedDevice);
+    const selectedDeviceKey = useSelector(state => selectSelectedDevice(state)?.key);
     const isInDiscoveryFlow = isDiscoveryInProgress(discovery);
     const isAddingPassphraseWallet = useSelector(selectIsAddingPassphraseWallet);
 
@@ -53,8 +54,9 @@ export const useConnectPopupModals = () => {
     const deviceWindowType = useSelector(selectDeviceContextWindowType);
     const activeRoute = useSelector(selectRouteName);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
+    // The device the call runs on, which may not be the selected one.
     const lastButtonRequestCode = useSelector(
-        state => selectDeviceButtonRequestsByPath(state, selectDevicePath(state)).at(-1)?.code,
+        state => selectDeviceButtonRequestsByPath(state, popupCall?.devicePath).at(-1)?.code,
     );
     const isVerifyPromptOpen =
         popupCall?.state === 'address-confirmation' &&
@@ -250,11 +252,15 @@ export const useConnectPopupModals = () => {
             !isInDiscoveryFlow &&
             !isConnectionModalOpen
         ) {
-            dispatch(
-                connectPopupCallInnerThunk({
-                    ...popupCall,
-                }),
-            );
+            // The wallet the user has just picked is the one the call runs on.
+            dispatch(connectPopupCallInnerThunk({ ...popupCall, deviceKey: selectedDeviceKey }));
         }
-    }, [popupCall, activeRoute, dispatch, isInDiscoveryFlow, isConnectionModalOpen]);
+    }, [
+        popupCall,
+        activeRoute,
+        dispatch,
+        isInDiscoveryFlow,
+        isConnectionModalOpen,
+        selectedDeviceKey,
+    ]);
 };

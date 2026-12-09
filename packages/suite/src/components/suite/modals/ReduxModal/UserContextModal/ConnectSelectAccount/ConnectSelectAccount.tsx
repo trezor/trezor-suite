@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 
 import { AccountLabel } from '@suite/account';
-import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
     SELECT_ACCOUNT_PAGE_SIZE,
@@ -14,6 +13,7 @@ import {
     connectPopupSelectManualAccountThunk,
     connectPopupVerifySelectAccountThunk,
     selectConnectPopupCall,
+    selectConnectPopupCallDevice,
 } from '@suite-common/connect-popup';
 import { type AccountType } from '@suite-common/wallet-config';
 import { selectAccounts } from '@suite-common/wallet-core';
@@ -41,7 +41,8 @@ const ACCOUNT_TYPE_LABELS: Partial<Record<AccountType, TranslationKey>> = {
 
 export const ConnectSelectAccount = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    // The accounts are loaded and verified on the wallet of the call.
+    const device = useSelector(selectConnectPopupCallDevice);
     const popupCall = useSelector(selectConnectPopupCall);
     const accounts = useSelector(selectAccounts);
 
