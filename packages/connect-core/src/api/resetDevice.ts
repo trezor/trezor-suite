@@ -31,8 +31,7 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
             no_backup: payload.no_backup,
             backup_type: payload.backup_type,
             backup_method: payload.backup_method,
-            entropy_check:
-                typeof payload.entropy_check === 'boolean' ? payload.entropy_check : true,
+            entropy_check: payload.entropy_check,
         };
 
         super(message, params);
@@ -132,10 +131,20 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
     }
 
     async run({ sendCoreMessage }: MethodContext) {
-        if (this.params.entropy_check && this.getDevice().unavailableCapabilities['entropyCheck']) {
-            // entropy check requested but not supported by the firmware
-            this.params.entropy_check = false;
+        const isEntropyCheckUnavailable = this.getDevice().unavailableCapabilities['entropyCheck'];
+
+        // Entropy check is enabled by default.
+        // If explictly requested, it is forced → throw before creating wallet if the device doesn't support it.
+        // Only when Entropy check is NOT requested, it may be silently skipped for an unsupporting device.
+        if (this.params.entropy_check && isEntropyCheckUnavailable) {
+            throw ERRORS.TypedError(
+                'Device_MissingCapability',
+                'Entropy check is not supported by the device firmware',
+            );
         }
+
+        this.params.entropy_check =
+            this.params.entropy_check !== false && !isEntropyCheckUnavailable;
 
         if (this.params.entropy_check) {
             await this.entropyCheckWorkflow(sendCoreMessage);

@@ -95,6 +95,8 @@ export const resetDeviceWithEntropyCheckThunk = createThunk<
         try {
             connectResult = await TrezorConnect.resetDevice({
                 ...params,
+                // Note that entropy check is always explicitly enabled, so `resetDevice` will fail if called on a device
+                // that doesn't support it (aborted before wallet creation). Suite UI is responsible for requiring FW update in those cases!
                 entropy_check: isEntropyCheckEnabled,
             });
         } finally {
