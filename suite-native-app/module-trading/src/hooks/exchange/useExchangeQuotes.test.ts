@@ -20,6 +20,7 @@ import {
     eth1NormalAccount,
     ethAsset,
     exchangeQuotes,
+    getInfoCatalog,
     getInitializedTradingState,
     usdtAsset,
 } from '@suite-native/trading-fixtures';
@@ -69,23 +70,12 @@ const BTC_SWAP_COMPOSE_TEMPLATE: BtcSwapComposeTemplate = {
 };
 
 describe('useExchangeQuotes', () => {
-    const getInitializedStore = (
-        bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN,
-        btcSwapComposeTemplate?: BtcSwapComposeTemplate,
-    ) =>
+    const getInitializedStore = (bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN) =>
         createTradingTestStore({
             tradeType: 'exchange',
             overrides: {
                 wallet: {
-                    trading: btcSwapComposeTemplate
-                        ? {
-                              ...getInitializedTradingState(),
-                              info: {
-                                  ...getInitializedTradingState().info,
-                                  config: { btcSwapComposeTemplate },
-                              },
-                          }
-                        : getInitializedTradingState(),
+                    trading: getInitializedTradingState(),
                     accounts: [btc1NormalAccount, eth1NormalAccount],
                     settings: {
                         bitcoinAmountUnit,
@@ -94,7 +84,10 @@ describe('useExchangeQuotes', () => {
             },
         });
 
-    const renderUseExchangeQuotes = (store: Store<State>) =>
+    const renderUseExchangeQuotes = (
+        store: Store<State>,
+        btcSwapComposeTemplate?: BtcSwapComposeTemplate,
+    ) =>
         renderHookWithStoreProvider(
             () => {
                 const form = useExchangeForm();
@@ -102,7 +95,20 @@ describe('useExchangeQuotes', () => {
 
                 return { form };
             },
-            { services: { ...services, store } },
+            {
+                services: {
+                    ...services,
+                    store,
+                    ...(btcSwapComposeTemplate && {
+                        queryClient: createTradingTestQueryClient({
+                            infoCatalog: {
+                                ...getInfoCatalog(),
+                                config: { btcSwapComposeTemplate },
+                            },
+                        }),
+                    }),
+                },
+            },
         );
 
     beforeEach(() => {
@@ -497,9 +503,9 @@ describe('useExchangeQuotes', () => {
             addresses: ['input-address-1', 'input-address-2'],
             amount: '100000',
         });
-        const store = getInitializedStore(PROTO.AmountUnit.BITCOIN, BTC_SWAP_COMPOSE_TEMPLATE);
+        const store = getInitializedStore();
         const dispatchSpy = jest.spyOn(store, 'dispatch');
-        const { result } = await renderUseExchangeQuotes(store);
+        const { result } = await renderUseExchangeQuotes(store, BTC_SWAP_COMPOSE_TEMPLATE);
         const { form } = result.current;
 
         await act(async () => {

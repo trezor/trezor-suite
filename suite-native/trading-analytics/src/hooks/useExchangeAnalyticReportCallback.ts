@@ -4,10 +4,9 @@ import { useSelector } from 'react-redux';
 import type { ExchangeTrade } from 'invity-api';
 
 import {
-    type TradingRootState,
     cryptoIdToNetwork,
-    selectTradingCoinInfoByCryptoId,
     selectTradingExchangeSelectedQuote,
+    useTradingCoinInfo,
     useTradingExchangeProvider,
 } from '@suite-common/trading';
 import {
@@ -30,12 +29,8 @@ const useExchangeFormAnalyticsPayload = (
 ): TradingExchangeQuotePayload => {
     const { send, receive, exchange } = quote || {};
 
-    const sendCoinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, send),
-    );
-    const receiveCoinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, receive),
-    );
+    const sendCoinInfo = useTradingCoinInfo(send);
+    const receiveCoinInfo = useTradingCoinInfo(receive);
     const isFixedRate = useTradingExchangeProvider(exchange)?.isFixedRate;
 
     if (

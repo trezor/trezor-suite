@@ -9,10 +9,10 @@ import {
     buyThunks,
     cryptoIdToNetworkSymbolAndContractAddress,
     getCachedTradingBuyProvider,
+    getCachedTradingCoinInfo,
     selectTradingBuyQuotesRequest,
     selectTradingBuyReceiveAccount,
     selectTradingBuyReceiveAddress,
-    selectTradingCoinInfoByCryptoId,
     selectTradingFormAccount,
 } from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -53,8 +53,8 @@ export const selectBuyQuoteThunk = createThunk<
 
     const { networkSymbol: cryptoNetworkSymbol, contractAddress: cryptoContractAddress } =
         cryptoIdToNetworkSymbolAndContractAddress(quotesRequest.receiveCurrency);
-    const cryptoLabel = selectTradingCoinInfoByCryptoId(
-        getState(),
+    const cryptoLabel = getCachedTradingCoinInfo(
+        extra.services.queryClient,
         quotesRequest.receiveCurrency,
     )?.name;
 

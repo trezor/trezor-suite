@@ -7,7 +7,13 @@ import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { useForm } from '@suite-native/forms';
 import { act, screen } from '@suite-native/test-utils-store';
-import { btcAsset, ethAsset, getExchangeCatalog, usdcAsset } from '@suite-native/trading-fixtures';
+import {
+    btcAsset,
+    ethAsset,
+    getExchangeCatalog,
+    getInfoCatalog,
+    usdcAsset,
+} from '@suite-native/trading-fixtures';
 import { tradingActions } from '@suite-native/trading-state';
 import {
     type ExchangeFormValidatedValues,
@@ -72,6 +78,7 @@ const renderAssetsSwitch = async ({
         },
     });
     const queryClient = mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
         exchangeCatalog: {
             ...getExchangeCatalog(),
             ...(sellCryptoIds && { sellCryptoIds: new Set(sellCryptoIds) }),

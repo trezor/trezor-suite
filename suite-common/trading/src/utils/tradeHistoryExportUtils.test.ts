@@ -1,15 +1,5 @@
 import { type BuyTrade, type Coins, type CryptoId, type SellFiatTrade } from 'invity-api';
 
-import coins from '../__fixtures__/coins.json';
-import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
-import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
-import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
-import {
-    type TradingTransaction,
-    type TradingTransactionBuy,
-    type TradingTransactionExchange,
-    type TradingTransactionSell,
-} from '../types';
 import {
     TRADING_HISTORY_CSV_COLUMNS,
     type TradingHistoryCsvColumnLabels,
@@ -18,6 +8,16 @@ import {
     getTradingHistoryCsvType,
     prepareTradingHistoryCsv,
 } from './tradeHistoryExportUtils';
+import { mockTradingInfoCatalog } from '../../mocks';
+import coins from '../__fixtures__/coins.json';
+import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
+import {
+    type TradingTransaction,
+    type TradingTransactionBuy,
+    type TradingTransactionExchange,
+    type TradingTransactionSell,
+} from '../types';
 
 const labels: TradingHistoryCsvColumnLabels = {
     orderId: 'Trade ID',
@@ -275,24 +275,18 @@ describe('tradeHistoryExportUtils', () => {
     });
 
     describe('prepareTradingHistoryCsv', () => {
-        const state: TradingRootState = {
-            wallet: {
-                trading: {
-                    ...initialState,
-                    info: { ...initialState.info, coins: coins as unknown as Coins },
-                },
-            },
-        };
+        const infoCatalog = mockTradingInfoCatalog({ coins: coins as unknown as Coins });
 
-        it('resolves coin tickers from state and falls back to the raw provider name', () => {
-            const csv = prepareTradingHistoryCsv(labels)(state, [sellTrade], {
+        it('resolves coin tickers from the info catalog and falls back to the raw provider name', () => {
+            const csv = prepareTradingHistoryCsv(labels)([sellTrade], {
+                info: infoCatalog,
                 buy: undefined,
                 sell: undefined,
                 exchange: undefined,
             });
             const [, row] = csv.split('\n');
 
-            // BTC ticker resolved from state coins, provider name falls back to the raw exchange id.
+            // BTC ticker resolved from the info catalog, provider name falls back to the raw exchange id.
             expect(row).toBe(
                 'sell-order,2025-01-01T20:12:25.042Z,sell,1.22,BTC,Bitcoin,sell-send-hash,100,USD,,btcdirect-sell,SUCCESS,,sell-payment',
             );
@@ -307,7 +301,8 @@ describe('tradeHistoryExportUtils', () => {
                 sellCryptoIds: new Set(),
             };
 
-            const csv = prepareTradingHistoryCsv(labels)(state, [exchangeTrade], {
+            const csv = prepareTradingHistoryCsv(labels)([exchangeTrade], {
+                info: infoCatalog,
                 buy: undefined,
                 sell: undefined,
                 exchange: exchangeCatalog,

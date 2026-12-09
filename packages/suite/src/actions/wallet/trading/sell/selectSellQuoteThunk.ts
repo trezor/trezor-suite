@@ -7,8 +7,8 @@ import {
     type TradingRootState,
     cryptoIdToNetworkSymbolAndContractAddress,
     getCachedTradingSellProvider,
+    getCachedTradingSymbolAndContractAddress,
     selectTradingSellQuotesRequest,
-    selectTradingSymbolAndContractAddressByCryptoId,
     sellThunks,
     sellUtils,
     tradingSellActions,
@@ -40,8 +40,8 @@ export const selectSellQuoteThunk = createThunk<
         dispatch(tradingSellActions.setFormStep(sellUtils.getStepForQuote({ provider, quote })));
 
         const { coinSymbol: cryptoLabel, contractAddress: cryptoContractAddress } =
-            selectTradingSymbolAndContractAddressByCryptoId(
-                getState(),
+            getCachedTradingSymbolAndContractAddress(
+                extra.services.queryClient,
                 quotesRequest.cryptoCurrency,
             );
         const { networkSymbol: cryptoNetworkSymbol } = cryptoIdToNetworkSymbolAndContractAddress(

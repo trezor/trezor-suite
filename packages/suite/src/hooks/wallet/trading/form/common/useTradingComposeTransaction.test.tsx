@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { act, waitFor } from '@testing-library/react';
 import { type BtcSwapComposeTemplate } from 'invity-api';
 
+import { QueryClientProvider } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     TRADING_EXCHANGE_FROM_ADDRESS,
@@ -12,6 +13,7 @@ import {
     type TradingTradeSellExchangeType,
     deriveBitcoinSwapFromAddresses,
 } from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -134,12 +136,12 @@ const renderComposeTransaction = ({
                     sol: { status: 'preloaded', data: feeData(-1) },
                 },
                 settings: { addressDisplayType: 'original', bitcoinAmountUnit },
-                trading: btcSwapComposeTemplate
-                    ? { info: { config: { btcSwapComposeTemplate } } }
-                    : undefined,
             },
             device: { devices: [], selectedDevice: undefined },
         } as any,
+    });
+    const queryClient = mockTradingQueryClient({
+        infoCatalog: mockTradingInfoCatalog({ config: { btcSwapComposeTemplate } }),
     });
 
     type TradingComposeTransactionHookParams = { account: Account };
@@ -160,7 +162,13 @@ const renderComposeTransaction = ({
 
             return { methods, compose };
         },
-        { services, initialProps: { account: BTC_ACCOUNT } },
+        {
+            services,
+            initialProps: { account: BTC_ACCOUNT },
+            wrapper: ({ children }) => (
+                <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            ),
+        },
     );
 };
 

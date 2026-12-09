@@ -7,6 +7,7 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
 import { initialState as tradingInitialState } from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -56,10 +57,7 @@ const renderAmountInContainer = (accounts: Account[]) => {
             wallet: {
                 ...mockInitialAppState.wallet,
                 accounts,
-                trading: {
-                    ...tradingInitialState,
-                    info: { ...tradingInitialState.info, coins },
-                },
+                trading: tradingInitialState,
             },
         } satisfies MockSuiteState,
     });
@@ -69,6 +67,7 @@ const renderAmountInContainer = (accounts: Account[]) => {
         <TradingContainer>
             <TradingCryptoAmount amount="60" cryptoId={USDC_CRYPTO_ID} testId="amount" />
         </TradingContainer>,
+        { queryClient: mockTradingQueryClient({ infoCatalog: mockTradingInfoCatalog({ coins }) }) },
     );
 };
 

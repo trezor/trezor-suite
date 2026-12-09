@@ -11,6 +11,5 @@ export * from './selectors/residenceWhitelistRequired';
 export * from './selectors/residenceSelectors';
 export * from './selectors/sellSelectors';
 export * from './selectors/tradeableAssetBalancesSelectors';
-export * from './selectors/tradeableAssetsSelectors';
 
 export * from './utils';

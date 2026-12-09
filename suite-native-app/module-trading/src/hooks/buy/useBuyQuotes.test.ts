@@ -1,7 +1,9 @@
 import { type Store } from '@reduxjs/toolkit';
 
+import { type QueryClient } from '@suite-common/react-query';
 import {
     TRADE_API_RELOAD_QUOTES_AFTER_SECONDS,
+    getTradingInfoCatalogQueryOptions,
     tradingActions,
     tradingBuyActions,
 } from '@suite-common/trading';
@@ -12,6 +14,7 @@ import {
     btc1NormalAccount,
     buyQuotes,
     eth1NormalAccount,
+    getInfoCatalog,
     getInitializedTradingState,
     usdcAsset,
 } from '@suite-native/trading-fixtures';
@@ -58,7 +61,10 @@ describe('useBuyQuotes', () => {
         });
     };
 
-    const renderUseBuyQuotes = (store: Store<State>) =>
+    const renderUseBuyQuotes = (
+        store: Store<State>,
+        queryClient: QueryClient = createTradingTestQueryClient(),
+    ) =>
         renderHookWithStoreProvider(
             () => {
                 const form = useBuyForm();
@@ -66,7 +72,7 @@ describe('useBuyQuotes', () => {
 
                 return form;
             },
-            { services: { store, queryClient: createTradingTestQueryClient() } },
+            { services: { store, queryClient } },
         );
 
     afterEach(() => {
@@ -333,8 +339,9 @@ describe('useBuyQuotes', () => {
 
     it('should not request quotes when coinInfo is missing for the selected asset', async () => {
         const store = getInitializedStore();
+        const queryClient = createTradingTestQueryClient();
         const dispatchSpy = jest.spyOn(store, 'dispatch');
-        const { result } = await renderUseBuyQuotes(store);
+        const { result } = await renderUseBuyQuotes(store, queryClient);
 
         await act(() => {
             result.current.setValue('asset', usdcAsset);
@@ -351,13 +358,11 @@ describe('useBuyQuotes', () => {
         dispatchSpy.mockClear();
 
         await act(() => {
-            store.dispatch(
-                tradingActions.saveInfo({
-                    coins: {},
-                    platforms: {},
-                    config: { btcSwapComposeTemplate: { extraOutputs: [] } },
-                }),
-            );
+            queryClient.setQueryData(getTradingInfoCatalogQueryOptions().queryKey, {
+                ...getInfoCatalog(),
+                coins: {},
+                platforms: {},
+            });
         });
 
         // Trigger a re-fetch via amount change while coinInfo is gone

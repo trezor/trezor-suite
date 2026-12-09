@@ -8,6 +8,7 @@ import {
     MOCK_ACCOUNT_DEVICE_SESSION_ID,
     ethAsset,
     getBuyCatalog,
+    getInfoCatalog,
 } from '@suite-native/trading-fixtures';
 import { buyActions, tradingActions } from '@suite-native/trading-state';
 import { FirmwareType } from '@trezor/connect';
@@ -52,6 +53,7 @@ describe('useBuyFormDefaultAssets', () => {
                     ...services,
                     store,
                     queryClient: mockTradingQueryClient({
+                        infoCatalog: getInfoCatalog(),
                         buyCatalog: {
                             ...getBuyCatalog(),
                             supportedCryptoCurrencies: new Set(supportedCryptoCurrencies),

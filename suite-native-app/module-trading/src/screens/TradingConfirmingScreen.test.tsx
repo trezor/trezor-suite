@@ -23,7 +23,10 @@ import {
 import { TradingConfirmingScreen } from './TradingConfirmingScreen';
 import { EXCHANGE_CONFIRMATION_BUTTON_TEST_ID } from '../components/exchange/Confirmation/ExchangeConfirmationFooter';
 import { EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID } from '../components/exchange/Confirmation/ExchangeConfirmationTransactionIdRow';
-import { createTradingTestStore } from '../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -122,6 +125,7 @@ describe('TradingConfirmingScreen', () => {
                     analytics: mockNativeAnalytics(mockAnalyticsReport),
                     store,
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
             },
         );

@@ -12,6 +12,7 @@ import {
     ethAsset,
     getBtcAccount,
     getEthAccount,
+    getInfoCatalog,
     usdtAsset,
 } from '@suite-native/trading-fixtures';
 import {
@@ -81,16 +82,22 @@ describe('useExchangeFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store, queryClient: createTradingTestQueryClient() } },
+            {
+                services: {
+                    ...services,
+                    store,
+                    queryClient: createTradingTestQueryClient({
+                        infoCatalog: {
+                            ...getInfoCatalog(),
+                            coins: { ...getInfoCatalog().coins, [USDT_CRYPTO_ID]: usdtCoinInfo },
+                        },
+                    }),
+                },
+            },
         );
 
     beforeEach(() => {
-        store = createTradingTestStore({
-            tradeType: 'exchange',
-            overrides: {
-                wallet: { trading: { info: { coins: { [USDT_CRYPTO_ID]: usdtCoinInfo } } } },
-            },
-        });
+        store = createTradingTestStore({ tradeType: 'exchange' });
     });
 
     afterEach(async () => {

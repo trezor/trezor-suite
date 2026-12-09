@@ -7,8 +7,8 @@ import {
     type TradingRootState,
     cryptoIdToNetworkSymbolAndContractAddress,
     exchangeThunks,
+    getCachedTradingCoinSymbol,
     getCachedTradingExchangeProvider,
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeQuotesRequest,
 } from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -57,11 +57,14 @@ export const selectExchangeQuoteThunk = createThunk<
             payload: {
                 action: 'continue',
                 step: 'exchange-form',
-                sendCryptoLabel: selectTradingCoinSymbolByCryptoId(getState(), quotesRequest.send),
+                sendCryptoLabel: getCachedTradingCoinSymbol(
+                    extra.services.queryClient,
+                    quotesRequest.send,
+                ),
                 sendCryptoNetworkSymbol,
                 sendCryptoContractAddress,
-                receiveCryptoLabel: selectTradingCoinSymbolByCryptoId(
-                    getState(),
+                receiveCryptoLabel: getCachedTradingCoinSymbol(
+                    extra.services.queryClient,
                     quotesRequest.receive,
                 ),
                 receiveCryptoNetworkSymbol,

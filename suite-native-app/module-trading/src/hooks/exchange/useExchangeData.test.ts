@@ -1,7 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type LoadTradingCatalogsThunkDeps, tradingThunks } from '@suite-common/trading';
 import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type AccountsRootState,
@@ -18,12 +18,13 @@ import {
 } from '@suite-native/test-utils-store';
 import { exchangeInvity } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
+import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
 import { useExchangeData } from './useExchangeData';
 
-// The hook also selects wallet settings and locale while dispatching the trading load thunk.
+// The store the hook renders in, which also holds wallet settings and locale.
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState & LocaleSliceRootState;
 
 describe('useExchangeData', () => {
@@ -38,9 +39,9 @@ describe('useExchangeData', () => {
         }),
     } as const;
 
-    // The hook reads the exchange catalog from the query client that the thunk loads the coin info into.
+    // The hook reads the coin info and the exchange catalog from the query client.
     const initServices = () =>
-        createTestCompositionRoot<LoadTradingCatalogsThunkDeps, State>({
+        createTestCompositionRoot<WithServices<QueryClientDep>, State>({
             reducer,
             services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
@@ -106,6 +107,28 @@ describe('useExchangeData', () => {
         );
     });
 
+    it('is loading until the coin info loads', async () => {
+        const pendingInfo = createDeferred<ReturnType<typeof mockCatalogResponse>>();
+        const catalogFetch = mockCatalogFetch();
+        global.fetch = jest
+            .fn()
+            .mockImplementation((url: string) =>
+                url.includes('/api/info') ? pendingInfo.promise : catalogFetch(url),
+            );
+        const services = initServices();
+        const { result } = await renderUseExchangeData(services);
+
+        await waitFor(() => expect(result.current.hasProviders).toBe(true));
+        expect(result.current.isLoading).toBe(true);
+
+        await act(async () => {
+            pendingInfo.resolve(mockCatalogResponse({ coins: {}, platforms: {}, config: {} }));
+            await pendingInfo.promise;
+        });
+
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+    });
+
     it('loads only the coin info and the exchange catalog', async () => {
         const services = initServices();
         const { result } = await renderUseExchangeData(services);
@@ -149,32 +172,5 @@ describe('useExchangeData', () => {
 
         await waitFor(() => expect(result.current.hasProviders).toBe(true));
         expect(getFetchedPaths()).toEqual(['/api/info', '/api/v3/exchange/list']);
-    });
-
-    it('should load the coin info only once', async () => {
-        const loadCatalogsSpy = jest
-            .spyOn(tradingThunks, 'loadTradingCatalogsThunk')
-            .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
-
-        const services = initServices();
-        const { rerender } = await renderUseExchangeData(services);
-        await rerender({});
-
-        expect(loadCatalogsSpy).toHaveBeenCalledTimes(1);
-        expect(loadCatalogsSpy).toHaveBeenCalledWith({ catalogs: ['info'] });
-    });
-
-    it('should force reload the coin info on refetch', async () => {
-        const loadCatalogsSpy = jest
-            .spyOn(tradingThunks, 'loadTradingCatalogsThunk')
-            .mockImplementation((() => ({ type: 'TEST_ACTION' })) as () => any);
-
-        const services = initServices();
-        const { result } = await renderUseExchangeData(services);
-        await act(async () => {
-            await result.current.refetch();
-        });
-
-        expect(loadCatalogsSpy).toHaveBeenLastCalledWith({ catalogs: ['info'], forceReload: true });
     });
 });

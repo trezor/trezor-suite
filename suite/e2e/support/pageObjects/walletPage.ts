@@ -5,6 +5,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { step } from '../common';
 import { TradingAssetPicker } from './trading/assetsModal';
+import { type TradingResponses } from '../mocks/trading/tradingResponses';
 
 export type ExportType = 'pdf' | 'csv' | 'json';
 
@@ -119,7 +120,10 @@ export class WalletPage {
     readonly usedAddressCopyButton = (index: number) =>
         this.page.getByTestId(`@wallet/receive/used-address/${index}/copy-button`);
 
-    constructor(private readonly page: Page) {
+    constructor(
+        private readonly page: Page,
+        private readonly tradingResponses: TradingResponses,
+    ) {
         this.transactionSearch = this.page.getByTestId('@wallet/accounts/search-icon');
         this.accountSearch = this.page.getByTestId('@account-menu/search-input');
         this.walletExtraDropDown = this.page.getByTestId('@wallet/menu/extra-dropdown');
@@ -282,7 +286,8 @@ export class WalletPage {
     async openBuyTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins');
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowMoreButton(tokenName).click();
         await this.tokenBuyButton.click();
     }
@@ -291,9 +296,8 @@ export class WalletPage {
     async openSellTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins', {
-            timeout: 15_000,
-        });
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowMoreButton(tokenName).click();
         await this.tokenSellButton.click();
     }
@@ -302,7 +306,8 @@ export class WalletPage {
     async openSwapTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins');
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowSwapButton(tokenName).click();
     }
 

@@ -4,12 +4,11 @@ import { useSelector } from 'react-redux';
 import type { SellFiatTrade } from 'invity-api';
 
 import {
-    type TradingRootState,
     type TradingSellType,
     isFinalStatus,
-    selectTradingCoinInfoByCryptoId,
     selectTradingProviderMetadata,
     selectTradingSellSelectedQuote,
+    useTradingCoinInfo,
     useTradingDetailData,
 } from '@suite-common/trading';
 import { selectSendPrecomposedTx } from '@suite-common/wallet-core';
@@ -39,9 +38,7 @@ export const useSellCompletionScreenControls = (): SellCompletionScreenControls 
     const precomposedTransaction = useSelector(selectSendPrecomposedTx);
 
     const currentQuote = trade?.data ?? selectedQuote;
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, currentQuote?.cryptoCurrency),
-    );
+    const coinInfo = useTradingCoinInfo(currentQuote?.cryptoCurrency);
 
     const { txnErrorString, doBankAccountVerificationCheck, composeTradingTransaction } =
         useSellFlow();

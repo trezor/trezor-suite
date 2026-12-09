@@ -11,6 +11,7 @@ import {
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TradingTradeType, initialState as tradingInitialState } from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -64,14 +65,15 @@ const renderQuoteAmount = (quote: TradingTradeType, buyQuotesRequest?: BuyTradeQ
                 ...mockInitialAppState.wallet,
                 trading: {
                     ...tradingInitialState,
-                    info: { ...tradingInitialState.info, coins },
                     buy: { ...tradingInitialState.buy, quotesRequest: buyQuotesRequest },
                 },
             },
         } satisfies MockSuiteState,
     });
 
-    renderWithProviders(services, <TradingQuoteAmount quote={quote} />);
+    renderWithProviders(services, <TradingQuoteAmount quote={quote} />, {
+        queryClient: mockTradingQueryClient({ infoCatalog: mockTradingInfoCatalog({ coins }) }),
+    });
 };
 
 describe('TradingQuoteAmount', () => {

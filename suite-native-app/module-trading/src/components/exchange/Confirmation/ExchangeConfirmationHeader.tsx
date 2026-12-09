@@ -1,10 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type TradingRootState,
-    selectTradingCoinSymbolByCryptoId,
-    selectTradingExchangeSelectedQuote,
-} from '@suite-common/trading';
+import { selectTradingExchangeSelectedQuote, useTradingCoinSymbol } from '@suite-common/trading';
 import { Translation } from '@suite-native/intl';
 import { type ConfirmingScreenFlowType, ScreenHeader } from '@suite-native/navigation';
 
@@ -40,9 +36,7 @@ const HeaderTitle = ({
 export const ExchangeConfirmationHeader = ({ flowType }: ExchangeConfirmationHeaderProps) => {
     const quote = useSelector(selectTradingExchangeSelectedQuote);
 
-    const symbol = useSelector((state: TradingRootState) =>
-        selectTradingCoinSymbolByCryptoId(state, quote?.send),
-    );
+    const symbol = useTradingCoinSymbol(quote?.send);
 
     return (
         <ScreenHeader

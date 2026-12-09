@@ -6,6 +6,7 @@ import type {
     ExchangeListResponse,
     ExchangeProviderInfo,
     ExchangeTrade,
+    InfoResponse,
     SellFiatTrade,
     SellListResponse,
     SellProviderInfo,
@@ -34,6 +35,8 @@ type FlowResponses<TTrade, TList, TProvider> = {
 };
 
 export type TradingResponses = {
+    /** The coin info, which every trading view and the token actions wait for. */
+    info(): Promise<InfoResponse>;
     buy: FlowResponses<BuyTrade, BuyListResponse, BuyProviderInfo>;
     sell: FlowResponses<SellFiatTrade, SellListResponse, SellProviderInfo>;
     swap: FlowResponses<ExchangeTrade, ExchangeListResponse, ExchangeProviderInfo>;
@@ -153,7 +156,15 @@ export const observeTradingResponses = async (page: Page): Promise<TradingRespon
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable', { maxResourceBufferSize: 100_000_000 });
 
+    const infoResponse: ObservedResponse<InfoResponse> = observeJsonResponse(
+        page,
+        cdp,
+        tradeEndpoint.info,
+        LIST_TIMEOUT,
+    );
+
     return {
+        info: () => infoResponse.get(),
         buy: createFlowResponses(
             page,
             cdp,

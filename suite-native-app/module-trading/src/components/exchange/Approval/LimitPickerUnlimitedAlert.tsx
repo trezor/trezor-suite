@@ -1,9 +1,7 @@
-import { useSelector } from 'react-redux';
-
 import type { CryptoId } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
-import { type TradingRootState, selectTradingCoinSymbolByCryptoId } from '@suite-common/trading';
+import { useTradingCoinSymbol } from '@suite-common/trading';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
@@ -12,9 +10,7 @@ type LimitPickerUnlimitedAlertProps = {
 };
 
 export const LimitPickerUnlimitedAlert = ({ cryptoId }: LimitPickerUnlimitedAlertProps) => {
-    const coinSymbol = useSelector((state: TradingRootState) =>
-        selectTradingCoinSymbolByCryptoId(state, cryptoId),
-    );
+    const coinSymbol = useTradingCoinSymbol(cryptoId);
 
     invariant(coinSymbol, 'Unknown cryptoId provided to LimitPickerUnlimitedAlert');
 

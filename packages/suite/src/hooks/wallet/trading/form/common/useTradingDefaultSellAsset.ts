@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
 
 import { type CryptoId } from 'invity-api';
 
@@ -7,8 +6,8 @@ import {
     type TradingAssetSellOption,
     createAssetNativeTokenOption,
     parseCryptoId,
-    selectTradingCoins,
     useTradingAssets,
+    useTradingCoins,
 } from '@suite-common/trading';
 import { type NetworkConfigWithoutTestnets } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -29,7 +28,7 @@ export function useTradingDefaultSellAsset({
 }: UseTradingDefaultSellAssetProps) {
     const findAccountOrToken = useTradingFindAccountOrToken();
     const { createAssetOptionFromCryptoId, resolveAssetTokenOption } = useTradingAssets();
-    const coins = useSelector(selectTradingCoins);
+    const coins = useTradingCoins();
     const accountOrToken = useMemo(() => {
         if (!cryptoId || !accountKey) {
             return null;
