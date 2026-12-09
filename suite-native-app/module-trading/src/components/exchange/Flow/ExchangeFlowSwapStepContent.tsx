@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import type { ExchangeTrade } from 'invity-api';
+import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
 import { hasEip712SignData } from '@suite-common/trading';
 import { Divider, Text } from '@suite-native/atoms';
@@ -15,6 +15,7 @@ import { ExchangeFlowSwapStepBanners } from './ExchangeFlowSwapStepBanners';
 import { useExchangeSwapAssets } from '../../../hooks/exchange/useExchangeSwapAssets';
 import { ProviderInfoRow } from '../../general/TradeInfo/ProviderInfoRow';
 import { TradeFeeInfoRow } from '../../general/TradeInfo/TradeFeeInfoRow';
+import { BridgeSpeedPicker } from '../ExchangePreview/BridgeSpeed/BridgeSpeedPicker';
 import { ExchangePreviewSimulationInfo } from '../ExchangePreview/ExchangePreviewSimulationInfo';
 import { ExchangeSlippagePicker } from '../ExchangePreview/ExchangeSlippagePicker';
 
@@ -23,6 +24,8 @@ export type ExchangeFlowSwapStepContentProps = {
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
     onSlippageConfirmed: () => Promise<void>;
+    onBridgeSpeedChange: (bridgeSpeed: ExchangeBridgeSpeed) => void;
+    isConfirmingTrade?: boolean;
 };
 
 export const ExchangeFlowSwapStepContent = ({
@@ -30,6 +33,8 @@ export const ExchangeFlowSwapStepContent = ({
     txnErrorString,
     onSignTransactionNavigation,
     onSlippageConfirmed,
+    onBridgeSpeedChange,
+    isConfirmingTrade = false,
 }: ExchangeFlowSwapStepContentProps) => {
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
     const { payAsset, getAsset } = useExchangeSwapAssets(quote);
@@ -69,7 +74,15 @@ export const ExchangeFlowSwapStepContent = ({
                     />
                 </>
             )}
-            <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
+            <BridgeSpeedPicker
+                onBridgeSpeedChange={onBridgeSpeedChange}
+                isLoading={isConfirmingTrade}
+            />
+            <ExchangeSlippagePicker
+                quote={quote}
+                onSlippageConfirmed={onSlippageConfirmed}
+                isLoading={isConfirmingTrade}
+            />
             <ExchangeFlowSwapStepBanners
                 exchange={quote?.exchange}
                 txnErrorString={txnErrorString}

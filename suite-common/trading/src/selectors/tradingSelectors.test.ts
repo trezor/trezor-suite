@@ -69,6 +69,7 @@ import {
     selectTradingExchangeActiveTrade,
     selectTradingExchangeAllowance,
     selectTradingExchangeAmountLimits,
+    selectTradingExchangeBridgeSpeed,
     selectTradingExchangeBuyCryptoIds,
     selectTradingExchangeCexQuotes,
     selectTradingExchangeDexQuoteApprovalPrefetchLoadingByQuoteId,
@@ -1050,6 +1051,33 @@ describe('tradingSelectors', () => {
             ['a transactionId matching no trade', 'unknown'],
         ])('should return undefined for %s', (_, transactionId) => {
             expect(selectTradingExchangeActiveTrade(buildState(transactionId))).toBeUndefined();
+        });
+    });
+
+    describe('selectTradingExchangeBridgeSpeed', () => {
+        const buildState = (selectedQuote: ExchangeTrade | undefined): TradingRootState => ({
+            wallet: {
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, selectedQuote },
+                },
+            },
+        });
+
+        it('should return the bridge speed of the selected quote', () => {
+            const fastQuote = {
+                ...tradeApiFixtures.exchangeTrade,
+                bridgeSpeed: 'fast',
+            } as ExchangeTrade;
+
+            expect(selectTradingExchangeBridgeSpeed(buildState(fastQuote))).toBe('fast');
+        });
+
+        it.each<[string, ExchangeTrade | undefined]>([
+            ['no quote is selected', undefined],
+            ['the selected quote has no bridge speed', tradeApiFixtures.exchangeTrade],
+        ])('should return undefined when %s', (_, selectedQuote) => {
+            expect(selectTradingExchangeBridgeSpeed(buildState(selectedQuote))).toBeUndefined();
         });
     });
 

@@ -3,6 +3,7 @@ import { type CryptoId, type ExchangeTrade, type ExchangeTradeQuoteRequest } fro
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
+    type FetchSelectedProviderQuoteThunkProps,
     type FetchSelectedProviderQuoteThunkState,
     fetchSelectedProviderQuoteThunk,
 } from './fetchSelectedProviderQuoteThunk';
@@ -42,10 +43,13 @@ const buildState = (
     },
 });
 
-const runThunk = async (state: FetchSelectedProviderQuoteThunkState) => {
+const runThunk = async (
+    state: FetchSelectedProviderQuoteThunkState,
+    props?: FetchSelectedProviderQuoteThunkProps,
+) => {
     const getState = () => state;
     const { actions, dispatch } = createMockDispatch({ getState, extra: {} });
-    const result = await dispatch(fetchSelectedProviderQuoteThunk());
+    const result = await dispatch(fetchSelectedProviderQuoteThunk(props));
 
     return { result, actions };
 };
@@ -72,6 +76,21 @@ describe('fetchSelectedProviderQuoteThunk', () => {
         );
         expect(actions).not.toContainEqual(
             expect.objectContaining({ type: tradingExchangeActions.saveSelectedQuote.type }),
+        );
+    });
+
+    it('returns the fresh quote without saving the quotes when asked not to', async () => {
+        const freshQuote = buildQuote('lifi', 'fresh');
+        jest.mocked(tradeApi.getExchangeQuotes).mockResolvedValue([freshQuote]);
+
+        const { result, actions } = await runThunk(buildState({}), { shouldSaveQuotes: false });
+
+        expect(result).toMatchObject({
+            type: fetchSelectedProviderQuoteThunk.fulfilled.type,
+            payload: expect.objectContaining({ exchange: 'lifi', dexTx: freshQuote.dexTx }),
+        });
+        expect(actions).not.toContainEqual(
+            expect.objectContaining({ type: tradingExchangeActions.saveQuotes.type }),
         );
     });
 

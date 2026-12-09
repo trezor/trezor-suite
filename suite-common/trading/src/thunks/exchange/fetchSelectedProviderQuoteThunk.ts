@@ -20,15 +20,20 @@ const fetchRejectedValue: TradingError = {
     code: 'refresh-transaction-failed',
 };
 
+export type FetchSelectedProviderQuoteThunkProps = {
+    shouldSaveQuotes?: boolean;
+};
+
 export type FetchSelectedProviderQuoteThunkState = TradingRootState;
 
 export const fetchSelectedProviderQuoteThunk = createThunk<
     ExchangeTrade,
-    void,
+    FetchSelectedProviderQuoteThunkProps | void,
     { rejectValue: TradingError; state: FetchSelectedProviderQuoteThunkState }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/fetchSelectedProviderQuote`,
-    async (_, { dispatch, getState, rejectWithValue, signal }) => {
+    async (props, { dispatch, getState, rejectWithValue, signal }) => {
+        const shouldSaveQuotes = props?.shouldSaveQuotes ?? true;
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const quotesRequest = selectTradingExchangeQuotesRequest(getState());
 
@@ -53,7 +58,9 @@ export const fetchSelectedProviderQuoteThunk = createThunk<
             return rejectWithValue(fetchRejectedValue);
         }
 
-        dispatch(tradingExchangeActions.saveQuotes(successQuotes));
+        if (shouldSaveQuotes) {
+            dispatch(tradingExchangeActions.saveQuotes(successQuotes));
+        }
 
         return freshQuote;
     },

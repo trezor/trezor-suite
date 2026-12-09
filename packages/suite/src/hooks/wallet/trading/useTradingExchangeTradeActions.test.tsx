@@ -14,7 +14,6 @@ import {
     exchangeInitialState,
     tradingExchangeActions,
     initialState as tradingInitialState,
-    withQuotesRequestBridgeSpeed,
 } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -414,9 +413,7 @@ describe('useTradingExchangeTradeActions', () => {
             const actions = getActions();
             expect(actions.slice(0, 2)).toEqual([
                 tradingExchangeActions.setIsLoading(true),
-                tradingExchangeActions.saveQuoteRequest(
-                    withQuotesRequestBridgeSpeed({ request: QUOTES_REQUEST, bridgeSpeed: 'fast' }),
-                ),
+                tradingExchangeActions.saveQuoteRequest({ ...QUOTES_REQUEST, bridgeSpeed: 'fast' }),
             ]);
             expect(actions).not.toContainEqual(
                 tradingExchangeActions.saveQuoteRequest(QUOTES_REQUEST),

@@ -89,6 +89,12 @@ describe('ExchangePreviewContinueButton', () => {
         expect(getByText(getTranslation('generic.buttons.continue'))).toBeDisabled();
     });
 
+    it('should render loading button when isLoading prop is specified', async () => {
+        const { getByTestId } = await renderExchangePreviewContinueButton({ isLoading: true });
+
+        expect(getByTestId('@trading/exchange-preview/continue-button')).toBeDisabled();
+    });
+
     it('should keep continue button enabled when dex quote approval prefetch is loading', async () => {
         const { getByTestId, queryByTestId } = await renderExchangePreviewContinueButton(
             {},

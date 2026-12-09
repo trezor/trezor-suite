@@ -12016,7 +12016,7 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/suite": "workspace:*"
     "@trezor/theme": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
     styled-components: "npm:^6.6.0"
@@ -13469,7 +13469,7 @@ __metadata:
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/zod": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-intl: "npm:^12.2.0"
     react-redux: "npm:9.3.1"
@@ -13638,7 +13638,7 @@ __metadata:
     "@trezor/network-stellar-types": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:^"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
@@ -15021,7 +15021,7 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"
     react-native-gesture-handler: "npm:~3.3.0"
@@ -16963,7 +16963,7 @@ __metadata:
     "@suite-native/trading-fixtures": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/requirements": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
@@ -17006,7 +17006,7 @@ __metadata:
     "@trezor/theme": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"
     react-native-reanimated: "npm:4.7.1"
@@ -17043,7 +17043,7 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     expo-linking: "npm:~58.0.15"
     expo-web-browser: "npm:~58.0.7"
     react: "npm:19.3.0"
@@ -17100,7 +17100,7 @@ __metadata:
     "@trezor/network-module-types": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
   languageName: unknown
   linkType: soft
 
@@ -17151,7 +17151,7 @@ __metadata:
     "@trezor/styles-native": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     expo-file-system: "npm:~58.0.13"
     expo-sharing: "npm:~58.0.21"
     react: "npm:19.3.0"
@@ -17182,7 +17182,7 @@ __metadata:
     "@trezor/styles-native": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"
     react-native-reanimated: "npm:4.7.1"
@@ -17204,7 +17204,7 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"
     react-redux: "npm:9.3.1"
@@ -17279,7 +17279,7 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-native: "npm:0.88.1"
     react-redux: "npm:9.3.1"
@@ -17321,7 +17321,7 @@ __metadata:
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react-native: "npm:0.88.1"
   languageName: unknown
   linkType: soft
@@ -17341,7 +17341,7 @@ __metadata:
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/requirements": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
   languageName: unknown
   linkType: soft
 
@@ -18781,7 +18781,7 @@ __metadata:
     "@trezor/product-components": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/theme": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     styled-components: "npm:^6.6.0"
   languageName: unknown
@@ -21110,7 +21110,7 @@ __metadata:
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/utxo-lib": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     "@types/lodash": "npm:^4.17.27"
     "@walletconnect/sign-client": "npm:^2.25.0"
     "@walletconnect/types": "npm:^2.25.0"
@@ -21312,7 +21312,7 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/invity-api": "npm:^1.1.24"
+    "@types/invity-api": "npm:^1.1.25"
     "@types/pdfmake": "npm:^0.3.3"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
@@ -22274,10 +22274,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/invity-api@npm:^1.1.24":
-  version: 1.1.24
-  resolution: "@types/invity-api@npm:1.1.24"
-  checksum: 10/eafa27956fa4ad19c46ed786fb71dce0b325da6c437c8b625c49fd507d9c6ada42f203cc5c00b4290635c7fa5cdd5538384d8193d75b6b82fe6cc2055821af03
+"@types/invity-api@npm:^1.1.25":
+  version: 1.1.25
+  resolution: "@types/invity-api@npm:1.1.25"
+  checksum: 10/cad7e47bc56bcc77f2673b13b4dbf544ed5a240d5b8188abd5054018e9ca92c3dd23830a7e7d04b8f5582730171dc122ad8600698c923ec62e8e67fce9c9c9ee
   languageName: node
   linkType: hard
 

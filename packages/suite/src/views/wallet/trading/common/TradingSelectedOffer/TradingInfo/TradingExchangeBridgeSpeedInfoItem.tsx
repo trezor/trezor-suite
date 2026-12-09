@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type CryptoId } from 'invity-api';
+import {
+    type CryptoId,
+    type ExchangeBridgeSpeed,
+    type ExchangeBridgeSpeedOption,
+} from 'invity-api';
 
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
-import {
-    type TradingBridgeSpeed,
-    type TradingBridgeSpeedOption,
-    useTradingUtils,
-} from '@suite-common/trading';
+import { useTradingUtils } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
 import { InfoItem, Skeleton, Text, TextButton } from '@trezor/components';
 import { PencilSimpleIcon } from '@trezor/icons';
@@ -22,8 +22,8 @@ import { BRIDGE_SPEED_OPTIONS } from '#src/views/wallet/trading/exchange/Trading
 type TradingExchangeBridgeSpeedInfoItemProps = {
     isEditable?: boolean;
     isLoading?: boolean;
-    bridgeSpeed: TradingBridgeSpeed;
-    bridgeSpeedOptions: TradingBridgeSpeedOption[];
+    bridgeSpeed: ExchangeBridgeSpeed;
+    bridgeSpeedOptions: ExchangeBridgeSpeedOption[];
     sendCryptoId: CryptoId | undefined;
     receiveCryptoId: CryptoId | undefined;
 };
@@ -46,7 +46,7 @@ export const TradingExchangeBridgeSpeedInfoItem = ({
     const hasChoice = isEditable && bridgeSpeedOptions.length > 1;
     const selectedOption = bridgeSpeedOptions.find(({ speed }) => speed === bridgeSpeed);
 
-    const onSelect = (selectedBridgeSpeed: TradingBridgeSpeed) => {
+    const onSelect = (selectedBridgeSpeed: ExchangeBridgeSpeed) => {
         setIsEditModalOpen(false);
 
         if (selectedBridgeSpeed !== bridgeSpeed) {

@@ -52,7 +52,7 @@
     "devDependencies": {
         "@suite-common/test-utils": "workspace:*",
         "@testing-library/react": "^16.3.3",
-        "@types/invity-api": "^1.1.24",
+        "@types/invity-api": "^1.1.25",
         "react-intl": "^12.2.0"
     }
 }
