@@ -21,9 +21,10 @@ export function TxSimulationAssetLogo({
 }: TxSimulationAssetLogoProps) {
     const { hasNetworkIcon } = useServices(injectHasNetworkIcon);
     const iconCircleSize = size === 20 ? 24 : size;
+    const nativeSymbol = asset?.symbol?.toLowerCase();
 
-    if (assetType === 'NATIVE' && asset?.symbol && hasNetworkIcon(asset.symbol)) {
-        return <TokenIcon networkSymbol={asset.symbol} size={size} />;
+    if (assetType === 'NATIVE' && nativeSymbol && hasNetworkIcon(nativeSymbol)) {
+        return <TokenIcon networkSymbol={nativeSymbol} size={size} />;
     }
 
     if (asset?.symbol && 'address' in asset) {
