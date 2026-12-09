@@ -2,15 +2,16 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import loadStellar from '@trezor/network-stellar/runtime';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getSessionWallet } from './getSessionWallet';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -60,8 +61,7 @@ const stellarSignXDRThunk = createThunk<
 
         const transaction = parseTransactionFromXDR(xdrBase64, testnet);
 
-        const device = selectSelectedDevice(getState());
-        const accounts = selectAccounts(getState());
+        const { device, accounts } = getSessionWallet(getState(), session);
         const account = accounts.find(
             a => a.networkType === 'stellar' && a.visible && a.descriptor === transaction.source,
         );

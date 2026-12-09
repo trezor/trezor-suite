@@ -2,13 +2,14 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import type { TronContractInput } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getSessionWallet } from './getSessionWallet';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import type {
@@ -136,7 +137,7 @@ const tronRequestThunk = createThunk<
 
             const { raw_data: rawData } = rawTransaction;
 
-            const accounts = selectAccounts(getState());
+            const { device, accounts } = getSessionWallet(getState(), session);
             const account = accounts.find(
                 a => a.networkType === 'tron' && a.visible && a.descriptor === address,
             );
@@ -144,7 +145,6 @@ const tronRequestThunk = createThunk<
                 throw new Error(`Tron account not found: ${address}`);
             }
 
-            const device = selectSelectedDevice(getState());
             const { origin } = event.verifyContext.verified;
 
             const response = await extra.services.requestPopupCall({

@@ -2,7 +2,7 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
@@ -12,7 +12,6 @@ import {
     type TransactionsRootState,
     type WalletSettingsRootState,
     ethereumGetCurrentNonceThunk,
-    selectAccounts,
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -28,6 +27,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isAscii, isHex, throwError } from '@trezor/utils';
 
+import { getSessionWallet } from './getSessionWallet';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -68,22 +68,22 @@ const ethereumRequestThunk = createThunk<
     },
     { state: EthereumRequestThunkState; extra: EthereumRequestThunkDeps }
 >(`${WALLETCONNECT_MODULE}/ethereumRequest`, async ({ event }, { dispatch, getState, extra }) => {
-    const device = selectSelectedDevice(getState());
     const isMevProtectionEnabled = selectIsMevProtectionEnabled(getState());
     const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
-
-    const getAccount = (address: string, chainId?: number) =>
-        selectAccounts(getState()).find(
-            a =>
-                a.descriptor.toLowerCase() === address.toLowerCase() &&
-                a.networkType === 'ethereum' &&
-                (!chainId || getNetwork(a.symbol).chainId === chainId),
-        ) || throwError('Account not found');
 
     const session = selectSessionByTopic(getState(), event.topic);
     if (!session) {
         throw new Error('WalletConnect Session not found');
     }
+    const { device, accounts } = getSessionWallet(getState(), session);
+
+    const getAccount = (address: string, chainId?: number) =>
+        accounts.find(
+            a =>
+                a.descriptor.toLowerCase() === address.toLowerCase() &&
+                a.networkType === 'ethereum' &&
+                (!chainId || getNetwork(a.symbol).chainId === chainId),
+        ) || throwError('Account not found');
     const popupCallCommonParams = {
         source: {
             type: 'walletconnect' as const,
@@ -113,6 +113,7 @@ const ethereumRequestThunk = createThunk<
                     path: account.path,
                     message: isReadable ? messageDecoded : messageHex,
                     hex: !isReadable,
+                    device,
                 },
             });
             if (!response.success) {
@@ -138,7 +139,7 @@ const ethereumRequestThunk = createThunk<
             const response = await extra.services.requestPopupCall({
                 ...popupCallCommonParams,
                 method: 'ethereumSignTypedData',
-                payload,
+                payload: { ...payload, device },
             });
             if (!response.success) {
                 console.error('eth_signTypedData_v4 error', response);

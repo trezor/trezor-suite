@@ -3,13 +3,14 @@ import { base58 } from '@scure/base';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getSessionWallet } from './getSessionWallet';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -48,8 +49,7 @@ const solanaSignTransactionThunk = createThunk<
         const transactionBuffer = Buffer.from(transaction, 'base64');
         const serializedTx = transactionBuffer.toString('hex');
 
-        const device = selectSelectedDevice(getState());
-        const accounts = selectAccounts(getState());
+        const { device, accounts } = getSessionWallet(getState(), session);
         const estimatedFee = await TrezorBlockchain.estimateFee({
             coin: isDevnet ? 'dsol' : 'sol',
             request: {

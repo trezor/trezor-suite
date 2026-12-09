@@ -2,7 +2,7 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -13,6 +13,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getSessionWallet } from './getSessionWallet';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -55,7 +56,6 @@ const bitcoinRequestThunk = createThunk<
     },
     { state: BitcoinRequestThunkState; extra: BitcoinRequestThunkDeps }
 >(`${WALLETCONNECT_MODULE}/bitcoinRequest`, async ({ event }, { getState, extra }) => {
-    const device = selectSelectedDevice(getState());
     const session = selectSessionByTopic(getState(), event.topic);
     if (!session) {
         throw new Error('WalletConnect Session not found');
@@ -89,7 +89,7 @@ const bitcoinRequestThunk = createThunk<
         }
         case 'signMessage': {
             const { account: firstAddress, message, address } = event.params.request.params;
-            const accounts = selectAccounts(getState());
+            const { device, accounts } = getSessionWallet(getState(), session);
             const account = findAccount(accounts, firstAddress);
             if (!account?.addresses) throw new Error('Account not found or addresses not loaded');
             const addressInfo = [
@@ -124,7 +124,7 @@ const bitcoinRequestThunk = createThunk<
                 changeAddress,
                 memo,
             } = event.params.request.params;
-            const accounts = selectAccounts(getState());
+            const { device, accounts } = getSessionWallet(getState(), session);
             const account = findAccount(accounts, firstAddress);
             if (!account) throw new Error('Account not found');
 
@@ -188,6 +188,7 @@ const bitcoinRequestThunk = createThunk<
                     chunkify: true,
                     unlockPath: account.unlockPath,
                     version: 2,
+                    device,
                 },
                 ...popupCallCommonParams,
             });
