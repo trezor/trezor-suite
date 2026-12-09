@@ -115,4 +115,11 @@ describe('createQueryKeys', () => {
         // @ts-expect-error a plain string is not the branded parameter
         keys.detail('id', 1);
     });
+
+    it('keeps the scope as the prefix of the registry', () => {
+        // @ts-expect-error a key may not take the name of the registry's prefix
+        const registry = createQueryKeys('other', { _def: null });
+
+        expect(registry._def).toEqual(['other']);
+    });
 });

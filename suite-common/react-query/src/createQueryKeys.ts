@@ -95,8 +95,12 @@ const createEntries = (base: readonly unknown[], schema: QueryKeySchema): object
  * There is deliberately no `mergeQueryKeys`: code imports each registry from the package that
  * owns it.
  */
-export const createQueryKeys = <const Scope extends string, Schema extends QueryKeySchema>(
+export const createQueryKeys = <
+    const Scope extends string,
+    // `_def` is the registry's own prefix, so no key may take its name.
+    Schema extends QueryKeySchema & { _def?: never },
+>(
     scope: Scope,
     schema: Schema,
 ): QueryKeyRegistry<Scope, Schema> =>
-    ({ _def: [scope], ...createEntries([scope], schema) }) as QueryKeyRegistry<Scope, Schema>;
+    ({ ...createEntries([scope], schema), _def: [scope] }) as QueryKeyRegistry<Scope, Schema>;
