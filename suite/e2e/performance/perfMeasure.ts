@@ -41,18 +41,18 @@ export const measurePerformance = async (
     scenario: string,
     interaction: () => Promise<void>,
 ): Promise<PerfMetrics | null> => {
-    const { installed, instrumentedForCoverage } = await page.evaluate(() => {
+    const skipReason = await page.evaluate(() => {
         const globals = window as unknown as { __trezorPerf__?: unknown; __coverage__?: unknown };
 
-        return {
-            installed: typeof globals.__trezorPerf__ !== 'undefined',
-            instrumentedForCoverage: typeof globals.__coverage__ !== 'undefined',
-        };
+        if (typeof globals.__trezorPerf__ === 'undefined') {
+            return 'instrumentation not installed';
+        }
+        if (typeof globals.__coverage__ !== 'undefined') {
+            return 'coverage-instrumented build, its counters inflate every metric';
+        }
+
+        return null;
     });
-    const skipReason = !installed
-        ? 'instrumentation not installed'
-        : instrumentedForCoverage &&
-          'coverage-instrumented build, its counters inflate every metric';
     if (skipReason) {
         // eslint-disable-next-line no-console
         console.log(`[perf] ${skipReason} — skipping "${scenario}"`);
