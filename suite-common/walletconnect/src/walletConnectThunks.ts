@@ -111,6 +111,8 @@ const sessionAuthenticateThunk = createThunk<
                     walletConnectActions.saveSession({
                         ...session,
                         validation: event.verifyContext.verified.validation,
+                        // The session signs with the wallet of this account, see `getSessionWallet`.
+                        lastAccount: ethAccount,
                     }),
                 );
             }
