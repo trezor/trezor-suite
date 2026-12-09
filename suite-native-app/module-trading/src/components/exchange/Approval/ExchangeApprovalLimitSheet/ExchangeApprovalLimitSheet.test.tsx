@@ -1,7 +1,7 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act } from '@suite-native/test-utils';
-import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 
 import { ExchangeApprovalLimitSheet } from './ExchangeApprovalLimitSheet';
@@ -23,18 +23,13 @@ const checksummedUsdcAccount = {
     })),
 };
 
-const renderSheet = async (
-    isVisible = true,
-    quote = testQuote,
-    selectedApprovalType: 'INFINITE' | 'MINIMAL' = 'INFINITE',
-) => {
+const renderSheet = async (isVisible = true, quote = testQuote) => {
     const res = await renderWithTradingProvider(
         <ExchangeApprovalLimitSheet
             isVisible={isVisible}
             onDismiss={mockOnDismiss}
             quote={quote}
             onApprovalTypeSelect={mockOnApprovalTypeSelect}
-            selectedApprovalType={selectedApprovalType}
         />,
         {
             tradeType: 'exchange',
@@ -72,7 +67,6 @@ describe('ExchangeApprovalLimitSheet', () => {
                 onDismiss={mockOnDismiss}
                 quote={testQuote}
                 onApprovalTypeSelect={mockOnApprovalTypeSelect}
-                selectedApprovalType="MINIMAL"
             />,
             {
                 services: {
@@ -134,15 +128,21 @@ describe('ExchangeApprovalLimitSheet', () => {
         expect(getByText('250 USDC')).toBeTruthy();
     });
 
-    it('should pass correct props when INFINITE is selected', async () => {
-        await renderSheet(true, testQuote, 'INFINITE');
+    it('should select MINIMAL when the limited card is pressed', async () => {
+        const { getByText } = await renderSheet();
 
-        expect(mockOnApprovalTypeSelect).toBeDefined();
+        await fireEvent.press(getByText('100 USDC'));
+
+        expect(mockOnApprovalTypeSelect).toHaveBeenCalledWith('MINIMAL');
     });
 
-    it('should pass correct props when MINIMAL is selected', async () => {
-        await renderSheet(true, testQuote, 'MINIMAL');
+    it('should select INFINITE when the unlimited card is pressed', async () => {
+        const { getByText } = await renderSheet();
 
-        expect(mockOnApprovalTypeSelect).toBeDefined();
+        await fireEvent.press(
+            getByText(getTranslation('moduleTrading.tradingExchangeApprovalScreen.unlimitedLabel')),
+        );
+
+        expect(mockOnApprovalTypeSelect).toHaveBeenCalledWith('INFINITE');
     });
 });
