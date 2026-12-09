@@ -2,7 +2,7 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -12,7 +12,9 @@ import TrezorConnect, { type ComposeOutput } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { throwError } from '@trezor/utils';
 
+import { pickSigningAccountAndDevice } from './pickSigningAccountAndDevice';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -29,15 +31,14 @@ const methods = [
     // 'signPsbt' is not supported currently
 ];
 
-const findAccount = (accounts: Account[], firstAddress: string) =>
-    accounts.find(account => {
-        if (!isWalletConnectSupportedAccount(account)) return false;
+const hasFirstAddress = (account: Account, firstAddress: string) => {
+    if (!isWalletConnectSupportedAccount(account)) return false;
 
-        const usedAddresses = account.addresses?.used.map(a => a.address) ?? [];
-        const unusedAddresses = account.addresses?.unused.map(a => a.address) ?? [];
+    const usedAddresses = account.addresses?.used.map(a => a.address) ?? [];
+    const unusedAddresses = account.addresses?.unused.map(a => a.address) ?? [];
 
-        return usedAddresses.includes(firstAddress) || unusedAddresses.includes(firstAddress);
-    });
+    return usedAddresses.includes(firstAddress) || unusedAddresses.includes(firstAddress);
+};
 
 export type BitcoinRequestThunkState = DeviceRootState &
     AccountsRootState &
@@ -55,7 +56,13 @@ const bitcoinRequestThunk = createThunk<
     },
     { state: BitcoinRequestThunkState; extra: BitcoinRequestThunkDeps }
 >(`${WALLETCONNECT_MODULE}/bitcoinRequest`, async ({ event }, { getState, extra }) => {
-    const device = selectSelectedDevice(getState());
+    const getSigningAccountAndDevice = (firstAddress: string) =>
+        pickSigningAccountAndDevice(
+            selectDevices(getState()),
+            selectAccounts(getState()).filter(account => hasFirstAddress(account, firstAddress)),
+            selectSelectedDevice(getState()),
+        ) ?? throwError('Account not found');
+
     const session = selectSessionByTopic(getState(), event.topic);
     if (!session) {
         throw new Error('WalletConnect Session not found');
@@ -74,7 +81,7 @@ const bitcoinRequestThunk = createThunk<
         case 'getAccountAddresses': {
             const { account: firstAddress } = event.params.request.params;
             const accounts = selectAccounts(getState());
-            const account = findAccount(accounts, firstAddress);
+            const account = accounts.find(item => hasFirstAddress(item, firstAddress));
             if (!account?.addresses) return;
 
             return [
@@ -89,9 +96,8 @@ const bitcoinRequestThunk = createThunk<
         }
         case 'signMessage': {
             const { account: firstAddress, message, address } = event.params.request.params;
-            const accounts = selectAccounts(getState());
-            const account = findAccount(accounts, firstAddress);
-            if (!account?.addresses) throw new Error('Account not found or addresses not loaded');
+            const { account, device } = getSigningAccountAndDevice(firstAddress);
+            if (!account.addresses) throw new Error('Account not found or addresses not loaded');
             const addressInfo = [
                 ...account.addresses.used,
                 ...account.addresses.change,
@@ -124,9 +130,7 @@ const bitcoinRequestThunk = createThunk<
                 changeAddress,
                 memo,
             } = event.params.request.params;
-            const accounts = selectAccounts(getState());
-            const account = findAccount(accounts, firstAddress);
-            if (!account) throw new Error('Account not found');
+            const { account, device } = getSigningAccountAndDevice(firstAddress);
 
             const outputs: ComposeOutput[] = [
                 { type: 'payment', address: recipientAddress, amount },
@@ -188,6 +192,7 @@ const bitcoinRequestThunk = createThunk<
                     chunkify: true,
                     unlockPath: account.unlockPath,
                     version: 2,
+                    device,
                 },
                 ...popupCallCommonParams,
             });
