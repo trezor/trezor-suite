@@ -4387,6 +4387,10 @@ export const messages = {
                 title: 'Review your swap',
                 nextStepTitle: 'Swap',
                 approvalRequired: 'Approval required',
+                approvalRequiredAlert: {
+                    description:
+                        'Approval lets the provider use only the {symbol} amount you choose. It’s needed because you picked a decentralized exchange, which never holds your funds. Your {symbol} stays in your wallet until the swap.',
+                },
             },
         },
         tradingReviewOutputs: {

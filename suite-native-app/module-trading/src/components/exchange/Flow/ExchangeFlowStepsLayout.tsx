@@ -2,10 +2,10 @@ import { type ReactNode } from 'react';
 
 import { VStack } from '@suite-native/atoms';
 import { Screen } from '@suite-native/navigation';
-import { CurrentStepCard, FinishedStepCard, NextStepCard } from '@suite-native/step-cards';
+import { CurrentStepCard, FinishedStepCard } from '@suite-native/step-cards';
 import { type ExchangeFlowApprovalStatus } from '@suite-native/trading-types';
 
-import { ExchangeFlowApprovalRequiredLock } from './ExchangeFlowApprovalRequiredLock';
+import { ExchangeFlowNextStepCard } from './ExchangeFlowNextStepCard';
 import { ExchangeFlowStepTitle } from './ExchangeFlowStepTitle';
 import {
     type ExchangeFlowStep,
@@ -47,14 +47,12 @@ export const ExchangeFlowStepsLayout = ({
                         {children}
                     </CurrentStepCard>
                     {nextSteps.map(({ step, stepNumber }) => (
-                        <NextStepCard
+                        <ExchangeFlowNextStepCard
                             key={step}
+                            step={step}
                             stepNumber={stepNumber}
                             stepCount={stepCount}
-                            title={<ExchangeFlowStepTitle step={step} />}
-                        >
-                            {step === 'preview' && <ExchangeFlowApprovalRequiredLock />}
-                        </NextStepCard>
+                        />
                     ))}
                 </VStack>
                 {belowCards}
