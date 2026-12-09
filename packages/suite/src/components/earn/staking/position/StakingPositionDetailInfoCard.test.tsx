@@ -8,7 +8,7 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { messages } from '@suite/intl';
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
-    type CardanoVote,
+    type CardanoVoteDelegation,
     type StakingPosition,
     type StakingProductDescriptor,
     type StakingProductInfo,
@@ -481,15 +481,15 @@ describe('StakingPositionDetailInfoCard', () => {
         const everstakeAccount = mockCardanoStakingAccount('everstakeMissingDrep');
 
         const EVERSTAKE_DREP_ID = 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3';
-        const everstakeVote: CardanoVote = {
+        const everstakeVoteDelegation: CardanoVoteDelegation = {
             kind: 'provider',
             providerId: stakingProviderIdSchema.parse('everstake'),
             drepId: EVERSTAKE_DREP_ID,
         };
 
-        // The product classifies the vote, so the row reads it and no DRep id.
+        // The product classifies the delegation, so the row reads it and no DRep id.
         const delegatedPosition = (
-            vote: CardanoVote | null,
+            voteDelegation: CardanoVoteDelegation | null,
             overrides: Partial<StakingPosition> = {},
         ) =>
             mockStakedPosition(adaProduct.id, '100000000', {
@@ -498,8 +498,11 @@ describe('StakingPositionDetailInfoCard', () => {
                 details: {
                     kind: 'cardano-delegation',
                     poolId: 'pool1everstake',
-                    drep: vote === null ? null : { id: vote.drepId, hasScript: false },
-                    vote,
+                    drep:
+                        voteDelegation === null
+                            ? null
+                            : { id: voteDelegation.drepId, hasScript: false },
+                    voteDelegation,
                 },
                 ...overrides,
             });
@@ -518,7 +521,7 @@ describe('StakingPositionDetailInfoCard', () => {
             ['None', null, 'TR_STAKE_NONE'],
             [
                 'Custom DRep',
-                { kind: 'drep', drepId: 'drep1customdrep' },
+                { kind: 'custom', drepId: 'drep1customdrep' },
                 'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
             ],
             [
@@ -530,11 +533,11 @@ describe('StakingPositionDetailInfoCard', () => {
                 },
                 'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
             ],
-        ] as const)('names the current delegation %s', (_, vote, translationId) => {
+        ] as const)('names the current delegation %s', (_, voteDelegation, translationId) => {
             renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition(vote),
+                position: delegatedPosition(voteDelegation),
                 productInfo: noRateInfo,
             });
 
@@ -556,7 +559,7 @@ describe('StakingPositionDetailInfoCard', () => {
             renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition(everstakeVote),
+                position: delegatedPosition(everstakeVoteDelegation),
                 productInfo: noRateInfo,
             });
 
@@ -568,7 +571,7 @@ describe('StakingPositionDetailInfoCard', () => {
             const { report } = renderInfoCard({
                 account: everstakeAccount,
                 descriptor: adaProduct,
-                position: delegatedPosition(everstakeVote),
+                position: delegatedPosition(everstakeVoteDelegation),
                 productInfo: noRateInfo,
             });
 

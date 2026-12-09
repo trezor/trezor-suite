@@ -95,7 +95,7 @@ const delegation = (
                 ? []
                 : [{ address: poolId, providerId: descriptor.providerId, amount: amount(STAKED) }],
         operations: ['unstake', 'vote'],
-        details: { kind: 'cardano-delegation', poolId, drep: null, vote: null },
+        details: { kind: 'cardano-delegation', poolId, drep: null, voteDelegation: null },
         ...overrides,
     });
 

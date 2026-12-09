@@ -3,7 +3,7 @@ import '@suite-common/test-utils/globalOverrides';
 import { renderHook } from '@testing-library/react';
 
 import {
-    type EthereumInstantFill,
+    type EverstakeInstantFill,
     type StakingPosition,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
@@ -16,7 +16,7 @@ import {
 
 const ONE_ETH = '1000000000000000000';
 
-const stakeFill: EthereumInstantFill = {
+const stakeFill: EverstakeInstantFill = {
     txid: '0xstake',
     operation: 'stake',
     amount: stakingAmountSchema.parse('1'),
@@ -24,12 +24,12 @@ const stakeFill: EthereumInstantFill = {
 
 const position = (overrides: Partial<StakingPosition> = {}) =>
     mockStakedPosition(ethProduct.id, ONE_ETH, {
-        details: { kind: 'ethereum-pooled', instantFills: [] },
+        details: { kind: 'everstake-pooled', instantFills: [] },
         ...overrides,
     });
 
 const pendingStake = position({ pendingTransactions: [{ txid: '0xstake', operation: 'stake' }] });
-const filledStake = position({ details: { kind: 'ethereum-pooled', instantFills: [stakeFill] } });
+const filledStake = position({ details: { kind: 'everstake-pooled', instantFills: [stakeFill] } });
 
 describe('useAnnouncedInstantFill', () => {
     it('announces the fill of a transaction the position held as pending', () => {

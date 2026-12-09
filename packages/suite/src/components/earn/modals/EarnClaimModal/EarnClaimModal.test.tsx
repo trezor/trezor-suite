@@ -135,7 +135,12 @@ describe('EarnClaimModal', () => {
                     rewards: amount('56398'),
                 },
                 operations: ['unstake', 'claim', 'vote'],
-                details: { kind: 'cardano-delegation', poolId: null, drep: null, vote: null },
+                details: {
+                    kind: 'cardano-delegation',
+                    poolId: null,
+                    drep: null,
+                    voteDelegation: null,
+                },
             }),
         );
 

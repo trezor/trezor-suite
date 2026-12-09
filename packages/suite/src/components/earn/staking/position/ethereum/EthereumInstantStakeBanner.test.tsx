@@ -4,7 +4,7 @@ import { screen } from '@testing-library/react';
 
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
-    type EthereumInstantFill,
+    type EverstakeInstantFill,
     type StakingPosition,
     type StakingProductDescriptor,
     type StakingProductInfo,
@@ -45,13 +45,13 @@ jest.mock('./InstantStakeBanner', () => ({
 
 const BANNER = '@test/instant-stake-banner';
 
-const stakeFill: EthereumInstantFill = {
+const stakeFill: EverstakeInstantFill = {
     txid: '0xstake',
     operation: 'stake',
     amount: stakingAmountSchema.parse('1'),
 };
 
-const announce = (fill: EthereumInstantFill | null) =>
+const announce = (fill: EverstakeInstantFill | null) =>
     jest.mocked(useAnnouncedInstantFill).mockReturnValue({ fill, dismiss: jest.fn() });
 const ONE_ETH = '1000000000000000000';
 

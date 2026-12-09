@@ -20,16 +20,16 @@ describe('getStakingPositionTransactions', () => {
                 transactions: [
                     mockStakingTransaction({ txid: 'stake-pending', blockHeight: undefined }),
                     mockStakingTransaction({ txid: 'transfer' }),
-                    mockStakingTransaction({ txid: 'claim-mined' }),
-                    mockStakingTransaction({ txid: 'stake-mined' }),
+                    mockStakingTransaction({ txid: 'claim-confirmed' }),
+                    mockStakingTransaction({ txid: 'stake-confirmed' }),
                 ],
                 getOperation,
             }),
         ).toEqual({
             transactions: [
                 { txid: 'stake-pending', operation: 'stake' },
-                { txid: 'claim-mined', operation: 'claim' },
-                { txid: 'stake-mined', operation: 'stake' },
+                { txid: 'claim-confirmed', operation: 'claim' },
+                { txid: 'stake-confirmed', operation: 'stake' },
             ],
             pendingTransactions: [{ txid: 'stake-pending', operation: 'stake' }],
         });

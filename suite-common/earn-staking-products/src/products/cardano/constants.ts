@@ -8,7 +8,7 @@ import { EVERSTAKE_CARDANO_DREP_ID, everstakeProvider } from '../../providers/ev
 
 // Copied from wallet-constants; unstaking is immediate on chain, the legacy period is kept.
 export const CARDANO_EPOCH_DAYS = 5;
-// A delegation earns from the second epoch after the one it mines in, so its first reward comes
+// A delegation earns from the second epoch after the one it confirms in, so its first reward comes
 // after one to two epochs; the position dates its activation by the longer wait.
 export const CARDANO_ACTIVATION_PERIOD_MAX_DAYS = 2 * CARDANO_EPOCH_DAYS;
 

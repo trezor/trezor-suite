@@ -41,7 +41,7 @@ export const StakingPositionDetailPendingCard = () => {
         return null;
     }
 
-    // A stake is not in the pending balance until its transaction is mined, so the card already
+    // A stake is not in the pending balance until its transaction is confirmed, so the card already
     // shows for the confirming transaction, without an amount.
     const hasPendingAmount = isPositiveBalance(pendingAmount);
     const isStakeConfirming = hasPendingStakingOperation(position, 'stake');

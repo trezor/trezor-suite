@@ -23,15 +23,15 @@ const cardanoDetails = {
     kind: 'cardano-delegation',
     poolId: 'pool1xflehvzad4wr6rrvf6eea65jst5af0r4k0rh4xvmnqgvkzt3xjt',
     drep: { id: 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3', hasScript: false },
-    vote: {
+    voteDelegation: {
         kind: 'provider',
         providerId: 'everstake',
         drepId: 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3',
     },
 };
 
-const ethereumDetails = {
-    kind: 'ethereum-pooled',
+const everstakeDetails = {
+    kind: 'everstake-pooled',
     instantFills: [
         { txid: '0xstake', operation: 'stake', amount: '100204158497493752' },
         { txid: '0xunstake', operation: 'unstake', amount: '500000000000000000' },
@@ -116,7 +116,7 @@ describe('stakingPositionDetailsSchema', () => {
     });
 
     it('parses a Cardano stake key without a pool and without a DRep', () => {
-        const details = { ...cardanoDetails, poolId: null, drep: null, vote: null };
+        const details = { ...cardanoDetails, poolId: null, drep: null, voteDelegation: null };
 
         expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
     });
@@ -141,21 +141,21 @@ describe('stakingPositionDetailsSchema', () => {
     it.each([
         { kind: 'abstain', drepId: 'drep_always_abstain' },
         { kind: 'no-confidence', drepId: 'drep_always_no_confidence' },
-        { kind: 'drep', drepId: 'drep1yfpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsqdglp' },
-    ])('parses a Cardano vote of kind $kind', vote => {
-        const details = { ...cardanoDetails, vote };
+        { kind: 'custom', drepId: 'drep1yfpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsqdglp' },
+    ])('parses a Cardano vote delegation of kind $kind', voteDelegation => {
+        const details = { ...cardanoDetails, voteDelegation };
 
         expect(stakingPositionDetailsSchema.parse(details)).toEqual(details);
     });
 
-    it('rejects a Cardano vote of an unknown kind', () => {
+    it('rejects a Cardano vote delegation of an unknown kind', () => {
         const result = stakingPositionDetailsSchema.safeParse({
             ...cardanoDetails,
-            vote: { kind: 'everstake', drepId: cardanoDetails.drep.id },
+            voteDelegation: { kind: 'everstake', drepId: cardanoDetails.drep.id },
         });
 
         expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['vote', 'kind']);
+        expect(result.error?.issues[0]?.path).toEqual(['voteDelegation', 'kind']);
     });
 
     it('rejects a Cardano DRep without an id', () => {
@@ -178,13 +178,13 @@ describe('stakingPositionDetailsSchema', () => {
         expect(result.error?.issues[0]?.code).toBe('unrecognized_keys');
     });
 
-    it('parses the Ethereum instant fills unchanged', () => {
-        expect(stakingPositionDetailsSchema.parse(ethereumDetails)).toEqual(ethereumDetails);
+    it('parses the Everstake instant fills unchanged', () => {
+        expect(stakingPositionDetailsSchema.parse(everstakeDetails)).toEqual(everstakeDetails);
     });
 
-    it('rejects an Ethereum fill of an operation the pool does not fill', () => {
+    it('rejects an Everstake fill of an operation the pool does not fill', () => {
         const result = stakingPositionDetailsSchema.safeParse({
-            ...ethereumDetails,
+            ...everstakeDetails,
             instantFills: [{ txid: '0xclaim', operation: 'claim', amount: '1' }],
         });
 

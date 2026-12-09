@@ -2,20 +2,20 @@ import { AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { formatStakingAmount } from '@suite-common/earn-staking';
-import { type EthereumInstantFill } from '@suite-common/earn-staking-common';
+import { type EverstakeInstantFill } from '@suite-common/earn-staking-common';
 import { Banner, Column } from '@trezor/components';
 import { LightningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-const getSubheadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+const getSubheadingTranslationId = (operation: EverstakeInstantFill['operation']) =>
     operation === 'stake' ? 'TR_EARN_INSTANTLY_STAKED' : 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
 
-const getHeadingTranslationId = (operation: EthereumInstantFill['operation']) =>
+const getHeadingTranslationId = (operation: EverstakeInstantFill['operation']) =>
     operation === 'stake' ? 'TR_EARN_AMOUNT_STAKED_INSTANTLY' : 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
 
 type InstantStakeBannerProps = {
     networkSymbol: NetworkSymbol;
-    fill: EthereumInstantFill;
+    fill: EverstakeInstantFill;
     daysToAddToPool: number | null;
     daysToUnstake: number | null;
     onClose: () => void;

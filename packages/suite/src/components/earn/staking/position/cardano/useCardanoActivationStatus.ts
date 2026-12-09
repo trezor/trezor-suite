@@ -4,8 +4,8 @@ import { useNow } from '@trezor/react-utils';
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 
 /**
- * `confirming`: the stake transaction is not mined yet. `activating`: it is, and the delegation is
- * still activating. `awaiting-first-reward`: the delegation is active, without a reward yet.
+ * `confirming`: the stake transaction is not confirmed yet. `activating`: it is, and the delegation
+ * is still activating. `awaiting-first-reward`: the delegation is active, without a reward yet.
  */
 export type CardanoActivationStatus = 'confirming' | 'activating' | 'awaiting-first-reward';
 
@@ -35,7 +35,7 @@ export const useCardanoFirstRewardDays = (): CardanoFirstRewardDays | null => {
     return { minDays, maxDays };
 };
 
-// The position dates the activation of a delegation from its mined transaction to the longest
+// The position dates the activation of a delegation from its confirmed transaction to the longest
 // activation, and ends it with the first reward. The card waits for that reward past the
 // activation, until the latest it is due: a delegation that earns nothing by then is not waiting
 // for a first reward any more.

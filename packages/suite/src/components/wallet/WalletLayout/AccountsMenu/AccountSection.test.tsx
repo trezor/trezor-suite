@@ -156,7 +156,7 @@ const mockCardanoDelegation = ({
             kind: 'cardano-delegation',
             poolId,
             drep: hasDrep ? { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false } : null,
-            vote: hasDrep
+            voteDelegation: hasDrep
                 ? {
                       kind: 'provider',
                       providerId: stakingProviderIdSchema.parse('everstake'),

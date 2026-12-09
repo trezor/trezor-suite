@@ -10,7 +10,11 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getCardanoStakingOperation, getCardanoVote, getParsedCardanoStakingInfo } from './utils';
+import {
+    getCardanoStakingOperation,
+    getCardanoVoteDelegation,
+    getParsedCardanoStakingInfo,
+} from './utils';
 
 // The Everstake DRep in the CIP-105 spelling, which the backend may still report.
 const EVERSTAKE_DREP_CIP105 = 'drep1ectemlv45xsnvenfgkhwsxncfvxev4qllj7x5w6vlfc7kmd9zcs';
@@ -49,9 +53,9 @@ const drep = (drepId: string, hasScript = false) => ({
 });
 
 describe('utils', () => {
-    describe('getCardanoVote', () => {
-        it('reads no vote without a DRep', () => {
-            expect(getCardanoVote(null)).toBeNull();
+    describe('getCardanoVoteDelegation', () => {
+        it('reads no vote delegation without a DRep', () => {
+            expect(getCardanoVoteDelegation(null)).toBeNull();
         });
 
         it.each([
@@ -79,27 +83,27 @@ describe('utils', () => {
                     drepId: MOCK_CARDANO_EVERSTAKE_DREP_ID,
                 },
             ],
-            ['another DRep', OTHER_DREP_CIP129, { kind: 'drep', drepId: OTHER_DREP_CIP129 }],
+            ['another DRep', OTHER_DREP_CIP129, { kind: 'custom', drepId: OTHER_DREP_CIP129 }],
             [
                 'another DRep in the legacy spelling',
                 OTHER_DREP_CIP105,
-                { kind: 'drep', drepId: OTHER_DREP_CIP129 },
+                { kind: 'custom', drepId: OTHER_DREP_CIP129 },
             ],
-        ])('reads a vote for %s', (_, id, vote) => {
-            expect(getCardanoVote({ id, hasScript: false })).toEqual(vote);
+        ])('reads a vote delegation to %s', (_, id, voteDelegation) => {
+            expect(getCardanoVoteDelegation({ id, hasScript: false })).toEqual(voteDelegation);
         });
 
         // A hostile backend could send a key of Object.prototype, which the store would freeze.
         it('names no provider for a DRep id of Object.prototype', () => {
-            expect(getCardanoVote({ id: '__proto__', hasScript: false })).toEqual({
-                kind: 'drep',
+            expect(getCardanoVoteDelegation({ id: '__proto__', hasScript: false })).toEqual({
+                kind: 'custom',
                 drepId: '__proto__',
             });
         });
 
         it('tells a script DRep apart by the backend flag', () => {
-            expect(getCardanoVote({ id: OTHER_DREP_CIP105, hasScript: true })).toEqual({
-                kind: 'drep',
+            expect(getCardanoVoteDelegation({ id: OTHER_DREP_CIP105, hasScript: true })).toEqual({
+                kind: 'custom',
                 drepId: OTHER_DREP_CIP129_SCRIPT,
             });
         });
