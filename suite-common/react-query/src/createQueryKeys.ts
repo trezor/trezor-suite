@@ -93,7 +93,8 @@ const createEntries = (base: readonly unknown[], schema: QueryKeySchema): object
  * so `_def` of a registry or a key is the prefix that matches every query under it.
  *
  * There is deliberately no `mergeQueryKeys`: code imports each registry from the package that
- * owns it.
+ * owns it. Nothing checks that scopes are unique, so pick one no other registry uses: queries of
+ * registries sharing a scope are invalidated and removed together.
  */
 export const createQueryKeys = <
     const Scope extends string,
