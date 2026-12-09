@@ -4,13 +4,12 @@ import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type DeviceRootState, selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { getNetwork, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { getNetworkByEvmChainId, getNetworkOptional } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
-    selectAddressByNetworkAndPath,
-    selectDeviceAccounts,
+    selectAccountsByDeviceStateAndNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { findAccountsByAddress } from '@suite-common/wallet-utils';
+import { findAccountAddressByPath } from '@suite-common/wallet-utils';
 import { Card, Column, DotIndicator, H4, Modal, Row } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
 import { type UiRequestButtonData } from '@trezor/connect-common';
@@ -50,7 +49,6 @@ export const SignMessageModal = ({
     coin,
     serializedPath,
 }: SignMessageModalProps) => {
-    const accounts = useSelector(selectDeviceAccounts);
     const buttonRequestsCount = useSelector(state =>
         selectDeviceButtonRequestsByPath(state, device.path),
     ).length;
@@ -71,7 +69,7 @@ export const SignMessageModal = ({
 
     // Connect's coin shortcut (uppercase) <-> Suite's network symbol (lowercase).
     const networkSymbol = coin?.toLowerCase() as NetworkSymbol;
-    const coinNetwork = getNetwork(networkSymbol ?? 'eth');
+    const coinNetwork = getNetworkOptional(networkSymbol ?? 'eth');
     // Connect resolves the coin from the path only, which Base and OP share with Ethereum, so typed
     // data takes its network from the chain id it signs. The device neither signs nor shows a domain
     // value that EIP712Domain does not declare. A chain id Suite does not know shows no network
@@ -82,14 +80,18 @@ export const SignMessageModal = ({
     const network =
         signedChainId === undefined ? coinNetwork : getNetworkByEvmChainId(Number(signedChainId));
 
-    // The path derives the same address on every EVM chain, so it is found for an unknown chain too.
-    const address = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectAddressByNetworkAndPath(state, network ?? coinNetwork, serializedPath),
+    // The accounts of the wallet which signs. The path derives the same address on every EVM chain,
+    // so it is found for an unknown chain too.
+    const accounts = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectAccountsByDeviceStateAndNetworkSymbol(
+            state,
+            device.state?.staticSessionId,
+            (network ?? coinNetwork)?.symbol,
+        ),
     );
-    const account =
-        network && address
-            ? findAccountsByAddress(network.symbol, address, accounts)[0]
-            : undefined;
+    const accountAddress = findAccountAddressByPath(serializedPath, accounts);
+    const address = accountAddress?.address;
+    const account = network ? accountAddress?.account : undefined;
 
     return (
         <ConnectModalBackdrop onClick={onCancel} canSwitchDevice>

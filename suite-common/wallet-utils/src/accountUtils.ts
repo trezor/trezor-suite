@@ -349,6 +349,33 @@ export const findAccountsByAddress = (
             return a.descriptor === address;
         });
 
+type AccountAddressByPath = { account: Account; address: string };
+
+/**
+ * The first account with an address derived at `path`, and that address. An account without an
+ * address list has one address, its descriptor, derived at the account path.
+ */
+export const findAccountAddressByPath = (
+    path: string | undefined,
+    accounts: Account[],
+): AccountAddressByPath | undefined => {
+    if (!path) return undefined;
+
+    for (const account of accounts) {
+        if (account.addresses) {
+            const address = account.addresses.unused
+                .concat(account.addresses.used)
+                .concat(account.addresses.change)
+                .find(a => a.path === path);
+            if (address) return { account, address: address.address };
+        } else if (account.path === path) {
+            return { account, address: account.descriptor };
+        }
+    }
+
+    return undefined;
+};
+
 type GetFirmwareDescriptorOptions = { withChecksum?: boolean };
 
 /** The account descriptor as firmware displays it; `withChecksum` appends its `#<checksum>`. */

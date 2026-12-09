@@ -40,7 +40,11 @@ import {
     PORTFOLIO_TRACKER_DEVICE_ID,
 } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
-import { isTrezorDeviceWithState } from './deviceUtils';
+import {
+    getDeviceLabelOrName,
+    getHasPassphraseEntryCapability,
+    isTrezorDeviceWithState,
+} from './deviceUtils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<DeviceRootState>();
 
@@ -285,8 +289,8 @@ export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
 );
 
 export const selectHasDevicePassphraseEntryCapability = createMemoizedSelector(
-    [selectDeviceCapabilities],
-    capabilities => !!capabilities?.includes('Capability_PassphraseEntry'),
+    [selectSelectedDevice],
+    getHasPassphraseEntryCapability,
 );
 
 export const selectDeviceStatus = createMemoizedSelector(
@@ -346,17 +350,13 @@ export const selectDeviceName = createMemoizedSelector(
 );
 
 export const selectDeviceLabelOrNameById = createMemoizedSelector(
-    [state => state.device.devices, (_state, id: TrezorDevice['id']) => id],
-    (devices, id) => {
-        const device = devices.find(d => d.id === id);
-
-        return device?.features?.label || device?.name || '';
-    },
+    [selectDeviceById],
+    getDeviceLabelOrName,
 );
 
 export const selectSelectedDeviceLabelOrName = createMemoizedSelector(
     [selectSelectedDevice],
-    selectedDevice => selectedDevice?.features?.label || selectedDevice?.name || '',
+    getDeviceLabelOrName,
 );
 
 export const selectDeviceId = createMemoizedSelector(

@@ -66,7 +66,7 @@ export const DeviceContextModal = ({
         case UI_EVENTS.PIN_INVALID:
             return <PinModal device={device} />;
         case UI_REQUESTS.REQUEST_PASSPHRASE:
-            return <ConfirmPassphraseBeforeAction />;
+            return <ConfirmPassphraseBeforeAction device={device} />;
         // T2T1 firmware
         case UI_EVENTS.PASSPHRASE_ON_DEVICE:
         case 'ButtonRequest_PassphraseEntry':

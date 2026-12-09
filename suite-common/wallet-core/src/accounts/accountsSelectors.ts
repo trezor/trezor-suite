@@ -1,7 +1,7 @@
 import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type AccountType, type Network, isNetworkWithTokens } from '@suite-common/wallet-config';
+import { type AccountType, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
@@ -34,10 +34,13 @@ export const getAccountsByDeviceState = (
 export const selectAccountsByDeviceState = createMemoizedSelector(
     [
         selectAccounts,
-        (_state: AccountsRootState, deviceState: StaticSessionId | DeviceState) => deviceState,
+        (_state: AccountsRootState, deviceState: StaticSessionId | DeviceState | undefined) =>
+            deviceState,
     ],
     (accounts, deviceState) =>
-        pipe(getAccountsByDeviceState(accounts, deviceState), returnStableArrayIfEmpty),
+        deviceState
+            ? pipe(getAccountsByDeviceState(accounts, deviceState), returnStableArrayIfEmpty)
+            : EMPTY_STABLE_ACCOUNTS_ARRAY,
 );
 
 export const selectAccountsByDeviceStateAndNetworkSymbol = createMemoizedSelector(
@@ -45,8 +48,8 @@ export const selectAccountsByDeviceStateAndNetworkSymbol = createMemoizedSelecto
         selectAccountsByDeviceState,
         (
             _state: AccountsRootState & DeviceRootState,
-            _deviceState: StaticSessionId | DeviceState,
-            networkSymbol: NetworkSymbol,
+            _deviceState: StaticSessionId | DeviceState | undefined,
+            networkSymbol: NetworkSymbol | undefined,
         ) => networkSymbol,
     ],
     (accounts, networkSymbol) =>
@@ -331,30 +334,4 @@ export const selectSolExternalStakingAccountsTotalStaked = createMemoizedSelecto
 
 export const selectAdaAccountHasStaked = createMemoizedSelector([selectAccountByKey], account =>
     isCardanoStakingActive(account),
-);
-
-export const selectAddressByNetworkAndPath = createMemoizedSelector(
-    [
-        selectDeviceAccounts,
-        (_state: AccountsRootState, network?: Network) => network,
-        (_state: AccountsRootState, _network?: Network, path?: string) => path,
-    ],
-    (accounts, network, path) => {
-        if (!network || !path) return undefined;
-
-        const networkAccounts = accounts.filter(a => a.symbol === network.symbol);
-        for (const account of networkAccounts) {
-            if (account.addresses) {
-                const address = account.addresses.unused
-                    .concat(account.addresses.used)
-                    .concat(account.addresses.change)
-                    .find(a => a.path === path);
-                if (address) return address.address;
-            } else {
-                if (account.path === path) return account.descriptor;
-            }
-        }
-
-        return undefined;
-    },
 );
