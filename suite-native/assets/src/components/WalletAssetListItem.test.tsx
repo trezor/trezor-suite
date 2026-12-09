@@ -1,8 +1,14 @@
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import {
+    mockStakingPosition,
+    mockStakingProductDescriptor,
+} from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices, mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { getTranslation } from '@suite-native/intl';
 import { AssetsStackRoutes, RootStackRoutes } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -21,6 +27,7 @@ jest.mock('@react-navigation/native', () => ({
 const DEVICE_STATE = 'aliceWallet@device:0';
 const BTC = asNetworkSymbol('btc');
 const POL = asNetworkSymbol('pol');
+const ADA = asNetworkSymbol('ada');
 const USDC_CONTRACT = '0x2791bca1f2de4661ed88a30c99a7a9449aa84174' as TokenAddress;
 const NAMELESS_CONTRACT = '0x0000000000000000000000000000000000000bad' as TokenAddress;
 
@@ -91,6 +98,34 @@ const createPreloadedState = (accounts: Account[]) => ({
 });
 
 const preloadedState = createPreloadedState([bitcoinAccount, polygonAccount]);
+
+const cardanoAccount = mockWalletAccount({
+    symbol: ADA,
+    deviceState: DEVICE_STATE,
+    availableBalance: '10000000',
+});
+const cardanoKey = getWalletAssetKey({ deviceState: DEVICE_STATE, networkSymbol: ADA });
+const cardanoProduct = mockStakingProductDescriptor({ networkSymbol: ADA });
+const outdatedCardanoStakeState = {
+    ...createPreloadedState([cardanoAccount]),
+    networks: mockNetworksState([ADA]),
+    earn: {
+        staking: mockStakingState({
+            platform: 'mobile',
+            descriptors: [cardanoProduct],
+            positions: {
+                [cardanoAccount.key]: [
+                    mockStakingPosition({
+                        productId: cardanoProduct.id,
+                        warnings: [
+                            { code: 'outdated-provider', providerId: cardanoProduct.providerId },
+                        ],
+                    }),
+                ],
+            },
+        }),
+    },
+};
 const services = { networks: mockNetworksServices() };
 
 describe('WalletAssetListItem', () => {
@@ -188,5 +223,14 @@ describe('WalletAssetListItem', () => {
         expect(screen.getByTestId('@assets/wallet-asset/failed-account-warning')).toBeTruthy();
         expect(screen.queryByText('$10,523.80')).toBeNull();
         expect(screen.queryByText(/^0\.\d+ BTC$/)).toBeNull();
+    });
+
+    it('flags a coin staked with an outdated provider as earning no rewards', async () => {
+        await renderWithStoreProvider(<WalletAssetListItem assetKey={cardanoKey} />, {
+            preloadedState: outdatedCardanoStakeState,
+            services,
+        });
+
+        expect(screen.getByText(getTranslation('earn.zeroApyBadge'))).toBeTruthy();
     });
 });
