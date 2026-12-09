@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { Box, HStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -40,7 +41,11 @@ const switchWrapperStyle = prepareNativeStyle(_ => ({
     zIndex: 10,
 }));
 
-export const DeviceSwitch = () => {
+type DeviceSwitchProps = {
+    device?: TrezorDevice;
+};
+
+export const DeviceSwitch = ({ device }: DeviceSwitchProps) => {
     const navigation = useNavigation();
     const { applyStyle } = useNativeStyles();
 
@@ -58,13 +63,14 @@ export const DeviceSwitch = () => {
     return (
         <Pressable
             onPress={toggleDeviceManager}
+            disabled={!!device}
             style={applyStyle(switchWrapperStyle)}
             testID="@device-manager/device-switch"
         >
             <HStack justifyContent="space-between" alignItems="center" spacing="sp16">
                 <Box style={applyStyle(switchStyle, { isDeviceManagerVisible })}>
-                    <DeviceSwitchContent />
-                    <Icon name="caretUpDown" color="contentPrimary" />
+                    <DeviceSwitchContent device={device} />
+                    {!device && <Icon name="caretUpDown" color="contentPrimary" />}
                 </Box>
             </HStack>
         </Pressable>
