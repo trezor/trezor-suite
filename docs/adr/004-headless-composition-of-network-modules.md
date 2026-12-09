@@ -38,9 +38,10 @@ family's functions and properties that shared code uses, in
 1. A function or property that shared code uses MUST be part of the headless API. Shared code MUST
    use it and MUST NOT rebuild it. A function only the family's components call MAY stay internal
    until shared code needs it.
-2. A headless function MUST have the same shape for every network. It takes what every caller can
-   supply and applies the family's defaults for the rest; family-specific parameters stay in the
-   family's own API and components.
+2. A headless function MUST have the same shape for every network: the shape shared code sees.
+   It takes what every caller can supply and fills in the rest with the family's default values,
+   such as Bitcoin's default signature format; family-specific parameters stay in the family's own
+   API and components.
 3. The headless API MUST NOT describe UI. It returns results: a fee estimate, a transaction, an
    error. A value a family hands out and gets back, such as a chosen fee, MUST be opaque to shared
    code.
