@@ -5,11 +5,17 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectDeviceStaticSessionId, selectIsDeviceInViewOnlyMode } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import { toTokenAddress } from '@suite-common/tokens';
 import type { TradingAssetOption } from '@suite-common/trading';
 import { changeCoinVisibilityThunk, selectAccounts } from '@suite-common/wallet-core';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
-import { type OnSelectAccount, useAccountAlerts } from '@suite-native/accounts';
+import {
+    type NativeHiddenAccountsRootState,
+    type OnSelectAccount,
+    selectHiddenAccountIds,
+    useAccountAlerts,
+} from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     FeatureFlag,
@@ -46,19 +52,27 @@ export const useReceiveNavigation = ({
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
     const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const hiddenAccountIds = useSelector((state: NativeHiddenAccountsRootState) =>
+        selectHiddenAccountIds(state, deviceStaticSessionId),
+    );
     const areDebugOnlyNetworksEnabled = useSelector((state: FeatureFlagsRootState) =>
         selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
     );
 
     const navigateToReceiveScreen = useCallback(
         (asset: TradingAssetOption) => {
-            const receiveAccounts = filterReceiveAccounts({
-                accounts,
-                supportedNetworks,
-                deviceState: deviceStaticSessionId ?? undefined,
-                symbol: asset.networkSymbol,
-                isDebug: areDebugOnlyNetworksEnabled,
-            });
+            // With every receive account of the network hidden, receive into them rather than
+            // starting a discovery of accounts that already exist.
+            const receiveAccounts = filterOutHiddenAccountsIfAnyShown(
+                filterReceiveAccounts({
+                    accounts,
+                    supportedNetworks,
+                    deviceState: deviceStaticSessionId ?? undefined,
+                    symbol: asset.networkSymbol,
+                    isDebug: areDebugOnlyNetworksEnabled,
+                }),
+                hiddenAccountIds,
+            );
             if (receiveAccounts.length > 1) {
                 navigationFn(ReceiveStackRoutes.ReceiveAccounts, {
                     asset,
@@ -87,6 +101,7 @@ export const useReceiveNavigation = ({
         },
         [
             accounts,
+            hiddenAccountIds,
             supportedNetworks,
             deviceStaticSessionId,
             areDebugOnlyNetworksEnabled,

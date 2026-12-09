@@ -5,11 +5,7 @@ import { type TradingType, getReceiveAccountPreselection } from '@suite-common/t
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
-import {
-    type CombinedSelectorsRootState,
-    selectVisibleDeviceAccountsByNetworkSymbolSorted,
-    tradingActions,
-} from '@suite-native/trading-state';
+import { tradingActions } from '@suite-native/trading-state';
 import {
     type ReceiveAccount,
     type TradeableAsset,
@@ -17,6 +13,8 @@ import {
 } from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
+
+import { usePickableReceiveAccounts } from '../usePickableReceiveAccounts';
 
 type ReceiveAccountSelector = (
     state: TradingRootState & AccountsRootState,
@@ -41,9 +39,7 @@ export const useReceiveAccountPreselectionEffect = ({
 
     const receiveAssetNetworkSymbol = getSymbolFromTradeableAsset(receiveAsset);
 
-    const accounts = useSelector((state: CombinedSelectorsRootState) =>
-        selectVisibleDeviceAccountsByNetworkSymbolSorted(state, receiveAssetNetworkSymbol ?? null),
-    );
+    const accounts = usePickableReceiveAccounts(receiveAssetNetworkSymbol ?? null);
     const selectedReceiveAccount = useSelector(selectReceiveAccount);
     const selectedSendAccount = useSelector((state: TradingRootState & AccountsRootState) =>
         selectSendAccount?.(state),

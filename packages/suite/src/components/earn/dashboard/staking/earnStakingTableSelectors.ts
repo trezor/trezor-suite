@@ -1,4 +1,9 @@
 import {
+    type HiddenAccountsRootState,
+    selectSelectedDeviceHiddenAccountIds,
+    selectSelectedDevicePickableAccounts,
+} from '@suite/account';
+import {
     type StakingAccessRootState,
     type StakingFiatRootState,
     type StakingPromoRootState,
@@ -9,6 +14,7 @@ import {
     selectStakingAccountAmount,
     selectStakingPromoProductDescriptors,
 } from '@suite-common/earn-staking';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import {
     createStableFiatRateKeys,
     selectBaseCurrency,
@@ -30,7 +36,8 @@ import { BigNumber } from '@trezor/utils';
 
 export type EarnStakingTableRootState = StakingFiatRootState &
     StakingAccessRootState &
-    StakingPromoRootState;
+    StakingPromoRootState &
+    HiddenAccountsRootState;
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<EarnStakingTableRootState>();
 
@@ -105,24 +112,41 @@ const selectEarnStakingCandidateAccounts = createMemoizedSelector(
         ),
 );
 
+// A hidden account is offered only when its network has no shown account that can stake, so a
+// hidden account with funds can still stake beside a shown one that cannot. One already staking
+// stays among the positions either way.
 export const selectEarnStakingStakeableAccounts = createMemoizedSelector(
-    [selectState, selectEarnStakingCandidateAccounts],
-    (state, accounts): readonly Account[] =>
+    [selectState, selectEarnStakingCandidateAccounts, selectSelectedDeviceHiddenAccountIds],
+    (state, accounts, hiddenAccountIds): readonly Account[] =>
         returnStableArrayIfEmpty(
             createStableAccounts(
-                ...accounts.filter(account => hasDashboardMinimum(state, account)),
+                ...filterOutHiddenAccountsIfAnyShown(
+                    accounts.filter(account => hasDashboardMinimum(state, account)),
+                    hiddenAccountIds,
+                ),
             ),
         ),
 );
 
+// A hidden account here only tells the user it lacks funds, so it shows only when its network has
+// no shown account at all; otherwise a hidden empty account would sit beside a shown one.
+const selectPickableDeviceAccounts = (state: EarnStakingTableRootState) =>
+    selectSelectedDevicePickableAccounts(state, selectVisibleDeviceAccounts(state));
+
 export const selectEarnStakingUnderfundedAccounts = createMemoizedSelector(
-    [selectState, selectEarnStakingCandidateAccounts],
-    (state, accounts): readonly Account[] =>
-        returnStableArrayIfEmpty(
+    [selectState, selectEarnStakingCandidateAccounts, selectPickableDeviceAccounts],
+    (state, accounts, pickableAccounts): readonly Account[] => {
+        const pickableAccountSet = new Set(pickableAccounts);
+
+        return returnStableArrayIfEmpty(
             createStableAccounts(
-                ...accounts.filter(account => !hasDashboardMinimum(state, account)),
+                ...accounts.filter(
+                    account =>
+                        pickableAccountSet.has(account) && !hasDashboardMinimum(state, account),
+                ),
             ),
-        ),
+        );
+    },
 );
 
 // A network the device supports and has no account on gets an activate row, unless its stake is

@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
+import { type HiddenAccountsRootState, selectHiddenAccountIds } from '@suite/account';
 import {
-    type SuiteSyncDataRootState,
+    filterOutHiddenAccountsIfAnyShown,
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
@@ -46,10 +47,13 @@ export function useAccountWithTokensOptions({
     expandedHiddenTokensGroups,
     staticSessionId,
 }: UseAccountWithTokensOptionsProps): AccountWithTokensOption[] {
-    const baseAccounts = useSelector(selectVisibleDeviceAccounts);
+    const visibleAccounts = useSelector(selectVisibleDeviceAccounts);
+    const hiddenAccountIds = useSelector((state: HiddenAccountsRootState) =>
+        selectHiddenAccountIds(state, staticSessionId),
+    );
 
-    const accounts = useSelector((state: SuiteSyncDataRootState) =>
-        selectAccountsWithSuiteSyncLabel(state, baseAccounts, staticSessionId),
+    const accounts = useSelector((state: HiddenAccountsRootState) =>
+        selectAccountsWithSuiteSyncLabel(state, visibleAccounts, staticSessionId),
     );
 
     const fiatRates = useSelector(selectCurrentFiatRates);
@@ -72,7 +76,7 @@ export function useAccountWithTokensOptions({
             networkSymbolFilter,
         );
 
-        return networkAccounts
+        const accountsWithBalance = networkAccounts
             .map(account => {
                 const { shownWithBalance, hiddenWithBalance } = getTokens({
                     tokens: account.tokens ?? [],
@@ -108,7 +112,23 @@ export function useAccountWithTokensOptions({
                     tokens.length > 0 ||
                     hiddenTokens.length > 0,
             );
-    }, [fiatRatesRef, throttledAccounts, networkSymbolFilter, baseCurrencyCode, tokenDefinitions]);
+        // Hidden accounts are offered only when no other account of the network can send.
+        const pickableAccounts = new Set(
+            filterOutHiddenAccountsIfAnyShown(
+                accountsWithBalance.map(({ account }) => account),
+                hiddenAccountIds,
+            ),
+        );
+
+        return accountsWithBalance.filter(({ account }) => pickableAccounts.has(account));
+    }, [
+        fiatRatesRef,
+        throttledAccounts,
+        networkSymbolFilter,
+        baseCurrencyCode,
+        tokenDefinitions,
+        hiddenAccountIds,
+    ]);
 
     return useMemo(() => {
         const accountsWithTokens: AccountWithTokensOption[] = [];

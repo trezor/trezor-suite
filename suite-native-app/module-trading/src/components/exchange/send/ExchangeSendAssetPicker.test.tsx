@@ -22,6 +22,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { Form } from '@suite-native/forms';
 import { getTranslation, localeReducer } from '@suite-native/intl';
+import { appSettingsInitialState } from '@suite-native/settings';
 import {
     type PreloadedStatePartial,
     createLightStore,
@@ -150,6 +151,7 @@ describe('ExchangeSendAssetPicker', () => {
                 locale: localeReducer,
                 device: createStaticReducer(deviceInitialState),
                 featureFlags: createStaticReducer(featureFlagsInitialState),
+                appSettings: createStaticReducer(appSettingsInitialState),
                 messageSystem: createStaticReducer(messageSystemInitialState),
                 suiteSync: createStaticReducer(initialSuiteSyncState),
                 suiteSyncData: createStaticReducer(initialSuiteSyncDataState),

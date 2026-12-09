@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
+import { selectSelectedDeviceHiddenAccountIds } from '@suite/account';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectVisibleDeviceAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
@@ -22,6 +23,8 @@ export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps)
     networks: NetworkSymbol[];
 } {
     const accounts = useSelector(selectVisibleDeviceAccountsWithSuiteSyncLabel);
+    // shallowEqual sees no keys on a Set, so it would never notice the hidden accounts change.
+    const hiddenAccountIds = useSelector(selectSelectedDeviceHiddenAccountIds, Object.is);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const fiatRates = useSelector(selectCurrentFiatRates);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
@@ -47,8 +50,10 @@ export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps)
             tokenDefinitions,
             baseCurrencyCode,
             fiatRates: currentFiatRates,
+            hiddenAccountIds,
         });
     }, [
+        hiddenAccountIds,
         hasFiatRates,
         fiatRatesRef,
         throttledAccounts,

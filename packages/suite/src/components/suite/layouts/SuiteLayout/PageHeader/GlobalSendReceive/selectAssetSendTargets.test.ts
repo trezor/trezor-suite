@@ -1,7 +1,11 @@
+import { type HiddenAccountsRootState } from '@suite/account';
+import { suiteSettingsInitialState } from '@suite/settings';
 import { type AssetAccountsRootState } from '@suite-common/assets';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
+import { messageSystemInitialState } from '@suite-common/message-system';
+import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey, getWalletAssetKey } from '@suite-common/wallet-core';
@@ -23,10 +27,16 @@ const usdcKey: WalletAssetKey = getWalletAssetKey({
     contractAddress: usdcAddress,
 });
 
+type State = AssetAccountsRootState & HiddenAccountsRootState;
+
 const buildState = (
     accounts: Account[],
     stakingPositions: Partial<Record<AccountKey, readonly StakingPosition[]>> = {},
-): AssetAccountsRootState => ({
+): State => ({
+    suiteSettings: suiteSettingsInitialState,
+    suiteSync: initialSuiteSyncState,
+    suiteSyncData: initialSuiteSyncDataState,
+    messageSystem: messageSystemInitialState,
     earn: { staking: mockStakingState({ positions: stakingPositions }) },
     wallet: { accounts },
     device: {
@@ -86,7 +96,7 @@ describe('selectAssetSendTargets', () => {
     });
 
     it('returns nothing without a selected device', () => {
-        const state: AssetAccountsRootState = {
+        const state: State = {
             ...buildState([ethAccount(0)]),
             device: { devices: [], buttonRequestsByPath: {} },
         };

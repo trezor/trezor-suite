@@ -8,6 +8,7 @@ type ResolveStakingPromoAccountsParams = {
     access: StakingProductAccess | null;
     accounts: Account[];
     isAccountStakingActive: (account: Account) => boolean;
+    isAccountHidden: (account: Account) => boolean;
     isDeviceInViewOnlyMode: boolean;
 };
 
@@ -24,6 +25,7 @@ export const resolveStakingPromoAccounts = ({
     access,
     accounts,
     isAccountStakingActive,
+    isAccountHidden,
     isDeviceInViewOnlyMode,
 }: ResolveStakingPromoAccountsParams): StakingPromoAccountsResolution => {
     if (access === null || access === 'hidden') {
@@ -43,7 +45,16 @@ export const resolveStakingPromoAccounts = ({
     const support: NavigableStakingSupport = isDeviceInViewOnlyMode ? 'read-only' : access;
 
     if (support === 'manage') {
-        return { type: 'navigate', support, navigableAccounts: accountsForSymbol };
+        // A hidden account is offered only to manage its position, or when all of them are hidden.
+        const shownAccounts = accountsForSymbol.filter(
+            account => !isAccountHidden(account) || isAccountStakingActive(account),
+        );
+
+        return {
+            type: 'navigate',
+            support,
+            navigableAccounts: shownAccounts.length > 0 ? shownAccounts : accountsForSymbol,
+        };
     }
 
     const stakedAccounts = accountsForSymbol.filter(isAccountStakingActive);

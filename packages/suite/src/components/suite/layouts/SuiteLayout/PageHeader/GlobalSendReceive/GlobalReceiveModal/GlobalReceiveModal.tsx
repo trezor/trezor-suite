@@ -1,17 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type HiddenAccountsRootState, selectHiddenAccountIds } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { ReceiveTokenMetadataProvider, useGlobalReceiveAssets } from '@suite-common/receive';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { selectAccounts, selectEnabledNetworks } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { useModal } from '#src/components/suite/asset-picker/hooks/useModal';
@@ -46,7 +49,7 @@ export const GlobalReceiveModal = ({
     onSubmit,
 }: GlobalReceiveModalProps) => {
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
-    const accounts = useSelector(selectAccounts);
+    const allAccounts = useSelector(selectAccounts);
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const isDebug = useSelector(selectIsDebugModeActive);
@@ -60,6 +63,9 @@ export const GlobalReceiveModal = ({
     const accountModal = useModal();
 
     const staticSessionId = device?.state?.staticSessionId;
+    const hiddenAccountIds = useSelector((state: HiddenAccountsRootState) =>
+        selectHiddenAccountIds(state, staticSessionId ?? null),
+    );
     const isNetworkSetupAvailable =
         !!device?.connected &&
         !!device.available &&
@@ -71,6 +77,22 @@ export const GlobalReceiveModal = ({
     const [activeTab, setActiveTab] = useState<GlobalReceiveTab>(
         isBitcoinOnlyFirmware ? 'accounts' : 'assets',
     );
+    // Hidden accounts are offered only when the network has no other account to receive to.
+    const getReceiveAccounts = useCallback(
+        (symbol: NetworkSymbol): Account[] => [
+            ...filterOutHiddenAccountsIfAnyShown(
+                filterReceiveAccounts({
+                    accounts: allAccounts,
+                    supportedNetworks,
+                    deviceState: staticSessionId,
+                    symbol,
+                    isDebug,
+                }),
+                hiddenAccountIds,
+            ),
+        ],
+        [allAccounts, hiddenAccountIds, isDebug, staticSessionId, supportedNetworks],
+    );
     const [selectedAsset, setSelectedAsset] = useState(initialAsset);
     const [wasSelectedAssetNetworkInactive, setWasSelectedAssetNetworkInactive] = useState(
         initialAsset !== undefined && !enabledNetworks.includes(initialAsset.networkSymbol),
@@ -80,14 +102,8 @@ export const GlobalReceiveModal = ({
             return [];
         }
 
-        return filterReceiveAccounts({
-            accounts,
-            supportedNetworks,
-            deviceState: staticSessionId,
-            symbol: selectedAsset.networkSymbol,
-            isDebug,
-        });
-    }, [accounts, isDebug, selectedAsset, staticSessionId, supportedNetworks]);
+        return getReceiveAccounts(selectedAsset.networkSymbol);
+    }, [getReceiveAccounts, selectedAsset, staticSessionId]);
     const [receiveStep, setReceiveStep] = useState<GlobalReceiveStep>(() => {
         if (initialAsset === undefined) {
             return 'search';
@@ -117,13 +133,7 @@ export const GlobalReceiveModal = ({
 
     const continueWithAsset = useCallback(
         (asset: TradingAssetOption) => {
-            const eligibleAccounts = filterReceiveAccounts({
-                accounts,
-                supportedNetworks,
-                deviceState: staticSessionId,
-                symbol: asset.networkSymbol,
-                isDebug,
-            });
+            const eligibleAccounts = getReceiveAccounts(asset.networkSymbol);
             const [onlyAccount] = eligibleAccounts;
             const isNetworkEnabled = enabledNetworks.includes(asset.networkSymbol);
             const isSetupRequired = isNetworkSetupRequired({
@@ -152,15 +162,7 @@ export const GlobalReceiveModal = ({
 
             setReceiveStep('account');
         },
-        [
-            accounts,
-            enabledNetworks,
-            isDebug,
-            isNetworkSetupAvailable,
-            staticSessionId,
-            submitSelection,
-            supportedNetworks,
-        ],
+        [enabledNetworks, getReceiveAccounts, isNetworkSetupAvailable, submitSelection],
     );
 
     const isAssetDisabled = useCallback(
@@ -169,27 +171,14 @@ export const GlobalReceiveModal = ({
                 return false;
             }
 
-            const eligibleAccounts = filterReceiveAccounts({
-                accounts,
-                supportedNetworks,
-                deviceState: staticSessionId,
-                symbol: asset.networkSymbol,
-                isDebug,
-            });
+            const eligibleAccounts = getReceiveAccounts(asset.networkSymbol);
 
             return isNetworkSetupRequired({
                 isNetworkEnabled: enabledNetworks.includes(asset.networkSymbol),
                 eligibleAccountCount: eligibleAccounts.length,
             });
         },
-        [
-            accounts,
-            enabledNetworks,
-            isDebug,
-            isNetworkSetupAvailable,
-            staticSessionId,
-            supportedNetworks,
-        ],
+        [enabledNetworks, getReceiveAccounts, isNetworkSetupAvailable],
     );
 
     const handleTabChange = (tab: GlobalReceiveTab) => {

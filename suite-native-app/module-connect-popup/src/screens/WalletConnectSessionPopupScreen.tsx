@@ -10,7 +10,11 @@ import {
     sessionProposalApproveThunk,
     sessionProposalRejectThunk,
 } from '@suite-common/walletconnect';
-import { AccountsListItem } from '@suite-native/accounts';
+import {
+    AccountsListItem,
+    type NativeHiddenAccountsRootState,
+    selectSelectedDevicePickableAccounts,
+} from '@suite-native/accounts';
 import {
     Badge,
     BannerInline,
@@ -51,7 +55,7 @@ export const WalletConnectSessionPopupScreen = () => {
     const { dispatch } = useServices(injectDispatch);
     const pendingProposal = useSelector(selectPendingProposal);
     const accounts = useSelector(selectAllAccountsToList);
-    const selectableAccounts = useMemo<Account[]>(
+    const supportedAccounts = useMemo<Account[]>(
         () =>
             pendingProposal?.networks
                 .filter(network => network.status === 'active')
@@ -59,6 +63,9 @@ export const WalletConnectSessionPopupScreen = () => {
                     accounts.filter(account => account.symbol === network.symbol),
                 ) ?? [],
         [accounts, pendingProposal?.networks],
+    );
+    const selectableAccounts = useSelector((state: NativeHiddenAccountsRootState) =>
+        selectSelectedDevicePickableAccounts(state, supportedAccounts),
     );
     const [selectedDefaultAccount, setSelectedDefaultAccount] = useState<Account | null>(
         selectableAccounts[0] || null,

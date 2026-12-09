@@ -8,10 +8,18 @@ import { Translation } from '@suite-native/intl';
 import { ReceiveStackRoutes } from '@suite-native/navigation';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
+import {
+    type NativeHiddenAccountsRootState,
+    selectSelectedDeviceHiddenAccountCount,
+} from '../../hiddenAccountsSelectors';
+import { type NativeAccountsRootState } from '../../selectors';
+
 const PLACEHOLDER_HEIGHT = 380;
 
 type AccountsListEmptyPlaceholderProps = {
     isFilterEmpty?: boolean;
+    /** The list leaves hidden accounts out, so it can be empty only because all are hidden. */
+    areHiddenAccountsExcluded?: boolean;
 };
 
 const titleVariant = prepareNativeStyle(_ => ({
@@ -22,6 +30,7 @@ const titleVariant = prepareNativeStyle(_ => ({
 
 export const AccountsListEmptyPlaceholder = ({
     isFilterEmpty,
+    areHiddenAccountsExcluded = false,
 }: AccountsListEmptyPlaceholderProps) => {
     const { applyStyle } = useNativeStyles();
     const route = useRoute();
@@ -31,6 +40,10 @@ export const AccountsListEmptyPlaceholder = ({
         route.name === ReceiveStackRoutes.ReceiveAddress;
 
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const hiddenAccountCount = useSelector(
+        (state: NativeHiddenAccountsRootState & NativeAccountsRootState) =>
+            selectSelectedDeviceHiddenAccountCount(state),
+    );
 
     const pictogramTitleHeaderProps: Omit<PictogramTitleHeaderProps, 'variant'> = (() => {
         if (!isFilterEmpty) {
@@ -63,6 +76,9 @@ export const AccountsListEmptyPlaceholder = ({
             ),
         };
     })();
+
+    // Every account is hidden, not missing: the toggle below the list shows them.
+    if (areHiddenAccountsExcluded && hiddenAccountCount > 0) return null;
 
     return (
         <Box style={applyStyle(titleVariant)}>

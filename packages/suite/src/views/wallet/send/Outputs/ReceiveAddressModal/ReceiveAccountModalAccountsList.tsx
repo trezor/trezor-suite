@@ -1,3 +1,4 @@
+import { selectPickableAccounts } from '@suite/account';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectAccountsByDeviceStateAndNetworkSymbol } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -8,6 +9,8 @@ import { arrayPartition } from '@trezor/utils';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { ReceiveAccountItem } from './ReceiveAccountItem';
+
+const EMPTY_ACCOUNTS: readonly Account[] = [];
 
 interface ReceiveAccountModalAccountsListProps {
     wallet: TrezorDevice;
@@ -22,8 +25,12 @@ export const ReceiveAccountModalAccountsList = ({
 }: ReceiveAccountModalAccountsListProps) => {
     const accounts = useSelector(state =>
         wallet.state
-            ? selectAccountsByDeviceStateAndNetworkSymbol(state, wallet.state, symbol)
-            : [],
+            ? selectPickableAccounts(
+                  state,
+                  selectAccountsByDeviceStateAndNetworkSymbol(state, wallet.state, symbol),
+                  wallet.state.staticSessionId ?? null,
+              )
+            : EMPTY_ACCOUNTS,
     );
 
     if (accounts.length === 0) {
@@ -38,7 +45,7 @@ export const ReceiveAccountModalAccountsList = ({
     }
 
     const [emptyAccounts, nonEmptyAccounts] = arrayPartition(
-        accounts,
+        [...accounts],
         account => account.balance === '0',
     );
 

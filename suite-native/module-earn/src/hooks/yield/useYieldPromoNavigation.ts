@@ -4,14 +4,22 @@ import { useSelector, useStore } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectIsDeviceInViewOnlyMode } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectIsDeviceInViewOnlyMode,
+} from '@suite-common/device';
 import {
     type AccountsRootState,
     type YieldPromoListItem,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { useAccountAlerts } from '@suite-native/accounts';
+import {
+    type NativeHiddenAccountsRootState,
+    selectPickableAccounts,
+    useAccountAlerts,
+} from '@suite-native/accounts';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useBottomSheetModalControls } from '@suite-native/atoms';
 import {
@@ -33,7 +41,7 @@ import { useEarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfoli
 type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.YieldNavigator>;
 
 export const useYieldPromoNavigation = () => {
-    const store = useStore<AccountsRootState & DeviceRootState>();
+    const store = useStore<AccountsRootState & DeviceRootState & NativeHiddenAccountsRootState>();
     const navigation = useNavigation<NavigationProp>();
     const { analytics } = useServices(injectNativeAnalytics);
     const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
@@ -189,10 +197,13 @@ export const useYieldPromoNavigation = () => {
                 return;
             }
 
-            const accounts = selectVisibleDeviceAccounts(store.getState());
-
-            const accountsForNetwork = accounts.filter(
-                account => account.symbol === item.networkSymbol,
+            const state = store.getState();
+            const accountsForNetwork = selectPickableAccounts(
+                state,
+                selectVisibleDeviceAccounts(state).filter(
+                    account => account.symbol === item.networkSymbol,
+                ),
+                selectDeviceStaticSessionId(state),
             );
 
             if (accountsForNetwork.length === 0) {
@@ -223,7 +234,7 @@ export const useYieldPromoNavigation = () => {
             }
 
             pendingSheetRef.current = { from: 'choose-account-sheet', item };
-            setChosenAccounts(accountsForNetwork);
+            setChosenAccounts([...accountsForNetwork]);
             setChosenYieldItem(item);
             openSelectAccountSheet();
             reportYieldEntryNavigation({

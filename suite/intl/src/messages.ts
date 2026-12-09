@@ -6504,6 +6504,15 @@ export const messages = defineMessages({
         defaultMessage:
             'Allow your Trezor to scan wallet addresses beyond the default 20 unused addresses during recovery if transactions are missing.',
     },
+    TR_EXPERIMENTAL_HIDE_ACCOUNTS: {
+        id: 'TR_EXPERIMENTAL_HIDE_ACCOUNTS',
+        defaultMessage: 'Hide accounts',
+    },
+    TR_EXPERIMENTAL_HIDE_ACCOUNTS_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_HIDE_ACCOUNTS_DESCRIPTION',
+        defaultMessage:
+            'Hide accounts you no longer use from the sidebar and from account pickers when sending, receiving and trading. Hidden accounts still count towards your balance. Requires Suite Sync, which syncs your hidden accounts across devices.',
+    },
     TR_EXPERIMENTAL_MCP_SERVER: {
         id: 'TR_EXPERIMENTAL_MCP_SERVER',
         defaultMessage: 'MCP server',
@@ -8250,6 +8259,27 @@ export const messages = defineMessages({
     TR_UNHIDE_TOKEN: {
         id: 'TR_UNHIDE_TOKEN',
         defaultMessage: 'Show token',
+    },
+    TR_HIDE_ACCOUNT: {
+        id: 'TR_HIDE_ACCOUNT',
+        defaultMessage: 'Hide account',
+    },
+    TR_UNHIDE_ACCOUNT: {
+        id: 'TR_UNHIDE_ACCOUNT',
+        defaultMessage: 'Show account',
+    },
+    TR_HIDE_ACCOUNT_WITH_BALANCE_HEADING: {
+        id: 'TR_HIDE_ACCOUNT_WITH_BALANCE_HEADING',
+        defaultMessage: 'Hide an account with funds?',
+    },
+    TR_HIDE_ACCOUNT_WITH_BALANCE_DESCRIPTION: {
+        id: 'TR_HIDE_ACCOUNT_WITH_BALANCE_DESCRIPTION',
+        defaultMessage:
+            'This account still holds funds. Once hidden, it is left out of the sidebar and of account pickers when sending, receiving and trading, but its funds still count towards your balance. You can show it again anytime.',
+    },
+    TR_HIDDEN_ACCOUNTS: {
+        id: 'TR_HIDDEN_ACCOUNTS',
+        defaultMessage: 'Hidden accounts ({count})',
     },
     TR_HIDE_COLLECTION: {
         id: 'TR_HIDE_COLLECTION',

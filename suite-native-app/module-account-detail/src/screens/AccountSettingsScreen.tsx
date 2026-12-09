@@ -29,6 +29,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AccountRenameButton } from '../components/AccountRenameButton';
 import { AccountSettingsRemoveCoinButton } from '../components/AccountSettingsRemoveCoinButton';
 import { AccountSettingsShowXpubButton } from '../components/AccountSettingsShowXpubButton';
+import { AccountSettingsVisibilityButton } from '../components/AccountSettingsVisibilityButton';
 
 interface AccountDetailSettingsRowProps {
     title: ReactNode;
@@ -139,6 +140,9 @@ export const AccountSettingsScreen = ({
                     )}
                 </VStack>
                 <VStack spacing="sp12">
+                    {!isPortfolioTrackerDevice && (
+                        <AccountSettingsVisibilityButton account={account} />
+                    )}
                     {isUtxoBasedAccount && (
                         <AccountSettingsShowXpubButton accountKey={account.key} />
                     )}

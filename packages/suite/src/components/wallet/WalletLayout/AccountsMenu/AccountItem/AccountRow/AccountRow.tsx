@@ -7,7 +7,11 @@ import { TokenIcon } from '@trezor/product-components';
 
 import { AccountItemContent } from './AccountItemContent/AccountItemContent';
 
-const Container = styled.button<{ $isActive?: boolean; $isCollapsed?: boolean }>`
+const Container = styled.button<{
+    $isActive?: boolean;
+    $isCollapsed?: boolean;
+    $isDimmed?: boolean;
+}>`
     display: flex;
     align-items: center;
     padding: 8px;
@@ -38,6 +42,12 @@ const Container = styled.button<{ $isActive?: boolean; $isCollapsed?: boolean }>
             box-shadow: ${theme.elementShadowElevated};
         `}
 
+    ${({ $isDimmed }) =>
+        $isDimmed &&
+        css`
+            opacity: 0.6;
+        `}
+
     ${({ $isCollapsed }) =>
         $isCollapsed
             ? css`
@@ -52,6 +62,7 @@ export type AccountRowProps = {
     isSelected: boolean;
     handleHeaderClick: () => void;
     isCollapsed?: boolean;
+    isDimmed?: boolean;
     dataTestKey: string;
     tokenCount: number;
     hasStaking: boolean;
@@ -66,6 +77,7 @@ export const AccountRow = ({
     isSelected,
     handleHeaderClick,
     isCollapsed = false,
+    isDimmed = false,
     dataTestKey,
     tokenCount,
     hasStaking,
@@ -78,6 +90,7 @@ export const AccountRow = ({
     <Container
         $isCollapsed={isCollapsed}
         $isActive={isSelected}
+        $isDimmed={isDimmed}
         onClick={handleHeaderClick}
         onFocus={event => onFocusChange(event.currentTarget.matches(':focus-visible'))}
         onBlur={() => onFocusChange(false)}

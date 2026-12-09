@@ -1,4 +1,7 @@
+import { suiteSettingsInitialState } from '@suite/settings';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -22,6 +25,10 @@ const buildState = (accounts: Account[]): ReceiveAccountsByNetworkSymbolState =>
     },
     networks: mockNetworksState([btcSymbol, ethSymbol]),
     debug: { showDebugMenu: false },
+    suiteSettings: suiteSettingsInitialState,
+    suiteSync: initialSuiteSyncState,
+    suiteSyncData: initialSuiteSyncDataState,
+    messageSystem: messageSystemInitialState,
 });
 
 const account = (symbol: NetworkSymbol, index: number, overrides: Partial<Account> = {}) =>

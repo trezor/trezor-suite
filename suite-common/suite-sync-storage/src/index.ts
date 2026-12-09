@@ -35,5 +35,5 @@ export type { AddressTable, SuiteSyncAddress } from './data/AddressTable';
 export { createSuiteSyncAddressId } from './data/AddressTable';
 export type { OutputTable, SuiteSyncOutput } from './data/OutputTable';
 export { createSuiteSyncOutputId } from './data/OutputTable';
-export type { AccountTable, SuiteSyncAccount } from './data/AccountTable';
+export type { AccountTable, SuiteSyncAccount, SuiteSyncAccountId } from './data/AccountTable';
 export { createSuiteSyncAccountId } from './data/AccountTable';

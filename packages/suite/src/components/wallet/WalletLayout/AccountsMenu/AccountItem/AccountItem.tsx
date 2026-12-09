@@ -7,6 +7,7 @@ import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/
 import { CollapsedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/CollapsedSidebarOnly';
 import { ExpandedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/ExpandedSidebarOnly';
 
+import { AccountContextMenu } from './AccountContextMenu';
 import { AccountItemContent } from './AccountRow/AccountItemContent/AccountItemContent';
 import { AccountRow } from './AccountRow/AccountRow';
 
@@ -18,6 +19,7 @@ type AccountItemProps = {
     hasStaking: boolean;
     dataTestKey: string;
     isFiatLoading: boolean;
+    isHidden?: boolean;
 };
 
 export const AccountItem = memo(
@@ -29,6 +31,7 @@ export const AccountItem = memo(
         isFiatLoading,
         tokenCount,
         hasStaking,
+        isHidden = false,
     }: AccountItemProps) => {
         const { accountType, index, symbol } = account;
         const [isFocused, setIsFocused] = useState(false);
@@ -59,12 +62,15 @@ export const AccountItem = memo(
         return (
             <>
                 <ExpandedSidebarOnly>
-                    <AccountRow
-                        {...commonProps}
-                        isSelected={isSelected}
-                        handleHeaderClick={handleHeaderClick}
-                        onFocusChange={setIsFocused}
-                    />
+                    <AccountContextMenu account={account} dataTestKey={dataTestKey}>
+                        <AccountRow
+                            {...commonProps}
+                            isSelected={isSelected}
+                            isDimmed={isHidden}
+                            handleHeaderClick={handleHeaderClick}
+                            onFocusChange={setIsFocused}
+                        />
+                    </AccountContextMenu>
                 </ExpandedSidebarOnly>
                 <CollapsedSidebarOnly>
                     <Column alignItems="center" width="100%">

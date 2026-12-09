@@ -1,6 +1,11 @@
 import { type CryptoId } from 'invity-api';
 
+import { type HiddenAccountsRootState } from '@suite/account';
+import { suiteSettingsInitialState } from '@suite/settings';
 import { deviceReducerInitialState } from '@suite-common/device';
+import { messageSystemInitialState } from '@suite-common/message-system';
+import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
+import { createSuiteSyncAccountId } from '@suite-common/suite-sync-storage';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
@@ -11,6 +16,7 @@ import {
 import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
+import { asWalletDescriptor } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingFormAccount } from './useTradingFormAccount';
@@ -19,6 +25,7 @@ import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtra
 const ethSymbol = asNetworkSymbol('eth');
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
+const WALLET_DESCRIPTOR = asWalletDescriptor('1stTestnetAddress');
 
 const FIRST_ELIGIBLE_ACCOUNT: Account = mockWalletAccount({
     symbol: ethSymbol,
@@ -34,6 +41,16 @@ const DEFAULT_BTC_ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('btc'),
     descriptor: asAccountDescriptor('xpubDefaultBtc'),
     balance: '0',
+});
+const FUNDED_BTC_ACCOUNT: Account = mockWalletAccount({
+    symbol: asNetworkSymbol('btc'),
+    descriptor: asAccountDescriptor('xpubFundedBtc'),
+    balance: '100000',
+});
+const SECOND_FUNDED_BTC_ACCOUNT: Account = mockWalletAccount({
+    symbol: asNetworkSymbol('btc'),
+    descriptor: asAccountDescriptor('xpubSecondFundedBtc'),
+    balance: '100000',
 });
 const INELIGIBLE_TRADE_ACCOUNT: Account = mockWalletAccount({
     symbol: ethSymbol,
@@ -61,10 +78,51 @@ const TOKEN_ACCOUNT: Account = mockWalletAccount({
     ],
 });
 
+type TestState = TradingFormAccountRootState & HiddenAccountsRootState;
+
+// Turns account hiding on and marks `hiddenAccounts` hidden in the wallet's Suite Sync data.
+const buildHiddenAccountsState = (hiddenAccounts: Account[]): HiddenAccountsRootState => ({
+    device: deviceReducerInitialState,
+    suiteSettings: { ...suiteSettingsInitialState, experimental: ['hide-accounts'] },
+    suiteSync: {
+        ...initialSuiteSyncState,
+        settings: { ...initialSuiteSyncState.settings, isSuiteSyncEnabled: true },
+    },
+    suiteSyncData: {
+        ...initialSuiteSyncDataState,
+        wallets: {
+            [WALLET_DESCRIPTOR]: {
+                wallet: { walletDescriptor: WALLET_DESCRIPTOR, label: null },
+                accounts: Object.fromEntries(
+                    hiddenAccounts.map(account => {
+                        const id = createSuiteSyncAccountId(account.descriptor, account.symbol);
+
+                        return [
+                            id,
+                            {
+                                id,
+                                accountDescriptor: account.descriptor,
+                                networkSymbol: account.symbol,
+                                label: null,
+                                isHidden: true,
+                            },
+                        ];
+                    }),
+                ),
+                addresses: {},
+                outputs: {},
+            },
+        },
+    },
+    messageSystem: messageSystemInitialState,
+});
+
 const buildState = (
     accounts: Account[],
     sellTradingAccountKey?: AccountKey,
-): TradingFormAccountRootState => ({
+    hiddenAccounts: Account[] = [],
+): TestState => ({
+    ...buildHiddenAccountsState(hiddenAccounts),
     device: {
         ...deviceReducerInitialState,
         selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
@@ -86,9 +144,10 @@ const buildState = (
 const renderForSell = (
     sellTradingAccountKey?: AccountKey,
     accounts: Account[] = [FIRST_ELIGIBLE_ACCOUNT, TRADE_ACCOUNT],
+    hiddenAccounts: Account[] = [],
 ) => {
-    const { services } = createTestCompositionRoot<void, TradingFormAccountRootState>({
-        preloadedState: buildState(accounts, sellTradingAccountKey),
+    const { services } = createTestCompositionRoot<void, TestState>({
+        preloadedState: buildState(accounts, sellTradingAccountKey, hiddenAccounts),
     });
     const { result } = renderHookWithStoreProvider(() => useTradingFormAccount('sell'), {
         services,
@@ -133,11 +192,33 @@ describe('useTradingFormAccount – sell account across redirect', () => {
     });
 });
 
+describe('useTradingFormAccount – hidden accounts', () => {
+    it('preselects a shown account that can trade rather than a hidden one', () => {
+        const result = renderForSell(
+            undefined,
+            [FIRST_ELIGIBLE_ACCOUNT, FUNDED_BTC_ACCOUNT, SECOND_FUNDED_BTC_ACCOUNT],
+            [FUNDED_BTC_ACCOUNT],
+        );
+
+        expect(result.current.account?.key).toBe(SECOND_FUNDED_BTC_ACCOUNT.key);
+    });
+
+    it('keeps a hidden account the user chose for trading', () => {
+        const result = renderForSell(
+            TRADE_ACCOUNT.key,
+            [FIRST_ELIGIBLE_ACCOUNT, TRADE_ACCOUNT],
+            [TRADE_ACCOUNT],
+        );
+
+        expect(result.current.account?.key).toBe(TRADE_ACCOUNT.key);
+    });
+});
+
 describe('useTradingFormAccount – prefilled token', () => {
     it('keeps the prefilled token as the default crypto id after the prefill is consumed', () => {
         const tradingReducer = prepareTradingReducer(mockExtraDependenciesForReducers);
         const baseState = buildState([TOKEN_ACCOUNT]);
-        const state: TradingFormAccountRootState = {
+        const state: TestState = {
             ...baseState,
             tokenDefinitions: {
                 [ethSymbol]: {
@@ -158,8 +239,8 @@ describe('useTradingFormAccount – prefilled token', () => {
                 },
             },
         };
-        const { services } = createTestCompositionRoot<void, TradingFormAccountRootState>({
-            reducer: (currentState: TradingFormAccountRootState = state, action) => ({
+        const { services } = createTestCompositionRoot<void, TestState>({
+            reducer: (currentState: TestState = state, action) => ({
                 ...currentState,
                 wallet: {
                     ...currentState.wallet,

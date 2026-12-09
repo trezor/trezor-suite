@@ -26,6 +26,8 @@ export const createStoreFromPreloadedState = <TState extends object = object>(
             settings: { localCurrency: 'usd', bitcoinAmountUnit: 0, addressDisplayType: 'chunked' },
         },
         locale: { systemLocaleCode: 'en', appLocaleCode: 'system' },
+        // Account lists read whether account hiding is turned on; the feature stays off.
+        appSettings: { experimentalFeatures: [] as string[] },
     };
 
     // Preserve discriminated unions from the input; mergeDeepObject otherwise merges their variants.

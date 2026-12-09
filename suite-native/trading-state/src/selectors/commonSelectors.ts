@@ -7,6 +7,7 @@ import {
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
 import {
     type TokenDefinitionsRootState,
     filterKnownTokens,
@@ -47,7 +48,12 @@ import {
     parseAccountKey,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
-import { selectAccountLabel, sortAccountsByNetworksAndAccountTypes } from '@suite-native/accounts';
+import {
+    type NativeHiddenAccountsRootState,
+    selectAccountLabel,
+    selectSelectedDeviceHiddenAccountIds,
+    sortAccountsByNetworksAndAccountTypes,
+} from '@suite-native/accounts';
 import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
 import { type LocaleSliceRootState } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
@@ -74,7 +80,8 @@ export type CombinedSelectorsRootState = TradingRootStateWithDeviceAndAccounts &
     WalletSettingsRootState &
     TokensRootState &
     FeatureFlagsRootState &
-    NetworksRootState;
+    NetworksRootState &
+    NativeHiddenAccountsRootState;
 
 const createTradingWithDeviceAndAccountsMemoizedSelector =
     createWeakMapSelector.withTypes<TradingRootStateWithDeviceAndAccounts>();
@@ -210,6 +217,7 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
     createCombinedMemoizedSelector(
         [
             selectVisibleDeviceAccounts,
+            selectSelectedDeviceHiddenAccountIds,
             selectTokenDefinitions,
             selectCurrentFiatRates,
             selectBaseCurrency,
@@ -219,6 +227,7 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
         ],
         (
             accounts,
+            hiddenAccountIds,
             tokenDefinitions,
             fiatRates,
             localCurrency,
@@ -240,7 +249,7 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
                 supportedNetworks,
             );
 
-            return sortedAccounts
+            const sections = sortedAccounts
                 .map<SectionListData<MyAsset, Account>[number]>((account: Account) => {
                     const networkTokenDefinitions = getSimpleCoinDefinitionsByNetwork(
                         tokenDefinitions,
@@ -335,6 +344,15 @@ export const selectAccountsWithTokensToSellSectionListByTradingType =
                     };
                 })
                 .filter(section => section.data.length > 0);
+            // Hidden accounts are offered only for a network with no other account to sell from.
+            const pickableAccounts = new Set(
+                filterOutHiddenAccountsIfAnyShown(
+                    sections.map(section => section.sectionData),
+                    hiddenAccountIds,
+                ),
+            );
+
+            return sections.filter(section => pickableAccounts.has(section.sectionData));
         },
     );
 

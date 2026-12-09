@@ -1,3 +1,5 @@
+import { NO_HIDDEN_ACCOUNT_IDS, filterOutHiddenAccountsIfAnyShown } from '@suite-common/suite-sync';
+import { type SuiteSyncAccountId } from '@suite-common/suite-sync-storage';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { isSellableAccount } from '@suite-common/trading';
 import { type RatesByKey } from '@suite-common/wallet-types';
@@ -27,6 +29,8 @@ export type BuildSellAssetRowsProps = {
     tokenDefinitions: TokenDefinitionsState | undefined;
     baseCurrencyCode: BaseCurrencyCode;
     fiatRates: RatesByKey;
+    /** Hidden accounts are offered only for a network with no other account to sell from. */
+    hiddenAccountIds?: ReadonlySet<SuiteSyncAccountId>;
 };
 
 export const buildSellAssetRows = ({
@@ -36,6 +40,7 @@ export const buildSellAssetRows = ({
     tokenDefinitions,
     baseCurrencyCode,
     fiatRates,
+    hiddenAccountIds = NO_HIDDEN_ACCOUNT_IDS,
 }: BuildSellAssetRowsProps): { assetRows: AssetRowOption[]; networks: NetworkSymbol[] } => {
     const getTokensWithBalance = (account: AccountWithOptionalLabel) => {
         const { shownWithBalance, hiddenWithBalance } = getTokens({
@@ -48,13 +53,16 @@ export const buildSellAssetRows = ({
         return shownWithBalance.concat(hiddenWithBalance);
     };
 
-    const validAccounts = accounts.filter(account => {
+    const sellableAccounts = accounts.filter(account => {
         if (!isSellableAccount(account)) {
             return false;
         }
 
         return new BigNumber(account.balance).gt(0) || getTokensWithBalance(account).length > 0;
     });
+    const validAccounts = [
+        ...filterOutHiddenAccountsIfAnyShown(sellableAccounts, hiddenAccountIds),
+    ];
 
     const networksInList = new Set(validAccounts.map(account => account.symbol));
     const networks = supportedNetworks.filter(symbol => networksInList.has(symbol));

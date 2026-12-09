@@ -28,15 +28,23 @@ type ResolveParams = {
     symbol: string;
     access: StakingProductAccess | null;
     accounts: Account[];
+    hiddenAccounts?: Account[];
     isDeviceInViewOnlyMode?: boolean;
 };
 
-const resolve = ({ symbol, access, accounts, isDeviceInViewOnlyMode = false }: ResolveParams) =>
+const resolve = ({
+    symbol,
+    access,
+    accounts,
+    hiddenAccounts = [],
+    isDeviceInViewOnlyMode = false,
+}: ResolveParams) =>
     resolveStakingPromoAccounts({
         symbol: asNetworkSymbol(symbol),
         access,
         accounts,
         isAccountStakingActive: account => stakedAccountKeys.has(account.key),
+        isAccountHidden: account => hiddenAccounts.includes(account),
         isDeviceInViewOnlyMode,
     });
 
@@ -166,6 +174,55 @@ describe('resolveStakingPromoAccounts', () => {
                     isDeviceInViewOnlyMode: true,
                 }),
             ).toEqual({ type: 'desktop-only' });
+        });
+    });
+
+    describe('with hidden accounts', () => {
+        it('leaves out a hidden account of a managed network', () => {
+            const shownEthAccount = createAccount('eth', 'eth3');
+
+            expect(
+                resolve({
+                    symbol: 'eth',
+                    access: 'manage',
+                    accounts: [unstakedEthAccount, shownEthAccount],
+                    hiddenAccounts: [unstakedEthAccount],
+                }),
+            ).toEqual({
+                type: 'navigate',
+                support: 'manage',
+                navigableAccounts: [shownEthAccount],
+            });
+        });
+
+        it('keeps a hidden account that stakes, so its position stays manageable', () => {
+            expect(
+                resolve({
+                    symbol: 'eth',
+                    access: 'manage',
+                    accounts: [stakedEthAccount, unstakedEthAccount],
+                    hiddenAccounts: [stakedEthAccount],
+                }),
+            ).toEqual({
+                type: 'navigate',
+                support: 'manage',
+                navigableAccounts: [stakedEthAccount, unstakedEthAccount],
+            });
+        });
+
+        it('offers the hidden accounts when every account of the network is hidden', () => {
+            expect(
+                resolve({
+                    symbol: 'eth',
+                    access: 'manage',
+                    accounts: [unstakedEthAccount],
+                    hiddenAccounts: [unstakedEthAccount],
+                }),
+            ).toEqual({
+                type: 'navigate',
+                support: 'manage',
+                navigableAccounts: [unstakedEthAccount],
+            });
         });
     });
 });

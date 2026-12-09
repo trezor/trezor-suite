@@ -18,4 +18,5 @@ export const mockSuiteSync = (): SuiteSync => ({
         updateOutputLabel: () => Promise.resolve(ok()),
         updateWalletLabel: () => Promise.resolve(ok()),
     },
+    updateAccountVisibility: () => Promise.resolve(ok()),
 });

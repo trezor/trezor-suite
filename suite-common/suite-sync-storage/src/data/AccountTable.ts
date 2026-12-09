@@ -16,6 +16,8 @@ export type SuiteSyncAccount = {
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
     label: string | null;
+    // Null for accounts stored before hiding existed, which counts as shown.
+    isHidden: boolean | null;
 };
 
 export type AccountTable = SuiteSyncTable<SuiteSyncAccount>;

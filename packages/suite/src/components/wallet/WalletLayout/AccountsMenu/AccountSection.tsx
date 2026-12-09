@@ -16,9 +16,15 @@ type AccountSectionProps = {
     account: Account;
     tokens: TokenInfo[];
     selected: boolean;
+    isHidden?: boolean;
 };
 
-export const AccountSection = ({ account, tokens, selected }: AccountSectionProps) => {
+export const AccountSection = ({
+    account,
+    tokens,
+    selected,
+    isHidden = false,
+}: AccountSectionProps) => {
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const rates = useSelector(selectCurrentFiatRates);
 
@@ -44,6 +50,7 @@ export const AccountSection = ({ account, tokens, selected }: AccountSectionProp
                 customFiatValue={fiatBalance ?? undefined}
                 tokenCount={tokens.length}
                 hasStaking={hasStaking}
+                isHidden={isHidden}
                 dataTestKey={`@account-menu/${account.symbol}/${account.accountType}/${account.index}`}
                 isFiatLoading={areTokenFiatRatesLoading(
                     accountWithVisibleTokens,

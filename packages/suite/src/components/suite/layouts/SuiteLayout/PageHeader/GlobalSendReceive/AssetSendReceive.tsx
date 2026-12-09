@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type HiddenAccountsRootState } from '@suite/account';
 import {
     type AssetAccountsRootState,
     type AssetTableState,
@@ -34,7 +35,7 @@ export const AssetSendReceive = ({ assetKey }: AssetSendReceiveProps) => {
     const contractAddress = useSelector((state: AssetTableState) =>
         selectListedWalletAssetContractAddress(state, assetKey),
     );
-    const sendTargets = useSelector((state: AssetAccountsRootState) =>
+    const sendTargets = useSelector((state: AssetAccountsRootState & HiddenAccountsRootState) =>
         selectAssetSendTargets(state, assetKey),
     );
     const receiveAccounts = useSelector((state: ReceiveAccountsByNetworkSymbolState) =>

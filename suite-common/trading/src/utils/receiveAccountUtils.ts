@@ -5,7 +5,7 @@ import { getUnusedAddressFromAccount } from '../utils';
 
 type GetReceiveAccountPreselectionParams = {
     receiveAssetNetworkSymbol: NetworkSymbol;
-    accounts: Account[];
+    accounts: readonly Account[];
     sendAccount?: Account;
 };
 

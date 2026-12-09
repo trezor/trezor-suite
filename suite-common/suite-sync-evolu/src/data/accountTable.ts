@@ -5,11 +5,15 @@ import {
     NonEmptyTrimmedString1000,
     type ObjectType,
     type QueryRows,
+    SqliteBoolean,
+    booleanToSqliteBoolean,
     createIdFromString,
     createQueryBuilder,
     id,
     nullOr,
     object,
+    optional,
+    sqliteBooleanToBoolean,
 } from '@evolu/common';
 
 import {
@@ -33,10 +37,21 @@ const accountTableColumns = {
     accountDescriptor: NonEmptyTrimmedString1000, // xpub, ypub, .. descriptor
     networkSymbol: NonEmptyTrimmedString100, // btc, ltc, eth, ...
     label: nullOr(NonEmptyTrimmedString1000),
+    isHidden: nullOr(SqliteBoolean),
 };
 
 export const AccountEvoluSchema: ObjectType<typeof accountTableColumns> =
     object(accountTableColumns);
+
+// An update may carry only some columns. Evolu writes each column separately, so a column left
+// out keeps its stored value: hiding an account keeps its label and relabeling keeps it hidden.
+const AccountEvoluUpdateSchema = object({
+    id: accountTableColumns.id,
+    accountDescriptor: accountTableColumns.accountDescriptor,
+    networkSymbol: accountTableColumns.networkSymbol,
+    label: optional(accountTableColumns.label),
+    isHidden: optional(accountTableColumns.isHidden),
+});
 
 /**
  * IMPORTANT: Only additive changes allowed. Schema MUST BE always backwards
@@ -48,10 +63,13 @@ export const AccountTableSchema = {
 
 const createQuery = createQueryBuilder(AccountTableSchema);
 
+type AccountTableUpdate = Pick<SuiteSyncAccount, 'accountDescriptor' | 'networkSymbol'> &
+    Partial<Pick<SuiteSyncAccount, 'label' | 'isHidden'>>;
+
 export class EvoluAccountTable implements AccountTable {
     constructor(private evolu: Evolu<typeof AccountTableSchema>) {}
 
-    update = ({ networkSymbol, accountDescriptor, label }: SuiteSyncAccount) => {
+    update = ({ networkSymbol, accountDescriptor, label, isHidden }: AccountTableUpdate) => {
         const idResult = AccountEvoluId.from(
             createIdFromString(createSuiteSyncAccountId(accountDescriptor, networkSymbol)),
         );
@@ -60,11 +78,14 @@ export class EvoluAccountTable implements AccountTable {
             return err(createSuiteSyncUpdateError(idResult.error));
         }
 
-        const validated = AccountEvoluSchema.fromUnknown({
+        const validated = AccountEvoluUpdateSchema.fromUnknown({
             id: idResult.value,
             accountDescriptor,
             networkSymbol,
-            label: normalizeLabel(label),
+            ...(label !== undefined && { label: normalizeLabel(label) }),
+            ...(isHidden !== undefined && {
+                isHidden: isHidden === null ? null : booleanToSqliteBoolean(isHidden),
+            }),
         });
 
         if (!validated.ok) {
@@ -97,6 +118,8 @@ export class EvoluAccountTable implements AccountTable {
                     accountDescriptor,
                     networkSymbol,
                     label: account.label,
+                    isHidden:
+                        account.isHidden === null ? null : sqliteBooleanToBoolean(account.isHidden),
                 });
             }
 

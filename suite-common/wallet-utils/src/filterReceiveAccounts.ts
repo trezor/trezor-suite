@@ -19,7 +19,7 @@ export const isDebugOnlyAccountType = (
 };
 
 type FilterReceiveAccountsProps = {
-    accounts: Account[];
+    accounts: readonly Account[];
     supportedNetworks: readonly NetworkSymbol[];
     deviceState?: StaticSessionId;
     symbol?: NetworkSymbol;

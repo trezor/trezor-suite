@@ -49,6 +49,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
                     networksFilter={networksFilter}
                     networkFilterType="accounts"
                     noHeaderPaddingTop
+                    canShowHiddenAccounts
                 >
                     <AccountsRediscoveryNeededWarning marginBottom="sp16" />
                 </AccountsListWithFilter>

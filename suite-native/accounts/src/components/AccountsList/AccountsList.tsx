@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
-import { type NetworksRootState } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
 import { useIsBottomInsetApplicable } from '@suite-native/navigation';
@@ -14,7 +13,8 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { AccountsListRow } from './AccountsListRow';
 import {
     type FilteredDeviceAccountListRow,
-    type NativeAccountsRootState,
+    type HiddenAccountsMode,
+    type NativeAccountsWithNetworksRootState,
     selectFilteredDeviceAccountListRows,
 } from '../../selectors';
 import { type OnSelectAccount } from '../../types';
@@ -27,6 +27,7 @@ type AccountsListProps = {
     isSendFlow?: boolean;
     tokenContract?: TokenAddress;
     networkFilter?: NetworkSymbol[];
+    hiddenAccountsMode?: HiddenAccountsMode;
     ListHeaderComponent?: ReactElement;
     ListEmptyComponent?: ReactElement;
     ListFooterComponent?: ReactElement;
@@ -50,6 +51,7 @@ export const AccountsList = ({
     isSendFlow = false,
     tokenContract,
     networkFilter = DEFAULT_NETWORK_FILTER,
+    hiddenAccountsMode = 'pickable',
     ListHeaderComponent,
     ListEmptyComponent,
     ListFooterComponent,
@@ -60,13 +62,14 @@ export const AccountsList = ({
     const isBottomInsetApplicable = useIsBottomInsetApplicable();
     const { applyStyle } = useNativeStyles();
 
-    const accountListRows = useSelector((state: NativeAccountsRootState & NetworksRootState) =>
+    const accountListRows = useSelector((state: NativeAccountsWithNetworksRootState) =>
         selectFilteredDeviceAccountListRows(
             state,
             searchValue,
             isSendFlow,
             networkFilter,
             tokenContract,
+            hiddenAccountsMode,
         ),
     );
 
