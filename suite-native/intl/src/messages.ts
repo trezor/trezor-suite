@@ -2950,6 +2950,7 @@ export const messages = {
             cardanoLearnMoreLink: 'Learn more',
             cardanoNotEarningBanner: {
                 title: 'Your Cardano is no longer earning rewards',
+                titlePartial: 'Some of your Cardano is no longer earning rewards',
                 description:
                     'Use Trezor Suite on desktop to switch your provider and start earning again.',
                 button: 'Learn more',
