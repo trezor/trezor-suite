@@ -76,7 +76,7 @@ describe('BridgeSpeedBottomSheet', () => {
 
         await fireEvent.press(getByTestId('@trading/exchange/bridge-speed-option-standard'));
 
-        expect(onClose).toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledTimes(1);
         expect(onSelect).toHaveBeenCalledWith('standard');
     });
 
@@ -85,7 +85,7 @@ describe('BridgeSpeedBottomSheet', () => {
 
         await fireEvent.press(getByTestId('@trading/exchange/bridge-speed-option-fast'));
 
-        expect(onClose).toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledTimes(1);
         expect(onSelect).not.toHaveBeenCalled();
     });
 });
