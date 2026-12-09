@@ -1,11 +1,9 @@
 import {
     type BuyCryptoPaymentMethod,
     type BuyTrade,
-    type Coins,
     type CryptoId,
     type ExchangeProviderInfo,
     type ExchangeTrade,
-    type Platforms,
     type SellCryptoPaymentMethod,
     type SellFiatTrade,
 } from 'invity-api';
@@ -15,19 +13,11 @@ import {
     selectDeviceFirmwareVersion,
     selectDeviceUnavailableCapabilities,
 } from '@suite-common/device';
-import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
-import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
 import {
     type TokenDefinitionsRootState,
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
-import { toTokenAddress } from '@suite-common/tokens';
-import {
-    type NetworkSymbolExtended,
-    getNetwork,
-    getTxExplorerUrl,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getTxExplorerUrl } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type ExplorerState,
@@ -45,7 +35,6 @@ import {
     type AccountKey,
     type SelectedAccountStatus,
 } from '@suite-common/wallet-types';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { unique, versionUtils } from '@trezor/utils';
@@ -74,14 +63,11 @@ import {
     type TradingType,
 } from '../types';
 import {
-    cryptoIdToNetwork,
-    cryptoIdToNetworkAndContractAddress,
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
     getTradingQuotesByPaymentMethod,
     getTradingQuotesDedupedByProvider,
     isBuyTrade,
-    testnetToProdCryptoId,
 } from '../utils';
 import {
     EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE,
@@ -102,13 +88,6 @@ import {
     hasEip712SignDataType,
     requiresErc20Approval,
 } from '../utils/exchange/exchangeUtils';
-import {
-    getTradingCoinInfoByCryptoId,
-    getTradingCoinSymbolByCryptoId,
-    getTradingNativeCoinSymbolByCryptoId,
-    getTradingPlatformsInfoByCryptoId,
-    getTradingSymbolAndContractAddressByCryptoId,
-} from '../utils/infoUtils';
 import { isAccountEligibleForTrade } from '../utils/tradingAccountUtils';
 
 export { EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE, type GroupedExchangeQuotesByRateType };
@@ -127,10 +106,6 @@ export type TradingRootStateWithDeviceAndAccounts = TradingRootStateWithAccounts
 
 export type TradingFormAccountRootState = TradingRootStateWithDeviceAndAccounts &
     TokenDefinitionsRootState;
-
-const createNetworkMemoizedSelector = createWeakMapSelector.withTypes<
-    TradingRootState & NetworksRootState
->();
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<TradingRootState>();
 const createMemoizedSelectorWithAccounts =
@@ -156,51 +131,12 @@ export const bestSellQuotePerPaymentMethodProjection = (quotes: SellFiatTrade[])
         (aRate, bRate) => bRate - aRate,
     );
 
-export const selectTradingInfo = (state: TradingRootState) => state.wallet?.trading?.info;
-
 export const selectTradingBuyState = (state: TradingRootState) => state.wallet.trading.buy;
 
 export const selectTradingExchangeState = (state: TradingRootState) =>
     state.wallet.trading.exchange;
 
 export const selectTradingSellState = (state: TradingRootState) => state.wallet.trading.sell;
-
-export const selectTradingBtcSwapComposeTemplate = (state: TradingRootState) =>
-    state.wallet?.trading?.info?.config?.btcSwapComposeTemplate;
-
-export const selectTradingCoins = (state: TradingRootState): Coins | undefined =>
-    state.wallet.trading.info.coins;
-
-export const selectTradingPlatforms = (state: TradingRootState) =>
-    selectTradingInfo(state).platforms;
-
-/** Catalog tokens as token metadata, so a token the user does not hold has a name and symbol. */
-export const selectTradingTokenMetadataSources = createMemoizedSelector(
-    [selectTradingCoins],
-    (coins): TokenMetadataSource[] => {
-        const tokensByNetwork = new Map<NetworkSymbol, TokenMetadata[]>();
-
-        for (const [cryptoId, coin] of Object.entries(coins ?? {})) {
-            const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(
-                cryptoId as CryptoId,
-            );
-            if (!network || !contractAddress) continue;
-
-            const tokens = tokensByNetwork.get(network.symbol) ?? [];
-            tokens.push({
-                contract: toTokenAddress(contractAddress),
-                name: coin.name,
-                symbol: coin.symbol.toUpperCase(),
-            });
-            tokensByNetwork.set(network.symbol, tokens);
-        }
-
-        return Array.from(tokensByNetwork, ([networkSymbol, tokens]) => ({
-            networkSymbol,
-            tokens,
-        }));
-    },
-);
 
 export const selectTradingBuyQuotesRequest = (state: TradingRootState) =>
     selectTradingBuyState(state).quotesRequest;
@@ -371,92 +307,6 @@ export const selectTradingAccountKeyByOrderId = (
 
     return trade.tradeType === 'buy' ? trade.selectedAccountKey : trade.sendAccountKey;
 };
-
-export const selectTradingCoinInfoByCryptoId = createMemoizedSelector(
-    [selectTradingCoins, (_: TradingRootState, cryptoId: CryptoId | undefined) => cryptoId],
-    (coins, cryptoId) => {
-        if (!cryptoId) {
-            return undefined;
-        }
-
-        return getTradingCoinInfoByCryptoId(coins ?? {}, cryptoId);
-    },
-);
-
-export const selectTradingCoinSymbolByCryptoId = createMemoizedSelector(
-    [selectTradingCoins, (_: TradingRootState, cryptoId: CryptoId | undefined) => cryptoId],
-    (coins, cryptoId) => {
-        if (cryptoId === undefined) {
-            return undefined;
-        }
-
-        return getTradingCoinSymbolByCryptoId(coins ?? {}, cryptoId);
-    },
-);
-
-export const selectTradingPlatformByCryptoId = (
-    state: TradingRootState,
-    cryptoId: CryptoId | undefined,
-) => {
-    if (!cryptoId) {
-        return undefined;
-    }
-    const { platforms = {} } = state.wallet.trading.info;
-
-    return getTradingPlatformsInfoByCryptoId(platforms, cryptoId);
-};
-
-export const selectTradingSymbolAndContractAddressByCryptoId: (
-    state: TradingRootState,
-    cryptoId: CryptoId,
-) => {
-    coinSymbol: NetworkSymbolExtended | undefined;
-    contractAddress: string | undefined;
-} = createMemoizedSelector(
-    [selectTradingCoins, (_: TradingRootState, cryptoId: CryptoId): CryptoId => cryptoId],
-    getTradingSymbolAndContractAddressByCryptoId,
-);
-
-const getFilteredCryptoIds = (
-    supportedCryptoIds: Iterable<CryptoId>,
-    coins: Coins | undefined,
-    platforms: Platforms | undefined,
-    supportedCoins: readonly NetworkSymbol[],
-) => {
-    if (!coins || !platforms) {
-        return [];
-    }
-
-    const supportedCryptoIdSet = new Set<string>(supportedCryptoIds);
-    const supportedAddressValidatorSymbols = new Set(supportedCoins);
-
-    return Object.keys(coins)
-        .filter((cryptoId): cryptoId is CryptoId => supportedCryptoIdSet.has(cryptoId))
-        .filter(cryptoId => cryptoIdToNetwork(cryptoId))
-        .filter(cryptoId => {
-            const prodCryptoId = testnetToProdCryptoId(cryptoId);
-            const nativeCoinSymbol =
-                cryptoIdToNetwork(prodCryptoId)?.symbol ??
-                getTradingNativeCoinSymbolByCryptoId(platforms, coins, prodCryptoId);
-
-            return (
-                nativeCoinSymbol !== undefined &&
-                isNetworkSymbol(nativeCoinSymbol) &&
-                supportedAddressValidatorSymbols.has(nativeCoinSymbol)
-            );
-        });
-};
-
-export const selectTradingCatalogSupportedCryptoIds = createNetworkMemoizedSelector(
-    [
-        selectTradingCoins,
-        ({ wallet }) => wallet.trading.info.platforms,
-        (_, catalogCryptoIds: ReadonlySet<CryptoId> | undefined) => catalogCryptoIds,
-        selectSupportedNetworkSymbols,
-    ],
-    (coins, platforms, catalogCryptoIds, supportedCoins) =>
-        getFilteredCryptoIds(catalogCryptoIds ?? [], coins, platforms, supportedCoins),
-);
 
 export const selectTradingBuyIsLoading = (state: TradingRootState) =>
     selectTradingBuyState(state).isLoading;

@@ -1,4 +1,4 @@
-import { type CryptoId, type InfoResponse } from 'invity-api';
+import { type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
@@ -54,29 +54,6 @@ const tradeExchange: TradingTransactionExchange = {
     },
     sendAccountKey: 'xxx' as AccountKey, // Todo: create properly via `createAccountKey()`
     receiveAccountKey: 'yyy' as AccountKey, // Todo: create properly via `createAccountKey()`
-};
-
-const symbolsInfo: InfoResponse = {
-    platforms: {
-        ethereum: {
-            id: 'ethereum',
-            name: 'Ethereum',
-            nativeCoinSymbol: 'eth',
-        },
-    },
-    coins: {
-        ethereum: {
-            coingeckoId: 'ethereum',
-            symbol: 'ETH',
-            name: 'Ethereum',
-            services: {
-                buy: true,
-                sell: true,
-                exchange: true,
-            },
-        },
-    },
-    config: { btcSwapComposeTemplate: { extraOutputs: [] } },
 };
 
 const composedTransactionInfo: TradingComposedTransactionInfo = {
@@ -208,24 +185,6 @@ export const tradingFixtures = [
         result: {
             ...initialState,
             activeSection: 'exchange',
-        },
-    },
-    {
-        description: 'should load symbols info',
-        initialState,
-        actions: [
-            {
-                type: tradingActions.saveInfo.type,
-                payload: symbolsInfo,
-            },
-        ],
-        result: {
-            ...initialState,
-            info: {
-                platforms: symbolsInfo.platforms,
-                coins: symbolsInfo.coins,
-                config: symbolsInfo.config,
-            },
         },
     },
     {

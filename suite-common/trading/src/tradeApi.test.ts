@@ -86,7 +86,6 @@ describe('TradeApi', () => {
         });
 
         const info = await tradeApi.getInfo();
-        expect(consoleSpy).not.toHaveBeenCalledWith('[getInfo]', expect.anything());
         expect(info).toEqual({ ...fetchError, config: {} });
     });
 
@@ -100,9 +99,7 @@ describe('TradeApi', () => {
                 }),
         });
 
-        const info = await tradeApi.getInfo();
-        expect(consoleSpy).toHaveBeenCalled();
-        expect(info).toBeUndefined();
+        await expect(tradeApi.getInfo()).rejects.toThrow('Request rejected with status 500');
     });
 
     describe('getInfo', () => {
@@ -144,22 +141,10 @@ describe('TradeApi', () => {
             );
         });
 
-        it('should handle fetch info when the response is undefined', async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce({
-                ok: true,
-                json: () => Promise.resolve(undefined),
-            });
-
-            const info = await tradeApi.getInfo();
-            expect(info).toBeUndefined();
-        });
-
-        it('should handle fetch info when there is error', async () => {
+        it('rejects when the request fails', async () => {
             (global.fetch as jest.Mock).mockRejectedValueOnce(error);
 
-            const info = await tradeApi.getInfo();
-            expect(consoleSpy).toHaveBeenCalledWith('[getInfo]', error);
-            expect(info).toBeUndefined();
+            await expect(tradeApi.getInfo()).rejects.toBe(error);
         });
     });
 
@@ -484,8 +469,13 @@ describe('TradeApi', () => {
     });
 
     describe('headers', () => {
-        it('should provide X-Suite-Platform header', () => {
-            tradeApi.getInfo();
+        it('should provide X-Suite-Platform header', async () => {
+            (global.fetch as jest.Mock).mockResolvedValueOnce({
+                ok: true,
+                json: () => Promise.resolve({}),
+            });
+
+            await tradeApi.getInfo();
 
             expect(fetch).toHaveBeenCalledWith(
                 expect.any(String),
