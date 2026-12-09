@@ -10,6 +10,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { ExchangePreviewFooter } from '../components/exchange/ExchangePreview';
+import { ExchangeFlowKycPolicyBanner } from '../components/exchange/Flow/ExchangeFlowKycPolicyBanner';
 import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
 import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
 import { ExchangeFlowSwapStepContent } from '../components/exchange/Flow/ExchangeFlowSwapStepContent';
@@ -65,7 +66,12 @@ export const TradingExchangePreviewScreen = ({
                 currentStep="preview"
                 header={<ExchangeFlowScreenHeader closeActionType="close" />}
                 footer={footer}
-                belowCards={<Footer />}
+                belowCards={
+                    <>
+                        <ExchangeFlowKycPolicyBanner exchange={quote?.exchange} />
+                        <Footer />
+                    </>
+                }
             >
                 {content}
             </ExchangeFlowStepsLayout>
@@ -79,6 +85,7 @@ export const TradingExchangePreviewScreen = ({
                 <Card noPadding>
                     <Box paddingTop="sp16">{content}</Box>
                 </Card>
+                <ExchangeFlowKycPolicyBanner exchange={quote?.exchange} />
                 <Footer />
             </VStack>
         </Screen>

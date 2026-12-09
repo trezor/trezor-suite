@@ -4,47 +4,32 @@ import { useSelector } from 'react-redux';
 import {
     type TradingRootState,
     selectTradingLastErrorMessageByTradeType,
-    selectTradingProviderKycPolicy,
 } from '@suite-common/trading';
 import { BannerInline, VStack } from '@suite-native/atoms';
-import { useTranslate } from '@suite-native/intl';
-import { KycPolicyWarning, hasKycPolicyWarning } from '@suite-native/trading-provider-utils';
 
 import { useExchangeIssue } from '../../../hooks/exchange/useExchangeIssue';
 import { GeneralAlert } from '../../general/GeneralAlert';
 import { ExchangePreviewIssueBanner } from '../ExchangePreview/ExchangePreviewIssueBanner';
 
 export type ExchangeFlowSwapStepBannersProps = {
-    exchange: string | undefined;
     txnErrorString: ReactNode | null;
     isErrorBannerVisible: boolean;
     onSignTransactionNavigation: () => void;
 };
 
 export const ExchangeFlowSwapStepBanners = ({
-    exchange,
     txnErrorString,
     isErrorBannerVisible,
     onSignTransactionNavigation,
 }: ExchangeFlowSwapStepBannersProps) => {
-    const { translate } = useTranslate();
     const lastErrorMessage = useSelector((state: TradingRootState) =>
         selectTradingLastErrorMessageByTradeType(state, 'exchange'),
-    );
-    const kycPolicy = useSelector((state: TradingRootState) =>
-        selectTradingProviderKycPolicy(state, exchange, 'exchange'),
     );
     const { issue } = useExchangeIssue();
 
     const isIssueBannerVisible = !txnErrorString && !!issue;
-    const isKycPolicyWarningVisible = hasKycPolicyWarning(kycPolicy);
 
-    if (
-        !lastErrorMessage &&
-        !isErrorBannerVisible &&
-        !isIssueBannerVisible &&
-        !isKycPolicyWarningVisible
-    ) {
+    if (!lastErrorMessage && !isErrorBannerVisible && !isIssueBannerVisible) {
         return null;
     }
 
@@ -62,13 +47,6 @@ export const ExchangeFlowSwapStepBanners = ({
             {isIssueBannerVisible && (
                 <ExchangePreviewIssueBanner
                     onSignTransactionNavigation={onSignTransactionNavigation}
-                />
-            )}
-            {isKycPolicyWarningVisible && (
-                <BannerInline
-                    iconName="identificationCard"
-                    title={<KycPolicyWarning kycPolicyType={kycPolicy} />}
-                    accessibilityHint={translate('generic.warning')}
                 />
             )}
         </VStack>

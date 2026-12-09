@@ -71,7 +71,6 @@ export const ExchangeFlowSwapStepContent = ({
             )}
             <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={onSlippageConfirmed} />
             <ExchangeFlowSwapStepBanners
-                exchange={quote?.exchange}
                 txnErrorString={txnErrorString}
                 isErrorBannerVisible={isErrorBannerVisible}
                 onSignTransactionNavigation={onSignTransactionNavigation}
