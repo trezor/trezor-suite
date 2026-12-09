@@ -107,15 +107,20 @@ export const getCardanoVote = (drep: CardanoDrep | null): CardanoVote | null => 
     }
 };
 
-// The backend subtypes the certificates of a transaction; a plain transfer has none.
+// The backend subtypes the certificates of a transaction; a plain transfer has none. It subtypes a
+// received transaction too, whose inputs are none of this account's, so its certificates are its
+// sender's: a payment that also delegates the sender's stake key is no staking of this account.
 export const getCardanoStakingOperation = ({
+    type,
     cardanoSpecific,
 }: StakingTransaction): StakingOperation | undefined => {
     const subtype = cardanoSpecific?.subtype;
 
-    return subtype === undefined
-        ? undefined
-        : getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype);
+    if (type === 'recv' || subtype === undefined) {
+        return undefined;
+    }
+
+    return getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype);
 };
 
 const isLaterStakingTransaction = (a: StakingTransaction, b: StakingTransaction): boolean => {
@@ -142,11 +147,11 @@ export const getCardanoDelegatedAt = ({
     let latest: StakingTransaction | null = null;
 
     for (const transaction of transactions) {
-        const subtype = transaction.cardanoSpecific?.subtype;
+        const operation = getCardanoStakingOperation(transaction);
 
         if (
-            subtype === undefined ||
-            subtype === 'governance_delegation' ||
+            operation === undefined ||
+            operation === 'vote' ||
             isPendingStakingTransaction(transaction)
         ) {
             continue;
@@ -157,14 +162,7 @@ export const getCardanoDelegatedAt = ({
         }
     }
 
-    const subtype = latest?.cardanoSpecific?.subtype;
-
-    if (
-        latest === null ||
-        subtype === undefined ||
-        getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype) !== 'stake' ||
-        !latest.blockTime
-    ) {
+    if (latest === null || getCardanoStakingOperation(latest) !== 'stake' || !latest.blockTime) {
         return null;
     }
 
