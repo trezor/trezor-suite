@@ -16,17 +16,22 @@ import {
     createUiEventMessage,
     createUiRequestMessage,
 } from '@trezor/connect-common';
+import { HD_HARDENED_PATH_PART } from '@trezor/crypto-utils';
 import { arrayPartition, getSynchronize, versionUtils } from '@trezor/utils';
+import { deriveEthereumAddressFromXpub } from '@trezor/utxo-lib';
 
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getCoinInfoOrThrow } from '../data/coinInfo';
+import { ENTROPY_CHECK_ETHEREUM_XPUB_PATH } from '../data/config';
 import type { AccountDescriptor } from '../device/DeviceCommands';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
 import { checkXPubWithHashes } from './firmware/calculateXPubHash';
 
 const ACCOUNT_LIMIT = 10;
+
+const ETHEREUM_XPUB_ADDRESS_N = validatePath(ENTROPY_CHECK_ETHEREUM_XPUB_PATH);
 
 type CardanoDerivation = (typeof CARDANO_DERIVATIONS)[keyof typeof CARDANO_DERIVATIONS];
 
@@ -69,6 +74,32 @@ const isSingleAccountType = (account: AccountTypeItem) => !account.path.includes
 
 // TODO use substituteBip43Path from wallet-utils somehow
 const substituteBip43Path = (path: string, index: number) => path.replace('i', String(index));
+
+/** Path relative to `m/44'/60'/0'`, or undefined if the path is not its non-hardened descendant. */
+const getEthereumRelativePath = (addressN: number[]) => {
+    const isUnderEthereumXPub = ETHEREUM_XPUB_ADDRESS_N.every((part, i) => addressN[i] === part);
+    const relativePath = addressN.slice(ETHEREUM_XPUB_ADDRESS_N.length);
+    const isNonHardened = relativePath.every(part => part < HD_HARDENED_PATH_PART);
+
+    return isUnderEthereumXPub && isNonHardened ? relativePath : undefined;
+};
+
+// Failure response from the device, as opposed to errors raised by Connect or transport.
+const isDeviceFailure = (error: unknown) =>
+    error instanceof ERRORS.TrezorError && error.code.startsWith('Failure_');
+
+type CheckEthereumEntropyParams = {
+    address: string;
+    addressN: number[];
+    path: string;
+    sendCoreMessage: MethodContext['sendCoreMessage'];
+};
+
+type EmitEntropyCheckParams = {
+    success: boolean;
+    path: string;
+    sendCoreMessage: MethodContext['sendCoreMessage'];
+};
 
 export default class DiscoverAccounts extends AbstractMethod<
     'discoverAccounts',
@@ -277,7 +308,15 @@ export default class DiscoverAccounts extends AbstractMethod<
                     .getAccountDescriptor(coinInfo, address_n, derivationType);
                 this.descriptorCache[key] = descriptor;
 
-                this.checkEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
+                this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
+                if (coinInfo.type === 'ethereum') {
+                    await this.checkEthereumEntropy({
+                        address: descriptor.descriptor,
+                        addressN: address_n,
+                        path,
+                        sendCoreMessage,
+                    });
+                }
             }
 
             return this.descriptorCache[key];
@@ -286,12 +325,31 @@ export default class DiscoverAccounts extends AbstractMethod<
         return { path, ...descriptorRest };
     }
 
+    // Wallet creation only checks standard wallet, so the discovery check only makes sense for it.
+    private isStandardWallet() {
+        const isPassphraseEnabled = this.getDevice().features?.passphrase_protection;
+        // If this feature is on, then useEmptyPassphrase is not a reliable indicator of empty wallet.
+        const alwaysPassphrase = this.getDevice().features?.passphrase_always_on_device;
+
+        return !isPassphraseEnabled || (this.useEmptyPassphrase && !alwaysPassphrase);
+    }
+
+    private emitEntropyCheck({ success, path, sendCoreMessage }: EmitEntropyCheckParams) {
+        sendCoreMessage(
+            createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, {
+                device: this.getDevice().toMessageObject(),
+                success,
+                path,
+            }),
+        );
+    }
+
     /**
-     * Discovery entropy check: compares the xpub with hashes known from the wallet creation entropy check.
+     * Bitcoin discovery entropy check: compares the xpub with hashes known from the wallet creation entropy check.
      * The result is only reported via event and never interrupts the discovery; Suite handles failures.
      * Wallet creation only checks standard wallet, so this check also runs only if we're sure that it's standard.
      */
-    private checkEntropy({
+    private checkBitcoinEntropy({
         xpub,
         path,
         sendCoreMessage,
@@ -301,21 +359,61 @@ export default class DiscoverAccounts extends AbstractMethod<
         sendCoreMessage: MethodContext['sendCoreMessage'];
     }) {
         const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
-        const isPassphraseEnabled = this.getDevice().features?.passphrase_protection;
-        // If this feature is on, then useEmptyPassphrase is not a reliable indicator of empty wallet.
-        const alwaysPassphrase = this.getDevice().features?.passphrase_always_on_device;
-        const isStandardWallet =
-            !isPassphraseEnabled || (this.useEmptyPassphrase && !alwaysPassphrase);
-        if (!xpub || knownXPubHashes?.[path] === undefined || !isStandardWallet) return;
+        if (!xpub || knownXPubHashes?.[path] === undefined || !this.isStandardWallet()) return;
 
         const success = checkXPubWithHashes({ xpub, path, knownXPubHashes });
-        sendCoreMessage(
-            createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, {
-                device: this.getDevice().toMessageObject(),
-                success,
-                path,
-            }),
-        );
+        this.emitEntropyCheck({ success, path, sendCoreMessage });
+    }
+
+    private ethXPubPromise: Promise<string> | undefined;
+    // Fetched at most once per discovery; a failure is cached too, so all accounts get the same result.
+    private getOrFetchEthXPub() {
+        this.ethXPubPromise ??= this.getDevice()
+            .getCommands()
+            .getPublicKey({ address_n: ETHEREUM_XPUB_ADDRESS_N })
+            .then(({ xpub }) => xpub);
+
+        return this.ethXPubPromise;
+    }
+
+    /**
+     * Ethereum discovery entropy check: the xpub at `m/44'/60'/0'` must match the hash known from the
+     * wallet creation entropy check, and the account address must match the one derived from that xpub.
+     * Only accounts under that node with a non-hardened path can be checked, e.g. not Ledger accounts.
+     * Like with bitcoin, the result is only reported via event and doesn't interrupt the discovery.
+     */
+    private async checkEthereumEntropy({
+        address,
+        addressN,
+        path,
+        sendCoreMessage,
+    }: CheckEthereumEntropyParams) {
+        const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
+        const relativePath = getEthereumRelativePath(addressN);
+        const isXpubUnavailable = knownXPubHashes?.[ENTROPY_CHECK_ETHEREUM_XPUB_PATH] === undefined;
+        if (!relativePath || isXpubUnavailable || !this.isStandardWallet()) return;
+
+        let success: boolean;
+        try {
+            const xpub = await this.getOrFetchEthXPub();
+            const derivedEthAddress = deriveEthereumAddressFromXpub(xpub, relativePath);
+            // Because the xpub is independently obtained by device call, we need to check both:
+            // 1. the xpub matches the one generated during wallet creation (it uses the very same device call)
+            // 2. the Eth address matches the xpub
+            // → That proves the Eth address matches the xpub generated during wallet creation.
+            success =
+                checkXPubWithHashes({
+                    xpub,
+                    path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
+                    knownXPubHashes,
+                }) && derivedEthAddress.toLowerCase() === address.toLowerCase();
+        } catch (error) {
+            // The call has no prompt, so a genuine device has no reason to refuse it.
+            if (!isDeviceFailure(error)) return;
+            success = false;
+        }
+
+        this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
     private async discoverAccount(
