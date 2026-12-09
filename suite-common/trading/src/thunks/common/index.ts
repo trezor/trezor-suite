@@ -1,6 +1,5 @@
 import { clearQuotesAndParamsByTradingTypeThunk } from './clearQuotesAndParamsByTradingTypeThunk';
 import { createPaymentRequestsThunk } from './createPaymentRequestsThunk';
-import { loadTradingCatalogsThunk } from './loadTradingCatalogsThunk';
 import { recomposeAndSignTxThunk } from './recomposeAndSignTxThunk';
 import { setLastErrorMessageByTradingTypeThunk } from './setLastErrorMessageByTradingType';
 import { setTradeApiKeyThunk } from './setTradeApiKeyThunk';
@@ -9,7 +8,6 @@ import { watchTradeThunk } from './watchTradeThunk';
 
 type TradingThunks = {
     verifyAddressThunk: typeof verifyAddressThunk;
-    loadTradingCatalogsThunk: typeof loadTradingCatalogsThunk;
     recomposeAndSignTxThunk: typeof recomposeAndSignTxThunk;
     watchTradeThunk: typeof watchTradeThunk;
     createPaymentRequestsThunk: typeof createPaymentRequestsThunk;
@@ -20,7 +18,6 @@ type TradingThunks = {
 
 export const tradingThunks: TradingThunks = {
     verifyAddressThunk,
-    loadTradingCatalogsThunk,
     recomposeAndSignTxThunk,
     watchTradeThunk,
     createPaymentRequestsThunk,

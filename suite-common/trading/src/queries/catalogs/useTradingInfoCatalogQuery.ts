@@ -21,13 +21,13 @@ export type TradingInfoCatalog = {
 };
 
 export const fetchTradingInfoCatalog = async (): Promise<TradingInfoCatalog> => {
-    const response = await tradeApi.getInfo();
+    const { coins, platforms, config } = await tradeApi.getInfo();
 
-    if (!response?.coins || !response.platforms) {
+    if (!coins || !platforms) {
         throw new Error('Info catalog has no coins');
     }
 
-    return { coins: response.coins, platforms: response.platforms, config: response.config };
+    return { coins, platforms, config };
 };
 
 export const getTradingInfoCatalogQueryOptions = () =>

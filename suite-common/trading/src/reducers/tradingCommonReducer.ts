@@ -1,17 +1,11 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import { type Coins, type CryptoId, type Platforms, type ProviderMetadata } from 'invity-api';
+import { type CryptoId, type ProviderMetadata } from 'invity-api';
 
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
-import {
-    type TradingInfoConfig,
-    type TradingInfoResponse,
-    type TradingTransaction,
-    type TradingType,
-    type TradingVerifiedAddress,
-} from '../types';
+import { type TradingTransaction, type TradingType, type TradingVerifiedAddress } from '../types';
 import { type TradingBuyState, buyInitialState } from './buyReducer';
 import { TRADING_PREFIX } from '../constants';
 import { type TradingExchangeState, exchangeInitialState } from './exchangeReducer';
@@ -34,12 +28,6 @@ export type TradingComposedTransactionInfo = {
     selectedFee?: FeeLevel['label'];
 };
 
-export type TradingInfo = {
-    platforms?: Platforms;
-    coins?: Coins;
-    config?: TradingInfoConfig;
-};
-
 export type TradingPrefilledFromAccount = {
     cryptoId: CryptoId | undefined;
     key: AccountKey | undefined;
@@ -55,7 +43,6 @@ export type QuoteRefetchingState = {
 };
 
 export type TradingState = {
-    info: TradingInfo;
     buy: TradingBuyState;
     exchange: TradingExchangeState;
     sell: TradingSellState;
@@ -78,10 +65,6 @@ export type TradingRootState = {
 };
 
 export const initialState: TradingState = {
-    info: {
-        platforms: undefined,
-        coins: undefined,
-    },
     buy: buyInitialState,
     exchange: exchangeInitialState,
     sell: sellInitialState,
@@ -107,11 +90,6 @@ const tradingCommonSlice = createSlice({
     name: TRADING_PREFIX,
     initialState,
     reducers: {
-        saveInfo(state: TradingState, action: PayloadAction<TradingInfoResponse>) {
-            state.info.coins = action.payload.coins;
-            state.info.platforms = action.payload.platforms;
-            state.info.config = action.payload.config;
-        },
         saveComposedTransactionInfo(
             state: TradingState,
             action: PayloadAction<TradingComposedTransactionInfo>,

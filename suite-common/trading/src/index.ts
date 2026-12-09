@@ -35,13 +35,6 @@ export type { SelectExchangeQuoteThunkDeps } from './thunks/exchange/selectExcha
 export type { HandleSellTradeThunkDeps } from './thunks/sell/handleSellTradeThunk';
 export type { SelectSellQuoteThunkDeps } from './thunks/sell/selectSellQuoteThunk';
 export { tradingThunks } from './thunks/common';
-export type { LoadTradingCatalogsThunkDeps } from './thunks/common/loadTradingCatalogsThunk';
-export {
-    TRADING_CATALOGS,
-    TRADING_SECTION_CATALOGS,
-    TRADING_STORE_CATALOGS,
-    isTradingStoreCatalog,
-} from './thunks/common/tradingCatalogs';
 export { exchangeThunks } from './thunks/exchange';
 export { sellThunks } from './thunks/sell';
 export * from './thunks/common/buildRecomposeInputsFromTrade';
@@ -105,7 +98,6 @@ export {
     useIsTradingBuyAvailableForNetworkSymbol,
     useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
-    useTradingCatalogStatus,
     type TradingSellCatalog,
     getCachedTradingSellCatalog,
     getCachedTradingSellProvider,

@@ -1,8 +1,9 @@
 import { queryOptions, tradingQueryKeys } from '@suite-common/react-query';
 
 import { TRADE_API_RELOAD_DATA_AFTER_MS, TRADING_ANONYMOUS_ID } from '../../constants';
-import { type TradingCatalog } from '../../thunks/common/tradingCatalogs';
 import { tradeApi } from '../../tradeApi';
+
+export type TradingCatalog = 'info' | 'buy' | 'sell' | 'exchange';
 
 export type TradingCatalogQueryKey = ReturnType<typeof tradingQueryKeys.catalog>;
 
