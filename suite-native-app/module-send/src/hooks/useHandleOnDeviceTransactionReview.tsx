@@ -10,10 +10,7 @@ import {
     selectAccountNetworkSymbol,
     sendFormActions,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 import {
@@ -33,6 +30,7 @@ import {
     useShowReviewCancellationAlert,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useHandleCommonSignRejection } from './useHandleCommonSignRejection';

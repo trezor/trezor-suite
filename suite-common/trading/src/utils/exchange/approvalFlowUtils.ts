@@ -5,7 +5,6 @@ import {
     type AllowanceLimitType,
     type AllowanceStepState,
     type AllowanceStepVariant,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     APPROVAL_TYPE_BY_LIMIT_TYPE,
@@ -14,6 +13,7 @@ import {
     isPending,
     tokenSupportsIncreasingAllowance,
 } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { hasExistingAllowance } from './exchangeAllowanceUtils';
 import { parseCryptoId } from '../../utils';

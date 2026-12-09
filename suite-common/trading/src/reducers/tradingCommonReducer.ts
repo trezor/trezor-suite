@@ -1,12 +1,9 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type Coins, type CryptoId, type Platforms, type ProviderMetadata } from 'invity-api';
 
-import {
-    type Account,
-    type AccountKey,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import {
     type TradingInfoConfig,

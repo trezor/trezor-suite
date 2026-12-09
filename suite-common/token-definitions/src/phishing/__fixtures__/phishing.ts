@@ -1,10 +1,7 @@
 import type { TokenAddress } from '@suite-common/tokens';
-import type {
-    RatesByTimestamps,
-    Timestamp,
-    WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import type { RatesByTimestamps, Timestamp } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

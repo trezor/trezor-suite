@@ -1,9 +1,6 @@
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type BaseStakeType,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type BaseStakeType } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import {

@@ -12,10 +12,11 @@ import type {
 } from '@suite-common/suite-sync-storage';
 import type { TrezorDeviceWithState } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asAccountDescriptor, asTxTargetId } from '@suite-common/wallet-types';
+import { asTxTargetId } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
 import { createMockDeps } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 

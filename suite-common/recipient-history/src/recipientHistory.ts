@@ -1,5 +1,5 @@
 import { type NetworkType } from '@suite-common/wallet-config';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
 // Poisoners generate vanity addresses matching both ends of one the user has transacted with, since

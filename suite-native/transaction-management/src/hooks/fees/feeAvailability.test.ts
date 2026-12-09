@@ -1,4 +1,4 @@
-import { type GeneralPrecomposedLevels } from '@suite-common/wallet-types';
+import { type GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 
 import { getFeeAvailability } from './feeAvailability';
 import { createFeeLevel } from '../../__fixtures__/feeLevels';

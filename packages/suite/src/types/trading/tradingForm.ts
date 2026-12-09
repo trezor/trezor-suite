@@ -34,13 +34,12 @@ import {
     type ConfirmAddressOnDeviceThunkState,
     type WalletSettingsRootState,
 } from '@suite-common/wallet-core';
+import { type Account, type FeeInfo } from '@suite-common/wallet-types';
+import { type FeeLevel } from '@trezor/connect';
 import {
-    type Account,
-    type FeeInfo,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
-import { type FeeLevel } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 
 import { type useTradingReceiveAddress } from '#src/hooks/wallet/trading/form/useTradingReceiveAddress';
 import {

@@ -20,7 +20,6 @@ import {
 import type {
     Account,
     AccountKey,
-    BaseCurrencyOption,
     EthTransactionData,
     ExternalOutput,
     FeeInfo,
@@ -28,9 +27,6 @@ import type {
     FormStateTrading,
     FormStateTradingExchange,
     FormStateTradingSell,
-    GeneralPrecomposedTransactionFinal,
-    Output,
-    RbfTransactionParams,
     SendFormDraftKey,
 } from '@suite-common/wallet-types';
 import {
@@ -46,6 +42,12 @@ import {
     type PROTO,
     type TokenInfo,
 } from '@trezor/connect';
+import type {
+    BaseCurrencyOption,
+    GeneralPrecomposedTransactionFinal,
+    Output,
+    RbfTransactionParams,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 

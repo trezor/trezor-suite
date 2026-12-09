@@ -1,12 +1,11 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { getStakeFormsDefaultValues } from '@suite-common/wallet-core';
-import {
-    type ComposeActionContext,
-    type PrecomposedLevels,
-    type StakeFormState,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type ComposeActionContext, type StakeFormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    type PrecomposedLevels,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { composeTransaction } from './stakeFormEthereumActions';

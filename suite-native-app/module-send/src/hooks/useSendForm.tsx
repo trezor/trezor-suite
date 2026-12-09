@@ -27,13 +27,7 @@ import {
     useRefetchFees,
     useResolveNamedAddress,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FeeLevelLabel,
-    type GeneralPrecomposedTransactionFinal,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FeeLevelLabel } from '@suite-common/wallet-types';
 import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
@@ -64,6 +58,10 @@ import {
     useSubscribeForSolanaBlockUpdates,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { TRANSPORT_ERROR } from '@trezor/transport-common';

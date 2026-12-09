@@ -1,12 +1,12 @@
 import { MIN_CARDANO_AMOUNT_FOR_SEND } from '@suite-common/wallet-constants';
+import { type Account } from '@suite-common/wallet-types';
+import { type CardanoCertificate, PROTO } from '@trezor/connect';
 import {
-    type Account,
     type GeneralPrecomposedTransaction,
     type Output,
     type PrecomposedTransactionFinal,
     type PrecomposedTransactionFinalCardano,
-} from '@suite-common/wallet-types';
-import { type CardanoCertificate, PROTO } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

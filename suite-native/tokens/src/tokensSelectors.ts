@@ -13,12 +13,10 @@ import {
     selectAccountYieldVaultTransactions,
     selectAccounts,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type WalletAccountTransaction as CommonWalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { shouldUppercaseTokenSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link';
+import { type WalletAccountTransaction as CommonWalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 

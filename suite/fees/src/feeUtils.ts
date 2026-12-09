@@ -4,7 +4,7 @@ import {
     type GeneralPrecomposedTransaction,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 type FeeNetworkParams = {

@@ -36,10 +36,6 @@ import {
     type CardanoAction,
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type PrecomposedTransactionError,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
@@ -62,6 +58,12 @@ import {
     getProtocolMagic,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+    type PrecomposedTransactionError,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import type { EstimatedFee } from '@trezor/network-solana/types'; // TODO should be Cardano instead?
 import { type WithServices, weakMapMemoize } from '@trezor/redux-utils';

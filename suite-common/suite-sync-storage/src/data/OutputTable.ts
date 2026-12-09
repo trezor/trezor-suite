@@ -1,4 +1,5 @@
-import { type AccountDescriptor, type TxTargetId } from '@suite-common/wallet-types';
+import { type TxTargetId } from '@suite-common/wallet-types';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded } from '@trezor/type-utils';
 

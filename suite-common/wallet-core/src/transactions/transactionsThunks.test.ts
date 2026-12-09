@@ -5,13 +5,7 @@ import {
     createTestCompositionRoot,
     testMocks,
 } from '@suite-common/test-utils';
-import {
-    type Account,
-    type PrecomposedTransactionCardanoFinal,
-    type SolanaTxMeta,
-    type StakeType,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type StakeType } from '@suite-common/wallet-types';
 import {
     mockWalletAccount,
     networkSpecificDefaultCardano,
@@ -22,6 +16,11 @@ import {
 import { isPending } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type AccountInfo } from '@trezor/connect';
+import {
+    type PrecomposedTransactionCardanoFinal,
+    type SolanaTxMeta,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import {
     SOLANA_BLOCKHASH_VALIDITY_BLOCKS,

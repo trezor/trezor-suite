@@ -1,5 +1,6 @@
-import { type AccountDescriptor, type BaseCurrencyAmount } from '@suite-common/wallet-types';
+import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type BlockchainAccountBalanceHistory, type StaticSessionId } from '@trezor/connect';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export interface AccountHistoryWithBalance extends BlockchainAccountBalanceHistory {

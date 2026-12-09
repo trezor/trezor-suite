@@ -3,15 +3,14 @@ import { type FieldPath, type UseFormReturn } from 'react-hook-form';
 
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
-import {
-    type ComposeActionContext,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type StakeFormState,
-} from '@suite-common/wallet-types';
+import { type ComposeActionContext, type StakeFormState } from '@suite-common/wallet-types';
 import { findComposeErrors, isPositiveBalance } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

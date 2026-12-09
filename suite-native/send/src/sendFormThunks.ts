@@ -27,12 +27,7 @@ import {
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -44,6 +39,7 @@ import {
     addTransactionLabelingThunk,
 } from '@suite-native/transaction-management';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 import { isNotNull, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';

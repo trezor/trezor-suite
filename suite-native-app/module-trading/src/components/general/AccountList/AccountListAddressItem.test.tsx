@@ -1,9 +1,10 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { fireEvent } from '@suite-native/test-utils-store';
 import { type ReceiveAccount } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountListAddressItem } from './AccountListAddressItem';

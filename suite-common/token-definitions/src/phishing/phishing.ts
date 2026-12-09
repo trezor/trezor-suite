@@ -1,5 +1,6 @@
 import { type NetworkType, getNetworkFeatures, getNetworkType } from '@suite-common/wallet-config';
-import { type RatesByTimestamps, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type RatesByTimestamps } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type TokenDefinitions } from '../tokenDefinitionsTypes';

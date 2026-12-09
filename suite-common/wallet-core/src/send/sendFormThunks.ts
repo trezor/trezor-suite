@@ -10,13 +10,6 @@ import {
     type AccountKey,
     type ComposeActionContext,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
-    type PrecomposedTransactionFinalCancelRbf,
-    type PrecomposedTransactionFinalCardano,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -51,6 +44,15 @@ import { getSolanaTokenDefinition } from '@trezor/connect-core/src/api/solana/so
 import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type PrecomposedTransactionFinalCancelRbf,
+    type PrecomposedTransactionFinalCardano,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
 import { type Ok, err, exhaustive } from '@trezor/type-utils';

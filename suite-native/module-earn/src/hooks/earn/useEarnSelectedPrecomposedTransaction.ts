@@ -1,14 +1,13 @@
 import { useSelector } from 'react-redux';
 
 import { type FormDraftRootState, selectFormDraft } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FormState,
-    type PrecomposedTransactionFinal,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { type NativeSendRootState, selectFeeLevels } from '@suite-native/transaction-management';
+import {
+    type PrecomposedTransactionFinal,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 
 import { type EarnFormDraftPrefix } from '../../types';
 

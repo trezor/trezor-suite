@@ -11,19 +11,16 @@ import {
     selectConvertedNetworkFeeInfo,
     selectIsEip1559Fee,
 } from '@suite-common/wallet-core';
-import type {
-    Account,
-    AccountKey,
-    FeeInfo,
-    FormState,
-    GeneralPrecomposedLevels,
-    PrecomposedTransaction,
-} from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import type { Account, AccountKey, FeeInfo, FormState } from '@suite-common/wallet-types';
 import { useFormContext, useFormState, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import type {
+    GeneralPrecomposedLevels,
+    PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';

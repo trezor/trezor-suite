@@ -1,11 +1,8 @@
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import {
-    AddressDisplayOptions,
-    type FormState,
-    type RbfTransactionParams,
-} from '@suite-common/wallet-types';
+import { AddressDisplayOptions, type FormState } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import { type RbfTransactionParams } from '@trezor/network-module-suite-common-types';
 
 import { confirmedNonces, ethAccount, evmTx } from './__fixtures__/evmFixtures';
 import {

@@ -10,17 +10,14 @@ import {
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type SendFormError } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { selectAccountTokenInfo } from '@suite-native/tokens';
 import { eth1NormalAccount, invityDexQuote } from '@suite-native/trading-fixtures';
 import { tradingActions } from '@suite-native/trading-state';
 import { asGetter, createMockDeps, mock } from '@trezor/dependency-injection';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type ReduxStoreWithThunk } from '@trezor/redux-utils';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Ok, ok } from '@trezor/type-utils';

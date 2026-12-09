@@ -1,5 +1,5 @@
 import { type TradingFiatCurrencyOption } from '@suite-common/trading';
-import { type BaseCurrencyOption } from '@suite-common/wallet-types';
+import { type BaseCurrencyOption } from '@trezor/network-module-suite-common-types';
 
 import {
     mapCurrenciesToCurrencyPickerOptions,

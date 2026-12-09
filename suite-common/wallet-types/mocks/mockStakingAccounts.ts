@@ -4,11 +4,12 @@ import type {
     TronAccountExtraData,
     TronStakingInfo,
 } from '@trezor/blockchain-link-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { mockWalletAccount } from './mockWalletAccount';
-import { type AccountBase, type AccountWithNetworkType, asAccountDescriptor } from '../src/account';
+import { type AccountBase, type AccountWithNetworkType } from '../src/account';
 
 type MockStakingAccountParams = Omit<Partial<AccountBase>, 'key' | 'symbol'> & {
     symbol?: NetworkSymbol;

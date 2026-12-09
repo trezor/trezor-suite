@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { type SuiteSyncDataRootState, selectSuiteSyncOutputLabel } from '@suite-common/suite-sync';
 import { injectUpdateOutputLabel } from '@suite-common/suite-sync-types';
 import { isTokenTargetId } from '@suite-common/wallet-core';
-import { type AccountDescriptor, type TxTargetId } from '@suite-common/wallet-types';
+import { type TxTargetId } from '@suite-common/wallet-types';
 import { featureUsed } from '@suite-native/feature-feedback';
 import {
     EditableLabelLayout,
@@ -13,6 +13,7 @@ import {
 import { useSuiteSyncErrorHandler } from '@suite-native/suite-sync';
 import type { StaticSessionId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 

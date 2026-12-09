@@ -1,6 +1,6 @@
 import { testMocks } from '@suite-common/test-utils';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectAccountInstantStakeTransactions } from './ethStakingDashboardSelectors';

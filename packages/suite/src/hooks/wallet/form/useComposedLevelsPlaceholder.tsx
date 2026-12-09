@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
-import { type FeeInfo, type PrecomposedLevels } from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 
 type UseComposedLevelsPlaceholderParams = {
     feeInfo: FeeInfo;

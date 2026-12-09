@@ -14,12 +14,7 @@ import {
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import type { TokenAddress } from '@suite-common/tokens';
-import type {
-    Account,
-    AccountKey,
-    Timestamp,
-    WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import type { Account, AccountKey, Timestamp } from '@suite-common/wallet-types';
 import {
     getConfirmations,
     getErc4626Contracts,
@@ -35,6 +30,7 @@ import {
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined, typedObjectKeys, typedObjectValues } from '@trezor/utils';

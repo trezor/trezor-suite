@@ -51,14 +51,13 @@ import {
     signTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { isCardanoTx, isRbfBumpFeeTransaction } from '@suite-common/wallet-utils';
 import { type PROTO, type StaticSessionId } from '@trezor/connect';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { getSynchronize } from '@trezor/utils';
 

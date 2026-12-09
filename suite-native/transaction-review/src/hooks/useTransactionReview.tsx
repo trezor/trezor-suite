@@ -18,9 +18,9 @@ import {
     type AccountKey,
     type TransactionReviewStatefulOutput,
     type TransactionReviewSummaryOutput,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import { type TxKeyPath } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 interface TransactionReviewRenderSummaryItemProps {
     onLayout: (event: LayoutChangeEvent) => void;

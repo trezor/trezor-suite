@@ -16,10 +16,6 @@ import {
     type ComposeActionContext,
     type ExternalOutput,
     type FeeInfo,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type RbfTransactionParams,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -49,6 +45,12 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+    type RbfTransactionParams,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

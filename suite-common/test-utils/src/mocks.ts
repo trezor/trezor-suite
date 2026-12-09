@@ -1,13 +1,13 @@
 /* WARNING! This file should be imported ONLY in tests! */
 
 import { type Action, type GuideNode, type MessageSystem } from '@suite-common/suite-types';
-import {
-    type FeeInfo,
-    type WalletAccountTransaction,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import type { AccountUtxo, Device, Features, TrezorConnectPrivilegedAPI } from '@trezor/connect';
 import { DeviceModelInternal, FirmwareType } from '@trezor/device-utils';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 /**

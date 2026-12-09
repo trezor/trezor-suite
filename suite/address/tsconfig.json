@@ -36,6 +36,9 @@
         { "path": "../../packages/dom-utils" },
         { "path": "../../packages/icons" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },

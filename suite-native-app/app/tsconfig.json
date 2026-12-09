@@ -138,6 +138,9 @@
         },
         { "path": "../../packages/e2e-utils" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         {

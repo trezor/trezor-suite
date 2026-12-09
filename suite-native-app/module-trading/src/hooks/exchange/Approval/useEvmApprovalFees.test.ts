@@ -3,13 +3,13 @@ import { type Store } from '@reduxjs/toolkit';
 import { type TokenAddress } from '@suite-common/tokens';
 import { tradingActions } from '@suite-common/trading';
 import { type AccountsRootState, type FeesRootState } from '@suite-common/wallet-core';
-import { type PrecomposedLevels } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { getTranslation } from '@suite-native/intl';
 import { renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import { createPrecomposedTxFinal, invityDexQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mergeDeepObject } from '@trezor/utils';
 

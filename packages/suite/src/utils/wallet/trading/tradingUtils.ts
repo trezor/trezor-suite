@@ -10,15 +10,15 @@ import {
     tradeApi,
 } from '@suite-common/trading';
 import { type Network, getNetworkType } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type Output,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { asAmountSubunit, substituteBip43Path, subunitsToUnits } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type Output,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';

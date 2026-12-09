@@ -20,12 +20,7 @@ import {
 } from '@suite-common/trading';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type CurrentRatesByKey,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type CurrentRatesByKey } from '@suite-common/wallet-types';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { localeInitialState } from '@suite-native/intl';
 import { appSettingsInitialState } from '@suite-native/settings';
@@ -42,6 +37,7 @@ import {
     usdcAsset,
 } from '@suite-native/trading-fixtures';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState, tradingInitialState } from '../reducers';

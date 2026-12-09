@@ -6,17 +6,16 @@ import { isFulfilled } from '@reduxjs/toolkit';
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
+import { type ComposeActionContext, type FormState } from '@suite-common/wallet-types';
+import { findComposeErrors } from '@suite-common/wallet-utils';
+import { type FeeLevel } from '@trezor/connect';
+import { useServices } from '@trezor/dependency-injection';
 import {
-    type ComposeActionContext,
-    type FormState,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type PrecomposedTransaction,
     type PrecomposedTransactionCardano,
-} from '@suite-common/wallet-types';
-import { findComposeErrors } from '@suite-common/wallet-utils';
-import { type FeeLevel } from '@trezor/connect';
-import { useServices } from '@trezor/dependency-injection';
+} from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

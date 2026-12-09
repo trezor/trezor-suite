@@ -4,7 +4,6 @@ import type { SellFiatTrade, SellFiatTradeResponse } from 'invity-api';
 import { tradingSellActions } from '@suite-common/trading';
 import type { sellThunks } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
@@ -14,6 +13,7 @@ import {
     verifiedBankAccount,
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useSellFlow } from './useSellFlow';
 import { createTradingTestStore } from '../../test-utils/tradingTestUtils';

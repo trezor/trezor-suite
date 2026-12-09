@@ -3,12 +3,7 @@ import { useLayoutEffect } from 'react';
 import { type UnknownAction, combineReducers, createAction } from '@reduxjs/toolkit';
 
 import { formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FeesState,
-    type FormState,
-    type PrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type Account, type FeesState, type FormState } from '@suite-common/wallet-types';
 import { mockSolanaStakingAccount, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -30,6 +25,7 @@ import {
     useFeeSelection,
     useFeesForm,
 } from '@suite-native/transaction-management';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';

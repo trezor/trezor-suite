@@ -16,7 +16,6 @@ import {
 import {
     type Account,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
     type StakeType,
     type TransactionReviewOutput,
     type YieldClaimReward,
@@ -31,6 +30,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { Modal, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 

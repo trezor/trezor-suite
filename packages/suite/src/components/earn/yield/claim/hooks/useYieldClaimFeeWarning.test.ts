@@ -4,12 +4,9 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type YieldAccountRewards } from '@suite-common/earn-stablecoin-api';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import {
-    type AccountWithNetworkType,
-    asAccountDescriptor,
-    asBaseCurrencyAmount,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';

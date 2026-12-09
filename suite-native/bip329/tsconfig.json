@@ -9,9 +9,6 @@
         {
             "path": "../../suite-common/suite-sync"
         },
-        {
-            "path": "../../suite-common/wallet-types"
-        },
         { "path": "../accounts" },
         { "path": "../atoms" },
         { "path": "../intl" },
@@ -23,6 +20,9 @@
         },
         { "path": "../../packages/device-utils" },
         { "path": "../../packages/jsonl" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         {
             "path": "../../networks/network-module/network-module-types"
         },

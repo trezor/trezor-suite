@@ -18,7 +18,6 @@ import {
     type AllowanceTransactionType,
     type FeeLevelLabel,
     type FormState,
-    isFinalPrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
 import {
@@ -29,6 +28,7 @@ import {
     transactionManagementActions,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { useDebounce, useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

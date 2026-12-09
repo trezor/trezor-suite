@@ -22,17 +22,14 @@ import {
     stellarContractTokensInitialState,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey, mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

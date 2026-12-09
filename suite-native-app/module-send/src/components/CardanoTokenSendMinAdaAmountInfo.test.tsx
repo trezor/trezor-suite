@@ -1,8 +1,8 @@
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { CardanoTokenSendMinAdaAmountInfo } from './CardanoTokenSendMinAdaAmountInfo';

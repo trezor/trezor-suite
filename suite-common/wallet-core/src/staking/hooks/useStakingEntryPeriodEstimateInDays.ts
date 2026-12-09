@@ -1,5 +1,6 @@
 import { useEthereumValidatorsQueue } from '@suite-common/earn-staking-api';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
 
 import { getDaysToAddToPool } from '../ethereum/ethereumStaking';

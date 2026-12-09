@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 
-import type { AccountKey, FormState, GeneralPrecomposedLevels } from '@suite-common/wallet-types';
+import type { AccountKey, FormState } from '@suite-common/wallet-types';
+import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFeeContent } from './CustomFeeContent';

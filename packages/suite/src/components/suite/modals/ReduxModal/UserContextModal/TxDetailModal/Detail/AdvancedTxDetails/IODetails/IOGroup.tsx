@@ -3,9 +3,10 @@ import { useMemo } from 'react';
 import { Translation } from '@suite/intl';
 import { type NetworkSymbolExtended } from '@suite-common/wallet-config';
 import { selectAccountByKey } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction, createAccountKey } from '@suite-common/wallet-types';
+import { createAccountKey } from '@suite-common/wallet-types';
 import { Column, Icon, InfoSegments, Row, Text } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

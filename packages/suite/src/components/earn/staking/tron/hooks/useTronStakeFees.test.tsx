@@ -7,9 +7,9 @@ import {
     waitFor,
 } from '@suite-common/test-utils';
 import { type FeesRootState, type TronStakeStepId } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import TrezorConnect, { type TronComposedTransaction } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';

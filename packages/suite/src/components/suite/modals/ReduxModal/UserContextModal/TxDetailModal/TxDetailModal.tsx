@@ -9,12 +9,7 @@ import {
     selectTransactionByAccountKeyAndTxid,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type WalletAccountTransaction,
-    type WalletAccountTransactionWithRequiredRbfParams,
-    createAccountKey,
-} from '@suite-common/wallet-types';
+import { type Account, createAccountKey } from '@suite-common/wallet-types';
 import {
     findChainedTransactions,
     getPendingEvmNonceStatus,
@@ -24,6 +19,10 @@ import {
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
+import {
+    type WalletAccountTransaction,
+    type WalletAccountTransactionWithRequiredRbfParams,
+} from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

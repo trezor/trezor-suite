@@ -1,9 +1,6 @@
-import {
-    type AccountWithNetworkType,
-    type FeeInfo,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType, type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export type EthAccount = AccountWithNetworkType<'ethereum'>;

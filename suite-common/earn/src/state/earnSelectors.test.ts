@@ -19,11 +19,11 @@ import {
     type CurrentRate,
     type CurrentRatesByKey,
     type TickerId,
-    asAccountDescriptor,
     asTimestamp,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

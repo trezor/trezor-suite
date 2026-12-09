@@ -10,13 +10,10 @@ import {
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type TronTxContractType } from '@suite-common/wallet-constants';
-import {
-    type Account,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { transactionsInitialState } from './transactionsReducer';

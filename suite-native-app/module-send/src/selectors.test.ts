@@ -1,9 +1,10 @@
 import { type TokenAddress } from '@suite-common/tokens';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
-import { type FormState, type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
+import { type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
 import { type NativeSendRootState } from '@suite-native/transaction-management';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

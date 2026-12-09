@@ -17,11 +17,7 @@ import {
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FormState,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
 import { useBottomSheetModal } from '@suite-native/atoms';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
@@ -40,6 +36,7 @@ import {
     useFeesManagement,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';

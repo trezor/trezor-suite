@@ -1,13 +1,10 @@
 import { createAction } from '@reduxjs/toolkit';
 
 import { type events } from '@suite-common/analytics';
-import {
-    type Account,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { enhanceTransaction } from '@suite-common/wallet-utils';
 import { type AccountTransaction } from '@trezor/connect';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 export const TRANSACTIONS_MODULE_PREFIX = '@common/wallet-core/transactions';
 

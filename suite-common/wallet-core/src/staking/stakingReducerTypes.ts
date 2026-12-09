@@ -1,9 +1,6 @@
 import { type DeviceRootState } from '@suite-common/device';
-import type {
-    AccountKey,
-    PrecomposedTransactionFinal,
-    StakeFormState,
-} from '@suite-common/wallet-types';
+import type { AccountKey, StakeFormState } from '@suite-common/wallet-types';
+import type { PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import type { AccountVotingDelegation } from './cardano/cardanoStakingTypes';
 import type { StakeDataState } from './stakingDataSlice';

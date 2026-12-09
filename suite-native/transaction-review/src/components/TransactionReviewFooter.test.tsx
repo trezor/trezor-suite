@@ -1,6 +1,6 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent, waitFor } from '@suite-native/test-utils-store';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { TransactionReviewFooter } from './TransactionReviewFooter';
 import {

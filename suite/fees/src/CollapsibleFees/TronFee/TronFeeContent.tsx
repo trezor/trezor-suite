@@ -1,8 +1,8 @@
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation, useTranslation } from '@suite/intl';
-import { type GeneralPrecomposedTransaction } from '@suite-common/wallet-types';
 import { type TronFeeBreakdown } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 

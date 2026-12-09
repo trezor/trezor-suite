@@ -1,4 +1,7 @@
-import { type WalletAccountTransaction, asAccountDescriptor } from '@suite-common/wallet-types';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const transactionWithTargetInOutputs: WalletAccountTransaction = {

@@ -1,14 +1,7 @@
 import { CommonActions } from '@react-navigation/native';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type AccountKey,
-    type FormOptions,
-    type FormState,
-    type GeneralPrecomposedLevels,
-    type GeneralPrecomposedTransaction,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormOptions, type FormState } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import {
     AppTabsRoutes,
@@ -18,6 +11,11 @@ import {
 } from '@suite-native/navigation';
 import { type Utxo } from '@trezor/blockchain-link-types';
 import { type FeeLevel } from '@trezor/connect';
+import {
+    type GeneralPrecomposedLevels,
+    type GeneralPrecomposedTransaction,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

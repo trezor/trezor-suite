@@ -1,10 +1,5 @@
 import { getDisplaySymbol } from '@suite-common/wallet-config';
-import {
-    AddressDisplayOptions,
-    type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { AddressDisplayOptions, type ExternalOutput } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
     calculateMax,
@@ -25,6 +20,10 @@ import TrezorConnect, {
     type TokenInfo,
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { XRP_FLAG } from '@trezor/network-ripple/constants';
 import stellar from '@trezor/network-stellar/runtime';
 import type { StellarTransaction } from '@trezor/network-stellar/types';

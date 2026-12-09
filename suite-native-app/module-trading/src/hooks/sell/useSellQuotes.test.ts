@@ -6,7 +6,6 @@ import {
     tradingSellActions,
 } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
     banxaCreditCardSellQuote,
@@ -18,6 +17,7 @@ import {
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type SellFormValues } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellQuotes } from './useSellQuotes';

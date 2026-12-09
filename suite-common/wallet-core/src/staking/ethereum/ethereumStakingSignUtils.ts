@@ -4,11 +4,11 @@ import {
     type AccountKey,
     type BaseStakeType,
     type FormState,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import { fromEther, getAccountIdentity, getFormDraftKey } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import {

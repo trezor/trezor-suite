@@ -27,12 +27,9 @@ import {
 } from '@suite-common/trading';
 import { type AccountsState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
-import {
-    type AccountKey,
-    type SelectedAccountStatus,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type SelectedAccountStatus } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { ACCOUNT } from '#src/actions/wallet/trading/__fixtures__/tradingCommonActions/store';

@@ -1,11 +1,8 @@
 import { renderHook } from '@testing-library/react';
 
-import {
-    type AccountWithNetworkType,
-    asAccountDescriptor,
-    asBaseCurrencyAmount,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

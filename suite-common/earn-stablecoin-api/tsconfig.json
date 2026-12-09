@@ -15,6 +15,9 @@
         },
         { "path": "../../packages/env-utils" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/react-utils" },

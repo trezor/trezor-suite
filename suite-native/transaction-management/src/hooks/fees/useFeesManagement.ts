@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import type { TokenAddress } from '@suite-common/tokens';
 import type { AccountKey, FeeLevelLabel } from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useFeeCalculation } from './useFeeCalculation';
 import { useFeeSelection } from './useFeeSelection';

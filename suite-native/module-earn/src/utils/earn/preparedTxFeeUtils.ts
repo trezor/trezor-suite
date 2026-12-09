@@ -1,15 +1,13 @@
 import { buildStablecoinYieldTransactionReview } from '@suite-common/earn-stablecoin';
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
 import { buildEvmFeeFields, buildEvmSelectedFee } from '@suite-common/wallet-core';
+import { type FeeInfo, type FeeLevelLabel, type FormState } from '@suite-common/wallet-types';
+import { calculateTotalGasCost, fromHex, isEip1559 } from '@suite-common/wallet-utils';
 import {
-    type FeeInfo,
-    type FeeLevelLabel,
-    type FormState,
     type PrecomposedLevels,
     type PrecomposedTransaction,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { calculateTotalGasCost, fromHex, isEip1559 } from '@suite-common/wallet-utils';
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

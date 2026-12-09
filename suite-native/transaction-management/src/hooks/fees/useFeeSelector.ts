@@ -4,11 +4,11 @@ import { useSelector } from 'react-redux';
 import type { TokenAddress } from '@suite-common/tokens';
 import { type FeesRootState, selectNetworkFeeLevel } from '@suite-common/wallet-core';
 import type { AccountKey, FeeLevelLabel, FormState } from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
 import { useBottomSheetModal } from '@suite-native/atoms';
 import { useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getFeeAvailability } from './feeAvailability';

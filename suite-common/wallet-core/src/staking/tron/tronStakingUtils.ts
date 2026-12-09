@@ -3,7 +3,6 @@ import {
     type Account,
     type SupportedTronNetworkSymbols,
     type TronResourceType,
-    type WalletAccountTransaction,
     supportedTronNetworkSymbols,
 } from '@suite-common/wallet-types';
 import {
@@ -17,6 +16,7 @@ import {
     type TronVote,
 } from '@trezor/blockchain-link-types';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isArrayMember, versionUtils } from '@trezor/utils';
 

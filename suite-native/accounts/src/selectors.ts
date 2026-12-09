@@ -30,7 +30,6 @@ import {
 } from '@suite-common/wallet-core';
 import {
     type Account,
-    type AccountDescriptor,
     type AccountKey,
     areBaseCurrencyAmountsEqual,
     createAccountKey,
@@ -48,6 +47,7 @@ import type { SettingsSliceRootState } from '@suite-native/settings';
 import { selectAccountTokenInfo } from '@suite-native/tokens';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,

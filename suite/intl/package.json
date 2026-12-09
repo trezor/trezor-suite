@@ -24,6 +24,7 @@
         "@suite-common/locale": "workspace:*",
         "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/type-utils": "workspace:^",
         "@trezor/utils": "workspace:^",
         "date-fns": "^4.1.0",
@@ -31,7 +32,6 @@
         "react-intl": "^12.2.0"
     },
     "devDependencies": {
-        "@suite-common/wallet-types": "workspace:*",
         "@testing-library/dom": "^10.4.2",
         "@testing-library/react": "^16.3.3"
     }

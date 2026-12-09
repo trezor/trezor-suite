@@ -6,10 +6,11 @@ import {
     getInstantStakeType,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, Discreet, Text } from '@suite-native/atoms';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type InstantStakeBannerProps = {

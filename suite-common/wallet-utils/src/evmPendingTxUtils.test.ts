@@ -1,5 +1,5 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { getWrappedNativeAddress } from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { findTrackedEvmTransaction, getEvmPendingTxStatus } from './evmPendingTxUtils';

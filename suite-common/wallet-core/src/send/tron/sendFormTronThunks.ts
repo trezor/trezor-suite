@@ -1,6 +1,6 @@
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
-import { AddressDisplayOptions, type PrecomposedLevels } from '@suite-common/wallet-types';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     asAmountUnit,
@@ -13,6 +13,7 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 import * as tronUtils from '@trezor/network-tron/utils';
 import { createThunk } from '@trezor/redux-utils';

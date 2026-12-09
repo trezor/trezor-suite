@@ -36,11 +36,11 @@ import type {
     EarnOpportunityKey,
     FormState,
     RatesByTimestamps,
-    WalletAccountTransaction,
     WalletSettings,
 } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
 import { type FirmwareChannel } from '@trezor/connect-common/src/types/firmware';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import type { BioAuthState } from '#src/reducers/bioAuth/bioAuthReducer';

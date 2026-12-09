@@ -1,5 +1,5 @@
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { fromGwei } from '@suite-common/wallet-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 type YieldClaimFee = {
     gasLimit: string;

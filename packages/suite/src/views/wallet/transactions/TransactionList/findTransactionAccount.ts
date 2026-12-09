@@ -1,4 +1,5 @@
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 export const findTransactionAccount = (
     accounts: readonly Account[],

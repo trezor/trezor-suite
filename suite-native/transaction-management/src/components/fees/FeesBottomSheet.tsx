@@ -9,12 +9,7 @@ import {
 
 import type { TokenAddress } from '@suite-common/tokens';
 import { type NetworkType } from '@suite-common/wallet-config';
-import type {
-    AccountKey,
-    FeeLevelLabel,
-    FormState,
-    GeneralPrecomposedLevels,
-} from '@suite-common/wallet-types';
+import type { AccountKey, FeeLevelLabel, FormState } from '@suite-common/wallet-types';
 import {
     BottomSheetModal,
     type BottomSheetModalRef,
@@ -25,6 +20,7 @@ import {
 import { Button } from '@suite-native/atoms';
 import { Form, useFormState, useWatch } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
+import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFeeTabContent } from './CustomFee/CustomFeeTabContent';

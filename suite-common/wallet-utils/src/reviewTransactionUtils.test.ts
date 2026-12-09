@@ -6,14 +6,16 @@ import {
     type FormState,
     type FormStateTrading,
     type FormStateTradingSell,
-    type GeneralPrecomposedTransaction,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionCardanoFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { CardanoOutput, TokenInfo } from '@trezor/connect';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransaction,
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedTransactionCardanoFinal,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

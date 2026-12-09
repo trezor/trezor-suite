@@ -7,8 +7,11 @@ import {
     notificationsActions,
     selectNotifications,
 } from '@suite-common/toast-notifications';
-import { type PrecomposedTransactionFinal, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    type PrecomposedTransactionFinal,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

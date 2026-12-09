@@ -7,11 +7,7 @@ import {
     formDraftReducer,
 } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData } from '@suite-common/wallet-core/mocks';
-import {
-    type FeeInfo,
-    type FeesState,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -24,6 +20,7 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';

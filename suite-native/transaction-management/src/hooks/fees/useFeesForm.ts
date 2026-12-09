@@ -10,15 +10,12 @@ import {
     selectConvertedNetworkFeeInfo,
     selectIsEip1559Fee,
 } from '@suite-common/wallet-core';
-import type {
-    AccountKey,
-    FeeLevelLabel,
-    PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import type { AccountKey, FeeLevelLabel } from '@suite-common/wallet-types';
 import { calculateTronFeeBreakdown, getTronResources } from '@suite-common/wallet-utils';
 import { type UseFormReturn, useForm } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import type { PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { getReferenceFeeLevel } from './referenceFeeLevel';
 import { type FeesFormValues, feesFormValidationSchema } from '../../feesFormSchema';

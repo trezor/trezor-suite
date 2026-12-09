@@ -18,11 +18,7 @@ import {
     selectDeepCopyOfFormDraft,
     useFormDraft,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FormState,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { haveSolanaStakingAccountsChanged } from '@suite-common/wallet-utils';
 import {
     type NativeSendRootState,
@@ -34,6 +30,7 @@ import {
     transactionManagementActions,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { createThunk, injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { deepEqual } from '@trezor/utils';

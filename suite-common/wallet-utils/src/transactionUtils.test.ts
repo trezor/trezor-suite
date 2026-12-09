@@ -1,12 +1,12 @@
 import { testMocks } from '@suite-common/test-utils';
 import { type NetworkFeature } from '@suite-common/wallet-config';
+import { type FormState } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
-    type FormState,
     type GeneralPrecomposedTransactionFinal,
     type WalletAccountTransaction,
     asAccountDescriptor,
-} from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_BLOCKHASH_VALIDITY_MS } from '@trezor/network-solana/constants';
 

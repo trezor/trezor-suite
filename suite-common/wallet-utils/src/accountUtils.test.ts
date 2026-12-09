@@ -6,8 +6,6 @@ import {
     type Account,
     type CurrentRate,
     type RatesByKey,
-    type WalletAccountTransaction,
-    asAccountDescriptor,
     asTimestamp,
     createAccountKey,
 } from '@suite-common/wallet-types';
@@ -17,6 +15,10 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import type { AccountInfo } from '@trezor/connect';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as fixtures from './__fixtures__/accountUtils';

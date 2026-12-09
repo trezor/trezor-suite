@@ -4,11 +4,7 @@ import {
     selectAccountForNetworkSymbolAndPath,
     sendFormActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import type { CallMethodKeys } from '@trezor/connect';
 import {
     type Address,
@@ -20,7 +16,10 @@ import {
     validatePath,
 } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
-import type { Network } from '@trezor/network-module-suite-common-types';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type Network,
+} from '@trezor/network-module-suite-common-types';
 
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';

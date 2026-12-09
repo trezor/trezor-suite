@@ -7,12 +7,7 @@ import {
     type SerializedTx,
     selectSendFormReviewButtonRequestsCount,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type YieldClaimReward,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState, type YieldClaimReward } from '@suite-common/wallet-types';
 import {
     constructTransactionReviewOutputsOptional,
     getDecreaseOutputId,
@@ -22,6 +17,7 @@ import {
     isRbfTransaction,
 } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { ReplaceByFeeFailedOriginalTxConfirmed } from '../../UserContextModal/TxDetailModal/ReplaceByFeeFailedOriginalTxConfirmed';
 import { TransactionReviewDetails } from '../TransactionReviewDetails';

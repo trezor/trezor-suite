@@ -1,5 +1,5 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { formatNetworkAmount, getTargetAmount } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 export const getTargetAmounts = (transaction: WalletAccountTransaction) => {
     const targets = transaction.targets ?? [];

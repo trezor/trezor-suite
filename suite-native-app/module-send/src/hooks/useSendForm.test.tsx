@@ -6,12 +6,7 @@ import {
     sendFormActions,
     useRefetchFees,
 } from '@suite-common/wallet-core';
-import {
-    type FeeInfo,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedLevels,
-    type PrecomposedTransactionError,
-} from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     AuthorizeDeviceStackRoutes,
@@ -26,6 +21,11 @@ import {
     waitFor,
 } from '@suite-native/test-utils-store';
 import { transactionManagementActions } from '@suite-native/transaction-management';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedLevels,
+    type PrecomposedTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Deferred, createDeferred } from '@trezor/utils';

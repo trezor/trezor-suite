@@ -30,13 +30,10 @@ import {
     prepareSendFormReducer,
     prepareWalletSettingsReducer,
 } from '@suite-common/wallet-core';
-import {
-    type BlockchainNetworks,
-    type WalletSettings,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type BlockchainNetworks, type WalletSettings } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 

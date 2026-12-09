@@ -7,12 +7,8 @@ import {
     type TradingComposedTransactionInfo,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type FeeInfo,
-    type FormState,
-    type GeneralPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo, type FormState } from '@suite-common/wallet-types';
+import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useCompose } from '#src/hooks/wallet/form/useCompose';
 import { useFees } from '#src/hooks/wallet/form/useFees';

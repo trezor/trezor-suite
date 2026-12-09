@@ -10,13 +10,12 @@ import {
     initialWalletSettingsState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
+import { type Account, type FeesState } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
-    type Account,
-    type FeesState,
     type PrecomposedLevels,
     type PrecomposedTransaction,
-} from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';

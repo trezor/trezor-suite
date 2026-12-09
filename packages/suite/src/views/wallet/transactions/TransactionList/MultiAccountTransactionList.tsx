@@ -17,7 +17,7 @@ import {
     selectIsHideSuspiciousTransactions,
     selectPhishingTransactions,
 } from '@suite-common/wallet-core';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import {
     getDirectRpcHistoryState,
     getOlderHistoryFrom,
@@ -25,6 +25,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { Button, Card, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 

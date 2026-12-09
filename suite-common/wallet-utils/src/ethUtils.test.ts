@@ -1,11 +1,11 @@
 import { testMocks } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
+import { mockAccountToken } from '@suite-common/wallet-types/mocks';
+import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransactionFinal,
     type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
-import { mockAccountToken } from '@suite-common/wallet-types/mocks';
-import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

@@ -1,13 +1,7 @@
 import { BITCOIN_ONLY_SYMBOLS } from '@suite-common/suite-constants';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { BTC_LOCKTIME_SEQUENCE, BTC_RBF_SEQUENCE } from '@suite-common/wallet-constants';
-import {
-    type Account,
-    AddressDisplayOptions,
-    type FormState,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, AddressDisplayOptions, type FormState } from '@suite-common/wallet-types';
 import {
     datetimeToLocktime,
     formatNetworkAmount,
@@ -28,6 +22,10 @@ import TrezorConnect, {
     type SignedTransaction,
 } from '@trezor/connect';
 import { type RawTransaction, asCoinSymbol, getPreviousTxids } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 

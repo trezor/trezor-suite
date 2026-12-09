@@ -16,7 +16,6 @@ import {
     type TickerId,
     type TickerResult,
     type Timestamp,
-    type WalletAccountTransaction,
     asTimestamp,
 } from '@suite-common/wallet-types';
 import {
@@ -26,6 +25,7 @@ import {
     isTestnet,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type TimerId, exhaustive } from '@trezor/type-utils';
 import { BigNumber, isNotUndefined, typedObjectKeys } from '@trezor/utils';

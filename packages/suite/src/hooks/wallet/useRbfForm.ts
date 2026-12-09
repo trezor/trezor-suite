@@ -17,12 +17,6 @@ import {
     type FeeInfo,
     type FormOptions,
     type FormState,
-    type Output,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    type RbfTransactionParams,
-    type RbfTransactionParamsBitcoin,
-    type RbfTransactionParamsEthereum,
 } from '@suite-common/wallet-types';
 import {
     calculateChainedTransactionsFeeForRbf,
@@ -30,6 +24,14 @@ import {
     isEip1559,
 } from '@suite-common/wallet-utils';
 import { type AccountUtxo, type FeeLevel } from '@trezor/connect';
+import {
+    type Output,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type RbfTransactionParams,
+    type RbfTransactionParamsBitcoin,
+    type RbfTransactionParamsEthereum,
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber, throwError } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

@@ -1,13 +1,9 @@
 import { getFiatRatesForTimestamps } from '@suite-common/fiat-services';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type Account,
-    type AccountKey,
-    type TickerResult,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type TickerResult } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type UpdateTxsFiatRatesThunkState, updateTxsFiatRatesThunk } from './fiatRatesThunks';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';

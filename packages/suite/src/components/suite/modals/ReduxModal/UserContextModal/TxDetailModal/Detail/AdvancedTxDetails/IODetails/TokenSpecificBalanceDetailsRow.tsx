@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { convertAmountSubunitsToUnits, isNftTokenTransfer } from '@suite-common/wallet-utils';
 import { type TokenTransfer } from '@trezor/blockchain-link-types';
 import { Column, H4 } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { FormattedNftAmount } from '#src/components/suite/FormattedNftAmount';
 

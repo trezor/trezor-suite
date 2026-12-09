@@ -16,11 +16,8 @@ import {
     selectAccountByKey,
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FormState,
-    type PrecomposedTransactionFinalCancelRbf,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinalCancelRbf } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 

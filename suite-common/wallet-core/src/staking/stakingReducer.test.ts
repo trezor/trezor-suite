@@ -1,8 +1,5 @@
-import {
-    type AccountKey,
-    type PrecomposedTransactionFinal,
-    type StakeFormState,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type StakeFormState } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DEFAULT_VOTING_OPTION } from './cardano/cardanoStakingConstants';

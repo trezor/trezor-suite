@@ -1,16 +1,15 @@
 import { getNetwork } from '@suite-common/wallet-config';
-import {
-    type Account,
-    type PrecomposedLevels,
-    type PrecomposedTransactionFinal,
-    type TronResourceType,
-} from '@suite-common/wallet-types';
+import { type Account, type TronResourceType } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
     computeBandwidthFeeLevel,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 

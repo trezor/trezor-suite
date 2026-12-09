@@ -17,6 +17,7 @@
         "@suite-common/earn-staking-api": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "react-redux": "9.3.1"
     },

@@ -1,4 +1,4 @@
-import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type resolveAddressAndToken } from '../tradingUtils';

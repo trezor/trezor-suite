@@ -10,12 +10,12 @@ import {
     type AccountKey,
     type AllowanceLimitType,
     type AllowanceTransactionType,
-    type GeneralPrecomposedTransactionFinal,
     type XpubAddress,
 } from '@suite-common/wallet-types';
 import { type ExperimentalFeature } from '@suite-native/settings';
 import { type AccountInfo } from '@trezor/connect';
 import { type DeviceModelInternal } from '@trezor/device-utils';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {

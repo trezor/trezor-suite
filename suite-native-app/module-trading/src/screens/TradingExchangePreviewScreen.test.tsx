@@ -4,7 +4,6 @@ import type { ExchangeTrade } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import { type GeneralPrecomposedLevels, asAccountDescriptor } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -27,6 +26,10 @@ import {
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
 import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
+import {
+    type GeneralPrecomposedLevels,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 
 import {
     TradingExchangePreviewScreen,

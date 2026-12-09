@@ -18,15 +18,14 @@ import {
     stakeInitialState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type PrecomposedTransactionFinal,
-    type StakeFormState,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type StakeFormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
+import {
+    type PrecomposedTransactionFinal,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 

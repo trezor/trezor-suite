@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
 import { useHasSufficientFundsForGas } from '@suite-common/tx-simulation';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type PrecomposedTransaction } from '@suite-common/wallet-types';
 import { Banner } from '@trezor/components';
+import { type PrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 interface EvmInsufficientGasWarningProps {

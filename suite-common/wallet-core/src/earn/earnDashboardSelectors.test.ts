@@ -14,7 +14,6 @@ import {
     type CurrentRate,
     type CurrentRatesByKey,
     type TickerId,
-    asAccountDescriptor,
     asBaseCurrencyAmount,
     asTimestamp,
 } from '@suite-common/wallet-types';
@@ -26,6 +25,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

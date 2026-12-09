@@ -5,8 +5,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type BlockchainRootState, blockchainInitialState } from '@suite-common/wallet-core';
-import { type Account, type PrecomposedLevels } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { MAX_CLAIM_ACCOUNTS } from '@trezor/network-solana/constants';
 

@@ -1,7 +1,8 @@
 import type { StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type AccountKey, asAccountDescriptor, createAccountKey } from '../src/account';
+import { type AccountKey, createAccountKey } from '../src/account';
 
 const MOCK_DEVICE_STATIC_SESSION_ID: StaticSessionId =
     'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0';

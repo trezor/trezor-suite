@@ -1,7 +1,8 @@
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type ExternalOutput, type PrecomposedTransaction } from '@suite-common/wallet-types';
+import { type ExternalOutput } from '@suite-common/wallet-types';
 import { calculateTronContractCallBurnSun } from '@suite-common/wallet-utils';
 import { type TronAccountExtraData } from '@trezor/blockchain-link-types';
+import { type PrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TRON_MEMO_FEE_SUN } from '@trezor/network-tron/constants';
 

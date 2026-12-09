@@ -1,11 +1,8 @@
 import { useQuery } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import {
-    type Account,
-    type FeeInfo,
-    type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type WalletAccountTransactionWithRequiredRbfParams } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useEthereumCancelTxCompose } from './useEthereumCancelTxCompose';

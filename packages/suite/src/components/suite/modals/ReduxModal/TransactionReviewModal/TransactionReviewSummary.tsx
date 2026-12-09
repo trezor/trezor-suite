@@ -9,13 +9,13 @@ import { selectRawNetworkFeeInfo, selectSendFormDrafts } from '@suite-common/wal
 import {
     type Account,
     type FeeInfo,
-    type GeneralPrecomposedTransactionFinal,
     type SendFormDraftKey,
     type StakeType,
 } from '@suite-common/wallet-types';
 import { asAmountUnit, getFee, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Box, IconButton, Note, Row, Text } from '@trezor/components';
 import { BroadcastIcon, ClockIcon, ComputerTowerIcon, InfoIcon, ReceiptIcon } from '@trezor/icons';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 

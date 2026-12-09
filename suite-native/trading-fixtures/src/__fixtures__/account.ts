@@ -1,10 +1,9 @@
+import { type Account, createAccountKey } from '@suite-common/wallet-types';
+import { type StaticSessionId } from '@trezor/device-utils';
 import {
-    type Account,
     type AccountDescriptor,
     asAccountDescriptor,
-    createAccountKey,
-} from '@suite-common/wallet-types';
-import { type StaticSessionId } from '@trezor/device-utils';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 const MOCK_DEVICE_STATIC_SESSION_ID: StaticSessionId =

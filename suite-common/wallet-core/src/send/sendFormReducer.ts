@@ -1,11 +1,7 @@
-import {
-    type AccountKey,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type SendFormDraftKey,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState, type SendFormDraftKey } from '@suite-common/wallet-types';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import {
     type ActionTypesDep,
     type ReducersDep,

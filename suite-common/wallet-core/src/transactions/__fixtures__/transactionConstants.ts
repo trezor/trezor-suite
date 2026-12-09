@@ -1,9 +1,9 @@
+import { type Account as CommonAccount } from '@suite-common/wallet-types';
+import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import {
-    type Account as CommonAccount,
     type WalletAccountTransaction,
     asAccountDescriptor,
-} from '@suite-common/wallet-types';
-import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const accounts: CommonAccount[] = [

@@ -15,9 +15,9 @@ import {
     initialState as tradingInitialState,
 } from '@suite-common/trading';
 import { mockGetTradingEnvironment, mockTradingQueryClient } from '@suite-common/trading/mocks';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 

@@ -1,13 +1,13 @@
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
+import { type FeeInfo } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
-    type FeeInfo,
     type RbfTransactionParamsBitcoin,
     type RbfTransactionParamsEthereum,
     type WalletAccountTransactionWithRequiredRbfParams,
     asAccountDescriptor,
-} from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

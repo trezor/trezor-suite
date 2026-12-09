@@ -5,7 +5,6 @@ import { type NetworkType } from '@suite-common/wallet-config';
 import {
     type Account,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
@@ -20,6 +19,7 @@ import {
     isTestnet,
 } from '@suite-common/wallet-utils';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

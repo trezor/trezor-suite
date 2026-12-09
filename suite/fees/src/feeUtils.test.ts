@@ -1,10 +1,10 @@
 import { type NetworkType } from '@suite-common/wallet-config';
+import { type TokenInfo } from '@trezor/connect';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { type TokenInfo } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 
 import {
     getFeeTooltipTextId,

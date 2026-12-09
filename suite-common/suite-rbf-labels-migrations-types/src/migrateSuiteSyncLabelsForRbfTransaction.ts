@@ -1,12 +1,12 @@
 import { type SuiteSyncOutput, type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-types';
-import {
-    type AccountDescriptor,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
 import { type WalletDescriptor } from '@trezor/device-utils';
+import {
+    type AccountDescriptor,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Result } from '@trezor/type-utils';
 

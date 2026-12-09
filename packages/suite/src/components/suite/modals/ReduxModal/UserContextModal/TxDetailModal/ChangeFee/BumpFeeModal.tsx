@@ -1,12 +1,9 @@
 import { Translation } from '@suite/intl';
 import { selectTransactionConfirmations } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type ChainedTransactions,
-    type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
+import { type Account, type ChainedTransactions } from '@suite-common/wallet-types';
 import { type PendingEvmNonceStatus } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
+import { type WalletAccountTransactionWithRequiredRbfParams } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { RbfContext, useRbf } from '#src/hooks/wallet/useRbfForm';
