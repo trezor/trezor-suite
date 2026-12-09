@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 
 import { WalletLabeling } from '@suite/account';
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import {
     connectPopupActions,
@@ -9,8 +8,9 @@ import {
     getCallSourceName,
     getPermissionDeferred,
     selectConnectPopupCall,
+    selectConnectPopupDisplayDevice,
 } from '@suite-common/connect-popup';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { getDeviceLabelOrName } from '@suite-common/device';
 import { Badge, Button, Card, Column, H3, Icon, Modal, Paragraph, Row } from '@trezor/components';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { useServices } from '@trezor/dependency-injection';
@@ -24,10 +24,22 @@ import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const ConnectAddressConfirmation = () => {
-    const { device } = useDevice();
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    // The wallet the addresses are exported from.
+    const device = useSelector(selectConnectPopupDisplayDevice);
+    const deviceLabel = getDeviceLabelOrName(device);
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
+    const getDescriptionId = () => {
+        if (popupCall?.state === 'address-confirmation' && popupCall.exported) {
+            return 'TR_CONNECT_ADDRESS_CONFIRMATION_DESCRIPTION';
+        }
+
+        // Suite does not know which wallet a device it has not authorized unlocks, e.g. in a Suite
+        // Web popup, which runs no discovery.
+        return device?.state?.staticSessionId
+            ? 'TR_CONNECT_EXPORT_ACCOUNTS_DESCRIPTION'
+            : 'TR_CONNECT_EXPORT_ACCOUNTS_DEVICE_DESCRIPTION';
+    };
     const onVerify = (index: number) => {
         dispatch(connectPopupVerifyAddressThunk({ index }));
     };
@@ -118,11 +130,7 @@ export const ConnectAddressConfirmation = () => {
                     <ConnectCallSource />
                     <Paragraph>
                         <Translation
-                            id={
-                                popupCall.exported
-                                    ? 'TR_CONNECT_ADDRESS_CONFIRMATION_DESCRIPTION'
-                                    : 'TR_CONNECT_EXPORT_ACCOUNTS_DESCRIPTION'
-                            }
+                            id={getDescriptionId()}
                             values={{
                                 thirdParty: <b>{getCallSourceName(popupCall.source)}</b>,
                                 passphraseWalletLabel: device && (
