@@ -34,6 +34,7 @@ import {
     type Account,
     type CurrentRate,
     type HomeAssetsTableGrouping,
+    asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
@@ -310,6 +311,29 @@ describe('the home-asset table', () => {
             .map(element => element.textContent);
 
         expect(assetNames).toEqual(['Bitcoin', 'Ethereum', 'USD Coin']);
+    });
+
+    it('marks the coin of a network with an account that failed to load, not its tokens', () => {
+        const failedEthereumAccount = mockWalletAccount(
+            { symbol: ETH, descriptor: asAccountDescriptor('failedEth'), index: 1 },
+            undefined,
+            { failed: true, error: 'Backend unreachable' },
+        );
+
+        renderTable(
+            getInitialState({
+                accounts: [ethereumAccount, failedEthereumAccount, bitcoinAccount],
+            }),
+        );
+
+        const failedIn = (row: string) =>
+            within(screen.getByTestId(`@dashboard/home-asset-item/${row}`)).queryByTestId(
+                '@asset-table/failed',
+            );
+
+        expect(failedIn('eth/coin')).toBeInTheDocument();
+        expect(failedIn(`eth/${USDC_ON_ETH}`)).not.toBeInTheDocument();
+        expect(failedIn('btc/coin')).not.toBeInTheDocument();
     });
 
     it('says the wallet holds nothing once every balance is zero, and keeps the menu over it', () => {

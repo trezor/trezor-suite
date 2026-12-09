@@ -1,9 +1,11 @@
 import { type ReactNode } from 'react';
 
 import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { Column, Table } from '@trezor/components';
+import { Column, Icon, Row, Table, Text } from '@trezor/components';
+import { WarningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
@@ -16,6 +18,8 @@ type AssetTableRowViewProps = {
     badge?: ReactNode;
     identity?: ReactNode;
     balance: AssetBalance | null;
+    /** An account the asset may be in failed to load, so the balance can be short of what is held. */
+    hasFailedAccount?: boolean;
     onOpen: () => void;
     hasBorderTop?: boolean;
     assetNameTestId?: string;
@@ -29,6 +33,7 @@ export const AssetTableRowView = ({
     badge,
     identity,
     balance,
+    hasFailedAccount = false,
     onOpen,
     hasBorderTop,
     assetNameTestId,
@@ -55,15 +60,30 @@ export const AssetTableRowView = ({
             )}
         </Table.Cell>
         <Table.Cell align="end">
-            {balance !== null && (
-                <AssetItemBalance
-                    fiatAmountTestId="@asset-table/fiat-balance"
-                    cryptoAmountTestId="@asset-table/crypto-balance"
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    balance={balance}
-                />
-            )}
+            <Column alignItems="flex-end" gap={4}>
+                {balance !== null && (
+                    <AssetItemBalance
+                        fiatAmountTestId="@asset-table/fiat-balance"
+                        cryptoAmountTestId="@asset-table/crypto-balance"
+                        networkSymbol={networkSymbol}
+                        contractAddress={contractAddress}
+                        balance={balance}
+                    />
+                )}
+                {hasFailedAccount && (
+                    <Text
+                        intent="critical"
+                        typographyStyle="body-sm"
+                        textWrap="nowrap"
+                        data-testid="@asset-table/failed"
+                    >
+                        <Row gap={4}>
+                            <Icon as={WarningIcon} intent="critical" size={14} />
+                            <Translation id="TR_DASHBOARD_ASSET_FAILED" />
+                        </Row>
+                    </Text>
+                )}
+            </Column>
         </Table.Cell>
     </Table.Row>
 );
