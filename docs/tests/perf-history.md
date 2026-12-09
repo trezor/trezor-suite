@@ -172,6 +172,11 @@ number, so `perf.measure` logs why and runs the interaction unmeasured. Web is r
 limits, because `budgets.ts` holds desktop numbers: a web measurement is never over a limit and never
 lands in the budgets paste, until web has numbers of its own.
 
+So the web nightly builds a second, uninstrumented copy, served from `suite-web/<branch>/web-perf/`
+beside the main one, and runs the `@perf` tests against it in the `run-e2e-suite-web-perf-tests` job
+(`playwright-web-nightly-perf.config.ts`, shard `web-perf`). Its rows are web's develop history and
+what seals `baseline/web/develop`. It runs each test once and without Lighthouse for now.
+
 ## Baselines
 
 Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
