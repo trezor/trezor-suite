@@ -20,7 +20,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 
 import { StatusLight } from '#src/components/suite/StatusLight';
-import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';
+import { useBackendsReconnection } from '#src/hooks/settings/backends/useBackendsReconnection';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 const CoinSection = styled.div`
@@ -90,11 +90,9 @@ const BackendItem = ({
     error,
     reconnectionTime,
 }: BackendItemProps) => {
-    const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
-        symbol,
-        identity,
-        reconnectionTime,
-    );
+    const { reconnect, isReconnecting, countdownSeconds } = useBackendsReconnection(symbol, [
+        { identity, resolveTime: reconnectionTime },
+    ]);
 
     const subtitle =
         (countdownSeconds && (

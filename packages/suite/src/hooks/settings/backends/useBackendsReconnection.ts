@@ -20,7 +20,7 @@ export const useBackendsReconnection = (
     symbol: NetworkSymbol,
     connections: readonly BackendConnection[],
 ) => {
-    const [progress, setProgress] = useState(false);
+    const [isInProgress, setIsInProgress] = useState(false);
     const [time, setTime] = useState<number>();
 
     const { dispatch } = useServices(injectDispatch);
@@ -43,26 +43,23 @@ export const useBackendsReconnection = (
     }, [resolveTime]);
 
     const reconnect = async () => {
-        setProgress(true);
-        const results: any[] = await Promise.all(
-            connections.map(({ identity }) =>
-                dispatch(reconnectBlockchainThunk({ symbol, identity })),
-            ),
-        );
-        if (results.some(result => !result.success)) {
-            setProgress(false);
+        setIsInProgress(true);
+        try {
+            await Promise.all(
+                connections.map(({ identity }) =>
+                    dispatch(reconnectBlockchainThunk({ symbol, identity })),
+                ),
+            );
+        } finally {
+            setIsInProgress(false);
         }
     };
 
-    const isResolving = typeof time === 'number' && time <= 0;
-    const countdownSeconds = !isResolving ? time : undefined;
-    const isReconnecting = progress || isResolving;
+    // Without a retry scheduled, a countdown left over from the last one says nothing.
+    const scheduledTime = resolveTime === undefined ? undefined : time;
+    const isResolving = typeof scheduledTime === 'number' && scheduledTime <= 0;
+    const countdownSeconds = !isResolving ? scheduledTime : undefined;
+    const isReconnecting = isInProgress || isResolving;
 
     return { reconnect, isReconnecting, countdownSeconds };
 };
-
-export const useBackendReconnection = (
-    symbol: NetworkSymbol,
-    identity?: string,
-    resolveTime?: number,
-) => useBackendsReconnection(symbol, [{ identity, resolveTime }]);
