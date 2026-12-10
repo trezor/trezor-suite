@@ -26,7 +26,7 @@ export const EarnPositionAccountBanners = ({ account }: EarnPositionAccountBanne
             {isDiscoveryRunning && <DiscoveryWarning />}
             <AccountBackendDisconnected account={account} />
             <DeviceUnavailable />
-            <AccountImported account={account} />
+            <AccountImported isImported={account.imported} />
             <CardanoLegacyBanner account={account} />
         </>
     );
