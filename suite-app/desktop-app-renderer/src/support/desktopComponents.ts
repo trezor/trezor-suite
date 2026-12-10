@@ -7,6 +7,7 @@ import { AppsEmbeddingPage } from '@suite-app/module-apps-embedding';
 import { AssetDetailPage } from '@suite-app/module-assets';
 import { WalletAnonymizePage, WalletCoinjoinPage } from '@suite-app/module-coinjoin';
 import { ConnectPopupPage } from '@suite-app/module-connect-popup';
+import { ContactsPage } from '@suite-app/module-contacts';
 import {
     EarnClaimPage,
     EarnDepositPage,
@@ -92,6 +93,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'earn-tron-withdraw': EarnTronWithdrawPage,
     'earn-tron-claim': EarnTronClaimPage,
     'apps-embedding-index': AppsEmbeddingPage,
+    'contacts-index': ContactsPage,
     'suite-connect-popup': ConnectPopupPage,
     'notifications-index': NotificationPage,
 
