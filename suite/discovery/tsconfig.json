@@ -33,7 +33,6 @@
         { "path": "../debug" },
         { "path": "../device" },
         { "path": "../intl" },
-        { "path": "../locks" },
         { "path": "../router" },
         { "path": "../router-config" },
         { "path": "../settings" },

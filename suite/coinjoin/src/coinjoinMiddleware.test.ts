@@ -1,7 +1,6 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountRootState, selectedAccountReducer } from '@suite/account';
-import { type LocksRootState, locksReducer } from '@suite/locks';
 import { type RouterRootState, routerReducer } from '@suite/router';
 import { type SuiteLifecycleRootState, suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { type TorRootState, torReducer } from '@suite/tor';
@@ -34,7 +33,6 @@ const messageSystem = prepareMessageSystemReducer({
 
 const rootReducer = combineReducers({
     device: createReducer({}, () => ({})),
-    locks: locksReducer,
     messageSystem,
     router: routerReducer,
     suiteLifecycle: suiteLifecycleReducer,
@@ -54,7 +52,6 @@ const rootReducer = combineReducers({
 type State = AccountsRootState &
     CoinjoinRootState &
     SelectedAccountRootState &
-    LocksRootState &
     MessageSystemRootState &
     RouterRootState &
     SuiteLifecycleRootState &

@@ -1,7 +1,6 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountState, selectedAccountReducer } from '@suite/account';
-import { type LocksState, locksReducer } from '@suite/locks';
 import { type RouterState, routerReducer } from '@suite/router';
 import { type DeviceReducerState } from '@suite-common/device';
 import { type MessageSystemState, prepareMessageSystemReducer } from '@suite-common/message-system';
@@ -41,7 +40,6 @@ const networks = mockNetworksState([
 
 const rootReducer = combineReducers({
     networks: () => networks,
-    locks: locksReducer,
     messageSystem: prepareMessageSystemReducer({
         actionTypes: { storageLoad: mockActionType('storageLoad') },
     }),
@@ -67,7 +65,6 @@ const rootReducer = combineReducers({
 // These fixtures dispatch several account thunks and assert changes across their shared reducers.
 type State = {
     networks: NetworksState;
-    locks: LocksState;
     messageSystem: MessageSystemState;
     device: {
         devices: TrezorDevice[];

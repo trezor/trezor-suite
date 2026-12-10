@@ -11490,7 +11490,6 @@ __metadata:
     "@suite/feature-feedback": "workspace:*"
     "@suite/flags": "workspace:*"
     "@suite/intl": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@suite/macos": "workspace:*"
     "@suite/message-system": "workspace:*"
     "@suite/metadata": "workspace:*"
@@ -17852,7 +17851,6 @@ __metadata:
     "@suite-common/wallet-utils": "workspace:*"
     "@suite/account": "workspace:*"
     "@suite/device": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@suite/modal": "workspace:*"
     "@suite/router": "workspace:*"
     "@suite/suite-lifecycle": "workspace:*"
@@ -17966,7 +17964,6 @@ __metadata:
     "@suite-common/device": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
     "@suite-common/test-utils": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
@@ -17997,7 +17994,6 @@ __metadata:
     "@suite/debug": "workspace:*"
     "@suite/device": "workspace:*"
     "@suite/intl": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@suite/router": "workspace:*"
     "@suite/router-config": "workspace:*"
     "@suite/settings": "workspace:*"
@@ -18245,15 +18241,6 @@ __metadata:
     react-redux: "npm:9.3.1"
     react-select: "npm:^5.10.2"
     redux: "npm:^5.0.1"
-  languageName: unknown
-  linkType: soft
-
-"@suite/locks@workspace:*, @suite/locks@workspace:suite/locks":
-  version: 0.0.0-use.local
-  resolution: "@suite/locks@workspace:suite/locks"
-  dependencies:
-    "@reduxjs/toolkit": "npm:2.13.0"
-    "@suite-common/test-utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -21336,7 +21323,6 @@ __metadata:
     "@suite/idb-migration-utils": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/labeling": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@suite/macos": "workspace:*"
     "@suite/message-system": "workspace:*"
     "@suite/metadata": "workspace:*"

@@ -2,7 +2,6 @@ import { act } from 'react';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { type LocksRootState, locksInitialState, locksReducer } from '@suite/locks';
 import { deviceActions } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -24,7 +23,7 @@ import {
     useDeviceReadyGuard,
 } from './useDeviceReadyGuard';
 
-type State = DesktopDeviceRootState & LocksRootState;
+type State = DesktopDeviceRootState;
 
 const deviceReducer = prepareDesktopDeviceReducer({
     actionTypes: {
@@ -47,10 +46,9 @@ const readyDevice = mockSuiteDevice({
 
 const renderGuard = (selectedDevice: TrezorDevice | undefined, expectedWallet?: string) => {
     const { services } = createTestCompositionRoot<void, State>({
-        reducer: combineReducers({ device: deviceReducer, locks: locksReducer }),
+        reducer: combineReducers({ device: deviceReducer }),
         preloadedState: {
             device: { ...initialState, selectedDevice },
-            locks: locksInitialState,
         },
     });
     const onFailed = mock<(error: DeviceSessionError) => void>();

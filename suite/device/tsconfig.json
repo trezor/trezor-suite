@@ -6,7 +6,6 @@
         {
             "path": "../../suite-common/suite-types"
         },
-        { "path": "../locks" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"

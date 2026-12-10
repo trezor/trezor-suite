@@ -136,7 +136,6 @@
         "@suite/idb-migration-utils": "workspace:*",
         "@suite/intl": "workspace:*",
         "@suite/labeling": "workspace:*",
-        "@suite/locks": "workspace:*",
         "@suite/macos": "workspace:*",
         "@suite/message-system": "workspace:*",
         "@suite/metadata": "workspace:*",

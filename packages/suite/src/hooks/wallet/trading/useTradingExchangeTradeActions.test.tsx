@@ -1,6 +1,5 @@
 import type { CryptoId, ExchangeTrade, ExchangeTradeQuoteRequest } from 'invity-api';
 
-import { locksInitialState } from '@suite/locks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
@@ -145,7 +144,6 @@ const buildState = (overrides: StateOverrides = {}) => {
         device: {
             selectedDevice: 'selectedDevice' in overrides ? overrides.selectedDevice : DEVICE,
         },
-        locks: locksInitialState,
         wallet: {
             accounts,
             trading: {
