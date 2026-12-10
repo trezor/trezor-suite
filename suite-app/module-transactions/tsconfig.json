@@ -8,6 +8,9 @@
         },
         { "path": "../../suite/account" },
         { "path": "../../packages/components" },
+        {
+            "path": "../../networks/solana/network-solana-suite-common"
+        },
         { "path": "../../packages/suite" },
         { "path": "../../packages/requirements" }
     ]

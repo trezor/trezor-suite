@@ -12037,6 +12037,7 @@ __metadata:
     "@suite-common/wallet-core": "workspace:*"
     "@suite/account": "workspace:*"
     "@trezor/components": "workspace:*"
+    "@trezor/network-solana-suite-common": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/suite": "workspace:*"
     react: "npm:19.3.0"

@@ -1,6 +1,5 @@
 import { selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
-import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -9,22 +8,13 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { BannerPoints } from './BannerPoints';
 import { CloseableBanner } from './CloseableBanner';
 
-interface SolanaLimitedHistoryBannerProps {
-    account: Account;
-}
-
-const SOLANA_TX_HISTORY_LIMIT = 100;
-
-export const SolanaLimitedHistoryBanner = ({ account }: SolanaLimitedHistoryBannerProps) => {
+export const SolanaLimitedHistoryBanner = () => {
     const { dispatch } = useServices(injectDispatch);
     const solanaLimitedHistoryBannerClosed = useSelector(state =>
         selectFlag(state, 'solanaLimitedHistoryBannerClosed'),
     );
 
-    const isSolanaAccount = account.networkType === 'solana';
-    const hasTxCountAboveLimit = account.history.total > SOLANA_TX_HISTORY_LIMIT;
-
-    if (solanaLimitedHistoryBannerClosed || !isSolanaAccount || !hasTxCountAboveLimit) {
+    if (solanaLimitedHistoryBannerClosed) {
         return null;
     }
 
