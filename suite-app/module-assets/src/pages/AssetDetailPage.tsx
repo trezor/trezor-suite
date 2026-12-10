@@ -8,6 +8,7 @@ import {
 } from '@suite-common/assets';
 import { Box, Column, Row } from '@trezor/components';
 import {
+    AssetDetailAccountBanners,
     AssetDetailBalance,
     AssetDetailBalanceSkeleton,
     AssetDetailEarn,
@@ -47,6 +48,7 @@ export const AssetDetailPage = () => {
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@asset-detail">
+            <AssetDetailAccountBanners assetKey={assetKey} />
             <AssetDetailHiddenBanner assetKey={assetKey} />
             <AssetDetailMarketPrice symbol={networkSymbol} contractAddress={contractAddress} />
             <Row gap={16} alignItems="stretch" flexWrap="wrap">
