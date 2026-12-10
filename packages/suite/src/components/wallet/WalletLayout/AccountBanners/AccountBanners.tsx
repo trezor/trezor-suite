@@ -10,6 +10,7 @@ import { AccountImported } from './AccountImported';
 import { AccountOutOfSync } from './AccountOutOfSync';
 import { BackendDisconnected } from './BackendDisconnected';
 import { CardanoLegacyBanner } from './CardanoLegacyBanner';
+import { CardanoNotEarningBanner } from './CardanoNotEarningBanner';
 import { DeviceUnavailable } from './DeviceUnavailable';
 import { EvmExplanationBanner } from './EvmExplanationBanner';
 import { ReserveBanner } from './ReserveBanner';
@@ -40,6 +41,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
                 <StellarLimitedHistoryBanner />
             )}
             {account?.symbol && <StakingBanner account={account} />}
+            {account && <CardanoNotEarningBanner account={account} />}
             {account?.symbol && account?.accountType && (
                 <ContextMessage
                     context={[

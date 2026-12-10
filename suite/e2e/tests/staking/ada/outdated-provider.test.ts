@@ -84,8 +84,19 @@ test.describe(
                     ).toHaveAccessibleName(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage);
                 });
 
+                await test.step('Account overview notice opens the staking position page', async () => {
+                    await walletPage.openAccount({ symbol: adaSymbol });
+                    await expect(stakingSection.notEarningBanner).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
+                    );
+                    await expect(stakingSection.notEarningBanner).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
+                    );
+                    await stakingSection.notEarningBannerUpdateProviderButton.click();
+                    await expect(stakingSection.stakingPositionContent).toBeVisible();
+                });
+
                 await test.step('Verify outdated provider notice on staking position page', async () => {
-                    await stakingSection.openStakingPosition({ symbol: adaSymbol });
                     await expect(stakingSection.balanceCard).toBeVisible();
                     await expect(stakingSection.providerNotice).toContainTranslation(
                         'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',

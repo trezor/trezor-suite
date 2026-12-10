@@ -77,6 +77,8 @@ export class StakingSection {
     readonly providerNotice: Locator;
     readonly changeProviderButton: Locator;
     readonly switchProviderOffer: Locator;
+    readonly notEarningBanner: Locator;
+    readonly notEarningBannerUpdateProviderButton: Locator;
     readonly instantBanner: Locator;
     readonly instantBannerHeader: Locator;
     readonly instantBannerParagraph: Locator;
@@ -167,6 +169,10 @@ export class StakingSection {
         this.providerNotice = this.page.getByTestId(`${POSITION}/provider-notice`);
         this.changeProviderButton = this.page.getByTestId(`${POSITION}/change-provider-button`);
         this.switchProviderOffer = this.page.getByTestId(`${POSITION}/switch-provider-offer`);
+        this.notEarningBanner = this.page.getByTestId('@wallet/cardano-not-earning-banner');
+        this.notEarningBannerUpdateProviderButton = this.page.getByTestId(
+            '@wallet/cardano-not-earning-banner/update-provider-button',
+        );
         this.instantBanner = this.page.getByTestId('@staking/instant-stake-banner');
         this.instantBannerHeader = this.page.getByTestId('@staking/instant-stake-banner/header');
         this.instantBannerParagraph = this.page.getByTestId(
