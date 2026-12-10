@@ -24,7 +24,7 @@ import {
     useTradingExchangeAllowance,
 } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
-import { useAllowanceTxTracking } from '@suite-common/wallet-core';
+import { REVOKE_ALLOWANCE_AMOUNT, useAllowanceTxTracking } from '@suite-common/wallet-core';
 import { type FeeLevelLabel } from '@suite-common/wallet-types';
 import { findToken } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -96,6 +96,8 @@ export const useTradingExchangeAllowanceFlow = () => {
     }, [isDataMissing, dispatch]);
 
     const isSpenderUnknown = !isFlowMissing && allowanceKey === undefined;
+    const revokedAllowance =
+        hasRevoked && currentAllowance.source === 'provider' ? REVOKE_ALLOWANCE_AMOUNT : undefined;
     const hasRequestedRevokeQuoteRef = useRef(false);
     const providerQuoteRef = useRef<ExchangeTrade>(undefined);
     const isUnmountedRef = useRef(false);
@@ -223,7 +225,7 @@ export const useTradingExchangeAllowanceFlow = () => {
 
         dispatch(
             tradingExchangeActions.startApprovalFlow(
-                getApprovalFlowSteps(flowQuote, chainAllowance),
+                getApprovalFlowSteps(flowQuote, chainAllowance ?? revokedAllowance),
             ),
         );
         dispatch(gotoThunk({ routeName: 'wallet-trading-exchange-approval' }));
@@ -236,7 +238,10 @@ export const useTradingExchangeAllowanceFlow = () => {
         token,
         spender: allowanceKey?.spender,
         provider: providerInfo ? getTradingAllowanceProvider(providerInfo) : undefined,
-        currentAllowance,
+        currentAllowance:
+            revokedAllowance === undefined
+                ? currentAllowance
+                : { ...currentAllowance, amount: revokedAllowance },
         isFirstReadRunning,
         revokeTxid,
         hasRevoked,

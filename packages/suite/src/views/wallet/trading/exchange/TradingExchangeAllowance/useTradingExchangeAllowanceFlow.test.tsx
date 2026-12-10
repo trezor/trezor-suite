@@ -5,11 +5,14 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { gotoThunk } from '@suite/router';
 import {
+    act,
     createTestCompositionRoot,
     renderHookWithStoreProvider,
+    testMocks,
     waitFor,
 } from '@suite-common/test-utils';
 import {
+    type TradingExchangeAllowance,
     type TradingExchangeFormProps,
     initialState,
     tradingExchangeActions,
@@ -17,6 +20,7 @@ import {
 } from '@suite-common/trading';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingExchangeAllowanceFlow } from './useTradingExchangeAllowanceFlow';
@@ -91,17 +95,56 @@ const BORROWED_REVOKE_QUOTE: ExchangeTrade = {
     approvalType: 'ZERO',
 };
 
-const renderAllowanceFlow = () => {
+const SPENDER = '0x1111111254eeb25477b68fb85ed929f73a960582';
+const REVOKE_TXID = 'revoke-txid';
+
+const KNOWN_SPENDER_QUOTE: ExchangeTrade = {
+    ...BORROWED_REVOKE_QUOTE,
+    dexTx: {
+        from: ACCOUNT.descriptor,
+        to: USDT_CONTRACT,
+        value: '0',
+        data: `0x095ea7b3${SPENDER.slice(2).padStart(64, '0')}${'0'.repeat(64)}`,
+    },
+};
+
+const UNREADABLE_ALLOWANCE: TradingExchangeAllowance = {
+    accountKey: ACCOUNT.key,
+    tokenContractAddress: USDT_CONTRACT,
+    spender: SPENDER,
+    requestId: 'allowance-read',
+    confirmedTxCount: ACCOUNT.history.total,
+    status: 'error',
+    amount: undefined,
+    errorMessage: 'Not supported',
+};
+
+type RenderAllowanceFlowParams = {
+    selectedQuote?: ExchangeTrade;
+    allowance?: TradingExchangeAllowance;
+    transactions?: WalletAccountTransaction[];
+};
+
+const renderAllowanceFlow = ({
+    selectedQuote = APPROVED_QUOTE,
+    allowance,
+    transactions = [],
+}: RenderAllowanceFlowParams = {}) => {
     const analytics = mockDesktopAnalytics();
     const preloadedState: MockSuiteState = {
         ...mockInitialAppState,
         wallet: {
             ...mockInitialAppState.wallet,
+            transactions: {
+                ...mockInitialAppState.wallet.transactions,
+                transactions: { [ACCOUNT.key]: transactions },
+            },
             trading: {
                 ...initialState,
                 exchange: {
                     ...initialState.exchange,
-                    selectedQuote: APPROVED_QUOTE,
+                    selectedQuote,
+                    allowance,
                     formValues: { selectedFee: 'normal' } as TradingExchangeFormProps,
                     exchangeInfo: {
                         providerInfos: { [PROVIDER.name]: PROVIDER },
@@ -139,7 +182,23 @@ const renderAllowanceFlow = () => {
     return {
         ...renderHookWithStoreProvider(() => useTradingExchangeAllowanceFlow(), { services }),
         analytics,
+        services,
     };
+};
+
+const renderRevokedAllowanceFlow = async (allowance: TradingExchangeAllowance) => {
+    const rendered = renderAllowanceFlow({
+        selectedQuote: KNOWN_SPENDER_QUOTE,
+        allowance,
+        transactions: [testMocks.getWalletTransaction({ txid: REVOKE_TXID })],
+    });
+
+    act(() => {
+        rendered.result.current.onRevokeSent(REVOKE_TXID);
+    });
+    await waitFor(() => expect(rendered.result.current.hasRevoked).toBe(true));
+
+    return rendered;
 };
 
 describe('useTradingExchangeAllowanceFlow', () => {
@@ -203,5 +262,41 @@ describe('useTradingExchangeAllowanceFlow', () => {
             trade: { ...APPROVED_QUOTE, approvalType: undefined },
             receiveAddress: APPROVED_QUOTE.receiveAddress,
         });
+    });
+
+    it('shows the allowance the provider reports while the chain cannot be read', () => {
+        const { result } = renderAllowanceFlow({
+            selectedQuote: KNOWN_SPENDER_QUOTE,
+            allowance: UNREADABLE_ALLOWANCE,
+        });
+
+        expect(result.current.currentAllowance).toEqual({ amount: '50', source: 'provider' });
+    });
+
+    it('shows no allowance after a confirmed revoke when the chain cannot be read', async () => {
+        const { result } = await renderRevokedAllowanceFlow(UNREADABLE_ALLOWANCE);
+
+        expect(result.current.currentAllowance).toEqual({ amount: '0', source: 'provider' });
+    });
+
+    it('starts the swap with a new approval after a confirmed revoke when the chain cannot be read', async () => {
+        const { result, services } = await renderRevokedAllowanceFlow(UNREADABLE_ALLOWANCE);
+
+        await act(() => result.current.continueSwap());
+
+        expect(services.store.getState().wallet.trading.exchange.approvalFlow?.steps).toEqual([
+            'approve',
+            'swap',
+        ]);
+    });
+
+    it('keeps the allowance read from the chain after a confirmed revoke', async () => {
+        const { result } = await renderRevokedAllowanceFlow({
+            ...UNREADABLE_ALLOWANCE,
+            status: 'loaded',
+            amount: '50',
+        });
+
+        expect(result.current.currentAllowance).toEqual({ amount: '50', source: 'chain' });
     });
 });
