@@ -422,8 +422,9 @@ describe('a WM whose register went back', () => {
         wm.restore(atOne);
         expect(wm.record(a.wardId)?.counter).toBe(1);
 
-        // the device is AHEAD of the restored WM: its ingest reports it, and it signs 1 -> 2 -> 3
-        // again; the sync says what was rolled forward and when the last change was accepted
+        // the device is AHEAD of the restored WM: its WardVerifyChain answers wm_behind, and it
+        // signs 1 -> 2 -> 3 again; the sync says what was rolled forward and when the last change
+        // was accepted
         await expect(host.sync(a.call)).resolves.toMatchObject({
             counter: 3,
             how: 'verifyChain',
