@@ -6,6 +6,7 @@ import * as cardanoProto from '@trezor/protobuf/src/definitions/messages-cardano
 import * as commonProto from '@trezor/protobuf/src/definitions/messages-common_pb';
 import * as cryptoProto from '@trezor/protobuf/src/definitions/messages-crypto_pb';
 import * as definitionsProto from '@trezor/protobuf/src/definitions/messages-definitions_pb';
+import * as displayAddressProto from '@trezor/protobuf/src/definitions/messages-display_address_pb';
 import * as ethereumEip712Proto from '@trezor/protobuf/src/definitions/messages-ethereum-eip712_pb';
 import * as ethereumProto from '@trezor/protobuf/src/definitions/messages-ethereum_pb';
 import * as evoluProto from '@trezor/protobuf/src/definitions/messages-evolu_pb';
@@ -32,6 +33,7 @@ export const loadProtobufModules = () => {
         commonProto,
         cryptoProto,
         definitionsProto,
+        displayAddressProto,
         ethereumEip712Proto,
         ethereumProto,
         evoluProto,
