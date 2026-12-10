@@ -6,7 +6,7 @@ import type { ProtobufDict } from './dict';
 
 export const dict: WardConnectProtobufDict = {
     fileContent:
-        'ChttZXNzYWdlcy13YXJkLWNvbm5lY3QucHJvdG8SF2h3LnRyZXpvci5tZXNzYWdlcy53YXJkImoKEFdhcmRFbnRyeVJlcXVlc3QSEQoJZW50cnlfa2V5GAMgASgMEjcKBnN0YWdlZBgEIAEoCzInLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRTdGFnZWRMZWFmSgQIARACSgQIAhADIjMKDldhcmRTdGFnZWRMZWFmEhEKCWVudHJ5X2tleRgBIAEoDBIOCgZjb21taXQYAiABKAwiYQoPV2FyZEJhdGNoZWRMZWFmEhEKCWVudHJ5X2tleRgBIAEoDBIXCg9zZWFsZWRfaWRlbnRpdHkYBCABKAwSFgoOc2VhbGVkX2NvbnRlbnQYBSABKAxKBAgCEANKBAgDEAQixgIKC1dhcmRMZWFmQWNrEhEKCWVudHJ5X2tleRgBIAEoDBIXCg9zZWFsZWRfaWRlbnRpdHkYCyABKAwSFgoOc2VhbGVkX2NvbnRlbnQYDCABKAwSDwoHY291bnRlchgEIAEoDRITCgthdXRoX2NvbW1pdBgGIAEoDBIOCgZ3bV9zaWcYCiABKAwSNgoFcmV0cnkYDSABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeRIRCglyZW1haW5pbmcYDiABKA0SFAoMZnJvbV9jb3VudGVyGA8gASgNEjgKBmxlYXZlcxgQIAMoCzIoLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRCYXRjaGVkTGVhZkoECAIQA0oECAMQBEoECAUQBkoECAcQCEoECAgQCUoECAkQCiJBCg9XYXJkVmVyaWZ5Q2hhaW5KBAgBEAJKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgGEAdKBAgHEAhKBAgIEAkiVgoQV2FyZENoYWluUmVxdWVzdBISCgp0b19jb3VudGVyGAEgASgNEg8KB3RvX3Jvb3QYAiABKAwSFwoPd2l0aF9hY2NlcHRhbmNlGAQgASgISgQIAxAEIkkKEFdhcmRDaGFpbkxpbmtBY2sSNQoFbGlua3MYASADKAsyJi5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkQ2hhaW5MaW5rIlAKEldhcmRWZXJpZnlDaGFpbkFjaxIPCgdjb3VudGVyGAEgASgNEhAKCG5ld19yb290GAIgASgMEhcKD3JldmVydHNfY3Jvc3NlZBgDIAEoDSKfAQoLV2FyZENhdGNoVXASEgoKdG9fY291bnRlchgBIAIoDRIPCgd0b19yb290GAIgASgMEg0KBW5vbmNlGAMgASgMEhQKDGZyb21fY291bnRlchgEIAEoDRIRCglmcm9tX3Jvb3QYBSABKAwSEQoJdGltZXN0YW1wGAggASgEEhQKDHdtX3NpZ25hdHVyZRgJIAEoDEoECAYQB0oECAcQCCJNCg5XYXJkQ2F0Y2hVcEFjaxIPCgdjb3VudGVyGAEgASgNEhcKD3JldmVydHNfY3Jvc3NlZBgCIAEoDRIRCglwZXJzaXN0ZWQYAyABKAgizgEKD1dhcmRSb2xsRm9yd2FyZBIUCgxmcm9tX2NvdW50ZXIYASABKA0SEQoJZnJvbV9yb290GAIgASgMEhIKCnRvX2NvdW50ZXIYAyABKA0SDwoHdG9fcm9vdBgEIAEoDBIRCgl0aW1lc3RhbXAYBSABKAQSFAoMd21fc2lnbmF0dXJlGAYgASgMEjUKBWxpbmtzGAcgAygLMiYuaHcudHJlem9yLm1lc3NhZ2VzLndhcmQuV2FyZENoYWluTGluaxINCgVmaW5hbBgIIAEoCCI9ChJXYXJkUm9sbEZvcndhcmRBY2sSDwoHd21fc2lncxgBIAMoDBIWCg5sYXN0X3RpbWVzdGFtcBgCIAEoBCIoChdXYXJkU2V0UGVyc2lzdFdpdGhvdXRXbRINCgVhbGxvdxgBIAIoCCIiCgpXYXJkUmVqb2luEhQKDGZvcmtfY291bnRlchgBIAEoDSJeCg1XYXJkUmVqb2luQWNrEg8KB2NvdW50ZXIYASABKA0SEAoIbmV3X3Jvb3QYAiABKAwSEQoJZGlzY2FyZGVkGAMgASgNEhcKD3JldmVydHNfY3Jvc3NlZBgEIAEoDSIgCghXYXJkU3luYxIUCgx3bV9jaGFsbGVuZ2UYASABKAwiegoLV2FyZFN5bmNBY2sSFQoNc2Vzc2lvbl9wcm9vZhgGIAEoDBINCgVub25jZRgBIAEoDBIPCgd3YXJkX2lkGAIgASgMEg8KB2NvdW50ZXIYAyABKA0SDAoEcm9vdBgEIAEoDBIVCg1oZWFkX2luaXRfc2lnGAUgASgMIqYBChVXYXJkSW5nZXN0QXR0ZXN0YXRpb24SFAoMd21fc2lnbmF0dXJlGAMgASgMEhEKCXRpbWVzdGFtcBgEIAEoBBISCgp0b19jb3VudGVyGAUgASgNEg8KB3RvX3Jvb3QYBiABKAwSFAoMZnJvbV9jb3VudGVyGAcgASgNEhEKCWZyb21fcm9vdBgIIAEoDEoECAEQAkoECAIQA0oECAkQCkoECAoQCyJWChhXYXJkSW5nZXN0QXR0ZXN0YXRpb25BY2sSDwoHY291bnRlchgBIAEoDRIRCgl3bV9iZWhpbmQYAiABKAgSFgoOc3RvcmVkX2NvdW50ZXIYAyABKA0iNgoNV2FyZFJlY29uY2lsZRITCgthdXRoX2NvbW1pdBgEIAEoDEoECAEQAkoECAIQA0oECAMQBCI1ChBXYXJkUmVjb25jaWxlQWNrEg8KB2NvdW50ZXIYASABKA0SEAoIbmV3X3Jvb3QYAiABKAwitQIKDFdhcmRSb2xsYmFjaxIUCgxmcm9tX2NvdW50ZXIYCSABKA0SEQoJZnJvbV9yb290GAogASgMEhIKCnRvX2NvdW50ZXIYCyABKA0SDwoHdG9fcm9vdBgMIAEoDBIUCgx3bV9zaWduYXR1cmUYDSABKAwSEQoJdGltZXN0YW1wGA4gASgEEhYKDnJlY292ZXJlZF9yb290GA8gASgMEhkKEXJlY292ZXJlZF9jb3VudGVyGBIgASgNEj8KD2F0dGVzdGVkX3RhcmdldBgTIAEoCzImLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRDaGFpbkxpbmtKBAgBEAJKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgGEAdKBAgHEAhKBAgIEAlKBAgQEBFKBAgREBIiXwoPV2FyZFJvbGxiYWNrQWNrEg8KB2NvdW50ZXIYASABKA0SEAoIbmV3X3Jvb3QYAiABKAwSEwoLYXV0aF9jb21taXQYAyABKAwSDgoGd21fc2lnGAUgASgMSgQIBBAFQj8KI2NvbS5zYXRvc2hpbGFicy50cmV6b3IubGliLnByb3RvYnVmQhhUcmV6b3JNZXNzYWdlV2FyZENvbm5lY3Q',
+        'ChttZXNzYWdlcy13YXJkLWNvbm5lY3QucHJvdG8SF2h3LnRyZXpvci5tZXNzYWdlcy53YXJkImoKEFdhcmRFbnRyeVJlcXVlc3QSEQoJZW50cnlfa2V5GAMgASgMEjcKBnN0YWdlZBgEIAEoCzInLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRTdGFnZWRMZWFmSgQIARACSgQIAhADIjMKDldhcmRTdGFnZWRMZWFmEhEKCWVudHJ5X2tleRgBIAEoDBIOCgZjb21taXQYAiABKAwiYQoPV2FyZEJhdGNoZWRMZWFmEhEKCWVudHJ5X2tleRgBIAEoDBIXCg9zZWFsZWRfaWRlbnRpdHkYBCABKAwSFgoOc2VhbGVkX2NvbnRlbnQYBSABKAxKBAgCEANKBAgDEAQixgIKC1dhcmRMZWFmQWNrEhEKCWVudHJ5X2tleRgBIAEoDBIXCg9zZWFsZWRfaWRlbnRpdHkYCyABKAwSFgoOc2VhbGVkX2NvbnRlbnQYDCABKAwSDwoHY291bnRlchgEIAEoDRITCgthdXRoX2NvbW1pdBgGIAEoDBIOCgZ3bV9zaWcYCiABKAwSNgoFcmV0cnkYDSABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeRIRCglyZW1haW5pbmcYDiABKA0SFAoMZnJvbV9jb3VudGVyGA8gASgNEjgKBmxlYXZlcxgQIAMoCzIoLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRCYXRjaGVkTGVhZkoECAIQA0oECAMQBEoECAUQBkoECAcQCEoECAgQCUoECAkQCiK4AQoPV2FyZFZlcmlmeUNoYWluEhQKDHdtX3NpZ25hdHVyZRgJIAEoDBIRCgl0aW1lc3RhbXAYCiABKAQSEgoKdG9fY291bnRlchgLIAEoDRIPCgd0b19yb290GAwgASgMEhQKDGZyb21fY291bnRlchgNIAEoDRIRCglmcm9tX3Jvb3QYDiABKAxKBAgBEAJKBAgCEANKBAgDEARKBAgEEAVKBAgFEAZKBAgGEAdKBAgHEAhKBAgIEAkiVgoQV2FyZENoYWluUmVxdWVzdBISCgp0b19jb3VudGVyGAEgASgNEg8KB3RvX3Jvb3QYAiABKAwSFwoPd2l0aF9hY2NlcHRhbmNlGAQgASgISgQIAxAEIkkKEFdhcmRDaGFpbkxpbmtBY2sSNQoFbGlua3MYASADKAsyJi5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkQ2hhaW5MaW5rIoMBCgxXYXJkQWRvcHRBY2sSDwoHY291bnRlchgBIAEoDRIQCghuZXdfcm9vdBgCIAEoDBIXCg9yZXZlcnRzX2Nyb3NzZWQYAyABKA0SEQoJZGlzY2FyZGVkGAQgASgNEhEKCXBlcnNpc3RlZBgFIAEoCBIRCgl3bV9iZWhpbmQYBiABKAginwEKC1dhcmRDYXRjaFVwEhIKCnRvX2NvdW50ZXIYASACKA0SDwoHdG9fcm9vdBgCIAEoDBINCgVub25jZRgDIAEoDBIUCgxmcm9tX2NvdW50ZXIYBCABKA0SEQoJZnJvbV9yb290GAUgASgMEhEKCXRpbWVzdGFtcBgIIAEoBBIUCgx3bV9zaWduYXR1cmUYCSABKAxKBAgGEAdKBAgHEAgizgEKD1dhcmRSb2xsRm9yd2FyZBIUCgxmcm9tX2NvdW50ZXIYASABKA0SEQoJZnJvbV9yb290GAIgASgMEhIKCnRvX2NvdW50ZXIYAyABKA0SDwoHdG9fcm9vdBgEIAEoDBIRCgl0aW1lc3RhbXAYBSABKAQSFAoMd21fc2lnbmF0dXJlGAYgASgMEjUKBWxpbmtzGAcgAygLMiYuaHcudHJlem9yLm1lc3NhZ2VzLndhcmQuV2FyZENoYWluTGluaxINCgVmaW5hbBgIIAEoCCI9ChJXYXJkUm9sbEZvcndhcmRBY2sSDwoHd21fc2lncxgBIAMoDBIWCg5sYXN0X3RpbWVzdGFtcBgCIAEoBCIoChdXYXJkU2V0UGVyc2lzdFdpdGhvdXRXbRINCgVhbGxvdxgBIAIoCCKZAQoKV2FyZFJlam9pbhIUCgxmb3JrX2NvdW50ZXIYASABKA0SFAoMd21fc2lnbmF0dXJlGAIgASgMEhEKCXRpbWVzdGFtcBgDIAEoBBISCgp0b19jb3VudGVyGAQgASgNEg8KB3RvX3Jvb3QYBSABKAwSFAoMZnJvbV9jb3VudGVyGAYgASgNEhEKCWZyb21fcm9vdBgHIAEoDCIgCghXYXJkU3luYxIUCgx3bV9jaGFsbGVuZ2UYASABKAwiegoLV2FyZFN5bmNBY2sSFQoNc2Vzc2lvbl9wcm9vZhgGIAEoDBINCgVub25jZRgBIAEoDBIPCgd3YXJkX2lkGAIgASgMEg8KB2NvdW50ZXIYAyABKA0SDAoEcm9vdBgEIAEoDBIVCg1oZWFkX2luaXRfc2lnGAUgASgMIrUCCgxXYXJkUm9sbGJhY2sSFAoMZnJvbV9jb3VudGVyGAkgASgNEhEKCWZyb21fcm9vdBgKIAEoDBISCgp0b19jb3VudGVyGAsgASgNEg8KB3RvX3Jvb3QYDCABKAwSFAoMd21fc2lnbmF0dXJlGA0gASgMEhEKCXRpbWVzdGFtcBgOIAEoBBIWCg5yZWNvdmVyZWRfcm9vdBgPIAEoDBIZChFyZWNvdmVyZWRfY291bnRlchgSIAEoDRI/Cg9hdHRlc3RlZF90YXJnZXQYEyABKAsyJi5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkQ2hhaW5MaW5rSgQIARACSgQIAhADSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHSgQIBxAISgQICBAJSgQIEBARSgQIERASIl8KD1dhcmRSb2xsYmFja0FjaxIPCgdjb3VudGVyGAEgASgNEhAKCG5ld19yb290GAIgASgMEhMKC2F1dGhfY29tbWl0GAMgASgMEg4KBndtX3NpZxgFIAEoDEoECAQQBUI/CiNjb20uc2F0b3NoaWxhYnMudHJlem9yLmxpYi5wcm90b2J1ZkIYVHJlem9yTWVzc2FnZVdhcmRDb25uZWN0',
     fileName: 'ward-connect',
     dependencies: ['ward'],
     messages: {
@@ -17,22 +17,16 @@ export const dict: WardConnectProtobufDict = {
         WardVerifyChain: ['messageDesc', 4],
         WardChainRequest: ['messageDesc', 5],
         WardChainLinkAck: ['messageDesc', 6],
-        WardVerifyChainAck: ['messageDesc', 7],
+        WardAdoptAck: ['messageDesc', 7],
         WardCatchUp: ['messageDesc', 8],
-        WardCatchUpAck: ['messageDesc', 9],
-        WardRollForward: ['messageDesc', 10],
-        WardRollForwardAck: ['messageDesc', 11],
-        WardSetPersistWithoutWm: ['messageDesc', 12],
-        WardRejoin: ['messageDesc', 13],
-        WardRejoinAck: ['messageDesc', 14],
-        WardSync: ['messageDesc', 15],
-        WardSyncAck: ['messageDesc', 16],
-        WardIngestAttestation: ['messageDesc', 17],
-        WardIngestAttestationAck: ['messageDesc', 18],
-        WardReconcile: ['messageDesc', 19],
-        WardReconcileAck: ['messageDesc', 20],
-        WardRollback: ['messageDesc', 21],
-        WardRollbackAck: ['messageDesc', 22],
+        WardRollForward: ['messageDesc', 9],
+        WardRollForwardAck: ['messageDesc', 10],
+        WardSetPersistWithoutWm: ['messageDesc', 11],
+        WardRejoin: ['messageDesc', 12],
+        WardSync: ['messageDesc', 13],
+        WardSyncAck: ['messageDesc', 14],
+        WardRollback: ['messageDesc', 15],
+        WardRollbackAck: ['messageDesc', 16],
     },
     messageType: {
         WardEntryRequest: 2301,
@@ -40,20 +34,14 @@ export const dict: WardConnectProtobufDict = {
         WardVerifyChain: 2313,
         WardChainRequest: 2345,
         WardChainLinkAck: 2346,
-        WardVerifyChainAck: 2314,
+        WardAdoptAck: 2314,
         WardCatchUp: 2350,
-        WardCatchUpAck: 2351,
         WardRollForward: 2353,
         WardRollForwardAck: 2354,
         WardSetPersistWithoutWm: 2352,
         WardRejoin: 2347,
-        WardRejoinAck: 2348,
         WardSync: 2307,
         WardSyncAck: 2308,
-        WardIngestAttestation: 2309,
-        WardIngestAttestationAck: 2310,
-        WardReconcile: 2311,
-        WardReconcileAck: 2312,
         WardRollback: 2315,
         WardRollbackAck: 2316,
     },
@@ -70,21 +58,15 @@ export type WardConnectWireInMessage =
     | 'WardSetPersistWithoutWm'
     | 'WardRejoin'
     | 'WardSync'
-    | 'WardIngestAttestation'
-    | 'WardReconcile'
     | 'WardRollback';
 
 export type WardConnectWireOutMessage =
     | 'WardEntryRequest'
     | 'WardLeafAck'
     | 'WardChainRequest'
-    | 'WardVerifyChainAck'
-    | 'WardCatchUpAck'
+    | 'WardAdoptAck'
     | 'WardRollForwardAck'
-    | 'WardRejoinAck'
     | 'WardSyncAck'
-    | 'WardIngestAttestationAck'
-    | 'WardReconcileAck'
     | 'WardRollbackAck';
 
 export type WardConnectProtobufMessage = WardConnectWireInMessage | WardConnectWireOutMessage;

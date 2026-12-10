@@ -77,7 +77,7 @@ export const adversarialCatchUpToOlderHead = (
                 message: { to_counter: head.counter, ...opt('to_root', head.root) },
             }),
         );
-        if (reply.name !== 'WardCatchUpAck') {
+        if (reply.name !== 'WardAdoptAck') {
             const why = String((reply.message as { message?: string }).message ?? reply.name);
             log?.(`ADVERSARIAL TEST: the device refused: ${why}`);
             throw new RelayFailure('device_failure', why);
