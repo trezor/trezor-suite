@@ -6,7 +6,6 @@ import { selectIsDeviceLocked } from './deviceSelectors';
 import {
     type DesktopDeviceState,
     initialState,
-    lockDevice,
     prepareDesktopDeviceReducer,
     setConnectionModal,
     setConnectionMode,
@@ -72,20 +71,26 @@ describe('deviceSlice connection modal', () => {
 });
 
 describe('deviceSlice device lock', () => {
-    it('counts the locks of the device', () => {
-        const locked = deviceReducer(
-            deviceReducer(initialState, lockDevice(true)),
-            lockDevice(true),
-        );
+    const device = mockConnectDevice({ path: '1' });
+    const otherDevice = mockConnectDevice({ path: '2' });
+
+    it('locks the device while Connect has calls on any device', () => {
+        const locked = [
+            deviceActions.deviceCallStart(device),
+            deviceActions.deviceCallStart(otherDevice),
+        ].reduce(deviceReducer, initialState);
         expect(locked.lockCount).toBe(2);
         expect(selectIsDeviceLocked({ device: locked })).toBe(true);
 
-        const unlocked = deviceReducer(deviceReducer(locked, lockDevice(false)), lockDevice(false));
+        const unlocked = [
+            deviceActions.deviceCallEnd(device),
+            deviceActions.deviceCallEnd(otherDevice),
+        ].reduce(deviceReducer, locked);
         expect(unlocked.lockCount).toBe(0);
         expect(selectIsDeviceLocked({ device: unlocked })).toBe(false);
     });
 
     it('does not count below 0', () => {
-        expect(deviceReducer(initialState, lockDevice(false)).lockCount).toBe(0);
+        expect(deviceReducer(initialState, deviceActions.deviceCallEnd(device)).lockCount).toBe(0);
     });
 });

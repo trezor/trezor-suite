@@ -19,7 +19,6 @@ import { deviceActions, deviceInitialState } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
-import { type LockDevice } from '@suite-common/suite-types';
 import {
     mockGetAllowPrerelease,
     mockGetBinFilesBaseUrl,
@@ -33,8 +32,15 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { UI_EVENT, UI_EVENTS, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
-import { asGetter, mock } from '@trezor/dependency-injection';
+import {
+    DEVICE,
+    DEVICE_EVENT,
+    UI_EVENT,
+    UI_EVENTS,
+    UI_REQUEST,
+    UI_REQUESTS,
+} from '@trezor/connect';
+import { asGetter } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -53,7 +59,7 @@ const getInitialState = (): ConnectInitThunkState => ({
     wallet: { settings: initialWalletSettingsState },
 });
 
-const createTestRoot = (lockDevice = mock<LockDevice>()) =>
+const createTestRoot = () =>
     createTestCompositionRoot<ConnectInitThunkDeps, ConnectInitThunkState>({
         services: () => ({
             analytics: mockDesktopAnalytics(),
@@ -67,7 +73,6 @@ const createTestRoot = (lockDevice = mock<LockDevice>()) =>
             getBinFilesBaseUrl: mockGetBinFilesBaseUrl(),
             getDebugSettings: mockGetDebugSettings(),
             getThpSettings: mockGetThpSettings(),
-            lockDevice,
         }),
         middleware: [
             prepareSuiteMiddleware(() => ({ services: { suiteSync: mockSuiteSync() } })),
@@ -78,14 +83,14 @@ const createTestRoot = (lockDevice = mock<LockDevice>()) =>
 
 describe('buttonRequest middleware', () => {
     it('see what happens on pin change call', async () => {
-        const lockDevice = mock<LockDevice>();
-        const { services } = createTestRoot(lockDevice);
+        const { services } = createTestRoot();
         await services.store.dispatch(connectInitThunk());
         const call = services.store.dispatch(
             deviceSettingsActions.changePinThunk({ remove: false }),
         );
         const { emitTestEvent } = testMocks.getTrezorConnectMock();
-        // fake few ui events, just like when user is changing PIN
+        // fake the events of the call, just like when user is changing PIN
+        emitTestEvent(DEVICE_EVENT, { type: DEVICE.CALL_START, payload: device });
         emitTestEvent(UI_EVENT, {
             type: UI_EVENTS.BUTTON_REQUEST,
             payload: { code: 'ButtonRequest_ProtectCall', device },
@@ -94,6 +99,7 @@ describe('buttonRequest middleware', () => {
             type: UI_REQUESTS.REQUEST_PIN,
             payload: { type: 'PinMatrixRequestType_NewFirst', device },
         });
+        emitTestEvent(DEVICE_EVENT, { type: DEVICE.CALL_END, payload: device });
 
         await call;
 
@@ -109,11 +115,10 @@ describe('buttonRequest middleware', () => {
         // not interested in the last action (its from changePinThunk mock);
         actions.pop();
 
-        expect(lockDevice).toHaveBeenNthCalledWith(1, true);
-        expect(lockDevice).toHaveBeenNthCalledWith(2, false);
         expect(actions).toMatchObject([
             { type: connectInitThunk.pending.type, payload: undefined },
             { type: connectInitThunk.fulfilled.type, payload: undefined },
+            { type: DEVICE.CALL_START, payload: device },
             { type: defaultTrezorUIEventHandlerThunk.pending.type },
             { type: UI_EVENTS.BUTTON_REQUEST, payload: { code: 'ButtonRequest_ProtectCall' } },
             {
@@ -135,9 +140,7 @@ describe('buttonRequest middleware', () => {
                     path: device.path,
                 },
             },
-            { type: defaultTrezorUIEventHandlerThunk.fulfilled.type },
-            { type: defaultTrezorUIEventHandlerThunk.fulfilled.type },
-            { type: deviceActions.removeButtonRequests.type, payload: { path: device.path } },
+            { type: DEVICE.CALL_END, payload: device },
         ]);
     });
 });

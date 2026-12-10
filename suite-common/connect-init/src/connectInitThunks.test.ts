@@ -1,7 +1,6 @@
 import { deviceInitialState } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
-import { type LockDevice } from '@suite-common/suite-types';
 import { testMocks } from '@suite-common/test-utils';
 import {
     defaultTrezorUIEventHandlerThunk,
@@ -17,9 +16,8 @@ import TrezorConnect, {
     UI_EVENTS,
     UI_REQUEST,
     UI_REQUESTS,
-    asDeviceUniquePath,
 } from '@trezor/connect';
-import { asGetter, mock } from '@trezor/dependency-injection';
+import { asGetter } from '@trezor/dependency-injection';
 import { type MockDispatch, createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -78,7 +76,6 @@ const createThunkDeps = (
             getThpSettings: asGetter(() => ({ pairingMethods: ['CodeEntry'] })),
             connectInitUIEventHooks: {},
             thpHostName: undefined,
-            lockDevice: mock<LockDevice>(),
             ...services,
         },
     };
@@ -236,25 +233,6 @@ describe('TrezorConnect Actions', () => {
 
         emitTestEvent(TRANSPORT_EVENT, { type: TRANSPORT_EVENT });
         expect(actions.at(-1)).toEqual({ type: TRANSPORT_EVENT });
-    });
-
-    it('Wrapped method', async () => {
-        const { actions, dispatch, getState, extra } = createThunkDeps();
-        await connectInitThunk()(dispatch, getState, extra);
-        actions.length = 0;
-
-        await testMocks
-            .getTrezorConnectMock()
-            .getFeatures({ device: { path: asDeviceUniquePath('device-path-42') } });
-
-        expect(extra.services.lockDevice).toHaveBeenNthCalledWith(1, true);
-        expect(extra.services.lockDevice).toHaveBeenNthCalledWith(2, false);
-        expect(actions).toEqual([
-            {
-                type: '@suite/device/removeButtonRequests',
-                payload: { path: 'device-path-42' },
-            },
-        ]);
     });
 
     it('only scoped callId-bearing UI events are swallowed by the global listener', async () => {

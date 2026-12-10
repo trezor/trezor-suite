@@ -15,7 +15,6 @@ import {
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
-import { type LockDevice } from '@suite-common/suite-types';
 import {
     mockGetAllowPrerelease,
     mockGetBinFilesBaseUrl,
@@ -26,7 +25,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { asGetter, mock } from '@trezor/dependency-injection';
+import { asGetter } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -82,7 +81,6 @@ const createTestRoot = (overrides?: StateOverrides) =>
             getBinFilesBaseUrl: mockGetBinFilesBaseUrl(),
             getDebugSettings: mockGetDebugSettings(),
             getThpSettings: mockGetThpSettings(),
-            lockDevice: mock<LockDevice>(),
         }),
         preloadedState: getInitialState(overrides),
     });

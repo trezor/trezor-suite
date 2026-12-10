@@ -59,14 +59,19 @@ const deviceSlice = createSliceWithExtraDeps({
         ) => {
             state.defaultConnectionMode = payload;
         },
-        lockDevice: (state: DesktopDeviceState, { payload }: PayloadAction<boolean>) => {
-            state.lockCount = Math.max(state.lockCount + (payload ? 1 : -1), 0);
-        },
     },
     extraReducers: (builder, extra: DeviceReducerDeps) => {
         const commonReducer = prepareCommonDeviceReducer(extra);
 
         builder
+            .addCase(deviceActions.deviceCallStart, (state, action) => {
+                state.lockCount += 1;
+                commonReducer(state, action);
+            })
+            .addCase(deviceActions.deviceCallEnd, (state, action) => {
+                state.lockCount = Math.max(state.lockCount - 1, 0);
+                commonReducer(state, action);
+            })
             .addMatcher(
                 isAnyOf(deviceActions.connectDevice, deviceActions.connectUnacquiredDevice),
                 (state, action) => {
@@ -80,7 +85,6 @@ const deviceSlice = createSliceWithExtraDeps({
     },
 });
 
-export const { toggleConnectionModal, setConnectionModal, setConnectionMode, lockDevice } =
-    deviceSlice.actions;
+export const { toggleConnectionModal, setConnectionModal, setConnectionMode } = deviceSlice.actions;
 export const desktopDeviceActions = deviceSlice.actions;
 export const prepareDesktopDeviceReducer = deviceSlice.prepareReducer;
