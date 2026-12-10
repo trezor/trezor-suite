@@ -123,13 +123,16 @@ export const hasTradingBuyProviders = (buyCatalog: TradingBuyCatalog | undefined
 export const useHasTradingBuyProviders = () =>
     useTradingBuyCatalogQuery({ select: hasTradingBuyProviders }).data ?? false;
 
-/**
- * The Buy buttons outside the trading section read the buy catalog alone,
- * because the multi-megabyte coin info would only confirm that it lists the network's coin too.
- * Buying stays available until the buy catalog lists its providers.
- */
-export const useIsTradingBuyAvailableForNetworkSymbol = (networkSymbol: NetworkSymbol) =>
+type UseIsTradingBuyAvailableForNetworkSymbolOptions = {
+    enabled: boolean;
+};
+
+export const useIsTradingBuyAvailableForNetworkSymbol = (
+    networkSymbol: NetworkSymbol,
+    { enabled }: UseIsTradingBuyAvailableForNetworkSymbolOptions,
+) =>
     useTradingBuyCatalogQuery({
+        enabled,
         // A boolean per network, so that a refetched catalog re-renders only the rows it changes.
         select: buyCatalog =>
             !hasTradingBuyProviders(buyCatalog) ||
