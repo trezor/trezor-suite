@@ -304,7 +304,6 @@ import {
     WardExportKeysAck,
     WardFlushQueue,
     WardGetEntry,
-    WardPinCachedEntry,
     WardQueueDeleteAck,
     WardQueueDeleteEntry,
     WardQueueGetAck,
@@ -647,7 +646,6 @@ export const MessageType = Type.Object(
         WardQueueDeleteAck,
         WardQueueGetEntry,
         WardQueueGetAck,
-        WardPinCachedEntry,
         WardFlushQueue,
         WardResetApp,
         WardResetAppAck,
@@ -857,7 +855,6 @@ export type WireInMessage =
     | 'WardQueueSetEntry'
     | 'WardQueueDeleteEntry'
     | 'WardQueueGetEntry'
-    | 'WardPinCachedEntry'
     | 'WardFlushQueue'
     | 'WardResetApp'
     | 'WardExportKeys'
