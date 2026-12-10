@@ -13,7 +13,11 @@ type OpenWardStoreParams = {
     cmd: ReturnType<typeof DeviceCommands>;
     wallet: Pick<WardRelayParams, 'wardId' | 'evoluNode' | 'proof_of_delegated_identity'>;
     relayed: RelayedCall;
+    /** Runs this helper's own device call, so a caller with a time budget can account for it. */
+    trackDeviceCall?: <T>(deviceCall: () => Promise<T>) => Promise<T>;
 };
+
+const runDeviceCall = <T>(deviceCall: () => Promise<T>) => deviceCall();
 
 /**
  * Select the wallet on wardd: by the id given, or the device's own -- which wardd asks the device
@@ -23,13 +27,18 @@ type OpenWardStoreParams = {
  * wardd was given (none without one), so a caller funding storage funds this owner and never only
  * the one wardd reports.
  */
-export const openWardStore = async ({ cmd, wallet, relayed }: OpenWardStoreParams) => {
-    const { wardId } = wallet;
+export const openWardStore = async ({
+    cmd,
+    wallet,
+    relayed,
+    trackDeviceCall = runDeviceCall,
+}: OpenWardStoreParams) => {
+    const { wardId, proof_of_delegated_identity } = wallet;
     let { evoluNode } = wallet;
-    if (!evoluNode && wallet.proof_of_delegated_identity) {
-        const node = await cmd.typedCall('EvoluGetNode', 'EvoluNode', {
-            proof_of_delegated_identity: wallet.proof_of_delegated_identity,
-        });
+    if (!evoluNode && proof_of_delegated_identity) {
+        const node = await trackDeviceCall(() =>
+            cmd.typedCall('EvoluGetNode', 'EvoluNode', { proof_of_delegated_identity }),
+        );
         evoluNode = node.message.data;
     }
 
