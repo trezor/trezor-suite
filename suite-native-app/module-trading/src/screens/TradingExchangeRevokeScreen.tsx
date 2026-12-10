@@ -1,19 +1,13 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { BannerInline, VStack } from '@suite-native/atoms';
+import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import {
-    DynamicScreenHeader,
-    Screen,
-    ScreenHeader,
-    type TradingStackRoutes,
-} from '@suite-native/navigation';
+import { Screen, ScreenHeader, type TradingStackRoutes } from '@suite-native/navigation';
 import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
 import { type TradingStackScreenProps } from '@suite-native/trading-types';
 
 import { ApprovalButton } from '../components/exchange/Approval/ApprovalButton';
-import { ExchangeRevokeDetails } from '../components/exchange/Approval/ExchangeRevokeDetails';
 import { ExchangeFlowApprovalFeeSelectorRow } from '../components/exchange/Flow/ExchangeFlowApprovalFeeSelectorRow';
 import { ExchangeFlowRevokeStepContent } from '../components/exchange/Flow/ExchangeFlowRevokeStepContent';
 import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
@@ -42,61 +36,25 @@ export const TradingExchangeRevokeScreen = ({
     const account = useSelector(selectExchangeSelectedSendAccount);
 
     useEffect(() => {
-        if (shouldIncreaseLimit && !account) {
+        if (!account) {
             console.error('No account selected for exchange revoke details');
         }
-    }, [shouldIncreaseLimit, account]);
+    }, [account]);
 
-    if (!quote) {
-        return <RevokeErrorScreen />;
-    }
-
-    // A standalone revoke is not a part of the swap steps.
-    if (!shouldIncreaseLimit) {
-        return (
-            <Screen
-                header={
-                    <DynamicScreenHeader
-                        title={
-                            <Translation
-                                id="moduleTrading.tradingExchangeRevokeScreen.revokeTitle"
-                                values={{ symbol: coinSymbol }}
-                            />
-                        }
-                        subtitle={
-                            <Translation
-                                id="moduleTrading.tradingExchangeRevokeScreen.revokeSubtitle"
-                                values={{ symbol: coinSymbol }}
-                            />
-                        }
-                        closeActionType="back"
-                    />
-                }
-                footer={
-                    <ApprovalButton isReady={isReady} isDisabled={isDisabled} flowType="revoke" />
-                }
-            >
-                <VStack spacing="sp12">
-                    <ExchangeRevokeDetails exchange={quote.exchange} />
-                </VStack>
-            </Screen>
-        );
-    }
-
-    if (!account) {
+    if (!quote || !account) {
         return <RevokeErrorScreen />;
     }
 
     return (
         <ExchangeFlowStepsLayout
-            approvalStatus="needs_revoke"
+            approvalStatus={shouldIncreaseLimit ? 'needs_revoke' : 'revoke_only'}
             currentStep="revoke"
             header={<ExchangeFlowScreenHeader />}
             footer={
                 <ApprovalButton
                     isReady={isReady}
                     isDisabled={isDisabled}
-                    flowType="revoke-and-approve"
+                    flowType={shouldIncreaseLimit ? 'revoke-and-approve' : 'revoke'}
                 />
             }
         >
