@@ -99,7 +99,7 @@
         "@types/jws": "^3.2.11",
         "@types/node": "22.13.10",
         "@types/w3c-web-usb": "^1.0.14",
-        "@vitest/browser-playwright": "^5.1.0",
+        "@vitest/browser-playwright": "^5.1.2",
         "crypto-browserify": "3.12.1",
         "jest": "29.7.0",
         "process": "^0.11.10",
@@ -108,7 +108,7 @@
         "vite": "^8.3.8",
         "vite-plugin-node-polyfills": "^0.28.0",
         "vite-plugin-wasm": "^3.6.0",
-        "vitest": "^5.1.0",
+        "vitest": "^5.1.2",
         "vm-browserify": "^1.1.2"
     },
     "peerDependencies": {

@@ -88,7 +88,7 @@
         "@trezor/utils": "workspace:*",
         "@trezor/utxo-lib": "workspace:*",
         "@trezor/websocket-client": "workspace:*",
-        "@types/web": "^0.0.360",
+        "@types/web": "^0.0.367",
         "socks-proxy-agent": "8.0.5",
         "viem": "^2.57.16"
     },

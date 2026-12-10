@@ -42,14 +42,14 @@
         "next-seo": "^6.6.0",
         "next-themes": "^0.4.6",
         "react-redux": "9.3.1",
-        "scroll-into-view-if-needed": "^3.1.0",
+        "scroll-into-view-if-needed": "^3.2.1",
         "styled-components": "^6.6.0",
         "tailwindcss": "^3.4.10"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*",
         "@types/react": "19.3.0",
-        "concurrently": "^10.0.6",
+        "concurrently": "^10.0.7",
         "next": "15.5.29",
         "nextra": "patch:nextra@npm%3A3.3.1#~/.yarn/patches/nextra-npm-3.3.1-e045409406.patch",
         "postcss": "^8.5.32",
