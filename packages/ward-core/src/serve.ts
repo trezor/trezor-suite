@@ -82,13 +82,13 @@ export const leafFromWire = (wire: WardLeafJson): WardLeaf => ({
     content: wire.sealed_content ?? null,
 });
 
-/** WardLeafAck / a single-leaf WardFlushQueueAck, as the device sends it. */
+/** WardLeafAck, for a write or a flush, as the device sends it. */
 export interface WardResultJson extends WardLeafJson {
     entry_key?: string | null;
     counter?: number | null;
     auth_commit?: string | null;
     wm_sig?: string | null;
-    // A batched WardFlushQueueAck only.
+    // A batched flush only.
     from_counter?: number | null;
     leaves?: ({ entry_key?: string | null } & WardLeafJson)[];
 }

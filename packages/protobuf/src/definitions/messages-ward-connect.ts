@@ -75,22 +75,6 @@ export const WardEntryRequest = Type.Object(
     { $id: 'WardEntryRequest' },
 );
 
-export type WardFlushQueueAck = Static<typeof WardFlushQueueAck>;
-export const WardFlushQueueAck = Type.Object(
-    {
-        entry_key: Type.Optional(Type.String()),
-        sealed_identity: Type.Optional(Type.String()),
-        sealed_content: Type.Optional(Type.String()),
-        counter: Type.Optional(Type.Number()),
-        auth_commit: Type.Optional(Type.String()),
-        remaining: Type.Number(),
-        wm_sig: Type.Optional(Type.String()),
-        from_counter: Type.Optional(Type.Number()),
-        leaves: Type.Array(WardBatchedLeaf),
-    },
-    { $id: 'WardFlushQueueAck' },
-);
-
 export type WardIngestAttestation = Static<typeof WardIngestAttestation>;
 export const WardIngestAttestation = Type.Object(
     {
@@ -117,13 +101,16 @@ export const WardIngestAttestationAck = Type.Object(
 export type WardLeafAck = Static<typeof WardLeafAck>;
 export const WardLeafAck = Type.Object(
     {
-        entry_key: Type.String(),
+        entry_key: Type.Optional(Type.String()),
         sealed_identity: Type.Optional(Type.String()),
         sealed_content: Type.Optional(Type.String()),
         counter: Type.Optional(Type.Number()),
         auth_commit: Type.Optional(Type.String()),
         wm_sig: Type.Optional(Type.String()),
         retry: Type.Optional(WardWriteRetry),
+        remaining: Type.Optional(Type.Number()),
+        from_counter: Type.Optional(Type.Number()),
+        leaves: Type.Array(WardBatchedLeaf),
     },
     { $id: 'WardLeafAck' },
 );

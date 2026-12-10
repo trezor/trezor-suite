@@ -1,13 +1,13 @@
 import WardFlushQueue from './wardFlushQueue';
 
 // The method is a thin pass-through, so what is worth pinning is the three things a caller cannot
-// recover if this gets them wrong: WHICH message goes out, that BOTH acks are accepted (they are
-// the two builds, not two outcomes), and that `remaining` survives -- the draining loop is written
-// against it, and a host that loses it publishes one queued change and strands the rest.
+// recover if this gets them wrong: WHICH message goes out, that the write ack is expected, and that
+// `remaining` survives -- the draining loop is written against it, and a host that loses it
+// publishes one queued change and strands the rest.
 const makeMethod = (
     payload: Record<string, unknown>,
     response: Record<string, unknown>,
-    type = 'WardFlushQueueAck',
+    type = 'WardLeafAck',
 ) => {
     const typedCall = jest.fn().mockResolvedValue({ type, message: response });
     const instance = new WardFlushQueue({
@@ -36,7 +36,7 @@ describe('WardFlushQueue', () => {
 
         // Both fields present and undefined: the device reads "unnamed" from their absence, and
         // this method does not decide on its behalf what unnamed means.
-        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardFlushQueueAck'], {
+        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardLeafAck'], {
             app_id: undefined,
             identifier: undefined,
         });
@@ -48,7 +48,7 @@ describe('WardFlushQueue', () => {
 
         await method.run();
 
-        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardFlushQueueAck'], named);
+        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardLeafAck'], named);
     });
 
     it('passes a half-named entry through rather than second-guessing the device', async () => {
@@ -60,7 +60,7 @@ describe('WardFlushQueue', () => {
 
         await method.run();
 
-        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardFlushQueueAck'], {
+        expect(typedCall).toHaveBeenCalledWith('WardFlushQueue', ['WardLeafAck'], {
             app_id: 'example.com',
             identifier: undefined,
         });
@@ -70,7 +70,7 @@ describe('WardFlushQueue', () => {
         const { method } = makeMethod({}, LEAF_ACK);
 
         await expect(method.run()).resolves.toEqual({
-            type: 'WardFlushQueueAck',
+            type: 'WardLeafAck',
             message: LEAF_ACK,
         });
     });
@@ -81,7 +81,7 @@ describe('WardFlushQueue', () => {
         const { method } = makeMethod({}, { remaining: 0 });
 
         await expect(method.run()).resolves.toEqual({
-            type: 'WardFlushQueueAck',
+            type: 'WardLeafAck',
             message: { remaining: 0 },
         });
     });

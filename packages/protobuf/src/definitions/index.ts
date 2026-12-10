@@ -321,7 +321,6 @@ import {
     WardChainLinkAck,
     WardChainRequest,
     WardEntryRequest,
-    WardFlushQueueAck,
     WardIngestAttestation,
     WardIngestAttestationAck,
     WardLeafAck,
@@ -662,7 +661,6 @@ export const MessageType = Type.Object(
         WardExportKeysAck,
         WardEntryRequest,
         WardLeafAck,
-        WardFlushQueueAck,
         WardVerifyChain,
         WardChainRequest,
         WardChainLinkAck,
@@ -994,7 +992,6 @@ export type WireOutMessage =
     | 'WardExportKeysAck'
     | 'WardEntryRequest'
     | 'WardLeafAck'
-    | 'WardFlushQueueAck'
     | 'WardChainRequest'
     | 'WardVerifyChainAck'
     | 'WardCatchUpAck'
