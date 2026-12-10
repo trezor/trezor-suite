@@ -6,9 +6,9 @@ import type { ProtobufDict } from './dict';
 
 export const dict: Display_addressProtobufDict = {
     fileContent:
-        'Ch5tZXNzYWdlcy1kaXNwbGF5X2FkZHJlc3MucHJvdG8SImh3LnRyZXpvci5tZXNzYWdlcy5kaXNwbGF5X2FkZHJlc3MiggEKDkRpc3BsYXlBZGRyZXNzEg8KB2FkZHJlc3MYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc3VidGl0bGUYAyABKAkSHAoOY2FzZV9zZW5zaXRpdmUYBCABKAg6BHRydWUSEAoIY2h1bmtpZnkYBSABKAgSDgoGYXBwX2lkGAYgASgJQkIKI2NvbS5zYXRvc2hpbGFicy50cmV6b3IubGliLnByb3RvYnVmQhtUcmV6b3JNZXNzYWdlRGlzcGxheUFkZHJlc3M',
+        'Ch5tZXNzYWdlcy1kaXNwbGF5X2FkZHJlc3MucHJvdG8SImh3LnRyZXpvci5tZXNzYWdlcy5kaXNwbGF5X2FkZHJlc3MiiAEKDkRpc3BsYXlBZGRyZXNzEg8KB2FkZHJlc3MYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc3VidGl0bGUYAyABKAkSHAoOY2FzZV9zZW5zaXRpdmUYBCABKAg6BHRydWUSEAoIY2h1bmtpZnkYBSABKAgSDgoGYXBwX2lkGAYgASgJOgSIshkBQkIKI2NvbS5zYXRvc2hpbGFicy50cmV6b3IubGliLnByb3RvYnVmQhtUcmV6b3JNZXNzYWdlRGlzcGxheUFkZHJlc3M',
     fileName: 'display_address',
-    dependencies: [],
+    dependencies: ['options'],
     messages: {
         DisplayAddress: ['messageDesc', 0],
     },

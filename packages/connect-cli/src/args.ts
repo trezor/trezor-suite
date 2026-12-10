@@ -54,6 +54,11 @@ export const HELP = `@trezor/connect CLI arguments:
                                                 --params='{"use_passphrase": true}'
 
   WARD options (default: disabled)
+                                              WARD's messages are experimental: the device needs
+                                                experimental features enabled (emu.py
+                                                --experimental, or trezorctl set
+                                                experimental-features on). This CLI does not turn
+                                                them on.
     --queue                                   Operate on the device's own queue instead of the
                                                 tree. It picks a different wire message --
                                                 WardQueueSetEntry rather than WardSetEntry -- so
