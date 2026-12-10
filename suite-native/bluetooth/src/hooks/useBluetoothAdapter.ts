@@ -16,9 +16,8 @@ import {
 } from '@trezor/transport-native-bluetooth';
 
 import {
-    selectBluetoothAdapterStatus,
     selectBluetoothPermissionStatus,
-    selectKnownBluetoothDevices,
+    selectIsBluetoothScanningRequired,
     selectKnownConnectableBluetoothDevices,
 } from '../selectors';
 import { useBluetoothAlerts } from './useBluetoothAlerts';
@@ -43,8 +42,7 @@ export const useBluetoothAdapter = () => {
     const { connectBluetoothDevice } = useBluetoothDevice();
 
     const bluetoothPermissionStatus = useSelector(selectBluetoothPermissionStatus);
-    const bluetoothAdapterStatus = useSelector(selectBluetoothAdapterStatus);
-    const knownBluetoothDevices = useSelector(selectKnownBluetoothDevices);
+    const isBluetoothScanningRequired = useSelector(selectIsBluetoothScanningRequired);
     const knownConnectableBluetoothDevices = useSelector(selectKnownConnectableBluetoothDevices);
 
     useEffect(() => {
@@ -114,10 +112,10 @@ export const useBluetoothAdapter = () => {
     ]);
 
     useEffect(() => {
-        if (bluetoothAdapterStatus === 'enabled' && knownBluetoothDevices.length > 0) {
+        if (isBluetoothScanningRequired) {
             return startDeviceScan();
         }
-    }, [bluetoothAdapterStatus, knownBluetoothDevices, startDeviceScan]);
+    }, [isBluetoothScanningRequired, startDeviceScan]);
 
     useEffect(() => {
         knownConnectableBluetoothDevices.forEach(connectBluetoothDevice);

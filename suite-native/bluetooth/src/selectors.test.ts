@@ -1,10 +1,11 @@
-import { prepareInitialState } from '@suite-common/bluetooth';
+import { type BluetoothAdapterStatus, prepareInitialState } from '@suite-common/bluetooth';
 import { asBluetoothDeviceId } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 
 import { type NativeBluetoothState } from './bluetoothSlice';
 import {
     selectHasKnownBluetoothDevices,
+    selectIsBluetoothScanningRequired,
     selectKnownConnectableBluetoothDevices,
     selectNearbyBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
@@ -18,6 +19,7 @@ const initialState: NativeBluetoothState = {
             type: 'autoconnect-disabled',
         },
     },
+    isManagerActive: false,
     permissionStatus: 'granted',
 };
 
@@ -115,6 +117,48 @@ describe('selectHasKnownBluetoothDevices', () => {
             }),
         ).toStrictEqual(expectedValue);
     });
+});
+
+describe('selectIsBluetoothScanningRequired', () => {
+    test.each<BluetoothAdapterStatus>([
+        'unknown',
+        'disabled',
+        'permission-denied',
+        'not-compatible',
+        'power-suspending',
+    ])('returns false for adapter status %s', adapterStatus => {
+        expect(
+            selectIsBluetoothScanningRequired({
+                bluetooth: {
+                    ...initialState,
+                    adapterStatus,
+                    isManagerActive: true,
+                    knownDevices: [knownDevice],
+                },
+            }),
+        ).toStrictEqual(false);
+    });
+
+    test.each([
+        ['manager is not active and known devices are empty', false, [], false],
+        ['manager is active and known devices are empty', true, [], true],
+        ['manager is not active and known devices are not empty', false, [knownDevice], true],
+        ['manager is active and known devices are not empty', true, [knownDevice], true],
+    ])(
+        'returns correct value for adapter status enabled when %s',
+        (_, isManagerActive, knownDevices, expectedValue) => {
+            expect(
+                selectIsBluetoothScanningRequired({
+                    bluetooth: {
+                        ...initialState,
+                        adapterStatus: 'enabled',
+                        isManagerActive,
+                        knownDevices,
+                    },
+                }),
+            ).toStrictEqual(expectedValue);
+        },
+    );
 });
 
 describe('selectNearbyBluetoothDevices', () => {
