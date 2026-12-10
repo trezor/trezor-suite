@@ -1,11 +1,16 @@
 {
     "version": 1,
-    "timestamp": "2026-12-08T16:24:55+00:00",
-    "sequence": 179,
+    "timestamp": "2026-12-10T10:00:00+00:00",
+    "sequence": 180,
     "actions": [
         {
             "conditions": [
                 {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
                     "environment": {
                         "desktop": "*",
                         "mobile": "*",
@@ -74,6 +79,11 @@
         {
             "conditions": [
                 {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
                     "environment": {
                         "desktop": "*",
                         "mobile": "*",
@@ -142,6 +152,11 @@
         {
             "conditions": [
                 {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
                     "environment": {
                         "desktop": "*",
                         "mobile": "*",
