@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { type CryptoId } from 'invity-api';
+
 import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_EXCHANGE_FORM,
@@ -52,13 +54,15 @@ import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
-type UseTradingExchangeFormProps = {
+export type TradingExchangeFormOptions = {
     isDexOnly?: boolean;
+    receiveCryptoId?: CryptoId;
 };
 
 export const useTradingExchangeForm = ({
     isDexOnly,
-}: UseTradingExchangeFormProps = {}): TradingExchangeFormContextProps => {
+    receiveCryptoId,
+}: TradingExchangeFormOptions = {}): TradingExchangeFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed. A swap amount above the balance would keep the
@@ -93,7 +97,11 @@ export const useTradingExchangeForm = ({
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(symbol);
     const network = symbol ? getNetwork(symbol) : undefined;
 
-    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, defaultCryptoId);
+    const { defaultValues } = useTradingExchangeFormDefaultValues(
+        accountKey,
+        defaultCryptoId,
+        receiveCryptoId,
+    );
     const initialValues = savedFormValues ?? defaultValues;
 
     const methods = useForm<TradingExchangeFormProps>({
