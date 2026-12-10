@@ -59,7 +59,7 @@ export const clearAppCache = () =>
  * It's overwritten in electron-builder-config.js for builds. And here for local development.
  * Default (codesigned builds): @trezor/suite-desktop,
  * Dev (non-production builds): @trezor/suite-desktop-dev
- * Local development: @trezor/suite-desktop-local
+ * Local development: @trezor/suite-desktop-local, or SUITE_DESKTOP_USER_DATA_DIR when set
  *
  * These directory names are the on-disk identity of existing installations, so they keep
  * the original package name and are spelled out rather than derived from it.
@@ -68,6 +68,17 @@ const LOCAL_USER_DATA_DIR = '@trezor/suite-desktop-local';
 
 export const initUserData = () => {
     if (isDevEnv) {
+        // Dev builds of different branches share the -local dir. A branch with older IndexedDB
+        // migrations wipes the newer database there, and a running one takes the single-instance lock.
+        const userDataDirOverride = process.env.SUITE_DESKTOP_USER_DATA_DIR;
+        if (userDataDirOverride) {
+            const userDataDir = path.resolve(userDataDirOverride);
+            fs.mkdirSync(userDataDir, { recursive: true });
+            app.setPath('userData', userDataDir);
+
+            return;
+        }
+
         const userDataDir = path.join(app.getPath('appData'), LOCAL_USER_DATA_DIR);
         try {
             fs.accessSync(userDataDir, fs.constants.R_OK);
