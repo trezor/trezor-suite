@@ -43,10 +43,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUITE="$(cd "$HERE/../../.." && pwd)"
 cd "$SUITE" || exit 1
 
-# A SERVICE build's WARD interface: the wire port plus the offset trezorlib publishes (21324 + 7).
 WIRE_PORT=21324
 DEBUG_PORT=21325
-WARD_PORT=21331
 
 # The emulator has to be up AND built with debuglink before anything below can work: every step that
 # shows a screen needs the debug port to confirm it. Checking here rather than letting the run
@@ -93,14 +91,6 @@ screens this script walks through -- every step that shows one would fail. Rebui
 (plain \`make build_unix\` binds no debug port. Either model works: t3w1 gives a THP wallet channel
 and t3t1 a codec one, and this script probes which it got -- see \`wallet_protocol\`.)
 MSG
-    exit 1
-fi
-
-# NOT A SERVICE BUILD, and the bound interface is the only honest evidence of one: the device does not
-# report which transport it serves WARD over.
-if port_bound "$WARD_PORT"; then
-    echo "This is a SERVICE build (udp $WARD_PORT is bound): build without" >&2
-    echo "--enable-ward-service-channel for this script." >&2
     exit 1
 fi
 

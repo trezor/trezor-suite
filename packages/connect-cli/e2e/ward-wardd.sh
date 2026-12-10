@@ -44,7 +44,6 @@ cd "$SUITE" || exit 1
 
 WIRE_PORT=21324
 DEBUG_PORT=21325
-WARD_PORT=21331
 PEER_PORT=21424
 
 # The firmware checkout: emu.py exports TREZOR_SRC (its core/src); otherwise say it.
@@ -74,12 +73,6 @@ No debuglink emulator on udp $WIRE_PORT/$DEBUG_PORT. Start one with this script 
   xtask build firmware -e -d --pyopt false --model t3t1 --debug-link
   python3 core/emu.py -q -a -t -s --experimental -c bash <trezor-suite>/packages/connect-cli/e2e/ward-wardd.sh
 MSG
-    exit 1
-fi
-if port_bound "$WARD_PORT"; then
-    echo "This is a SERVICE build (udp $WARD_PORT is bound): the device has its own daemon, so there" >&2
-    echo "is nothing for wardd's relay to carry. Use ward-queue.sh for it, or build without" >&2
-    echo "--enable-ward-service-channel for this script." >&2
     exit 1
 fi
 
