@@ -6,9 +6,9 @@ import { Assert } from '@trezor/schema-utils';
 import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 import type { DeviceCommands } from '../../device/DeviceCommands';
-import type { RelayContext } from '../../device/DeviceCurrentSession';
 import { deriveWardOwnerId, deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
-import { WarddClient, WarddError, type WarddMessage, stripAbsent } from '../../ward/warddClient';
+import { createRelayDevice } from '../../ward/relayDevice';
+import { WarddClient, WarddError } from '../../ward/warddClient';
 
 // Only carries messages between wardd and the device; all WARD logic lives in wardd, shared with
 // the other integrations. A whole conversation runs in one call because the device's WARD sync
@@ -46,35 +46,13 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
         const cmd = this.getDevice().getCommands();
         const { socket, token, op } = this.params;
 
-        // A device `Failure`, or the session's refusal of a message this wardd call may not send
-        // (`RELAY_DEVICE_CALLS`), goes back to wardd, which reports it as `device_failure`, rather
-        // than ending the call here.
-        const device = async (
-            relay: RelayContext,
-            { name, message }: WarddMessage,
-        ): Promise<WarddMessage> => {
-            try {
-                const res = await cmd.relayCall(name, stripAbsent(message), relay);
-
-                return { name: res.type, message: stripAbsent(res.message) };
-            } catch (error) {
-                if (error instanceof ERRORS.TrezorError) {
-                    return {
-                        name: 'Failure',
-                        message: { code: error.code, message: error.message },
-                    };
-                }
-                throw error;
-            }
-        };
-
         let client: WarddClient | undefined;
         try {
             const wardd = await WarddClient.connect({ socket, token });
             client = wardd;
             // one wardd call, the device lent to it for the messages that call may send
             const relayed = (method: string, params: Record<string, unknown>) =>
-                wardd.call(method, params, message => device({ method, params }, message));
+                wardd.call(method, params, createRelayDevice(cmd, { method, params }));
             // Every op needs the wallet's store, `status` included.
             const wardOwnerId = await this.openStore(cmd, relayed);
             // The WARD owner this call gave wardd the secret of, derived here: a caller funding
