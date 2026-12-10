@@ -1,5 +1,6 @@
 // original file https://github.com/trezor/connect/blob/develop/src/js/device/DeviceCommands.js
 
+import type { WardProvider } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { HDNodeResponse } from '@trezor/connect-common/src/types/api/account/getPublicKey';
 import type {
@@ -320,6 +321,16 @@ export const DeviceCommands = (deviceTypedCall: TypedCallProvider) => {
             }
 
             return deviceTypedCall.relayCall(type, msg, relay);
+        },
+        withWardProvider: <T>(provider: WardProvider, fn: () => Promise<T>) => {
+            if (!deviceTypedCall.withWardProvider) {
+                throw ERRORS.TypedError(
+                    'Runtime',
+                    'this device session cannot take a WARD provider',
+                );
+            }
+
+            return deviceTypedCall.withWardProvider(provider, fn);
         },
     };
 };
